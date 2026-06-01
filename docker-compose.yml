@@ -1,0 +1,15 @@
+services:
+  gateway:
+    build:
+      context: ./nginx-gateway
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    networks:
+      - ranxin-network
+
+networks:
+  # 创建一个跨项目的全局公共网络
+  ranxin-network:
+    name: ranxin-network
+    driver: bridge
