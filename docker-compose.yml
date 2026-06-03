@@ -3,7 +3,7 @@ services:
     build:
       context: ./nginx-gateway
     ports:
-      - "80:80"
+      - "23680:80"
     restart: unless-stopped
     networks:
       - ranxin-network
