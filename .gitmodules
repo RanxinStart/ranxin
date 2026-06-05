@@ -1,6 +1,7 @@
 [submodule "ranxinView"]
 	path = ranxinView
 	url = https://gitee.com/RanxinStart/ranxinView.git
+	branch = v2
 [submodule "ranxin-agent-memory"]
 	path = ranxin-agent-memory
 	url = https://gitee.com/RanxinStart/ranxin-agent-memory.git
