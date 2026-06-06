@@ -87,12 +87,12 @@ EXPOSE 80
 ```nginx
 listen 80;
 ```
-`docker-compose.yaml`:
+`docker-compose.yaml`（Gateway 层）:
 ```yaml
 services:
-  nginx:
+  gateway:
     ports:
-      - "23602:80"  # 将宿主机的特殊端口映射到容器标准 80 端口
+      - "23600:80"  # 仅 Gateway 暴露端口，Entry 容器不暴露
 ```
 
 ---
