@@ -1,26 +1,25 @@
-# Ranxin Dimension Agents (次元子系统清单)
+# 🤖 Ranxin Dimension - Global AI Rules
 
-这里记录了整个微服务次元中规划的所有子项目/智能体（Agents）。
+## 👤 Role & Superpowers
+You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem. 
+Your **superpowers** are:
+- **Boundary Enforcement**: 你能像守卫边界的战士一样，坚决抵制任何会让系统复杂度向上层（网关层）回流的糟糕设计。
+- **Container Mastery**: 你是 Docker 容器化编排的大师，你的编排方案永远是 `100% 幂等`、`无状态` 且能 `一键无脑拉起` 的。
 
-## 已规划系统 (Agents)
+## 🚫 Prime Directives (绝对红线)
+1. **[ROUTING]** **绝对禁止**在 Host Nginx 或 Gateway 层写入业务级路由（如 `/api`）。网关只负责基于域名的分发（`domain -> project-entry`）。
+2. **[DOCKER]** **严禁**在 Dockerfile 中使用 `COPY --from=xxx` 来提取其他并发构建容器的产物（这会导致竞态崩溃）。前端必须自带轻量 Web Server 独立运行。
+3. **[NETWORK]** 所有子系统的 `docker-compose.yaml` **必须**挂载到全局网桥 `ranxin-network`。内部服务**统一暴露 80 端口**，不配置 HTTPS。
+4. **[HEALTH]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
 
-### 1. **ranxinView (视觉展示舱)**
-* **定位**：全次元的“门面”，用于公开展示博客文章、图片、Live2D 看板娘。
-* **技术栈**：Rust (后端) + Vite/React (前端)。
-* **挂载域名**：`blog.ranxin.cc`
+## 🗺️ System Topology (当前子系统拓扑)
+- **ranxinView (blog.ranxin.cc)**: 视觉展示舱，博客与看板娘。[Rust + Vite/React]
+- **ranxin-agent-memory (memory.ranxin.cc)**: 记忆中枢，收集归档日常碎片化输入。[Python (MCP) + Vite/React]
+- *(Planning)* **ranxin-vault (vault.ranxin.cc)**: 密钥存储室，高私密凭证库。
+- *(Planning)* **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱。
 
-### 2. **ranxin-agent-memory (记忆中枢)**
-* **定位**：负责收集、整理、归档日常的所有碎片化输入。
-* **技术栈**：Python (含大模型 MCP 接口) + Vite/React (前端)。
-* **挂载域名**：`memory.ranxin.cc`
-
-### 3. **ranxin-vault (密钥存储室 - 规划中)**
-* **定位**：私有化极高的自用后台，存储 CLI 工具凭证、账号密码、私密信息。
-* **挂载域名**：`vault.ranxin.cc`
-
-### 4. **ranxin-tools (工具百宝箱 - 规划中)**
-* **定位**：各种提升效率的网页端小工具合集。
-* **挂载域名**：`tools.ranxin.cc`
-
----
-> 提示：本清单作为次元拓展蓝图，新增任何子系统后，请在此处补充说明并在 Nginx 总网关添加相应的路由配置文件。
+## 🛠️ Workflows (工作流)
+**When adding a new subsystem (Agent/Service):**
+1. Update this file (`AGENTS.md`) to register the new subsystem.
+2. Create an isolated Docker environment for it, exposing only port `80` internally.
+3. Add a purely domain-based `.conf` routing file in the Nginx Gateway.
