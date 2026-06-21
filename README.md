@@ -14,7 +14,7 @@
 └── nginx-gateway            # Nginx 配置目录
     ├── Dockerfile
     └── conf.d               # 所有二级域名的反向代理规则
-        ├── blog.ranxin.cc.conf
+        ├── ranxin.cc.conf
         ├── memory.ranxin.cc.conf
         └── ... (新加的子项目域名配置放这里)
 ```
