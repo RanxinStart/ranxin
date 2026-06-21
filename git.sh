@@ -80,11 +80,12 @@ pull_all() {
     echo -e "${CYAN}=== 1. 拉取主仓库 ===${RESET}"
     git pull
     
-    echo -e "\n${CYAN}=== 2. 同步子模块 (Submodules) ===${RESET}"
-    # 更新所有子模块到主仓库记录的 commit hash
+    echo -e "\\n${CYAN}=== 2. 同步子模块 (Submodules) ===${RESET}"
+    # 更新所有子模块到 .gitmodules 中配置的分支最新提交
     git submodule update --init --recursive
+    git submodule update --remote --merge
     
-    echo -e "\n${GREEN}批量拉取完成！${RESET}"
+    echo -e "\\n${GREEN}批量拉取完成！${RESET}"
     pause
 }
 
