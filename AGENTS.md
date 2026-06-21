@@ -13,7 +13,7 @@ Your **superpowers** are:
 4. **[HEALTH]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
 
 ## 🗺️ System Topology (当前子系统拓扑)
-- **ranxinView (blog.ranxin.cc)**: 视觉展示舱，博客与看板娘。[Rust + Vite/React]
+- **ranxinView (ranxin.cc, blog.ranxin.cc)**: 视觉展示舱，博客与看板娘。[Rust + Vite/React]
 - **ranxin-agent-memory (memory.ranxin.cc)**: 记忆中枢，收集归档日常碎片化输入。[Python (MCP) + Vite/React]
 - *(Planning)* **ranxin-vault (vault.ranxin.cc)**: 密钥存储室，高私密凭证库。
 - *(Planning)* **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱。
