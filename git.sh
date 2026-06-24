@@ -81,9 +81,11 @@ pull_all() {
     git pull
     
     echo -e "\\n${CYAN}=== 2. 同步子模块 (Submodules) ===${RESET}"
-    # 更新所有子模块到 .gitmodules 中配置的分支最新提交
-    git submodule update --init --recursive
-    git submodule update --remote --merge
+    # 同步 .gitmodules 中配置的 URL/分支变更（如修改了 branch 字段）
+    git submodule sync --recursive
+    # 关键：--remote 让子模块跟踪 .gitmodules 里 branch 字段对应的分支尖端
+    #          （默认不加 --remote 时，会回退到主仓库记录的 commit SHA）
+    git submodule update --init --remote --recursive --merge
     
     echo -e "\\n${GREEN}批量拉取完成！${RESET}"
     pause
