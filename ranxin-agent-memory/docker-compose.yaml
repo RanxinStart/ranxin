@@ -6,11 +6,10 @@ services:
     shm_size: "128mb"
     networks:
       - ranxin_memory_network
+    env_file:
+      - ./server/.env
     environment:
       TZ: Asia/Shanghai
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-ranxin_memory}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -q -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
       interval: 5s
@@ -31,19 +30,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    env_file:
+      - ./server/.env
     environment:
       TZ: Asia/Shanghai
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-ranxin_memory}
       HF_ENDPOINT: https://hf-mirror.com
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.minimaxi.com/anthropic}
-      ADMIN_USER: ${ADMIN_USER:-admin}
-      ADMIN_PASS: ${ADMIN_PASS:-admin123}
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
       PORT: 80
     volumes:
       - models:/models
