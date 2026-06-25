@@ -12,8 +12,8 @@ const tool = toolsRegistry[props.id]
 <template>
   <div class="w-full min-h-screen bg-transparent">
     <component v-if="tool" :is="tool.component" :isEmbed="true" />
-    <div v-else class="flex h-full items-center justify-center text-gray-500">
-      Tool not found
+    <div v-else class="flex h-full items-center justify-center text-moon-mute font-serif tracking-wide">
+      <span class="text-gold mr-2">◇</span> 工具未找到
     </div>
   </div>
 </template>
