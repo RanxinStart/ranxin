@@ -63,6 +63,6 @@ npm install -D tailwindcss @tailwindcss/vite
 
 | 子系统 | 前端栈 | 说明 |
 |---|---|---|
-| ranxinView | React 19 + Vite | 历史选型，非偏好 |
+| ranxin-view | React 19 + Vite | 历史选型，非偏好 |
 | ranxin-agent-memory | Vue 3 + Naive UI + Tailwind + Vite | 符合偏好 |
 | ranxin-tools (规划中) | Vue 3 + Tailwind + VueUse + Vite | 完全符合偏好 |

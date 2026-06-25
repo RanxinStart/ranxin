@@ -1,4 +1,4 @@
-# NeonGrid 项目开发规范
+﻿# NeonGrid 项目开发规范
 
 > 规范版本：2.0
 > 更新时间：2026-05-28
@@ -19,7 +19,7 @@
 ## 二、目录结构规范
 
 ```
-ranxinView/
+ranxin-view/
 ├── web/                           # 前端工程（React + Vite）
 │   ├── src/                       # React 源码
 │   │   ├── generated/
@@ -123,7 +123,7 @@ pnpm preview  # 预览构建结果
 ### 部署命令
 
 ```bash
-cd /home/code-project/ranxinView/web && pnpm build && rsync -av --delete dist/ /var/www/ranxinView/
+cd /home/code-project/ranxin-view/web && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
 ```
 
 ### nginx 配置

@@ -12,7 +12,7 @@
 | 小工具 | 纯前端，无后端依赖 | 单位换算、正则测试器 |
 | 中等工具 | 前后端 + 数据持久化 | 场景参数管理器 |
 
-博客 (ranxinView) 通过**超链接**或 **iframe 嵌入** (`/embed/:toolId`) 引用工具，不在博客内承载工具逻辑。
+博客 (ranxin-view) 通过**超链接**或 **iframe 嵌入** (`/embed/:toolId`) 引用工具，不在博客内承载工具逻辑。
 
 ---
 
@@ -124,4 +124,4 @@ scene_results: id, scene_id, name, notes, result_meta(JSONB), created_at
 - ✅ `architecture.md` — 4 层分层规则全部满足
 - ✅ `docker架构标准.md` — 5 条标准全部满足
 - ✅ `AGENTS.md` — 4 条红线全部满足
-- ✅ 现有实现模式 — 与 ranxinView / memory 完全对齐
+- ✅ 现有实现模式 — 与 ranxin-view / memory 完全对齐

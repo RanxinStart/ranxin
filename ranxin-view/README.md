@@ -1,4 +1,4 @@
-# NeonGrid
+﻿# NeonGrid
 
 > Personal Document Archive · 赛博朋克风格文档展示系统
 
@@ -54,7 +54,7 @@ pnpm preview  # 预览构建结果
 **部署**：
 
 ```bash
-cd /home/code-project/ranxinView && pnpm build && rsync -av --delete dist/ /var/www/ranxinView/
+cd /home/code-project/ranxin-view && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
 ```
 
 ---

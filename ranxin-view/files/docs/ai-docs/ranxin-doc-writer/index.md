@@ -1,18 +1,18 @@
----
+﻿---
 title: ranxin-doc-writer
 date: 2026-04-27
 category: ai-docs
-tags: [skill, 文档, ranxinView, 归档, 前端, 知识管理]
+tags: [skill, 文档, ranxin-view, 归档, 前端, 知识管理]
 status: archived
-summary: 将内容快速归档到 ranxinView 文档系统的 Skill，支持自动分类、内容提炼、frontmatter 生成和 commit。
+summary: 将内容快速归档到 ranxin-view 文档系统的 Skill，支持自动分类、内容提炼、frontmatter 生成和 commit。
 ---
 
 ---
 title: ranxin-doc-writer
 date: 2026-04-27
 category: ai-docs
-tags: [skill, 文档, ranxinView, 归档, 前端, 知识管理]
-summary: 将内容快速归档到 ranxinView 文档系统的 Skill，支持自动分类、内容提炼、frontmatter 生成和 commit。
+tags: [skill, 文档, ranxin-view, 归档, 前端, 知识管理]
+summary: 将内容快速归档到 ranxin-view 文档系统的 Skill，支持自动分类、内容提炼、frontmatter 生成和 commit。
 status: published
 order: 997
 attachments:
@@ -22,7 +22,7 @@ attachments:
     url: /raw/ai-docs/ranxin-doc-writer/assets/SKILL.md
 ---
 
-将内容快速归档到 ranxinView 文档系统的 Skill。
+将内容快速归档到 ranxin-view 文档系统的 Skill。
 
 ## 核心概念
 
@@ -116,4 +116,4 @@ attachments:
 
 - 分类只能是已有分类（不自行新建分类）
 - 若输入内容本身就是人类可读的文章/笔记（非指令型），则直接写入，无需套用提炼规则
-- 构建使用 pnpm，确保 `/home/code-project/ranxinView` 可访问
+- 构建使用 pnpm，确保 `/home/code-project/ranxin-view` 可访问

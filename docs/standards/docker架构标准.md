@@ -1,6 +1,6 @@
 # Ranxin Dimension 微服务 Docker 架构标准规范
 
-为了确保整个 Ranxin Dimension 体系的容器编排具备极高的**稳定性**、**可维护性**以及**无脑化的一键部署体验**，所有接入次元体系的微服务子项目（如 ranxinView、ranxin-agent-memory 等）在编写 Docker 架构相关配置（Dockerfile、docker-compose.yaml）时，必须严格遵守以下标准规范。
+为了确保整个 Ranxin Dimension 体系的容器编排具备极高的**稳定性**、**可维护性**以及**无脑化的一键部署体验**，所有接入次元体系的微服务子项目（如 ranxin-view、ranxin-agent-memory 等）在编写 Docker 架构相关配置（Dockerfile、docker-compose.yaml）时，必须严格遵守以下标准规范。
 
 ## 1. 核心准则：完全解耦与无状态编排
 

@@ -1,13 +1,13 @@
----
+﻿---
 name: ranxin-doc-writer
-description: 将内容快速归档到 ranxinView 文档系统，自动生成 frontmatter 并支持 commit；用户提到"覆盖原文"时执行更新覆盖。适用场景：用户想快速保存一篇笔记/文章、用户说"记录到我的文档"、用户发了一段文字要求归档到文档库、用户说"覆盖原文"要求更新已有文档时。排除场景：仅阅读或查询文档、需要生成完整网页的场合。
+description: 将内容快速归档到 ranxin-view 文档系统，自动生成 frontmatter 并支持 commit；用户提到"覆盖原文"时执行更新覆盖。适用场景：用户想快速保存一篇笔记/文章、用户说"记录到我的文档"、用户发了一段文字要求归档到文档库、用户说"覆盖原文"要求更新已有文档时。排除场景：仅阅读或查询文档、需要生成完整网页的场合。
 ---
 
 # ranxin-doc-writer
 
 ## When to Activate
 
-当用户要求将内容归档到 ranxinView 文档系统时激活。典型触发表达包括"记录到我的文档"、"归档到文档库"、"保存这篇笔记"，以及"覆盖原文"（表示更新已有文档）。
+当用户要求将内容归档到 ranxin-view 文档系统时激活。典型触发表达包括"记录到我的文档"、"归档到文档库"、"保存这篇笔记"，以及"覆盖原文"（表示更新已有文档）。
 
 ---
 
@@ -170,7 +170,7 @@ attachments:
 执行构建和同步：
 
 ```bash
-cd /home/code-project/ranxinView && pnpm build && rsync -av --delete dist/ /var/www/ranxinView/
+cd /home/code-project/ranxin-view && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
 ```
 
 构建时 `docs/<category>/<slug>/assets/` 下的所有文件自动复制到 `dist/raw/<category>/<slug>/assets/`。
