@@ -6,6 +6,7 @@ PROJECTS=(
     "."                     # 主仓库
     "ranxinView"            # 视觉展示舱
     "ranxin-agent-memory"   # 记忆中枢
+    "ranxin-tools"          # 效率工具百宝箱
 )
 
 # 颜色定义

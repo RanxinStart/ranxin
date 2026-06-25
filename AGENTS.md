@@ -16,7 +16,7 @@ Your **superpowers** are:
 - **ranxinView (ranxin.cc, blog.ranxin.cc)**: 视觉展示舱，博客与看板娘。[Rust + Vite/React]
 - **ranxin-agent-memory (memory.ranxin.cc)**: 记忆中枢，收集归档日常碎片化输入。[Python (MCP) + Vite/React]
 - *(Planning)* **ranxin-vault (vault.ranxin.cc)**: 密钥存储室，高私密凭证库。
-- *(Planning)* **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱。
+- **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱，插件化工具平台。[Vue 3 + Rust]
 
 ## 🛠️ Workflows (工作流)
 **When adding a new subsystem (Agent/Service):**

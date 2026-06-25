@@ -6,12 +6,14 @@ PROJECTS=(
     "."                     # 总网关
     "ranxinView"            # 视觉展示舱
     "ranxin-agent-memory"   # 记忆中枢
+    "ranxin-tools"          # 效率工具百宝箱
 )
 
 PROJECT_NAMES=(
     "总网关 (Gateway)"
     "视觉展示舱 (ranxinView)"
     "记忆中枢 (ranxin-agent-memory)"
+    "效率工具百宝箱 (ranxin-tools)"
 )
 
 # 颜色与样式定义
