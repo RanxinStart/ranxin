@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+dist/
+
+# Environment
+.env
+.env.local
+
+# Logs
+*.log
+
+# OS
+.DS_Store

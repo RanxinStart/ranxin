@@ -1,0 +1,87 @@
+import type { CategoryEntry, DocEntry, CreateDocRequest, UpdateDocRequest } from './types';
+
+const API_BASE = '/api';
+
+async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  });
+  if (!res.ok) {
+    throw new Error(`API ${res.status}: ${path}`);
+  }
+  return res.json();
+}
+
+export const api = {
+  // ── Categories ──────────────────────────────────────────────
+  getCategories: () => fetchJSON<CategoryEntry[]>('/categories'),
+
+  // ── Docs ────────────────────────────────────────────────────
+  listDocs: (params?: { category?: string; status?: string; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set('category', params.category);
+    if (params?.status) qs.set('status', params.status);
+    if (params?.q) qs.set('q', params.q);
+    const query = qs.toString();
+    return fetchJSON<DocEntry[]>(`/docs${query ? '?' + query : ''}`);
+  },
+
+  getDoc: (slug: string) =>
+    fetchJSON<{ slug: string; content: string }>(`/docs/${slug}`),
+
+  // ── Auth ────────────────────────────────────────────────────
+  login: (username: string, password: string) =>
+    fetchJSON<{ token: string; expires_at: number }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  // ── Admin CRUD ──────────────────────────────────────────────
+  createDoc: (data: CreateDocRequest, token: string) =>
+    fetchJSON<{ slug: string }>('/docs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    }),
+
+  updateDoc: (slug: string, data: UpdateDocRequest, token: string) =>
+    fetchJSON<{ message: string }>(`/docs/${encodeURIComponent(slug)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    }),
+
+  deleteDoc: (slug: string, token: string) =>
+    fetchJSON<{ message: string }>(`/docs/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // ── Upload ──────────────────────────────────────────────────
+  uploadFile: (slug: string, filename: string, contentBase64: string, token: string) =>
+    fetchJSON<{ filename: string; path: string; size: number; url: string }>('/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ slug, filename, content_base64: contentBase64 }),
+    }),
+};
+
+// ── Asset URL helper ──────────────────────────────────────────
+/**
+ * Build the API URL for a file under docs/.
+ * Example: getFileUrl("ai-docs/commit-standards", "assets/photo.jpg")
+ *   → "/api/files/ai-docs/commit-standards/assets/photo.jpg"
+ */
+export function getFileUrl(docSlug: string, relativePath: string): string {
+  return `/api/files/${docSlug}/${relativePath}`;
+}

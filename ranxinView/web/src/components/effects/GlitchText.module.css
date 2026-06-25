@@ -1,0 +1,35 @@
+.text {
+  position: relative;
+  display: inline-block;
+}
+
+.glitching {
+  animation: glitch 0.3s ease-in-out;
+}
+
+@keyframes glitch {
+  0%, 100% {
+    text-shadow: 2px 0 var(--accent-cyan), -2px 0 var(--accent-magenta);
+    transform: translate(0);
+  }
+  20% {
+    text-shadow: -2px 0 var(--accent-cyan), 2px 0 var(--accent-magenta);
+    transform: translate(-2px, 1px);
+  }
+  40% {
+    text-shadow: 2px 2px var(--accent-cyan), -2px -2px var(--accent-magenta);
+    transform: translate(2px, -1px);
+  }
+  60% {
+    text-shadow: -2px 2px var(--accent-cyan), 2px -2px var(--accent-magenta);
+    transform: translate(-1px, 2px);
+  }
+  80% {
+    text-shadow: 2px -2px var(--accent-cyan), -2px 2px var(--accent-magenta);
+    transform: translate(1px, -2px);
+  }
+}
+
+.low { opacity: 0.7; }
+.medium { opacity: 1; }
+.high { opacity: 1; filter: brightness(1.2); }

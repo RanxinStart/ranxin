@@ -1,0 +1,85 @@
+:root {
+  /* Background */
+  --bg-primary: #0a0a0f;
+  --bg-surface: #12121a;
+  --bg-elevated: #1a1a25;
+  --bg-hover: #22222f;
+
+  /* Accent Colors */
+  --accent-cyan: #00f0ff;
+  --accent-magenta: #ff2d7b;
+  --accent-green: #39ff14;
+  --accent-yellow: #f0ff00;
+  --accent-orange: #ff6b2d;
+
+  /* Text */
+  --text-primary: #e0e0e8;
+  --text-secondary: #a0a0b0;
+  --text-muted: #5a5a6e;
+  --text-accent: #00f0ff;
+
+  /* Border */
+  --border: #2a2a3a;
+  --border-accent: rgba(0, 240, 255, 0.3);
+
+  /* Glow */
+  --glow-cyan: rgba(0, 240, 255, 0.15);
+  --glow-magenta: rgba(255, 45, 123, 0.15);
+  --glow-green: rgba(57, 255, 20, 0.15);
+
+  /* Shadows */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 20px var(--glow-cyan);
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --navbar-height: 64px;
+  --content-max-width: 960px;
+
+  /* Typography */
+  --font-heading: 'Orbitron', 'Space Mono', monospace;
+  --font-body: 'Space Mono', 'Noto Sans SC', monospace;
+  --font-code: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Font Sizes */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+
+  /* Z-Index */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-tooltip: 500;
+  --z-scanline: 600;
+}

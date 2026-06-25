@@ -1,0 +1,17 @@
+.container {
+  width: 100%;
+}
+
+.track {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 10px var(--glow-cyan);
+  transition: width 0.3s ease;
+}

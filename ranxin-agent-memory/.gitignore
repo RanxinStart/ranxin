@@ -1,0 +1,21 @@
+# Environment
+.env
+.env.local
+.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# OS & Editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+dist/

@@ -1,0 +1,71 @@
+use reqwest::Client;
+use serde_json::Value;
+use std::time::Duration;
+
+/// 后端 HTTP 客户端，代理所有对 server:8000 的调用
+#[derive(Clone)]
+pub struct BackendClient {
+    client: Client,
+    pub base_url: String,
+}
+
+impl BackendClient {
+    pub fn new(base_url: String) -> Self {
+        let client = Client::builder()
+            .timeout(Duration::from_secs(30))
+            .build()
+            .expect("failed to build reqwest client");
+        Self { client, base_url }
+    }
+
+    async fn request(
+        &self,
+        method: &str,
+        path: &str,
+        api_key: &str,
+        body: Option<Value>,
+        query: Option<&[(String, String)]>,
+    ) -> Result<Value, String> {
+        let url = format!("{}{}", self.base_url, path);
+
+        let mut builder = match method {
+            "GET" => self.client.get(&url),
+            "POST" => self.client.post(&url),
+            "DELETE" => self.client.delete(&url),
+            m => return Err(format!("unknown method: {}", m)),
+        };
+
+        if !api_key.is_empty() {
+            builder = builder.header("X-API-Key", api_key);
+        }
+        if let Some(q) = query {
+            builder = builder.query(q);
+        }
+        if let Some(b) = body {
+            builder = builder.json(&b);
+        }
+
+        let resp = builder.send().await.map_err(|e| format!("请求失败: {}", e))?;
+        let status = resp.status();
+        let json: Value = resp.json().await.map_err(|e| format!("JSON 解析错误: {}", e))?;
+
+        if status.is_success() {
+            Ok(json)
+        } else {
+            let detail = json["detail"].as_str().unwrap_or("").to_string();
+            Err(format!("服务端错误: {} {}", status.as_u16(), detail).trim().to_string())
+        }
+    }
+
+    pub async fn get(&self, path: &str, api_key: &str, query: Vec<(String, String)>) -> Result<Value, String> {
+        self.request("GET", path, api_key, None, Some(&query)).await
+    }
+
+    pub async fn post(&self, path: &str, api_key: &str, body: Value) -> Result<Value, String> {
+        self.request("POST", path, api_key, Some(body), None).await
+    }
+
+    pub async fn delete(&self, path: &str, api_key: &str, query: Vec<(String, String)>) -> Result<Value, String> {
+        self.request("DELETE", path, api_key, None, Some(&query)).await
+    }
+}

@@ -1,0 +1,74 @@
+use chrono::{Duration, Utc};
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: String,  // username
+    pub role: String,
+    pub exp: usize,
+}
+
+pub fn create_token(username: &str, role: &str, secret: &str, expiry_hours: i64) -> String {
+    let exp = (Utc::now() + Duration::hours(expiry_hours)).timestamp() as usize;
+    let claims = Claims {
+        sub: username.to_string(),
+        role: role.to_string(),
+        exp,
+    };
+    encode(
+        &Header::default(),
+        &claims,
+        &EncodingKey::from_secret(secret.as_bytes()),
+    )
+    .expect("JWT encode failed")
+}
+
+pub fn validate_token(token: &str, secret: &str) -> Result<Claims, jsonwebtoken::errors::Error> {
+    let token_data = decode::<Claims>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()),
+        &Validation::default(),
+    )?;
+    Ok(token_data.claims)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SECRET: &str = "test-secret-key";
+
+    #[test]
+    fn test_create_and_validate_token() {
+        let token = create_token("admin", "admin", SECRET, 24);
+        let claims = validate_token(&token, SECRET).expect("token should be valid");
+
+        assert_eq!(claims.sub, "admin");
+        assert_eq!(claims.role, "admin");
+        assert!(claims.exp > 0);
+    }
+
+    #[test]
+    fn test_validate_token_wrong_secret() {
+        let token = create_token("admin", "admin", SECRET, 24);
+        let result = validate_token(&token, "wrong-secret");
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_validate_token_invalid_string() {
+        let result = validate_token("not-a-valid-token", SECRET);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_token_contains_correct_claims() {
+        let token = create_token("user1", "editor", SECRET, 48);
+        let claims = validate_token(&token, SECRET).expect("valid");
+
+        assert_eq!(claims.sub, "user1");
+        assert_eq!(claims.role, "editor");
+    }
+}

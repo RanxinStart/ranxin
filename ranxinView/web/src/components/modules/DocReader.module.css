@@ -1,0 +1,218 @@
+.reader {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-xl);
+}
+
+.back {
+  margin-bottom: var(--space-lg);
+}
+
+.header {
+  margin-bottom: var(--space-2xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--border);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.metaLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.date {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.category {
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  color: var(--accent-magenta);
+  letter-spacing: 2px;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-md);
+  text-shadow: 0 0 30px var(--glow-cyan);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.content {
+  font-size: var(--text-base);
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+.content h1,
+.content h2,
+.content h3 {
+  font-family: var(--font-heading);
+  margin-top: var(--space-2xl);
+  margin-bottom: var(--space-md);
+  color: var(--accent-cyan);
+}
+
+.content h2 {
+  font-size: var(--text-2xl);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-sm);
+}
+
+.content h3 {
+  font-size: var(--text-xl);
+}
+
+.content h4 {
+  font-size: var(--text-lg);
+  font-family: var(--font-heading);
+  margin-top: var(--space-xl);
+  margin-bottom: var(--space-sm);
+  color: var(--accent-magenta);
+  padding-left: var(--space-md);
+  border-left: 3px solid var(--accent-magenta);
+}
+
+.content h5 {
+  font-size: var(--text-md);
+  font-family: var(--font-heading);
+  margin-top: var(--space-lg);
+  margin-bottom: var(--space-sm);
+  color: var(--text-secondary);
+}
+
+.content h6 {
+  font-size: var(--text-sm);
+  font-family: var(--font-heading);
+  margin-top: var(--space-lg);
+  margin-bottom: var(--space-sm);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.content p {
+  margin-bottom: var(--space-md);
+}
+
+.content ul,
+.content ol {
+  margin-bottom: var(--space-md);
+  padding-left: var(--space-xl);
+}
+
+.content li {
+  margin-bottom: var(--space-xs);
+}
+
+.content blockquote {
+  border-left: 3px solid var(--accent-cyan);
+  padding-left: var(--space-md);
+  margin: var(--space-lg) 0;
+  color: var(--text-secondary);
+  font-style: italic;
+  background: var(--bg-surface);
+  padding: var(--space-md);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.content pre {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  overflow-x: auto;
+  margin: var(--space-md) 0;
+}
+
+.content code {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+}
+
+.content a {
+  color: var(--accent-cyan);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--transition-fast);
+}
+
+.content a:hover {
+  border-bottom-color: var(--accent-cyan);
+}
+
+.content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: var(--space-xl) 0;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3xl);
+  color: var(--accent-cyan);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  letter-spacing: 2px;
+  gap: var(--space-md);
+}
+
+.loadingBar {
+  width: 200px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.loadingBar::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--accent-cyan);
+  animation: loading 1s ease-in-out infinite;
+}
+
+@keyframes loading {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.notFound {
+  text-align: center;
+  padding: var(--space-3xl);
+}
+
+.notFound h2 {
+  font-family: var(--font-heading);
+  color: var(--accent-magenta);
+  margin-bottom: var(--space-md);
+}
+
+.notFound p {
+  color: var(--text-muted);
+  margin-bottom: var(--space-xl);
+}
+
+

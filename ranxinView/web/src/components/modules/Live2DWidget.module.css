@@ -1,0 +1,239 @@
+.container {
+  position: fixed;
+  right: 24px;
+  z-index: 999;
+  font-family: var(--font-code);
+  transition: top 0.3s ease-out;
+}
+
+/* Main widget panel */
+.panel {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-cyan);
+  border-radius: 0;
+  width: var(--widget-w);
+  min-height: var(--widget-h);
+  box-shadow:
+    0 0 30px rgba(0, 240, 255, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.canvas {
+  width: 100%;
+  height: calc(var(--widget-h) - 60px);
+  display: block;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-magenta));
+  padding: 6px 12px;
+  font-family: var(--font-heading);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--bg-primary);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Corner decorations */
+.corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.cornerTopLeft {
+  top: 32px;
+  left: 4px;
+  border-top: 2px solid var(--accent-cyan);
+  border-left: 2px solid var(--accent-cyan);
+}
+
+.cornerTopRight {
+  top: 32px;
+  right: 4px;
+  border-top: 2px solid var(--accent-cyan);
+  border-right: 2px solid var(--accent-cyan);
+}
+
+.cornerBottomLeft {
+  bottom: 4px;
+  left: 4px;
+  border-bottom: 2px solid var(--accent-cyan);
+  border-left: 2px solid var(--accent-cyan);
+}
+
+.cornerBottomRight {
+  bottom: 4px;
+  right: 4px;
+  border-bottom: 2px solid var(--accent-cyan);
+  border-right: 2px solid var(--accent-cyan);
+}
+
+/* Scan line animation */
+.scanLine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0.5;
+  animation: scanDown 2s ease-in-out infinite;
+}
+
+@keyframes scanDown {
+  0% { transform: translateY(0); opacity: 0.5; }
+  100% { transform: translateY(var(--widget-h)); opacity: 0; }
+}
+
+/* Side decorations */
+.sideDecor {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.sideLeft {
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sideRight {
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sideBar {
+  height: 3px;
+  border-radius: 2px;
+}
+
+.sideBarCyan {
+  width: 10px;
+  background: var(--accent-cyan);
+  opacity: 0.6;
+}
+
+.sideBarMagenta {
+  width: 7px;
+  background: var(--accent-magenta);
+  opacity: 0.6;
+}
+
+/* Footer */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.online {
+  color: var(--accent-green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanLine {
+    animation: none;
+  }
+}
+
+/* Debug Modal */
+.debugOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.debugModal {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-cyan);
+  padding: 20px;
+  min-width: 280px;
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+}
+
+.debugTitle {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--accent-cyan);
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.debugLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  font-family: var(--font-code);
+}
+
+.debugInput {
+  width: 80px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 4px 8px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  text-align: right;
+}
+
+.debugInput:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+}
+
+.debugButtons {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.debugBtn {
+  flex: 1;
+  padding: 8px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  letter-spacing: 1px;
+  background: transparent;
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.debugBtn:hover {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+}
+
+.debugBtn:last-child {
+  border-color: var(--accent-magenta);
+  color: var(--accent-magenta);
+}
+
+.debugBtn:last-child:hover {
+  background: var(--accent-magenta);
+  color: var(--bg-primary);
+}
