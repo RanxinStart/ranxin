@@ -1,0 +1,18 @@
+export interface ToolDefinition {
+  id: string
+  name: string
+  description: string
+  icon?: any
+  component: () => Promise<any>
+}
+
+export const toolsRegistry: Record<string, ToolDefinition> = {
+  'scene-manager': {
+    id: 'scene-manager',
+    name: '场景参数管理器',
+    description: '管理 Agent 的 Prompt 场景模板与推演结果',
+    component: () => import('@/tools/SceneManager/index.vue'),
+  }
+}
+
+export const getToolsList = () => Object.values(toolsRegistry)
