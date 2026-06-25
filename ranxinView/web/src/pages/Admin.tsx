@@ -1,0 +1,644 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCategories, useDocs } from '../hooks/useDocs';
+import { api } from '../api/client';
+import { getToken, clearToken, isLoggedIn } from '../utils/auth';
+import type { DocEntry } from '../api/types';
+import styles from './Admin.module.css';
+
+type SortKey = 'title' | 'date' | 'category' | 'status';
+
+export default function Admin() {
+  const navigate = useNavigate();
+  const { categories } = useCategories();
+  const { docs, loading, refetch } = useDocsWithRefetch();
+  const [filter, setFilter] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [sortKey, setSortKey] = useState<SortKey>('date');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [showAdd, setShowAdd] = useState(false);
+  const [editDoc, setEditDoc] = useState<DocEntry | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Redirect if not logged in
+  if (!isLoggedIn()) {
+    return (
+      <div className={styles.admin}>
+        <div style={{ padding: 60, textAlign: 'center' }}>
+          <h2>ACCESS DENIED</h2>
+          <p>Please login first.</p>
+          <button className={styles.btn} onClick={() => navigate('/')}>← BACK TO LOGIN</button>
+        </div>
+      </div>
+    );
+  }
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 3000);
+  };
+
+  const filtered = (() => {
+    let list = [...docs];
+    if (filter) {
+      const q = filter.toLowerCase();
+      list = list.filter(
+        (d) =>
+          d.title.toLowerCase().includes(q) ||
+          d.slug.toLowerCase().includes(q) ||
+          d.tags.some((t) => t.toLowerCase().includes(q)),
+      );
+    }
+    if (catFilter) {
+      list = list.filter((d) => d.category === catFilter);
+    }
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'title') cmp = a.title.localeCompare(b.title);
+      else if (sortKey === 'date') cmp = a.date.localeCompare(b.date);
+      else if (sortKey === 'category') cmp = a.category.localeCompare(b.category);
+      else if (sortKey === 'status') cmp = a.status.localeCompare(b.status);
+      return sortAsc ? cmp : -cmp;
+    });
+    return list;
+  })();
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortAsc(!sortAsc);
+    else { setSortKey(key); setSortAsc(true); }
+  };
+
+  const toggleSelect = (slug: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selected.size === filtered.length) setSelected(new Set());
+    else setSelected(new Set(filtered.map((d) => d.slug)));
+  };
+
+  const handleDelete = async () => {
+    if (selected.size === 0) return;
+    const slugs = [...selected];
+    if (!confirm(`确认删除 ${slugs.length} 篇文章？\n${slugs.join('\n')}`)) return;
+
+    setActionLoading(true);
+    const token = getToken()!;
+    let success = 0;
+    let failed = 0;
+    for (const slug of slugs) {
+      try {
+        await api.deleteDoc(slug, token);
+        success++;
+      } catch {
+        failed++;
+      }
+    }
+    setActionLoading(false);
+    setSelected(new Set());
+    if (success > 0) showMessage('success', `成功删除 ${success} 篇文章`);
+    if (failed > 0) showMessage('error', `${failed} 篇删除失败`);
+    refetch();
+  };
+
+  const handleLogout = () => {
+    clearToken();
+    navigate('/');
+  };
+
+  const handleQuickPublish = async (slug: string) => {
+    setActionLoading(true);
+    try {
+      const token = getToken()!;
+      await api.updateDoc(slug, { status: 'published' }, token);
+      showMessage('success', '文章已快捷发布');
+      refetch();
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : '发布失败');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const sortIcon = (key: SortKey) => {
+    if (sortKey !== key) return '↕';
+    return sortAsc ? '↑' : '↓';
+  };
+
+  const catMap = new Map(categories.map((c) => [c.slug, { icon: c.icon, title: c.title }]));
+  const catIcon = (slug: string) => catMap.get(slug)?.icon || '📄';
+  const catName = (slug: string) => catMap.get(slug)?.title || slug;
+
+  if (loading) {
+    return <div className={styles.admin}><div style={{ padding: 40, textAlign: 'center' }}>LOADING...</div></div>;
+  }
+
+  return (
+    <div className={styles.admin}>
+      {message && (
+        <div className={`${styles.toast} ${message.type === 'error' ? styles.toastError : styles.toastSuccess}`}>
+          {message.text}
+        </div>
+      )}
+
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <div className={styles.headerLeft}>
+            <h1 className={styles.title}>ADMIN PANEL</h1>
+            <span className={styles.count}>{filtered.length} / {docs.length} docs</span>
+          </div>
+          <div className={styles.headerRight}>
+            <button className={styles.btn} onClick={() => navigate('/')}>← HOME</button>
+            <button className={styles.btn} onClick={handleLogout}>LOGOUT</button>
+          </div>
+        </header>
+
+        <div className={styles.brutalPanel}>
+          <div className={styles.toolbar}>
+            <div className={styles.searchWrap}>
+              <span className={styles.searchPrompt}>&gt;</span>
+              <input
+                className={styles.search}
+                type="text"
+                placeholder="SEARCH / TITLE / SLUG / TAGS..."
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </div>
+            <select className={styles.select} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+              <option value="">全部分类</option>
+              {categories.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.icon} {c.title}</option>
+              ))}
+            </select>
+            <button className={styles.btnPrimary} onClick={() => setShowAdd(true)}>+ NEW RECORD</button>
+            <button className={styles.btnDanger} disabled={selected.size === 0 || actionLoading} onClick={handleDelete}>
+              {actionLoading ? 'DELETING...' : `DELETE (${selected.size})`}
+            </button>
+          </div>
+
+          <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th className={styles.thCheck}>
+                <label className={styles.checkboxWrap}>
+                  <input type="checkbox" checked={selected.size === filtered.length && filtered.length > 0} onChange={toggleAll} />
+                  <span className={styles.checkmark}></span>
+                </label>
+              </th>
+              <th onClick={() => toggleSort('title')} className={styles.thSortable}>标题 {sortIcon('title')}</th>
+              <th onClick={() => toggleSort('category')} className={styles.thSortable}>分类 {sortIcon('category')}</th>
+              <th onClick={() => toggleSort('date')} className={styles.thSortable}>日期 {sortIcon('date')}</th>
+              <th onClick={() => toggleSort('status')} className={styles.thSortable}>状态 {sortIcon('status')}</th>
+              <th>标签</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((doc) => (
+              <tr key={doc.slug} className={selected.has(doc.slug) ? styles.rowSelected : ''}>
+                <td className={styles.tdCheck}>
+                  <label className={styles.checkboxWrap}>
+                    <input type="checkbox" checked={selected.has(doc.slug)} onChange={() => toggleSelect(doc.slug)} />
+                    <span className={styles.checkmark}></span>
+                  </label>
+                </td>
+                <td className={styles.tdTitle}>
+                  <span className={styles.docTitle}>{doc.title}</span>
+                  <span className={styles.docSlug}>{doc.slug}</span>
+                </td>
+                <td><span className={styles.catBadge}>{catIcon(doc.category)} {catName(doc.category)}</span></td>
+                <td className={styles.tdDate}>{doc.date}</td>
+                <td>
+                  <span className={`${styles.statusBadge} ${doc.status === 'published' ? styles.statusPublished : doc.status === 'draft' ? styles.statusDraft : styles.statusArchived}`}>
+                    {doc.status === 'published' ? '已发布' : doc.status === 'draft' ? '草稿' : doc.status === 'archived' ? '已归档' : doc.status}
+                  </span>
+                </td>
+                <td className={styles.tdTags}>
+                  <div className={styles.tagsWrapper}>
+                    {doc.tags.slice(0, 3).map((t) => <span key={t} className={styles.tag}>{t}</span>)}
+                    {doc.tags.length > 3 && <span className={styles.tagMore}>+{doc.tags.length - 3}</span>}
+                  </div>
+                </td>
+                <td>
+                  <button className={styles.btnSmall} onClick={() => setEditDoc(doc)}>编辑</button>
+                  {doc.status !== 'published' && (
+                    <button 
+                      className={`${styles.btnSmall} ${styles.btnPublish}`}
+                      onClick={() => handleQuickPublish(doc.slug)}
+                    >
+                      发布
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Add Modal */}
+      {showAdd && (
+        <AddDocModal
+          categories={categories}
+          onClose={() => setShowAdd(false)}
+          onCreated={() => { setShowAdd(false); refetch(); showMessage('success', '文章创建成功'); }}
+          onError={(msg) => showMessage('error', msg)}
+        />
+      )}
+
+      {/* Edit Modal */}
+      {editDoc && (
+        <EditDocModal
+          doc={editDoc}
+          categories={categories}
+          onClose={() => setEditDoc(null)}
+          onSaved={() => { setEditDoc(null); refetch(); showMessage('success', '文章更新成功'); }}
+          onError={(msg) => showMessage('error', msg)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Helper: useDocs with refetch capability ──────────────────
+function useDocsWithRefetch() {
+  const { docs: initialDocs, loading } = useDocs();
+  const [docs, setDocs] = useState<DocEntry[]>(initialDocs);
+
+  // Sync initial load
+  if (initialDocs.length > 0 && docs.length === 0) {
+    setDocs(initialDocs);
+  }
+
+  const refetch = async () => {
+    try {
+      const data = await api.listDocs();
+      setDocs(data);
+    } catch { /* ignore */ }
+  };
+
+  return { docs, loading, refetch };
+}
+
+// ── Attachment type ──────────────────────────────────────────
+interface Attachment {
+  name: string;
+  file: string;   // auto-generated path like "assets/photo_20260529101800.jpg"
+  desc: string;
+  url: string;
+}
+
+// ── Add Document Modal ───────────────────────────────────────
+function AddDocModal({ categories, onClose, onCreated, onError }: {
+  categories: Array<{ slug: string; icon: string; title: string }>;
+  onClose: () => void;
+  onCreated: () => void;
+  onError: (msg: string) => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState(categories[0]?.slug || '');
+  const [tags, setTags] = useState('');
+  const [status, setStatus] = useState('draft');
+  const [content, setContent] = useState('# New Document\n\nStart writing here...');
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Auto-generated slug from category + title
+  const docSlug = `${category}/${title.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '')}`;
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    if (!title.trim()) { alert('请先填写标题'); return; }
+
+    setUploading(true);
+    const token = getToken()!;
+
+    for (const file of Array.from(files)) {
+      try {
+        // Read file as base64
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            // Strip data:xxx;base64, prefix
+            resolve(result.split(',')[1]);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const res = await api.uploadFile(docSlug, file.name, base64, token);
+        setAttachments((prev) => [...prev, {
+          name: file.name,
+          file: res.path,
+          desc: '',
+          url: res.url,
+        }]);
+      } catch (err) {
+        alert(`上传失败: ${file.name} - ${err instanceof Error ? err.message : '未知错误'}`);
+      }
+    }
+
+    setUploading(false);
+    // Reset file input
+    e.target.value = '';
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments(attachments.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { onError('标题不能为空'); return; }
+    setSaving(true);
+    try {
+      const token = getToken()!;
+      // Build content with frontmatter attachments
+      let fullContent = content;
+      if (attachments.length > 0) {
+        const yaml = attachments.map((a) => `  - name: ${a.name}\n    file: ${a.file}\n    desc: ${a.desc}\n    url: ${a.url}`).join('\n');
+        // Inject attachments into frontmatter if content starts with ---
+        if (fullContent.startsWith('---')) {
+          fullContent = fullContent.replace('---\n', `---\nattachments:\n${yaml}\n`);
+        }
+      }
+      await api.createDoc({
+        title: title.trim(),
+        category,
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+        status,
+        content: fullContent,
+      }, token);
+      onCreated();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : '创建失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <h2 className={styles.modalTitle}>新增文章</h2>
+        <div className={styles.modalBody}>
+          {/* Left column: metadata */}
+          <div className={styles.modalLeft}>
+            <div className={styles.formGroup}>
+              <label>标题</label>
+              <input className={styles.input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="文章标题" />
+            </div>
+            <div className={styles.formGroup}>
+              <label>分类</label>
+              <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.icon} {c.title}</option>)}
+              </select>
+            </div>
+            <div className={styles.formGroup}>
+              <label>标签（逗号分隔）</label>
+              <input className={styles.input} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tag1, tag2, tag3" />
+            </div>
+            <div className={styles.formGroup}>
+              <label>状态</label>
+              <select className={styles.select} value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="draft">草稿</option>
+                <option value="published">已发布</option>
+              </select>
+            </div>
+
+            {/* Attachments */}
+            <div className={styles.formGroup}>
+              <label>附件 / 资源</label>
+              <div className={styles.attachHint}>
+                存储路径: <code>{docSlug || '（请先填写标题）'}/assets/</code>
+              </div>
+              {attachments.length > 0 && (
+                <div className={styles.attachList}>
+                  {attachments.map((a, i) => (
+                    <div key={i} className={styles.attachItem}>
+                      <span className={styles.attachItemName}>{a.name}</span>
+                      <span className={styles.attachItemDesc}>{a.file}</span>
+                      <button className={styles.attachRemove} onClick={() => removeAttachment(i)} title="移除">✕</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <label className={styles.uploadBtn}>
+                {uploading ? '上传中...' : '📎 选择文件'}
+                <input
+                  type="file"
+                  multiple
+                  onChange={handleFileUpload}
+                  disabled={uploading || !title.trim()}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Right column: content editor */}
+          <div className={styles.modalRight}>
+            <div className={styles.formGroup} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <label>内容（Markdown + Frontmatter）</label>
+              <textarea
+                className={styles.textarea}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                style={{ flex: 1, minHeight: 400, resize: 'vertical' }}
+              />
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className={styles.modalActions}>
+            <button className={styles.btn} onClick={onClose}>取消</button>
+            <button className={styles.btnPrimary} onClick={handleSubmit} disabled={saving}>
+              {saving ? '创建中...' : '创建'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Edit Document Modal ──────────────────────────────────────
+function EditDocModal({ doc, categories, onClose, onSaved, onError }: {
+  doc: DocEntry;
+  categories: Array<{ slug: string; icon: string; title: string }>;
+  onClose: () => void;
+  onSaved: () => void;
+  onError: (msg: string) => void;
+}) {
+  const [title, setTitle] = useState(doc.title);
+  const [category, setCategory] = useState(doc.category);
+  const [tags, setTags] = useState(doc.tags.join(', '));
+  const [status, setStatus] = useState(doc.status);
+  const [content, setContent] = useState('');
+  const [contentLoading, setContentLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachName, setAttachName] = useState('');
+  const [attachFile, setAttachFile] = useState('');
+  const [attachDesc, setAttachDesc] = useState('');
+
+  // Load current content + parse attachments from frontmatter
+  useState(() => {
+    api.getDoc(doc.slug).then(({ content: c }) => {
+      setContent(c);
+      // Try to parse attachments from the YAML frontmatter
+      const match = c.match(/^---[\s\S]*?attachments:\n([\s\S]*?)\n---/);
+      if (match) {
+        try {
+          // Simple parse: each attachment block
+          const blocks = match[1].split(/\n  - /).filter(Boolean);
+          const parsed: Attachment[] = blocks.map((block) => {
+            const nameM = block.match(/name:\s*(.+)/);
+            const fileM = block.match(/file:\s*(.+)/);
+            const descM = block.match(/desc:\s*(.+)/);
+            const urlM = block.match(/url:\s*(.+)/);
+            return {
+              name: nameM?.[1]?.trim() || '',
+              file: fileM?.[1]?.trim() || '',
+              desc: descM?.[1]?.trim() || '',
+              url: urlM?.[1]?.trim() || '',
+            };
+          });
+          setAttachments(parsed);
+        } catch { /* ignore parse errors */ }
+      }
+      setContentLoading(false);
+    }).catch(() => {
+      setContent('# Error loading content');
+      setContentLoading(false);
+    });
+  });
+
+  const addAttachment = () => {
+    if (!attachFile.trim()) return;
+    const name = attachName.trim() || attachFile.split('/').pop() || 'file';
+    const url = `/api/files/${doc.slug}/${attachFile.trim()}`;
+    setAttachments([...attachments, { name, file: attachFile.trim(), desc: attachDesc.trim(), url }]);
+    setAttachName('');
+    setAttachFile('');
+    setAttachDesc('');
+  };
+
+  const removeAttachment = (index: number) => {
+    setAttachments(attachments.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { onError('标题不能为空'); return; }
+    setSaving(true);
+    try {
+      const token = getToken()!;
+      await api.updateDoc(doc.slug, {
+        title: title.trim(),
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+        status,
+        content: content || undefined,
+      }, token);
+      onSaved();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : '更新失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <h2 className={styles.modalTitle}>编辑文章</h2>
+        <div className={styles.modalBody}>
+          {/* Left column: metadata */}
+          <div className={styles.modalLeft}>
+            <div className={styles.formGroup}>
+              <label>标题</label>
+              <input className={styles.input} value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+            <div className={styles.formGroup}>
+              <label>分类</label>
+              <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.icon} {c.title}</option>)}
+              </select>
+            </div>
+            <div className={styles.formGroup}>
+              <label>标签（逗号分隔）</label>
+              <input className={styles.input} value={tags} onChange={(e) => setTags(e.target.value)} />
+            </div>
+            <div className={styles.formGroup}>
+              <label>状态</label>
+              <select className={styles.select} value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="draft">草稿</option>
+                <option value="published">已发布</option>
+                <option value="archived">已归档</option>
+              </select>
+            </div>
+
+            {/* Attachments */}
+            <div className={styles.formGroup}>
+              <label>附件 / 资源</label>
+              {attachments.length > 0 && (
+                <div className={styles.attachList}>
+                  {attachments.map((a, i) => (
+                    <div key={i} className={styles.attachItem}>
+                      <span className={styles.attachItemName}>{a.name}</span>
+                      <span className={styles.attachItemDesc}>{a.desc || a.file}</span>
+                      <button className={styles.attachRemove} onClick={() => removeAttachment(i)} title="移除">✕</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className={styles.attachAddRow}>
+                <input className={styles.input} value={attachName} onChange={(e) => setAttachName(e.target.value)} placeholder="名称" style={{ flex: '0.8' }} />
+                <input className={styles.input} value={attachFile} onChange={(e) => setAttachFile(e.target.value)} placeholder="文件路径 如 assets/SKILL.md" style={{ flex: '1.5' }} />
+                <input className={styles.input} value={attachDesc} onChange={(e) => setAttachDesc(e.target.value)} placeholder="描述" style={{ flex: '1' }} />
+                <button className={styles.btnSmall} onClick={addAttachment} style={{ alignSelf: 'stretch' }}>添加</button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right column: content editor */}
+          <div className={styles.modalRight}>
+            <div className={styles.formGroup} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <label>内容（Markdown + Frontmatter）</label>
+              {contentLoading ? (
+                <div style={{ padding: 40, textAlign: 'center' }}>加载内容中...</div>
+              ) : (
+                <textarea
+                  className={styles.textarea}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  style={{ flex: 1, minHeight: 400, resize: 'vertical' }}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className={styles.modalActions}>
+            <button className={styles.btn} onClick={onClose}>取消</button>
+            <button className={styles.btnPrimary} onClick={handleSubmit} disabled={saving || contentLoading}>
+              {saving ? '保存中...' : '保存'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

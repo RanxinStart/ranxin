@@ -1,0 +1,48 @@
+:root {
+  // 主题色
+  --color-primary: #ff8fa3;
+  --color-primary-light: #ffb7c5;
+  --color-primary-deep: #ff6b9d;
+  --color-secondary: #9370db;
+  --color-secondary-light: #d4a5ff;
+  --color-secondary-deep: #c850c0;
+
+  // 背景色
+  --color-bg-deepest: #0a0a12;
+  --color-bg-deep: #0e0e1a;
+  --color-bg-dark: #12121f;
+  --color-bg-panel: #1a1a2e;
+  --color-bg-card: #0f0f1a;
+
+  // 文字色
+  --color-text-primary: #e8e8f0;
+  --color-text-white: #fff;
+  --color-text-muted: rgba(232,232,240,0.5);
+  --color-text-muted-2: rgba(232,232,240,0.6);
+  --color-text-muted-3: rgba(232,232,240,0.7);
+
+  // 边框色
+  --color-border-purple: rgba(147,112,219,0.15);
+  --color-border-purple-2: rgba(147,112,219,0.2);
+  --color-border-purple-3: rgba(147,112,219,0.3);
+  --color-border-purple-4: rgba(147,112,219,0.4);
+  --color-border-pink: rgba(255,143,163,0.3);
+  --color-border-pink-hover: rgba(255,143,163,0.5);
+
+  // 半透明背景色
+  --color-bg-purple-subtle: rgba(147,112,219,0.15);
+  --color-bg-purple: rgba(147,112,219,0.2);
+  --color-bg-pink-subtle: rgba(255,143,163,0.1);
+  --color-bg-pink: rgba(255,143,163,0.15);
+  --color-bg-pink-active: rgba(255,143,163,0.2);
+  --color-bg-input: rgba(20,20,35,0.9);
+  --color-bg-input-dark: rgba(10,10,18,0.5);
+
+  // 阴影色
+  --color-shadow-pink: rgba(255,143,163,0.3);
+  --color-shadow-pink-strong: rgba(255,143,163,0.4);
+
+  // 布局变量（保留）
+  --sidebar-width: 220px;
+  --page-padding-x: 24px;
+}

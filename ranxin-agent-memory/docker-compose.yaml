@@ -1,0 +1,114 @@
+services:
+  postgres:
+    container_name: ranxin-agent-memory-postgres
+    image: pgvector/pgvector:pg15
+    restart: unless-stopped
+    shm_size: "128mb"
+    networks:
+      - ranxin_memory_network
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ranxin_memory}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: ranxin-agent-memory-server:latest
+    container_name: ranxin-agent-memory-server
+    restart: unless-stopped
+    networks:
+      - ranxin_memory_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ranxin_memory}
+      HF_ENDPOINT: https://hf-mirror.com
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.minimaxi.com/anthropic}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-admin123}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      PORT: 80
+    volumes:
+      - models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  mcp:
+    build:
+      context: ./mcp-rust
+      dockerfile: Dockerfile
+    image: ranxin-agent-memory-mcp:latest
+    container_name: ranxin-agent-memory-mcp
+    restart: unless-stopped
+    networks:
+      - ranxin_memory_network
+    depends_on:
+      - server
+    environment:
+      TZ: Asia/Shanghai
+      MCP_SERVER_URL: http://server:80
+      MCP_PORT: 80
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/mcp/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: ranxin-agent-memory-web:latest
+    container_name: ranxin-agent-memory-web
+    restart: unless-stopped
+    networks:
+      - ranxin_memory_network
+
+  nginx:
+    container_name: memory-entry
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: ranxin-agent-memory-nginx:latest
+    restart: unless-stopped
+    networks:
+      - ranxin_memory_network
+    environment:
+      TZ: Asia/Shanghai
+    depends_on:
+      server:
+        condition: service_healthy
+      web:
+        condition: service_started
+      mcp:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  models:
+
+networks:
+  ranxin_memory_network:
+    name: ranxin-network
+    external: true

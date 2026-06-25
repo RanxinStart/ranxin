@@ -1,0 +1,39 @@
+[package]
+name = "ranxinview-server"
+version = "0.1.0"
+edition = "2021"
+description = "NeonGrid archive backend"
+
+[lib]
+name = "ranxinview_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ranxinview-server"
+path = "src/main.rs"
+
+[dependencies]
+# Web framework
+actix-web = "4"
+actix-cors = "0.7"
+actix-rt = "2"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Database
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Auth
+jsonwebtoken = "9"
+bcrypt = "0.15"
+
+# Config
+dotenvy = "0.15"
+
+# Utils
+chrono = "0.4"
+base64 = "0.22"
+log = "0.4"
+env_logger = "0.11"
