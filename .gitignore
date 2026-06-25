@@ -1,0 +1,43 @@
+# ===========================
+# Ranxin Dimension - Root .gitignore
+# ===========================
+
+# --- Build Artifacts ---
+target/
+dist/
+build/
+out/
+
+# --- Dependencies ---
+node_modules/
+.pnpm-store/
+vendor/
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# --- Environment ---
+.env
+.env.local
+.env.*.local
+
+# --- OS & Editor ---
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Docker (runtime) ---
+*.pid
+
+# --- IDE Specific ---
+.trae/
