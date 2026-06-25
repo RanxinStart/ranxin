@@ -14,52 +14,52 @@ const ToolComponent = computed(() => {
 </script>
 
 <template>
-  <!-- 工具容器：对话框化外壳 -->
-  <div class="moon-dialog min-h-[70vh] overflow-hidden animate-slide-up">
-    <!-- 未找到工具：对话框空状态 -->
-    <div
-      v-if="!tool"
-      class="flex flex-col items-center justify-center h-[50vh] text-center px-6"
-    >
-      <div class="text-6xl mb-4 text-gold opacity-50">◇</div>
-      <h2 class="font-serif text-2xl font-bold text-moon mb-2 tracking-wide">未找到该工具</h2>
-      <p class="font-sans text-moon-mute mb-6">可能已下线或 URL 有误</p>
+  <div class="relative w-full max-w-5xl mx-auto flex flex-col items-center mt-10">
+    
+    <!-- 未找到工具 -->
+    <div v-if="!tool" class="w-full text-center mt-20 p-8 dialog-box">
+      <h2 class="text-2xl font-serif text-white mb-4">似乎找不到你想要的工具呢...</h2>
+      <p class="text-sakura-light mb-8">工具可能已被移除或路径错误。</p>
       <router-link
         to="/"
-        class="px-6 py-2.5 bg-gold text-ink-deep font-serif font-bold tracking-wider hover:shadow-gold-glow hover:bg-gold-bright transition-all"
+        class="inline-block px-8 py-3 bg-sakura hover:bg-sakura-deep text-white font-bold rounded-full shadow-sakura-glow transition-all duration-300 transform hover:-translate-y-1"
       >
-        ◇ 返回大厅
+        返回大厅
       </router-link>
     </div>
 
-    <!-- 工具内容 -->
-    <div v-else class="h-full">
-      <!-- 工具头部：金线分隔 -->
+    <!-- 工具主体框：伪装成对话框形式 -->
+    <div
+      v-else
+      class="dialog-box w-full animate-slide-up relative mt-8"
+    >
+      <!-- 人名框：当做工具标题使用 -->
       <div
-        class="px-8 py-5"
-        style="background: rgba(15, 20, 40, 0.5); border-bottom: 1px solid var(--color-border-gold);"
+        class="absolute -top-6 left-6 bg-gradient-to-r from-sakura-light to-sakura-deep text-white px-8 py-2 rounded-t-lg rounded-br-2xl shadow-sakura-glow font-bold text-lg tracking-widest z-20 border-2 border-white/50 backdrop-blur-sm"
       >
-        <h2 class="font-serif text-xl font-bold text-moon flex items-center gap-3 tracking-wide">
-          <span class="text-gold">◇</span>
-          {{ tool.name }}
-        </h2>
-        <p class="font-sans text-sm text-moon-dim mt-1.5">{{ tool.description }}</p>
+        {{ tool.name }}
       </div>
 
-      <!-- 工具主体 -->
-      <div class="p-8">
+      <!-- 内容区 -->
+      <div class="p-8 pt-10 min-h-[60vh] relative z-10 text-text-white">
+        <p class="font-sans text-sm text-sakura-light mb-6 pb-4 border-b border-white/20">
+          {{ tool.description }}
+        </p>
+
         <Suspense>
           <template #default>
             <component :is="ToolComponent" />
           </template>
           <template #fallback>
-            <!-- 加载态：金箔 spinner -->
-            <div class="flex items-center justify-center h-64 text-moon-mute">
+            <!-- 加载态 -->
+            <div class="flex flex-col items-center justify-center h-64 text-white">
               <div
-                class="animate-spin rounded-full h-8 w-8 mr-3"
-                style="border: 2px solid var(--color-border-gold); border-top-color: var(--color-gold);"
+                class="animate-spin rounded-full h-10 w-10 mb-4"
+                style="border: 3px solid rgba(255,183,197,0.3); border-top-color: var(--color-sakura-deep);"
               />
-              <span class="font-serif tracking-wide">加载中...</span>
+              <span class="font-serif tracking-widest text-sakura-light animate-pulse">
+                加载中...
+              </span>
             </div>
           </template>
         </Suspense>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 型月对话框组件
- * - 打字机逐字显示（VueUse useIntervalFn）
+ * Project Sakura 对话框组件
+ * - 打字机逐字显示
  * - 点击跳过到全文
- * - 金箔说话者标签 + 月白台词
- * - 锐利边角 + 左上/右下金角装饰（.moon-dialog）
+ * - 樱粉色姓名框 + 毛玻璃文本框
+ * - 立绘支持
  */
 import { ref, computed, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
@@ -12,24 +12,26 @@ import { useIntervalFn } from '@vueuse/core'
 interface Props {
   /** 完整台词文本 */
   text: string
-  /** 说话者名称（可选，显示在左上金箔标签） */
+  /** 说话者名称 */
   speaker?: string
   /** 逐字速度（毫秒/字） */
   speed?: number
   /** 是否禁用打字机，直接显示全文 */
   instant?: boolean
+  /** 是否显示女主动态立绘 */
+  showHeroine?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   speaker: '',
   speed: 45,
   instant: false,
+  showHeroine: true,
 })
 
-const displayed = ref('')                              // 当前已显示文本
+const displayed = ref('')
 const isTyping = computed(() => displayed.value.length < props.text.length)
 
-// 打字机定时器：仅在有未显示字符时推进
 const { pause, resume } = useIntervalFn(
   () => {
     if (displayed.value.length < props.text.length) {
@@ -42,7 +44,6 @@ const { pause, resume } = useIntervalFn(
   { immediateCallback: true },
 )
 
-// 文本变化时重置打字机
 watch(
   () => props.text,
   () => {
@@ -56,7 +57,6 @@ watch(
   { immediate: true },
 )
 
-// 点击跳过：直接显示全文
 function skip() {
   if (isTyping.value) {
     displayed.value = props.text
@@ -66,29 +66,49 @@ function skip() {
 </script>
 
 <template>
-  <div
-    class="moon-dialog relative w-full max-w-3xl mx-auto p-7 cursor-pointer animate-slide-up"
-    @click="skip"
-  >
-    <!-- 说话者标签：金箔底 + 墨黑字，锐利无圆角 -->
+  <div class="relative w-full max-w-4xl mx-auto flex flex-col items-center">
+    
+    <!-- 立绘 (Character Sprite) - mix-blend-mode 用于去掉白色背景 -->
     <div
-      v-if="speaker"
-      class="absolute -top-3 left-6 px-4 py-1 bg-gold text-ink-deep text-sm font-serif font-bold tracking-wider shadow-gold-glow"
+      v-if="showHeroine"
+      class="w-64 transition-transform duration-700 hover:scale-105 cursor-pointer z-0 mb-[-2rem] animate-breathe"
+      style="mix-blend-mode: multiply;"
     >
-      {{ speaker }}
+      <img src="/character-heroine.png" alt="Heroine" class="w-full h-auto drop-shadow-xl pointer-events-none" />
     </div>
 
-    <!-- 台词内容：衬线 + 行高舒适 + 月白 -->
-    <p class="font-serif text-lg leading-loose text-moon min-h-[1.5em] tracking-wide">
-      {{ displayed }}
-      <!-- 打字中显示闪烁金箔光标 -->
-      <span
-        v-if="isTyping"
-        class="inline-block w-[3px] h-5 ml-1 bg-gold animate-flicker align-middle"
-      />
-    </p>
+    <!-- 对话框容器 -->
+    <div
+      class="w-full relative cursor-pointer z-10 animate-slide-up"
+      @click="skip"
+    >
+      <!-- 人名框 -->
+      <div
+        v-if="speaker"
+        class="absolute -top-7 left-6 bg-gradient-to-r from-sakura-light to-sakura-deep text-white px-8 py-1.5 rounded-t-lg rounded-br-2xl shadow-sakura-glow font-bold text-lg tracking-widest z-20 border-2 border-white/50 backdrop-blur-sm"
+      >
+        {{ speaker }}
+      </div>
 
-    <!-- 底部金线装饰 -->
-    <div class="gold-divider mt-4" />
+      <!-- 文本主框 (毛玻璃效果) -->
+      <div class="dialog-box p-8 pt-10 relative group min-h-[140px]">
+        <!-- 文本内容 -->
+        <p class="text-xl md:text-2xl font-serif leading-relaxed tracking-wider">
+          {{ displayed }}
+          <span
+            v-if="isTyping"
+            class="inline-block w-1 h-6 ml-1 bg-sakura-deep animate-pulse align-middle"
+          />
+        </p>
+        
+        <!-- 继续播放的小箭头 -->
+        <div
+          v-if="!isTyping"
+          class="absolute bottom-4 right-6 text-sakura-light text-2xl animate-bounce-slow"
+        >
+          ▼
+        </div>
+      </div>
+    </div>
   </div>
 </template>

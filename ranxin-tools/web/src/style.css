@@ -1,90 +1,76 @@
 @import "tailwindcss";
 
 /* ============================================================
- * Ranxin Tools · TYPE-MOON 型月设计系统 (Tailwind v4 @theme)
- * 设计理念：暗夜剧场 + 月白叙事 + 金箔仪式感
- * 灵感：typemoon.com 官网视觉语言
- * 原则：60-30-10（墨蓝基底 60% / 月白层级 30% / 金箔强调 10%）
+ * Ranxin Tools · PROJECT SAKURA (Galgame 风格) (Tailwind v4 @theme)
+ * 设计理念：马卡龙色调 + 清新通透 + 沉浸式互动
+ * 灵感：柚子社 / 现代视觉小说 UI
  * ============================================================ */
 @theme {
-  /* —— 基底：墨蓝剧场（沉浸暗色） —— */
-  --color-ink: #0B1020;             /* 主基底：墨夜蓝 */
-  --color-ink-deep: #060814;        /* 最深：页面底色 */
-  --color-ink-dark: #12121F;        /* 次深：滚动区 */
-  --color-ink-panel: #1A1F35;       /* 面板：卡片底 */
-  --color-ink-card: #0F1428;        /* 卡片：内容容器 */
-  --color-ink-glass: rgba(11, 16, 32, 0.6); /* 玻璃态：对话框底 */
+  /* —— 基底色：樱粉与天空蓝 —— */
+  --color-sakura: #FFB7C5;           /* 樱花粉 */
+  --color-sakura-light: #FFD1DC;     /* 浅樱粉 */
+  --color-sakura-deep: #F472B6;      /* 深粉（强调色/Hover） */
+  
+  --color-sky: #87CEEB;              /* 晴空蓝 */
+  --color-sky-light: #B0E0E6;
+  
+  /* —— 文本色 —— */
+  --color-text-main: #334155;        /* 主文字（深灰蓝，避免纯黑死板） */
+  --color-text-sub: #64748B;         /* 次要文字 */
+  --color-text-white: #FFFFFF;       /* 深色背景上的文字 */
+  --color-text-pink: #BE185D;        /* 粉色主题文字 */
 
-  /* —— 文字：月白叙事 —— */
-  --color-moon: #E8E6F0;            /* 主文字：月白 */
-  --color-moon-bright: #FFFFFF;     /* 高亮：纯白 */
-  --color-moon-dim: rgba(232, 230, 240, 0.7);  /* 次级文字 */
-  --color-moon-mute: rgba(232, 230, 240, 0.5);  /* 弱化文字 */
-  --color-moon-faint: rgba(232, 230, 240, 0.3); /* 占位/装饰 */
+  /* —— 背景色与玻璃态 —— */
+  --color-bg-light: #FDFBF7;         /* 暖白底色 */
+  --color-glass-white: rgba(255, 255, 255, 0.7); /* 白色毛玻璃 */
+  --color-glass-pink: rgba(255, 183, 197, 0.2);  /* 粉色毛玻璃 */
+  --color-glass-dark: rgba(15, 23, 42, 0.65);    /* 对话框毛玻璃 */
 
-  /* —— 强调：金箔仪式感（主交互色） —— */
-  --color-gold: #D4AF37;            /* 金箔：CTA / hover */
-  --color-gold-bright: #F4D03F;     /* 亮金：高亮态 */
-  --color-gold-deep: #B8941F;       /* 深金：按下态 */
-  --color-gold-soft: rgba(212, 175, 55, 0.12); /* 金箔底纹 */
+  /* —— 边框与阴影 —— */
+  --color-border-sakura: rgba(244, 114, 182, 0.3);
+  --color-border-white: rgba(255, 255, 255, 0.5);
+  
+  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  --shadow-sakura-glow: 0 0 20px rgba(244, 114, 182, 0.4);
+  --shadow-dialog: 0 20px 40px rgba(0, 0, 0, 0.3);
 
-  /* —— 辅助：月之青（次级强调） —— */
-  --color-azure: #4A6FA5;           /* 月青：信息链接 */
-  --color-azure-light: #7B9CC4;     /* 浅青 */
-  --color-azure-soft: rgba(74, 111, 165, 0.12);
-
-  /* —— 警示：暗红（型月警示） —— */
-  --color-crimson: #8B2C3C;         /* 暗红：错误 */
-  --color-crimson-bright: #C5364A;  /* 亮红：警告 */
-
-  /* —— 边框：金线与月痕 —— */
-  --color-border-gold: rgba(212, 175, 55, 0.3);
-  --color-border-gold-hover: rgba(212, 175, 55, 0.6);
-  --color-border-moon: rgba(232, 230, 240, 0.1);
-  --color-border-moon-hover: rgba(232, 230, 240, 0.25);
-
-  /* —— 阴影 —— */
-  --shadow-standee: 0 8px 32px rgba(0, 0, 0, 0.5);     /* 立绘浮起 */
-  --shadow-gold-glow: 0 0 24px rgba(212, 175, 55, 0.4); /* 金箔光晕 */
-  --shadow-moon-glow: 0 0 16px rgba(232, 230, 240, 0.2); /* 月白微光 */
-
-  /* —— 圆角 —— */
-  --radius-dialog: 2px;              /* 对话框：锐利感（型月风偏几何） */
-  --radius-card: 4px;                /* 卡片：微圆角 */
-  --radius-pill: 9999px;             /* 胶囊：标签 */
+  /* —— 圆角 (圆润活泼) —— */
+  --radius-dialog: 16px;
+  --radius-card: 24px;
+  --radius-button: 9999px;
 
   /* —— 字体族 —— */
-  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
-  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-hand: "Ma Shan Zheng", "KaiTi", cursive;
+  --font-serif: "Noto Serif SC", "Shippori Mincho", "Source Han Serif SC", serif;
+  --font-sans: "Nunito", "Noto Sans SC", "Rounded Mplus 1c", "PingFang SC", sans-serif;
+  --font-hand: "Ma Shan Zheng", cursive;
 
-  /* —— 型月动效关键帧 —— */
-  --animate-breathe: moon-breathe 5s ease-in-out infinite;
-  --animate-slide-up: moon-slide-up 500ms cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-fade-in: moon-fade-in 600ms ease-out;
-  --animate-fade-slow: moon-fade-in 1200ms ease-out;
-  --animate-flicker: moon-flicker 1.2s step-end infinite;
-  --animate-shimmer: gold-shimmer 3s linear infinite;
+  /* —— 动效关键帧 —— */
+  --animate-breathe: sakura-breathe 4s ease-in-out infinite;
+  --animate-bounce-slow: bounce-slow 2s infinite;
+  --animate-fade-in: sakura-fade-in 600ms ease-out forwards;
+  --animate-slide-up: sakura-slide-up 500ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  --animate-typing: typing 2s steps(40, end);
+  --animate-pulse-slow: sakura-pulse 8s ease-in-out infinite;
 
-  @keyframes moon-breathe {
-    0%, 100% { transform: scale(1); opacity: 0.9; }
-    50% { transform: scale(1.015); opacity: 1; }   /* 立绘呼吸：1.5% 幅度 */
+  @keyframes sakura-breathe {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
   }
-  @keyframes moon-slide-up {
-    0% { transform: translateY(24px); opacity: 0; }
-    100% { transform: translateY(0); opacity: 1; }  /* 对话框滑入 */
+  @keyframes bounce-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(25%); }
   }
-  @keyframes moon-fade-in {
+  @keyframes sakura-fade-in {
     0% { opacity: 0; }
     100% { opacity: 1; }
   }
-  @keyframes moon-flicker {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }                           /* 打字光标闪烁 */
+  @keyframes sakura-slide-up {
+    0% { transform: translateY(30px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
   }
-  @keyframes gold-shimmer {
-    0% { background-position: -200% center; }
-    100% { background-position: 200% center; }     /* 金箔流光 */
+  @keyframes sakura-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.03); opacity: 1; }
   }
 }
 
@@ -103,131 +89,89 @@ html, body {
 
 body {
   font-family: var(--font-sans);
-  background: var(--color-ink-deep);
-  color: var(--color-moon);
+  background: var(--color-bg-light);
+  color: var(--color-text-main);
   min-height: 100vh;
   overflow-x: hidden;
   @apply antialiased transition-colors duration-500;
-  @apply selection:bg-gold selection:text-ink-deep;
+  @apply selection:bg-sakura-light selection:text-text-pink;
 }
 
-/* 滚动条：金线细条 */
+/* 滚动条：粉嫩风格 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-ink-deep);
+  background: var(--color-bg-light);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-gold-deep);
-  border-radius: 0;
-  border: 2px solid var(--color-ink-deep);
+  background: var(--color-sakura-light);
+  border-radius: 99px;
+  border: 2px solid var(--color-bg-light);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-gold);
+  background: var(--color-sakura);
 }
 
 /* ============================================================
- * 型月风工具类
+ * Galgame 风工具类
  * ============================================================ */
 
-/* 微悬浮：卡片 hover 上移 + 月白微光 */
-.hover-lift {
-  @apply transition-all duration-300 hover:-translate-y-1;
+/* 玻璃态卡片 (主菜单选项) */
+.glass-card {
+  background: var(--color-glass-white);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border-white);
+  box-shadow: var(--shadow-glass);
+  border-radius: var(--radius-card);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-.hover-lift:hover {
-  box-shadow: var(--shadow-moon-glow);
+.glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-sakura-glow);
+  border-color: var(--color-sakura-light);
 }
 
-/* 对话框容器：墨蓝玻璃 + 锐利边角 + 金线描边 */
-.moon-dialog {
-  background: var(--color-ink-glass);
+/* 经典对话框 */
+.dialog-box {
+  background: var(--color-glass-dark);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--color-border-moon);
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-dialog);
-  box-shadow: var(--shadow-standee);
-  position: relative;
-}
-.moon-dialog::before {
-  /* 左上金角装饰 */
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: -1px;
-  width: 16px;
-  height: 16px;
-  border-top: 2px solid var(--color-gold);
-  border-left: 2px solid var(--color-gold);
-  pointer-events: none;
-}
-.moon-dialog::after {
-  /* 右下金角装饰 */
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 16px;
-  height: 16px;
-  border-bottom: 2px solid var(--color-gold);
-  border-right: 2px solid var(--color-gold);
-  pointer-events: none;
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text-white);
 }
 
-/* 立绘呼吸容器 */
-.moon-breathe {
-  animation: var(--animate-breathe);
-}
-
-/* 金箔光晕（用于强调按钮 hover） */
-.gold-glow:hover {
-  box-shadow: var(--shadow-gold-glow);
-  border-color: var(--color-gold);
-}
-
-/* 金箔流光文字（用于主标题） */
-.gold-text {
-  background: linear-gradient(
-    90deg,
-    var(--color-gold-deep) 0%,
-    var(--color-gold-bright) 50%,
-    var(--color-gold-deep) 100%
-  );
-  background-size: 200% auto;
+/* 樱花渐变文字 */
+.sakura-text {
+  background: linear-gradient(135deg, var(--color-sakura-deep) 0%, #FB7185 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: var(--animate-shimmer);
 }
 
-/* 金线分隔符 */
-.gold-divider {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--color-gold) 50%,
-    transparent 100%
-  );
-  opacity: 0.4;
+/* 渐变遮罩层 (用于背景压暗) */
+.bg-overlay {
+  background: linear-gradient(to bottom, rgba(253, 251, 247, 0.2) 0%, rgba(253, 251, 247, 0.9) 100%);
 }
 
 /* 路由切换动画 */
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transition: opacity 0.5s ease, transform 0.5s ease;
 }
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(12px);
+  transform: scale(0.98);
 }
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-12px);
+  transform: scale(1.02);
 }
 
-/* 无障碍：尊重用户的动效偏好 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
