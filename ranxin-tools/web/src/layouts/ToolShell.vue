@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
 import { Hammer } from 'lucide-vue-next'
-
-const route = useRoute()
 </script>
 
 <template>
