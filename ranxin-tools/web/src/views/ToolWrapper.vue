@@ -28,36 +28,32 @@ const ToolComponent = computed(() => {
       </router-link>
     </div>
 
-    <!-- 工具主体框：伪装成对话框形式 -->
+    <!-- 工具主体框：更通透、更轻盈的 iOS 玻璃态 -->
     <div
       v-else
-      class="dialog-box w-full animate-slide-up relative mt-8"
+      class="w-full animate-slide-up relative mt-8 bg-white/25 dark:bg-black/25 backdrop-blur-2xl rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/40 dark:border-white/10 overflow-hidden"
     >
-      <!-- 人名框：当做工具标题使用 -->
-      <div
-        class="absolute -top-6 left-6 bg-gradient-to-r from-sakura-light to-sakura-deep text-white px-8 py-2 rounded-t-lg rounded-br-2xl shadow-sakura-glow font-bold text-lg tracking-widest z-20 border-2 border-white/50 backdrop-blur-sm"
-      >
-        {{ tool.name }}
+      <!-- 顶部标题栏（纯文本态，融入背景） -->
+      <div class="px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{{ tool.name }}</h2>
+          <p class="text-gray-600 dark:text-gray-300 text-xs mt-1 font-medium">{{ tool.description }}</p>
+        </div>
       </div>
 
-      <!-- 内容区 -->
-      <div class="p-8 pt-10 min-h-[60vh] relative z-10 text-text-white">
-        <p class="font-sans text-sm text-sakura-light mb-6 pb-4 border-b border-white/20">
-          {{ tool.description }}
-        </p>
-
+      <!-- 内容区（去除固定最小高度，减小默认内边距带来的臃肿感） -->
+      <div class="px-8 pb-8 relative z-10 min-h-[40vh]">
         <Suspense>
           <template #default>
             <component :is="ToolComponent" />
           </template>
           <template #fallback>
             <!-- 加载态 -->
-            <div class="flex flex-col items-center justify-center h-64 text-white">
+            <div class="flex flex-col items-center justify-center h-48">
               <div
-                class="animate-spin rounded-full h-10 w-10 mb-4"
-                style="border: 3px solid rgba(255,183,197,0.3); border-top-color: var(--color-sakura-deep);"
+                class="animate-spin rounded-full h-8 w-8 mb-3 border-3 border-gray-200 dark:border-gray-700 border-t-blue-500 dark:border-t-blue-400"
               />
-              <span class="font-serif tracking-widest text-sakura-light animate-pulse">
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400 animate-pulse">
                 加载中...
               </span>
             </div>
