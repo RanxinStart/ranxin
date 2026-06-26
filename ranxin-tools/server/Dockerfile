@@ -3,6 +3,11 @@ FROM rust:1-slim as builder
 
 WORKDIR /app
 
+RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
+    apt-get update && apt-get install -y pkg-config libssl-dev gcc libc6-dev && \
+    rm -rf /var/lib/apt/lists/*
+
 # 复制 cargo 配置（含 rsproxy 镜像源）
 COPY .cargo/ .cargo/
 COPY Cargo.toml Cargo.lock* ./
@@ -21,7 +26,9 @@ RUN touch src/main.rs src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release
 # ===== 运行阶段 =====
 FROM debian:bookworm-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
+    apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
