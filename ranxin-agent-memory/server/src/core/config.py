@@ -37,5 +37,5 @@ EMBEDDER_MODEL_DIR = "/models"
 
 
 # Server Configuration
-PORT = int(os.environ.get("PORT", "8000"))
+PORT = int(os.environ.get("PORT", "80"))
 

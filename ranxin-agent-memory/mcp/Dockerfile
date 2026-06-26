@@ -15,6 +15,6 @@ COPY . .
 
 RUN echo "export BUILD_TIME=\"$(date +"%Y-%m-%d %H:%M")\"" >> /etc/profile.d/build_time.sh
 
-EXPOSE 8001
+EXPOSE 80
 
 CMD ["bash", "-c", "source /etc/profile.d/build_time.sh && python server.py"]

@@ -1,4 +1,4 @@
-﻿# ranxin-view 前后端对接重构规范
+# ranxin-view 前后端对接重构规范
 
 > 版本：1.1
 > 日期：2026-05-28
@@ -17,7 +17,7 @@ ranxin-view 项目存在**前后端断层**：后端 API 完整实现但无人�
 当前数据流：
 构建时: files/docs/ → Vite 插件(docs-scanner) → docs-manifest.ts → 前端 bundle
 运行时: 浏览器 → nginx → 前端静态页面（读 manifest 内联数据）
-                       → /api/* → server:8000（⚠️ 无人调用）
+                       → /api/* → server:80（⚠️ 无人调用）
 ```
 
 ### 1.2 具体问题清单
@@ -457,7 +457,7 @@ server {
 
 外层 `nginx/conf.d/default.conf`：
 - `/ → web` — 前端 SPA
-- `/api/ → server:8000` — 所有 API（含文件服务）
+- `/api/ → server:80` — 所有 API（含文件服务）
 - **删除 `/raw/` location** — 文件访问统一走 `/api/files/`
 
 ```nginx
@@ -473,7 +473,7 @@ server {
 
     # 所有 API 请求（含文件服务）统一走 server
     location /api/ {
-        proxy_pass http://server:8000;
+        proxy_pass http://server:80;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_forwarded_for;
