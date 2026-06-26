@@ -75,7 +75,13 @@ start_all() {
         echo -e " ${CYAN}${T_L}${H_L} 正在启动: ${WHITE}${name} ${CYAN}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${RESET}"
         if [ -d "$dir" ] && { [ -f "$dir/docker-compose.yml" ] || [ -f "$dir/docker-compose.yaml" ]; }; then
             cd "$dir" || exit
-            docker compose down
+            # 暴力清理该项目下声明过的旧容器，防止改文件夹名导致的 conflict
+            containers=$(grep "container_name:" docker-compose.y* 2>/dev/null | awk '{print $2}')
+            if [ -n "$containers" ]; then
+                docker rm -f $containers 2>/dev/null
+            fi
+            
+            docker compose down 2>/dev/null
             docker compose up -d --build
             cd - > /dev/null
             echo -e " ${CYAN}${B_L}${H_L} ${GREEN}启动指令已下发${RESET}\n"
