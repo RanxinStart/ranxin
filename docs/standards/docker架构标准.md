@@ -96,6 +96,30 @@ services:
       - "23600:80"  # 仅 Gateway 暴露端口，Entry 容器不暴露
 ```
 
+## 6. Dockerfile 构建与加速规范
+
+由于国内网络环境原因，构建过程极易遇到拉取外网依赖超时失败（如拉取 `deb.debian.org` 超时）的情况，且由于 Docker 构建的静默失败或阶段忽略，最终可能打包出一个由于缺失基础库（如 `curl`）导致健康检查失败的残缺镜像。
+
+### 规范要求 (多阶段构建防坑指南)
+如果使用 **多阶段构建 (Multi-stage build)** 且基础镜像是 `debian` / `ubuntu` 等：
+* **必须在所有需要执行 `apt-get` 的阶段（包括 builder 和 runtime 阶段），都显式进行镜像源的替换！** 
+* **不能想当然地以为第一阶段换了源，第二阶段就继承了**。每个 `FROM` 指令都会启动一个全新的纯净镜像层，必须重新配置。
+
+**必须加入的规范代码：**
+```dockerfile
+RUN \
+    # 1. 替换 Debian 源为中科大源加速
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
+    # 2. 更新并安装依赖
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl && \
+    # 3. 清理缓存减小镜像体积
+    rm -rf /var/lib/apt/lists/*
+```
+
 ---
 
 > 遵循以上标准，Ranxin Dimension 下的任何子模块都能够通过简单的 `docker compose up -d --build` 在任意新机器上实现 **100% 可靠** 的一键构建与部署，无需任何人工介入或特殊先后启动顺序。
