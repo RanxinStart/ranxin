@@ -3,9 +3,14 @@ FROM rust:1-slim as builder
 
 WORKDIR /app
 
-RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
+RUN \
+    # 1. 替换 Debian 源为中科大源加速
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    apt-get update && apt-get install -y pkg-config libssl-dev gcc libc6-dev && \
+    # 2. 安装编译依赖
+    apt-get update && \
+    apt-get install -y pkg-config libssl-dev gcc libc6-dev && \
+    # 3. 清理缓存减小体积
     rm -rf /var/lib/apt/lists/*
 
 # 复制 cargo 配置（含 rsproxy 镜像源）
@@ -26,11 +31,17 @@ RUN touch src/main.rs src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release
 # ===== 运行阶段 =====
 FROM debian:bookworm-slim
 
-RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
+RUN \
+    # 1. 替换 Debian 源为中科大源加速
+    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/*
+    # 2. 安装运行时依赖
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl && \
+    # 3. 清理缓存减小体积
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY --from=builder /app/target/release/tools-server .
