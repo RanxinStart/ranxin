@@ -2,7 +2,7 @@ use reqwest::Client;
 use serde_json::Value;
 use std::time::Duration;
 
-/// 后端 HTTP 客户端，代理所有对 server:8000 的调用
+/// 后端 HTTP 客户端，代理所有对 server:80 的调用
 #[derive(Clone)]
 pub struct BackendClient {
     client: Client,

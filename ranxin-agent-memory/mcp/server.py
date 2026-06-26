@@ -91,7 +91,7 @@ mcp = FastMCP(
     ),
 )
 
-SERVER_BASE_URL = os.environ.get("MCP_SERVER_URL", "http://server:8000")
+SERVER_BASE_URL = os.environ.get("MCP_SERVER_URL", "http://server:80")
 
 ALLOWED_ORIGINS = set(
     o.strip()
@@ -792,5 +792,5 @@ setup_mcp_server(app)
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("MCP_PORT", 8001))
+    port = int(os.environ.get("MCP_PORT", 80))
     uvicorn.run(app, host="0.0.0.0", port=port)

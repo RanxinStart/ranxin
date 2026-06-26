@@ -2,7 +2,7 @@ use std::env;
 
 /// 从环境变量读取的服务配置
 pub struct Config {
-    /// 后端 server 地址（如 http://server:8000）
+    /// 后端 server 地址（如 http://server:80）
     pub server_url: String,
     /// MCP 服务监听端口
     pub port: u16,
