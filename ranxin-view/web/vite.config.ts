@@ -14,6 +14,15 @@ export default defineConfig({
   css: {
     devSourcemap: true,
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://ranxin.cc',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
   build: {
     sourcemap: true,
     chunkSizeWarningLimit: 600,

@@ -36,7 +36,7 @@ export default defineConfig({
     port: 8888,
     proxy: {
       '/api': {
-        target: 'https://ranxin.cc:23598',
+        target: 'https://memory.ranxin.cc',
         changeOrigin: true,
         secure: false,
       },
