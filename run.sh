@@ -75,6 +75,7 @@ start_all() {
         echo -e " ${CYAN}${T_L}${H_L} 正在启动: ${WHITE}${name} ${CYAN}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${H_L}${RESET}"
         if [ -d "$dir" ] && { [ -f "$dir/docker-compose.yml" ] || [ -f "$dir/docker-compose.yaml" ]; }; then
             cd "$dir" || exit
+            docker compose down
             docker compose up -d --build
             cd - > /dev/null
             echo -e " ${CYAN}${B_L}${H_L} ${GREEN}启动指令已下发${RESET}\n"
