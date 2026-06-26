@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineProps, computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { toolsRegistry } from '@/registry/tools'
 
 const props = defineProps<{

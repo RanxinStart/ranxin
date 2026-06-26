@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineProps } from 'vue'
 import { toolsRegistry } from '@/registry/tools'
 
 const props = defineProps<{
