@@ -5,7 +5,7 @@ mod cos;
 mod modules;
 
 use axum::{
-    routing::{get, post},
+    routing::get,
     Router,
 };
 use tower_http::cors::CorsLayer;
