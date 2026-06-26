@@ -45,7 +45,12 @@ pub async fn init_pool(database_url: &str) -> PgPool {
         CREATE INDEX IF NOT EXISTS idx_scene_results_scene ON scene_results(scene_id);
     "#;
 
-    sqlx::query(schema).execute(&pool).await.expect("Failed to initialize database schema");
+    for q in schema.split(';') {
+        let q = q.trim();
+        if !q.is_empty() {
+            sqlx::query(q).execute(&pool).await.expect("Failed to initialize database schema");
+        }
+    }
 
     pool
 }

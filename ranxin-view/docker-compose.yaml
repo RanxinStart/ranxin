@@ -21,7 +21,7 @@ services:
       - DOCS_DIR=/app/docs
       - DATABASE_URL=/app/data/ranxinview.db
     healthcheck:
-      test: ["CMD", "bash", "-c", "cat < /dev/tcp/localhost/80"]
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/80"]
       interval: 10s
       timeout: 5s
       retries: 3
