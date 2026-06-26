@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@stardev/fn-component-gen": "^0.2.4",
     "@vueuse/core": "^14.3.0",
     "axios": "^1.18.1",
     "lucide-vue-next": "^0.577.0",
