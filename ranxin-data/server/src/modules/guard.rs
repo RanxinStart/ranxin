@@ -1,4 +1,4 @@
-use sqlparser::ast::{Statement, ObjectType};
+use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 
@@ -11,7 +11,35 @@ use crate::error::{AppError, AppResult};
 ///
 /// 实现方式：基于 sqlparser-rs AST 解析，比正则更可靠。
 /// 仅允许 SELECT 查询通过；任何 DDL/DML 写操作直接拦截。
+///
+/// 注意：sqlparser 0.53 的 Statement 变体结构与早期版本不同，
+/// 这里采用「显式匹配已知变体 + 字符串兜底」的稳健策略，避免版本耦合。
 pub struct SqlGuard;
+
+/// 判断语句是否为毁灭性 DDL（DROP / TRUNCATE / ALTER）
+fn is_destructive(stmt: &Statement) -> bool {
+    let s = stmt.to_string().to_ascii_lowercase();
+    s.starts_with("drop ")
+        || s.starts_with("truncate ")
+        || s.starts_with("alter ")
+}
+
+/// 判断语句是否为写操作（INSERT / UPDATE / DELETE）
+fn is_write_op(stmt: &Statement) -> bool {
+    let s = stmt.to_string().to_ascii_lowercase();
+    s.starts_with("insert ")
+        || s.starts_with("update ")
+        || s.starts_with("delete ")
+}
+
+/// 判断语句是否为 DDL（CREATE / DROP / ALTER / TRUNCATE）
+fn is_ddl(stmt: &Statement) -> bool {
+    let s = stmt.to_string().to_ascii_lowercase();
+    s.starts_with("create ")
+        || s.starts_with("drop ")
+        || s.starts_with("alter ")
+        || s.starts_with("truncate ")
+}
 
 impl SqlGuard {
     /// 校验 SQL 是否为只读 SELECT
@@ -26,33 +54,22 @@ impl SqlGuard {
         for stmt in &statements {
             match stmt {
                 Statement::Query(_) => continue,
-                Statement::Drop { object_type, .. } => {
-                    return Err(AppError::SqlBlocked(format!(
-                        "blocked DROP on {:?}: destructive DDL forbidden",
-                        object_type
-                    )));
+                _ if is_destructive(stmt) => {
+                    return Err(AppError::SqlBlocked(
+                        "blocked destructive DDL (DROP/TRUNCATE/ALTER): forbidden".into(),
+                    ));
                 }
-                Statement::Truncate { .. } => {
-                    return Err(AppError::SqlBlocked("blocked TRUNCATE: destructive DDL forbidden".into()));
+                _ if is_write_op(stmt) => {
+                    return Err(AppError::SqlBlocked(
+                        "blocked write operation (INSERT/UPDATE/DELETE): read-only mode".into(),
+                    ));
                 }
-                Statement::Alter { .. } => {
-                    return Err(AppError::SqlBlocked("blocked ALTER: schema change forbidden".into()));
-                }
-                Statement::Delete { .. } => {
-                    return Err(AppError::SqlBlocked("blocked DELETE: write operation forbidden".into()));
-                }
-                Statement::Insert { .. } => {
-                    return Err(AppError::SqlBlocked("blocked INSERT: write operation forbidden".into()));
-                }
-                Statement::Update { .. } => {
-                    return Err(AppError::SqlBlocked("blocked UPDATE: write operation forbidden".into()));
-                }
-                Statement::Create { .. } => {
-                    return Err(AppError::SqlBlocked("blocked CREATE: DDL forbidden".into()));
+                _ if is_ddl(stmt) => {
+                    return Err(AppError::SqlBlocked("blocked DDL (CREATE): read-only mode".into()));
                 }
                 _ => {
                     return Err(AppError::SqlBlocked(format!(
-                        "blocked non-SELECT statement: {:?}",
+                        "blocked non-SELECT statement: {}",
                         stmt
                     )));
                 }
@@ -61,7 +78,7 @@ impl SqlGuard {
         Ok(statements)
     }
 
-    /// 校验导入 SQL（允许 DDL/DML，但仍拦截 DROP/TRUNCATE）
+    /// 校验导入 SQL（允许 DDL/DML，但仍拦截 DROP/TRUNCATE/ALTER）
     ///
     /// 导入场景需要建表和插入数据，故放宽到允许 CREATE/INSERT/UPDATE/DELETE，
     /// 但毁灭性操作 DROP/TRUNCATE/ALTER 仍拦截。
@@ -71,20 +88,10 @@ impl SqlGuard {
             .map_err(|e| AppError::SqlParse(format!("SQL parse failed: {}", e)))?;
 
         for stmt in &statements {
-            match stmt {
-                Statement::Drop { object_type, .. } => {
-                    return Err(AppError::SqlBlocked(format!(
-                        "blocked DROP on {:?} in import: destructive DDL forbidden",
-                        object_type
-                    )));
-                }
-                Statement::Truncate { .. } => {
-                    return Err(AppError::SqlBlocked("blocked TRUNCATE in import: destructive DDL forbidden".into()));
-                }
-                Statement::Alter { .. } => {
-                    return Err(AppError::SqlBlocked("blocked ALTER in import: schema change forbidden".into()));
-                }
-                _ => continue,
+            if is_destructive(stmt) {
+                return Err(AppError::SqlBlocked(
+                    "blocked destructive DDL (DROP/TRUNCATE/ALTER) in import: forbidden".into(),
+                ));
             }
         }
         Ok(statements)

@@ -1,4 +1,4 @@
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{PgPool, postgres::PgPoolOptions, Row};
 use std::time::Duration;
 
 use crate::error::{AppError, AppResult};
@@ -16,11 +16,10 @@ pub struct AssetService;
 impl AssetService {
     /// 列出所有资产
     pub async fn list(pool: &PgPool) -> AppResult<Vec<AssetResponse>> {
-        let rows = sqlx::query_as!(
-            AssetResponse,
+        let rows = sqlx::query_as::<_, AssetResponse>(
             r#"SELECT id, project_name, db_host, db_port, db_schema, db_user,
                       db_kind, description, created_at
-               FROM admin_db_assets ORDER BY project_name, db_schema"#
+               FROM admin_db_assets ORDER BY project_name, db_schema"#,
         )
         .fetch_all(pool)
         .await?;
@@ -29,13 +28,12 @@ impl AssetService {
 
     /// 获取单个资产
     pub async fn get(pool: &PgPool, id: i32) -> AppResult<AssetResponse> {
-        let row = sqlx::query_as!(
-            AssetResponse,
+        let row = sqlx::query_as::<_, AssetResponse>(
             r#"SELECT id, project_name, db_host, db_port, db_schema, db_user,
                       db_kind, description, created_at
                FROM admin_db_assets WHERE id = $1"#,
-            id
         )
+        .bind(id)
         .fetch_optional(pool)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("asset {} not found", id)))?;
@@ -97,7 +95,8 @@ impl AssetService {
 
     /// 删除资产
     pub async fn delete(pool: &PgPool, id: i32) -> AppResult<()> {
-        sqlx::query!("DELETE FROM admin_db_assets WHERE id = $1", id)
+        sqlx::query("DELETE FROM admin_db_assets WHERE id = $1")
+            .bind(id)
             .execute(pool)
             .await?;
         Ok(())
@@ -105,18 +104,23 @@ impl AssetService {
 
     /// 解密凭证并构造业务库连接串
     pub async fn get_connection_url(pool: &PgPool, id: i32, aes_key: &str) -> AppResult<String> {
-        let row = sqlx::query!(
+        let row = sqlx::query(
             r#"SELECT db_host, db_port, db_schema, db_user, db_password
                FROM admin_db_assets WHERE id = $1"#,
-            id
         )
+        .bind(id)
         .fetch_optional(pool)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("asset {} not found", id)))?;
-        let password = crypto::decrypt(&row.db_password, aes_key)?;
+        let db_host: String = row.try_get("db_host")?;
+        let db_port: i32 = row.try_get("db_port")?;
+        let db_schema: String = row.try_get("db_schema")?;
+        let db_user: String = row.try_get("db_user")?;
+        let db_password: String = row.try_get("db_password")?;
+        let password = crypto::decrypt(&db_password, aes_key)?;
         Ok(format!(
             "postgres://{}:{}@{}:{}/{}",
-            row.db_user, password, row.db_host, row.db_port, row.db_schema
+            db_user, password, db_host, db_port, db_schema
         ))
     }
 
@@ -150,8 +154,7 @@ impl AssetService {
     /// 列出业务库的表
     pub async fn list_tables(state: &AppState, id: i32) -> AppResult<Vec<TableInfo>> {
         let pool = Self::connect_asset(state, id).await?;
-        let rows = sqlx::query_as!(
-            TableInfo,
+        let rows = sqlx::query_as::<_, TableInfo>(
             r#"SELECT
                   table_name as name,
                   obj_description(c.oid) as comment,
@@ -159,7 +162,7 @@ impl AssetService {
                FROM information_schema.tables t
                LEFT JOIN pg_class c ON c.relname = t.table_name
                WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-               ORDER BY table_name"#
+               ORDER BY table_name"#,
         )
         .fetch_all(&pool)
         .await?;
@@ -173,8 +176,7 @@ impl AssetService {
         if !table.chars().all(|c| c.is_alphanumeric() || c == '_') {
             return Err(AppError::BadRequest("invalid table name".into()));
         }
-        let rows = sqlx::query_as!(
-            ColumnInfo,
+        let rows = sqlx::query_as::<_, ColumnInfo>(
             r#"SELECT
                   column_name as name,
                   data_type as data_type,
@@ -184,8 +186,8 @@ impl AssetService {
                FROM information_schema.columns
                WHERE table_schema = 'public' AND table_name = $1
                ORDER BY ordinal_position"#,
-            table
         )
+        .bind(table)
         .fetch_all(&pool)
         .await?;
         Ok(rows)

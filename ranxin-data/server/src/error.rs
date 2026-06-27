@@ -39,6 +39,23 @@ impl IntoResponse for AppError {
     }
 }
 
+impl std::fmt::Display for AppError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AppError::Db(e) => write!(f, "database error: {}", e),
+            AppError::NotFound(m) => write!(f, "not found: {}", m),
+            AppError::SqlBlocked(m) => write!(f, "sql blocked: {}", m),
+            AppError::SqlParse(m) => write!(f, "sql parse error: {}", m),
+            AppError::Crypto(m) => write!(f, "crypto error: {}", m),
+            AppError::Io(e) => write!(f, "io error: {}", e),
+            AppError::BadRequest(m) => write!(f, "bad request: {}", m),
+            AppError::Internal(m) => write!(f, "internal error: {}", m),
+        }
+    }
+}
+
+impl std::error::Error for AppError {}
+
 impl From<sqlx::Error> for AppError {
     fn from(e: sqlx::Error) -> Self {
         AppError::Db(e)

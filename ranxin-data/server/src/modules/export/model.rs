@@ -25,7 +25,7 @@ pub enum ExportSource {
 }
 
 /// 导出任务响应
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct ExportJobResponse {
     pub id: i64,
     pub task_name: String,

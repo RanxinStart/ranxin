@@ -22,19 +22,19 @@ impl AuditService {
         affected_rows: i64,
         risk_level: &str,
     ) -> AppResult<()> {
-        sqlx::query!(
+        sqlx::query(
             r#"INSERT INTO admin_audit_logs
                (operator, ip_address, target_project, target_db, action, executed_sql, affected_rows, risk_level)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
-            operator,
-            ip,
-            target_project,
-            target_db,
-            action,
-            sql,
-            affected_rows,
-            risk_level
         )
+        .bind(operator)
+        .bind(ip)
+        .bind(target_project)
+        .bind(target_db)
+        .bind(action)
+        .bind(sql)
+        .bind(affected_rows)
+        .bind(risk_level)
         .execute(pool)
         .await?;
         Ok(())
@@ -43,8 +43,7 @@ impl AuditService {
     /// 查询审计日志
     pub async fn list(state: &AppState, query: AuditQuery) -> AppResult<Vec<AuditLogResponse>> {
         let limit = query.limit.unwrap_or(100).clamp(1, 500);
-        let rows = sqlx::query_as!(
-            AuditLogResponse,
+        let rows = sqlx::query_as::<_, AuditLogResponse>(
             r#"SELECT id, operator, ip_address, target_project, target_db,
                       action, executed_sql, affected_rows, risk_level, created_at
                FROM admin_audit_logs
@@ -54,12 +53,12 @@ impl AuditService {
                  AND ($4::text IS NULL OR risk_level = $4)
                ORDER BY created_at DESC
                LIMIT $5"#,
-            query.operator.as_deref(),
-            query.target_project.as_deref(),
-            query.target_db.as_deref(),
-            query.risk_level.as_deref(),
-            limit
         )
+        .bind(query.operator.as_deref())
+        .bind(query.target_project.as_deref())
+        .bind(query.target_db.as_deref())
+        .bind(query.risk_level.as_deref())
+        .bind(limit)
         .fetch_all(&state.admin_pool)
         .await?;
         Ok(rows)
