@@ -78,146 +78,13 @@ def put_db_conn(conn):
     get_pool().putconn(conn)
 
 
-_INIT_SQL = """
--- Enable pgvector extension
-CREATE EXTENSION IF NOT EXISTS vector;
-
--- Memories table
-CREATE TABLE IF NOT EXISTS memories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    project_name VARCHAR(255) NOT NULL DEFAULT 'default',
-    client_name VARCHAR(255) NOT NULL DEFAULT '',
-    api_key_label VARCHAR(255) NOT NULL DEFAULT '',
-    content TEXT NOT NULL,
-    vector vector(512),
-    metadata JSONB DEFAULT '{}',
-    credibility DOUBLE PRECISION DEFAULT 1.0,
-    use_count INTEGER DEFAULT 0,
-    success_count INTEGER DEFAULT 0,
-    fail_count INTEGER DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    memory_kind VARCHAR(32) NOT NULL DEFAULT 'user_fact',
-    project_id UUID,
-    source VARCHAR(32) NOT NULL DEFAULT 'chat',
-    summary TEXT,
-    content_hash VARCHAR(64)
-);
-
--- API Keys table
-CREATE TABLE IF NOT EXISTS api_keys (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    key_prefix VARCHAR(12) NOT NULL,
-    key_hash VARCHAR(64) NOT NULL,
-    key_plain VARCHAR(100),
-    label VARCHAR(255) DEFAULT '',
-    last_used_at TIMESTAMP WITH TIME ZONE,
-    revoked_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Projects table
-CREATE TABLE IF NOT EXISTS projects (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(255) NOT NULL,
-    description TEXT DEFAULT '',
-    config JSONB DEFAULT '{}',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-CREATE INDEX IF NOT EXISTS projects_name_idx ON projects (name);
-
--- Create index for vector similarity search
-CREATE INDEX IF NOT EXISTS memories_vector_idx ON memories USING ivfflat (vector vector_cosine_ops);
--- Create index for created_at
-CREATE INDEX IF NOT EXISTS memories_created_at_idx ON memories (created_at DESC);
--- Create indices for memory kind and project scoping
-CREATE INDEX IF NOT EXISTS memories_kind_project_idx ON memories (memory_kind, project_id);
-CREATE INDEX IF NOT EXISTS memories_user_kind_idx ON memories (project_name, memory_kind);
-CREATE INDEX IF NOT EXISTS memories_content_hash_idx ON memories (content_hash);
-"""
-
-
-def _migrate_db(cursor) -> None:
-    """Run migrations for existing databases. Only runs if memories table exists."""
-    try:
-        cursor.execute(
-            "SELECT 1 FROM information_schema.tables "
-            "WHERE table_name = 'memories'"
-        )
-        if not cursor.fetchone():
-            # Table doesn't exist yet (fresh install). _INIT_SQL will create it.
-            return
-    except Exception:
-        return
-
-    # Handle old client_name column → project_name rename (in its own transaction)
-    try:
-        cursor.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_name='memories' AND column_name='client_name'"
-        )
-        has_client = cursor.fetchone()
-        cursor.execute(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_name='memories' AND column_name='project_name'"
-        )
-        has_project = cursor.fetchone()
-
-        if has_client and not has_project:
-            cursor.execute("ALTER TABLE memories RENAME COLUMN client_name TO project_name")
-            cursor.connection.commit()
-            logger.info("Renamed client_name column to project_name")
-    except Exception as e:
-        try:
-            cursor.connection.rollback()
-        except Exception:
-            pass
-        logger.warning(f"Rename migration skipped: {e}")
-
-    migrations = [
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS project_name VARCHAR(255) NOT NULL DEFAULT 'default'",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS client_name VARCHAR(255) NOT NULL DEFAULT ''",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS api_key_label VARCHAR(255) NOT NULL DEFAULT ''",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS credibility DOUBLE PRECISION DEFAULT 1.0",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS use_count INTEGER DEFAULT 0",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS success_count INTEGER DEFAULT 0",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS fail_count INTEGER DEFAULT 0",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS memory_kind VARCHAR(32) NOT NULL DEFAULT 'user_fact'",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS project_id UUID",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS source VARCHAR(32) NOT NULL DEFAULT 'chat'",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS summary TEXT",
-        "ALTER TABLE memories ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64)",
-        "CREATE INDEX IF NOT EXISTS memories_project_name_idx ON memories (project_name)",
-        # api_keys 表迁移
-        "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS key_plain VARCHAR(100)",
-    ]
-    for sql in migrations:
-        try:
-            cursor.execute(sql)
-        except Exception as e:
-            logger.warning(f"Migration skipped: {e}")
-
-    try:
-        cursor.execute(
-            "UPDATE memories SET memory_kind = "
-            "CASE "
-            "  WHEN metadata->>'type' = 'raw' THEN 'user_raw' "
-            "  ELSE 'user_fact' "
-            "END "
-            "WHERE memory_kind = 'user_fact' "
-            "  AND metadata->>'type' IN ('raw', 'fact')"
-        )
-        cursor.connection.commit()
-        logger.info("Migrated existing memories to memory_kind based on metadata.type")
-    except Exception as e:
-        try:
-            cursor.connection.rollback()
-        except Exception:
-            pass
-        logger.warning(f"memory_kind migration skipped: {e}")
-
-
 def init_db() -> None:
-    """Initialize database tables and extensions."""
+    """Initialize database connection pool and verify connectivity.
+
+    Schema 初始化由 ranxin-data/migrations/ 集中管理，由 init-databases.sh
+    用 superuser 在容器首次启动时执行 (SSOT)。业务服务仅持有最小特权
+    账号（DML only），不执行任何 DDL。
+    """
     if not _DB_NAME_PATTERN.match(POSTGRES_DB):
         raise ValueError(
             f"Invalid database name '{POSTGRES_DB}'. "
@@ -225,46 +92,15 @@ def init_db() -> None:
         )
 
     try:
-        conn = psycopg2.connect(
-            host=POSTGRES_HOST,
-            port=POSTGRES_PORT,
-            user=POSTGRES_USER,
-            password=POSTGRES_PASSWORD,
-            database="postgres",
-        )
-        conn.autocommit = True
+        pool = get_pool()
+        conn = pool.getconn()
         cursor = conn.cursor()
-
-        cursor.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", (POSTGRES_DB,)
-        )
-        if not cursor.fetchone():
-            cursor.execute(f"CREATE DATABASE {POSTGRES_DB}")
-            logger.info(f"Database '{POSTGRES_DB}' created.")
-
+        cursor.execute("SELECT 1")
         cursor.close()
-        conn.close()
+        pool.putconn(conn)
+        logger.info("Database connection verified successfully.")
     except Exception as e:
-        logger.warning(f"Error creating database (may already exist): {e}")
-
-    try:
-        with get_db_cursor(commit=True) as cursor:
-            try:
-                _migrate_db(cursor)
-            except Exception:
-                pass
-
-            # Probe transaction: if _migrate_db left it in aborted state, rollback
-            try:
-                cursor.execute("SELECT 1")
-            except Exception:
-                cursor.connection.rollback()
-                logger.warning("Migration left transaction in aborted state, rolled back")
-
-            cursor.execute(_INIT_SQL)
-        logger.info("Database tables initialized successfully.")
-    except Exception as e:
-        logger.error(f"Error initializing tables: {e}")
+        logger.error(f"Failed to verify database connection: {e}")
         raise
 
 

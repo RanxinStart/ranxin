@@ -1,23 +1,12 @@
-services:
-  postgres:
-    container_name: ranxin-agent-memory-postgres
-    image: pgvector/pgvector:pg15
-    restart: unless-stopped
-    shm_size: "128mb"
-    networks:
-      - ranxin_memory_network
-    env_file:
-      - ./server/.env
-    environment:
-      TZ: Asia/Shanghai
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -q -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+# ============================================================
+# ranxin-agent-memory - 记忆中枢
+# ============================================================
+# 数据库：不再自带 PG 实例，共享 ranxin-data 的 postgres-data
+# 规范：落实 AGENTS.md [DATA] 红线 D7 —— 使用最小特权账号 (DML only)
+# 凭证：MEMORY_DB_USER / MEMORY_DB_PASSWORD 由 .env 注入
+# ============================================================
 
+services:
   server:
     build:
       context: ./server
@@ -25,17 +14,16 @@ services:
     image: ranxin-agent-memory-server:latest
     container_name: ranxin-agent-memory-server
     restart: unless-stopped
-    networks:
-      - ranxin_memory_network
-    depends_on:
-      postgres:
-        condition: service_healthy
     env_file:
       - ./server/.env
     environment:
       TZ: Asia/Shanghai
-      POSTGRES_HOST: postgres
+      # 连接 ranxin-data 的 postgres-data 实例，使用最小特权账号
+      POSTGRES_HOST: postgres-data
       POSTGRES_PORT: 5432
+      POSTGRES_USER: ${MEMORY_DB_USER}
+      POSTGRES_PASSWORD: ${MEMORY_DB_PASSWORD}
+      POSTGRES_DB: db_ranxin_memory
       HF_ENDPOINT: https://hf-mirror.com
       PORT: 80
     volumes:
@@ -54,8 +42,6 @@ services:
     image: ranxin-agent-memory-mcp:latest
     container_name: ranxin-agent-memory-mcp
     restart: unless-stopped
-    networks:
-      - ranxin_memory_network
     depends_on:
       - server
     environment:
@@ -68,6 +54,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
   web:
     build:
       context: ./web
@@ -75,8 +62,6 @@ services:
     image: ranxin-agent-memory-web:latest
     container_name: ranxin-agent-memory-web
     restart: unless-stopped
-    networks:
-      - ranxin_memory_network
 
   nginx:
     container_name: memory-entry
@@ -85,8 +70,6 @@ services:
       dockerfile: Dockerfile
     image: ranxin-agent-memory-nginx:latest
     restart: unless-stopped
-    networks:
-      - ranxin_memory_network
     environment:
       TZ: Asia/Shanghai
     depends_on:
@@ -98,10 +81,9 @@ services:
         condition: service_healthy
 
 volumes:
-  pgdata:
   models:
 
 networks:
-  ranxin_memory_network:
+  default:
     name: ranxin-network
     external: true

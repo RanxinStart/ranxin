@@ -1,3 +1,11 @@
+# ============================================================
+# ranxin-tools - 效率工具百宝箱
+# ============================================================
+# 数据库：不再自带 PG 实例，共享 ranxin-data 的 postgres-data
+# 规范：落实 AGENTS.md [DATA] 红线 D7 —— 使用最小特权账号 (DML only)
+# 凭证：TOOLS_DB_USER / TOOLS_DB_PASSWORD 由 .env 注入
+# ============================================================
+
 services:
   web:
     build:
@@ -14,9 +22,9 @@ services:
     restart: unless-stopped
     env_file:
       - ./server/.env
-    depends_on:
-      postgres:
-        condition: service_healthy
+    environment:
+      # 连接 ranxin-data 的 postgres-data 实例，使用最小特权账号
+      DATABASE_URL: postgres://${TOOLS_DB_USER}:${TOOLS_DB_PASSWORD}@postgres-data:5432/db_ranxin_tools
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1/api/health"]
       interval: 10s
@@ -35,27 +43,6 @@ services:
         condition: service_healthy
       web:
         condition: service_started
-
-  postgres:
-    image: postgres:16-alpine
-    container_name: ranxin-tools-postgres
-    restart: unless-stopped
-    env_file:
-      - ./server/.env
-    environment:
-      TZ: Asia/Shanghai
-      POSTGRES_DB: tools
-      POSTGRES_USER: tools
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tools"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-volumes:
-  pgdata:
 
 networks:
   default:

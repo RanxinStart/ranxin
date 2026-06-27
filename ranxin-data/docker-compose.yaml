@@ -24,6 +24,8 @@ services:
     volumes:
       - pgdata-data:/var/lib/postgresql/data
       - ./deployments/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+      # 挂载 migration 脚本供 init-databases.sh 用 superuser 集中执行 (SSOT)
+      - ./migrations:/migrations:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
