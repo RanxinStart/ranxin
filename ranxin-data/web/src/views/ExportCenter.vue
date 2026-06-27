@@ -1,74 +1,86 @@
 <template>
-  <div class="p-6">
-    <div class="flex items-center justify-between mb-4">
+  <div class="p-6 animate-fadeInUp">
+    <!-- 页头 -->
+    <div class="flex items-start justify-between mb-5">
       <div>
-        <h2 class="text-xl font-semibold">导出中心</h2>
-        <p class="text-gray-600 text-sm mt-1">异步导出任务列表。大数据量导出走后台流式处理。</p>
+        <h2
+          class="text-xl cyber-heading-prefix"
+          :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '2px' }"
+        >导出中心</h2>
+        <p class="text-xs mt-2" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">
+          // 异步导出任务列表。大数据量导出走后台流式处理。
+        </p>
       </div>
       <div class="flex gap-2">
-        <button
-          @click="loadJobs"
-          class="px-3 py-1.5 border border-gray-300 rounded text-sm hover:bg-gray-50"
-        >
-          刷新
-        </button>
-        <button
-          v-if="assets.length > 0"
-          @click="openCreateDialog"
-          class="px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-        >
+        <button @click="loadJobs" class="cyber-btn cyber-btn-ghost">↻ 刷新</button>
+        <button v-if="assets.length > 0" @click="openCreateDialog" class="cyber-btn cyber-btn-primary">
           + 创建导出
         </button>
       </div>
     </div>
 
     <!-- 任务列表 -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-      <div v-if="loading" class="py-12 text-center text-gray-400">加载中...</div>
-      <div v-else-if="jobs.length === 0" class="py-12 text-center text-gray-400">
-        暂无导出任务，点击「创建导出」开始
+    <div class="cyber-card cyber-corners overflow-hidden">
+      <div
+        v-if="loading"
+        class="py-16 text-center text-sm"
+        :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }"
+      >
+        <span :style="{ color: 'var(--accent-cyan)' }">❯</span> LOADING JOBS...
       </div>
-      <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50 text-gray-600">
+      <div
+        v-else-if="jobs.length === 0"
+        class="py-16 text-center text-sm"
+        :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }"
+      >
+        <div :style="{ color: 'var(--accent-magenta)', fontSize: '28px' }">∅</div>
+        <p class="mt-2">// 暂无导出任务，点击「创建导出」开始</p>
+      </div>
+      <table v-else class="cyber-table">
+        <thead>
           <tr>
-            <th class="text-left p-3">ID</th>
-            <th class="text-left p-3">任务名</th>
-            <th class="text-left p-3">目标</th>
-            <th class="text-left p-3">类型</th>
-            <th class="text-left p-3 w-48">状态</th>
-            <th class="text-right p-3">大小</th>
-            <th class="text-left p-3">创建时间</th>
-            <th class="text-left p-3">操作</th>
+            <th>ID</th>
+            <th>任务名</th>
+            <th>目标</th>
+            <th>类型</th>
+            <th class="w-48">状态</th>
+            <th>大小</th>
+            <th>创建时间</th>
+            <th>操作</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="job in jobs" :key="job.id" class="border-t hover:bg-gray-50">
-            <td class="p-3 text-gray-500">{{ job.id }}</td>
-            <td class="p-3 font-medium">{{ job.task_name }}</td>
-            <td class="p-3 font-mono text-xs">
-              <div>{{ job.target_project }}</div>
-              <div class="text-gray-400">{{ job.target_db }}</div>
+          <tr v-for="job in jobs" :key="job.id">
+            <td class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">{{ job.id }}</td>
+            <td :style="{ color: 'var(--text-primary)', fontWeight: 600 }">{{ job.task_name }}</td>
+            <td class="text-xs" :style="{ fontFamily: 'var(--font-code)' }">
+              <div :style="{ color: 'var(--accent-cyan)' }">{{ job.target_project }}</div>
+              <div :style="{ color: 'var(--text-muted)' }">{{ job.target_db }}</div>
             </td>
-            <td class="p-3 uppercase text-xs">{{ job.export_kind }}</td>
-            <td class="p-3">
+            <td>
+              <span class="cyber-tag cyber-tag-cyan">{{ job.export_kind }}</span>
+            </td>
+            <td>
               <StatusBadge :status="job.status" />
             </td>
-            <td class="p-3 text-right text-gray-500">
+            <td class="text-xs text-right" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">
               {{ job.file_size ? formatSize(job.file_size) : '-' }}
             </td>
-            <td class="p-3 text-gray-500 text-xs">{{ formatTime(job.created_at) }}</td>
-            <td class="p-3">
+            <td class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">{{ formatTime(job.created_at) }}</td>
+            <td>
               <button
                 v-if="job.status === 'success' && job.file_path"
                 @click="download(job)"
-                class="text-blue-600 hover:underline text-sm"
-              >
-                下载
-              </button>
-              <span v-else-if="job.status === 'failed'" class="text-red-500 text-xs" :title="job.error_log || ''">
-                查看错误
-              </span>
-              <span v-else class="text-gray-400 text-xs">等待中</span>
+                class="text-xs hover:underline"
+                :style="{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-code)' }"
+              >↓ 下载</button>
+              <span
+                v-else-if="job.status === 'failed'"
+                class="text-xs"
+                :style="{ color: 'var(--accent-magenta)', fontFamily: 'var(--font-code)' }"
+                :title="job.error_log || ''"
+              >⚠ 查看错误</span>
+              <span v-else class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">... 等待中</span>
             </td>
           </tr>
         </tbody>
@@ -76,32 +88,35 @@
     </div>
 
     <!-- 创建导出弹窗 -->
-    <div v-if="showCreate" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50" @click.self="closeCreateDialog">
-      <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4">
-        <div class="px-5 py-4 border-b">
-          <h3 class="font-semibold">创建导出任务</h3>
-          <p class="text-xs text-gray-500 mt-1">整库备份会把所有表的结构 + 数据导出为一个 .sql 文件，方便整体恢复。</p>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <!-- 任务名 -->
+    <div v-if="showCreate" class="cyber-overlay" @click.self="closeCreateDialog">
+      <div class="cyber-modal animate-fadeInUp">
+        <!-- 弹窗头 -->
+        <div
+          class="px-5 py-4 flex items-center justify-between"
+          :style="{ borderBottom: '1px solid var(--border-accent)', background: 'var(--bg-elevated)' }"
+        >
           <div>
-            <label class="block text-sm text-gray-600 mb-1">任务名</label>
-            <input
-              v-model="form.taskName"
-              type="text"
-              placeholder="例如：tools库备份_20260627"
-              class="w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <h3
+              class="text-base cyber-heading-prefix"
+              :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '1.5px' }"
+            >创建导出任务</h3>
+            <p class="text-[11px] mt-1" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">
+              整库备份会把所有表的结构 + 数据导出为一个 .sql 文件，方便整体恢复。
+            </p>
+          </div>
+          <button @click="closeCreateDialog" class="text-xl leading-none" :style="{ color: 'var(--text-muted)' }">×</button>
+        </div>
+
+        <!-- 表单 -->
+        <div class="px-5 py-4 overflow-y-auto flex-1 space-y-4">
+          <div>
+            <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">任务名</label>
+            <input v-model="form.taskName" type="text" placeholder="例如：tools库备份_20260627" class="cyber-input" />
           </div>
 
-          <!-- 资产选择 -->
           <div>
-            <label class="block text-sm text-gray-600 mb-1">目标资产</label>
-            <select
-              v-model="form.assetId"
-              @change="onAssetChange"
-              class="w-full px-3 py-2 border rounded text-sm bg-white"
-            >
+            <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">目标资产</label>
+            <select v-model="form.assetId" @change="onAssetChange" class="cyber-input">
               <option :value="0" disabled>请选择资产</option>
               <option v-for="a in assets" :key="a.id" :value="a.id">
                 {{ a.project_name }} / {{ a.db_schema }}
@@ -109,55 +124,62 @@
             </select>
           </div>
 
-          <!-- 数据源类型 -->
           <div>
-            <label class="block text-sm text-gray-600 mb-1">数据源</label>
+            <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">数据源</label>
             <div class="flex gap-4">
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" value="database" v-model="form.sourceType" />
+              <label class="flex items-center gap-1.5 text-sm" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-secondary)' }">
+                <input type="radio" value="database" v-model="form.sourceType" :style="{ accentColor: 'var(--accent-cyan)' }" />
                 <span>整库备份 (SQL)</span>
               </label>
-              <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" value="table" v-model="form.sourceType" />
+              <label class="flex items-center gap-1.5 text-sm" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-secondary)' }">
+                <input type="radio" value="table" v-model="form.sourceType" :style="{ accentColor: 'var(--accent-cyan)' }" />
                 <span>单张表</span>
               </label>
             </div>
           </div>
 
-          <!-- 表选择（仅单表模式） -->
           <div v-if="form.sourceType === 'table'">
-            <label class="block text-sm text-gray-600 mb-1">表名</label>
-            <select v-model="form.tableName" class="w-full px-3 py-2 border rounded text-sm bg-white" :disabled="loadingTables">
+            <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">表名</label>
+            <select v-model="form.tableName" class="cyber-input" :disabled="loadingTables">
               <option value="" disabled>{{ loadingTables ? '加载中...' : '请选择表' }}</option>
               <option v-for="t in tables" :key="t" :value="t">{{ t }}</option>
             </select>
           </div>
 
-          <!-- 导出格式（仅单表模式可选；整库备份固定 SQL） -->
           <div v-if="form.sourceType === 'table'">
-            <label class="block text-sm text-gray-600 mb-1">导出格式</label>
+            <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">导出格式</label>
             <div class="flex gap-4">
-              <label v-for="k in ['sql', 'csv']" :key="k" class="flex items-center gap-1.5 text-sm">
-                <input type="radio" :value="k" v-model="form.exportKind" />
+              <label
+                v-for="k in ['sql', 'csv']"
+                :key="k"
+                class="flex items-center gap-1.5 text-sm"
+                :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-secondary)' }"
+              >
+                <input type="radio" :value="k" v-model="form.exportKind" :style="{ accentColor: 'var(--accent-cyan)' }" />
                 <span class="uppercase">{{ k }}</span>
               </label>
             </div>
           </div>
 
-          <!-- 错误提示 -->
-          <div v-if="formError" class="text-red-600 text-sm bg-red-50 px-3 py-2 rounded">
-            {{ formError }}
-          </div>
+          <div
+            v-if="formError"
+            class="text-xs px-3 py-2 rounded"
+            :style="{
+              color: 'var(--accent-magenta)',
+              background: 'rgba(255, 45, 123, 0.08)',
+              border: '1px solid rgba(255, 45, 123, 0.4)',
+              fontFamily: 'var(--font-code)',
+            }"
+          >⚠ {{ formError }}</div>
         </div>
-        <div class="px-5 py-3 border-t flex justify-end gap-2 bg-gray-50">
-          <button @click="closeCreateDialog" class="px-4 py-1.5 text-sm hover:bg-gray-100 rounded">
-            取消
-          </button>
-          <button
-            @click="submitCreate"
-            :disabled="submitting"
-            class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
-          >
+
+        <!-- 弹窗底 -->
+        <div
+          class="px-5 py-3 flex justify-end gap-2"
+          :style="{ borderTop: '1px solid var(--border-accent)', background: 'var(--bg-elevated)' }"
+        >
+          <button @click="closeCreateDialog" class="cyber-btn cyber-btn-ghost">取消</button>
+          <button @click="submitCreate" :disabled="submitting" class="cyber-btn cyber-btn-primary">
             {{ submitting ? '提交中...' : '创建任务' }}
           </button>
         </div>

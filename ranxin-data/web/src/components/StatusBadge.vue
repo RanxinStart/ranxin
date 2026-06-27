@@ -1,6 +1,10 @@
 <template>
-  <span :class="['inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium', classes]">
-    <span v-if="status === 'running'" class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
+  <span :class="['cyber-tag', tagClass]">
+    <span
+      v-if="status === 'running'"
+      class="w-1.5 h-1.5 rounded-full animate-pulse-cyber"
+      :style="{ background: 'currentColor', boxShadow: '0 0 6px currentColor' }"
+    ></span>
     {{ label }}
   </span>
 </template>
@@ -13,15 +17,15 @@ const props = defineProps<{
 }>()
 
 const map: Record<string, { label: string; class: string }> = {
-  running: { label: '运行中', class: 'bg-blue-50 text-blue-700' },
-  success: { label: '成功', class: 'bg-green-50 text-green-700' },
-  failed: { label: '失败', class: 'bg-red-50 text-red-700' },
-  normal: { label: '正常', class: 'bg-gray-50 text-gray-700' },
-  high: { label: '高危', class: 'bg-orange-50 text-orange-700' },
-  blocked: { label: '已拦截', class: 'bg-red-100 text-red-800' },
+  running: { label: '运行中', class: 'cyber-tag-cyan' },
+  success: { label: '成功', class: 'cyber-tag-green' },
+  failed: { label: '失败', class: 'cyber-tag-magenta' },
+  normal: { label: '正常', class: 'cyber-tag-muted' },
+  high: { label: '高危', class: 'cyber-tag-orange' },
+  blocked: { label: '已拦截', class: 'cyber-tag-magenta' },
 }
 
-const info = computed(() => map[props.status] || { label: props.status, class: 'bg-gray-50 text-gray-700' })
+const info = computed(() => map[props.status] || { label: props.status, class: 'cyber-tag-muted' })
 const label = computed(() => info.value.label)
-const classes = computed(() => info.value.class)
+const tagClass = computed(() => info.value.class)
 </script>
