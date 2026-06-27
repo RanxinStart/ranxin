@@ -1,9 +1,9 @@
 # ============================================================
 # Ranxin Data Infrastructure - 数据基础设施部署清单
 # ============================================================
-# 职责：承载 PG 多库实例 + Bytebase + Metabase + Nginx Entry
+# 职责：承载 PG 多库实例 + 自研 DB-Admin (Web 管理) + Nginx Entry
 # 规范：挂载 ranxin-network；仅 nginx (data-entry) 暴露 80 端口
-#       内部 PG/Bytebase/Metabase 端口不对网关层暴露
+#       内部 PG/db-admin 端口不对网关层暴露
 # 依赖：.env 文件提供 POSTGRES_USER / POSTGRES_PASSWORD 等
 # ============================================================
 
@@ -33,62 +33,60 @@ services:
       - ranxin-network
 
   # ------------------------------------------------------------
-  # Bytebase - SQL 审核流 / 迁移管理 / 多库统一看板
+  # DB-Admin Server - 自研数据库管理中心后端 (Rust/Axum)
   # ------------------------------------------------------------
-  bytebase:
-    image: bytebase/bytebase:latest
-    container_name: ranxin-bytebase
+  # 职责：资产管理 / SQL 终端 / 异步导入导出 / 审计日志
+  # 规范：仅监听 80 端口，不对外暴露；经 data-entry 反代
+  # ------------------------------------------------------------
+  db-admin-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: ranxin-db-admin-server
     restart: unless-stopped
-    command: ["--data", "/var/opt/bytebase", "--port", "8080"]
+    env_file:
+      - .env
     environment:
       TZ: Asia/Shanghai
-      # Bytebase 自身元数据存放于外部 PG
-      BB_DB_DRIVER: postgres
-      BB_DB_HOST: postgres-data
-      BB_DB_PORT: 5432
-      BB_DB_USER: ${POSTGRES_USER}
-      BB_DB_PASSWORD: ${POSTGRES_PASSWORD}
-      BB_DB_NAME: db_bytebase
+      # 连接 PG 元数据库（db_admin）
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-data:5432/db_admin
+      # 导出文件挂载目录（与宿主机 volumes 共享）
+      EXPORT_DIR: /data/exports
+      RUST_LOG: info
     volumes:
-      - bytebase-data:/var/opt/bytebase
+      - exports:/data/exports
     depends_on:
       postgres-data:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
-      interval: 15s
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:80/api/health"]
+      interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      start_period: 30s
     networks:
       - ranxin-network
 
   # ------------------------------------------------------------
-  # Metabase - 纯数据查看与可视化报表导出
+  # DB-Admin Web - 自研数据库管理中心前端 (Vue 3)
   # ------------------------------------------------------------
-  metabase:
-    image: metabase/metabase:latest
-    container_name: ranxin-metabase
+  db-admin-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: ranxin-db-admin-web
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
-      MB_DB_TYPE: postgres
-      MB_DB_DBNAME: db_metabase
-      MB_DB_PORT: 5432
-      MB_DB_USER: ${POSTGRES_USER}
-      MB_DB_PASS: ${POSTGRES_PASSWORD}
-      MB_DB_HOST: postgres-data
-    volumes:
-      - metabase-data:/metabase-data
     depends_on:
-      postgres-data:
+      db-admin-server:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "-I", "http://localhost:3000/api/health"]
-      interval: 15s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 3
+      start_period: 10s
     networks:
       - ranxin-network
 
@@ -104,17 +102,18 @@ services:
     environment:
       TZ: Asia/Shanghai
     depends_on:
-      bytebase:
+      db-admin-server:
         condition: service_healthy
-      metabase:
+      db-admin-web:
         condition: service_healthy
     networks:
       - ranxin-network
 
 volumes:
   pgdata-data:
-  bytebase-data:
-  metabase-data:
+  exports:
+    # 导出文件挂载到宿主机，便于定时清理脚本访问
+    driver: local
 
 networks:
   ranxin-network:

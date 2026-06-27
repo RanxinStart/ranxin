@@ -198,7 +198,7 @@ Ranxin 架构的核心不是"多层 nginx"，而是：
 
 * 承载 PostgreSQL 多库实例（逻辑隔离为主，物理隔离为辅）
 * 集中管理所有业务库的 Schema 迁移脚本（migrations/）
-* 提供 SQL 审核流（Bytebase）与可视化查看（Metabase）
+* 提供自研 DB-Admin 管理中心（资产浏览/SQL 终端/异步导入导出/审计日志）
 * 预留 Data-API 网关出口（阶段二）
 
 **目录结构遵循白皮书规范：**
@@ -209,13 +209,14 @@ ranxin-data/
 ├── cmd/data-api/             # Data-API 网关源码（阶段二）
 ├── config/databases.yaml     # 数据库拓扑与访问边界声明
 ├── deployments/              # 部署清单与初始化脚本
-├── management/               # Bytebase/Metabase 配置
+├── management/               # DB-Admin 自定义配置（预留）
 ├── migrations/               # 版本化 SQL 变更脚本（SSOT）
 │   ├── common/               # 公共配置共享库
 │   ├── view/                 # ranxin-view 专属库（SQLite）
 │   ├── tools/                # ranxin-tools 专属库（PG）
-│   └── memory/               # ranxin-agent-memory 专属库（PG+pgvector）
-└── docker-compose.yaml       # 子系统入口（PG + Bytebase + Metabase + Entry）
+│   ├── memory/               # ranxin-agent-memory 专属库（PG+pgvector）
+│   └── admin/                # DB-Admin 自身元数据库
+└── docker-compose.yaml       # 子系统入口（PG + DB-Admin Server/Web + Entry）
 ```
 
 ### 8.2 数据访问分层
@@ -235,30 +236,37 @@ ranxin-data/
 
 | 编号 | 规则 | 违反即架构退化 |
 |------|------|----------------|
-| D1 | 所有 DDL 必须经 `migrations/` + Bytebase 审核流 | 业务代码内硬编码 `CREATE TABLE` |
+| D1 | 所有 DDL 必须经 `migrations/` 集中管理，由 DB-Admin 审计 | 业务代码内硬编码 `CREATE TABLE` |
 | D2 | 业务账号仅授予所属库 DML 权限 | 业务账号持有 DDL 或跨库权限 |
 | D3 | 跨库 JOIN 禁止 | 代码中出现跨 `db_ranxin_*` 的 JOIN |
 | D4 | 凭证由 .env 注入，不入库 | .env 或密码出现在 Git |
-| D5 | 管理面板默认只读 | Metabase 默认账号持有写权限 |
+| D5 | 管理面板默认只读 | DB-Admin 账号持有越权写权限 |
 | D6 | 数据导入/导出走异步 Job Queue | 大文件直接同步处理撑爆内存 |
 
 ### 8.4 数据库隔离策略
 
 * **业务隔离**：每个业务子系统一个独立 database（`db_ranxin_<subsystem>`）
 * **公共共享**：`db_ranxin_common` 存放跨项目字典与审计元数据，业务服务不直接读写
-* **管理面板元数据**：`db_bytebase` / `db_metabase` 独立于业务库
+* **管理面板元数据**：`db_admin`（DB-Admin 自身元数据库）独立于业务库
 * **SQLite 特例**：`ranxin-view` 因嵌入式特性保留 SQLite，migrations 仅作 SSOT 留档，不接入 PG 实例
 
 ### 8.5 迁移脚本规范
 
 * 命名规则：`V__<版本号>__<蛇形描述>.sql`（如 `V__1.0.1__add_user_status.sql`）
 * 脚本必须幂等（使用 `CREATE TABLE IF NOT EXISTS` / `ON CONFLICT DO NOTHING`）
-* 严禁在生产手动执行 DDL，一律经 Bytebase 审核流发布
+* 严禁在生产手动执行 DDL，一律经 DB-Admin 审计后发布
 * 流水线集成：合并至 main 后由 CI/CD 自动应用未执行迁移
 
 ### 8.6 管理面板边界
 
-* `data.ranxin.cc` → Bytebase（SQL 审核 / 迁移管理 / 多库看板）
-* `metabase.ranxin.cc` → Metabase（数据查看 / 报表导出）
-* 两域名经网关层均转发至 `data-entry`，由 Entry 基于 `server_name` 二次分发
-* 安全红线：管理面板仅内网/堡垒机访问，不对公网暴露；公网访问须经 Host Nginx 的 VPN/IP 白名单
+* `data.ranxin.cc` → DB-Admin Web（自研数据库管理中心）
+  * `/` → Vue 3 前端（资产中心 / SQL 终端 / 导入导出 / 审计日志）
+  * `/api/` → Rust/Axum 后端（资产 CRUD / SQL 拦截 / 异步任务 / 审计记录）
+* 经网关层转发至 `data-entry`，由 Entry 基于路径分发到 db-admin-web 与 db-admin-server
+* 安全红线：
+  * 管理面板仅内网/堡垒机访问，不对公网暴露
+  * SQL 终端经 `SqlGuard` AST 解析拦截器，DROP/TRUNCATE/ALTER/DELETE/INSERT/UPDATE 一律拦截
+  * 导入场景放宽至允许 CREATE/INSERT/UPDATE/DELETE，但 DROP/TRUNCATE/ALTER 仍拦截
+  * 导入 SQL 全程事务保护，失败全量回滚
+  * 导出文件流式写入（Anti-OOM），容器内存占用稳定 ≤200MB
+  * 凭证（admin_db_assets.db_password）AES-256-GCM 加密存储，密钥由 .env 注入

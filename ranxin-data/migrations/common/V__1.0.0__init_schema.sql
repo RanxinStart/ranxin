@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS database_instances (
     UNIQUE (subsystem_name, db_name)
 );
 
--- 行为审计日志：记录所有数据变更操作（由 Data-API / Bytebase 触发）
+-- 行为审计日志：记录所有数据变更操作（由 DB-Admin 触发）
 CREATE TABLE IF NOT EXISTS audit_logs (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor           VARCHAR(128) NOT NULL,

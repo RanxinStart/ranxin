@@ -18,7 +18,8 @@ for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
 EOSQL
 done
 
-for db in db_bytebase db_metabase; do
+# 管理面板元数据库（自研 DB-Admin）
+for db in db_admin; do
   echo "[init] creating management database: $db"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
     CREATE DATABASE $db;
@@ -91,28 +92,48 @@ else
 fi
 
 # ------------------------------------------------------------
-# 4. Metabase 只读账号（跨业务库只读查看，落实 D5 红线）
+# 4. DB-Admin 跨库只读账号（用于资产中心浏览各业务库元数据与数据）
 # ------------------------------------------------------------
-if [ -n "$METABASE_DB_USER" ] && [ -n "$METABASE_DB_PASSWORD" ]; then
-  echo "[init] creating readonly role: $METABASE_DB_USER (cross-db SELECT)"
+if [ -n "$DB_ADMIN_DB_USER" ] && [ -n "$DB_ADMIN_DB_PASSWORD" ]; then
+  echo "[init] creating db-admin role: $DB_ADMIN_DB_USER (cross-db readonly + admin db readwrite)"
   for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname $db <<-EOSQL
       DO \$\$
       BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$METABASE_DB_USER') THEN
-          CREATE ROLE "$METABASE_DB_USER" LOGIN PASSWORD '$METABASE_DB_PASSWORD';
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ADMIN_DB_USER') THEN
+          CREATE ROLE "$DB_ADMIN_DB_USER" LOGIN PASSWORD '$DB_ADMIN_DB_PASSWORD';
         ELSE
-          ALTER ROLE "$METABASE_DB_USER" LOGIN PASSWORD '$METABASE_DB_PASSWORD';
+          ALTER ROLE "$DB_ADMIN_DB_USER" LOGIN PASSWORD '$DB_ADMIN_DB_PASSWORD';
         END IF;
       END
       \$\$;
-      GRANT CONNECT ON DATABASE $db TO "$METABASE_DB_USER";
-      GRANT USAGE ON SCHEMA public TO "$METABASE_DB_USER";
-      GRANT SELECT ON ALL TABLES IN SCHEMA public TO "$METABASE_DB_USER";
+      GRANT CONNECT ON DATABASE $db TO "$DB_ADMIN_DB_USER";
+      GRANT USAGE ON SCHEMA public TO "$DB_ADMIN_DB_USER";
+      GRANT SELECT ON ALL TABLES IN SCHEMA public TO "$DB_ADMIN_DB_USER";
       ALTER DEFAULT PRIVILEGES IN SCHEMA public
-        GRANT SELECT ON TABLES TO "$METABASE_DB_USER";
+        GRANT SELECT ON TABLES TO "$DB_ADMIN_DB_USER";
 EOSQL
   done
+  # db_admin 自身需要读写（任务表、审计表）
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_admin <<-EOSQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ADMIN_DB_USER') THEN
+        CREATE ROLE "$DB_ADMIN_DB_USER" LOGIN PASSWORD '$DB_ADMIN_DB_PASSWORD';
+      ELSE
+        ALTER ROLE "$DB_ADMIN_DB_USER" LOGIN PASSWORD '$DB_ADMIN_DB_PASSWORD';
+      END IF;
+    END
+    \$\$;
+    GRANT CONNECT ON DATABASE db_admin TO "$DB_ADMIN_DB_USER";
+    GRANT USAGE ON SCHEMA public TO "$DB_ADMIN_DB_USER";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$DB_ADMIN_DB_USER";
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$DB_ADMIN_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "$DB_ADMIN_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO "$DB_ADMIN_DB_USER";
+EOSQL
 fi
 
 echo "[init] all databases, extensions, and roles created."

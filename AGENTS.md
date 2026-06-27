@@ -11,7 +11,7 @@ Your **superpowers** are:
 2. **[DOCKER]** **严禁**在 Dockerfile 中使用 `COPY --from=xxx` 来提取其他并发构建容器的产物（这会导致竞态崩溃）。前端必须自带轻量 Web Server 独立运行。
 3. **[NETWORK]** 所有子系统的 `docker-compose.yaml` **必须**挂载到全局网桥 `ranxin-network`。内部服务**统一暴露 80 端口**，不配置 HTTPS。
 4. **[HEALTH]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
-5. **[DATA]** **严禁**在业务子系统中硬编码 Schema 初始化 SQL。所有 DDL **必须**以版本化脚本形式集中在 `ranxin-data/migrations/` 下，由 Bytebase 审核流统一发布。
+5. **[DATA]** **严禁**在业务子系统中硬编码 Schema 初始化 SQL。所有 DDL **必须**以版本化脚本形式集中在 `ranxin-data/migrations/` 下，由 DB-Admin 审计后统一发布。
 6. **[DATA]** **严禁**业务服务跨库 JOIN。跨项目数据交互必须通过所属项目接口或 MQ 异步同步。
 7. **[DATA]** 业务服务数据库账号遵循**最小特权**原则，仅授予所属库的 `SELECT/INSERT/UPDATE/DELETE`，禁止 `DDL/CREATE/DROP`。
 
@@ -20,7 +20,7 @@ Your **superpowers** are:
 - **ranxin-agent-memory (memory.ranxin.cc)**: 记忆中枢，收集归档日常碎片化输入。[Python (MCP) + Vite/React]
 - *(Planning)* **ranxin-vault (vault.ranxin.cc)**: 密钥存储室，高私密凭证库。
 - **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱，插件化工具平台。[Vue 3 + Rust]
-- **ranxin-data (data.ranxin.cc, metabase.ranxin.cc)**: 数据基础设施中枢，承载 PG 多库实例、Schema 迁移集中管理（migrations）、SQL 审核流（Bytebase）与可视化查看（Metabase）。所有业务库 DDL 的单一事实来源。[PostgreSQL+pgvector + Bytebase + Metabase]
+- **ranxin-data (data.ranxin.cc)**: 数据基础设施中枢，承载 PG 多库实例、Schema 迁移集中管理（migrations）、自研 Web 数据库管理中心（DB-Admin：资产浏览/SQL 终端/异步导入导出/审计日志）。所有业务库 DDL 的单一事实来源。[PostgreSQL+pgvector + Rust/Axum + Vue 3]
 
 ## 🛠️ Workflows (工作流)
 **When adding a new subsystem (Agent/Service):**

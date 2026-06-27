@@ -1,0 +1,77 @@
+use std::time::Instant;
+
+use crate::error::AppResult;
+use crate::AppState;
+
+use super::model::*;
+use crate::modules::asset::service::AssetService;
+use crate::modules::guard::SqlGuard;
+use crate::modules::audit::service::AuditService;
+
+/// 查询 Service
+///
+/// 落实白皮书 2.1 节「SQL 交互终端」：
+///   提供自定义 SELECT 查询，经 SqlGuard 拦截后执行
+/// 落实白皮书 2.4 节「全局行为水痕」：
+///   每次查询记录审计日志
+pub struct QueryService;
+
+impl QueryService {
+    pub async fn execute(state: &AppState, asset_id: i32, req: QueryRequest) -> AppResult<QueryResponse> {
+        // 1. SQL 拦截：仅允许 SELECT
+        if let Err(e) = SqlGuard::validate_readonly(&req.sql) {
+            // 记录高危拦截审计日志（白皮书 2.4 节）
+            if let Ok(asset) = AssetService::get(&state.admin_pool, asset_id).await {
+                let _ = AuditService::log(
+                    &state.admin_pool, "system", "unknown",
+                    &asset.project_name, &asset.db_schema,
+                    "query", &req.sql, 0, "blocked",
+                ).await;
+            }
+            return Err(e);
+        }
+
+        // 2. 获取资产元信息（用于审计）
+        let asset = AssetService::get(&state.admin_pool, asset_id).await?;
+
+        // 3. 连接业务库
+        let pool = AssetService::connect_asset(state, asset_id).await?;
+
+        // 4. 执行查询（强制 LIMIT 防止全表扫描）
+        let limit = req.limit.unwrap_or(100).clamp(1, 1000);
+        let wrapped_sql = format!("SELECT * FROM ({}) AS _q LIMIT {}", req.sql, limit);
+
+        let start = Instant::now();
+        let rows: Vec<(serde_json::Value,)> = sqlx::query_as(&wrapped_sql)
+            .fetch_all(&pool)
+            .await?;
+        let elapsed_ms = start.elapsed().as_millis() as u64;
+
+        let data_rows: Vec<serde_json::Value> = rows.into_iter().map(|(j,)| j).collect();
+        let columns = if data_rows.is_empty() {
+            Vec::new()
+        } else {
+            data_rows[0].as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default()
+        };
+
+        // 5. 记录审计日志（白皮书 2.4 节）
+        let _ = AuditService::log(
+            &state.admin_pool,
+            "system",           // TODO: 阶段二从认证中间件提取
+            "unknown",          // TODO: 阶段二从 X-Forwarded-For 提取
+            &asset.project_name,
+            &asset.db_schema,
+            "query",
+            &req.sql,
+            data_rows.len() as i64,
+            "normal",
+        ).await;
+
+        Ok(QueryResponse {
+            columns,
+            rows: data_rows,
+            affected_rows: data_rows.len() as i64,
+            elapsed_ms,
+        })
+    }
+}

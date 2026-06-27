@@ -1,0 +1,31 @@
+use std::env;
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// 元数据库连接串（db_admin）
+    pub database_url: String,
+    /// 导出文件存放目录（容器内挂载路径）
+    pub export_dir: String,
+    /// AES 加密密钥（base64），用于 admin_db_assets.db_password
+    pub aes_key: String,
+    /// HTTP 基础认证用户名
+    pub auth_user: String,
+    /// HTTP 基础认证密码
+    pub auth_password: String,
+}
+
+impl Config {
+    pub fn from_env() -> Self {
+        Self {
+            database_url: env::var("DATABASE_URL")
+                .expect("DATABASE_URL must be set"),
+            export_dir: env::var("EXPORT_DIR").unwrap_or_else(|_| "/data/exports".into()),
+            aes_key: env::var("DB_ADMIN_AES_KEY")
+                .expect("DB_ADMIN_AES_KEY must be set"),
+            auth_user: env::var("DB_ADMIN_AUTH_USER")
+                .unwrap_or_else(|_| "admin".into()),
+            auth_password: env::var("DB_ADMIN_AUTH_PASSWORD")
+                .expect("DB_ADMIN_AUTH_PASSWORD must be set"),
+        }
+    }
+}

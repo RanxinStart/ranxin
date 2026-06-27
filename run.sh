@@ -4,6 +4,7 @@
 
 PROJECTS=(
     "."                     # 总网关
+    "ranxin-data"            # 数据基础设施中枢（须先于业务服务启动）
     "ranxin-view"            # 视觉展示舱
     "ranxin-agent-memory"   # 记忆中枢
     "ranxin-tools"          # 效率工具百宝箱
@@ -11,6 +12,7 @@ PROJECTS=(
 
 PROJECT_NAMES=(
     "总网关 (Gateway)"
+    "数据基础设施中枢 (ranxin-data)"
     "视觉展示舱 (ranxin-view)"
     "记忆中枢 (ranxin-agent-memory)"
     "效率工具百宝箱 (ranxin-tools)"
