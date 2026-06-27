@@ -4,12 +4,23 @@ set -e
 PROJECT_DIR="/home/ranxin/project/ranxin"
 POSTGRES_USER="ranxin"
 CONTROL_DB_USER="ranxin_control_user"
-CONTROL_DB_PASSWORD="$(openssl rand -base64 24)"
 
-MIGRATION_FILE="${PROJECT_DIR}/ranxin-data/migrations/control/V__1.0.0__init_schema.sql"
+# 如果已有 .env 则复用密码，避免每次部署都轮换凭证
+if [ -f "${PROJECT_DIR}/ranxin-control/server/.env" ]; then
+    CONTROL_DB_PASSWORD=$(sed -n 's/^CONTROL_DB_PASSWORD=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
+    echo "[setup] reusing existing CONTROL_DB_PASSWORD from server/.env"
+else
+    CONTROL_DB_PASSWORD="$(openssl rand -base64 24)"
+fi
 
-echo "[setup] applying migration to create db_ranxin_control..."
-cat "${MIGRATION_FILE}" | docker exec -i ranxin-postgres-data psql -U "${POSTGRES_USER}"
+MIGRATION_DIR="${PROJECT_DIR}/ranxin-data/migrations/control"
+
+echo "[setup] applying control migrations from ${MIGRATION_DIR}..."
+for f in "${MIGRATION_DIR}"/V__*.sql; do
+    [ -e "$f" ] || continue
+    echo "[setup] applying $(basename "$f")..."
+    cat "$f" | docker exec -i ranxin-postgres-data psql -U "${POSTGRES_USER}"
+done
 
 echo "[setup] creating app role and granting privileges..."
 cat <<'SQL_TEMPLATE' | sed "s|__CONTROL_DB_PASSWORD__|${CONTROL_DB_PASSWORD}|g" | docker exec -i ranxin-postgres-data psql -U "${POSTGRES_USER}" --dbname db_ranxin_control
