@@ -80,6 +80,7 @@
       <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4">
         <div class="px-5 py-4 border-b">
           <h3 class="font-semibold">创建导出任务</h3>
+          <p class="text-xs text-gray-500 mt-1">整库备份会把所有表的结构 + 数据导出为一个 .sql 文件，方便整体恢复。</p>
         </div>
         <div class="px-5 py-4 space-y-4">
           <!-- 任务名 -->
@@ -88,7 +89,7 @@
             <input
               v-model="form.taskName"
               type="text"
-              placeholder="例如：用户表备份_20260627"
+              placeholder="例如：tools库备份_20260627"
               class="w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -108,37 +109,22 @@
             </select>
           </div>
 
-          <!-- 导出类型 -->
-          <div>
-            <label class="block text-sm text-gray-600 mb-1">导出格式</label>
-            <div class="flex gap-4">
-              <label v-for="k in ['csv', 'sql']" :key="k" class="flex items-center gap-1.5 text-sm">
-                <input type="radio" :value="k" v-model="form.exportKind" />
-                <span class="uppercase">{{ k }}</span>
-              </label>
-              <label class="flex items-center gap-1.5 text-sm text-gray-400">
-                <input type="radio" value="xlsx" v-model="form.exportKind" disabled />
-                <span class="uppercase">xlsx (未实现)</span>
-              </label>
-            </div>
-          </div>
-
           <!-- 数据源类型 -->
           <div>
             <label class="block text-sm text-gray-600 mb-1">数据源</label>
             <div class="flex gap-4">
               <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" value="table" v-model="form.sourceType" />
-                <span>整张表</span>
+                <input type="radio" value="database" v-model="form.sourceType" />
+                <span>整库备份 (SQL)</span>
               </label>
               <label class="flex items-center gap-1.5 text-sm">
-                <input type="radio" value="query" v-model="form.sourceType" />
-                <span>自定义 SQL</span>
+                <input type="radio" value="table" v-model="form.sourceType" />
+                <span>单张表</span>
               </label>
             </div>
           </div>
 
-          <!-- 表选择 -->
+          <!-- 表选择（仅单表模式） -->
           <div v-if="form.sourceType === 'table'">
             <label class="block text-sm text-gray-600 mb-1">表名</label>
             <select v-model="form.tableName" class="w-full px-3 py-2 border rounded text-sm bg-white" :disabled="loadingTables">
@@ -147,15 +133,15 @@
             </select>
           </div>
 
-          <!-- 自定义 SQL -->
-          <div v-if="form.sourceType === 'query'">
-            <label class="block text-sm text-gray-600 mb-1">SQL 查询语句（仅允许 SELECT）</label>
-            <textarea
-              v-model="form.sql"
-              rows="4"
-              placeholder="SELECT * FROM users WHERE created_at > '2026-01-01'"
-              class="w-full px-3 py-2 border rounded text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-            ></textarea>
+          <!-- 导出格式（仅单表模式可选；整库备份固定 SQL） -->
+          <div v-if="form.sourceType === 'table'">
+            <label class="block text-sm text-gray-600 mb-1">导出格式</label>
+            <div class="flex gap-4">
+              <label v-for="k in ['sql', 'csv']" :key="k" class="flex items-center gap-1.5 text-sm">
+                <input type="radio" :value="k" v-model="form.exportKind" />
+                <span class="uppercase">{{ k }}</span>
+              </label>
+            </div>
           </div>
 
           <!-- 错误提示 -->
@@ -213,10 +199,9 @@ const formError = ref('')
 const form = ref({
   taskName: '',
   assetId: 0,
-  exportKind: 'csv',
-  sourceType: 'table' as 'table' | 'query',
+  exportKind: 'sql',
+  sourceType: 'database' as 'database' | 'table',
   tableName: '',
-  sql: '',
 })
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -261,10 +246,9 @@ function openCreateDialog() {
   form.value = {
     taskName: '',
     assetId: 0,
-    exportKind: 'csv',
-    sourceType: 'table',
+    exportKind: 'sql',
+    sourceType: 'database',
     tableName: '',
-    sql: '',
   }
   formError.value = ''
   showCreate.value = true
@@ -277,12 +261,8 @@ function closeCreateDialog() {
 function validate(): string {
   if (!form.value.taskName.trim()) return '请填写任务名'
   if (!form.value.assetId) return '请选择目标资产'
-  if (form.value.sourceType === 'table') {
-    if (!form.value.tableName) return '请选择表'
-  } else {
-    const sql = form.value.sql.trim()
-    if (!sql) return '请输入 SQL 语句'
-    if (!/^select\s/i.test(sql)) return '只允许 SELECT 查询'
+  if (form.value.sourceType === 'table' && !form.value.tableName) {
+    return '请选择表'
   }
   return ''
 }
@@ -296,14 +276,17 @@ async function submitCreate() {
   submitting.value = true
   formError.value = ''
   try {
+    const source =
+      form.value.sourceType === 'database'
+        ? { type: 'database' }
+        : { type: 'table', name: form.value.tableName }
+    // 整库备份固定 SQL 格式
+    const exportKind = form.value.sourceType === 'database' ? 'sql' : form.value.exportKind
     const payload: any = {
       task_name: form.value.taskName.trim(),
       asset_id: form.value.assetId,
-      export_kind: form.value.exportKind,
-      source:
-        form.value.sourceType === 'table'
-          ? { type: 'table', name: form.value.tableName }
-          : { type: 'query', sql: form.value.sql.trim() },
+      export_kind: exportKind,
+      source,
     }
     await exportApi.create(payload)
     closeCreateDialog()

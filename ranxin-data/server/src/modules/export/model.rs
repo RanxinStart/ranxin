@@ -16,9 +16,9 @@ pub enum ExportSource {
     /// 导出整张表
     #[serde(rename = "table")]
     Table { name: String },
-    /// 导出整个 Schema（所有表）
-    #[serde(rename = "schema")]
-    Schema,
+    /// 导出整个数据库（所有表的结构 + 数据，用于整库备份）
+    #[serde(rename = "database")]
+    Database,
     /// 导出自定义查询结果
     #[serde(rename = "query")]
     Query { sql: String },
