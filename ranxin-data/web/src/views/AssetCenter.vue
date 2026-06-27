@@ -56,7 +56,7 @@
             </td>
             <td class="p-3 text-gray-500 text-xs">{{ a.description || '-' }}</td>
             <td class="p-3 flex gap-2">
-              <RouterLink :to="`/assets/${a.id}`" class="text-blue-600 hover:underline text-sm">
+              <RouterLink :to="`/asset-center/${a.id}`" class="text-blue-600 hover:underline text-sm">
                 查看
               </RouterLink>
               <button

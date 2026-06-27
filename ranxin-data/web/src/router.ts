@@ -5,16 +5,16 @@ const routes = [
     path: '/',
     name: 'layout',
     component: () => import('@/layout/AppLayout.vue'),
-    redirect: '/assets',
+    redirect: '/asset-center',
     children: [
       {
-        path: 'assets',
+        path: 'asset-center',
         name: 'assets',
         component: () => import('@/views/AssetCenter.vue'),
         meta: { title: '资产中心' },
       },
       {
-        path: 'assets/:id',
+        path: 'asset-center/:id',
         name: 'asset-detail',
         component: () => import('@/views/AssetDetail.vue'),
         meta: { title: '资产详情' },
