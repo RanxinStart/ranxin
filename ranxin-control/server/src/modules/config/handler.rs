@@ -18,7 +18,7 @@ pub fn routes() -> Router<AppState> {
         .route("/generate", post(generate_config))
         .route("/apply", post(apply_config))
         .route("/versions", get(list_versions))
-        .route("/rollback/:id", post(rollback_config))
+        .route("/rollback/{id}", post(rollback_config))
 }
 
 async fn preview_config(State(state): State<AppState>) -> impl IntoResponse {
