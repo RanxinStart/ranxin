@@ -1,1 +1,55 @@
 pub mod scene;
+pub mod pre_prompt;
+
+use axum::{
+    routing::get,
+    Router,
+};
+use crate::AppState;
+
+/// 中央路由注册中心
+///
+/// 所有 API 端点统一在此注册，新增模块只需：
+/// 1. 在 `modules/` 下创建模块目录（含 mod.rs/handler.rs/service.rs/model.rs）
+/// 2. 在上方 `pub mod` 声明
+/// 3. 在此函数中 `.nest("/prefix", module::routes())` 注册
+///
+/// # 路由索引
+///
+/// ## 系统
+/// | 方法   | 路径         | 说明         |
+/// |--------|-------------|-------------|
+/// | GET    | /api/health | 健康检查      |
+///
+/// ## 场景管理 (/api/scenes)
+/// | 方法   | 路径                                    | 说明              |
+/// |--------|----------------------------------------|-------------------|
+/// | GET    | /api/scenes                             | 场景列表           |
+/// | POST   | /api/scenes                             | 创建场景           |
+/// | GET    | /api/scenes/{id}                        | 场景详情（含场景级图片）|
+/// | PUT    | /api/scenes/{id}                        | 更新场景           |
+/// | DELETE | /api/scenes/{id}                        | 删除场景           |
+/// | POST   | /api/scenes/{id}/clone                  | 克隆场景           |
+/// | POST   | /api/scenes/{id}/upload-url             | 生成场景图片上传URL |
+/// | POST   | /api/scenes/{id}/images                 | 注册场景参考例图     |
+/// | DELETE | /api/scenes/{id}/images/{img_id}        | 删除场景图片        |
+/// | GET    | /api/scenes/{id}/results                | 推演结果列表        |
+/// | POST   | /api/scenes/{id}/results                | 创建推演结果        |
+/// | GET    | /api/scenes/{id}/results/{rid}          | 推演结果详情（含图片）|
+/// | DELETE | /api/scenes/{id}/results/{rid}          | 删除推演结果        |
+/// | POST   | /api/scenes/{id}/results/{rid}/upload-url | 生成结果图片上传URL |
+/// | POST   | /api/scenes/{id}/results/{rid}/images   | 注册结果图片        |
+///
+/// ## 前置 Prompt (/api/pre-prompts)
+/// | 方法   | 路径                    | 说明           |
+/// |--------|------------------------|----------------|
+/// | GET    | /api/pre-prompts       | 前置Prompt列表  |
+/// | POST   | /api/pre-prompts       | 新增前置Prompt  |
+/// | PUT    | /api/pre-prompts/{id}  | 更新前置Prompt  |
+/// | DELETE | /api/pre-prompts/{id}  | 删除前置Prompt  |
+pub fn api_routes() -> Router<AppState> {
+    Router::new()
+        .route("/health", get(|| async { "OK" }))
+        .nest("/scenes", scene::routes())
+        .nest("/pre-prompts", pre_prompt::routes())
+}

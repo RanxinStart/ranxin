@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus, X as XIcon, FileText, Link2 } from 'lucide-vue-next'
+import { ref, onMounted, computed, watch } from 'vue'
+import { X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus, X as XIcon, FileText, Link2, ChevronRight, Layers } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useClipboard } from '@vueuse/core'
@@ -37,6 +37,77 @@ const resultFileInput = ref<HTMLInputElement | null>(null)
 
 const copiedImgId = ref<string | null>(null)
 
+// ===== 前置 Prompt =====
+const prePrompts = ref<any[]>([])
+const selectedPrePromptId = ref<string | null>(null)
+const showPrePromptManager = ref(false)
+const showAddPrePrompt = ref(false)
+const addPrePromptForm = ref({ title: '', content: '' })
+const addingPrePrompt = ref(false)
+const deletingPrePromptId = ref<string | null>(null)
+
+const selectedPrePrompt = computed(() => {
+  if (!selectedPrePromptId.value) return null
+  return prePrompts.value.find(p => p.id === selectedPrePromptId.value) || null
+})
+
+async function loadPrePrompts() {
+  try {
+    prePrompts.value = await apiClient.get('/pre-prompts') as any[] || []
+  } catch (e) {
+    console.error('Failed to load pre-prompts', e)
+    prePrompts.value = []
+  }
+}
+
+async function addPrePrompt() {
+  if (!addPrePromptForm.value.title.trim()) return
+  addingPrePrompt.value = true
+  try {
+    const item: any = await apiClient.post('/pre-prompts', {
+      title: addPrePromptForm.value.title,
+      content: addPrePromptForm.value.content
+    })
+    prePrompts.value.push(item)
+    addPrePromptForm.value = { title: '', content: '' }
+    showAddPrePrompt.value = false
+  } catch (e) {
+    console.error('Failed to create pre-prompt', e)
+    alert('创建失败，请重试')
+  } finally {
+    addingPrePrompt.value = false
+  }
+}
+
+async function deletePrePrompt(id: string) {
+  deletingPrePromptId.value = id
+  try {
+    await apiClient.delete(`/pre-prompts/${id}`)
+    prePrompts.value = prePrompts.value.filter(p => p.id !== id)
+    if (selectedPrePromptId.value === id) selectedPrePromptId.value = null
+  } catch (e) {
+    console.error('Failed to delete pre-prompt', e)
+  } finally {
+    deletingPrePromptId.value = null
+  }
+}
+
+function selectPrePrompt(id: string) {
+  selectedPrePromptId.value = id
+  showPrePromptManager.value = false
+}
+
+function clearPrePrompt() {
+  selectedPrePromptId.value = null
+}
+
+function copyCombinedPrompt() {
+  const pre = selectedPrePrompt.value?.content || ''
+  const tpl = props.scene?.prompt_template || ''
+  const combined = pre && tpl ? `${pre}\n\n${tpl}` : (pre || tpl)
+  copy(combined)
+}
+
 const activeResult = computed(() => {
   if (!activeResultId.value) return null
   return results.value.find(r => r.id === activeResultId.value) || null
@@ -56,6 +127,7 @@ const activeResultPrompt = computed(() => {
 })
 
 onMounted(async () => {
+  loadPrePrompts()
   await fetchData()
 })
 
@@ -173,6 +245,15 @@ function removeCreateFile(index: number) {
 }
 
 function openCreateResult() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+  createResultForm.value = {
+    name: `${props.scene?.name || '场景'}-${ts}`,
+    prompt: '',
+    notes: ''
+  }
+  createResultFiles.value = []
   showCreateResult.value = true
 }
 
@@ -333,11 +414,11 @@ function getResultHasPrompt(resultId: string): boolean {
         <!-- ===== 左栏 ===== -->
         <div class="w-[500px] shrink-0 border-r border-gray-200/50 dark:border-white/10 p-6 bg-gray-50/50 dark:bg-black/20 flex flex-col min-h-0">
           
-          <section class="flex-1 flex flex-col min-h-0 mb-4">
+          <section class="flex-1 flex flex-col min-h-0 mb-3">
             <div class="flex items-center justify-between mb-3 shrink-0">
               <h4 class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider">Prompt 模板</h4>
               <button 
-                @click="copy(scene?.prompt_template || '')"
+                @click="copyCombinedPrompt()"
                 class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
               >
                 <Check v-if="copied" class="w-3.5 h-3.5" />
@@ -348,6 +429,30 @@ function getResultHasPrompt(resultId: string): boolean {
             <div class="bg-gray-100/80 dark:bg-black/40 border border-gray-200/50 dark:border-white/5 rounded-xl p-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
               <pre class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed">{{ scene?.prompt_template || '未设置 Prompt' }}</pre>
             </div>
+          </section>
+
+          <!-- 前置 Prompt 选择条 -->
+          <section class="shrink-0 mb-4">
+            <button
+              @click="showPrePromptManager = true"
+              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#2c2c2e] border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 rounded-xl transition-colors group"
+            >
+              <Layers class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0" />
+              <div class="flex-1 text-left min-w-0">
+                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">前置 Prompt</div>
+                <div class="text-sm font-medium truncate" :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'">
+                  {{ selectedPrePrompt?.title || '点击选择前置 Prompt' }}
+                </div>
+              </div>
+              <button
+                v-if="selectedPrePrompt"
+                @click.stop="clearPrePrompt"
+                class="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors shrink-0"
+              >
+                <X class="w-3.5 h-3.5" />
+              </button>
+              <ChevronRight class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0" />
+            </button>
           </section>
 
           <section class="shrink-0">
@@ -457,14 +562,6 @@ function getResultHasPrompt(resultId: string): boolean {
                     <input v-model="createResultForm.name" type="text" placeholder="例如：V1 设定推演" class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">迭代后的 Prompt</label>
-                    <textarea v-model="createResultForm.prompt" rows="6" placeholder="输入本次迭代后的 prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注说明（可选）</label>
-                    <input v-model="createResultForm.notes" type="text" placeholder="简要描述本次推演的特点或版本" class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors" />
-                  </div>
-                  <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">生成图片（可选）</label>
                     <input type="file" ref="createFileInput" class="hidden" accept="image/*" multiple @change="handleCreateFileSelect" />
                     <div v-if="createResultFiles.length === 0" @click="createFileInput?.click()" class="cursor-pointer border-2 border-dashed border-gray-200 dark:border-white/10 rounded-lg py-6 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors">
@@ -482,6 +579,14 @@ function getResultHasPrompt(resultId: string): boolean {
                         <Plus class="w-5 h-5" />
                       </button>
                     </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">迭代后的 Prompt（可选）</label>
+                    <textarea v-model="createResultForm.prompt" rows="6" placeholder="输入本次迭代后的 prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注说明（可选）</label>
+                    <input v-model="createResultForm.notes" type="text" placeholder="简要描述本次推演的特点或版本" class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors" />
                   </div>
                   <div class="flex justify-end gap-2 pt-2">
                     <button @click="showCreateResult = false" class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">取消</button>
@@ -608,6 +713,84 @@ function getResultHasPrompt(resultId: string): boolean {
                 </div>
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 前置 Prompt 管理弹框 ===== -->
+      <div v-if="showPrePromptManager" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in" @click.self="showPrePromptManager = false">
+        <div class="w-full max-w-2xl max-h-[80vh] bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0">
+            <h5 class="font-bold text-gray-800 dark:text-gray-100">前置 Prompt 管理</h5>
+            <button @click="showPrePromptManager = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              <X class="w-5 h-5" />
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
+            <!-- 新增表单 -->
+            <div v-if="showAddPrePrompt" class="mb-4 p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-500/30 rounded-xl">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-bold text-gray-700 dark:text-gray-200">新增前置 Prompt</span>
+                <button @click="showAddPrePrompt = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                  <XIcon class="w-4 h-4" />
+                </button>
+              </div>
+              <div class="space-y-3">
+                <input v-model="addPrePromptForm.title" type="text" placeholder="标题（如：通用系统提示词）" class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors" />
+                <textarea v-model="addPrePromptForm.content" rows="5" placeholder="前置 Prompt 内容..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
+                <div class="flex justify-end gap-2">
+                  <button @click="showAddPrePrompt = false" class="px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">取消</button>
+                  <button @click="addPrePrompt" :disabled="!addPrePromptForm.title.trim() || addingPrePrompt" class="px-4 py-1.5 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                    <div v-if="addingPrePrompt" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
+                    添加
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 列表 -->
+            <div v-if="prePrompts.length === 0 && !showAddPrePrompt" class="h-40 flex flex-col items-center justify-center text-gray-400">
+              <Layers class="w-10 h-10 mb-2 opacity-30" />
+              <p class="text-sm mb-3">还没有前置 Prompt</p>
+            </div>
+
+            <div v-else class="space-y-2">
+              <div
+                v-for="item in prePrompts"
+                :key="item.id"
+                class="flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer group"
+                :class="selectedPrePromptId === item.id
+                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10'
+                  : 'border-gray-200/50 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 bg-white dark:bg-[#2c2c2e]'"
+                @click="selectPrePrompt(item.id)"
+              >
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">{{ item.title }}</div>
+                  <div class="text-xs text-gray-400 truncate mt-0.5">{{ item.content.slice(0, 80) || '空内容' }}{{ item.content.length > 80 ? '...' : '' }}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <Check v-if="selectedPrePromptId === item.id" class="w-4 h-4 text-blue-500" />
+                  <button @click.stop="deletePrePrompt(item.id)" :disabled="deletingPrePromptId === item.id" class="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-lg text-gray-400 transition-colors disabled:opacity-50">
+                    <div v-if="deletingPrePromptId === item.id" class="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-500" />
+                    <Trash2 v-else class="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-between items-center">
+            <button
+              v-if="selectedPrePrompt"
+              @click="clearPrePrompt(); showPrePromptManager = false"
+              class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+            >
+              不使用前置 Prompt
+            </button>
+            <span v-else></span>
+            <button @click="showAddPrePrompt = !showAddPrePrompt" class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors">
+              <Plus class="w-4 h-4" />
+              新增
+            </button>
           </div>
         </div>
       </div>

@@ -8,6 +8,9 @@ use axum::{
 };
 use crate::AppState;
 
+/// 场景管理路由
+///
+/// 挂载于 `/api/scenes`，端点见 `modules::api_routes` 路由索引
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list_scenes).post(handler::create_scene))
