@@ -25,12 +25,8 @@ services:
       - ./server/.env
     environment:
       TZ: Asia/Shanghai
-      # 连接 ranxin-data 的 postgres-data 实例，使用最小特权账号
-      DATABASE_URL: postgres://${CONTROL_DB_USER}:${CONTROL_DB_PASSWORD}@postgres-data:5432/db_ranxin_control
-      # Gateway 配置生成目录（与宿主机/网关容器共享）
-      GATEWAY_CONFIG_DIR: /data/nginx-generated
-      # Nginx Gateway 容器名，用于 reload
-      NGINX_CONTAINER_NAME: ranxin-nginx-gateway
+      # DATABASE_URL / CONTROL_DB_* / GATEWAY_CONFIG_DIR / NGINX_CONTAINER_NAME
+      # 均从 ./server/.env 注入，避免在 compose 文件里做变量插值
       RUST_LOG: info
     volumes:
       - nginx-generated:/data/nginx-generated
