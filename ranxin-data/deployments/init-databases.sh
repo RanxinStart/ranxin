@@ -136,4 +136,27 @@ EOSQL
 EOSQL
 fi
 
-echo "[init] all databases, extensions, and roles created."
+# ------------------------------------------------------------
+# 5. 集中执行各库初始 migration（用 superuser，确保 DDL/EXTENSION 权限）
+# ------------------------------------------------------------
+# 规范：落实 AGENTS.md [DATA] 红线 D5 —— 所有 DDL 以版本化脚本形式
+# 集中在 ranxin-data/migrations/ 下，由 superuser 统一执行（SSOT）。
+# 业务账号仅有 DML 权限，无法执行 DDL。
+# migration 文件挂载在 /migrations（由 docker-compose volumes 配置）
+# ------------------------------------------------------------
+apply_migration() {
+  local db=$1
+  local migration_file=$2
+  if [ -f "$migration_file" ]; then
+    echo "[init] applying migration to $db: $migration_file"
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$db" -f "$migration_file"
+  else
+    echo "[init] WARN: migration file not found for $db: $migration_file"
+  fi
+}
+
+apply_migration db_ranxin_common /migrations/common/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_tools   /migrations/tools/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_memory  /migrations/memory/V__1.0.0__init_schema.sql
+
+echo "[init] all databases, extensions, roles, and migrations created."
