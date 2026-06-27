@@ -18,10 +18,10 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(list_projects))
         .route("/", post(create_project))
-        .route("/:id", get(get_project))
-        .route("/:id", put(update_project))
-        .route("/:id", delete(unregister_project))
-        .route("/:id/status", put(update_status))
+        .route("/{id}", get(get_project))
+        .route("/{id}", put(update_project))
+        .route("/{id}", delete(unregister_project))
+        .route("/{id}/status", put(update_status))
 }
 
 #[derive(Debug, Deserialize)]

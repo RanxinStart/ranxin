@@ -14,10 +14,10 @@ use super::service;
 /// 生命周期模块路由
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/:project_id/start", post(start_project))
-        .route("/:project_id/stop", post(stop_project))
-        .route("/:project_id/restart", post(restart_project))
-        .route("/:project_id/events", get(list_events))
+        .route("/{project_id}/start", post(start_project))
+        .route("/{project_id}/stop", post(stop_project))
+        .route("/{project_id}/restart", post(restart_project))
+        .route("/{project_id}/events", get(list_events))
 }
 
 #[derive(Debug, Deserialize)]
