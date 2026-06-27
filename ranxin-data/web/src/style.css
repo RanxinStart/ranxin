@@ -179,7 +179,7 @@ select option {
   box-shadow: 0 0 20px var(--glow-cyan), inset 0 0 30px rgba(0, 240, 255, 0.02);
 }
 
-/* HUD 四角括号装饰 */
+/* HUD 四角括号装饰：低调发光，悬浮变亮 */
 .cyber-corners {
   position: relative;
 }
@@ -187,22 +187,29 @@ select option {
 .cyber-corners::after {
   content: '';
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   border-color: var(--accent-cyan);
   pointer-events: none;
+  opacity: 0.35;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
 }
 .cyber-corners::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid;
-  border-left: 2px solid;
+  top: 8px;
+  left: 8px;
+  border-top: 1px solid;
+  border-left: 1px solid;
 }
 .cyber-corners::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid;
-  border-right: 2px solid;
+  bottom: 8px;
+  right: 8px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+.cyber-corners:hover::before,
+.cyber-corners:hover::after {
+  opacity: 0.9;
+  box-shadow: 0 0 8px var(--glow-cyan);
 }
 
 /* —— 按钮 —— */

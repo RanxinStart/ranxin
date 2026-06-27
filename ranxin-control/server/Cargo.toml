@@ -1,0 +1,28 @@
+[package]
+name = "ranxin-control-server"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono", "json"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dotenvy = "0.15"
+# 模板渲染（Nginx 配置生成）
+tera = "1"
+# 配置校验与 reload Nginx 时执行命令
+async-process = "2"
+# Docker API 客户端（生命周期控制）
+bollard = "0.18"
+# 哈希计算（配置版本 hash）
+sha2 = "0.10"
+hex = "0.4"
+# 错误处理
+thiserror = "2"
