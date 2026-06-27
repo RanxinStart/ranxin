@@ -24,23 +24,33 @@ pub async fn init_pool(database_url: &str) -> PgPool {
 /// 三张核心表存在。migration SQL 使用 IF NOT EXISTS 保证幂等。
 pub async fn migrate_admin(pool: &PgPool) {
     tracing::info!("running admin migration...");
-    // 将 SQL 按分号拆分逐条执行（psql 风格脚本无法一次性 batch 执行）
+    // 先移除 -- 注释行，再按分号拆分逐条执行
     for stmt in split_sql_statements(ADMIN_MIGRATION_SQL) {
-        let trimmed = stmt.trim();
-        if trimmed.is_empty() || trimmed.starts_with("--") {
+        if stmt.is_empty() {
             continue;
         }
-        if let Err(e) = sqlx::query(trimmed).execute(pool).await {
+        if let Err(e) = sqlx::query(&stmt).execute(pool).await {
             tracing::warn!("admin migration statement failed (may be expected): {}", e);
         }
     }
     tracing::info!("admin migration completed");
 }
 
-/// 简单的 SQL 语句拆分（按分号，忽略注释行）
+/// SQL 语句拆分
 ///
-/// 仅用于初始化 migration，不处理复杂情况（如字符串内的分号）。
-/// admin migration 文件格式简单，此实现足够。
+/// 先剔除 `--` 开头的注释行，再按分号拆分为多条语句。
+/// 仅用于初始化 migration，不处理字符串字面量内的分号/注释
+/// （admin migration 文件无此复杂情况）。
 fn split_sql_statements(sql: &str) -> Vec<String> {
-    sql.split(';').map(|s| s.to_string()).collect()
+    let without_comments: String = sql
+        .lines()
+        .map(|line| line.trim_start())
+        .filter(|line| !line.starts_with("--"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    without_comments
+        .split(';')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
 }
