@@ -126,7 +126,7 @@ impl ExportService {
                 format!("SELECT * FROM \"{}\"", name)
             }
             ExportSource::Query { sql } => sql.clone(),
-            ExportSource::Schema => return Err("schema export not yet implemented for csv".into()),
+            ExportSource::Database => return Err("CSV export does not support database source; use sql".into()),
         };
 
         let file = std::fs::File::create(filepath).map_err(|e| e.to_string())?;
@@ -234,8 +234,6 @@ impl ExportService {
         file: &mut W,
         table: &str,
     ) -> Result<(), String> {
-        use std::io::Write;
-
         let schema_rows = sqlx::query(
             r#"SELECT column_name, data_type, character_maximum_length, numeric_precision, numeric_scale,
                       is_nullable, column_default
@@ -284,7 +282,6 @@ impl ExportService {
         file: &mut W,
         table: &str,
     ) -> Result<u64, String> {
-        use std::io::Write;
         use futures::TryStreamExt;
 
         // 从 information_schema 拿列名顺序
