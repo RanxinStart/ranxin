@@ -13,7 +13,7 @@ instances:
     host: postgres-data              # 容器内服务名（ranxin-network 内可解析）
     port: 5432
     kind: postgres
-    # 管理账号（仅 Bytebase / 迁移工具使用，业务账号见各库定义）
+    # 管理账号（仅 DB-Admin / 迁移工具使用，业务账号见各库定义）
     admin_user: ${POSTGRES_USER}
     # admin_password: 由 .env 注入 POSTGRES_PASSWORD
     extensions: [vector]             # pgvector 在 db_ranxin_memory 启用
@@ -26,7 +26,7 @@ databases:
     owner_subsystem: ranxin-data
     description: 跨项目共享的字典、配置、审计元数据
     migration_dir: migrations/common
-    access_mode: read_write          # Bytebase 拥有写权限做审计
+    access_mode: read_write          # DB-Admin 拥有写权限做审计
     business_services: []            # 不直接对业务服务开放
 
   # ---------- ranxin-view 专属库 ----------
@@ -59,16 +59,16 @@ databases:
     privileges:
       memory_server: [SELECT, INSERT, UPDATE, DELETE]
 
-  # ---------- 管理面板元数据库（非业务） ----------
-  db_bytebase:
+  # ---------- DB-Admin 自身元数据库（非业务） ----------
+  db_admin:
     owner_subsystem: ranxin-data
-    description: Bytebase 自身元数据存储
+    description: 自研 DB-Admin 的资产登记、导出任务、审计日志
+    migration_dir: migrations/admin
     access_mode: management
-
-  db_metabase:
-    owner_subsystem: ranxin-data
-    description: Metabase 自身元数据存储
-    access_mode: management
+    business_services: [db-admin-server]
+    privileges:
+      db_admin_server: [SELECT, INSERT, UPDATE, DELETE]   # 任务表/审计表读写
+    note: DB-Admin 另需跨业务库只读权限，见 init-databases.sh 第4节
 
 # 数据访问边界规则（架构红线）
 access_policy:
@@ -76,7 +76,7 @@ access_policy:
   cross_db_join: forbidden
   # 业务账号仅授予所属库权限，最小特权
   least_privilege: enforced
-  # 所有 schema 变更必须经 migrations 目录 + Bytebase 审核流
+  # 所有 schema 变更必须经 migrations 目录 + DB-Admin 审计
   manual_ddl: forbidden
   # 管理面板默认只读账号，写操作需审批
   management_default_role: readonly

@@ -8,6 +8,6 @@ data/
 *.sqlite
 *.db
 
-# Bytebase / Metabase 运行时数据
-bytebase-data/
-metabase-data/
+# 上传与导出文件临时存储
+uploads/
+exports/

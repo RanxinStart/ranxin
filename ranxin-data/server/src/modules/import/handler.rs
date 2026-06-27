@@ -1,0 +1,40 @@
+use axum::extract::{Path, State};
+use axum::Json;
+
+use crate::error::AppResult;
+use crate::AppState;
+
+use super::model::*;
+use super::service::ImportService;
+
+/// 分片上传
+pub async fn upload_chunk(
+    State(state): State<AppState>,
+    Json(req): Json<ChunkUploadRequest>,
+) -> AppResult<Json<ChunkUploadResponse>> {
+    let resp = ImportService::upload_chunk(&state, req).await?;
+    Ok(Json(resp))
+}
+
+/// 创建导入任务
+pub async fn create_import(
+    State(state): State<AppState>,
+    Json(req): Json<CreateImportRequest>,
+) -> AppResult<Json<ImportJobResponse>> {
+    let resp = ImportService::create_import(&state, req).await?;
+    Ok(Json(resp))
+}
+
+/// 查询导入任务状态
+pub async fn get_import(
+    State(_state): State<AppState>,
+    Path(id): Path<i64>,
+) -> AppResult<Json<ImportJobResponse>> {
+    // TODO: 阶段二持久化导入任务表后实现
+    Ok(Json(ImportJobResponse {
+        id,
+        status: "unknown".into(),
+        error_log: Some("import job persistence not yet implemented".into()),
+        affected_rows: 0,
+    }))
+}

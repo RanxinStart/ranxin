@@ -1,0 +1,5 @@
+server/target
+server/.cargo/registry
+.git
+.env
+*.log
