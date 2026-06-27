@@ -169,7 +169,7 @@ impl ExportService {
             ExportSource::Schema => return Err("schema export not yet implemented for sql".into()),
         };
 
-        let mut file = std::fs::BufWriter::new(
+        let mut file = std::io::BufWriter::new(
             std::fs::File::create(filepath).map_err(|e| e.to_string())?
         );
 
