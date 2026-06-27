@@ -1,18 +1,28 @@
 <template>
-  <div class="p-6">
-    <h2 class="text-xl font-semibold mb-1">导入中心</h2>
-    <p class="text-gray-600 text-sm mb-4">
-      支持分片上传（最大 500MB）。SQL 导入事务保护，失败全量回滚。
+  <div class="p-6 animate-fadeInUp">
+    <h2
+      class="text-xl cyber-heading-prefix"
+      :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '2px' }"
+    >导入中心</h2>
+    <p class="text-xs mt-2 mb-4" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">
+      // 支持分片上传（最大 500MB）。SQL 导入事务保护，失败全量回滚。
     </p>
 
     <!-- 事务保护提示 -->
-    <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded mb-4 text-sm flex items-start gap-2">
-      <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2h-1V9z" clip-rule="evenodd"/>
-      </svg>
+    <div
+      class="px-4 py-3 rounded mb-4 text-sm flex items-start gap-2"
+      :style="{
+        background: 'rgba(0, 240, 255, 0.06)',
+        border: '1px solid var(--border-accent)',
+        boxShadow: '0 0 12px var(--glow-cyan)',
+      }"
+    >
+      <span :style="{ color: 'var(--accent-cyan)', fontSize: '14px' }">ⓘ</span>
       <div>
-        <div class="font-medium">事务保护机制</div>
-        <div class="text-xs mt-1 text-blue-700">
+        <div :style="{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-heading)', letterSpacing: '1px' }">
+          事务保护机制
+        </div>
+        <div class="text-xs mt-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">
           SQL 导入在单事务中执行，1000 行脚本第 999 行报错将全量回滚，不留任何脏数据。
           DROP/TRUNCATE/ALTER 语句会被 SQL Guard 自动拦截。
         </div>
@@ -21,17 +31,16 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- 左侧：上传区 -->
-      <div class="bg-white rounded-lg shadow p-4">
-        <h3 class="font-medium mb-3">1. 选择文件与资产</h3>
+      <div class="cyber-card cyber-corners p-4">
+        <h3
+          class="text-sm mb-3"
+          :style="{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-heading)', letterSpacing: '1.5px' }"
+        >▌ 01 · 选择文件与资产</h3>
 
         <!-- 资产选择 -->
         <div class="mb-3">
-          <label class="block text-sm text-gray-600 mb-1">目标资产</label>
-          <select
-            v-model="assetId"
-            class="w-full px-3 py-2 border rounded text-sm bg-white"
-            :disabled="uploading"
-          >
+          <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">目标资产</label>
+          <select v-model="assetId" class="cyber-input" :disabled="uploading">
             <option :value="0" disabled>请选择资产</option>
             <option v-for="a in assets" :key="a.id" :value="a.id">
               {{ a.project_name }} / {{ a.db_schema }}
@@ -41,13 +50,13 @@
 
         <!-- 导入类型 -->
         <div class="mb-3">
-          <label class="block text-sm text-gray-600 mb-1">导入类型</label>
+          <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">导入类型</label>
           <div class="flex gap-4">
-            <label class="flex items-center gap-1.5 text-sm">
-              <input type="radio" value="sql" v-model="importKind" :disabled="uploading" />
+            <label class="flex items-center gap-1.5 text-sm" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-secondary)' }">
+              <input type="radio" value="sql" v-model="importKind" :disabled="uploading" :style="{ accentColor: 'var(--accent-cyan)' }" />
               <span>SQL 脚本</span>
             </label>
-            <label class="flex items-center gap-1.5 text-sm text-gray-400">
+            <label class="flex items-center gap-1.5 text-sm" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-muted)' }">
               <input type="radio" value="csv" v-model="importKind" disabled />
               <span>CSV (未实现)</span>
             </label>
@@ -56,43 +65,47 @@
 
         <!-- 文件选择 -->
         <div class="mb-3">
-          <label class="block text-sm text-gray-600 mb-1">选择文件（最大 500MB）</label>
+          <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">选择文件（最大 500MB）</label>
           <input
             type="file"
             ref="fileInput"
             accept=".sql,.csv,.txt"
             @change="onFileChange"
-            class="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-sm file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            class="block w-full text-xs"
+            :style="{
+              color: 'var(--text-secondary)',
+              fontFamily: 'var(--font-code)',
+            }"
             :disabled="uploading"
           />
         </div>
 
         <!-- 分片大小 -->
         <div class="mb-3" v-if="file">
-          <label class="block text-sm text-gray-600 mb-1">分片大小</label>
-          <select v-model="chunkSize" class="px-3 py-1.5 border rounded text-sm bg-white" :disabled="uploading">
+          <label class="block text-xs mb-1" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">分片大小</label>
+          <select v-model="chunkSize" class="cyber-input" style="width: 160px" :disabled="uploading">
             <option :value="256 * 1024">256 KB</option>
             <option :value="1024 * 1024">1 MB</option>
             <option :value="5 * 1024 * 1024">5 MB</option>
           </select>
-          <span class="text-xs text-gray-400 ml-2">
-            将分 {{ totalChunks }} 片上传
+          <span class="text-xs ml-2" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">
+            // 将分 {{ totalChunks }} 片上传
           </span>
         </div>
 
         <!-- 文件信息 -->
-        <div v-if="file" class="bg-gray-50 rounded p-3 text-sm space-y-1">
+        <div v-if="file" class="rounded p-3 text-sm space-y-1" :style="{ background: 'var(--bg-elevated)', border: '1px solid var(--border)' }">
           <div class="flex justify-between">
-            <span class="text-gray-500">文件名</span>
-            <span class="font-mono text-xs">{{ file.name }}</span>
+            <span class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">文件名</span>
+            <span class="text-xs" :style="{ fontFamily: 'var(--font-code)', color: 'var(--accent-cyan)' }">{{ file.name }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-gray-500">大小</span>
-            <span>{{ formatSize(file.size) }}</span>
+            <span class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">大小</span>
+            <span class="text-xs" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-primary)' }">{{ formatSize(file.size) }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-gray-500">upload_id</span>
-            <span class="font-mono text-xs text-gray-400">{{ uploadId.slice(0, 16) }}...</span>
+            <span class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">upload_id</span>
+            <span class="text-xs" :style="{ fontFamily: 'var(--font-code)', color: 'var(--text-muted)' }">{{ uploadId.slice(0, 16) }}...</span>
           </div>
         </div>
 
@@ -102,114 +115,141 @@
             v-if="!uploading && !result"
             @click="startUpload"
             :disabled="!file || !assetId"
-            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
-          >
-            开始上传
-          </button>
+            class="cyber-btn cyber-btn-primary flex-1"
+          >▶ 开始上传</button>
           <button
             v-if="uploading"
             @click="cancelUpload"
-            class="flex-1 px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded text-sm hover:bg-red-100"
-          >
-            取消上传
-          </button>
+            class="cyber-btn cyber-btn-danger flex-1"
+          >■ 取消上传</button>
           <button
             v-if="result"
             @click="reset"
-            class="flex-1 px-4 py-2 border rounded text-sm hover:bg-gray-50"
-          >
-            重新上传
-          </button>
+            class="cyber-btn cyber-btn-ghost flex-1"
+          >↻ 重新上传</button>
         </div>
       </div>
 
       <!-- 右侧：进度与结果 -->
-      <div class="bg-white rounded-lg shadow p-4">
-        <h3 class="font-medium mb-3">2. 上传进度与导入结果</h3>
+      <div class="cyber-card cyber-corners p-4">
+        <h3
+          class="text-sm mb-3"
+          :style="{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-heading)', letterSpacing: '1.5px' }"
+        >▌ 02 · 上传进度与导入结果</h3>
 
         <!-- 空状态 -->
-        <div v-if="!file && !result" class="py-12 text-center text-gray-400 text-sm">
-          选择文件后将显示上传进度
+        <div
+          v-if="!file && !result"
+          class="py-12 text-center text-xs"
+          :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }"
+        >
+          <div :style="{ color: 'var(--accent-magenta)', fontSize: '28px' }">∅</div>
+          <p class="mt-2">// 选择文件后将显示上传进度</p>
         </div>
 
         <!-- 上传进度 -->
         <div v-else-if="uploading || (uploadedChunks < totalChunks)" class="space-y-3">
           <div>
-            <div class="flex justify-between text-sm mb-1">
-              <span>分片上传进度</span>
-              <span class="text-gray-500">{{ uploadedChunks }} / {{ totalChunks }}</span>
+            <div class="flex justify-between text-xs mb-1" :style="{ fontFamily: 'var(--font-code)' }">
+              <span :style="{ color: 'var(--text-secondary)' }">分片上传进度</span>
+              <span :style="{ color: 'var(--accent-cyan)' }">{{ uploadedChunks }} / {{ totalChunks }}</span>
             </div>
-            <div class="w-full h-3 bg-gray-100 rounded overflow-hidden">
+            <div
+              class="w-full h-3 rounded overflow-hidden"
+              :style="{ background: 'var(--bg-elevated)', border: '1px solid var(--border)' }"
+            >
               <div
-                class="h-full bg-blue-500 transition-all duration-200"
-                :style="{ width: uploadPercent + '%' }"
+                class="h-full transition-all duration-200"
+                :style="{
+                  width: uploadPercent + '%',
+                  background: 'linear-gradient(90deg, var(--accent-cyan), var(--accent-green))',
+                  boxShadow: '0 0 10px var(--glow-cyan)',
+                }"
               ></div>
             </div>
-            <div class="text-xs text-gray-400 mt-1">{{ uploadPercent.toFixed(1) }}%</div>
+            <div class="text-xs mt-1" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">
+              {{ uploadPercent.toFixed(1) }}%
+            </div>
           </div>
 
-          <!-- 当前状态 -->
-          <div class="text-sm text-gray-600 bg-blue-50 px-3 py-2 rounded">
-            <span v-if="uploading">正在上传分片 {{ uploadedChunks + 1 }}...</span>
-            <span v-else-if="paused" class="text-orange-600">已暂停，可点击继续完成断点续传</span>
+          <div
+            class="text-xs px-3 py-2 rounded"
+            :style="{ background: 'rgba(0, 240, 255, 0.06)', border: '1px solid var(--border)', fontFamily: 'var(--font-code)' }"
+          >
+            <span v-if="uploading" :style="{ color: 'var(--accent-cyan)' }">❯ 正在上传分片 {{ uploadedChunks + 1 }}...</span>
+            <span v-else-if="paused" :style="{ color: 'var(--accent-orange)' }">⚠ 已暂停，可点击继续完成断点续传</span>
           </div>
 
-          <!-- 断点续传按钮 -->
           <div v-if="paused && !uploading" class="flex gap-2">
-            <button
-              @click="resumeUpload"
-              class="flex-1 px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-            >
+            <button @click="resumeUpload" class="cyber-btn cyber-btn-primary flex-1">
               继续上传（断点续传）
             </button>
-            <button
-              @click="reset"
-              class="px-3 py-1.5 border rounded text-sm hover:bg-gray-50"
-            >
-              放弃
-            </button>
+            <button @click="reset" class="cyber-btn cyber-btn-ghost">放弃</button>
           </div>
         </div>
 
         <!-- 导入中 -->
         <div v-else-if="importing" class="space-y-3">
-          <div class="flex items-center gap-2 text-sm">
-            <span class="inline-block w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></span>
-            <span>文件已上传，正在导入数据库...</span>
+          <div class="flex items-center gap-2 text-sm" :style="{ fontFamily: 'var(--font-code)' }">
+            <span
+              class="inline-block w-3 h-3 rounded-full border-2 animate-spin"
+              :style="{ borderColor: 'var(--accent-cyan)', borderTopColor: 'transparent' }"
+            ></span>
+            <span :style="{ color: 'var(--accent-cyan)' }">文件已上传，正在导入数据库...</span>
           </div>
-          <div class="text-xs text-gray-500 bg-yellow-50 px-3 py-2 rounded">
-            事务执行中，请勿关闭页面
+          <div
+            class="text-xs px-3 py-2 rounded"
+            :style="{
+              background: 'rgba(255, 107, 45, 0.08)',
+              border: '1px solid rgba(255, 107, 45, 0.4)',
+              color: 'var(--accent-orange)',
+              fontFamily: 'var(--font-code)',
+            }"
+          >
+            ⚠ 事务执行中，请勿关闭页面
           </div>
         </div>
 
         <!-- 导入结果 -->
         <div v-else-if="result" class="space-y-3">
           <div
-            :class="[
-              'px-4 py-3 rounded text-sm',
-              result.status === 'success'
-                ? 'bg-green-50 text-green-700 border border-green-200'
-                : 'bg-red-50 text-red-700 border border-red-200'
-            ]"
+            class="px-4 py-3 rounded text-sm"
+            :style="result.status === 'success' ? successStyle : failedStyle"
           >
-            <div class="font-medium">
-              {{ result.status === 'success' ? '导入成功' : '导入失败' }}
+            <div :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '1px' }">
+              {{ result.status === 'success' ? '✓ 导入成功' : '✗ 导入失败' }}
             </div>
-            <div class="text-xs mt-1">
+            <div class="text-xs mt-1" :style="{ fontFamily: 'var(--font-code)' }">
               任务 ID: {{ result.id }} · 影响行数: {{ result.affected_rows }}
             </div>
           </div>
 
           <!-- 事务回滚提示 -->
-          <div v-if="result.status === 'failed'" class="bg-orange-50 border border-orange-200 px-3 py-2 rounded text-xs text-orange-700">
-            <div class="font-medium mb-1">事务已回滚</div>
+          <div
+            v-if="result.status === 'failed'"
+            class="px-3 py-2 rounded text-xs"
+            :style="{
+              background: 'rgba(255, 107, 45, 0.08)',
+              border: '1px solid rgba(255, 107, 45, 0.4)',
+              color: 'var(--accent-orange)',
+              fontFamily: 'var(--font-code)',
+            }"
+          >
+            <div :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '1px', marginBottom: '4px' }">⚠ 事务已回滚</div>
             <div>所有已执行语句已自动回滚，数据库无任何残留变更。</div>
           </div>
 
           <!-- 错误日志 -->
-          <div v-if="result.error_log" class="bg-gray-900 text-gray-100 p-3 rounded text-xs font-mono overflow-x-auto max-h-48 overflow-y-auto">
-            {{ result.error_log }}
-          </div>
+          <div
+            v-if="result.error_log"
+            class="p-3 rounded text-xs overflow-x-auto max-h-48 overflow-y-auto"
+            :style="{
+              background: 'var(--bg-primary)',
+              border: '1px solid var(--border)',
+              color: 'var(--accent-green)',
+              fontFamily: 'var(--font-code)',
+            }"
+          >{{ result.error_log }}</div>
         </div>
       </div>
     </div>
@@ -219,6 +259,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { assetApi, importApi } from '@/api'
+
+const successStyle = {
+  background: 'rgba(57, 255, 20, 0.08)',
+  border: '1px solid rgba(57, 255, 20, 0.4)',
+  color: 'var(--accent-green)',
+  boxShadow: '0 0 12px var(--glow-green)',
+}
+const failedStyle = {
+  background: 'rgba(255, 45, 123, 0.08)',
+  border: '1px solid rgba(255, 45, 123, 0.4)',
+  color: 'var(--accent-magenta)',
+  boxShadow: '0 0 12px var(--glow-magenta)',
+}
 
 const assets = ref<any[]>([])
 const assetId = ref(0)

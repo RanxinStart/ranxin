@@ -1,47 +1,35 @@
 <template>
-  <div class="p-6">
-    <h2 class="text-xl font-semibold mb-1">审计日志</h2>
-    <p class="text-gray-600 text-sm mb-4">
-      全局行为水痕：时间 / 操作人 / IP / 目标库 / SQL / 影响行数。
+  <div class="p-6 animate-fadeInUp">
+    <h2
+      class="text-xl cyber-heading-prefix"
+      :style="{ fontFamily: 'var(--font-heading)', letterSpacing: '2px' }"
+    >审计日志</h2>
+    <p class="text-xs mt-2 mb-4" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">
+      // 全局行为水痕：时间 / 操作人 / IP / 目标库 / SQL / 影响行数。
     </p>
 
     <!-- 筛选栏 -->
-    <div class="bg-white rounded-lg shadow p-4 mb-4">
+    <div class="cyber-card p-4 mb-4">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <!-- 操作人 -->
         <div>
-          <label class="block text-xs text-gray-500 mb-1">操作人</label>
-          <select
-            v-model="filter.operator"
-            @change="applyFilter"
-            class="w-full px-2 py-1.5 border rounded text-sm bg-white"
-          >
+          <label class="block text-[11px] mb-1" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)', letterSpacing: '1px' }">OPERATOR</label>
+          <select v-model="filter.operator" @change="applyFilter" class="cyber-input">
             <option value="">全部</option>
             <option v-for="op in operatorOptions" :key="op" :value="op">{{ op }}</option>
           </select>
         </div>
 
-        <!-- 目标项目 -->
         <div>
-          <label class="block text-xs text-gray-500 mb-1">目标项目</label>
-          <select
-            v-model="filter.target_project"
-            @change="applyFilter"
-            class="w-full px-2 py-1.5 border rounded text-sm bg-white"
-          >
+          <label class="block text-[11px] mb-1" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)', letterSpacing: '1px' }">TARGET PROJECT</label>
+          <select v-model="filter.target_project" @change="applyFilter" class="cyber-input">
             <option value="">全部</option>
             <option v-for="p in projectOptions" :key="p" :value="p">{{ p }}</option>
           </select>
         </div>
 
-        <!-- 风险等级 -->
         <div>
-          <label class="block text-xs text-gray-500 mb-1">风险等级</label>
-          <select
-            v-model="filter.risk_level"
-            @change="applyFilter"
-            class="w-full px-2 py-1.5 border rounded text-sm bg-white"
-          >
+          <label class="block text-[11px] mb-1" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)', letterSpacing: '1px' }">RISK LEVEL</label>
+          <select v-model="filter.risk_level" @change="applyFilter" class="cyber-input">
             <option value="">全部</option>
             <option value="normal">normal 正常</option>
             <option value="high">high 高危</option>
@@ -49,86 +37,82 @@
           </select>
         </div>
 
-        <!-- 操作按钮 -->
         <div class="flex items-end gap-2">
-          <button
-            @click="resetFilter"
-            class="px-3 py-1.5 border rounded text-sm hover:bg-gray-50"
-          >
-            重置
-          </button>
-          <button
-            @click="loadLogs"
-            class="px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
-          >
-            刷新
-          </button>
+          <button @click="resetFilter" class="cyber-btn cyber-btn-ghost flex-1">重置</button>
+          <button @click="loadLogs" class="cyber-btn cyber-btn-primary flex-1">↻ 刷新</button>
         </div>
       </div>
 
       <!-- 统计 -->
-      <div class="mt-3 flex gap-4 text-xs text-gray-500">
-        <span>共 {{ logs.length }} 条</span>
-        <span class="text-red-600">高危/拦截: {{ highRiskCount }}</span>
-        <span class="text-gray-400">最近 {{ limitedCount }} 条</span>
+      <div class="mt-3 flex gap-4 text-[11px]" :style="{ fontFamily: 'var(--font-code)' }">
+        <span :style="{ color: 'var(--text-muted)' }">// 共 {{ logs.length }} 条</span>
+        <span :style="{ color: 'var(--accent-magenta)' }">⚠ 高危/拦截: {{ highRiskCount }}</span>
+        <span :style="{ color: 'var(--text-muted)' }">最近 {{ limitedCount }} 条</span>
       </div>
     </div>
 
     <!-- 日志列表 -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-      <div v-if="loading" class="py-12 text-center text-gray-400">加载中...</div>
-      <div v-else-if="logs.length === 0" class="py-12 text-center text-gray-400">
-        暂无审计日志
+    <div class="cyber-card cyber-corners overflow-hidden">
+      <div
+        v-if="loading"
+        class="py-16 text-center text-sm"
+        :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }"
+      >
+        <span :style="{ color: 'var(--accent-cyan)' }">❯</span> LOADING LOGS...
       </div>
-      <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50 text-gray-600">
+      <div
+        v-else-if="logs.length === 0"
+        class="py-16 text-center text-sm"
+        :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }"
+      >
+        <div :style="{ color: 'var(--accent-magenta)', fontSize: '28px' }">∅</div>
+        <p class="mt-2">// 暂无审计日志</p>
+      </div>
+      <table v-else class="cyber-table">
+        <thead>
           <tr>
-            <th class="text-left p-3 w-20">ID</th>
-            <th class="text-left p-3 w-32">时间</th>
-            <th class="text-left p-3 w-24">操作人</th>
-            <th class="text-left p-3 w-32">IP</th>
-            <th class="text-left p-3 w-40">目标库</th>
-            <th class="text-left p-3 w-20">动作</th>
-            <th class="text-left p-3 w-24">风险等级</th>
-            <th class="text-right p-3 w-20">影响行数</th>
-            <th class="text-left p-3">SQL 语句</th>
+            <th class="w-20">ID</th>
+            <th class="w-32">时间</th>
+            <th class="w-24">操作人</th>
+            <th class="w-32">IP</th>
+            <th class="w-40">目标库</th>
+            <th class="w-20">动作</th>
+            <th class="w-24">风险</th>
+            <th class="w-20">行数</th>
+            <th>SQL 语句</th>
           </tr>
         </thead>
         <tbody>
           <template v-for="log in logs" :key="log.id">
             <tr
-              :class="[
-                'border-t hover:bg-gray-50 cursor-pointer',
-                isHighRisk(log.risk_level) ? 'bg-red-50/50' : '',
-              ]"
+              :class="['log-row', isHighRisk(log.risk_level) ? 'high-risk' : '']"
               @click="toggleExpand(log.id)"
             >
-              <td class="p-3 text-gray-400 text-xs">{{ log.id }}</td>
-              <td class="p-3 text-gray-500 text-xs font-mono">{{ formatTime(log.created_at) }}</td>
-              <td class="p-3 font-medium">{{ log.operator }}</td>
-              <td class="p-3 text-gray-500 font-mono text-xs">{{ log.ip_address }}</td>
-              <td class="p-3 font-mono text-xs">
-                <div>{{ log.target_project }}</div>
-                <div class="text-gray-400">{{ log.target_db }}</div>
+              <td class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">{{ log.id }}</td>
+              <td class="text-xs" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">{{ formatTime(log.created_at) }}</td>
+              <td :style="{ color: 'var(--text-primary)', fontWeight: 600 }">{{ log.operator }}</td>
+              <td class="text-xs" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">{{ log.ip_address }}</td>
+              <td class="text-xs" :style="{ fontFamily: 'var(--font-code)' }">
+                <div :style="{ color: 'var(--accent-cyan)' }">{{ log.target_project }}</div>
+                <div :style="{ color: 'var(--text-muted)' }">{{ log.target_db }}</div>
               </td>
-              <td class="p-3">
-                <span class="px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600 uppercase">
-                  {{ log.action }}
-                </span>
+              <td>
+                <span class="cyber-tag cyber-tag-muted">{{ log.action }}</span>
               </td>
-              <td class="p-3">
-                <span :class="['px-2 py-0.5 rounded text-xs font-medium', riskClass(log.risk_level)]">
-                  {{ log.risk_level }}
-                </span>
+              <td>
+                <span :class="['cyber-tag', riskClass(log.risk_level)]">{{ log.risk_level }}</span>
               </td>
-              <td class="p-3 text-right text-gray-500 font-mono">{{ log.affected_rows }}</td>
-              <td class="p-3 font-mono text-xs">
+              <td class="text-xs text-right" :style="{ color: 'var(--text-secondary)', fontFamily: 'var(--font-code)' }">{{ log.affected_rows }}</td>
+              <td class="text-xs" :style="{ fontFamily: 'var(--font-code)' }">
                 <div class="flex items-center gap-1">
-                  <span class="flex-1 truncate text-gray-600" :title="log.executed_sql">
-                    {{ truncateSql(log.executed_sql) }}
-                  </span>
+                  <span
+                    class="flex-1 truncate"
+                    :style="{ color: 'var(--text-secondary)' }"
+                    :title="log.executed_sql"
+                  >{{ truncateSql(log.executed_sql) }}</span>
                   <svg
-                    :class="['w-3 h-3 text-gray-400 transition-transform', expandedIds.has(log.id) ? 'rotate-90' : '']"
+                    :class="['w-3 h-3 transition-transform', expandedIds.has(log.id) ? 'rotate-90' : '']"
+                    :style="{ color: 'var(--accent-cyan)' }"
                     fill="none" stroke="currentColor" viewBox="0 0 24 24"
                   >
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -137,18 +121,22 @@
               </td>
             </tr>
             <!-- 展开行：完整 SQL -->
-            <tr v-if="expandedIds.has(log.id)" class="bg-gray-900">
+            <tr v-if="expandedIds.has(log.id)" class="expand-row">
               <td colspan="9" class="p-4">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-gray-400 text-xs">完整 SQL（日志 #{{ log.id }}）</span>
+                  <span class="text-[11px]" :style="{ color: 'var(--text-muted)', fontFamily: 'var(--font-code)' }">
+                    // 完整 SQL（日志 #{{ log.id }}）
+                  </span>
                   <button
                     @click.stop="copySql(log.executed_sql)"
-                    class="text-xs text-blue-400 hover:text-blue-300"
-                  >
-                    复制
-                  </button>
+                    class="text-[11px]"
+                    :style="{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-code)' }"
+                  >⎘ 复制</button>
                 </div>
-                <pre class="text-green-400 text-xs font-mono whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ log.executed_sql }}</pre>
+                <pre
+                  class="text-xs whitespace-pre-wrap break-all max-h-64 overflow-y-auto"
+                  :style="{ color: 'var(--accent-green)', fontFamily: 'var(--font-code)' }"
+                >{{ log.executed_sql }}</pre>
               </td>
             </tr>
           </template>
@@ -210,12 +198,12 @@ function isHighRisk(level: string): boolean {
 function riskClass(level: string): string {
   switch (level) {
     case 'blocked':
-      return 'bg-red-100 text-red-800 font-semibold'
+      return 'cyber-tag-magenta'
     case 'high':
-      return 'bg-orange-100 text-orange-700 font-semibold'
+      return 'cyber-tag-orange'
     case 'normal':
     default:
-      return 'bg-gray-50 text-gray-600'
+      return 'cyber-tag-muted'
   }
 }
 
@@ -277,3 +265,19 @@ onMounted(() => {
   loadLogs()
 })
 </script>
+
+<style scoped>
+.log-row {
+  cursor: pointer;
+}
+.log-row.high-risk td {
+  background: rgba(255, 45, 123, 0.05) !important;
+}
+.log-row.high-risk:hover td {
+  background: rgba(255, 45, 123, 0.1) !important;
+}
+.expand-row td {
+  background: var(--bg-primary) !important;
+  border-bottom: 1px solid var(--border-accent);
+}
+</style>

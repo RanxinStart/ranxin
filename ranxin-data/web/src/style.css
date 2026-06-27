@@ -1,7 +1,520 @@
 @import "tailwindcss";
 
-html, body, #app {
+/* ============================================================
+   NeonDB 主题令牌（移植自 ranxin-view，赛博朋克 / 终端 HUD 美学）
+   ============================================================ */
+:root {
+  /* 背景层级（由深到浅，带极轻蓝紫偏移） */
+  --bg-primary: #0a0a0f;
+  --bg-surface: #12121a;
+  --bg-elevated: #1a1a25;
+  --bg-hover: #22222f;
+
+  /* 霓虹强调色 */
+  --accent-cyan: #00f0ff;
+  --accent-magenta: #ff2d7b;
+  --accent-green: #39ff14;
+  --accent-yellow: #f0ff00;
+  --accent-orange: #ff6b2d;
+
+  /* 文字层级 */
+  --text-primary: #e0e0e8;
+  --text-secondary: #a0a0b0;
+  --text-muted: #5a5a6e;
+  --text-accent: #00f0ff;
+
+  /* 边框 */
+  --border: #2a2a3a;
+  --border-accent: rgba(0, 240, 255, 0.3);
+
+  /* 发光（box-shadow 用） */
+  --glow-cyan: rgba(0, 240, 255, 0.15);
+  --glow-magenta: rgba(255, 45, 123, 0.15);
+  --glow-green: rgba(57, 255, 20, 0.15);
+  --glow-orange: rgba(255, 107, 45, 0.15);
+  --glow-red: rgba(255, 45, 123, 0.2);
+
+  /* 阴影 */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 20px var(--glow-cyan);
+
+  /* 字体 */
+  --font-heading: 'Orbitron', 'Space Mono', monospace;
+  --font-body: 'Space Mono', 'Noto Sans SC', monospace;
+  --font-code: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* 间距 */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* 过渡 */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+
+  /* z-index 层级 */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-tooltip: 500;
+  --z-scanline: 600;
+}
+
+/* ============================================================
+   全局 reset 与基础元素
+   ============================================================ */
+html,
+body,
+#app {
   height: 100%;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  /* 赛博网格背景 */
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-attachment: fixed;
+}
+
+/* 滚动条：暗色 + 青色滑块 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+  border: 2px solid var(--bg-primary);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--glow-cyan);
+}
+
+/* 文本选区 */
+::selection {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+}
+
+/* 链接默认 */
+a {
+  color: var(--accent-cyan);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+a:hover {
+  text-shadow: 0 0 8px var(--glow-cyan);
+}
+
+/* 标题：科幻几何字体 + 大写 + 字距 */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  letter-spacing: 1.5px;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+/* 全局表单元素基调 */
+input,
+select,
+textarea {
+  font-family: var(--font-code);
+  color: var(--text-primary);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* 焦点环 */
+*:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 1px;
+}
+
+/* ============================================================
+   组件级工具类（cyber-*）
+   ============================================================ */
+
+/* —— 卡片 —— */
+.cyber-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  position: relative;
+}
+.cyber-card-glow {
+  border-color: var(--border-accent);
+  box-shadow: 0 0 20px var(--glow-cyan), inset 0 0 30px rgba(0, 240, 255, 0.02);
+}
+
+/* HUD 四角括号装饰 */
+.cyber-corners {
+  position: relative;
+}
+.cyber-corners::before,
+.cyber-corners::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent-cyan);
+  pointer-events: none;
+}
+.cyber-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.cyber-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+
+/* —— 按钮 —— */
+.cyber-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cyber-btn:active {
+  transform: scale(0.98);
+}
+.cyber-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* 主按钮：青色双向发光描边 */
+.cyber-btn-primary {
+  background: transparent;
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  box-shadow: 0 0 10px var(--glow-cyan), inset 0 0 10px var(--glow-cyan);
+}
+.cyber-btn-primary:hover:not(:disabled) {
+  background: var(--glow-cyan);
+  color: var(--bg-primary);
+  box-shadow: 0 0 20px var(--glow-cyan);
+  text-shadow: none;
+}
+/* 幽灵按钮：灰边 */
+.cyber-btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+.cyber-btn-ghost:hover:not(:disabled) {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  box-shadow: 0 0 10px var(--glow-cyan);
+}
+/* 危险按钮：品红 */
+.cyber-btn-danger {
+  background: transparent;
+  border-color: var(--accent-magenta);
+  color: var(--accent-magenta);
+  box-shadow: 0 0 8px var(--glow-magenta);
+}
+.cyber-btn-danger:hover:not(:disabled) {
+  background: var(--glow-magenta);
+  color: var(--bg-primary);
+  box-shadow: 0 0 16px var(--glow-magenta);
+  text-shadow: none;
+}
+
+/* —— 输入框 —— */
+.cyber-input {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  color: var(--text-primary);
+  font-family: var(--font-code);
+  font-size: 13px;
+  transition: all var(--transition-fast);
+}
+.cyber-input:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 10px var(--glow-cyan);
+}
+.cyber-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* —— 表格 —— */
+.cyber-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.cyber-table th {
+  background: var(--bg-elevated);
+  color: var(--accent-cyan);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-size: 11px;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-accent);
+  white-space: nowrap;
+}
+.cyber-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+.cyber-table tbody tr {
+  transition: background var(--transition-fast);
+}
+.cyber-table tbody tr:hover td {
+  background: var(--bg-hover);
+}
+
+/* —— 标签 / 徽章 —— */
+.cyber-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-code);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  border: 1px solid;
+  text-transform: uppercase;
+}
+.cyber-tag-cyan {
+  color: var(--accent-cyan);
+  background: rgba(0, 240, 255, 0.08);
+  border-color: rgba(0, 240, 255, 0.4);
+}
+.cyber-tag-magenta {
+  color: var(--accent-magenta);
+  background: rgba(255, 45, 123, 0.08);
+  border-color: rgba(255, 45, 123, 0.4);
+}
+.cyber-tag-green {
+  color: var(--accent-green);
+  background: rgba(57, 255, 20, 0.08);
+  border-color: rgba(57, 255, 20, 0.4);
+}
+.cyber-tag-orange {
+  color: var(--accent-orange);
+  background: rgba(255, 107, 45, 0.08);
+  border-color: rgba(255, 107, 45, 0.4);
+}
+.cyber-tag-muted {
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border-color: var(--border);
+}
+
+/* —— 弹窗 —— */
+.cyber-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cyber-modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-cyan);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 40px var(--glow-cyan), var(--shadow-lg);
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* —— 标题前缀方块 —— */
+.cyber-heading-prefix::before {
+  content: '◆';
+  color: var(--accent-cyan);
+  margin-right: 8px;
+  text-shadow: 0 0 8px var(--glow-cyan);
+}
+
+/* —— 终端提示符 —— */
+.cyber-prompt::before {
+  content: '❯';
+  color: var(--accent-green);
+  margin-right: 6px;
+  text-shadow: 0 0 6px var(--glow-green);
+}
+
+/* ============================================================
+   关键帧动画
+   ============================================================ */
+@keyframes scanDown {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+@keyframes blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 5px var(--glow-cyan);
+  }
+  50% {
+    box-shadow: 0 0 20px var(--glow-cyan), 0 0 30px var(--glow-cyan);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* —— 扫描线叠加层 —— */
+.cyber-scanline {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-scanline);
+  overflow: hidden;
+}
+.cyber-scanline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(0, 240, 255, 0.25),
+    transparent
+  );
+  animation: scanDown 8s linear infinite;
+}
+/* 噪点纹理 */
+.cyber-scanline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+}
+
+/* 终端光标闪烁块 */
+.cyber-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--glow-cyan);
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp var(--transition-base) ease both;
+}
+.animate-pulse-cyber {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* 响应 reduced-motion 偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
