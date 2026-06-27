@@ -29,13 +29,17 @@ END $$;
 -- ------------------------------------------------------------
 -- 将 VARCHAR 状态列升级为 ENUM 类型
 -- 同时移除原 CHECK 约束，由 ENUM 本身保证取值范围
+-- 注意：列上存在字符串默认值，ALTER TYPE 前需先 DROP DEFAULT，
+--       转换完成后再以枚举字面量重新设置默认值。
 -- ------------------------------------------------------------
-ALTER TABLE projects
-    DROP CONSTRAINT IF EXISTS chk_projects_status,
-    ALTER COLUMN status TYPE projectstatus USING status::projectstatus;
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS chk_projects_status;
+ALTER TABLE projects ALTER COLUMN status DROP DEFAULT;
+ALTER TABLE projects ALTER COLUMN status TYPE projectstatus USING status::projectstatus;
+ALTER TABLE projects ALTER COLUMN status SET DEFAULT 'registered'::projectstatus;
 
-ALTER TABLE lifecycle_events
-    DROP CONSTRAINT IF EXISTS chk_lifecycle_action,
-    ALTER COLUMN action TYPE lifecycleaction USING action::lifecycleaction,
-    DROP CONSTRAINT IF EXISTS chk_lifecycle_status,
-    ALTER COLUMN status TYPE lifecyclestatus USING status::lifecyclestatus;
+ALTER TABLE lifecycle_events DROP CONSTRAINT IF EXISTS chk_lifecycle_action;
+ALTER TABLE lifecycle_events ALTER COLUMN action TYPE lifecycleaction USING action::lifecycleaction;
+ALTER TABLE lifecycle_events DROP CONSTRAINT IF EXISTS chk_lifecycle_status;
+ALTER TABLE lifecycle_events ALTER COLUMN status DROP DEFAULT;
+ALTER TABLE lifecycle_events ALTER COLUMN status TYPE lifecyclestatus USING status::lifecyclestatus;
+ALTER TABLE lifecycle_events ALTER COLUMN status SET DEFAULT 'pending'::lifecyclestatus;
