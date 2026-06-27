@@ -34,7 +34,7 @@
 import { Database, Terminal, Download, Upload, Shield } from 'lucide-vue-next'
 
 const menu = [
-  { path: '/assets', title: '资产中心', icon: Database },
+  { path: '/asset-center', title: '资产中心', icon: Database },
   { path: '/query', title: 'SQL 终端', icon: Terminal },
   { path: '/exports', title: '导出中心', icon: Download },
   { path: '/imports', title: '导入中心', icon: Upload },
