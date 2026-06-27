@@ -184,3 +184,81 @@ Ranxin 架构的本质不是代理链路设计，而是：
 Ranxin 架构的核心不是"多层 nginx"，而是：
 
 > **用分层边界约束系统认知扩散路径，使复杂度可持续增长而不崩溃**
+
+---
+
+## 8. 数据层规范（Data Layer Contract）
+
+> 本节为多项目架构「通用数据基础设施与自治管理白皮书」的工程落地点。
+> 数据层由独立子系统 `ranxin-data` 承载，遵循数据自治、架构解耦、单一事实来源、最小特权四大理念。
+
+### 8.1 数据基础设施子系统定位
+
+`ranxin-data` 是与业务子系统并列的**基础设施项目**，职责：
+
+* 承载 PostgreSQL 多库实例（逻辑隔离为主，物理隔离为辅）
+* 集中管理所有业务库的 Schema 迁移脚本（migrations/）
+* 提供 SQL 审核流（Bytebase）与可视化查看（Metabase）
+* 预留 Data-API 网关出口（阶段二）
+
+**目录结构遵循白皮书规范：**
+
+```
+ranxin-data/
+├── api/                      # Data-API 接口定义（阶段二）
+├── cmd/data-api/             # Data-API 网关源码（阶段二）
+├── config/databases.yaml     # 数据库拓扑与访问边界声明
+├── deployments/              # 部署清单与初始化脚本
+├── management/               # Bytebase/Metabase 配置
+├── migrations/               # 版本化 SQL 变更脚本（SSOT）
+│   ├── common/               # 公共配置共享库
+│   ├── view/                 # ranxin-view 专属库（SQLite）
+│   ├── tools/                # ranxin-tools 专属库（PG）
+│   └── memory/               # ranxin-agent-memory 专属库（PG+pgvector）
+└── docker-compose.yaml       # 子系统入口（PG + Bytebase + Metabase + Entry）
+```
+
+### 8.2 数据访问分层
+
+```text
+[ 业务子系统 (view/tools/memory) ]
+            ↓
+[ Data Access Layer (阶段二：Data-API / SDK) ]
+            ↓
+[ ranxin-data: PG 多库实例 ]
+```
+
+**阶段一现状：** 业务子系统仍直连所属业务库（最小特权账号），Schema 由 migrations 集中管理。
+**阶段二目标：** 引入 Data-API 网关，业务服务不直连 DB，通过 API 边界交互，底层数据库迁移对业务透明。
+
+### 8.3 核心不变量（Invariants）
+
+| 编号 | 规则 | 违反即架构退化 |
+|------|------|----------------|
+| D1 | 所有 DDL 必须经 `migrations/` + Bytebase 审核流 | 业务代码内硬编码 `CREATE TABLE` |
+| D2 | 业务账号仅授予所属库 DML 权限 | 业务账号持有 DDL 或跨库权限 |
+| D3 | 跨库 JOIN 禁止 | 代码中出现跨 `db_ranxin_*` 的 JOIN |
+| D4 | 凭证由 .env 注入，不入库 | .env 或密码出现在 Git |
+| D5 | 管理面板默认只读 | Metabase 默认账号持有写权限 |
+| D6 | 数据导入/导出走异步 Job Queue | 大文件直接同步处理撑爆内存 |
+
+### 8.4 数据库隔离策略
+
+* **业务隔离**：每个业务子系统一个独立 database（`db_ranxin_<subsystem>`）
+* **公共共享**：`db_ranxin_common` 存放跨项目字典与审计元数据，业务服务不直接读写
+* **管理面板元数据**：`db_bytebase` / `db_metabase` 独立于业务库
+* **SQLite 特例**：`ranxin-view` 因嵌入式特性保留 SQLite，migrations 仅作 SSOT 留档，不接入 PG 实例
+
+### 8.5 迁移脚本规范
+
+* 命名规则：`V__<版本号>__<蛇形描述>.sql`（如 `V__1.0.1__add_user_status.sql`）
+* 脚本必须幂等（使用 `CREATE TABLE IF NOT EXISTS` / `ON CONFLICT DO NOTHING`）
+* 严禁在生产手动执行 DDL，一律经 Bytebase 审核流发布
+* 流水线集成：合并至 main 后由 CI/CD 自动应用未执行迁移
+
+### 8.6 管理面板边界
+
+* `data.ranxin.cc` → Bytebase（SQL 审核 / 迁移管理 / 多库看板）
+* `metabase.ranxin.cc` → Metabase（数据查看 / 报表导出）
+* 两域名经网关层均转发至 `data-entry`，由 Entry 基于 `server_name` 二次分发
+* 安全红线：管理面板仅内网/堡垒机访问，不对公网暴露；公网访问须经 Host Nginx 的 VPN/IP 白名单
