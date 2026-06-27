@@ -1,0 +1,16 @@
+server {
+    listen 80;
+    server_name {{ domain }}{% for d in extra_domains %} {{ d }}{% endfor %};
+
+    resolver 127.0.0.11 valid=10s;
+
+    location / {
+        set $upstream_entry http://{{ entry_service }}:{{ entry_port }};
+        proxy_pass $upstream_entry;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

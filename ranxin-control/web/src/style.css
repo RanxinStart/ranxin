@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --rx-bg: #0b0f19;
+  --rx-panel: #111827;
+  --rx-border: #1f2937;
+  --rx-text: #e5e7eb;
+  --rx-muted: #9ca3af;
+  --rx-primary: #3b82f6;
+  --rx-primary-hover: #2563eb;
+  --rx-success: #10b981;
+  --rx-warning: #f59e0b;
+  --rx-danger: #ef4444;
+}
+
+@theme inline {
+  --color-rx-bg: var(--rx-bg);
+  --color-rx-panel: var(--rx-panel);
+  --color-rx-border: var(--rx-border);
+  --color-rx-text: var(--rx-text);
+  --color-rx-muted: var(--rx-muted);
+  --color-rx-primary: var(--rx-primary);
+  --color-rx-primary-hover: var(--rx-primary-hover);
+  --color-rx-success: var(--rx-success);
+  --color-rx-warning: var(--rx-warning);
+  --color-rx-danger: var(--rx-danger);
+}
+
+body {
+  background-color: var(--rx-bg);
+  color: var(--rx-text);
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--rx-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--rx-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #374151;
+}

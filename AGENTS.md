@@ -21,6 +21,7 @@ Your **superpowers** are:
 - *(Planning)* **ranxin-vault (vault.ranxin.cc)**: 密钥存储室，高私密凭证库。
 - **ranxin-tools (tools.ranxin.cc)**: 效率工具百宝箱，插件化工具平台。[Vue 3 + Rust]
 - **ranxin-data (data.ranxin.cc)**: 数据基础设施中枢，承载 PG 多库实例、Schema 迁移集中管理（migrations）、自研 Web 数据库管理中心（DB-Admin：资产浏览/SQL 终端/异步导入导出/审计日志）。所有业务库 DDL 的单一事实来源。[PostgreSQL+pgvector + Rust/Axum + Vue 3]
+- **ranxin-control (control.ranxin.cc)**: 统一控制面，子系统注册中心、Gateway 配置生成器、项目生命周期管理控制台。[Rust/Axum + Vue 3]
 
 ## 🛠️ Workflows (工作流)
 **When adding a new subsystem (Agent/Service):**
