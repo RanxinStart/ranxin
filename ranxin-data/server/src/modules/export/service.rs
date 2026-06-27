@@ -153,21 +153,11 @@ impl ExportService {
 
     /// SQL 脚本导出（CREATE TABLE 结构 + INSERT INTO 数据）
     ///
-    /// 仅支持整张表导出。自定义查询走 CSV 更合适。
+    /// - Database：整库备份（所有表，适合小数据量备份）
+    /// - Table：单表导出
+    /// - Query：不支持（走 CSV 更合适）
     async fn export_sql(pool: &sqlx::PgPool, source: &ExportSource, filepath: &PathBuf) -> Result<(), String> {
         use std::io::Write;
-        use futures::TryStreamExt;
-
-        let table = match source {
-            ExportSource::Table { name } => {
-                if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                    return Err("invalid table name".into());
-                }
-                name.clone()
-            }
-            ExportSource::Query { .. } => return Err("SQL export only supports table source".into()),
-            ExportSource::Schema => return Err("schema export not yet implemented for sql".into()),
-        };
 
         let mut file = std::io::BufWriter::new(
             std::fs::File::create(filepath).map_err(|e| e.to_string())?
@@ -175,10 +165,77 @@ impl ExportService {
 
         writeln!(file, "-- Ranxin DB-Admin Export").map_err(|e| e.to_string())?;
         writeln!(file, "-- Generated at: {}", chrono::Utc::now()).map_err(|e| e.to_string())?;
-        writeln!(file, "-- Source table: {}", table).map_err(|e| e.to_string())?;
-        writeln!(file).map_err(|e| e.to_string())?;
 
-        // 1. 写入 DROP + CREATE TABLE 结构（从 information_schema 提取）
+        match source {
+            ExportSource::Database => {
+                writeln!(file, "-- Source: full database backup").map_err(|e| e.to_string())?;
+                writeln!(file).map_err(|e| e.to_string())?;
+
+                // 列出 public schema 下所有表
+                let tables: Vec<String> = sqlx::query_scalar(
+                    r#"SELECT table_name FROM information_schema.tables
+                       WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+                       ORDER BY table_name"#,
+                )
+                .fetch_all(pool)
+                .await
+                .map_err(|e| e.to_string())?;
+
+                writeln!(file, "-- Total {} tables", tables.len()).map_err(|e| e.to_string())?;
+                writeln!(file).map_err(|e| e.to_string())?;
+
+                // 为避免外键约束冲突，先统一输出所有 DROP + CREATE，再统一输出所有 INSERT
+                // 1. 结构区
+                writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
+                writeln!(file, "-- SCHEMA (structure)").map_err(|e| e.to_string())?;
+                writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
+                for t in &tables {
+                    Self::write_table_ddl(pool, &mut file, t).await?;
+                }
+
+                // 2. 数据区
+                writeln!(file).map_err(|e| e.to_string())?;
+                writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
+                writeln!(file, "-- DATA").map_err(|e| e.to_string())?;
+                writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
+                let mut total_rows: u64 = 0;
+                for t in &tables {
+                    let n = Self::write_table_data(pool, &mut file, t).await?;
+                    total_rows += n;
+                }
+                writeln!(file).map_err(|e| e.to_string())?;
+                writeln!(file, "-- Backup complete: {} tables, {} rows total", tables.len(), total_rows).map_err(|e| e.to_string())?;
+            }
+            ExportSource::Table { name } => {
+                if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                    return Err("invalid table name".into());
+                }
+                writeln!(file, "-- Source table: {}", name).map_err(|e| e.to_string())?;
+                writeln!(file).map_err(|e| e.to_string())?;
+                Self::write_table_ddl(pool, &mut file, name).await?;
+                let n = Self::write_table_data(pool, &mut file, name).await?;
+                writeln!(file).map_err(|e| e.to_string())?;
+                if n > 0 {
+                    writeln!(file, "-- Total {} rows inserted", n).map_err(|e| e.to_string())?;
+                } else {
+                    writeln!(file, "-- (table is empty, no data rows)").map_err(|e| e.to_string())?;
+                }
+            }
+            ExportSource::Query { .. } => return Err("SQL export does not support query source; use csv".into()),
+        }
+
+        file.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    /// 写入单张表的 DDL（DROP + CREATE TABLE）
+    async fn write_table_ddl<W: std::io::Write>(
+        pool: &sqlx::PgPool,
+        file: &mut W,
+        table: &str,
+    ) -> Result<(), String> {
+        use std::io::Write;
+
         let schema_rows = sqlx::query(
             r#"SELECT column_name, data_type, character_maximum_length, numeric_precision, numeric_scale,
                       is_nullable, column_default
@@ -186,27 +243,25 @@ impl ExportService {
                WHERE table_schema = 'public' AND table_name = $1
                ORDER BY ordinal_position"#,
         )
-        .bind(&table)
+        .bind(table)
         .fetch_all(pool)
         .await
         .map_err(|e| e.to_string())?;
 
+        writeln!(file, "-- Table: {}", table).map_err(|e| e.to_string())?;
         writeln!(file, "DROP TABLE IF EXISTS \"{}\";", table).map_err(|e| e.to_string())?;
         writeln!(file, "CREATE TABLE \"{}\" (", table).map_err(|e| e.to_string())?;
 
-        let mut col_lines: Vec<String> = Vec::new();
-        for row in &schema_rows {
-            let col_name: String = row.try_get("column_name").map_err(|e| e.to_string())?;
-            let data_type: String = row.try_get("data_type").map_err(|e| e.to_string())?;
-            let char_len: Option<i32> = row.try_get("character_maximum_length").map_err(|e| e.to_string())?;
-            let num_prec: Option<i64> = row.try_get("numeric_precision").map_err(|e| e.to_string())?;
-            let num_scale: Option<i64> = row.try_get("numeric_scale").map_err(|e| e.to_string())?;
-            let is_nullable: String = row.try_get("is_nullable").map_err(|e| e.to_string())?;
-            let col_default: Option<String> = row.try_get("column_default").map_err(|e| e.to_string())?;
+        let col_lines: Vec<String> = schema_rows.iter().map(|row| {
+            let col_name: String = row.try_get("column_name").unwrap_or_default();
+            let data_type: String = row.try_get("data_type").unwrap_or_default();
+            let char_len: Option<i32> = row.try_get("character_maximum_length").ok().flatten();
+            let num_prec: Option<i64> = row.try_get("numeric_precision").ok().flatten();
+            let num_scale: Option<i64> = row.try_get("numeric_scale").ok().flatten();
+            let is_nullable: String = row.try_get("is_nullable").unwrap_or_default();
+            let col_default: Option<String> = row.try_get("column_default").ok().flatten();
 
-            // 把 information_schema 的 data_type 映射成更贴近 PG 的建表语法
             let type_decl = format_pg_type(&data_type, char_len, num_prec, num_scale);
-
             let mut line = format!("    \"{}\" {}", col_name, type_decl);
             if is_nullable == "NO" {
                 line.push_str(" NOT NULL");
@@ -214,22 +269,46 @@ impl ExportService {
             if let Some(d) = col_default {
                 line.push_str(&format!(" DEFAULT {}", d));
             }
-            col_lines.push(line);
-        }
+            line
+        }).collect();
+
         writeln!(file, "{}", col_lines.join(",\n")).map_err(|e| e.to_string())?;
         writeln!(file, ");").map_err(|e| e.to_string())?;
         writeln!(file).map_err(|e| e.to_string())?;
+        Ok(())
+    }
 
-        // 2. 流式写入 INSERT INTO 数据（每行一条 INSERT，简单稳定）
-        let select_sql = format!("SELECT * FROM \"{}\"", table);
-        let mut stream = sqlx::query(&select_sql).fetch(pool);
+    /// 写入单张表的数据（INSERT INTO），返回插入行数
+    async fn write_table_data<W: std::io::Write>(
+        pool: &sqlx::PgPool,
+        file: &mut W,
+        table: &str,
+    ) -> Result<u64, String> {
+        use std::io::Write;
+        use futures::TryStreamExt;
 
-        // 预先提取列名（无论表是否为空，列名都来自 information_schema）
-        let col_names: Vec<String> = schema_rows.iter().map(|r| {
-            r.try_get::<String, _>("column_name").unwrap_or_default()
-        }).collect();
+        // 从 information_schema 拿列名顺序
+        let col_names: Vec<String> = sqlx::query_scalar(
+            r#"SELECT column_name FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = $1
+               ORDER BY ordinal_position"#,
+        )
+        .bind(table)
+        .fetch_all(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
+        if col_names.is_empty() {
+            return Ok(0); // 无列信息，跳过
+        }
+
         let col_list = col_names.iter().map(|c| format!("\"{}\"", c)).collect::<Vec<_>>().join(", ");
         let insert_prefix = format!("INSERT INTO \"{}\" ({}) VALUES", table, col_list);
+
+        writeln!(file, "-- Data for table: {}", table).map_err(|e| e.to_string())?;
+
+        let select_sql = format!("SELECT * FROM \"{}\"", table);
+        let mut stream = sqlx::query(&select_sql).fetch(pool);
 
         let mut row_count: u64 = 0;
         while let Some(row) = stream.try_next().await.map_err(|e| e.to_string())? {
@@ -239,15 +318,11 @@ impl ExportService {
             row_count += 1;
         }
 
-        writeln!(file).map_err(|e| e.to_string())?;
-        if row_count > 0 {
-            writeln!(file, "-- Total {} rows inserted", row_count).map_err(|e| e.to_string())?;
-        } else {
-            writeln!(file, "-- (table is empty, no data rows)").map_err(|e| e.to_string())?;
+        if row_count == 0 {
+            writeln!(file, "-- (table is empty)").map_err(|e| e.to_string())?;
         }
-
-        file.flush().map_err(|e| e.to_string())?;
-        Ok(())
+        writeln!(file).map_err(|e| e.to_string())?;
+        Ok(row_count)
     }
 
     /// 更新任务状态
