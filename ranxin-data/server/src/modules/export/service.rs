@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use sqlx::Row;
+use sqlx::{Column, Row};
 
 use crate::error::{AppError, AppResult};
 use crate::AppState;
