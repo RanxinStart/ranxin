@@ -1,0 +1,122 @@
+# ============================================================
+# Ranxin Data Infrastructure - 数据基础设施部署清单
+# ============================================================
+# 职责：承载 PG 多库实例 + Bytebase + Metabase + Nginx Entry
+# 规范：挂载 ranxin-network；仅 nginx (data-entry) 暴露 80 端口
+#       内部 PG/Bytebase/Metabase 端口不对网关层暴露
+# 依赖：.env 文件提供 POSTGRES_USER / POSTGRES_PASSWORD 等
+# ============================================================
+
+services:
+  # ------------------------------------------------------------
+  # 数据库实例（单 PG + 多 database 逻辑隔离）
+  # ------------------------------------------------------------
+  postgres-data:
+    image: pgvector/pgvector:pg16
+    container_name: ranxin-postgres-data
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      # 不创建默认库（POSTGRES_DB 留空），业务库由 init-databases.sh 创建
+      POSTGRES_DB: ''
+    volumes:
+      - pgdata-data:/var/lib/postgresql/data
+      - ./deployments/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - ranxin-network
+
+  # ------------------------------------------------------------
+  # Bytebase - SQL 审核流 / 迁移管理 / 多库统一看板
+  # ------------------------------------------------------------
+  bytebase:
+    image: bytebase/bytebase:latest
+    container_name: ranxin-bytebase
+    restart: unless-stopped
+    command: ["--data", "/var/opt/bytebase", "--port", "8080"]
+    environment:
+      TZ: Asia/Shanghai
+      # Bytebase 自身元数据存放于外部 PG
+      BB_DB_DRIVER: postgres
+      BB_DB_HOST: postgres-data
+      BB_DB_PORT: 5432
+      BB_DB_USER: ${POSTGRES_USER}
+      BB_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      BB_DB_NAME: db_bytebase
+    volumes:
+      - bytebase-data:/var/opt/bytebase
+    depends_on:
+      postgres-data:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - ranxin-network
+
+  # ------------------------------------------------------------
+  # Metabase - 纯数据查看与可视化报表导出
+  # ------------------------------------------------------------
+  metabase:
+    image: metabase/metabase:latest
+    container_name: ranxin-metabase
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: db_metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${POSTGRES_USER}
+      MB_DB_PASS: ${POSTGRES_PASSWORD}
+      MB_DB_HOST: postgres-data
+    volumes:
+      - metabase-data:/metabase-data
+    depends_on:
+      postgres-data:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-I", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - ranxin-network
+
+  # ------------------------------------------------------------
+  # 子系统入口（Nginx Entry）- 唯一对外暴露 80 端口
+  # ------------------------------------------------------------
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: data-entry
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    depends_on:
+      bytebase:
+        condition: service_healthy
+      metabase:
+        condition: service_healthy
+    networks:
+      - ranxin-network
+
+volumes:
+  pgdata-data:
+  bytebase-data:
+  metabase-data:
+
+networks:
+  ranxin-network:
+    name: ranxin-network
+    external: true

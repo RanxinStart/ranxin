@@ -1,0 +1,118 @@
+#!/bin/bash
+# ============================================================
+# PG 实例初始化：创建逻辑隔离的业务库 + 业务账号 + 最小特权授权
+# ============================================================
+# 由 pgvector 镜像 entrypoint 自动执行（仅首次创建数据卷时）
+# 修改后需清空 pgdata-data 卷才会重新执行
+# 规范：落实 AGENTS.md [DATA] 红线 D2 最小特权原则
+# ============================================================
+set -e
+
+# ------------------------------------------------------------
+# 1. 创建逻辑隔离的业务库
+# ------------------------------------------------------------
+for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
+  echo "[init] creating business database: $db"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
+    CREATE DATABASE $db;
+EOSQL
+done
+
+for db in db_bytebase db_metabase; do
+  echo "[init] creating management database: $db"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
+    CREATE DATABASE $db;
+EOSQL
+done
+
+# ------------------------------------------------------------
+# 2. 在 memory 库启用 pgvector 扩展（需 superuser）
+# ------------------------------------------------------------
+echo "[init] enabling pgvector in db_ranxin_memory"
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_memory <<-EOSQL
+    CREATE EXTENSION IF NOT EXISTS vector;
+EOSQL
+
+# ------------------------------------------------------------
+# 3. 创建业务账号并授予最小特权（仅 DML，禁止 DDL）
+# ------------------------------------------------------------
+# 凭证由 .env 注入：TOOLS_DB_USER/PASSWORD、MEMORY_DB_USER/PASSWORD
+# 授权范围：仅所属库的 SELECT/INSERT/UPDATE/DELETE
+# ------------------------------------------------------------
+
+if [ -n "$TOOLS_DB_USER" ] && [ -n "$TOOLS_DB_PASSWORD" ]; then
+  echo "[init] creating app role: $TOOLS_DB_USER (db_ranxin_tools)"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_tools <<-EOSQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$TOOLS_DB_USER') THEN
+        CREATE ROLE "$TOOLS_DB_USER" LOGIN PASSWORD '$TOOLS_DB_PASSWORD';
+      ELSE
+        ALTER ROLE "$TOOLS_DB_USER" LOGIN PASSWORD '$TOOLS_DB_PASSWORD';
+      END IF;
+    END
+    \$\$;
+    GRANT CONNECT ON DATABASE db_ranxin_tools TO "$TOOLS_DB_USER";
+    GRANT USAGE ON SCHEMA public TO "$TOOLS_DB_USER";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$TOOLS_DB_USER";
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$TOOLS_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "$TOOLS_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO "$TOOLS_DB_USER";
+EOSQL
+else
+  echo "[init] WARN: TOOLS_DB_USER/PASSWORD not set, skipping app role creation"
+fi
+
+if [ -n "$MEMORY_DB_USER" ] && [ -n "$MEMORY_DB_PASSWORD" ]; then
+  echo "[init] creating app role: $MEMORY_DB_USER (db_ranxin_memory)"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_memory <<-EOSQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$MEMORY_DB_USER') THEN
+        CREATE ROLE "$MEMORY_DB_USER" LOGIN PASSWORD '$MEMORY_DB_PASSWORD';
+      ELSE
+        ALTER ROLE "$MEMORY_DB_USER" LOGIN PASSWORD '$MEMORY_DB_PASSWORD';
+      END IF;
+    END
+    \$\$;
+    GRANT CONNECT ON DATABASE db_ranxin_memory TO "$MEMORY_DB_USER";
+    GRANT USAGE ON SCHEMA public TO "$MEMORY_DB_USER";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$MEMORY_DB_USER";
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$MEMORY_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "$MEMORY_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO "$MEMORY_DB_USER";
+EOSQL
+else
+  echo "[init] WARN: MEMORY_DB_USER/PASSWORD not set, skipping app role creation"
+fi
+
+# ------------------------------------------------------------
+# 4. Metabase 只读账号（跨业务库只读查看，落实 D5 红线）
+# ------------------------------------------------------------
+if [ -n "$METABASE_DB_USER" ] && [ -n "$METABASE_DB_PASSWORD" ]; then
+  echo "[init] creating readonly role: $METABASE_DB_USER (cross-db SELECT)"
+  for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname $db <<-EOSQL
+      DO \$\$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$METABASE_DB_USER') THEN
+          CREATE ROLE "$METABASE_DB_USER" LOGIN PASSWORD '$METABASE_DB_PASSWORD';
+        ELSE
+          ALTER ROLE "$METABASE_DB_USER" LOGIN PASSWORD '$METABASE_DB_PASSWORD';
+        END IF;
+      END
+      \$\$;
+      GRANT CONNECT ON DATABASE $db TO "$METABASE_DB_USER";
+      GRANT USAGE ON SCHEMA public TO "$METABASE_DB_USER";
+      GRANT SELECT ON ALL TABLES IN SCHEMA public TO "$METABASE_DB_USER";
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public
+        GRANT SELECT ON TABLES TO "$METABASE_DB_USER";
+EOSQL
+  done
+fi
+
+echo "[init] all databases, extensions, and roles created."

@@ -1,0 +1,13 @@
+# 凭证与环境（绝不入库）
+.env
+.env.*
+!.env.example
+
+# 数据库数据卷（本地开发挂载）
+data/
+*.sqlite
+*.db
+
+# Bytebase / Metabase 运行时数据
+bytebase-data/
+metabase-data/
