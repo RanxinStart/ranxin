@@ -3,7 +3,7 @@ pub mod model;
 pub mod service;
 
 use axum::{
-    routing::{get, post, put, delete},
+    routing::get,
     Router,
 };
 use crate::AppState;
