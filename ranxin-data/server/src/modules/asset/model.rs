@@ -35,7 +35,7 @@ pub struct UpdateAssetRequest {
 }
 
 /// 资产响应（不含密码）
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct AssetResponse {
     pub id: i32,
     pub project_name: String,
@@ -49,7 +49,7 @@ pub struct AssetResponse {
 }
 
 /// 表信息
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct TableInfo {
     pub name: String,
     pub comment: Option<String>,
@@ -57,7 +57,7 @@ pub struct TableInfo {
 }
 
 /// 字段信息
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct ColumnInfo {
     pub name: String,
     pub data_type: String,

@@ -11,7 +11,7 @@ pub struct AuditQuery {
 }
 
 /// 审计日志响应
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct AuditLogResponse {
     pub id: i64,
     pub operator: String,

@@ -48,6 +48,7 @@ impl QueryService {
         let elapsed_ms = start.elapsed().as_millis() as u64;
 
         let data_rows: Vec<serde_json::Value> = rows.into_iter().map(|(j,)| j).collect();
+        let row_count = data_rows.len() as i64;
         let columns = if data_rows.is_empty() {
             Vec::new()
         } else {
@@ -63,14 +64,14 @@ impl QueryService {
             &asset.db_schema,
             "query",
             &req.sql,
-            data_rows.len() as i64,
+            row_count,
             "normal",
         ).await;
 
         Ok(QueryResponse {
             columns,
             rows: data_rows,
-            affected_rows: data_rows.len() as i64,
+            affected_rows: row_count,
             elapsed_ms,
         })
     }

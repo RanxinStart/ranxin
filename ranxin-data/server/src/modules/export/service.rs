@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use sqlx::Row;
+
 use crate::error::{AppError, AppResult};
 use crate::AppState;
 
@@ -159,22 +161,22 @@ impl ExportService {
     async fn update_job_status(pool: &sqlx::PgPool, id: i64, result: Result<(PathBuf, u64), String>) -> Result<(), String> {
         match result {
             Ok((path, size)) => {
-                sqlx::query!(
+                sqlx::query(
                     r#"UPDATE admin_export_jobs SET status='success', file_path=$2, file_size=$3, completed_at=NOW() WHERE id=$1"#,
-                    id,
-                    path.to_string_lossy().to_string(),
-                    size as i64
                 )
+                .bind(id)
+                .bind(path.to_string_lossy().to_string())
+                .bind(size as i64)
                 .execute(pool)
                 .await
                 .map_err(|e| e.to_string())?;
             }
             Err(e) => {
-                sqlx::query!(
+                sqlx::query(
                     r#"UPDATE admin_export_jobs SET status='failed', error_log=$2, completed_at=NOW() WHERE id=$1"#,
-                    id,
-                    e
                 )
+                .bind(id)
+                .bind(e)
                 .execute(pool)
                 .await
                 .map_err(|e| e.to_string())?;
@@ -185,12 +187,11 @@ impl ExportService {
 
     /// 列出导出任务
     pub async fn list(state: &AppState) -> AppResult<Vec<ExportJobResponse>> {
-        let rows = sqlx::query_as!(
-            ExportJobResponse,
+        let rows = sqlx::query_as::<_, ExportJobResponse>(
             r#"SELECT id, task_name, operator, target_project, target_db,
                       export_kind, status, file_path, file_size, error_log,
                       created_at, completed_at
-               FROM admin_export_jobs ORDER BY created_at DESC LIMIT 100"#
+               FROM admin_export_jobs ORDER BY created_at DESC LIMIT 100"#,
         )
         .fetch_all(&state.admin_pool)
         .await?;
@@ -199,14 +200,13 @@ impl ExportService {
 
     /// 获取单个任务
     pub async fn get(state: &AppState, id: i64) -> AppResult<ExportJobResponse> {
-        let row = sqlx::query_as!(
-            ExportJobResponse,
+        let row = sqlx::query_as::<_, ExportJobResponse>(
             r#"SELECT id, task_name, operator, target_project, target_db,
                       export_kind, status, file_path, file_size, error_log,
                       created_at, completed_at
                FROM admin_export_jobs WHERE id = $1"#,
-            id
         )
+        .bind(id)
         .fetch_optional(&state.admin_pool)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("export job {} not found", id)))?;
