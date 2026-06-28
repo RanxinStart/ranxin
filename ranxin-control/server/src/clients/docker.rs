@@ -63,7 +63,8 @@ impl DockerClient {
             .state
             .as_ref()
             .and_then(|s| s.health.as_ref())
-            .and_then(|h| h.status.clone());
+            .and_then(|h| h.status.as_ref())
+            .map(|s| format!("{:?}", s).to_lowercase());
 
         Ok(ContainerHealth {
             running,
