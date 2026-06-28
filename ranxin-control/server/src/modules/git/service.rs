@@ -2,12 +2,23 @@ use crate::{clients::git::GitClient, error::AppResult};
 
 use super::model::{PullResult, RepoStatus};
 
+/// 隐藏 HTTPS 远程 URL 中的凭据，避免 API 泄露 token
+fn sanitize_remote_url(url: &str) -> String {
+    if let Some(scheme_end) = url.find("://") {
+        let after_scheme = &url[scheme_end + 3..];
+        if let Some(at_idx) = after_scheme.find('@') {
+            return format!("{}://{}", &url[..scheme_end], &after_scheme[at_idx + 1..]);
+        }
+    }
+    url.to_string()
+}
+
 async fn repo_status_inner() -> AppResult<RepoStatus> {
     let client = GitClient::new();
     Ok(RepoStatus {
         branch: client.current_branch().await?,
         commit: client.latest_commit().await?,
-        remote_url: client.remote_url().await?,
+        remote_url: client.remote_url().await?.map(|u| sanitize_remote_url(&u)),
         dirty: client.is_dirty().await?,
     })
 }
