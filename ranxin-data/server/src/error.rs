@@ -19,6 +19,8 @@ pub enum AppError {
     Io(std::io::Error),
     /// 参数校验
     BadRequest(String),
+    /// 未授权
+    Unauthorized(String),
     /// 内部错误
     Internal(String),
 }
@@ -33,6 +35,7 @@ impl IntoResponse for AppError {
             AppError::Crypto(m) => (StatusCode::INTERNAL_SERVER_ERROR, "CRYPTO_ERROR", m),
             AppError::Io(e) => (StatusCode::INTERNAL_SERVER_ERROR, "IO_ERROR", e.to_string()),
             AppError::BadRequest(m) => (StatusCode::BAD_REQUEST, "BAD_REQUEST", m),
+            AppError::Unauthorized(m) => (StatusCode::UNAUTHORIZED, "UNAUTHORIZED", m),
             AppError::Internal(m) => (StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", m),
         };
         (status, Json(json!({ "code": code, "message": msg }))).into_response()
@@ -49,6 +52,7 @@ impl std::fmt::Display for AppError {
             AppError::Crypto(m) => write!(f, "crypto error: {}", m),
             AppError::Io(e) => write!(f, "io error: {}", e),
             AppError::BadRequest(m) => write!(f, "bad request: {}", m),
+            AppError::Unauthorized(m) => write!(f, "unauthorized: {}", m),
             AppError::Internal(m) => write!(f, "internal error: {}", m),
         }
     }

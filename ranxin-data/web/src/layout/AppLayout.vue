@@ -83,6 +83,33 @@
         </RouterLink>
       </nav>
 
+      <!-- 用户信息 / 退出 -->
+      <div
+        class="px-4 py-3"
+        :style="{
+          borderTop: '1px solid var(--border)',
+          background: 'var(--bg-elevated)',
+        }"
+      >
+        <div class="flex items-center justify-between mb-2">
+          <span
+            class="text-[11px] truncate"
+            style="font-family: var(--font-code); color: var(--text-secondary)"
+          >
+            {{ currentUser || 'unknown' }}
+          </span>
+          <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent-green); box-shadow: 0 0 6px var(--glow-green)"></span>
+        </div>
+        <button
+          class="cyber-btn cyber-btn-ghost w-full"
+          style="padding: 5px 10px; font-size: 11px"
+          @click="logout"
+        >
+          <LogOut class="w-3 h-3" />
+          退出登录
+        </button>
+      </div>
+
       <!-- 底部版本 -->
       <div
         class="px-4 py-3 text-[10px] flex items-center justify-between"
@@ -106,7 +133,8 @@
 </template>
 
 <script setup lang="ts">
-import { Database, Terminal, Download, Upload, Shield } from 'lucide-vue-next'
+import { Database, Terminal, Download, Upload, Shield, LogOut } from 'lucide-vue-next'
+import { currentUser, logout } from '@/auth'
 
 const menu = [
   { path: '/asset-center', title: '资产中心', icon: Database },

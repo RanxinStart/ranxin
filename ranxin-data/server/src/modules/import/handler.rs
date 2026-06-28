@@ -1,7 +1,10 @@
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
+use axum::http::HeaderMap;
 use axum::Json;
 
 use crate::error::AppResult;
+use crate::modules::auth::model::AuthUser;
+use crate::modules::auth::service::client_ip;
 use crate::AppState;
 
 use super::model::*;
@@ -19,9 +22,17 @@ pub async fn upload_chunk(
 /// 创建导入任务
 pub async fn create_import(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Json(req): Json<CreateImportRequest>,
 ) -> AppResult<Json<ImportJobResponse>> {
-    let resp = ImportService::create_import(&state, req).await?;
+    let resp = ImportService::create_import(
+        &state,
+        req,
+        &user.username,
+        &client_ip(&headers),
+    )
+    .await?;
     Ok(Json(resp))
 }
 

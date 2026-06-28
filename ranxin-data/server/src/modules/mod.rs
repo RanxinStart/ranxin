@@ -1,14 +1,12 @@
 pub mod asset;
-pub mod query;
-pub mod export;
-pub mod import;
 pub mod audit;
+pub mod auth;
+pub mod export;
 pub mod guard;
+pub mod import;
+pub mod query;
 
-use axum::{
-    routing::get,
-    Router,
-};
+use axum::{middleware, routing::get, Router};
 use crate::AppState;
 
 /// 中央路由注册中心
@@ -61,12 +59,14 @@ use crate::AppState;
 /// | 方法   | 路径          | 说明         |
 /// |--------|--------------|--------------|
 /// | GET    | /api/audits  | 审计日志列表   |
-pub fn api_routes() -> Router<AppState> {
+pub fn api_routes(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
+        .nest("/auth", auth::routes())
         .nest("/assets", asset::routes())
         .nest("/query", query::routes())
         .nest("/exports", export::routes())
         .nest("/imports", import::routes())
         .nest("/audits", audit::routes())
+        .layer(middleware::from_fn_with_state(state, auth::middleware::auth_middleware))
 }

@@ -17,13 +17,19 @@ use crate::modules::audit::service::AuditService;
 pub struct QueryService;
 
 impl QueryService {
-    pub async fn execute(state: &AppState, asset_id: i32, req: QueryRequest) -> AppResult<QueryResponse> {
+    pub async fn execute(
+        state: &AppState,
+        asset_id: i32,
+        req: QueryRequest,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<QueryResponse> {
         // 1. SQL 拦截：仅允许 SELECT
         if let Err(e) = SqlGuard::validate_readonly(&req.sql) {
             // 记录高危拦截审计日志（白皮书 2.4 节）
             if let Ok(asset) = AssetService::get(&state.admin_pool, asset_id).await {
                 let _ = AuditService::log(
-                    &state.admin_pool, "system", "unknown",
+                    &state.admin_pool, operator, ip,
                     &asset.project_name, &asset.db_schema,
                     "query", &req.sql, 0, "blocked",
                 ).await;
@@ -58,8 +64,8 @@ impl QueryService {
         // 5. 记录审计日志（白皮书 2.4 节）
         let _ = AuditService::log(
             &state.admin_pool,
-            "system",           // TODO: 阶段二从认证中间件提取
-            "unknown",          // TODO: 阶段二从 X-Forwarded-For 提取
+            operator,
+            ip,
             &asset.project_name,
             &asset.db_schema,
             "query",

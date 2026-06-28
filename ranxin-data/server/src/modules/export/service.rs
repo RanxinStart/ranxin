@@ -20,7 +20,7 @@ pub struct ExportService;
 
 impl ExportService {
     /// 创建导出任务（立即返回，后台异步执行）
-    pub async fn create(state: &AppState, req: CreateExportRequest, operator: &str) -> AppResult<i64> {
+    pub async fn create(state: &AppState, req: CreateExportRequest, operator: &str, ip: &str) -> AppResult<i64> {
         // 校验 SQL 源（如果是 query 类型）
         if let ExportSource::Query { sql } = &req.source {
             SqlGuard::validate_readonly(sql)?;
@@ -59,7 +59,7 @@ impl ExportService {
         let _ = AuditService::log(
             &state.admin_pool,
             &operator_owned,
-            "unknown",
+            ip,
             &project_name,
             &target_db,
             "export",

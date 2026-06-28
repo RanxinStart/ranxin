@@ -8,10 +8,12 @@ pub struct Config {
     pub export_dir: String,
     /// AES 加密密钥（base64），用于 admin_db_assets.db_password
     pub aes_key: String,
-    /// HTTP 基础认证用户名
+    /// 登录账号
     pub auth_user: String,
-    /// HTTP 基础认证密码
+    /// 登录密码
     pub auth_password: String,
+    /// JWT 签名密钥
+    pub jwt_secret: String,
 }
 
 impl Config {
@@ -23,9 +25,11 @@ impl Config {
             aes_key: env::var("DB_ADMIN_AES_KEY")
                 .expect("DB_ADMIN_AES_KEY must be set"),
             auth_user: env::var("DB_ADMIN_AUTH_USER")
-                .unwrap_or_else(|_| "admin".into()),
+                .unwrap_or_else(|_| "ranxin".into()),
             auth_password: env::var("DB_ADMIN_AUTH_PASSWORD")
-                .expect("DB_ADMIN_AUTH_PASSWORD must be set"),
+                .unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".into()),
+            jwt_secret: env::var("DB_ADMIN_JWT_SECRET")
+                .expect("DB_ADMIN_JWT_SECRET must be set"),
         }
     }
 }

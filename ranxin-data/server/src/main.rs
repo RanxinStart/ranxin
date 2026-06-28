@@ -5,7 +5,7 @@ mod crypto;
 mod modules;
 
 use axum::Router;
-use tower_http::cors::CorsLayer;
+use tower_cookies::CookieManagerLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 /// 全局应用状态
@@ -35,9 +35,9 @@ async fn main() {
     let state = AppState { admin_pool, config };
 
     let app = Router::new()
-        .nest("/api", modules::api_routes())
+        .nest("/api", modules::api_routes(state.clone()))
         .with_state(state)
-        .layer(CorsLayer::permissive())
+        .layer(CookieManagerLayer::new())
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
             500 * 1024 * 1024, // 500MB，支持白皮书 2.3 节大文件分片上传
         ));
