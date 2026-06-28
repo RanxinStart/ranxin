@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { GitBranch, Download, AlertTriangle, CheckCircle } from 'lucide-vue-next'
+import { GitBranch, Download, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-vue-next'
 import api, { getGitStatus, pullGitRepo } from '../api'
 
 interface RepoStatus {
@@ -8,6 +8,7 @@ interface RepoStatus {
   commit: string
   remote_url: string | null
   dirty: boolean
+  behind: number | null
 }
 
 interface PullResult {
@@ -57,14 +58,24 @@ onMounted(loadStatus)
   <div>
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-2xl font-semibold">分支管理</h2>
-      <button
-        @click="pull"
-        :disabled="pulling"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        <Download class="w-4 h-4" />
-        {{ pulling ? '拉取中...' : '拉取最新代码' }}
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          @click="loadStatus"
+          :disabled="loading"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-panel border border-rx-border text-rx-text font-medium hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
+          刷新
+        </button>
+        <button
+          @click="pull"
+          :disabled="pulling"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Download class="w-4 h-4" />
+          {{ pulling ? '拉取中...' : '拉取最新代码' }}
+        </button>
+      </div>
     </div>
 
     <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
@@ -85,9 +96,19 @@ onMounted(loadStatus)
       <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
         <div class="flex items-center gap-3 mb-3">
           <CheckCircle class="w-5 h-5 text-rx-success" />
-          <span class="text-rx-muted text-sm">最新 Commit</span>
+          <span class="text-rx-muted text-sm">当前 Commit</span>
         </div>
-        <p class="text-2xl font-bold font-mono">{{ status.commit }}</p>
+        <div class="flex items-center gap-3 flex-wrap">
+          <p class="text-2xl font-bold font-mono">{{ status.commit }}</p>
+          <span
+            v-if="status.behind === 0"
+            class="px-2 py-0.5 rounded text-xs font-medium bg-rx-success/10 text-rx-success border border-rx-success/20"
+          >最新</span>
+          <span
+            v-else-if="status.behind !== null && status.behind > 0"
+            class="px-2 py-0.5 rounded text-xs font-medium bg-rx-warning/10 text-rx-warning border border-rx-warning/20"
+          >落后 {{ status.behind }} 个提交</span>
+        </div>
       </div>
 
       <div class="bg-rx-panel border border-rx-border rounded-xl p-5">

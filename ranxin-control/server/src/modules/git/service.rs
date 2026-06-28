@@ -20,6 +20,7 @@ async fn repo_status_inner() -> AppResult<RepoStatus> {
         commit: client.latest_commit().await?,
         remote_url: client.remote_url().await?.map(|u| sanitize_remote_url(&u)),
         dirty: client.is_dirty().await?,
+        behind: client.behind_count().await?,
     })
 }
 

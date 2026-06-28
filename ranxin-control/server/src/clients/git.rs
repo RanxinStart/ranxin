@@ -40,6 +40,19 @@ impl GitClient {
         Ok(!out.trim().is_empty())
     }
 
+    /// 本地 HEAD 落后远程分支的提交数（需要先 fetch，否则使用本地缓存的远程跟踪分支）
+    pub async fn behind_count(&self) -> AppResult<Option<i64>> {
+        let branch = match self.current_branch().await {
+            Ok(b) => b,
+            Err(_) => return Ok(None),
+        };
+        let upstream = format!("origin/{}", branch);
+        match self.run_git(&["rev-list", "--count", &format!("HEAD..{}", upstream)]).await {
+            Ok(out) => Ok(out.trim().parse().ok()),
+            Err(_) => Ok(None),
+        }
+    }
+
     /// 拉取最新代码（fast-forward only）
     pub async fn pull(&self) -> AppResult<String> {
         let branch = self.current_branch().await?;
