@@ -140,9 +140,9 @@ pub async fn import_services(
             entry_port: svc.entry_port,
             health_path: "/api/health".to_string(),
             dependencies: Vec::new(),
-            status,
             compose_file_path: svc.compose_file_path,
             description: Some("自动发现导入".to_string()),
+            status: status.clone(),
         };
 
         match project_service::create_project(pool, project_req).await {
