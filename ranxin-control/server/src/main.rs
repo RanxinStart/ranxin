@@ -10,6 +10,7 @@ mod templates;
 
 use axum::Router;
 use state::AppState;
+use tower_cookies::CookieManagerLayer;
 use tower_http::cors::CorsLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -32,9 +33,10 @@ async fn main() {
     let state = AppState::new(pool, config);
 
     let app = Router::new()
-        .merge(router::app_routes())
+        .merge(router::app_routes(state.clone()))
         .with_state(state)
         .layer(CorsLayer::permissive())
+        .layer(CookieManagerLayer::new())
         .layer(tower_http::limit::RequestBodyLimitLayer::new(50 * 1024 * 1024));
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:80").await.unwrap();

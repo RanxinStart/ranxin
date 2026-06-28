@@ -13,6 +13,12 @@ pub struct Config {
     pub docker_socket_path: String,
     /// 宿主机上项目根目录路径，用于自动发现时转换 compose 文件路径
     pub projects_host_root: String,
+    /// 管理员账号
+    pub admin_user: String,
+    /// 管理员密码（明文配置在 .env，仅内部使用）
+    pub admin_password: String,
+    /// JWT 签名密钥
+    pub jwt_secret: String,
 }
 
 impl Config {
@@ -26,6 +32,9 @@ impl Config {
             nginx_container_name: env::var("NGINX_CONTAINER_NAME").unwrap_or_else(|_| "ranxin-nginx-gateway".to_string()),
             docker_socket_path: env::var("DOCKER_SOCKET_PATH").unwrap_or_else(|_| "/var/run/docker.sock".to_string()),
             projects_host_root: env::var("PROJECTS_HOST_ROOT").unwrap_or_else(|_| "/home/ranxin/project/ranxin".to_string()),
+            admin_user: env::var("CONTROL_ADMIN_USER").unwrap_or_else(|_| "ranxin".to_string()),
+            admin_password: env::var("CONTROL_ADMIN_PASSWORD").unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".to_string()),
+            jwt_secret: env::var("CONTROL_JWT_SECRET").expect("CONTROL_JWT_SECRET must be set"),
         }
     }
 }

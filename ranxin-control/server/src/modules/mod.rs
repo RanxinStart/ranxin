@@ -1,8 +1,9 @@
-use axum::Router;
+use axum::{middleware, Router};
 
 use crate::state::AppState;
 
 pub mod audit;
+pub mod auth;
 pub mod config;
 pub mod dashboard;
 pub mod discovery;
@@ -10,10 +11,11 @@ pub mod git;
 pub mod lifecycle;
 pub mod project;
 
-/// 聚合所有模块的 API 路由
+/// 聚合所有需要鉴权的业务 API 路由
 ///
 /// 所有路由统一挂载到 `/api` 前缀下。
-pub fn api_routes() -> Router<AppState> {
+/// 鉴权中间件统一施加到本路由，登录/健康检查除外。
+pub fn api_routes(state: AppState) -> Router<AppState> {
     Router::new()
         .nest("/projects", project::routes())
         .nest("/config", config::routes())
@@ -22,4 +24,8 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/dashboard", dashboard::routes())
         .nest("/discovery", discovery::routes())
         .nest("/git", git::routes())
+        .layer(middleware::from_fn_with_state(
+            state,
+            auth::middleware::auth_middleware,
+        ))
 }

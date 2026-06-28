@@ -43,6 +43,17 @@ cat <<'SQL_TEMPLATE' | sed "s|__CONTROL_DB_PASSWORD__|${CONTROL_DB_PASSWORD}|g" 
       GRANT USAGE, SELECT ON SEQUENCES TO "ranxin_control_user";
 SQL_TEMPLATE
 
+# 复用或生成管理员凭据与 JWT 密钥
+CONTROL_ADMIN_USER="ranxin"
+if [ -f "${PROJECT_DIR}/ranxin-control/server/.env" ]; then
+    CONTROL_ADMIN_PASSWORD=$(sed -n 's/^CONTROL_ADMIN_PASSWORD=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
+    [ -z "${CONTROL_ADMIN_PASSWORD}" ] && CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
+    CONTROL_JWT_SECRET=$(sed -n 's/^CONTROL_JWT_SECRET=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
+else
+    CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
+fi
+[ -z "${CONTROL_JWT_SECRET}" ] && CONTROL_JWT_SECRET="$(openssl rand -base64 32)"
+
 echo "[setup] writing ranxin-control/server/.env..."
 cat > "${PROJECT_DIR}/ranxin-control/server/.env" <<ENV_EOF
 CONTROL_DB_USER=${CONTROL_DB_USER}
@@ -52,6 +63,9 @@ NGINX_CONTAINER_NAME=ranxin-nginx-gateway
 GATEWAY_CONFIG_DIR=/data/nginx-generated
 PROJECTS_HOST_ROOT=${PROJECT_DIR}
 RUST_LOG=info
+CONTROL_ADMIN_USER=${CONTROL_ADMIN_USER}
+CONTROL_ADMIN_PASSWORD=${CONTROL_ADMIN_PASSWORD}
+CONTROL_JWT_SECRET=${CONTROL_JWT_SECRET}
 ENV_EOF
 
 echo "[setup] done. CONTROL_DB_USER=${CONTROL_DB_USER}"
