@@ -39,6 +39,7 @@
 |---|---|---|---|---|
 | 14 | `api.ts` 中 `ApiResponse<T>` 未使用 | 代码冗余 | `web/src/api.ts` | 移除未使用接口 |
 | 15 | 生命周期“构建”按钮与“启动”同色 | 视觉区分度低 | `web/src/views/Lifecycle.vue` | 构建按钮使用不同主题色 |
+| 16 | control server 镜像未安装 `docker-buildx-plugin` | 容器内 `docker compose build` 走经典 builder，与宿主机行为不一致，易触发额外镜像拉取 | `server/Dockerfile` | apt 安装 `docker-buildx-plugin`，使构建与宿主机一致 |
 
 ## 验收标准
 1. `web` 目录 `npm run build` 无错误。
@@ -49,7 +50,7 @@
 6. 审计日志页面所有操作显示中文。
 
 ## 执行状态
-- 全部 15 项修复已完成。
+- 全部 16 项修复已完成。
 - 登录限流器已集成到 `auth/handler.rs`：提取 `X-Forwarded-For` / `X-Real-IP` 作为客户端 IP，与用户名组成限流 key；登录前检查锁定、失败时计数、成功后重置；返回 429 状态码。
 - `cargo check` 已在本地验证通过（沙箱因 DLL 缺失无法运行，需用户在本地或 Docker 中最终确认）。
 
