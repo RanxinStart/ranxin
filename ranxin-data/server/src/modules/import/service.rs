@@ -75,7 +75,12 @@ impl ImportService {
     }
 
     /// 创建导入任务（事务保护执行）
-    pub async fn create_import(state: &AppState, req: CreateImportRequest) -> AppResult<ImportJobResponse> {
+    pub async fn create_import(
+        state: &AppState,
+        req: CreateImportRequest,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<ImportJobResponse> {
         // 校验文件存在
         let upload_dir = PathBuf::from(&state.config.export_dir)
             .join("uploads")
@@ -103,8 +108,8 @@ impl ImportService {
             let risk_level = if error_log.is_some() { "high" } else { "normal" };
             let _ = AuditService::log(
                 &state.admin_pool,
-                "system",
-                "unknown",
+                operator,
+                ip,
                 &a.project_name,
                 &a.db_schema,
                 "import",

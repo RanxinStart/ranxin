@@ -6,7 +6,10 @@ use std::time::Duration;
 /// 通过 include_str! 在编译期嵌入 migrations/admin/V__1.0.0__init_schema.sql，
 /// 确保 DB-Admin Server 启动时自动创建所需表结构（SSOT）。
 /// migration 文件本身仍由 ranxin-data/migrations/ 统一管理。
-const ADMIN_MIGRATION_SQL: &str = include_str!("../migrations/admin/V__1.0.0__init_schema.sql");
+const ADMIN_MIGRATION_SQL: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../migrations/admin/V__1.0.0__init_schema.sql"
+));
 
 /// 初始化元数据库连接池
 pub async fn init_pool(database_url: &str) -> PgPool {

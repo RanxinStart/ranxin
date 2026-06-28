@@ -37,7 +37,8 @@ RUN \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates \
-        curl && \
+        curl \
+        libssl3 && \
     # 3. 清理缓存减小体积
     rm -rf /var/lib/apt/lists/*
 

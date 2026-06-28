@@ -1,8 +1,11 @@
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
+use axum::http::HeaderMap;
 use axum::Json;
 use axum::response::IntoResponse;
 
 use crate::error::AppResult;
+use crate::modules::auth::model::AuthUser;
+use crate::modules::auth::service::client_ip;
 use crate::AppState;
 
 use super::model::*;
@@ -11,11 +14,11 @@ use super::service::ExportService;
 /// 创建导出任务
 pub async fn create_export(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Json(req): Json<CreateExportRequest>,
 ) -> AppResult<Json<i64>> {
-    // TODO: 阶段二从认证中间件提取 operator，当前占位
-    let operator = "system";
-    let id = ExportService::create(&state, req, operator).await?;
+    let id = ExportService::create(&state, req, &user.username, &client_ip(&headers)).await?;
     Ok(Json(id))
 }
 

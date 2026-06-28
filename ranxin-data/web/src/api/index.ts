@@ -3,7 +3,25 @@ import axios from 'axios'
 export const apiClient = axios.create({
   baseURL: '/api',
   timeout: 30000,
+  withCredentials: true,
 })
+
+apiClient.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    const data = error.response?.data
+    const message = data?.message || data?.error || error.message || '请求失败'
+    return Promise.reject(new Error(message))
+  }
+)
+
+// 鉴权
+export const authApi = {
+  login: (username: string, password: string) =>
+    apiClient.post('/auth/login', { username, password }),
+  logout: () => apiClient.post('/auth/logout', {}),
+  me: () => apiClient.get('/auth/me'),
+}
 
 // 资产管理
 export const assetApi = {
