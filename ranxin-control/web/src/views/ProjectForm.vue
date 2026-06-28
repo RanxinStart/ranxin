@@ -135,6 +135,19 @@ onMounted(loadProject)
         <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 bg-rx-bg border border-rx-border rounded-lg focus:outline-none focus:border-rx-primary" />
       </div>
 
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm text-rx-muted mb-1">状态</label>
+          <select v-model="form.status" class="w-full px-3 py-2 bg-rx-bg border border-rx-border rounded-lg focus:outline-none focus:border-rx-primary">
+            <option value="draft">草稿</option>
+            <option value="registered">已注册</option>
+            <option value="online">在线</option>
+            <option value="offline">离线</option>
+            <option value="deprecated">已弃用</option>
+          </select>
+        </div>
+      </div>
+
       <div class="flex justify-end gap-3 pt-2">
         <button type="button" class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5" @click="router.back()">
           取消

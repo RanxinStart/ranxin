@@ -44,7 +44,8 @@ async function applyConfig() {
   try {
     await api.post('/config/apply', {})
     success.value = '配置已应用并重载 Gateway'
-    loadVersions()
+    await loadVersions()
+    await loadPreview()
   } catch (e: any) {
     error.value = e.message
   } finally {

@@ -1,13 +1,24 @@
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use subtle::ConstantTimeEq;
 
 use crate::{config::Config, error::AppError};
 
 use super::model::{AuthClaims, AuthUser, LoginRequest};
 
-/// 校验账号密码
+/// 校验账号密码（恒定时间比较，降低时序攻击风险）
 pub fn verify_password(config: &Config, req: &LoginRequest) -> bool {
-    req.username == config.admin_user && req.password == config.admin_password
+    let user_eq = req
+        .username
+        .as_bytes()
+        .ct_eq(config.admin_user.as_bytes())
+        .unwrap_u8();
+    let pass_eq = req
+        .password
+        .as_bytes()
+        .ct_eq(config.admin_password.as_bytes())
+        .unwrap_u8();
+    (user_eq & pass_eq) == 1
 }
 
 /// 签发 JWT

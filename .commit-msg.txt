@@ -1,0 +1,19 @@
+feat(control): 完善认证、配置与生命周期模块
+
+后端：
+- auth: 新增登录限流器、优化 token 校验与错误处理
+- config: 增强配置中心服务逻辑
+- lifecycle: 完善构建/部署动作调度
+- main/state/error: 移除冗余代码，统一状态与错误封装
+- 新增 Cargo.lock 锁定依赖
+
+前端：
+- 统一 API 错误处理，移除 401 自动跳转
+- AuditLogs/ConfigCenter/Discovery/Git/Lifecycle/Login/ProjectForm
+  等页面交互与样式优化
+- vite.config 代理配置调整
+
+文档：
+- docs/spac/control-review-fix-spec.md 评审修复规范
+
+Co-Authored-By: Claude <noreply@anthropic.com>

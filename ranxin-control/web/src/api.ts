@@ -15,12 +15,6 @@ api.interceptors.response.use(
   }
 )
 
-export interface ApiResponse<T = unknown> {
-  success: boolean
-  data: T
-  error?: string
-}
-
 export default api
 
 // Git 分支管理

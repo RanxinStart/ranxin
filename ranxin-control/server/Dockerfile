@@ -41,6 +41,7 @@ RUN \
         curl \
         git \
         gnupg \
+        libssl3 \
         lsb-release \
         openssh-client && \
     # 3. 添加 Docker 官方仓库（中科大镜像）并安装 CLI

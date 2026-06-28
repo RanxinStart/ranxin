@@ -64,6 +64,7 @@ async function importServices(status: 'registered' | 'online') {
     await api.post('/discovery/import', { services: selected.value, status })
     success.value = `已导入 ${selected.value.length} 个服务（状态：${status === 'online' ? '在线' : '已注册'}）`
     selected.value = []
+    await loadServices()
   } catch (e: any) {
     error.value = e.message
   } finally {

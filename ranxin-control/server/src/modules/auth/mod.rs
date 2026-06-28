@@ -1,6 +1,7 @@
 pub mod handler;
 pub mod middleware;
 pub mod model;
+pub mod rate_limiter;
 pub mod service;
 
 use axum::Router;
