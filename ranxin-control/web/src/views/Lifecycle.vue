@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Play, Square, RotateCcw, Activity, Clock } from 'lucide-vue-next'
+import { Play, Square, RotateCcw, Hammer, Activity, Clock } from 'lucide-vue-next'
 import api from '../api'
 
 interface Project {
@@ -68,9 +68,9 @@ async function loadEvents() {
   }
 }
 
-async function doAction(action: 'start' | 'stop' | 'restart') {
+async function doAction(action: 'start' | 'stop' | 'restart' | 'build') {
   if (!selectedId.value) return
-  const labels: Record<string, string> = { start: '启动', stop: '停止', restart: '重启' }
+  const labels: Record<string, string> = { start: '启动', stop: '停止', restart: '重启', build: '构建' }
   if (!confirm(`确定要${labels[action]}该项目吗？`)) return
 
   acting.value = true
@@ -194,6 +194,14 @@ onMounted(() => {
             >
               <RotateCcw class="w-4 h-4" />
               重启
+            </button>
+            <button
+              class="flex items-center gap-2 px-3 py-2 bg-rx-success/10 text-rx-success hover:bg-rx-success/20 rounded-lg transition-colors disabled:opacity-50"
+              :disabled="acting"
+              @click="doAction('build')"
+            >
+              <Hammer class="w-4 h-4" />
+              构建
             </button>
           </div>
         </div>

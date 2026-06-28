@@ -207,6 +207,46 @@ pub async fn restart_project(
     Ok(event)
 }
 
+/// 构建项目镜像（异步执行）
+pub async fn build_project(
+    pool: &PgPool,
+    project_id: i32,
+    triggered_by: Option<String>,
+) -> AppResult<LifecycleEvent> {
+    let project = crate::modules::project::service::get_project(pool, project_id).await?;
+    let event = record_event(
+        pool,
+        project_id,
+        LifecycleAction::Build,
+        LifecycleStatus::Pending,
+        None,
+        triggered_by,
+    )
+    .await?;
+
+    let pool = pool.clone();
+    let compose_path = project.compose_file_path;
+    tokio::spawn(async move {
+        let docker = match DockerClient::new() {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+                return;
+            }
+        };
+        match docker.build_compose(&compose_path).await {
+            Ok(msg) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n镜像构建完成", msg))).await;
+            }
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+            }
+        }
+    });
+
+    Ok(event)
+}
+
 /// 健康检查：查询项目 Entry 容器运行状态
 pub async fn health_check_project(
     pool: &PgPool,

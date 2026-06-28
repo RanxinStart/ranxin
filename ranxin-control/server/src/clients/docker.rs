@@ -45,6 +45,11 @@ impl DockerClient {
         run_compose(&Self::resolve_compose_path(compose_file_path), &["restart"]).await
     }
 
+    /// 构建指定 compose 文件的服务镜像
+    pub async fn build_compose(&self, compose_file_path: &str) -> AppResult<String> {
+        run_compose(&Self::resolve_compose_path(compose_file_path), &["build"]).await
+    }
+
     /// 获取指定容器健康状态摘要
     pub async fn inspect_container(&self, name: &str) -> AppResult<ContainerHealth> {
         let info = self

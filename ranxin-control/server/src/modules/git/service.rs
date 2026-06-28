@@ -15,6 +15,8 @@ fn sanitize_remote_url(url: &str) -> String {
 
 async fn repo_status_inner() -> AppResult<RepoStatus> {
     let client = GitClient::new();
+    // 刷新状态时先 fetch，确保 behind 计数基于远程最新引用
+    let _ = client.fetch_origin().await;
     Ok(RepoStatus {
         branch: client.current_branch().await?,
         commit: client.latest_commit().await?,

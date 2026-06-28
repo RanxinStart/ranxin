@@ -18,7 +18,7 @@ BEGIN
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'lifecycleaction') THEN
-        CREATE TYPE lifecycleaction AS ENUM ('start', 'stop', 'restart', 'healthcheck');
+        CREATE TYPE lifecycleaction AS ENUM ('start', 'stop', 'restart', 'healthcheck', 'build');
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'lifecyclestatus') THEN

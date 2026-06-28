@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS lifecycle_events (
     output          TEXT,
     triggered_by    VARCHAR(128) NULL,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    CONSTRAINT chk_lifecycle_action CHECK (action IN ('start', 'stop', 'restart', 'health_check')),
+    CONSTRAINT chk_lifecycle_action CHECK (action IN ('start', 'stop', 'restart', 'health_check', 'build')),
     CONSTRAINT chk_lifecycle_status CHECK (status IN ('pending', 'success', 'failed'))
 );
 

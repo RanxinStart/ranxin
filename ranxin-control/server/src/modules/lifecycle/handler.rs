@@ -17,6 +17,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{project_id}/start", post(start_project))
         .route("/{project_id}/stop", post(stop_project))
         .route("/{project_id}/restart", post(restart_project))
+        .route("/{project_id}/build", post(build_project))
         .route("/{project_id}/health", post(health_check_project))
         .route("/{project_id}/events", get(list_events))
 }
@@ -132,6 +133,46 @@ async fn restart_project(
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
                 "lifecycle_restart",
+                "project",
+                &project_id.to_string(),
+                None::<&serde_json::Value>,
+                None::<&serde_json::Value>,
+                &ctx,
+                false,
+                Some(e.to_string()),
+            )
+            .await;
+            e.into_response()
+        }
+    }
+}
+
+async fn build_project(
+    State(state): State<AppState>,
+    ctx: AuditContext,
+    Path(project_id): Path<i32>,
+    Json(req): Json<ActionRequest>,
+) -> impl IntoResponse {
+    match service::build_project(&state.pool, project_id, req.triggered_by).await {
+        Ok(event) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "lifecycle_build",
+                "project",
+                &project_id.to_string(),
+                None::<&serde_json::Value>,
+                Some(&event),
+                &ctx,
+                true,
+                None,
+            )
+            .await;
+            Json(json!({ "success": true, "data": event })).into_response()
+        }
+        Err(e) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "lifecycle_build",
                 "project",
                 &project_id.to_string(),
                 None::<&serde_json::Value>,
