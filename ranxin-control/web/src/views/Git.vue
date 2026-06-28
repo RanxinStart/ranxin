@@ -1,0 +1,124 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { GitBranch, Download, AlertTriangle, CheckCircle } from 'lucide-vue-next'
+import api, { getGitStatus, pullGitRepo } from '../api'
+
+interface RepoStatus {
+  branch: string
+  commit: string
+  remote_url: string | null
+  dirty: boolean
+}
+
+interface PullResult {
+  before: RepoStatus
+  after: RepoStatus
+  output: string
+}
+
+const status = ref<RepoStatus | null>(null)
+const loading = ref(false)
+const pulling = ref(false)
+const error = ref('')
+const pullResult = ref<PullResult | null>(null)
+
+async function loadStatus() {
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await getGitStatus() as { data: RepoStatus }
+    status.value = res.data
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function pull() {
+  pulling.value = true
+  error.value = ''
+  pullResult.value = null
+  try {
+    const res = await pullGitRepo() as { data: PullResult }
+    pullResult.value = res.data
+    status.value = res.data.after
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    pulling.value = false
+  }
+}
+
+onMounted(loadStatus)
+</script>
+
+<template>
+  <div>
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-semibold">分支管理</h2>
+      <button
+        @click="pull"
+        :disabled="pulling"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <Download class="w-4 h-4" />
+        {{ pulling ? '拉取中...' : '拉取最新代码' }}
+      </button>
+    </div>
+
+    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+      {{ error }}
+    </div>
+
+    <div v-if="loading" class="text-rx-muted">加载中...</div>
+
+    <div v-else-if="status" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <GitBranch class="w-5 h-5 text-rx-primary" />
+          <span class="text-rx-muted text-sm">当前分支</span>
+        </div>
+        <p class="text-2xl font-bold font-mono">{{ status.branch }}</p>
+      </div>
+
+      <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <CheckCircle class="w-5 h-5 text-rx-success" />
+          <span class="text-rx-muted text-sm">最新 Commit</span>
+        </div>
+        <p class="text-2xl font-bold font-mono">{{ status.commit }}</p>
+      </div>
+
+      <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <AlertTriangle class="w-5 h-5" :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'" />
+          <span class="text-rx-muted text-sm">工作区状态</span>
+        </div>
+        <p class="text-lg font-medium" :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'">
+          {{ status.dirty ? '存在未提交改动' : '干净' }}
+        </p>
+      </div>
+
+      <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
+        <span class="text-rx-muted text-sm block mb-2">远程地址</span>
+        <p class="font-mono text-sm break-all">{{ status.remote_url || '-' }}</p>
+      </div>
+    </div>
+
+    <div v-if="pullResult" class="bg-rx-panel border border-rx-border rounded-xl p-5">
+      <h3 class="text-lg font-medium mb-3">拉取结果</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 text-sm">
+        <div>
+          <span class="text-rx-muted">拉取前：</span>
+          <span class="font-mono">{{ pullResult.before.commit }}</span>
+        </div>
+        <div>
+          <span class="text-rx-muted">拉取后：</span>
+          <span class="font-mono">{{ pullResult.after.commit }}</span>
+        </div>
+      </div>
+      <pre class="bg-rx-bg border border-rx-border rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre-wrap">{{ pullResult.output || 'Already up to date.' }}</pre>
+    </div>
+  </div>
+</template>

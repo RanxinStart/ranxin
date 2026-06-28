@@ -32,9 +32,11 @@ services:
     volumes:
       # 与 Gateway 共享生成配置目录（宿主机路径，确保双端挂载一致）
       - ./nginx-generated:/data/nginx-generated
-      # 生命周期控制需要访问各子系统的 compose 文件与 Docker socket
-      - ..:/projects:ro
+      # 需要读写项目目录：生命周期控制 + git 拉取代码
+      - ..:/projects:rw
       - /var/run/docker.sock:/var/run/docker.sock
+      # 复用宿主 SSH 密钥，使容器内 git pull 能走 SSH 协议
+      - ${HOME}/.ssh:/root/.ssh:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:80/api/health"]
       interval: 10s

@@ -20,3 +20,7 @@ export interface ApiResponse<T = unknown> {
 }
 
 export default api
+
+// Git 分支管理
+export const getGitStatus = () => api.get('/git/status')
+export const pullGitRepo = () => api.post('/git/pull', {})

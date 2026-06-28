@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LayoutDashboard, FolderKanban, FileJson, Activity, ScanLine, ClipboardList } from 'lucide-vue-next'
+import { LayoutDashboard, FolderKanban, FileJson, Activity, ScanLine, ClipboardList, GitBranch } from 'lucide-vue-next'
 
 const menu = [
   { path: '/dashboard', label: '仪表盘', icon: LayoutDashboard },
@@ -8,6 +8,7 @@ const menu = [
   { path: '/lifecycle', label: '生命周期', icon: Activity },
   { path: '/discovery', label: '服务发现', icon: ScanLine },
   { path: '/audit', label: '审计日志', icon: ClipboardList },
+  { path: '/git', label: '分支管理', icon: GitBranch },
 ]
 </script>
 
