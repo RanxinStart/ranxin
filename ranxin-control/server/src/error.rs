@@ -35,6 +35,9 @@ pub enum AppError {
     #[error("资源冲突: {0}")]
     Conflict(String),
 
+    #[error("未授权: {0}")]
+    Unauthorized(String),
+
     #[error("内部错误: {0}")]
     Internal(String),
 }
@@ -45,6 +48,7 @@ impl IntoResponse for AppError {
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.clone()),
+            AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg.clone()),
             _ => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
         };
 

@@ -1,9 +1,12 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
 
+use crate::modules::auth::model::AuthUser;
+
 /// 审计上下文提取器
 ///
-/// 从请求头中提取操作者与客户端 IP：
-/// - `X-Operator`：操作者标识（当前无认证阶段由前端或网关传入）
+/// 操作者来源优先级：
+/// 1. 认证中间件写入 extensions 的 AuthUser
+/// 2. 请求头 `X-Operator`（兼容网关透传）
 /// - `X-Forwarded-For` / `X-Real-IP`：客户端真实 IP（经 Gateway 反代后保留）
 #[derive(Debug, Clone, Default)]
 pub struct AuditContext {
@@ -19,10 +22,16 @@ where
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         let operator = parts
-            .headers
-            .get("x-operator")
-            .and_then(|v| v.to_str().ok())
-            .map(|s| s.to_string());
+            .extensions
+            .get::<AuthUser>()
+            .map(|u| u.username.clone())
+            .or_else(|| {
+                parts
+                    .headers
+                    .get("x-operator")
+                    .and_then(|v| v.to_str().ok())
+                    .map(|s| s.to_string())
+            });
 
         let ip_address = parts
             .headers

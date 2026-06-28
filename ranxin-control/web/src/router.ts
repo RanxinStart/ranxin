@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { checkAuth } from './auth'
 import Dashboard from './views/Dashboard.vue'
 import ProjectList from './views/ProjectList.vue'
 import ProjectForm from './views/ProjectForm.vue'
@@ -7,11 +8,13 @@ import Lifecycle from './views/Lifecycle.vue'
 import Discovery from './views/Discovery.vue'
 import AuditLogs from './views/AuditLogs.vue'
 import Git from './views/Git.vue'
+import Login from './views/Login.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/dashboard' },
+    { path: '/login', component: Login, meta: { public: true } },
     { path: '/dashboard', component: Dashboard },
     { path: '/projects', component: ProjectList },
     { path: '/projects/new', component: ProjectForm },
@@ -22,6 +25,22 @@ const router = createRouter({
     { path: '/audit', component: AuditLogs },
     { path: '/git', component: Git },
   ],
+})
+
+router.beforeEach(async (to, _from, next) => {
+  const isPublic = to.meta?.public === true
+  if (isPublic) {
+    if (to.path === '/login' && (await checkAuth())) {
+      return next('/dashboard')
+    }
+    return next()
+  }
+
+  if (await checkAuth()) {
+    return next()
+  }
+
+  return next('/login')
 })
 
 export default router
