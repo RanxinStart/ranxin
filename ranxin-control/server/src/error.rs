@@ -34,6 +34,9 @@ pub enum AppError {
 
     #[error("资源冲突: {0}")]
     Conflict(String),
+
+    #[error("内部错误: {0}")]
+    Internal(String),
 }
 
 impl IntoResponse for AppError {
