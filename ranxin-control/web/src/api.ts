@@ -9,9 +9,7 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
-      window.location.href = '/login'
-    }
+    // 401 统一交给路由守卫处理，避免在登录页/守卫初始化时产生循环重定向
     const message = error.response?.data?.error || error.message || '请求失败'
     return Promise.reject(new Error(message))
   }
