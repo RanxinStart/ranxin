@@ -28,10 +28,12 @@ services:
       # DATABASE_URL / CONTROL_DB_* / GATEWAY_CONFIG_DIR / NGINX_CONTAINER_NAME
       # 均从 ./server/.env 注入，避免在 compose 文件里做变量插值
       RUST_LOG: info
+      PROJECTS_ROOT: /projects
     volumes:
-      - nginx-generated:/data/nginx-generated
-      # 开发/测试环境需要控制容器生命周期时挂载 Docker socket
-      # 生产环境建议通过独立 Lifecycle Agent 代理
+      # 与 Gateway 共享生成配置目录（宿主机路径，确保双端挂载一致）
+      - ./nginx-generated:/data/nginx-generated
+      # 生命周期控制需要访问各子系统的 compose 文件与 Docker socket
+      - ..:/projects:ro
       - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:80/api/health"]
@@ -85,11 +87,6 @@ services:
         condition: service_healthy
     networks:
       - ranxin-network
-
-volumes:
-  nginx-generated:
-    # 生成目录挂载到宿主机，便于 Gateway 容器挂载读取
-    driver: local
 
 networks:
   ranxin-network:

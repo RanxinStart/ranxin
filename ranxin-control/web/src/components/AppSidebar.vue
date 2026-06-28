@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { LayoutDashboard, FolderKanban, FileJson, Activity } from 'lucide-vue-next'
+import { LayoutDashboard, FolderKanban, FileJson, Activity, ScanLine, ClipboardList } from 'lucide-vue-next'
 
 const menu = [
   { path: '/dashboard', label: '仪表盘', icon: LayoutDashboard },
   { path: '/projects', label: '项目管理', icon: FolderKanban },
   { path: '/config', label: '配置中心', icon: FileJson },
   { path: '/lifecycle', label: '生命周期', icon: Activity },
+  { path: '/discovery', label: '服务发现', icon: ScanLine },
+  { path: '/audit', label: '审计日志', icon: ClipboardList },
 ]
 </script>
 

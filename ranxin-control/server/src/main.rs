@@ -2,6 +2,7 @@ mod clients;
 mod config;
 mod db;
 mod error;
+mod extractors;
 mod modules;
 mod router;
 mod state;

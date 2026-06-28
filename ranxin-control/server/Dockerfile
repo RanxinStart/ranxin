@@ -34,12 +34,21 @@ RUN \
     # 1. 替换 Debian 源为中科大源加速
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装运行时依赖
+    # 2. 安装运行时依赖与 Docker CLI/Compose plugin
     apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates \
-        curl && \
-    # 3. 清理缓存减小体积
+        curl \
+        gnupg \
+        lsb-release && \
+    # 3. 添加 Docker 官方仓库（中科大镜像）并安装 CLI
+    install -m 0755 -d /etc/apt/keyrings && \
+    curl -fsSL https://mirrors.ustc.edu.cn/docker-ce/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg && \
+    chmod a+r /etc/apt/keyrings/docker.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.ustc.edu.cn/docker-ce/linux/debian $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin && \
+    # 4. 清理缓存减小体积
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

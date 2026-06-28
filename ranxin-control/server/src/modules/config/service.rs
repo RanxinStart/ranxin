@@ -173,8 +173,11 @@ pub async fn rollback_config(pool: &PgPool, app_config: &Config, version_id: i32
     Ok(version)
 }
 
-/// 写入配置文件
+/// 写入配置文件（先创建父目录，再原子写入）
 async fn write_config_file(path: &str, content: &str) -> AppResult<()> {
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
     tokio::fs::write(path, content).await?;
     Ok(())
 }

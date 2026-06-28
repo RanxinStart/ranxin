@@ -4,6 +4,8 @@ import ProjectList from './views/ProjectList.vue'
 import ProjectForm from './views/ProjectForm.vue'
 import ConfigCenter from './views/ConfigCenter.vue'
 import Lifecycle from './views/Lifecycle.vue'
+import Discovery from './views/Discovery.vue'
+import AuditLogs from './views/AuditLogs.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -15,6 +17,8 @@ const router = createRouter({
     { path: '/projects/:id/edit', component: ProjectForm, props: true },
     { path: '/config', component: ConfigCenter },
     { path: '/lifecycle', component: Lifecycle },
+    { path: '/discovery', component: Discovery },
+    { path: '/audit', component: AuditLogs },
   ],
 })
 

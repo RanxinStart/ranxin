@@ -1,32 +1,81 @@
 use std::process::Stdio;
 
+use bollard::{container::InspectContainerOptions, Docker};
+
 use crate::error::{AppError, AppResult};
 
 /// Docker / docker-compose 客户端封装
 ///
-/// 当前实现通过执行本地 docker compose 命令控制容器生命周期。
-/// 生产环境建议替换为独立 Lifecycle Agent 或受限 Docker API 调用。
-pub struct DockerClient;
+/// 通过挂载的 Docker socket 与主机 Docker daemon 通信。
+/// 生命周期控制使用 docker compose CLI（容器内已安装 docker-ce-cli + compose plugin）。
+/// 健康检查使用 bollard 直接查询容器状态。
+pub struct DockerClient {
+    docker: Docker,
+}
 
 impl DockerClient {
-    pub fn new() -> Self {
-        Self
+    pub fn new() -> AppResult<Self> {
+        let docker = Docker::connect_with_socket_defaults()
+            .map_err(|e| AppError::Docker(format!("连接 Docker daemon 失败: {}", e)))?;
+        Ok(Self { docker })
+    }
+
+    /// 将用户填写的 compose 文件路径解析为容器内绝对路径
+    fn resolve_compose_path(path: &str) -> String {
+        if std::path::Path::new(path).is_absolute() {
+            path.to_string()
+        } else {
+            let root = std::env::var("PROJECTS_ROOT").unwrap_or_else(|_| "/projects".to_string());
+            format!("{}/{}", root.trim_end_matches('/'), path.trim_start_matches('/'))
+        }
     }
 
     /// 在指定 compose 文件目录启动服务
     pub async fn start_compose(&self, compose_file_path: &str) -> AppResult<String> {
-        run_compose(compose_file_path, &["up", "-d"]).await
+        run_compose(&Self::resolve_compose_path(compose_file_path), &["up", "-d"]).await
     }
 
     /// 停止指定 compose 文件的服务
     pub async fn stop_compose(&self, compose_file_path: &str) -> AppResult<String> {
-        run_compose(compose_file_path, &["down"]).await
+        run_compose(&Self::resolve_compose_path(compose_file_path), &["down"]).await
     }
 
     /// 重启指定 compose 文件的服务
     pub async fn restart_compose(&self, compose_file_path: &str) -> AppResult<String> {
-        run_compose(compose_file_path, &["restart"]).await
+        run_compose(&Self::resolve_compose_path(compose_file_path), &["restart"]).await
     }
+
+    /// 获取指定容器健康状态摘要
+    pub async fn inspect_container(&self, name: &str) -> AppResult<ContainerHealth> {
+        let info = self
+            .docker
+            .inspect_container(name, Some(InspectContainerOptions { size: false }))
+            .await
+            .map_err(|e| AppError::Docker(format!("查询容器 {} 失败: {}", name, e)))?;
+
+        let running = info
+            .state
+            .as_ref()
+            .and_then(|s| s.running)
+            .unwrap_or(false);
+
+        let health = info
+            .state
+            .as_ref()
+            .and_then(|s| s.health.as_ref())
+            .and_then(|h| h.status.clone());
+
+        Ok(ContainerHealth {
+            running,
+            health_status: health,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ContainerHealth {
+    pub running: bool,
+    pub health_status: Option<String>,
 }
 
 /// 执行 docker compose 命令

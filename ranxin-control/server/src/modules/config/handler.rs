@@ -7,7 +7,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::state::AppState;
+use crate::{extractors::AuditContext, state::AppState};
 
 use super::service;
 
@@ -35,11 +35,40 @@ pub struct GenerateRequest {
 
 async fn generate_config(
     State(state): State<AppState>,
+    ctx: AuditContext,
     Json(req): Json<GenerateRequest>,
 ) -> impl IntoResponse {
     match service::save_config_version(&state.pool, &state.config, req.applied_by).await {
-        Ok(version) => Json(json!({ "success": true, "data": version })).into_response(),
-        Err(e) => e.into_response(),
+        Ok(version) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "generate_config",
+                "config_version",
+                &version.id.to_string(),
+                None::<&serde_json::Value>,
+                Some(&version),
+                &ctx,
+                true,
+                None,
+            )
+            .await;
+            Json(json!({ "success": true, "data": version })).into_response()
+        }
+        Err(e) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "generate_config",
+                "config_version",
+                "",
+                None::<&serde_json::Value>,
+                None::<&serde_json::Value>,
+                &ctx,
+                false,
+                Some(e.to_string()),
+            )
+            .await;
+            e.into_response()
+        }
     }
 }
 
@@ -50,11 +79,40 @@ pub struct ApplyRequest {
 
 async fn apply_config(
     State(state): State<AppState>,
+    ctx: AuditContext,
     Json(req): Json<ApplyRequest>,
 ) -> impl IntoResponse {
     match service::apply_config(&state.pool, &state.config, req.applied_by).await {
-        Ok(version) => Json(json!({ "success": true, "data": version })).into_response(),
-        Err(e) => e.into_response(),
+        Ok(version) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "apply_config",
+                "config_version",
+                &version.id.to_string(),
+                None::<&serde_json::Value>,
+                Some(&version),
+                &ctx,
+                true,
+                None,
+            )
+            .await;
+            Json(json!({ "success": true, "data": version })).into_response()
+        }
+        Err(e) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "apply_config",
+                "config_version",
+                "",
+                None::<&serde_json::Value>,
+                None::<&serde_json::Value>,
+                &ctx,
+                false,
+                Some(e.to_string()),
+            )
+            .await;
+            e.into_response()
+        }
     }
 }
 
@@ -78,9 +136,41 @@ async fn list_versions(
     }
 }
 
-async fn rollback_config(State(state): State<AppState>, Path(id): Path<i32>) -> impl IntoResponse {
+async fn rollback_config(
+    State(state): State<AppState>,
+    ctx: AuditContext,
+    Path(id): Path<i32>,
+) -> impl IntoResponse {
     match service::rollback_config(&state.pool, &state.config, id).await {
-        Ok(version) => Json(json!({ "success": true, "data": version })).into_response(),
-        Err(e) => e.into_response(),
+        Ok(version) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "rollback_config",
+                "config_version",
+                &id.to_string(),
+                None::<&serde_json::Value>,
+                Some(&version),
+                &ctx,
+                true,
+                None,
+            )
+            .await;
+            Json(json!({ "success": true, "data": version })).into_response()
+        }
+        Err(e) => {
+            let _ = crate::modules::audit::service::log_operation(
+                &state.pool,
+                "rollback_config",
+                "config_version",
+                &id.to_string(),
+                None::<&serde_json::Value>,
+                None::<&serde_json::Value>,
+                &ctx,
+                false,
+                Some(e.to_string()),
+            )
+            .await;
+            e.into_response()
+        }
     }
 }

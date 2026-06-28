@@ -2,9 +2,12 @@ services:
   gateway:
     build:
       context: ./nginx-gateway
+    container_name: ranxin-nginx-gateway
     ports:
       - "23600:80"
     restart: unless-stopped
+    volumes:
+      - ./nginx-generated:/etc/nginx/conf.d/generated
     networks:
       - ranxin-network
 

@@ -5,6 +5,7 @@ use crate::state::AppState;
 pub mod audit;
 pub mod config;
 pub mod dashboard;
+pub mod discovery;
 pub mod lifecycle;
 pub mod project;
 
@@ -18,4 +19,5 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/lifecycle", lifecycle::routes())
         .nest("/audit", audit::routes())
         .nest("/dashboard", dashboard::routes())
+        .nest("/discovery", discovery::routes())
 }
