@@ -1,17 +1,25 @@
-use crate::config::Config;
+use crate::{
+    config::Config,
+    modules::auth::rate_limiter::LoginRateLimiter,
+};
 use sqlx::PgPool;
 
 /// 全局应用状态
 ///
-/// 持有数据库连接池与运行时配置，通过 Axum State 注入到 handler。
+/// 持有数据库连接池、运行时配置与登录限流器，通过 Axum State 注入到 handler。
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub config: Config,
+    pub rate_limiter: LoginRateLimiter,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, config: Config) -> Self {
-        Self { pool, config }
+        Self {
+            pool,
+            config,
+            rate_limiter: LoginRateLimiter::new(),
+        }
     }
 }

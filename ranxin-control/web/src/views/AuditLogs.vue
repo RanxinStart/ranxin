@@ -46,7 +46,9 @@ function actionLabel(action: string) {
     lifecycle_start: '启动',
     lifecycle_stop: '停止',
     lifecycle_restart: '重启',
+    lifecycle_build: '构建',
     lifecycle_health_check: '健康检查',
+    git_pull: '拉取代码',
     import_discovered_services: '自动导入',
   }
   return map[action] || action

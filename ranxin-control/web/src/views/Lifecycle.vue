@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Play, Square, RotateCcw, Hammer, Activity, Clock } from 'lucide-vue-next'
 import api from '../api'
@@ -30,6 +30,21 @@ const loading = ref(false)
 const acting = ref(false)
 const error = ref('')
 const success = ref('')
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(() => {
+    if (selectedId.value) loadEvents()
+  }, 3000)
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
 
 const selectedProject = computed(() => {
   return projects.value.find(p => p.id === selectedId.value) || null
@@ -115,11 +130,19 @@ function eventStatusClass(status: string) {
   }
 }
 
-watch(selectedId, loadEvents)
+watch(selectedId, () => {
+  loadEvents()
+  startPolling()
+})
 
 onMounted(() => {
-  loadProjects().then(loadEvents)
+  loadProjects().then(() => {
+    loadEvents()
+    startPolling()
+  })
 })
+
+onUnmounted(stopPolling)
 </script>
 
 <template>
@@ -196,7 +219,7 @@ onMounted(() => {
               重启
             </button>
             <button
-              class="flex items-center gap-2 px-3 py-2 bg-rx-success/10 text-rx-success hover:bg-rx-success/20 rounded-lg transition-colors disabled:opacity-50"
+              class="flex items-center gap-2 px-3 py-2 bg-rx-primary/10 text-rx-primary hover:bg-rx-primary/20 rounded-lg transition-colors disabled:opacity-50"
               :disabled="acting"
               @click="doAction('build')"
             >

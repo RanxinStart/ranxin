@@ -81,16 +81,17 @@ pub async fn start_project(
         };
         match docker.start_compose(&compose_path).await {
             Ok(msg) => {
-                if let Err(e) = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await {
-                    let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}", e))).await;
-                    return;
-                }
                 match config_service::apply_config(&pool, &config, triggered_by).await {
                     Ok(_) => {
+                        if let Err(e) = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await {
+                            let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("Gateway 已重载，但状态更新失败: {}", e))).await;
+                            return;
+                        }
                         let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n项目已上线，Gateway 配置已重载", msg))).await;
                     }
                     Err(e) => {
-                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器启动成功，但 Gateway 配置应用失败: {}", msg, e))).await;
+                        let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Offline).await;
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器启动成功，但 Gateway 配置应用失败，已回滚为离线: {}", msg, e))).await;
                     }
                 }
             }
@@ -188,13 +189,14 @@ pub async fn restart_project(
         };
         match docker.restart_compose(&compose_path).await {
             Ok(msg) => {
-                let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
                 match config_service::apply_config(&pool, &config, triggered_by).await {
                     Ok(_) => {
+                        let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
                         let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n项目已重启，Gateway 配置已重载", msg))).await;
                     }
                     Err(e) => {
-                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器重启成功，但 Gateway 配置应用失败: {}", msg, e))).await;
+                        let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Offline).await;
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器重启成功，但 Gateway 配置应用失败，已回滚为离线: {}", msg, e))).await;
                     }
                 }
             }

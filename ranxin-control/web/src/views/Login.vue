@@ -12,10 +12,10 @@ const error = ref('')
 const loading = ref(false)
 
 async function submit() {
-  error.value = ''
   loading.value = true
+  error.value = ''
   try {
-    await login(username.value, password.value)
+    await login(username.value.trim(), password.value)
     await checkAuth()
     router.push('/dashboard')
   } catch (e: any) {

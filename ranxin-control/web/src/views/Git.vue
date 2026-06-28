@@ -74,7 +74,8 @@ onMounted(loadStatus)
         </button>
         <button
           @click="pull"
-          :disabled="pulling"
+          :disabled="pulling || status?.dirty"
+          :title="status?.dirty ? '存在未提交改动，请先提交后再拉取' : ''"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Download class="w-4 h-4" />

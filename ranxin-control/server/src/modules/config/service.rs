@@ -106,7 +106,8 @@ pub async fn apply_config(pool: &PgPool, app_config: &Config, applied_by: Option
     nginx.test_config().await?;
     nginx.reload().await?;
 
-    // 保存版本并标记为 active
+    // 保存版本并标记为 active（事务化）
+    let mut tx = pool.begin().await?;
     let version = sqlx::query_as::<_, ConfigVersion>(
         r#"
         INSERT INTO config_versions (project_id, version_hash, content, applied_at, applied_by, is_active)
@@ -117,14 +118,16 @@ pub async fn apply_config(pool: &PgPool, app_config: &Config, applied_by: Option
     .bind(&preview.version_hash)
     .bind(&preview.content)
     .bind(applied_by)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
 
     // 将其他版本标记为非 active
     sqlx::query("UPDATE config_versions SET is_active = FALSE WHERE id != $1")
         .bind(version.id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+
+    tx.commit().await?;
 
     Ok(version)
 }
@@ -157,12 +160,16 @@ pub async fn rollback_config(pool: &PgPool, app_config: &Config, version_id: i32
     nginx.test_config().await?;
     nginx.reload().await?;
 
-    // 更新 active 标记
-    sqlx::query("UPDATE config_versions SET is_active = FALSE").execute(pool).await?;
+    // 更新 active 标记（事务化）
+    let mut tx = pool.begin().await?;
+    sqlx::query("UPDATE config_versions SET is_active = FALSE")
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("UPDATE config_versions SET is_active = TRUE, applied_at = NOW() WHERE id = $1")
         .bind(version_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
 
     // 重新读取更新后的版本
     let version = sqlx::query_as::<_, ConfigVersion>("SELECT * FROM config_versions WHERE id = $1")
@@ -173,12 +180,14 @@ pub async fn rollback_config(pool: &PgPool, app_config: &Config, version_id: i32
     Ok(version)
 }
 
-/// 写入配置文件（先创建父目录，再原子写入）
+/// 写入配置文件（先创建父目录，再写入临时文件后 rename，保证原子性）
 async fn write_config_file(path: &str, content: &str) -> AppResult<()> {
     if let Some(parent) = std::path::Path::new(path).parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    tokio::fs::write(path, content).await?;
+    let temp_path = format!("{}.tmp", path);
+    tokio::fs::write(&temp_path, content).await?;
+    tokio::fs::rename(&temp_path, path).await?;
     Ok(())
 }
 
