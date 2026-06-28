@@ -22,6 +22,7 @@ const loading = ref(false)
 const pulling = ref(false)
 const error = ref('')
 const pullResult = ref<PullResult | null>(null)
+const lastUpdated = ref<string | null>(null)
 
 async function loadStatus() {
   loading.value = true
@@ -29,6 +30,7 @@ async function loadStatus() {
   try {
     const res = await getGitStatus() as { data: RepoStatus }
     status.value = res.data
+    lastUpdated.value = new Date().toLocaleString()
   } catch (e: any) {
     error.value = e.message
   } finally {
@@ -57,7 +59,10 @@ onMounted(loadStatus)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">分支管理</h2>
+      <div>
+        <h2 class="text-2xl font-semibold">分支管理</h2>
+        <p v-if="lastUpdated" class="text-xs text-rx-muted mt-1">上次同步：{{ lastUpdated }}</p>
+      </div>
       <div class="flex items-center gap-2">
         <button
           @click="loadStatus"

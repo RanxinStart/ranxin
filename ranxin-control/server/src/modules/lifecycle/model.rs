@@ -11,6 +11,7 @@ pub enum LifecycleAction {
     Stop,
     Restart,
     HealthCheck,
+    Build,
 }
 
 /// 生命周期事件执行状态
