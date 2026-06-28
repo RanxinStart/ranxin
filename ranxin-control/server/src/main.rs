@@ -29,7 +29,16 @@ async fn main() {
     // 启动时执行最小化迁移扩展点
     db::migrate::run_startup_migrations(&pool).await;
 
+    let reconcile_pool = pool.clone();
     let state = AppState::new(pool, config);
+
+    // 启动后兜底修正：control server 自身被 restart/stop 时，后台任务可能来不及回写状态
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        if let Err(e) = crate::modules::lifecycle::service::reconcile_pending_events(&reconcile_pool).await {
+            tracing::warn!("Failed to reconcile pending lifecycle events: {}", e);
+        }
+    });
 
     let app = Router::new()
         .merge(router::app_routes(state.clone()))
