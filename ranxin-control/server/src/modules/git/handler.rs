@@ -1,4 +1,4 @@
-use axum::{response::IntoResponse, routing::{get, post}, Json, Router};
+use axum::{extract::State, response::IntoResponse, routing::{get, post}, Json, Router};
 use serde_json::json;
 
 use crate::{extractors::AuditContext, state::AppState};
@@ -31,7 +31,7 @@ async fn pull_repo(State(state): State<AppState>, ctx: AuditContext) -> impl Int
                 Some(&result.after),
                 &ctx,
                 true,
-                Some(&result.output),
+                Some(result.output.clone()),
             )
             .await;
             Json(json!({ "success": true, "data": result })).into_response()
