@@ -53,6 +53,9 @@ RUN \
     # 4. 清理缓存减小体积
     rm -rf /var/lib/apt/lists/*
 
+# 信任挂载进来的 monorepo 目录，避免 git dubious ownership 错误
+RUN git config --global --add safe.directory /projects
+
 WORKDIR /app
 COPY --from=builder /app/target/release/ranxin-control-server .
 
