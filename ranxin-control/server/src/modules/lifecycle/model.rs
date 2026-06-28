@@ -23,6 +23,12 @@ pub enum LifecycleStatus {
     Failed,
 }
 
+impl LifecycleStatus {
+    pub fn is_success(&self) -> bool {
+        matches!(self, LifecycleStatus::Success)
+    }
+}
+
 /// 生命周期事件实体
 #[derive(Debug, Clone, FromRow, Serialize)]
 pub struct LifecycleEvent {

@@ -38,6 +38,7 @@ Thumbs.db
 
 # --- Docker (runtime) ---
 *.pid
+nginx-generated/
 
 # --- IDE Specific ---
 .trae/

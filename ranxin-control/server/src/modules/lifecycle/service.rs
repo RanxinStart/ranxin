@@ -1,6 +1,14 @@
 use sqlx::PgPool;
 
-use crate::{clients::docker::DockerClient, error::AppResult};
+use crate::{
+    clients::docker::DockerClient,
+    config::Config,
+    error::AppResult,
+    modules::{
+        config::service as config_service,
+        project::{model::ProjectStatus, service as project_service},
+    },
+};
 
 use super::model::{LifecycleAction, LifecycleEvent, LifecycleStatus};
 
@@ -31,61 +39,209 @@ async fn record_event(
     Ok(event)
 }
 
-/// 启动项目 Entry 容器
+/// 更新生命周期事件状态与输出
+async fn update_event(pool: &PgPool, event_id: i32, status: LifecycleStatus, output: Option<String>) -> AppResult<()> {
+    sqlx::query("UPDATE lifecycle_events SET status = $1, output = $2 WHERE id = $3")
+        .bind(&status)
+        .bind(output)
+        .bind(event_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// 启动项目 Entry 容器（异步执行）
 pub async fn start_project(
     pool: &PgPool,
+    app_config: &Config,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
-    let docker = DockerClient::new();
     let project = crate::modules::project::service::get_project(pool, project_id).await?;
+    let event = record_event(
+        pool,
+        project_id,
+        LifecycleAction::Start,
+        LifecycleStatus::Pending,
+        None,
+        triggered_by.clone(),
+    )
+    .await?;
 
-    let result = docker.start_compose(&project.compose_file_path).await;
+    let pool = pool.clone();
+    let config = app_config.clone();
+    let compose_path = project.compose_file_path;
+    tokio::spawn(async move {
+        let docker = match DockerClient::new() {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+                return;
+            }
+        };
+        match docker.start_compose(&compose_path).await {
+            Ok(msg) => {
+                if let Err(e) = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await {
+                    let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}", e))).await;
+                    return;
+                }
+                match config_service::apply_config(&pool, &config, triggered_by).await {
+                    Ok(_) => {
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n项目已上线，Gateway 配置已重载", msg))).await;
+                    }
+                    Err(e) => {
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器启动成功，但 Gateway 配置应用失败: {}", msg, e))).await;
+                    }
+                }
+            }
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+            }
+        }
+    });
 
-    let (status, output) = match result {
-        Ok(msg) => (LifecycleStatus::Success, Some(msg)),
-        Err(e) => (LifecycleStatus::Failed, Some(e.to_string())),
-    };
-
-    record_event(pool, project_id, LifecycleAction::Start, status, output, triggered_by).await
+    Ok(event)
 }
 
-/// 停止项目 Entry 容器
+/// 停止项目 Entry 容器（异步执行）
 pub async fn stop_project(
     pool: &PgPool,
+    app_config: &Config,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
-    let docker = DockerClient::new();
     let project = crate::modules::project::service::get_project(pool, project_id).await?;
+    let event = record_event(
+        pool,
+        project_id,
+        LifecycleAction::Stop,
+        LifecycleStatus::Pending,
+        None,
+        triggered_by.clone(),
+    )
+    .await?;
 
-    let result = docker.stop_compose(&project.compose_file_path).await;
+    let pool = pool.clone();
+    let config = app_config.clone();
+    let compose_path = project.compose_file_path;
+    tokio::spawn(async move {
+        // 1. 先将项目置为 offline，使后续生成的 Gateway 配置不再包含它
+        if let Err(e) = project_service::update_project_status(&pool, project_id, ProjectStatus::Offline).await {
+            let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("更新状态失败: {}", e))).await;
+            return;
+        }
 
-    let (status, output) = match result {
-        Ok(msg) => (LifecycleStatus::Success, Some(msg)),
-        Err(e) => (LifecycleStatus::Failed, Some(e.to_string())),
-    };
+        // 2. 先生成并应用 Gateway 配置，避免流量进入即将停止的容器
+        if let Err(e) = config_service::apply_config(&pool, &config, triggered_by).await {
+            // 应用失败时回滚状态，保持原在线状态
+            let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
+            let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("Gateway 配置应用失败: {}", e))).await;
+            return;
+        }
 
-    record_event(pool, project_id, LifecycleAction::Stop, status, output, triggered_by).await
+        // 3. 停止容器
+        let docker = match DockerClient::new() {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+                return;
+            }
+        };
+        let (status, output) = match docker.stop_compose(&compose_path).await {
+            Ok(msg) => (LifecycleStatus::Success, Some(format!("{}\n项目已下线，Gateway 配置已移除", msg))),
+            Err(e) => (LifecycleStatus::Failed, Some(e.to_string())),
+        };
+        let _ = update_event(&pool, event.id, status, output).await;
+    });
+
+    Ok(event)
 }
 
-/// 重启项目 Entry 容器
+/// 重启项目 Entry 容器（异步执行）
 pub async fn restart_project(
+    pool: &PgPool,
+    app_config: &Config,
+    project_id: i32,
+    triggered_by: Option<String>,
+) -> AppResult<LifecycleEvent> {
+    let project = crate::modules::project::service::get_project(pool, project_id).await?;
+    let event = record_event(
+        pool,
+        project_id,
+        LifecycleAction::Restart,
+        LifecycleStatus::Pending,
+        None,
+        triggered_by.clone(),
+    )
+    .await?;
+
+    let pool = pool.clone();
+    let config = app_config.clone();
+    let compose_path = project.compose_file_path;
+    tokio::spawn(async move {
+        let docker = match DockerClient::new() {
+            Ok(d) => d,
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+                return;
+            }
+        };
+        match docker.restart_compose(&compose_path).await {
+            Ok(msg) => {
+                let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
+                match config_service::apply_config(&pool, &config, triggered_by).await {
+                    Ok(_) => {
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n项目已重启，Gateway 配置已重载", msg))).await;
+                    }
+                    Err(e) => {
+                        let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(format!("{}\n容器重启成功，但 Gateway 配置应用失败: {}", msg, e))).await;
+                    }
+                }
+            }
+            Err(e) => {
+                let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
+            }
+        }
+    });
+
+    Ok(event)
+}
+
+/// 健康检查：查询项目 Entry 容器运行状态
+pub async fn health_check_project(
     pool: &PgPool,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
-    let docker = DockerClient::new();
     let project = crate::modules::project::service::get_project(pool, project_id).await?;
+    let docker = DockerClient::new()?;
 
-    let result = docker.restart_compose(&project.compose_file_path).await;
-
+    let result = docker.inspect_container(&project.entry_service).await;
     let (status, output) = match result {
-        Ok(msg) => (LifecycleStatus::Success, Some(msg)),
+        Ok(health) => {
+            let output = format!(
+                "running={}, health={}",
+                health.running,
+                health.health_status.as_deref().unwrap_or("unknown")
+            );
+            if health.running {
+                (LifecycleStatus::Success, Some(output))
+            } else {
+                (LifecycleStatus::Failed, Some(output))
+            }
+        }
         Err(e) => (LifecycleStatus::Failed, Some(e.to_string())),
     };
 
-    record_event(pool, project_id, LifecycleAction::Restart, status, output, triggered_by).await
+    record_event(
+        pool,
+        project_id,
+        LifecycleAction::HealthCheck,
+        status,
+        output,
+        triggered_by,
+    )
+    .await
 }
 
 /// 查询项目的生命周期事件

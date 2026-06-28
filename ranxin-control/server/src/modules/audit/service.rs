@@ -1,7 +1,8 @@
+use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgPool;
 
-use crate::error::AppResult;
+use crate::{error::AppResult, extractors::AuditContext};
 
 use super::model::AuditLog;
 
@@ -41,6 +42,39 @@ pub async fn log(
     .await?;
 
     Ok(log)
+}
+
+/// 便捷方法：将 before/after 结构序列化为 JSON 后记录审计日志
+pub async fn log_operation<B, A>(
+    pool: &PgPool,
+    action: &str,
+    target_type: &str,
+    target_id: &str,
+    before: Option<&B>,
+    after: Option<&A>,
+    ctx: &AuditContext,
+    success: bool,
+    error_message: Option<String>,
+) -> AppResult<AuditLog>
+where
+    B: Serialize + ?Sized,
+    A: Serialize + ?Sized,
+{
+    let before_state = before.map(|b| serde_json::to_value(b).unwrap_or_default());
+    let after_state = after.map(|a| serde_json::to_value(a).unwrap_or_default());
+    log(
+        pool,
+        action,
+        target_type,
+        target_id,
+        before_state,
+        after_state,
+        ctx.operator.clone(),
+        ctx.ip_address.clone(),
+        success,
+        error_message,
+    )
+    .await
 }
 
 /// 查询审计日志列表
