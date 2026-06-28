@@ -39,8 +39,10 @@ RUN \
     apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
+        git \
         gnupg \
-        lsb-release && \
+        lsb-release \
+        openssh-client && \
     # 3. 添加 Docker 官方仓库（中科大镜像）并安装 CLI
     install -m 0755 -d /etc/apt/keyrings && \
     curl -fsSL https://mirrors.ustc.edu.cn/docker-ce/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg && \

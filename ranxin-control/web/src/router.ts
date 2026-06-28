@@ -6,6 +6,7 @@ import ConfigCenter from './views/ConfigCenter.vue'
 import Lifecycle from './views/Lifecycle.vue'
 import Discovery from './views/Discovery.vue'
 import AuditLogs from './views/AuditLogs.vue'
+import Git from './views/Git.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -19,6 +20,7 @@ const router = createRouter({
     { path: '/lifecycle', component: Lifecycle },
     { path: '/discovery', component: Discovery },
     { path: '/audit', component: AuditLogs },
+    { path: '/git', component: Git },
   ],
 })
 

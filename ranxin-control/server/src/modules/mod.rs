@@ -6,6 +6,7 @@ pub mod audit;
 pub mod config;
 pub mod dashboard;
 pub mod discovery;
+pub mod git;
 pub mod lifecycle;
 pub mod project;
 
@@ -20,4 +21,5 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/audit", audit::routes())
         .nest("/dashboard", dashboard::routes())
         .nest("/discovery", discovery::routes())
+        .nest("/git", git::routes())
 }

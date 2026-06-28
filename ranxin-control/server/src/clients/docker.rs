@@ -79,7 +79,7 @@ pub struct ContainerHealth {
     pub health_status: Option<String>,
 }
 
-/// 执行 docker compose 命令
+/// 执行 docker compose 命令，返回 stdout + stderr 便于排障
 async fn run_compose(compose_file_path: &str, args: &[&str]) -> AppResult<String> {
     let output = async_process::Command::new("docker")
         .arg("compose")
@@ -92,13 +92,23 @@ async fn run_compose(compose_file_path: &str, args: &[&str]) -> AppResult<String
         .await
         .map_err(|e| AppError::Docker(format!("执行 docker compose 失败: {}", e)))?;
 
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let mut result = String::new();
+    if !stdout.trim().is_empty() {
+        result.push_str(&format!("stdout:\n{}\n", stdout));
+    }
+    if !stderr.trim().is_empty() {
+        result.push_str(&format!("stderr:\n{}", stderr));
+    }
+
     if output.status.success() {
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+        Ok(result.trim().to_string())
     } else {
         Err(AppError::Docker(format!(
-            "docker compose 退出码 {}: {}",
+            "docker compose 退出码 {}:\n{}",
             output.status.code().unwrap_or(-1),
-            String::from_utf8_lossy(&output.stderr)
+            result.trim()
         )))
     }
 }
