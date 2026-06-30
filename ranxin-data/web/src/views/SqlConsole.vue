@@ -474,7 +474,7 @@ function escapeHtml(s: string): string {
 async function loadAssets() {
   try {
     const res = await assetApi.list()
-    assets.value = res.data
+    assets.value = Array.isArray(res) ? res : (res.data || [])
   } catch (e) {
     console.error('load assets failed', e)
   }
@@ -531,9 +531,9 @@ async function execute() {
   let rowCount = 0
   try {
     const res = await queryApi.execute(assetId.value, sqlText, 1000)
-    result.value = res.data
-    elapsedMs = res.data.elapsed_ms || (Date.now() - startedAt)
-    rowCount = res.data.rows?.length || 0
+    result.value = res
+    elapsedMs = res.elapsed_ms || (Date.now() - startedAt)
+    rowCount = res.rows?.length || 0
     status = 'success'
   } catch (e: any) {
     elapsedMs = Date.now() - startedAt

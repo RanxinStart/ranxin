@@ -397,7 +397,7 @@ async function loadLogs() {
     if (filter.target_project) params.target_project = filter.target_project
     if (filter.risk_level) params.risk_level = filter.risk_level
     const res = await auditApi.list(params)
-    logs.value = res.data
+    logs.value = res
     expandedIds.value.clear()
   } catch (e) {
     console.error('load logs failed', e)

@@ -358,7 +358,7 @@ function formatCell(v: any): string {
 async function loadAsset() {
   try {
     const res = await assetApi.get(assetId.value)
-    asset.value = res.data
+    asset.value = res
   } catch (e) {
     console.error('load asset failed', e)
   }
@@ -368,7 +368,7 @@ async function loadTables() {
   tablesLoading.value = true
   try {
     const res = await assetApi.tables(assetId.value)
-    tables.value = res.data
+    tables.value = res
   } catch (e: any) {
     console.error('load tables failed', e)
     tables.value = []
@@ -396,7 +396,7 @@ async function loadSchema() {
   schemaLoading.value = true
   try {
     const res = await assetApi.tableSchema(assetId.value, currentTable.value)
-    columns.value = res.data
+    columns.value = res
   } catch (e: any) {
     columns.value = []
     console.error('load schema failed', e)
@@ -419,7 +419,7 @@ async function loadData() {
       params.order_dir = orderDir.value
     }
     const res = await assetApi.tableData(assetId.value, currentTable.value, params)
-    const data = res.data
+    const data = res
     dataColumns.value = data.columns || []
     dataRows.value = data.rows || []
     dataTotal.value = data.total ?? 0
