@@ -40,9 +40,12 @@ impl DockerClient {
         run_compose(&Self::resolve_compose_path(compose_file_path), &["down"]).await
     }
 
-    /// 重启指定 compose 文件的服务
+    /// 重新部署指定 compose 文件的服务
+    ///
+    /// 使用 `up -d --force-recreate` 而非 `restart`：
+    /// `restart` 只会用旧镜像重启旧容器，无法应用刚 build 出来的新镜像。
     pub async fn restart_compose(&self, compose_file_path: &str) -> AppResult<String> {
-        run_compose(&Self::resolve_compose_path(compose_file_path), &["restart"]).await
+        run_compose(&Self::resolve_compose_path(compose_file_path), &["up", "-d", "--force-recreate"]).await
     }
 
     /// 构建指定 compose 文件的服务镜像
