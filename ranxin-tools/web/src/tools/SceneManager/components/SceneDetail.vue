@@ -240,6 +240,11 @@ function handleCreateFileSelect(e: Event) {
   target.value = ''
 }
 
+// 创建本地文件预览 URL（Vue 模板不能直接访问全局 URL，需在 script 中暴露）
+function createObjectURL(file: File): string {
+  return URL.createObjectURL(file)
+}
+
 function removeCreateFile(index: number) {
   createResultFiles.value.splice(index, 1)
 }
@@ -570,7 +575,7 @@ function getResultHasPrompt(resultId: string): boolean {
                     </div>
                     <div v-else class="grid grid-cols-4 gap-2">
                       <div v-for="(file, idx) in createResultFiles" :key="idx" class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10">
-                        <img :src="URL.createObjectURL(file)" class="w-full h-full object-cover" />
+                        <img :src="createObjectURL(file)" class="w-full h-full object-cover" />
                         <button @click.stop="removeCreateFile(idx)" class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity">
                           <Trash2 class="w-3 h-3" />
                         </button>
