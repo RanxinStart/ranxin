@@ -527,7 +527,7 @@ function restart() {
 async function loadAssets() {
   try {
     const res = await assetApi.list()
-    assets.value = res.data
+    assets.value = res
   } catch (e) {
     console.error('load assets failed', e)
   }
@@ -686,7 +686,7 @@ async function triggerImport() {
       filename: file.value!.name,
       import_kind: importKind.value,
     })
-    result.value = res.data
+    result.value = res
   } catch (e: any) {
     result.value = {
       id: 0,
