@@ -17,8 +17,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:80',
+        // 与 ranxin-tools 保持一致：通过本地域名访问后端
+        target: 'https://control.ranxin.cc',
         changeOrigin: true,
+        secure: false,
       },
     },
   }
