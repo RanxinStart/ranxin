@@ -27,7 +27,7 @@ impl ExportService {
         }
 
         // 获取资产元信息
-        let asset = AssetService::get(&state.admin_pool, req.asset_id).await?;
+        let asset = AssetService::get(&state.admin_pool, req.asset_id, operator).await?;
 
         // 插入任务记录
         let id: i64 = sqlx::query_scalar(
@@ -163,8 +163,13 @@ impl ExportService {
             std::fs::File::create(filepath).map_err(|e| e.to_string())?
         );
 
+        writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
         writeln!(file, "-- Ranxin DB-Admin Export").map_err(|e| e.to_string())?;
         writeln!(file, "-- Generated at: {}", chrono::Utc::now()).map_err(|e| e.to_string())?;
+        writeln!(file, "-- WARNING: This file contains DROP TABLE IF EXISTS statements.").map_err(|e| e.to_string())?;
+        writeln!(file, "--          Review before executing on a non-empty database.").map_err(|e| e.to_string())?;
+        writeln!(file, "-- ============================================================").map_err(|e| e.to_string())?;
+        writeln!(file).map_err(|e| e.to_string())?;
 
         match source {
             ExportSource::Database => {
@@ -350,31 +355,70 @@ impl ExportService {
         Ok(())
     }
 
-    /// 列出导出任务
-    pub async fn list(state: &AppState) -> AppResult<Vec<ExportJobResponse>> {
+    /// 列出导出任务（仅当前操作人可见）
+    pub async fn list(
+        state: &AppState,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<Vec<ExportJobResponse>> {
         let rows = sqlx::query_as::<_, ExportJobResponse>(
             r#"SELECT id, task_name, operator, target_project, target_db,
                       export_kind, status, file_path, file_size, error_log,
                       created_at, completed_at
-               FROM admin_export_jobs ORDER BY created_at DESC LIMIT 100"#,
+               FROM admin_export_jobs
+               WHERE operator = $1
+               ORDER BY created_at DESC LIMIT 100"#,
         )
+        .bind(operator)
         .fetch_all(&state.admin_pool)
         .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            "db_admin",
+            "db_admin",
+            "export_list",
+            "list export jobs",
+            rows.len() as i64,
+            "normal",
+        ).await;
+
         Ok(rows)
     }
 
-    /// 获取单个任务
-    pub async fn get(state: &AppState, id: i64) -> AppResult<ExportJobResponse> {
+    /// 获取单个任务（仅当前操作人可见）
+    pub async fn get(
+        state: &AppState,
+        id: i64,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<ExportJobResponse> {
         let row = sqlx::query_as::<_, ExportJobResponse>(
             r#"SELECT id, task_name, operator, target_project, target_db,
                       export_kind, status, file_path, file_size, error_log,
                       created_at, completed_at
-               FROM admin_export_jobs WHERE id = $1"#,
+               FROM admin_export_jobs WHERE id = $1 AND operator = $2"#,
         )
         .bind(id)
+        .bind(operator)
         .fetch_optional(&state.admin_pool)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("export job {} not found", id)))?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &row.target_project,
+            &row.target_db,
+            "export_get",
+            &format!("get export job id={}", id),
+            1,
+            "normal",
+        ).await;
+
         Ok(row)
     }
 }

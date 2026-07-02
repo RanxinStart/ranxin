@@ -13,9 +13,17 @@ use super::service::ImportService;
 /// 分片上传
 pub async fn upload_chunk(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Json(req): Json<ChunkUploadRequest>,
 ) -> AppResult<Json<ChunkUploadResponse>> {
-    let resp = ImportService::upload_chunk(&state, req).await?;
+    let resp = ImportService::upload_chunk(
+        &state,
+        req,
+        &user.username,
+        &client_ip(&headers),
+    )
+    .await?;
     Ok(Json(resp))
 }
 
@@ -38,14 +46,10 @@ pub async fn create_import(
 
 /// 查询导入任务状态
 pub async fn get_import(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
     Path(id): Path<i64>,
 ) -> AppResult<Json<ImportJobResponse>> {
-    // TODO: 阶段二持久化导入任务表后实现
-    Ok(Json(ImportJobResponse {
-        id,
-        status: "unknown".into(),
-        error_log: Some("import job persistence not yet implemented".into()),
-        affected_rows: 0,
-    }))
+    let job = ImportService::get(&state, id, &user.username).await?;
+    Ok(Json(job))
 }

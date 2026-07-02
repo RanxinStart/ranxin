@@ -29,7 +29,7 @@ pub struct CreateImportRequest {
 }
 
 /// 导入任务响应
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct ImportJobResponse {
     pub id: i64,
     pub status: String,

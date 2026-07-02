@@ -3,10 +3,13 @@ mod db;
 mod error;
 mod crypto;
 mod modules;
+mod rate_limit;
 
 use axum::Router;
 use tower_cookies::CookieManagerLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+use crate::rate_limit::RateLimiter;
 
 /// 全局应用状态
 ///
@@ -16,6 +19,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 pub struct AppState {
     pub admin_pool: sqlx::PgPool,
     pub config: config::Config,
+    pub rate_limiter: RateLimiter,
 }
 
 #[tokio::main]
@@ -32,7 +36,13 @@ async fn main() {
     let admin_pool = db::init_pool(&config.database_url).await;
     // 启动时自动执行 db_admin migration（幂等，确保核心表存在）
     db::migrate_admin(&admin_pool).await;
-    let state = AppState { admin_pool, config };
+    // 登录限速：15 分钟内最多 5 次失败/成功请求（防暴力破解）
+    let rate_limiter = RateLimiter::new(5, 15 * 60);
+    let state = AppState {
+        admin_pool,
+        config,
+        rate_limiter,
+    };
 
     let app = Router::new()
         .nest("/api", modules::api_routes(state.clone()))

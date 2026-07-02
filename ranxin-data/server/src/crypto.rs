@@ -42,6 +42,12 @@ pub fn decrypt(ciphertext_b64: &str, key_b64: &str) -> AppResult<String> {
     let key_bytes = general_purpose::STANDARD
         .decode(key_b64)
         .map_err(|e| AppError::Crypto(format!("invalid base64 key: {}", e)))?;
+    if key_bytes.len() != 32 {
+        return Err(AppError::Crypto(format!(
+            "AES key must be 32 bytes, got {}",
+            key_bytes.len()
+        )));
+    }
     let combined = general_purpose::STANDARD
         .decode(ciphertext_b64)
         .map_err(|e| AppError::Crypto(format!("invalid base64 ciphertext: {}", e)))?;

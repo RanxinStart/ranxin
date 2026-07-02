@@ -1,6 +1,6 @@
 use axum::{
     extract::State,
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::IntoResponse,
     routing::{get, post},
     Json, Router,
@@ -29,8 +29,14 @@ pub fn routes() -> Router<AppState> {
 async fn login(
     State(state): State<AppState>,
     cookies: Cookies,
+    headers: HeaderMap,
     Json(req): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    let ip = service::client_ip(&headers);
+    if !state.rate_limiter.is_allowed(&ip).await {
+        return Err(AppError::Unauthorized("登录尝试过于频繁，请 15 分钟后再试".to_string()));
+    }
+
     if !service::verify_password(&state.config, &req) {
         return Err(AppError::Unauthorized("账号或密码错误".to_string()));
     }

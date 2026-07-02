@@ -4,6 +4,7 @@ use std::time::Duration;
 use crate::error::{AppError, AppResult};
 use crate::crypto;
 use crate::AppState;
+use crate::modules::audit::service::AuditService;
 
 use super::model::*;
 
@@ -15,7 +16,7 @@ pub struct AssetService;
 
 impl AssetService {
     /// 列出所有资产
-    pub async fn list(pool: &PgPool) -> AppResult<Vec<AssetResponse>> {
+    pub async fn list(pool: &PgPool, _operator: &str) -> AppResult<Vec<AssetResponse>> {
         let rows = sqlx::query_as::<_, AssetResponse>(
             r#"SELECT id, project_name, db_host, db_port, db_schema, db_user,
                       db_kind, description, created_at
@@ -27,7 +28,7 @@ impl AssetService {
     }
 
     /// 获取单个资产
-    pub async fn get(pool: &PgPool, id: i32) -> AppResult<AssetResponse> {
+    pub async fn get(pool: &PgPool, id: i32, _operator: &str) -> AppResult<AssetResponse> {
         let row = sqlx::query_as::<_, AssetResponse>(
             r#"SELECT id, project_name, db_host, db_port, db_schema, db_user,
                       db_kind, description, created_at
@@ -41,8 +42,13 @@ impl AssetService {
     }
 
     /// 创建资产（密码 AES 加密存储）
-    pub async fn create(pool: &PgPool, req: CreateAssetRequest, aes_key: &str) -> AppResult<i32> {
-        let encrypted_pwd = crypto::encrypt(&req.db_password, aes_key)?;
+    pub async fn create(
+        state: &AppState,
+        req: CreateAssetRequest,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<i32> {
+        let encrypted_pwd = crypto::encrypt(&req.db_password, &state.config.aes_key)?;
         let id: i32 = sqlx::query_scalar(
             r#"INSERT INTO admin_db_assets
                (project_name, db_host, db_port, db_schema, db_user, db_password, db_kind, description)
@@ -57,15 +63,35 @@ impl AssetService {
         .bind(&encrypted_pwd)
         .bind(req.db_kind.as_deref().unwrap_or("postgres"))
         .bind(req.description.as_deref())
-        .fetch_one(pool)
+        .fetch_one(&state.admin_pool)
         .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &req.project_name,
+            &req.db_schema,
+            "asset_create",
+            &format!("create asset id={} host={}:{}", id, req.db_host, req.db_port),
+            1,
+            "normal",
+        ).await;
+
         Ok(id)
     }
 
     /// 更新资产
-    pub async fn update(pool: &PgPool, id: i32, req: UpdateAssetRequest, aes_key: &str) -> AppResult<()> {
+    pub async fn update(
+        state: &AppState,
+        id: i32,
+        req: UpdateAssetRequest,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<()> {
+        let asset = Self::get(&state.admin_pool, id, operator).await?;
         let encrypted_pwd = match req.db_password {
-            Some(p) => Some(crypto::encrypt(&p, aes_key)?),
+            Some(p) => Some(crypto::encrypt(&p, &state.config.aes_key)?),
             None => None,
         };
         sqlx::query(
@@ -88,17 +114,49 @@ impl AssetService {
         .bind(req.db_user.as_deref())
         .bind(encrypted_pwd)
         .bind(req.description.as_deref())
-        .execute(pool)
+        .execute(&state.admin_pool)
         .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &asset.project_name,
+            &asset.db_schema,
+            "asset_update",
+            &format!("update asset id={}", id),
+            1,
+            "normal",
+        ).await;
+
         Ok(())
     }
 
     /// 删除资产
-    pub async fn delete(pool: &PgPool, id: i32) -> AppResult<()> {
+    pub async fn delete(
+        state: &AppState,
+        id: i32,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<()> {
+        let asset = Self::get(&state.admin_pool, id, operator).await?;
         sqlx::query("DELETE FROM admin_db_assets WHERE id = $1")
             .bind(id)
-            .execute(pool)
+            .execute(&state.admin_pool)
             .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &asset.project_name,
+            &asset.db_schema,
+            "asset_delete",
+            &format!("delete asset id={}", id),
+            1,
+            "normal",
+        ).await;
+
         Ok(())
     }
 
@@ -152,7 +210,13 @@ impl AssetService {
     }
 
     /// 列出业务库的表
-    pub async fn list_tables(state: &AppState, id: i32) -> AppResult<Vec<TableInfo>> {
+    pub async fn list_tables(
+        state: &AppState,
+        id: i32,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<Vec<TableInfo>> {
+        let asset = Self::get(&state.admin_pool, id, operator).await?;
         let pool = Self::connect_asset(state, id).await?;
         let rows = sqlx::query_as::<_, TableInfo>(
             r#"SELECT
@@ -166,11 +230,31 @@ impl AssetService {
         )
         .fetch_all(&pool)
         .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &asset.project_name,
+            &asset.db_schema,
+            "asset_list_tables",
+            &format!("list tables for asset id={}", id),
+            rows.len() as i64,
+            "normal",
+        ).await;
+
         Ok(rows)
     }
 
     /// 获取表结构
-    pub async fn get_table_schema(state: &AppState, id: i32, table: &str) -> AppResult<Vec<ColumnInfo>> {
+    pub async fn get_table_schema(
+        state: &AppState,
+        id: i32,
+        table: &str,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<Vec<ColumnInfo>> {
+        let asset = Self::get(&state.admin_pool, id, operator).await?;
         let pool = Self::connect_asset(state, id).await?;
         // 表名需校验防注入（仅允许字母数字下划线）
         if !table.chars().all(|c| c.is_alphanumeric() || c == '_') {
@@ -190,6 +274,19 @@ impl AssetService {
         .bind(table)
         .fetch_all(&pool)
         .await?;
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &asset.project_name,
+            &asset.db_schema,
+            "asset_table_schema",
+            &format!("get schema for asset id={} table={}", id, table),
+            rows.len() as i64,
+            "normal",
+        ).await;
+
         Ok(rows)
     }
 
@@ -199,7 +296,10 @@ impl AssetService {
         id: i32,
         table: &str,
         query: TableDataQuery,
+        operator: &str,
+        ip: &str,
     ) -> AppResult<TableDataResponse> {
+        let asset = Self::get(&state.admin_pool, id, operator).await?;
         let pool = Self::connect_asset(state, id).await?;
         if !table.chars().all(|c| c.is_alphanumeric() || c == '_') {
             return Err(AppError::BadRequest("invalid table name".into()));
@@ -238,6 +338,18 @@ impl AssetService {
         } else {
             data_rows[0].as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default()
         };
+
+        let _ = AuditService::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            &asset.project_name,
+            &asset.db_schema,
+            "asset_table_data",
+            &format!("query table data asset id={} table={} page={} page_size={}", id, table, page, page_size),
+            data_rows.len() as i64,
+            "normal",
+        ).await;
 
         Ok(TableDataResponse {
             columns,
