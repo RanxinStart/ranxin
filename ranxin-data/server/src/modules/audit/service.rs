@@ -41,7 +41,12 @@ impl AuditService {
     }
 
     /// 查询审计日志
-    pub async fn list(state: &AppState, query: AuditQuery) -> AppResult<Vec<AuditLogResponse>> {
+    pub async fn list(
+        state: &AppState,
+        query: AuditQuery,
+        operator: &str,
+        ip: &str,
+    ) -> AppResult<Vec<AuditLogResponse>> {
         let limit = query.limit.unwrap_or(100).clamp(1, 500);
         let rows = sqlx::query_as::<_, AuditLogResponse>(
             r#"SELECT id, operator, ip_address, target_project, target_db,
@@ -61,6 +66,19 @@ impl AuditService {
         .bind(limit)
         .fetch_all(&state.admin_pool)
         .await?;
+
+        let _ = Self::log(
+            &state.admin_pool,
+            operator,
+            ip,
+            "db_admin",
+            "db_admin",
+            "audit_query",
+            "query audit logs",
+            rows.len() as i64,
+            "normal",
+        ).await;
+
         Ok(rows)
     }
 }

@@ -52,16 +52,19 @@ pub fn verify_token(config: &Config, token: Option<String>) -> Result<AuthUser, 
 }
 
 /// 从请求头中提取真实客户端 IP
+///
+/// 优先使用 Nginx 等可信代理设置的 X-Real-IP，降低 X-Forwarded-For 被客户端伪造的风险。
+/// 本地开发无代理时返回 "unknown"。
 pub fn client_ip(headers: &HeaderMap) -> String {
     headers
-        .get("x-forwarded-for")
+        .get("x-real-ip")
         .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.split(',').next())
         .map(|s| s.trim().to_string())
         .or_else(|| {
             headers
-                .get("x-real-ip")
+                .get("x-forwarded-for")
                 .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.split(',').next())
                 .map(|s| s.trim().to_string())
         })
         .unwrap_or_else(|| "unknown".to_string())

@@ -1,4 +1,4 @@
-use sqlparser::ast::Statement;
+use sqlparser::ast::{Expr, Statement, Value};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 
@@ -33,7 +33,7 @@ fn is_write_op(stmt: &Statement) -> bool {
 }
 
 /// 判断语句是否为 DDL（CREATE / DROP / ALTER / TRUNCATE）
-fn is_ddl(stmt: &Statement) -> bool {
+pub(crate) fn is_ddl(stmt: &Statement) -> bool {
     let s = stmt.to_string().to_ascii_lowercase();
     s.starts_with("create ")
         || s.starts_with("drop ")
@@ -76,6 +76,55 @@ impl SqlGuard {
             }
         }
         Ok(statements)
+    }
+
+    /// 校验只读 SELECT 并强制/收紧 LIMIT
+    ///
+    /// 相比外层再包一层 `SELECT * FROM (...) LIMIT n`，直接修改 AST 的 limit 节点
+    /// 能保留原 SQL 的排序、聚合、UNION 等语义，仅在没有 LIMIT 时追加默认 LIMIT，
+    /// 或在 LIMIT 超过最大值时收紧到最大值。
+    pub fn prepare_readonly(
+        sql: &str,
+        default_limit: usize,
+        max_limit: usize,
+    ) -> AppResult<String> {
+        let dialect = PostgreSqlDialect {};
+        let mut statements = Parser::parse_sql(&dialect, sql)
+            .map_err(|e| AppError::SqlParse(format!("SQL parse failed: {}", e)))?;
+
+        if statements.len() != 1 {
+            return Err(AppError::SqlBlocked(
+                "only a single SELECT statement is allowed".into(),
+            ));
+        }
+
+        let stmt = statements.into_iter().next().unwrap();
+        match stmt {
+            Statement::Query(mut query) => {
+                match &query.limit {
+                    None => {
+                        query.limit = Some(Expr::Value(Value::Number(
+                            default_limit.to_string(),
+                            false,
+                        )));
+                    }
+                    Some(Expr::Value(Value::Number(n, _))) => {
+                        if let Ok(v) = n.parse::<usize>() {
+                            let clamped = v.min(max_limit);
+                            if clamped != v {
+                                query.limit = Some(Expr::Value(Value::Number(
+                                    clamped.to_string(),
+                                    false,
+                                )));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                Ok(query.to_string())
+            }
+            _ => Err(AppError::SqlBlocked("only SELECT query is allowed".into())),
+        }
     }
 
     /// 校验导入 SQL（允许 DDL/DML，但仍拦截 DROP/TRUNCATE/ALTER）
