@@ -7,6 +7,10 @@ pub struct Config {
     pub cos_secret_key: String,
     pub cos_bucket: String,
     pub cos_region: String,
+    /// COS 自定义访问域名（如 cos.ranxin.cc），用于返回给前端的公网访问 URL。
+    /// 留空时回退到默认 `{bucket}.cos.{region}.myqcloud.com` 域名。
+    /// 注意：预签名 upload_url 仍使用原始 COS host，因为签名绑定 host。
+    pub cos_custom_domain: Option<String>,
 }
 
 impl Config {
@@ -18,6 +22,10 @@ impl Config {
             cos_secret_key: std::env::var("COS_SECRET_KEY").expect("COS_SECRET_KEY must be set"),
             cos_bucket: std::env::var("COS_BUCKET").expect("COS_BUCKET must be set"),
             cos_region: std::env::var("COS_REGION").expect("COS_REGION must be set"),
+            cos_custom_domain: std::env::var("COS_CUSTOM_DOMAIN")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty()),
         }
     }
 }
