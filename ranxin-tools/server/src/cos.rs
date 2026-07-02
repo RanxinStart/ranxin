@@ -12,6 +12,7 @@ pub fn generate_presigned_url(
     object_key: &str,
     method: &str,
     duration_secs: i64,
+    custom_domain: Option<&str>,
 ) -> (String, String) {
     let host = format!("{}.cos.{}.myqcloud.com", bucket, region);
     let path = if object_key.starts_with('/') {
@@ -19,7 +20,7 @@ pub fn generate_presigned_url(
     } else {
         format!("/{}", object_key)
     };
-    
+
     let method = method.to_lowercase();
     let start_timestamp = Utc::now().timestamp();
     let end_timestamp = start_timestamp + duration_secs;
@@ -46,8 +47,22 @@ pub fn generate_presigned_url(
         secret_id, sign_time, key_time, signature
     );
 
+    // upload_url 必须使用原始 COS host：预签名签名时把 host 纳入签名串，
+    // 换成自定义域名会导致签名校验失败。
     let upload_url = format!("https://{}{}?{}", host, path, query_string);
-    let cos_url = format!("https://{}{}", host, path);
+
+    // cos_url 是给前端展示/访问用的公网 URL，优先走自定义域名（CDN/CNAME）。
+    let cos_host = match custom_domain {
+        Some(d) => {
+            // 容错：用户可能在 env 里写了带 scheme 的值
+            d.trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .trim_end_matches('/')
+                .to_string()
+        }
+        None => host,
+    };
+    let cos_url = format!("https://{}{}", cos_host, path);
 
     (upload_url, cos_url)
 }
