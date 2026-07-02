@@ -232,7 +232,7 @@ async function loadJobs() {
   loading.value = true
   try {
     const res = await exportApi.list()
-    jobs.value = res.data
+    jobs.value = res
   } catch (e) {
     console.error('load jobs failed', e)
   } finally {
@@ -243,7 +243,7 @@ async function loadJobs() {
 async function loadAssets() {
   try {
     const res = await assetApi.list()
-    assets.value = res.data
+    assets.value = res
   } catch (e) {
     console.error('load assets failed', e)
   }
@@ -256,7 +256,7 @@ async function onAssetChange() {
   loadingTables.value = true
   try {
     const res = await assetApi.tables(form.value.assetId)
-    tables.value = (res.data || []).map((t: any) => t.table_name || t.name)
+    tables.value = (res || []).map((t: any) => t.table_name || t.name)
   } catch (e) {
     console.error('load tables failed', e)
   } finally {
@@ -324,7 +324,7 @@ async function submitCreate() {
 async function download(job: ExportJob) {
   try {
     const res = await exportApi.download(job.id)
-    const blob = new Blob([res.data])
+    const blob = new Blob([res])
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url

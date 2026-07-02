@@ -369,7 +369,7 @@ async function loadAssets() {
   try {
     const res = await assetApi.list()
     // 初始化扩展字段
-    assets.value = (res.data || []).map((a: any) => ({
+    assets.value = (res || []).map((a: any) => ({
       ...a,
       _online: false,
       _tablesCount: 0,
@@ -390,7 +390,7 @@ async function probeAssets() {
     assets.value.map(async (a) => {
       try {
         const res = await assetApi.tables(a.id)
-        const tables = res.data || []
+        const tables = res || []
         a._tablesCount = tables.length
         a._rowsTotal = tables.reduce(
           (sum: number, t: any) => sum + (Number(t.row_count) || 0),

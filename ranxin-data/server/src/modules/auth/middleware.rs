@@ -12,8 +12,8 @@ pub async fn auth_middleware(
     next: Next,
 ) -> Result<Response, AppError> {
     let path = req.uri().path();
-    // 健康检查与登录相关接口放行
-    if path == "/api/health" || path.starts_with("/api/auth/") {
+    // 健康检查与登录相关接口放行（注意：此处已是 /api nest 后的内部路径）
+    if path == "/health" || path.starts_with("/auth/") {
         return Ok(next.run(req).await);
     }
 
