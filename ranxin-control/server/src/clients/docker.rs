@@ -49,8 +49,21 @@ impl DockerClient {
     }
 
     /// 构建指定 compose 文件的服务镜像
+    ///
+    /// 仅生成镜像，不会替换运行中的旧容器，新镜像不会生效。
     pub async fn build_compose(&self, compose_file_path: &str) -> AppResult<String> {
         run_compose(&Self::resolve_compose_path(compose_file_path), &["build"]).await
+    }
+
+    /// 构建镜像并重建容器，等价于 run.sh 单服务流程 `down && up -d --build`
+    ///
+    /// 单命令 `up -d --build --force-recreate` 一步完成：构建新镜像 + 销毁旧容器 + 用新镜像重建。
+    pub async fn build_and_deploy(&self, compose_file_path: &str) -> AppResult<String> {
+        run_compose(
+            &Self::resolve_compose_path(compose_file_path),
+            &["up", "-d", "--build", "--force-recreate"],
+        )
+        .await
     }
 
     /// 获取指定容器健康状态摘要

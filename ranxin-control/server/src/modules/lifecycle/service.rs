@@ -262,13 +262,13 @@ pub async fn build_project(
                 return;
             }
         };
-        match docker.build_compose(&compose_path).await {
+        match docker.build_and_deploy(&compose_path).await {
             Ok(msg) => {
-                info!(event_id = event.id, "镜像构建完成");
-                let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n镜像构建完成", msg))).await;
+                info!(event_id = event.id, "构建并重建容器完成，新镜像已生效");
+                let _ = update_event(&pool, event.id, LifecycleStatus::Success, Some(format!("{}\n构建并重建容器完成，新镜像已生效", msg))).await;
             }
             Err(e) => {
-                error!(event_id = event.id, error = %e, "镜像构建失败");
+                error!(event_id = event.id, error = %e, "构建或重建失败");
                 let _ = update_event(&pool, event.id, LifecycleStatus::Failed, Some(e.to_string())).await;
             }
         }
