@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { X, UploadCloud, Trash2, Image as ImageIcon } from 'lucide-vue-next'
 import { apiClient } from '@/composables/useApi'
+import { convertToWebP } from '@/utils/image'
 
 const props = defineProps<{
   show: boolean
@@ -49,18 +50,21 @@ async function handleFileSelect(e: Event) {
   uploading.value = true
 
   try {
-    // 1. Get Presigned URL
+    // 1. 转换为 WebP
+    const { blob, filename } = await convertToWebP(file)
+
+    // 2. Get Presigned URL
     const { upload_url, cos_key, cos_url }: any = await apiClient.post(`/scenes/${props.sceneId}/upload-url`, {
-      filename: file.name,
-      content_type: file.type
+      filename,
+      content_type: 'image/webp'
     })
 
-    // 2. Upload to COS directly
+    // 3. Upload to COS directly
     const res = await fetch(upload_url, {
       method: 'PUT',
-      body: file,
+      body: blob,
       headers: {
-        'Content-Type': file.type
+        'Content-Type': 'image/webp'
       }
     })
     
@@ -68,11 +72,11 @@ async function handleFileSelect(e: Event) {
       throw new Error(`Upload failed with status ${res.status}`)
     }
 
-    // 3. Register image in DB
+    // 4. Register image in DB
     await apiClient.post(`/scenes/${props.sceneId}/images`, {
       cos_key,
       cos_url,
-      filename: file.name,
+      filename,
       caption: null
     })
 

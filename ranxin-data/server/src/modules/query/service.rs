@@ -24,31 +24,32 @@ impl QueryService {
         operator: &str,
         ip: &str,
     ) -> AppResult<QueryResponse> {
-        // 1. SQL 拦截：仅允许 SELECT
-        if let Err(e) = SqlGuard::validate_readonly(&req.sql) {
-            // 记录高危拦截审计日志（白皮书 2.4 节）
-            if let Ok(asset) = AssetService::get(&state.admin_pool, asset_id).await {
-                let _ = AuditService::log(
-                    &state.admin_pool, operator, ip,
-                    &asset.project_name, &asset.db_schema,
-                    "query", &req.sql, 0, "blocked",
-                ).await;
+        // 1. SQL 拦截与 LIMIT 控制：仅允许 SELECT，并直接修改 AST 追加/收紧 LIMIT
+        let limit = req.limit.unwrap_or(100).clamp(1, 1000);
+        let executable_sql = match SqlGuard::prepare_readonly(&req.sql, limit as usize, 1000) {
+            Ok(sql) => sql,
+            Err(e) => {
+                // 记录高危拦截审计日志（白皮书 2.4 节）
+                if let Ok(asset) = AssetService::get(&state.admin_pool, asset_id, operator).await {
+                    let _ = AuditService::log(
+                        &state.admin_pool, operator, ip,
+                        &asset.project_name, &asset.db_schema,
+                        "query", &req.sql, 0, "blocked",
+                    ).await;
+                }
+                return Err(e);
             }
-            return Err(e);
-        }
+        };
 
         // 2. 获取资产元信息（用于审计）
-        let asset = AssetService::get(&state.admin_pool, asset_id).await?;
+        let asset = AssetService::get(&state.admin_pool, asset_id, operator).await?;
 
         // 3. 连接业务库
         let pool = AssetService::connect_asset(state, asset_id).await?;
 
-        // 4. 执行查询（强制 LIMIT 防止全表扫描）
-        let limit = req.limit.unwrap_or(100).clamp(1, 1000);
-        let wrapped_sql = format!("SELECT * FROM ({}) AS _q LIMIT {}", req.sql, limit);
-
+        // 4. 执行查询
         let start = Instant::now();
-        let rows: Vec<(serde_json::Value,)> = sqlx::query_as(&wrapped_sql)
+        let rows: Vec<(serde_json::Value,)> = sqlx::query_as(&executable_sql)
             .fetch_all(&pool)
             .await?;
         let elapsed_ms = start.elapsed().as_millis() as u64;
@@ -69,7 +70,7 @@ impl QueryService {
             &asset.project_name,
             &asset.db_schema,
             "query",
-            &req.sql,
+            &executable_sql,
             row_count,
             "normal",
         ).await;

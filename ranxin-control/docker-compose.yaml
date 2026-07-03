@@ -22,11 +22,11 @@ services:
     container_name: ranxin-control-server
     restart: unless-stopped
     env_file:
-      - ./server/.env
+      - .env
     environment:
       TZ: Asia/Shanghai
       # DATABASE_URL / CONTROL_DB_* / GATEWAY_CONFIG_DIR / NGINX_CONTAINER_NAME
-      # 均从 ./server/.env 注入，避免在 compose 文件里做变量插值
+      # 均从根目录 .env 注入，避免在 compose 文件里做变量插值
       RUST_LOG: info
       PROJECTS_ROOT: /projects
     volumes:

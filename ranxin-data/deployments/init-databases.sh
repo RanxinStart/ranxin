@@ -11,7 +11,7 @@ set -e
 # ------------------------------------------------------------
 # 1. 创建逻辑隔离的业务库
 # ------------------------------------------------------------
-for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
+for db in db_ranxin_common db_ranxin_tools db_ranxin_memory db_ranxin_control; do
   echo "[init] creating business database: $db"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
     CREATE DATABASE $db;
@@ -37,7 +37,7 @@ EOSQL
 # ------------------------------------------------------------
 # 3. 创建业务账号并授予最小特权（仅 DML，禁止 DDL）
 # ------------------------------------------------------------
-# 凭证由 .env 注入：TOOLS_DB_USER/PASSWORD、MEMORY_DB_USER/PASSWORD
+# 凭证由 .env 注入：TOOLS_DB_USER/PASSWORD、MEMORY_DB_USER/PASSWORD、CONTROL_DB_USER/PASSWORD
 # 授权范围：仅所属库的 SELECT/INSERT/UPDATE/DELETE
 # ------------------------------------------------------------
 
@@ -91,12 +91,37 @@ else
   echo "[init] WARN: MEMORY_DB_USER/PASSWORD not set, skipping app role creation"
 fi
 
+if [ -n "$CONTROL_DB_USER" ] && [ -n "$CONTROL_DB_PASSWORD" ]; then
+  echo "[init] creating app role: $CONTROL_DB_USER (db_ranxin_control)"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_control <<-EOSQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$CONTROL_DB_USER') THEN
+        CREATE ROLE "$CONTROL_DB_USER" LOGIN PASSWORD '$CONTROL_DB_PASSWORD';
+      ELSE
+        ALTER ROLE "$CONTROL_DB_USER" LOGIN PASSWORD '$CONTROL_DB_PASSWORD';
+      END IF;
+    END
+    \$\$;
+    GRANT CONNECT ON DATABASE db_ranxin_control TO "$CONTROL_DB_USER";
+    GRANT USAGE ON SCHEMA public TO "$CONTROL_DB_USER";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$CONTROL_DB_USER";
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$CONTROL_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "$CONTROL_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO "$CONTROL_DB_USER";
+EOSQL
+else
+  echo "[init] WARN: CONTROL_DB_USER/PASSWORD not set, skipping app role creation"
+fi
+
 # ------------------------------------------------------------
 # 4. DB-Admin 跨库只读账号（用于资产中心浏览各业务库元数据与数据）
 # ------------------------------------------------------------
 if [ -n "$DB_ADMIN_DB_USER" ] && [ -n "$DB_ADMIN_DB_PASSWORD" ]; then
   echo "[init] creating db-admin role: $DB_ADMIN_DB_USER (cross-db readonly + admin db readwrite)"
-  for db in db_ranxin_common db_ranxin_tools db_ranxin_memory; do
+  for db in db_ranxin_common db_ranxin_tools db_ranxin_memory db_ranxin_control; do
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname $db <<-EOSQL
       DO \$\$
       BEGIN
@@ -158,5 +183,8 @@ apply_migration() {
 apply_migration db_ranxin_common /migrations/common/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_tools   /migrations/tools/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_memory  /migrations/memory/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_control /migrations/control/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_control /migrations/control/V__1.0.1__enum_types.sql
+apply_migration db_ranxin_control /migrations/control/V__1.0.2__add_build_action.sql
 
 echo "[init] all databases, extensions, roles, and migrations created."
