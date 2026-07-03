@@ -16,7 +16,7 @@ services:
       - ./files/docs:/app/docs
       - server-data:/app/data
     env_file:
-      - ./server/.env
+      - .env
     environment:
       - DOCS_DIR=/app/docs
       - DATABASE_URL=/app/data/ranxinview.db

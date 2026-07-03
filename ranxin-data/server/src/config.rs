@@ -18,6 +18,11 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Self {
+        // 优先从子系统根目录加载 .env（本地开发从 server/ 启动时）
+        dotenvy::from_filename("../.env").ok();
+        // 若已在根目录启动则加载当前目录 .env
+        dotenvy::dotenv().ok();
+
         Self {
             database_url: env::var("DATABASE_URL")
                 .expect("DATABASE_URL must be set"),

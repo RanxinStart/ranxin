@@ -24,7 +24,6 @@
 ```text
 ranxin-control/
 ├── docker-compose.yaml     # 子系统一键拉起编排
-├── .env.example            # 环境变量示例
 ├── nginx/                  # Entry Nginx 配置
 ├── server/                 # Rust/Axum 后端
 └── web/                    # Vue 3 前端
@@ -34,7 +33,7 @@ ranxin-control/
 
 1. 确保 ranxin-data 的 PostgreSQL 实例已运行。
 2. 在 `ranxin-data/migrations/control/` 下执行迁移脚本创建 `db_ranxin_control` 库。
-3. 复制 `.env.example` 为 `server/.env` 并配置数据库账号。
+3. 配置根目录 `.env` 中的数据库账号（由 `ranxin-data/.env` 统一初始化）。
 4. 后端：`cd server && cargo run`
 5. 前端：`cd web && npm install && npm run dev`
 

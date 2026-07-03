@@ -14,6 +14,9 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Self {
+        // 优先从子系统根目录加载 .env（本地开发从 server/ 启动时）
+        dotenvy::from_filename("../.env").ok();
+        // 若已在根目录启动则加载当前目录 .env
         dotenvy::dotenv().ok();
 
         Self {
@@ -31,7 +34,7 @@ impl Config {
                 .parse()
                 .expect("JWT_EXPIRY_HOURS must be a number"),
             docs_dir: std::env::var("DOCS_DIR")
-                .unwrap_or_else(|_| "../files/docs".to_string()),
+                .unwrap_or_else(|_| "./files/docs".to_string()),
             admin_user: std::env::var("ADMIN_USER")
                 .unwrap_or_else(|_| "admin".to_string()),
             admin_pass: std::env::var("ADMIN_PASS")
