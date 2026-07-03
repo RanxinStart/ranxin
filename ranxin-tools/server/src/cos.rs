@@ -4,6 +4,10 @@ use chrono::Utc;
 
 type HmacSha1 = Hmac<Sha1>;
 
+/// 生成腾讯云 COS 预签名 URL
+///
+/// 当配置了自定义域名时，上传 URL 和访问 URL 都会统一走自定义域名，
+/// 签名串中的 host 也会同步使用该域名，保证请求 host 与签名 host 一致。
 pub fn generate_presigned_url(
     secret_id: &str,
     secret_key: &str,
@@ -12,9 +16,21 @@ pub fn generate_presigned_url(
     object_key: &str,
     method: &str,
     duration_secs: i64,
+    content_type: &str,
     custom_domain: Option<&str>,
 ) -> (String, String) {
-    let host = format!("{}.cos.{}.myqcloud.com", bucket, region);
+    let default_host = format!("{}.cos.{}.myqcloud.com", bucket, region);
+    let host = match custom_domain {
+        Some(d) => {
+            // 容错：用户可能在 env 里写了带 scheme 的值
+            d.trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .trim_end_matches('/')
+                .to_string()
+        }
+        None => default_host,
+    };
+
     let path = if object_key.starts_with('/') {
         object_key.to_string()
     } else {
@@ -32,7 +48,8 @@ pub fn generate_presigned_url(
     let sign_key = hex::encode(mac.finalize().into_bytes());
 
     let http_parameters = "";
-    let http_headers = format!("host={}\n", host);
+    // COS 签名要求参与签名的 header 按 key 字典序排列：content-type < host
+    let http_headers = format!("content-type={}\nhost={}\n", content_type, host);
     let http_string = format!("{}\n{}\n{}\n{}\n", method, path, http_parameters, http_headers);
 
     let sha1_http_string = hex::encode(Sha1::digest(http_string.as_bytes()));
@@ -43,26 +60,12 @@ pub fn generate_presigned_url(
     let signature = hex::encode(mac2.finalize().into_bytes());
 
     let query_string = format!(
-        "q-sign-algorithm=sha1&q-ak={}&q-sign-time={}&q-key-time={}&q-header-list=host&q-url-param-list=&q-signature={}",
+        "q-sign-algorithm=sha1&q-ak={}&q-sign-time={}&q-key-time={}&q-header-list=content-type;host&q-url-param-list=&q-signature={}",
         secret_id, sign_time, key_time, signature
     );
 
-    // upload_url 必须使用原始 COS host：预签名签名时把 host 纳入签名串，
-    // 换成自定义域名会导致签名校验失败。
     let upload_url = format!("https://{}{}?{}", host, path, query_string);
-
-    // cos_url 是给前端展示/访问用的公网 URL，优先走自定义域名（CDN/CNAME）。
-    let cos_host = match custom_domain {
-        Some(d) => {
-            // 容错：用户可能在 env 里写了带 scheme 的值
-            d.trim_start_matches("https://")
-                .trim_start_matches("http://")
-                .trim_end_matches('/')
-                .to_string()
-        }
-        None => host,
-    };
-    let cos_url = format!("https://{}{}", cos_host, path);
+    let cos_url = format!("https://{}{}", host, path);
 
     (upload_url, cos_url)
 }

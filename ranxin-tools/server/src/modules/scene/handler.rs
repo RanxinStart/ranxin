@@ -50,6 +50,7 @@ pub async fn generate_upload_url(State(state): State<AppState>, Path(id): Path<U
         &object_key,
         "put",
         3600,
+        &req.content_type,
         state.config.cos_custom_domain.as_deref(),
     );
     Ok(Json(json!({
@@ -105,6 +106,7 @@ pub async fn generate_result_upload_url(State(state): State<AppState>, Path((sce
         &object_key,
         "put",
         3600,
+        &req.content_type,
         state.config.cos_custom_domain.as_deref(),
     );
     Ok(Json(json!({
