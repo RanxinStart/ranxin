@@ -6,7 +6,7 @@ use crate::AppState;
 
 use super::model::*;
 use crate::modules::asset::service::AssetService;
-use crate::modules::guard::SqlGuard;
+use crate::modules::guard::{is_ddl, SqlGuard};
 use crate::modules::audit::service::AuditService;
 
 /// 导入 Service
@@ -190,7 +190,7 @@ impl ImportService {
 
         let (ddls, dmls): (Vec<_>, Vec<_>) = statements
             .into_iter()
-            .partition(|stmt| SqlGuard::is_ddl(stmt));
+            .partition(|stmt| is_ddl(stmt));
 
         // 3. 连接业务库
         let pool = match AssetService::connect_asset(state, asset_id).await {
