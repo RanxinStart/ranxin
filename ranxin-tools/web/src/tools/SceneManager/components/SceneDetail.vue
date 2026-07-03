@@ -4,6 +4,7 @@ import { X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus, X as XIc
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useClipboard } from '@vueuse/core'
+import { convertToWebP } from '@/utils/image'
 
 const props = defineProps<{
   scene: any
@@ -351,18 +352,19 @@ async function createNewResult() {
     if (newResultId && files.length > 0) {
       for (const file of files) {
         try {
+          const { blob, filename } = await convertToWebP(file)
           const { upload_url, cos_key, cos_url }: any = await apiClient.post(
             `/scenes/${props.scene.id}/results/${newResultId}/upload-url`,
-            { filename: file.name, content_type: file.type }
+            { filename, content_type: 'image/webp' }
           )
           const res = await fetch(upload_url, {
             method: 'PUT',
-            body: file,
-            headers: { 'Content-Type': file.type }
+            body: blob,
+            headers: { 'Content-Type': 'image/webp' }
           })
           if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
           await apiClient.post(`/scenes/${props.scene.id}/results/${newResultId}/images`, {
-            cos_key, cos_url, filename: file.name, caption: null
+            cos_key, cos_url, filename, caption: null
           })
         } catch (e) {
           console.error(`Failed to upload ${file.name}`, e)
@@ -388,6 +390,11 @@ function handleCreateFileSelect(e: Event) {
   if (files.length === 0) return
   createResultFiles.value.push(...files)
   target.value = ''
+}
+
+// 创建本地文件预览 URL（Vue 模板不能直接访问全局 URL，需在 script 中暴露）
+function createObjectURL(file: File): string {
+  return URL.createObjectURL(file)
 }
 
 function removeCreateFile(index: number) {
@@ -474,21 +481,22 @@ async function handleResultFileSelect(e: Event) {
   uploadingResultImage.value = true
 
   try {
+    const { blob, filename } = await convertToWebP(file)
     const { upload_url, cos_key, cos_url }: any = await apiClient.post(
       `/scenes/${props.scene.id}/results/${activeResultId.value}/upload-url`,
-      { filename: file.name, content_type: file.type }
+      { filename, content_type: 'image/webp' }
     )
 
     const res = await fetch(upload_url, {
       method: 'PUT',
-      body: file,
-      headers: { 'Content-Type': file.type }
+      body: blob,
+      headers: { 'Content-Type': 'image/webp' }
     })
     
     if (!res.ok) throw new Error(`Upload failed with status ${res.status}`)
 
     await apiClient.post(`/scenes/${props.scene.id}/results/${activeResultId.value}/images`, {
-      cos_key, cos_url, filename: file.name, caption: null
+      cos_key, cos_url, filename, caption: null
     })
 
     await reloadResultDetail(activeResultId.value)
@@ -736,7 +744,7 @@ function getResultHasPrompt(resultId: string): boolean {
                     </div>
                     <div v-else class="grid grid-cols-4 gap-2">
                       <div v-for="(file, idx) in createResultFiles" :key="idx" class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10">
-                        <img :src="URL.createObjectURL(file)" class="w-full h-full object-cover" />
+                        <img :src="createObjectURL(file)" class="w-full h-full object-cover" />
                         <button @click.stop="removeCreateFile(idx)" class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity">
                           <Trash2 class="w-3 h-3" />
                         </button>

@@ -4,13 +4,14 @@ set -e
 PROJECT_DIR="/home/ranxin/project/ranxin"
 POSTGRES_USER="ranxin"
 CONTROL_DB_USER="ranxin_control_user"
+CONTROL_ENV="${PROJECT_DIR}/ranxin-control/.env"
 
 # 如果已有 .env 则复用密码，避免每次部署都轮换凭证
-if [ -f "${PROJECT_DIR}/ranxin-control/server/.env" ]; then
-    CONTROL_DB_PASSWORD=$(sed -n 's/^CONTROL_DB_PASSWORD=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
-    echo "[setup] reusing existing CONTROL_DB_PASSWORD from server/.env"
+if [ -f "${CONTROL_ENV}" ]; then
+    CONTROL_DB_PASSWORD=$(sed -n 's/^CONTROL_DB_PASSWORD=//p' "${CONTROL_ENV}")
+    echo "[setup] reusing existing CONTROL_DB_PASSWORD from ${CONTROL_ENV}"
 else
-    CONTROL_DB_PASSWORD="$(openssl rand -base64 24)"
+    CONTROL_DB_PASSWORD="${CONTROL_DB_PASSWORD:?CONTROL_DB_PASSWORD is required}"
 fi
 
 MIGRATION_DIR="${PROJECT_DIR}/ranxin-data/migrations/control"
@@ -45,20 +46,23 @@ SQL_TEMPLATE
 
 # 复用或生成管理员凭据与 JWT 密钥
 CONTROL_ADMIN_USER="ranxin"
-if [ -f "${PROJECT_DIR}/ranxin-control/server/.env" ]; then
-    CONTROL_ADMIN_PASSWORD=$(sed -n 's/^CONTROL_ADMIN_PASSWORD=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
+if [ -f "${CONTROL_ENV}" ]; then
+    CONTROL_ADMIN_PASSWORD=$(sed -n 's/^CONTROL_ADMIN_PASSWORD=//p' "${CONTROL_ENV}")
     [ -z "${CONTROL_ADMIN_PASSWORD}" ] && CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
-    CONTROL_JWT_SECRET=$(sed -n 's/^CONTROL_JWT_SECRET=//p' "${PROJECT_DIR}/ranxin-control/server/.env")
+    CONTROL_JWT_SECRET=$(sed -n 's/^CONTROL_JWT_SECRET=//p' "${CONTROL_ENV}")
 else
     CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
 fi
 [ -z "${CONTROL_JWT_SECRET}" ] && CONTROL_JWT_SECRET="$(openssl rand -base64 32)"
 
-echo "[setup] writing ranxin-control/server/.env..."
-cat > "${PROJECT_DIR}/ranxin-control/server/.env" <<ENV_EOF
+# URL 编码密码，防止 !/@ 破坏 DATABASE_URL 解析
+ENCODED_DB_PASSWORD=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''${CONTROL_DB_PASSWORD}''', safe=''))")
+
+echo "[setup] writing ${CONTROL_ENV}..."
+cat > "${CONTROL_ENV}" <<ENV_EOF
 CONTROL_DB_USER=${CONTROL_DB_USER}
 CONTROL_DB_PASSWORD=${CONTROL_DB_PASSWORD}
-DATABASE_URL=postgres://${CONTROL_DB_USER}:${CONTROL_DB_PASSWORD}@postgres-data:5432/db_ranxin_control
+DATABASE_URL=postgres://${CONTROL_DB_USER}:${ENCODED_DB_PASSWORD}@postgres-data:5432/db_ranxin_control
 NGINX_CONTAINER_NAME=ranxin-nginx-gateway
 GATEWAY_CONFIG_DIR=/data/nginx-generated
 PROJECTS_HOST_ROOT=${PROJECT_DIR}

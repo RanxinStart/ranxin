@@ -3,7 +3,7 @@
 # ============================================================
 # 数据库：不再自带 PG 实例，共享 ranxin-data 的 postgres-data
 # 规范：落实 AGENTS.md [DATA] 红线 D7 —— 使用最小特权账号 (DML only)
-# 凭证：MEMORY_DB_USER / MEMORY_DB_PASSWORD 由 .env 注入
+# 凭证：POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB 由根目录 .env 注入
 # ============================================================
 
 services:
@@ -15,15 +15,12 @@ services:
     container_name: ranxin-agent-memory-server
     restart: unless-stopped
     env_file:
-      - ./server/.env
+      - .env
     environment:
       TZ: Asia/Shanghai
-      # 连接 ranxin-data 的 postgres-data 实例，使用最小特权账号
+      # 基础设施相关非敏感变量
       POSTGRES_HOST: postgres-data
       POSTGRES_PORT: 5432
-      POSTGRES_USER: ${MEMORY_DB_USER}
-      POSTGRES_PASSWORD: ${MEMORY_DB_PASSWORD}
-      POSTGRES_DB: db_ranxin_memory
       HF_ENDPOINT: https://hf-mirror.com
       PORT: 80
     volumes:

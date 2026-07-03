@@ -23,23 +23,31 @@ pub async fn create_export(
 }
 
 /// 列出导出任务
-pub async fn list_exports(State(state): State<AppState>) -> AppResult<Json<Vec<ExportJobResponse>>> {
-    let jobs = ExportService::list(&state).await?;
+pub async fn list_exports(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> AppResult<Json<Vec<ExportJobResponse>>> {
+    let jobs = ExportService::list(&state, &user.username, &client_ip(&headers)).await?;
     Ok(Json(jobs))
 }
 
 /// 获取单个任务状态
 pub async fn get_export(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> AppResult<Json<ExportJobResponse>> {
-    let job = ExportService::get(&state, id).await?;
+    let job = ExportService::get(&state, id, &user.username, &client_ip(&headers)).await?;
     Ok(Json(job))
 }
 
 /// 下载导出文件
 pub async fn download_export(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> AppResult<impl IntoResponse> {
     use axum::body::Body;
@@ -47,7 +55,7 @@ pub async fn download_export(
     use axum::response::Response;
     use tokio_util::io::ReaderStream;
 
-    let job = ExportService::get(&state, id).await?;
+    let job = ExportService::get(&state, id, &user.username, &client_ip(&headers)).await?;
     if job.status != "success" {
         return Ok(Response::builder()
             .status(StatusCode::BAD_REQUEST)
