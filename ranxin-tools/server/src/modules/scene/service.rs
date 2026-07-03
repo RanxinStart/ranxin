@@ -104,13 +104,17 @@ pub async fn list_images(pool: &PgPool, scene_id: Uuid) -> Result<Vec<SceneImage
 }
 
 pub async fn create_result(pool: &PgPool, scene_id: Uuid, req: CreateResultReq) -> Result<SceneResult, AppError> {
+    let mut meta = req.result_meta.unwrap_or(serde_json::Value::Object(serde_json::Map::new()));
+    if let Some(obj) = meta.as_object_mut() {
+        obj.insert("prompt".to_string(), serde_json::Value::String(req.prompt));
+    }
     let res = sqlx::query_as::<_, SceneResult>(
         "INSERT INTO scene_results (scene_id, name, notes, result_meta) VALUES ($1, $2, $3, $4) RETURNING *"
     )
     .bind(scene_id)
     .bind(req.name)
     .bind(req.notes)
-    .bind(req.result_meta)
+    .bind(meta)
     .fetch_one(pool)
     .await?;
     Ok(res)
