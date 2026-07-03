@@ -1,5 +1,8 @@
 pub mod scene;
 pub mod pre_prompt;
+pub mod prompt_item;
+pub mod prompt_version;
+pub mod generation_run;
 
 use axum::{
     routing::get,
@@ -47,9 +50,29 @@ use crate::AppState;
 /// | POST   | /api/pre-prompts       | 新增前置Prompt  |
 /// | PUT    | /api/pre-prompts/{id}  | 更新前置Prompt  |
 /// | DELETE | /api/pre-prompts/{id}  | 删除前置Prompt  |
+///
+/// ## Prompt Item (/api/prompt-items)
+/// | 方法   | 路径                                             | 说明                     |
+/// |--------|-------------------------------------------------|--------------------------|
+/// | GET    | /api/prompt-items                               | Prompt Item 列表          |
+/// | POST   | /api/prompt-items                               | 创建 Prompt Item          |
+/// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情          |
+/// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item          |
+/// | DELETE | /api/prompt-items/{id}                          | 删除 Prompt Item          |
+/// | POST   | /api/prompt-items/{id}/fork                     | 基于此 Prompt 新建 Item   |
+/// | POST   | /api/prompt-items/{id}/upload-url               | 生成图片上传预签名 URL    |
+/// | GET    | /api/prompt-items/{id}/versions                 | 版本列表                  |
+/// | POST   | /api/prompt-items/{id}/versions                 | 创建版本                  |
+/// | PUT    | /api/prompt-items/{id}/versions/{vid}           | 更新版本评分              |
+/// | DELETE | /api/prompt-items/{id}/versions/{vid}           | 删除版本                  |
+/// | GET    | /api/prompt-items/{id}/runs                     | 生成归档列表              |
+/// | POST   | /api/prompt-items/{id}/runs                     | 创建生成归档              |
+/// | PUT    | /api/prompt-items/{id}/runs/{rid}               | 更新归档评分/备注         |
+/// | DELETE | /api/prompt-items/{id}/runs/{rid}               | 删除归档                  |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
         .nest("/scenes", scene::routes())
         .nest("/pre-prompts", pre_prompt::routes())
+        .nest("/prompt-items", prompt_item::routes())
 }
