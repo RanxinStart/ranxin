@@ -4,6 +4,14 @@ use std::env;
 pub struct Config {
     /// 元数据库连接串（db_admin）
     pub database_url: String,
+    /// PG 超管账号，用于启动时集中执行业务库 migration（DDL）
+    pub postgres_user: String,
+    /// PG 超管密码；若未设置，则跳过业务库 migration（依赖首次 init）
+    pub postgres_password: Option<String>,
+    /// PG 主机地址
+    pub postgres_host: String,
+    /// PG 端口
+    pub postgres_port: String,
     /// 导出文件存放目录（容器内挂载路径）
     pub export_dir: String,
     /// AES 加密密钥（base64），用于 admin_db_assets.db_password
@@ -26,6 +34,10 @@ impl Config {
         Self {
             database_url: env::var("DATABASE_URL")
                 .expect("DATABASE_URL must be set"),
+            postgres_user: env::var("POSTGRES_USER").unwrap_or_else(|_| "ranxin".into()),
+            postgres_password: env::var("POSTGRES_PASSWORD").ok(),
+            postgres_host: env::var("POSTGRES_HOST").unwrap_or_else(|_| "ranxin-postgres-data".into()),
+            postgres_port: env::var("POSTGRES_PORT").unwrap_or_else(|_| "5432".into()),
             export_dir: env::var("EXPORT_DIR").unwrap_or_else(|_| "/data/exports".into()),
             aes_key: env::var("DB_ADMIN_AES_KEY")
                 .expect("DB_ADMIN_AES_KEY must be set"),
@@ -36,5 +48,18 @@ impl Config {
             jwt_secret: env::var("DB_ADMIN_JWT_SECRET")
                 .expect("DB_ADMIN_JWT_SECRET must be set"),
         }
+    }
+
+    /// 构造指定业务库的超管连接串
+    pub fn business_database_url(&self, db_name: &str) -> Option<String> {
+        let password = self.postgres_password.as_ref()?;
+        Some(format!(
+            "postgres://{}:{}@{}:{}/{}",
+            urlencoding::encode(&self.postgres_user),
+            urlencoding::encode(password),
+            self.postgres_host,
+            self.postgres_port,
+            db_name
+        ))
     }
 }

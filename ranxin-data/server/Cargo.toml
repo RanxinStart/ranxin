@@ -15,6 +15,7 @@ tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 dotenvy = "0.15"
+urlencoding = "2"
 # SQL 解析用于高危语句拦截（白皮书 2.4 节）
 sqlparser = "0.53"
 # 异步任务调度（白皮书 2.2/2.3 节导出导入任务）
