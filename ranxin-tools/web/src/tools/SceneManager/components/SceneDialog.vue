@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { X, Plus, Layers, Check } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
+import BaseSelect from '@/components/BaseSelect.vue'
 
 const props = defineProps<{
   item?: any | null
@@ -22,6 +23,10 @@ const prePrompts = ref<any[]>([])
 const showAddPrePrompt = ref(false)
 const addPrePromptForm = ref({ title: '', content: '' })
 const addingPrePrompt = ref(false)
+
+const prePromptOptions = computed(() => {
+  return prePrompts.value.map(p => ({ value: p.id, label: p.title }))
+})
 
 onMounted(async () => {
   try {
@@ -113,22 +118,14 @@ function save() {
 
         <div>
           <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">前置 Prompt</label>
-          <div class="flex items-center gap-2">
-            <select
-              v-model="formData.pre_prompt_id"
-              class="flex-1 bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#2c2c2e]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all text-sm"
-            >
-              <option :value="null">不使用前置 Prompt</option>
-              <option v-for="p in prePrompts" :key="p.id" :value="p.id">{{ p.title }}</option>
-            </select>
-            <button
-              v-if="formData.pre_prompt_id"
-              @click="clearPrePrompt"
-              class="px-3 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-200/50 dark:hover:bg-gray-700/50 rounded-xl transition-colors"
-            >
-              清除
-            </button>
-          </div>
+          <BaseSelect
+            v-model="formData.pre_prompt_id"
+            :options="prePromptOptions"
+            placeholder="不使用前置 Prompt"
+            clearable
+            class="w-full"
+            @clear="clearPrePrompt"
+          />
 
           <div v-if="!showAddPrePrompt" class="mt-2">
             <button

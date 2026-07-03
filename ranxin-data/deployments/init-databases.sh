@@ -182,6 +182,7 @@ apply_migration() {
 
 apply_migration db_ranxin_common /migrations/common/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_tools   /migrations/tools/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_tools   /migrations/tools/V__1.1.0__prompt_item_version_archive.sql
 apply_migration db_ranxin_memory  /migrations/memory/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_control /migrations/control/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_control /migrations/control/V__1.0.1__enum_types.sql

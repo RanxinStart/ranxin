@@ -36,6 +36,8 @@ async fn main() {
     let admin_pool = db::init_pool(&config.database_url).await;
     // 启动时自动执行 db_admin migration（幂等，确保核心表存在）
     db::migrate_admin(&admin_pool).await;
+    // 同时用超管账号集中执行业务库 migration，避免每次新增表都要手动进容器跑 SQL
+    db::migrate_business_databases(&config).await;
     // 登录限速：15 分钟内最多 5 次失败/成功请求（防暴力破解）
     let rate_limiter = RateLimiter::new(5, 15 * 60);
     let state = AppState {

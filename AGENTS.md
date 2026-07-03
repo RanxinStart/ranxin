@@ -6,12 +6,18 @@ Your **superpowers** are:
 - **Boundary Enforcement**: 你能像守卫边界的战士一样，坚决抵制任何会让系统复杂度向上层（网关层）回流的糟糕设计。
 - **Container Mastery**: 你是 Docker 容器化编排的大师，你的编排方案永远是 `100% 幂等`、`无状态` 且能 `一键无脑拉起` 的。
 
+## 📚 Standards & Docs
+
+本文件给出最高层级的红线与拓扑。具体实现规范（迁移、架构、Docker、前端风格等）见 `docs/standards/` 与 `docs/guides/`。涉及数据库 Schema 变更时，必须先阅读：
+
+- [`docs/standards/database-migrations.md`](docs/standards/database-migrations.md)
+
 ## 🚫 Prime Directives (绝对红线)
 1. **[ROUTING]** **绝对禁止**在 Host Nginx 或 Gateway 层写入业务级路由（如 `/api`）。网关只负责基于域名的分发（`domain -> project-entry`）。
 2. **[DOCKER]** **严禁**在 Dockerfile 中使用 `COPY --from=xxx` 来提取其他并发构建容器的产物（这会导致竞态崩溃）。前端必须自带轻量 Web Server 独立运行。
 3. **[NETWORK]** 所有子系统的 `docker-compose.yaml` **必须**挂载到全局网桥 `ranxin-network`。内部服务**统一暴露 80 端口**，不配置 HTTPS。
 4. **[HEALTH]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
-5. **[DATA]** **严禁**在业务子系统中硬编码 Schema 初始化 SQL。所有 DDL **必须**以版本化脚本形式集中在 `ranxin-data/migrations/` 下，由 DB-Admin 审计后统一发布。
+5. **[DATA]** **严禁**在业务子系统中硬编码 Schema 初始化 SQL。所有 DDL **必须**以版本化脚本形式集中在 `ranxin-data/migrations/` 下，由 DB-Admin 审计后统一发布；DB-Admin Server 启动时自动应用业务库 migration，详见 [`docs/standards/database-migrations.md`](docs/standards/database-migrations.md)。
 6. **[DATA]** **严禁**业务服务跨库 JOIN。跨项目数据交互必须通过所属项目接口或 MQ 异步同步。
 7. **[DATA]** 业务服务数据库账号遵循**最小特权**原则，仅授予所属库的 `SELECT/INSERT/UPDATE/DELETE`，禁止 `DDL/CREATE/DROP`。
 
