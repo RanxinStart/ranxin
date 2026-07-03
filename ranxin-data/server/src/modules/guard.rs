@@ -89,7 +89,7 @@ impl SqlGuard {
         max_limit: usize,
     ) -> AppResult<String> {
         let dialect = PostgreSqlDialect {};
-        let mut statements = Parser::parse_sql(&dialect, sql)
+        let statements = Parser::parse_sql(&dialect, sql)
             .map_err(|e| AppError::SqlParse(format!("SQL parse failed: {}", e)))?;
 
         if statements.len() != 1 {
