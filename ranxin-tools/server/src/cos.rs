@@ -4,6 +4,23 @@ use chrono::Utc;
 
 type HmacSha1 = Hmac<Sha1>;
 
+/// 对字符串进行 URL 编码（COS 签名要求）
+/// 保留字母、数字、-、_、.、~，其余字符编码为 %XX
+fn urlencode(s: &str) -> String {
+    let mut result = String::new();
+    for byte in s.bytes() {
+        match byte {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                result.push(byte as char);
+            }
+            _ => {
+                result.push_str(&format!("%{:02X}", byte));
+            }
+        }
+    }
+    result
+}
+
 /// 生成腾讯云 COS 预签名 URL
 ///
 /// 当配置了自定义域名时，上传 URL 和访问 URL 都会统一走自定义域名，
@@ -48,8 +65,12 @@ pub fn generate_presigned_url(
     let sign_key = hex::encode(mac.finalize().into_bytes());
 
     let http_parameters = "";
-    // COS 签名要求参与签名的 header 按 key 字典序排列：content-type < host
-    let http_headers = format!("content-type={}\nhost={}\n", content_type, host);
+    // COS 签名要求：header 用 & 分隔，value 需 URL 编码，key 按字典序排列
+    let http_headers = format!(
+        "content-type={}&host={}",
+        urlencode(content_type),
+        urlencode(&host)
+    );
     let http_string = format!("{}\n{}\n{}\n{}\n", method, path, http_parameters, http_headers);
 
     let sha1_http_string = hex::encode(Sha1::digest(http_string.as_bytes()));
