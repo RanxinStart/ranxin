@@ -4,6 +4,7 @@ import { X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus, X as XIc
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useClipboard } from '@vueuse/core'
+import { convertToWebP } from '@/utils/image'
 
 const props = defineProps<{
   scene: any
@@ -201,18 +202,19 @@ async function createNewResult() {
     if (newResultId && files.length > 0) {
       for (const file of files) {
         try {
+          const { blob, filename } = await convertToWebP(file)
           const { upload_url, cos_key, cos_url }: any = await apiClient.post(
             `/scenes/${props.scene.id}/results/${newResultId}/upload-url`,
-            { filename: file.name, content_type: file.type }
+            { filename, content_type: 'image/webp' }
           )
           const res = await fetch(upload_url, {
             method: 'PUT',
-            body: file,
-            headers: { 'Content-Type': file.type }
+            body: blob,
+            headers: { 'Content-Type': 'image/webp' }
           })
           if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
           await apiClient.post(`/scenes/${props.scene.id}/results/${newResultId}/images`, {
-            cos_key, cos_url, filename: file.name, caption: null
+            cos_key, cos_url, filename, caption: null
           })
         } catch (e) {
           console.error(`Failed to upload ${file.name}`, e)
@@ -329,21 +331,22 @@ async function handleResultFileSelect(e: Event) {
   uploadingResultImage.value = true
 
   try {
+    const { blob, filename } = await convertToWebP(file)
     const { upload_url, cos_key, cos_url }: any = await apiClient.post(
       `/scenes/${props.scene.id}/results/${activeResultId.value}/upload-url`,
-      { filename: file.name, content_type: file.type }
+      { filename, content_type: 'image/webp' }
     )
 
     const res = await fetch(upload_url, {
       method: 'PUT',
-      body: file,
-      headers: { 'Content-Type': file.type }
+      body: blob,
+      headers: { 'Content-Type': 'image/webp' }
     })
     
     if (!res.ok) throw new Error(`Upload failed with status ${res.status}`)
 
     await apiClient.post(`/scenes/${props.scene.id}/results/${activeResultId.value}/images`, {
-      cos_key, cos_url, filename: file.name, caption: null
+      cos_key, cos_url, filename, caption: null
     })
 
     await reloadResultDetail(activeResultId.value)
