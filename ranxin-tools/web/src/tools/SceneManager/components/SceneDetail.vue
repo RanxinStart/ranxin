@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus, X as XIcon, FileText, Link2, ChevronRight, Layers } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
@@ -37,6 +37,111 @@ const resultFileInput = ref<HTMLInputElement | null>(null)
 
 const copiedImgId = ref<string | null>(null)
 
+// ===== 图片预览 =====
+const previewImageUrl = ref<string | null>(null)
+const previewScale = ref(1)
+const previewPosition = ref({ x: 0, y: 0 })
+const previewDragging = ref(false)
+const previewDragStart = ref({ x: 0, y: 0 })
+const previewIsDragOperation = ref(false)
+const previewMouseDownPos = ref({ x: 0, y: 0 })
+const PREVIEW_MIN_SCALE = 0.25
+const PREVIEW_MAX_SCALE = 5
+const PREVIEW_SCALE_STEP = 0.25
+const PREVIEW_DRAG_THRESHOLD = 5
+
+function openImagePreview(url: string) {
+  previewImageUrl.value = url
+  previewScale.value = 1
+  previewPosition.value = { x: 0, y: 0 }
+  previewDragging.value = false
+  previewIsDragOperation.value = false
+}
+
+function closeImagePreview() {
+  previewImageUrl.value = null
+}
+
+function handlePreviewWheel(event: WheelEvent) {
+  event.preventDefault()
+  const delta = event.deltaY > 0 ? -PREVIEW_SCALE_STEP : PREVIEW_SCALE_STEP
+  previewScale.value = Math.max(PREVIEW_MIN_SCALE, Math.min(PREVIEW_MAX_SCALE, previewScale.value + delta))
+}
+
+function handlePreviewMouseDown(event: MouseEvent) {
+  if (event.button !== 0) return
+  previewDragging.value = true
+  previewIsDragOperation.value = false
+  previewDragStart.value = { x: event.clientX - previewPosition.value.x, y: event.clientY - previewPosition.value.y }
+  previewMouseDownPos.value = { x: event.clientX, y: event.clientY }
+  event.preventDefault()
+}
+
+function handlePreviewMouseMove(event: MouseEvent) {
+  if (!previewDragging.value) return
+  const distance = Math.sqrt(
+    Math.pow(event.clientX - previewMouseDownPos.value.x, 2) +
+    Math.pow(event.clientY - previewMouseDownPos.value.y, 2)
+  )
+  if (distance > PREVIEW_DRAG_THRESHOLD) {
+    previewIsDragOperation.value = true
+  }
+  if (previewIsDragOperation.value) {
+    previewPosition.value = { x: event.clientX - previewDragStart.value.x, y: event.clientY - previewDragStart.value.y }
+  }
+}
+
+function handlePreviewMouseUp(event: MouseEvent) {
+  if (event.button !== 0) return
+  previewDragging.value = false
+  if (previewIsDragOperation.value) {
+    event.stopPropagation()
+  }
+}
+
+function handlePreviewClick(event: MouseEvent) {
+  if (previewIsDragOperation.value) {
+    event.stopPropagation()
+    return
+  }
+  closeImagePreview()
+}
+
+function handlePreviewDoubleClick() {
+  previewScale.value = 1
+  previewPosition.value = { x: 0, y: 0 }
+}
+
+function handlePreviewKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeImagePreview()
+  else if (event.key === '0') handlePreviewDoubleClick()
+  else if (event.key === '+' || event.key === '=') previewScale.value = Math.min(PREVIEW_MAX_SCALE, previewScale.value + PREVIEW_SCALE_STEP)
+  else if (event.key === '-') previewScale.value = Math.max(PREVIEW_MIN_SCALE, previewScale.value - PREVIEW_SCALE_STEP)
+}
+
+onMounted(() => {
+  loadPrePrompts()
+  fetchData()
+  window.addEventListener('mousemove', handlePreviewMouseMove)
+  window.addEventListener('mouseup', handlePreviewMouseUp)
+  window.addEventListener('keydown', handlePreviewKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('mousemove', handlePreviewMouseMove)
+  window.removeEventListener('mouseup', handlePreviewMouseUp)
+  window.removeEventListener('keydown', handlePreviewKeyDown)
+})
+
+// ===== 场景模板编辑 =====
+const editableTemplate = ref(props.scene?.prompt_template || '')
+const savingTemplate = ref(false)
+const templateSaved = ref(false)
+
+watch(() => props.scene?.prompt_template, (val) => {
+  editableTemplate.value = val || ''
+}, { immediate: true })
+
 // ===== 前置 Prompt =====
 const prePrompts = ref<any[]>([])
 const selectedPrePromptId = ref<string | null>(null)
@@ -45,6 +150,7 @@ const showAddPrePrompt = ref(false)
 const addPrePromptForm = ref({ title: '', content: '' })
 const addingPrePrompt = ref(false)
 const deletingPrePromptId = ref<string | null>(null)
+const expandedPrePromptIds = ref<Set<string>>(new Set())
 
 const selectedPrePrompt = computed(() => {
   if (!selectedPrePromptId.value) return null
@@ -101,9 +207,16 @@ function clearPrePrompt() {
   selectedPrePromptId.value = null
 }
 
+function toggleExpandPrePrompt(id: string) {
+  const next = new Set(expandedPrePromptIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedPrePromptIds.value = next
+}
+
 function copyCombinedPrompt() {
   const pre = selectedPrePrompt.value?.content || ''
-  const tpl = props.scene?.prompt_template || ''
+  const tpl = editableTemplate.value || ''
   const combined = pre && tpl ? `${pre}\n\n${tpl}` : (pre || tpl)
   copy(combined)
 }
@@ -124,11 +237,6 @@ const activeResultImages = computed(() => {
 
 const activeResultPrompt = computed(() => {
   return activeResultDetail.value?.result?.result_meta?.prompt || activeResult.value?.result_meta?.prompt || ''
-})
-
-onMounted(async () => {
-  loadPrePrompts()
-  await fetchData()
 })
 
 async function fetchData() {
@@ -167,6 +275,47 @@ async function fetchData() {
   }
 }
 
+async function saveTemplate() {
+  if (!props.scene?.id) return
+  savingTemplate.value = true
+  try {
+    await apiClient.put(`/scenes/${props.scene.id}`, {
+      name: props.scene.name,
+      description: props.scene.description,
+      prompt_template: editableTemplate.value
+    })
+    props.scene.prompt_template = editableTemplate.value
+    templateSaved.value = true
+    setTimeout(() => { templateSaved.value = false }, 2000)
+  } catch (e) {
+    console.error('Failed to save template', e)
+    alert('保存模板失败，请重试')
+  } finally {
+    savingTemplate.value = false
+  }
+}
+
+async function applyResultPromptAsTemplate() {
+  if (!props.scene?.id || !activeResultPrompt.value) return
+  savingTemplate.value = true
+  try {
+    await apiClient.put(`/scenes/${props.scene.id}`, {
+      name: props.scene.name,
+      description: props.scene.description,
+      prompt_template: activeResultPrompt.value
+    })
+    props.scene.prompt_template = activeResultPrompt.value
+    editableTemplate.value = activeResultPrompt.value
+    templateSaved.value = true
+    setTimeout(() => { templateSaved.value = false }, 2000)
+  } catch (e) {
+    console.error('Failed to apply result prompt as template', e)
+    alert('应用为场景模板失败，请重试')
+  } finally {
+    savingTemplate.value = false
+  }
+}
+
 async function reloadResultDetail(resultId: string) {
   if (!props.scene?.id) return
   try {
@@ -188,7 +337,8 @@ async function createNewResult() {
     const newResult: any = await apiClient.post(`/scenes/${props.scene.id}/results`, {
       name: createResultForm.value.name,
       notes: createResultForm.value.notes,
-      result_meta: { prompt: createResultForm.value.prompt }
+      prompt: createResultForm.value.prompt,
+      result_meta: {}
     })
     const newResultId = newResult?.id
     const files = [...createResultFiles.value]
@@ -250,7 +400,7 @@ function openCreateResult() {
   const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
   createResultForm.value = {
     name: `${props.scene?.name || '场景'}-${ts}`,
-    prompt: '',
+    prompt: props.scene?.prompt_template || '',
     notes: ''
   }
   createResultFiles.value = []
@@ -417,17 +567,32 @@ function getResultHasPrompt(resultId: string): boolean {
           <section class="flex-1 flex flex-col min-h-0 mb-3">
             <div class="flex items-center justify-between mb-3 shrink-0">
               <h4 class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider">Prompt 模板</h4>
-              <button 
-                @click="copyCombinedPrompt()"
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
-              >
-                <Check v-if="copied" class="w-3.5 h-3.5" />
-                <Copy v-else class="w-3.5 h-3.5" />
-                {{ copied ? '已复制' : '复制' }}
-              </button>
+              <div class="flex items-center gap-2">
+                <button
+                  @click="saveTemplate"
+                  :disabled="savingTemplate"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20 rounded-lg transition-colors disabled:opacity-50"
+                >
+                  <Check v-if="templateSaved" class="w-3.5 h-3.5" />
+                  <div v-else-if="savingTemplate" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-green-600/30 border-t-green-600 dark:border-green-400/30 dark:border-t-green-400" />
+                  {{ templateSaved ? '已保存' : '保存模板' }}
+                </button>
+                <button
+                  @click="copyCombinedPrompt()"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+                >
+                  <Check v-if="copied" class="w-3.5 h-3.5" />
+                  <Copy v-else class="w-3.5 h-3.5" />
+                  {{ copied ? '已复制' : '复制组合 Prompt' }}
+                </button>
+              </div>
             </div>
             <div class="bg-gray-100/80 dark:bg-black/40 border border-gray-200/50 dark:border-white/5 rounded-xl p-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-              <pre class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed">{{ scene?.prompt_template || '未设置 Prompt' }}</pre>
+              <textarea
+                v-model="editableTemplate"
+                placeholder="输入场景 Prompt 模板..."
+                class="w-full h-full min-h-0 px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-none font-mono leading-relaxed"
+              ></textarea>
             </div>
           </section>
 
@@ -478,14 +643,15 @@ function getResultHasPrompt(resultId: string): boolean {
                 <div 
                   v-for="img in images" 
                   :key="img.id"
-                  class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10 shadow-sm"
+                  class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10 shadow-sm cursor-pointer"
+                  @click="openImagePreview(img.cos_url)"
                 >
                   <img :src="img.cos_url" class="w-full h-full object-cover" />
                   <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                    <a :href="img.cos_url" target="_blank" class="p-1 bg-white/20 hover:bg-white/40 rounded-full text-white backdrop-blur-md transition-colors" title="查看">
+                    <button @click.stop="openImagePreview(img.cos_url)" class="p-1 bg-white/20 hover:bg-white/40 rounded-full text-white backdrop-blur-md transition-colors" title="查看">
                       <ImageIcon class="w-3.5 h-3.5" />
-                    </a>
-                    <button @click="deleteImage(img.id)" class="p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white backdrop-blur-md transition-colors" title="移除">
+                    </button>
+                    <button @click.stop="deleteImage(img.id)" class="p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white backdrop-blur-md transition-colors" title="移除">
                       <Trash2 class="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -581,8 +747,8 @@ function getResultHasPrompt(resultId: string): boolean {
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">迭代后的 Prompt（可选）</label>
-                    <textarea v-model="createResultForm.prompt" rows="6" placeholder="输入本次迭代后的 prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">本次使用 Prompt</label>
+                    <textarea v-model="createResultForm.prompt" rows="6" placeholder="输入本次使用的 prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注说明（可选）</label>
@@ -612,20 +778,28 @@ function getResultHasPrompt(resultId: string): boolean {
             <!-- 选中结果详情 -->
             <div v-else-if="activeResult" class="space-y-6 max-w-5xl">
               
-              <!-- 迭代后的 Prompt -->
-              <section v-if="activeResultPrompt" class="p-5 bg-gray-50 dark:bg-black/30 border border-gray-200/50 dark:border-white/10 rounded-xl">
+              <!-- 本次使用的 Prompt -->
+              <section class="p-5 bg-gray-50 dark:bg-black/30 border border-gray-200/50 dark:border-white/10 rounded-xl">
                 <div class="flex items-center justify-between mb-3">
                   <div class="flex items-center gap-2">
                     <FileText class="w-4 h-4 text-blue-500" />
-                    <h5 class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider">迭代后的 Prompt</h5>
+                    <h5 class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider">本次使用的 Prompt</h5>
                   </div>
-                  <button @click="copyResultPrompt(activeResultPrompt)" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors">
-                    <Check v-if="copiedPrompt" class="w-3.5 h-3.5" />
-                    <Copy v-else class="w-3.5 h-3.5" />
-                    {{ copiedPrompt ? '已复制' : '复制 Prompt' }}
-                  </button>
+                  <div v-if="activeResultPrompt" class="flex items-center gap-2">
+                    <button @click="applyResultPromptAsTemplate" :disabled="savingTemplate" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20 rounded-lg transition-colors disabled:opacity-50">
+                      <div v-if="savingTemplate" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-green-600/30 border-t-green-600 dark:border-green-400/30 dark:border-t-green-400" />
+                      <Check v-else-if="templateSaved" class="w-3.5 h-3.5" />
+                      <span v-else>应用为场景模板</span>
+                    </button>
+                    <button @click="copyResultPrompt(activeResultPrompt)" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors">
+                      <Check v-if="copiedPrompt" class="w-3.5 h-3.5" />
+                      <Copy v-else class="w-3.5 h-3.5" />
+                      {{ copiedPrompt ? '已复制' : '复制本次 Prompt' }}
+                    </button>
+                  </div>
                 </div>
-                <pre class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed">{{ activeResultPrompt }}</pre>
+                <pre v-if="activeResultPrompt" class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed">{{ activeResultPrompt }}</pre>
+                <p v-else class="text-sm text-gray-400 italic">未记录本次 Prompt</p>
               </section>
 
               <!-- 备注 -->
@@ -656,13 +830,13 @@ function getResultHasPrompt(resultId: string): boolean {
                 </div>
 
                 <div v-else class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  <div v-for="img in activeResultImages" :key="img.id" class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 relative group shadow-sm">
+                  <div v-for="img in activeResultImages" :key="img.id" class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 relative group shadow-sm cursor-pointer" @click="openImagePreview(img.cos_url)">
                     <img :src="img.cos_url" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     <!-- hover 操作栏 -->
                     <div class="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-center justify-center gap-2">
-                      <a :href="img.cos_url" target="_blank" class="p-2 bg-white/20 hover:bg-white/40 rounded-full text-white backdrop-blur-md transition-colors opacity-0 group-hover:opacity-100" title="查看大图">
+                      <button @click.stop="openImagePreview(img.cos_url)" class="p-2 bg-white/20 hover:bg-white/40 rounded-full text-white backdrop-blur-md transition-colors opacity-0 group-hover:opacity-100" title="查看大图">
                         <ImageIcon class="w-4 h-4" />
-                      </a>
+                      </button>
                       <button @click="copyImageUrl(img.cos_url, img.id)" class="p-2 bg-white/20 hover:bg-white/40 rounded-full text-white backdrop-blur-md transition-colors opacity-0 group-hover:opacity-100" :title="copiedImgId === img.id ? '已复制' : '复制图片链接'">
                         <Check v-if="copiedImgId === img.id" class="w-4 h-4" />
                         <Link2 v-else class="w-4 h-4" />
@@ -758,22 +932,30 @@ function getResultHasPrompt(resultId: string): boolean {
               <div
                 v-for="item in prePrompts"
                 :key="item.id"
-                class="flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer group"
+                class="rounded-xl border transition-all cursor-pointer group"
                 :class="selectedPrePromptId === item.id
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10'
                   : 'border-gray-200/50 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 bg-white dark:bg-[#2c2c2e]'"
                 @click="selectPrePrompt(item.id)"
               >
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">{{ item.title }}</div>
-                  <div class="text-xs text-gray-400 truncate mt-0.5">{{ item.content.slice(0, 80) || '空内容' }}{{ item.content.length > 80 ? '...' : '' }}</div>
+                <div class="flex items-center gap-3 p-3">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">{{ item.title }}</div>
+                    <div class="text-xs text-gray-400 truncate mt-0.5">{{ item.content.slice(0, 80) || '空内容' }}{{ item.content.length > 80 ? '...' : '' }}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button @click.stop="toggleExpandPrePrompt(item.id)" class="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg text-gray-400 transition-colors" title="展开/收起">
+                      <ChevronRight class="w-4 h-4 transition-transform" :class="expandedPrePromptIds.has(item.id) ? 'rotate-90' : ''" />
+                    </button>
+                    <Check v-if="selectedPrePromptId === item.id" class="w-4 h-4 text-blue-500" />
+                    <button @click.stop="deletePrePrompt(item.id)" :disabled="deletingPrePromptId === item.id" class="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-lg text-gray-400 transition-colors disabled:opacity-50">
+                      <div v-if="deletingPrePromptId === item.id" class="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-500" />
+                      <Trash2 v-else class="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <Check v-if="selectedPrePromptId === item.id" class="w-4 h-4 text-blue-500" />
-                  <button @click.stop="deletePrePrompt(item.id)" :disabled="deletingPrePromptId === item.id" class="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-lg text-gray-400 transition-colors disabled:opacity-50">
-                    <div v-if="deletingPrePromptId === item.id" class="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-500" />
-                    <Trash2 v-else class="w-4 h-4" />
-                  </button>
+                <div v-if="expandedPrePromptIds.has(item.id)" class="px-3 pb-3">
+                  <pre class="text-xs text-gray-600 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3">{{ item.content || '空内容' }}</pre>
                 </div>
               </div>
             </div>
@@ -792,6 +974,39 @@ function getResultHasPrompt(resultId: string): boolean {
               新增
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- ===== 图片预览浮层 ===== -->
+      <div
+        v-if="previewImageUrl"
+        class="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center overflow-hidden"
+        @wheel="handlePreviewWheel"
+        @mousedown="handlePreviewMouseDown"
+        @click="handlePreviewClick"
+      >
+        <button
+          @click.stop="closeImagePreview"
+          class="absolute top-5 right-5 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-md transition-colors z-10"
+        >
+          <X class="w-5 h-5" />
+        </button>
+        <div
+          class="select-none transition-transform duration-150 ease-out"
+          :class="{ 'transition-none': previewDragging && previewIsDragOperation }"
+          :style="{
+            transform: `translate(${previewPosition.x}px, ${previewPosition.y}px) scale(${previewScale})`,
+            cursor: previewDragging && previewIsDragOperation ? 'grabbing' : 'grab'
+          }"
+          @dblclick="handlePreviewDoubleClick"
+        >
+          <img :src="previewImageUrl" alt="预览图片" class="max-w-[80vw] max-h-[80vh] object-contain block pointer-events-none" />
+        </div>
+        <div class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-lg text-sm pointer-events-none backdrop-blur-sm">
+          <span>{{ Math.round(previewScale * 100) }}%</span>
+        </div>
+        <div class="absolute top-5 left-1/2 -translate-x-1/2 bg-black/60 text-gray-300 px-3 py-1.5 rounded-lg text-xs pointer-events-none backdrop-blur-sm">
+          <span>滚轮缩放 | 双击还原 | ESC 关闭</span>
         </div>
       </div>
 

@@ -68,5 +68,6 @@ pub struct RegisterImageReq {
 pub struct CreateResultReq {
     pub name: String,
     pub notes: Option<String>,
+    pub prompt: String,
     pub result_meta: Option<serde_json::Value>,
 }
