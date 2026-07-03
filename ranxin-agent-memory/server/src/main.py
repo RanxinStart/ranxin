@@ -70,6 +70,9 @@ logger = logging.getLogger(__name__)
 # Configure rate limiter
 limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
 
+# 优先从子系统根目录加载 .env（本地开发从 server/ 启动时），
+# 若已在根目录启动则加载当前目录 .env
+load_dotenv("../.env")
 load_dotenv()
 
 

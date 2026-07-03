@@ -50,8 +50,7 @@ services:
       - .env
     environment:
       TZ: Asia/Shanghai
-      # 连接 PG 元数据库（db_admin）
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-data:5432/db_admin
+      # DATABASE_URL 由根目录 .env 注入
       # 导出文件挂载目录（与宿主机 volumes 共享）
       EXPORT_DIR: /data/exports
       RUST_LOG: info

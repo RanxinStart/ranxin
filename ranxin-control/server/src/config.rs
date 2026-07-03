@@ -24,6 +24,9 @@ pub struct Config {
 impl Config {
     /// 从环境变量加载配置
     pub fn from_env() -> Self {
+        // 优先从子系统根目录加载 .env（本地开发从 server/ 启动时）
+        dotenvy::from_filename("../.env").ok();
+        // 若已在根目录启动则加载当前目录 .env
         dotenvy::dotenv().ok();
 
         Self {
