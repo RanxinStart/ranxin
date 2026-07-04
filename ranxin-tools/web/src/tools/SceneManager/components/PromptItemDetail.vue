@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import {
   X, Copy, Check, UploadCloud, Trash2, Image as ImageIcon, Plus,
-  FileText, Layers, ChevronRight, Sparkles, RefreshCw, GitCommit,
-  FolderArchive, ThumbsUp, ThumbsDown, Meh
+  FileText, Layers, ChevronRight, ChevronDown, Sparkles,
+  ThumbsUp, ThumbsDown, Meh, ClipboardCopy
 } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
@@ -18,11 +18,13 @@ const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
 const { copy, copied } = useClipboard()
 
+// ===== 详情数据 =====
 const promptItem = ref<any>(null)
 const loading = ref(true)
 const saving = ref(false)
 const saved = ref(false)
 
+// ===== 前置 Prompt =====
 const prePrompts = ref<any[]>([])
 const selectedPrePromptId = ref<string | null>(null)
 const showPrePromptManager = ref(false)
@@ -32,12 +34,13 @@ const addingPrePrompt = ref(false)
 const deletingPrePromptId = ref<string | null>(null)
 const expandedPrePromptIds = ref<Set<string>>(new Set())
 
+// ===== 当前 Prompt 编辑 =====
 const editableCurrentPrompt = ref('')
 const effectRating = ref<number | null>(null)
 
-const versions = ref<any[]>([])
-const runs = ref<any[]>([])
-const activeTab = ref<'versions' | 'runs'>('versions')
+// ===== 子结果列表 =====
+const children = ref<any[]>([])
+const expandedChildIds = ref<Set<string>>(new Set())
 
 // ===== 图片预览 =====
 const previewImageUrl = ref<string | null>(null)
@@ -52,30 +55,19 @@ const PREVIEW_MAX_SCALE = 5
 const PREVIEW_SCALE_STEP = 0.25
 const PREVIEW_DRAG_THRESHOLD = 5
 
-// ===== 模态框状态 =====
-const showTextIterateModal = ref(false)
-const textIterateForm = ref({ output_prompt: '', effect_rating: null as number | null, notes: '' })
-const creatingTextIterate = ref(false)
-
-const showImageToPromptModal = ref(false)
-const imageToPromptForm = ref({ output_prompt: '', input_image_url: '', effect_rating: null as number | null, notes: '' })
-const imageToPromptInputFile = ref<File | null>(null)
-const imageToPromptInputUrl = ref('')
-const creatingImageToPrompt = ref(false)
-const imageToPromptInputFileRef = ref<HTMLInputElement | null>(null)
-
-const showRunModal = ref(false)
-const runForm = ref({
-  input_image_url: '',
+// ===== 新建结果弹窗 =====
+const showResultModal = ref(false)
+const resultForm = ref({
+  current_prompt: '',
   notes: '',
   effect_rating: null as number | null,
 })
-const runInputFile = ref<File | null>(null)
-const runInputUrl = ref('')
-const runOutputFiles = ref<{ file: File; url: string }[]>([])
-const runOutputFileRef = ref<HTMLInputElement | null>(null)
-const runInputFileRef = ref<HTMLInputElement | null>(null)
-const creatingRun = ref(false)
+const inputImageFile = ref<File | null>(null)
+const inputImageUrl = ref('')
+const outputImageFiles = ref<{ file: File; url: string }[]>([])
+const inputImageFileRef = ref<HTMLInputElement | null>(null)
+const outputImageFileRef = ref<HTMLInputElement | null>(null)
+const creatingResult = ref(false)
 
 const selectedPrePrompt = computed(() => {
   if (!selectedPrePromptId.value) return null
@@ -91,7 +83,6 @@ const effectivePrompt = computed(() => {
 onMounted(async () => {
   await loadPrePrompts()
   await fetchItem()
-  await Promise.all([fetchVersions(), fetchRuns()])
   window.addEventListener('mousemove', handlePreviewMouseMove)
   window.addEventListener('mouseup', handlePreviewMouseUp)
   window.addEventListener('keydown', handlePreviewKeyDown)
@@ -103,16 +94,10 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handlePreviewKeyDown)
 })
 
-watch(() => props.item?.id, () => {
-  editableCurrentPrompt.value = props.item?.current_prompt || ''
-  selectedPrePromptId.value = props.item?.pre_prompt_id || null
-  effectRating.value = props.item?.effect_rating ?? null
-})
-
 function initFromProps() {
-  editableCurrentPrompt.value = props.item?.current_prompt || ''
-  selectedPrePromptId.value = props.item?.pre_prompt_id || null
-  effectRating.value = props.item?.effect_rating ?? null
+  editableCurrentPrompt.value = promptItem.value?.current_prompt || props.item?.current_prompt || ''
+  selectedPrePromptId.value = promptItem.value?.pre_prompt_id || props.item?.pre_prompt_id || null
+  effectRating.value = promptItem.value?.effect_rating ?? props.item?.effect_rating ?? null
 }
 
 async function loadPrePrompts() {
@@ -130,6 +115,7 @@ async function fetchItem() {
   try {
     promptItem.value = await apiClient.get(`/prompt-items/${props.item.id}`)
     initFromProps()
+    children.value = promptItem.value?.children || []
   } catch (e) {
     console.error('Failed to fetch prompt item', e)
   } finally {
@@ -137,36 +123,13 @@ async function fetchItem() {
   }
 }
 
-async function fetchVersions() {
-  if (!props.item?.id) return
-  try {
-    versions.value = await apiClient.get(`/prompt-items/${props.item.id}/versions`)
-  } catch (e) {
-    console.error('Failed to fetch versions', e)
-    versions.value = []
-  }
-}
-
-async function fetchRuns() {
-  if (!props.item?.id) return
-  try {
-    runs.value = await apiClient.get(`/prompt-items/${props.item.id}/runs`)
-  } catch (e) {
-    console.error('Failed to fetch runs', e)
-    runs.value = []
-  }
-}
-
+// ===== 保存当前 Prompt =====
 async function saveCurrentPrompt() {
   if (!props.item?.id) return
   saving.value = true
   try {
     await apiClient.put(`/prompt-items/${props.item.id}`, {
-      name: promptItem.value?.name || props.item.name,
-      description: promptItem.value?.description || props.item.description,
       current_prompt: editableCurrentPrompt.value,
-      pre_prompt_id: selectedPrePromptId.value,
-      effect_rating: effectRating.value,
     })
     saved.value = true
     setTimeout(() => { saved.value = false }, 2000)
@@ -182,10 +145,6 @@ async function saveEffectRating() {
   if (!props.item?.id) return
   try {
     await apiClient.put(`/prompt-items/${props.item.id}`, {
-      name: promptItem.value?.name || props.item.name,
-      description: promptItem.value?.description || props.item.description,
-      current_prompt: editableCurrentPrompt.value,
-      pre_prompt_id: selectedPrePromptId.value,
       effect_rating: effectRating.value,
     })
   } catch (e) {
@@ -197,17 +156,14 @@ async function savePrePromptSelection() {
   if (!props.item?.id) return
   try {
     await apiClient.put(`/prompt-items/${props.item.id}`, {
-      name: promptItem.value?.name || props.item.name,
-      description: promptItem.value?.description || props.item.description,
-      current_prompt: editableCurrentPrompt.value,
       pre_prompt_id: selectedPrePromptId.value,
-      effect_rating: effectRating.value,
     })
   } catch (e) {
     console.error('Failed to save pre-prompt selection', e)
   }
 }
 
+// ===== Fork 当前 Item（不传 body，后端用 item 自身的 current_prompt） =====
 async function forkCurrentItem() {
   if (!props.item?.id) return
   try {
@@ -281,7 +237,7 @@ function toggleExpandPrePrompt(id: string) {
   expandedPrePromptIds.value = next
 }
 
-// ===== 效果评分通用 =====
+// ===== 效果评分按钮样式 =====
 function ratingButtonClass(rating: number | null | undefined, target: number): string {
   const base = 'flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors border'
   const activeMap: Record<number, string> = {
@@ -293,11 +249,10 @@ function ratingButtonClass(rating: number | null | undefined, target: number): s
   return rating === target ? `${base} ${activeMap[target]}` : `${base} ${inactive}`
 }
 
-// ===== 图片上传 =====
-async function uploadImage(file: File): Promise<{ cos_key: string; cos_url: string; filename: string }> {
-  if (!props.item?.id) throw new Error('No item id')
+// ===== 图片上传（指定 itemId） =====
+async function uploadImageForItem(file: File, itemId: string): Promise<{ cos_key: string; cos_url: string; filename: string }> {
   const { blob, filename } = await convertToWebP(file)
-  const { upload_url, cos_key, cos_url }: any = await apiClient.post(`/prompt-items/${props.item.id}/upload-url`, {
+  const { upload_url, cos_key, cos_url }: any = await apiClient.post(`/prompt-items/${itemId}/upload-url`, {
     filename,
     content_type: 'image/webp'
   })
@@ -314,230 +269,176 @@ function createObjectURL(file: File): string {
   return URL.createObjectURL(file)
 }
 
-// ===== 类型1：迭代 Prompt =====
-function openTextIterateModal() {
-  textIterateForm.value = {
-    output_prompt: editableCurrentPrompt.value,
+// ===== 新建结果弹窗 =====
+function openResultModal() {
+  // 默认填入当前 editableCurrentPrompt，方便迭代
+  resultForm.value = {
+    current_prompt: editableCurrentPrompt.value,
+    notes: '',
     effect_rating: null,
-    notes: ''
   }
-  showTextIterateModal.value = true
+  inputImageFile.value = null
+  inputImageUrl.value = ''
+  outputImageFiles.value = []
+  showResultModal.value = true
 }
 
-async function submitTextIterate() {
-  if (!props.item?.id || !textIterateForm.value.output_prompt.trim()) return
-  creatingTextIterate.value = true
-  try {
-    await apiClient.post(`/prompt-items/${props.item.id}/versions`, {
-      source_type: 'text_iterate',
-      output_prompt: textIterateForm.value.output_prompt,
-      effect_rating: textIterateForm.value.effect_rating,
-      notes: textIterateForm.value.notes,
-    })
-    showTextIterateModal.value = false
-    editableCurrentPrompt.value = textIterateForm.value.output_prompt
-    await Promise.all([fetchItem(), fetchVersions(), saveCurrentPrompt()])
-  } catch (e) {
-    console.error('Failed to create text iterate version', e)
-    alert('保存失败，请重试')
-  } finally {
-    creatingTextIterate.value = false
-  }
-}
-
-// ===== 类型2：看图改 Prompt =====
-function openImageToPromptModal() {
-  imageToPromptForm.value = {
-    output_prompt: editableCurrentPrompt.value,
-    input_image_url: '',
-    effect_rating: null,
-    notes: ''
-  }
-  imageToPromptInputFile.value = null
-  imageToPromptInputUrl.value = ''
-  showImageToPromptModal.value = true
-}
-
-function handleImageToPromptFileSelect(e: Event) {
+function handleInputImageSelect(e: Event) {
   const target = e.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
-  imageToPromptInputFile.value = file
-  imageToPromptInputUrl.value = createObjectURL(file)
+  inputImageFile.value = file
+  inputImageUrl.value = createObjectURL(file)
   target.value = ''
 }
 
-async function submitImageToPrompt() {
-  if (!props.item?.id || !imageToPromptForm.value.output_prompt.trim()) return
-  creatingImageToPrompt.value = true
-  try {
-    let input_image_url = imageToPromptForm.value.input_image_url
-    if (imageToPromptInputFile.value) {
-      const uploaded = await uploadImage(imageToPromptInputFile.value)
-      input_image_url = uploaded.cos_url
-    }
-    await apiClient.post(`/prompt-items/${props.item.id}/versions`, {
-      source_type: 'image_to_prompt',
-      output_prompt: imageToPromptForm.value.output_prompt,
-      input_image_url,
-      effect_rating: imageToPromptForm.value.effect_rating,
-      notes: imageToPromptForm.value.notes,
-    })
-    showImageToPromptModal.value = false
-    editableCurrentPrompt.value = imageToPromptForm.value.output_prompt
-    await Promise.all([fetchItem(), fetchVersions(), saveCurrentPrompt()])
-  } catch (e) {
-    console.error('Failed to create image-to-prompt version', e)
-    alert('保存失败，请重试')
-  } finally {
-    creatingImageToPrompt.value = false
-  }
-}
-
-// ===== 类型3：生成归档 =====
-function openRunModal() {
-  runForm.value = { input_image_url: '', notes: '', effect_rating: null }
-  runInputFile.value = null
-  runInputUrl.value = ''
-  runOutputFiles.value = []
-  showRunModal.value = true
-}
-
-function handleRunInputFileSelect(e: Event) {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (!file) return
-  runInputFile.value = file
-  runInputUrl.value = createObjectURL(file)
-  target.value = ''
-}
-
-function handleRunOutputFileSelect(e: Event) {
+function handleOutputImagesSelect(e: Event) {
   const target = e.target as HTMLInputElement
   const files = Array.from(target.files || [])
   if (files.length === 0) return
   for (const file of files) {
-    runOutputFiles.value.push({ file, url: createObjectURL(file) })
+    outputImageFiles.value.push({ file, url: createObjectURL(file) })
   }
   target.value = ''
 }
 
-function removeRunOutputFile(index: number) {
-  runOutputFiles.value.splice(index, 1)
+function removeOutputImage(index: number) {
+  outputImageFiles.value.splice(index, 1)
 }
 
-async function submitRun() {
-  if (!props.item?.id || runOutputFiles.value.length === 0) return
-  creatingRun.value = true
+async function submitResult() {
+  if (!props.item?.id) return
+  // 至少要有 prompt 或图片或备注
+  const hasPrompt = resultForm.value.current_prompt.trim().length > 0
+  const hasInputImage = !!inputImageFile.value
+  const hasOutputImages = outputImageFiles.value.length > 0
+  const hasNotes = resultForm.value.notes.trim().length > 0
+  if (!hasPrompt && !hasInputImage && !hasOutputImages && !hasNotes) {
+    alert('请至少填写 Prompt、上传图片或备注')
+    return
+  }
+  creatingResult.value = true
   try {
-    let input_image_url = runForm.value.input_image_url
-    if (runInputFile.value) {
-      const uploaded = await uploadImage(runInputFile.value)
-      input_image_url = uploaded.cos_url
-    }
-    const output_images: any[] = []
-    for (let i = 0; i < runOutputFiles.value.length; i++) {
-      const { file } = runOutputFiles.value[i]
-      const uploaded = await uploadImage(file)
-      output_images.push({
+    // 1. 先创建子结果（不传 images）
+    const child: any = await apiClient.post(`/prompt-items/${props.item.id}/results`, {
+      current_prompt: resultForm.value.current_prompt || null,
+      notes: resultForm.value.notes || null,
+      effect_rating: resultForm.value.effect_rating,
+    })
+    const childId = child.id
+
+    // 2. 上传图片并注册
+    const imagesToRegister: any[] = []
+
+    // 输入参考图
+    if (inputImageFile.value) {
+      const uploaded = await uploadImageForItem(inputImageFile.value, childId)
+      imagesToRegister.push({
         cos_key: uploaded.cos_key,
         cos_url: uploaded.cos_url,
         filename: uploaded.filename,
+        image_type: 'input',
+        sort_order: 0,
+      })
+    }
+
+    // 输出图片
+    for (let i = 0; i < outputImageFiles.value.length; i++) {
+      const { file } = outputImageFiles.value[i]
+      const uploaded = await uploadImageForItem(file, childId)
+      imagesToRegister.push({
+        cos_key: uploaded.cos_key,
+        cos_url: uploaded.cos_url,
+        filename: uploaded.filename,
+        image_type: 'output',
         sort_order: i,
       })
     }
-    await apiClient.post(`/prompt-items/${props.item.id}/runs`, {
-      input_image_url,
-      output_images,
-      effect_rating: runForm.value.effect_rating,
-      notes: runForm.value.notes,
-    })
-    showRunModal.value = false
-    await fetchRuns()
+
+    // 3. 批量注册图片到子结果
+    if (imagesToRegister.length > 0) {
+      await apiClient.post(`/prompt-items/${childId}/images`, imagesToRegister)
+    }
+
+    showResultModal.value = false
+    // 不自动覆盖当前 prompt，用户可能只是想记录一个结果
+    await fetchItem()
   } catch (e) {
-    console.error('Failed to create generation run', e)
+    console.error('Failed to create result', e)
     alert('保存失败，请重试')
   } finally {
-    creatingRun.value = false
+    creatingResult.value = false
   }
 }
 
-// ===== 版本历史操作 =====
-async function updateVersionRating(vid: string, rating: number | null) {
-  if (!props.item?.id) return
-  try {
-    await apiClient.put(`/prompt-items/${props.item.id}/versions/${vid}`, { effect_rating: rating })
-    await fetchVersions()
-  } catch (e) {
-    console.error('Failed to update version rating', e)
-  }
+// ===== 子结果操作 =====
+function toggleExpandChild(id: string) {
+  const next = new Set(expandedChildIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedChildIds.value = next
 }
 
-async function updateVersionNotes(vid: string, notes: string) {
-  if (!props.item?.id) return
-  try {
-    await apiClient.put(`/prompt-items/${props.item.id}/versions/${vid}`, { notes })
-  } catch (e) {
-    console.error('Failed to update version notes', e)
+// 纯前端：将子结果的 current_prompt 填入左栏编辑框，不调 API
+function overwriteCurrentPrompt(child: any) {
+  if (!child.current_prompt) {
+    alert('该结果没有 Prompt')
+    return
   }
+  editableCurrentPrompt.value = child.current_prompt
 }
 
-async function deleteVersion(vid: string) {
-  if (!props.item?.id) return
-  if (!confirm('确定删除这个版本记录吗？')) return
+// 基于子结果的 prompt fork 出顶层 Item
+async function forkFromChild(child: any) {
+  if (!child.id) return
   try {
-    await apiClient.delete(`/prompt-items/${props.item.id}/versions/${vid}`)
-    await fetchVersions()
-  } catch (e) {
-    console.error('Failed to delete version', e)
-  }
-}
-
-async function forkFromVersion(version: any) {
-  if (!props.item?.id) return
-  try {
-    const newItem = await apiClient.post('/prompt-items', {
-      name: `${promptItem.value?.name || '副本'} - 派生`,
-      description: `派生自 ${promptItem.value?.name || ''}`,
-      current_prompt: version.output_prompt,
-      pre_prompt_id: promptItem.value?.pre_prompt_id || null,
+    const newItem = await apiClient.post(`/prompt-items/${child.id}/fork`, {
+      current_prompt: child.current_prompt,
     })
     confirm({ refresh: true, openItem: newItem })
   } catch (e) {
-    console.error('Failed to fork from version', e)
+    console.error('Failed to fork from child', e)
     alert('复制失败，请重试')
   }
 }
 
-// ===== 生成归档操作 =====
-async function updateRunRating(rid: string, rating: number | null) {
+async function updateChildRating(child: any, rating: number | null) {
   if (!props.item?.id) return
   try {
-    await apiClient.put(`/prompt-items/${props.item.id}/runs/${rid}`, { effect_rating: rating })
-    await fetchRuns()
+    await apiClient.put(`/prompt-items/${props.item.id}/results/${child.id}`, {
+      effect_rating: rating,
+    })
+    child.effect_rating = rating
   } catch (e) {
-    console.error('Failed to update run rating', e)
+    console.error('Failed to update child rating', e)
   }
 }
 
-async function updateRunNotes(rid: string, notes: string) {
+async function updateChildNotes(child: any, notes: string) {
   if (!props.item?.id) return
   try {
-    await apiClient.put(`/prompt-items/${props.item.id}/runs/${rid}`, { notes })
+    await apiClient.put(`/prompt-items/${props.item.id}/results/${child.id}`, { notes })
+    child.notes = notes
   } catch (e) {
-    console.error('Failed to update run notes', e)
+    console.error('Failed to update child notes', e)
   }
 }
 
-async function deleteRun(rid: string) {
+async function deleteChild(child: any) {
   if (!props.item?.id) return
-  if (!confirm('确定删除这个生成归档吗？')) return
+  if (!confirm('确定删除这个结果吗？')) return
   try {
-    await apiClient.delete(`/prompt-items/${props.item.id}/runs/${rid}`)
-    await fetchRuns()
+    await apiClient.delete(`/prompt-items/${props.item.id}/results/${child.id}`)
+    await fetchItem()
   } catch (e) {
-    console.error('Failed to delete run', e)
+    console.error('Failed to delete child', e)
   }
+}
+
+// 获取子结果中指定类型的图片
+function getChildImages(child: any, type: 'input' | 'output'): any[] {
+  if (!child.images) return []
+  return child.images.filter((img: any) => img.image_type === type)
 }
 
 // ===== 图片预览 =====
@@ -717,167 +618,132 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
             </div>
           </section>
 
-          <!-- 三种任务操作 -->
+          <!-- 新建结果按钮 -->
           <section class="shrink-0">
-            <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-2">任务操作</div>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                @click="openTextIterateModal"
-                class="flex flex-col items-center gap-1.5 px-3 py-3 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-xl transition-colors text-xs font-semibold"
-              >
-                <RefreshCw class="w-4 h-4" />
-                迭代 Prompt
-              </button>
-              <button
-                @click="openImageToPromptModal"
-                class="flex flex-col items-center gap-1.5 px-3 py-3 bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 rounded-xl transition-colors text-xs font-semibold"
-              >
-                <ImageIcon class="w-4 h-4" />
-                看图改 Prompt
-              </button>
-              <button
-                @click="openRunModal"
-                class="flex flex-col items-center gap-1.5 px-3 py-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 rounded-xl transition-colors text-xs font-semibold"
-              >
-                <FolderArchive class="w-4 h-4" />
-                生成归档
-              </button>
-            </div>
+            <button
+              @click="openResultModal"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-xl transition-colors text-sm font-semibold border border-blue-500/20"
+            >
+              <Plus class="w-4 h-4" />
+              新建结果
+            </button>
           </section>
         </div>
 
-        <!-- ===== 右栏：版本历史 / 生成归档 ===== -->
+        <!-- ===== 右栏：结果列表（children） ===== -->
         <div class="flex-1 flex flex-col overflow-hidden">
-          <!-- Tabs -->
+          <!-- 顶部标题栏 -->
           <div class="px-6 py-4 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-black/20 shrink-0 flex items-center gap-3">
-            <button
-              @click="activeTab = 'versions'"
-              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
-              :class="activeTab === 'versions' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'"
-            >
-              <GitCommit class="w-4 h-4" />
-              版本历史 ({{ versions.length }})
-            </button>
-            <button
-              @click="activeTab = 'runs'"
-              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
-              :class="activeTab === 'runs' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5'"
-            >
-              <FolderArchive class="w-4 h-4" />
-              生成归档 ({{ runs.length }})
-            </button>
+            <span class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <ImageIcon class="w-4 h-4" />
+              结果列表 ({{ children.length }})
+            </span>
           </div>
 
           <!-- 内容区 -->
           <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
-            <!-- 版本历史 -->
-            <div v-if="activeTab === 'versions'" class="space-y-4">
-              <div v-if="versions.length === 0" class="h-full flex flex-col items-center justify-center text-gray-400 py-16">
-                <GitCommit class="w-16 h-16 mb-4 opacity-30" />
-                <p class="text-sm">还没有任何 Prompt 版本</p>
-                <p class="text-xs mt-1">点击左侧「迭代 Prompt」或「看图改 Prompt」创建</p>
-              </div>
+            <div v-if="children.length === 0" class="h-full flex flex-col items-center justify-center text-gray-400 py-16">
+              <ImageIcon class="w-16 h-16 mb-4 opacity-30" />
+              <p class="text-sm">还没有任何结果</p>
+              <p class="text-xs mt-1">点击左侧「新建结果」创建</p>
+            </div>
 
+            <div v-else class="space-y-4">
               <div
-                v-for="version in versions"
-                :key="version.id"
+                v-for="child in children"
+                :key="child.id"
                 class="bg-white/50 dark:bg-[#2c2c2e]/50 border border-gray-200/50 dark:border-white/10 rounded-2xl p-5"
               >
-                <div class="flex items-start justify-between gap-4 mb-3">
-                  <div class="flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    <span
-                      class="px-2 py-0.5 rounded-full"
-                      :class="version.source_type === 'text_iterate' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400'"
-                    >
-                      {{ version.source_type === 'text_iterate' ? '文本迭代' : '看图改 Prompt' }}
-                    </span>
-                    <span>{{ new Date(version.created_at).toLocaleString() }}</span>
+                <!-- 头部：时间 + 操作 -->
+                <div class="flex items-center justify-between gap-4 mb-3">
+                  <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                    {{ new Date(child.created_at).toLocaleString() }}
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button @click="forkFromVersion(version)" class="p-1.5 text-gray-400 hover:text-purple-500 transition-colors" title="基于此 Prompt 新建 Item">
+                    <button
+                      v-if="child.current_prompt"
+                      @click="overwriteCurrentPrompt(child)"
+                      class="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-400 hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"
+                      title="覆盖到当前 prompt"
+                    >
+                      <ClipboardCopy class="w-3.5 h-3.5" />
+                      覆盖到当前 prompt
+                    </button>
+                    <button
+                      v-if="child.current_prompt"
+                      @click="forkFromChild(child)"
+                      class="p-1.5 text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 rounded-lg transition-colors"
+                      title="基于此 prompt 新建 Item"
+                    >
                       <Sparkles class="w-3.5 h-3.5" />
                     </button>
-                    <button @click="deleteVersion(version.id)" class="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="删除">
+                    <button
+                      @click="deleteChild(child)"
+                      class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                      title="删除"
+                    >
                       <Trash2 class="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">Output Prompt</div>
-                  <pre class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3">{{ version.output_prompt }}</pre>
-                </div>
-
-                <div v-if="version.input_image_url" class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
-                  <img :src="version.input_image_url" class="h-32 rounded-lg object-cover border border-gray-200/50 dark:border-white/10 cursor-pointer" @click="openImagePreview(version.input_image_url)" />
-                </div>
-
-                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-gray-400">效果：</span>
-                    <button @click="updateVersionRating(version.id, 3)" :class="ratingButtonClass(version.effect_rating, 3)">好</button>
-                    <button @click="updateVersionRating(version.id, 2)" :class="ratingButtonClass(version.effect_rating, 2)">中</button>
-                    <button @click="updateVersionRating(version.id, 1)" :class="ratingButtonClass(version.effect_rating, 1)">差</button>
-                  </div>
-                  <input
-                    :value="version.notes"
-                    @change="updateVersionNotes(version.id, ($event.target as HTMLInputElement).value)"
-                    type="text"
-                    placeholder="备注..."
-                    class="flex-1 px-3 py-1.5 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- 生成归档 -->
-            <div v-else class="space-y-4">
-              <div v-if="runs.length === 0" class="h-full flex flex-col items-center justify-center text-gray-400 py-16">
-                <FolderArchive class="w-16 h-16 mb-4 opacity-30" />
-                <p class="text-sm">还没有任何生成归档</p>
-                <p class="text-xs mt-1">点击左侧「生成归档」创建</p>
-              </div>
-
-              <div
-                v-for="run in runs"
-                :key="run.id"
-                class="bg-white/50 dark:bg-[#2c2c2e]/50 border border-gray-200/50 dark:border-white/10 rounded-2xl p-5"
-              >
-                <div class="flex items-center justify-between gap-4 mb-3">
-                  <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    {{ new Date(run.created_at).toLocaleString() }}
-                  </div>
-                  <button @click="deleteRun(run.id)" class="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="删除">
-                    <Trash2 class="w-3.5 h-3.5" />
+                <!-- Prompt 文本（可折叠） -->
+                <div v-if="child.current_prompt" class="mb-3">
+                  <button
+                    @click="toggleExpandChild(child.id)"
+                    class="flex items-center gap-1 text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                  >
+                    <ChevronDown class="w-3 h-3 transition-transform" :class="expandedChildIds.has(child.id) ? '' : '-rotate-90'" />
+                    Prompt
                   </button>
+                  <pre
+                    @click="toggleExpandChild(child.id)"
+                    class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-black/40 transition-colors"
+                    :class="{ 'line-clamp-3': !expandedChildIds.has(child.id) }"
+                  >{{ child.current_prompt }}</pre>
                 </div>
 
-                <div v-if="run.input_image_url" class="mb-3">
+                <!-- 输入参考图 -->
+                <div v-if="getChildImages(child, 'input').length" class="mb-3">
                   <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
-                  <img :src="run.input_image_url" class="h-32 rounded-lg object-cover border border-gray-200/50 dark:border-white/10 cursor-pointer" @click="openImagePreview(run.input_image_url)" />
-                </div>
-
-                <div class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
-                  <div v-if="run.output_images?.length" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <div v-for="img in run.output_images" :key="img.id" class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer" @click="openImagePreview(img.cos_url)">
+                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div
+                      v-for="img in getChildImages(child, 'input')"
+                      :key="img.id"
+                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                      @click="openImagePreview(img.cos_url)"
+                    >
                       <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                     </div>
                   </div>
-                  <p v-else class="text-xs text-gray-400 italic">无输出图片</p>
                 </div>
 
+                <!-- 输出图片 -->
+                <div v-if="getChildImages(child, 'output').length" class="mb-3">
+                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
+                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div
+                      v-for="img in getChildImages(child, 'output')"
+                      :key="img.id"
+                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                      @click="openImagePreview(img.cos_url)"
+                    >
+                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部：效果评价 + 备注 -->
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                   <div class="flex items-center gap-2">
                     <span class="text-xs text-gray-500 dark:text-gray-400">效果：</span>
-                    <button @click="updateRunRating(run.id, 3)" :class="ratingButtonClass(run.effect_rating, 3)">好</button>
-                    <button @click="updateRunRating(run.id, 2)" :class="ratingButtonClass(run.effect_rating, 2)">中</button>
-                    <button @click="updateRunRating(run.id, 1)" :class="ratingButtonClass(run.effect_rating, 1)">差</button>
+                    <button @click="updateChildRating(child, 3)" :class="ratingButtonClass(child.effect_rating, 3)">好</button>
+                    <button @click="updateChildRating(child, 2)" :class="ratingButtonClass(child.effect_rating, 2)">中</button>
+                    <button @click="updateChildRating(child, 1)" :class="ratingButtonClass(child.effect_rating, 1)">差</button>
                   </div>
                   <input
-                    :value="run.notes"
-                    @change="updateRunNotes(run.id, ($event.target as HTMLInputElement).value)"
+                    :value="child.notes"
+                    @change="updateChildNotes(child, ($event.target as HTMLInputElement).value)"
                     type="text"
                     placeholder="备注..."
                     class="flex-1 px-3 py-1.5 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
@@ -973,166 +839,126 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
         </div>
       </div>
 
-      <!-- ===== 类型1：迭代 Prompt 弹框 ===== -->
-      <div v-if="showTextIterateModal" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in" @click.self="showTextIterateModal = false">
+      <!-- ===== 新建结果弹窗 ===== -->
+      <div v-if="showResultModal" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in" @click.self="showResultModal = false">
         <div class="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0">
             <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-              <RefreshCw class="w-4 h-4 text-blue-500" />
-              迭代 Prompt
+              <Plus class="w-4 h-4 text-blue-500" />
+              新建结果
             </h5>
-            <button @click="showTextIterateModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+            <button @click="showResultModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
               <X class="w-5 h-5" />
             </button>
           </div>
           <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+            <!-- Prompt（可选） -->
             <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">新版本 Prompt</label>
-              <textarea v-model="textIterateForm.output_prompt" rows="10" placeholder="编辑新版本的 Prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
+              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                Prompt <span class="text-gray-400 font-normal">（可选，默认填入当前 Prompt 方便迭代）</span>
+              </label>
+              <textarea
+                v-model="resultForm.current_prompt"
+                rows="6"
+                placeholder="本次结果对应的 Prompt..."
+                class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"
+              ></textarea>
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">效果评价</label>
-              <div class="flex items-center gap-2">
-                <button @click="textIterateForm.effect_rating = 3" :class="ratingButtonClass(textIterateForm.effect_rating, 3)">好</button>
-                <button @click="textIterateForm.effect_rating = 2" :class="ratingButtonClass(textIterateForm.effect_rating, 2)">中</button>
-                <button @click="textIterateForm.effect_rating = 1" :class="ratingButtonClass(textIterateForm.effect_rating, 1)">差</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注</label>
-              <input v-model="textIterateForm.notes" type="text" placeholder="版本说明..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end gap-2">
-            <button @click="showTextIterateModal = false" class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">取消</button>
-            <button @click="submitTextIterate" :disabled="creatingTextIterate || !textIterateForm.output_prompt.trim()" class="px-5 py-2 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5">
-              <div v-if="creatingTextIterate" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
-              保存为新版本
-            </button>
-          </div>
-        </div>
-      </div>
 
-      <!-- ===== 类型2：看图改 Prompt 弹框 ===== -->
-      <div v-if="showImageToPromptModal" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in" @click.self="showImageToPromptModal = false">
-        <div class="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0">
-            <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-              <ImageIcon class="w-4 h-4 text-purple-500" />
-              看图改 Prompt
-            </h5>
-            <button @click="showImageToPromptModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
-              <X class="w-5 h-5" />
-            </button>
-          </div>
-          <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+            <!-- 输入参考图（可选） -->
             <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">输入参考图</label>
-              <input type="file" ref="imageToPromptInputFileRef" class="hidden" accept="image/*" @change="handleImageToPromptFileSelect" />
-              <div v-if="!imageToPromptInputFile && !imageToPromptForm.input_image_url" @click="imageToPromptInputFileRef?.click()" class="cursor-pointer border-2 border-dashed border-gray-200 dark:border-white/10 rounded-lg py-8 flex flex-col items-center justify-center text-gray-400 hover:border-purple-400 hover:text-purple-500 transition-colors">
-                <UploadCloud class="w-7 h-7 mb-1.5" />
-                <p class="text-xs">点击上传参考图</p>
-              </div>
-              <div v-else class="relative h-40 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 w-fit">
-                <img :src="imageToPromptInputUrl || imageToPromptForm.input_image_url" class="h-full object-cover" />
-                <button @click="imageToPromptInputFile = null; imageToPromptInputUrl = ''; imageToPromptForm.input_image_url = ''" class="absolute top-2 right-2 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white">
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">或粘贴图片 URL：</div>
-              <input v-model="imageToPromptForm.input_image_url" type="text" placeholder="https://..." class="mt-1 w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">新版本 Prompt</label>
-              <textarea v-model="imageToPromptForm.output_prompt" rows="8" placeholder="根据参考图调整后的 Prompt..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"></textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">效果评价</label>
-              <div class="flex items-center gap-2">
-                <button @click="imageToPromptForm.effect_rating = 3" :class="ratingButtonClass(imageToPromptForm.effect_rating, 3)">好</button>
-                <button @click="imageToPromptForm.effect_rating = 2" :class="ratingButtonClass(imageToPromptForm.effect_rating, 2)">中</button>
-                <button @click="imageToPromptForm.effect_rating = 1" :class="ratingButtonClass(imageToPromptForm.effect_rating, 1)">差</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注</label>
-              <input v-model="imageToPromptForm.notes" type="text" placeholder="版本说明..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
-            </div>
-          </div>
-          <div class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end gap-2">
-            <button @click="showImageToPromptModal = false" class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">取消</button>
-            <button @click="submitImageToPrompt" :disabled="creatingImageToPrompt || !imageToPromptForm.output_prompt.trim()" class="px-5 py-2 text-sm font-semibold bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors disabled:opacity-50 flex items-center gap-1.5">
-              <div v-if="creatingImageToPrompt" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
-              保存为新版本
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== 类型3：生成归档 弹框 ===== -->
-      <div v-if="showRunModal" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in" @click.self="showRunModal = false">
-        <div class="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0">
-            <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-              <FolderArchive class="w-4 h-4 text-amber-500" />
-              生成归档
-            </h5>
-            <button @click="showRunModal = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
-              <X class="w-5 h-5" />
-            </button>
-          </div>
-          <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">输入参考图（可选）</label>
-              <input type="file" ref="runInputFileRef" class="hidden" accept="image/*" @change="handleRunInputFileSelect" />
-              <div v-if="!runInputFile && !runForm.input_image_url" @click="runInputFileRef?.click()" class="cursor-pointer border-2 border-dashed border-gray-200 dark:border-white/10 rounded-lg py-6 flex flex-col items-center justify-center text-gray-400 hover:border-amber-400 hover:text-amber-500 transition-colors">
+              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                输入参考图 <span class="text-gray-400 font-normal">（可选）</span>
+              </label>
+              <input type="file" ref="inputImageFileRef" class="hidden" accept="image/*" @change="handleInputImageSelect" />
+              <div
+                v-if="!inputImageFile"
+                @click="inputImageFileRef?.click()"
+                class="cursor-pointer border-2 border-dashed border-gray-200 dark:border-white/10 rounded-lg py-6 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+              >
                 <UploadCloud class="w-7 h-7 mb-1.5" />
                 <p class="text-xs">点击上传输入参考图</p>
               </div>
               <div v-else class="relative h-32 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 w-fit">
-                <img :src="runInputUrl || runForm.input_image_url" class="h-full object-cover" />
-                <button @click="runInputFile = null; runInputUrl = ''; runForm.input_image_url = ''" class="absolute top-2 right-2 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white">
+                <img :src="inputImageUrl" class="h-full object-cover" />
+                <button
+                  @click="inputImageFile = null; inputImageUrl = ''"
+                  class="absolute top-2 right-2 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white"
+                >
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </div>
-              <input v-model="runForm.input_image_url" type="text" placeholder="或粘贴图片 URL..." class="mt-2 w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
             </div>
 
+            <!-- 输出图片（可选，多张） -->
             <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">输出图片 <span class="text-red-500">*</span></label>
-              <input type="file" ref="runOutputFileRef" class="hidden" accept="image/*" multiple @change="handleRunOutputFileSelect" />
+              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                输出图片 <span class="text-gray-400 font-normal">（可选，可多张）</span>
+              </label>
+              <input type="file" ref="outputImageFileRef" class="hidden" accept="image/*" multiple @change="handleOutputImagesSelect" />
               <div class="grid grid-cols-4 gap-2">
-                <button @click="runOutputFileRef?.click()" class="aspect-square rounded-lg border-2 border-dashed border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:border-amber-400 hover:text-amber-500 transition-colors">
+                <button
+                  @click="outputImageFileRef?.click()"
+                  class="aspect-square rounded-lg border-2 border-dashed border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+                >
                   <Plus class="w-6 h-6" />
                 </button>
-                <div v-for="(item, idx) in runOutputFiles" :key="idx" class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10">
+                <div
+                  v-for="(item, idx) in outputImageFiles"
+                  :key="idx"
+                  class="aspect-square rounded-lg overflow-hidden relative group border border-gray-200/50 dark:border-white/10"
+                >
                   <img :src="item.url" class="w-full h-full object-cover" />
-                  <button @click="removeRunOutputFile(idx)" class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    @click="removeOutputImage(idx)"
+                    class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
                     <Trash2 class="w-3 h-3" />
                   </button>
                 </div>
               </div>
             </div>
 
+            <!-- 效果评价（可选） -->
             <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">效果评价</label>
+              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                效果评价 <span class="text-gray-400 font-normal">（可选）</span>
+              </label>
               <div class="flex items-center gap-2">
-                <button @click="runForm.effect_rating = 3" :class="ratingButtonClass(runForm.effect_rating, 3)">好</button>
-                <button @click="runForm.effect_rating = 2" :class="ratingButtonClass(runForm.effect_rating, 2)">中</button>
-                <button @click="runForm.effect_rating = 1" :class="ratingButtonClass(runForm.effect_rating, 1)">差</button>
+                <button @click="resultForm.effect_rating = 3" :class="ratingButtonClass(resultForm.effect_rating, 3)">
+                  <ThumbsUp class="w-3.5 h-3.5" /> 好
+                </button>
+                <button @click="resultForm.effect_rating = 2" :class="ratingButtonClass(resultForm.effect_rating, 2)">
+                  <Meh class="w-3.5 h-3.5" /> 中
+                </button>
+                <button @click="resultForm.effect_rating = 1" :class="ratingButtonClass(resultForm.effect_rating, 1)">
+                  <ThumbsDown class="w-3.5 h-3.5" /> 差
+                </button>
               </div>
             </div>
 
+            <!-- 备注（可选） -->
             <div>
-              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">备注</label>
-              <input v-model="runForm.notes" type="text" placeholder="生成备注..." class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
+              <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                备注 <span class="text-gray-400 font-normal">（可选）</span>
+              </label>
+              <input
+                v-model="resultForm.notes"
+                type="text"
+                placeholder="结果说明..."
+                class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
+              />
             </div>
           </div>
           <div class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end gap-2">
-            <button @click="showRunModal = false" class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">取消</button>
-            <button @click="submitRun" :disabled="creatingRun || runOutputFiles.length === 0" class="px-5 py-2 text-sm font-semibold bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:opacity-50 flex items-center gap-1.5">
-              <div v-if="creatingRun" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
-              保存归档
+            <button @click="showResultModal = false" class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">取消</button>
+            <button
+              @click="submitResult"
+              :disabled="creatingResult"
+              class="px-5 py-2 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <div v-if="creatingResult" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
+              保存结果
             </button>
           </div>
         </div>

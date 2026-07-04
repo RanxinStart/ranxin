@@ -5,7 +5,7 @@ use super::{model::*, service};
 use serde_json::{json, Value};
 
 pub async fn list_prompt_items(State(state): State<AppState>) -> Result<Json<Vec<PromptItem>>, AppError> {
-    let items = service::list_prompt_items(&state.db_pool).await?;
+    let items = service::list_top_level_items(&state.db_pool).await?;
     Ok(Json(items))
 }
 
@@ -29,8 +29,13 @@ pub async fn delete_prompt_item(State(state): State<AppState>, Path(id): Path<Uu
     Ok(Json(json!({"success": true})))
 }
 
-pub async fn fork_prompt_item(State(state): State<AppState>, Path(id): Path<Uuid>) -> Result<Json<Value>, AppError> {
-    let item = service::fork_prompt_item(&state.db_pool, id).await?;
+pub async fn fork_prompt_item(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    payload: Option<Json<ForkReq>>,
+) -> Result<Json<Value>, AppError> {
+    let req = payload.map(|p| p.0).unwrap_or_default();
+    let item = service::fork_prompt_item(&state.db_pool, id, req).await?;
     Ok(Json(json!({"id": item.id})))
 }
 
@@ -52,4 +57,49 @@ pub async fn generate_upload_url(State(state): State<AppState>, Path(id): Path<U
         "cos_key": object_key,
         "cos_url": cos_url
     })))
+}
+
+pub async fn create_result(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<CreateResultReq>,
+) -> Result<Json<PromptItem>, AppError> {
+    let item = service::create_result(&state.db_pool, id, req).await?;
+    Ok(Json(item))
+}
+
+pub async fn update_result(
+    State(state): State<AppState>,
+    Path((id, rid)): Path<(Uuid, Uuid)>,
+    Json(req): Json<UpdatePromptItemReq>,
+) -> Result<Json<PromptItem>, AppError> {
+    // 校验 rid 是 id 的子结果
+    let parent = service::get_prompt_item(&state.db_pool, rid).await?;
+    if parent.parent_id != Some(id) {
+        return Err(AppError::NotFound("Result not found under this prompt item".to_string()));
+    }
+    let item = service::update_prompt_item(&state.db_pool, rid, req).await?;
+    Ok(Json(item))
+}
+
+pub async fn delete_result(
+    State(state): State<AppState>,
+    Path((id, rid)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Value>, AppError> {
+    // 校验 rid 是 id 的子结果
+    let parent = service::get_prompt_item(&state.db_pool, rid).await?;
+    if parent.parent_id != Some(id) {
+        return Err(AppError::NotFound("Result not found under this prompt item".to_string()));
+    }
+    service::delete_prompt_item(&state.db_pool, rid).await?;
+    Ok(Json(json!({"success": true})))
+}
+
+pub async fn add_images(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(images): Json<Vec<CreateImageReq>>,
+) -> Result<Json<Vec<PromptItemImage>>, AppError> {
+    let inserted = service::add_images(&state.db_pool, id, images).await?;
+    Ok(Json(inserted))
 }
