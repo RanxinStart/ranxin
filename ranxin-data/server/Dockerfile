@@ -21,9 +21,9 @@ COPY server/Cargo.toml server/Cargo.lock* ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && \
     CARGO_BUILD_JOBS=1 cargo build --release && rm -rf src
 
-# 复制真正的源代码与 migration 文件（include_str! 编译期依赖）
+# 复制真正的源代码与所有 migration 文件（include_str! 编译期依赖）
 COPY server/src/ src/
-COPY migrations/admin/ /migrations/admin/
+COPY migrations/ /migrations/
 RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release
 
 # ===== 运行阶段 =====
