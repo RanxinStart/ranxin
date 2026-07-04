@@ -3,27 +3,13 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use super::model::*;
 
-pub async fn list_prompt_items(pool: &PgPool) -> Result<Vec<PromptItem>, AppError> {
+pub async fn list_top_level_items(pool: &PgPool) -> Result<Vec<PromptItem>, AppError> {
     let items = sqlx::query_as::<_, PromptItem>(
-        "SELECT * FROM prompt_items ORDER BY updated_at DESC"
+        "SELECT * FROM prompt_items WHERE parent_id IS NULL ORDER BY updated_at DESC"
     )
     .fetch_all(pool)
     .await?;
     Ok(items)
-}
-
-pub async fn create_prompt_item(pool: &PgPool, req: CreatePromptItemReq) -> Result<PromptItem, AppError> {
-    let item = sqlx::query_as::<_, PromptItem>(
-        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt_id)
-         VALUES ($1, $2, $3, $4) RETURNING *"
-    )
-    .bind(req.name)
-    .bind(req.description)
-    .bind(req.current_prompt)
-    .bind(req.pre_prompt_id)
-    .fetch_one(pool)
-    .await?;
-    Ok(item)
 }
 
 pub async fn get_prompt_item(pool: &PgPool, id: Uuid) -> Result<PromptItem, AppError> {
@@ -49,23 +35,114 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
         None
     };
 
-    Ok(PromptItemDetail { item, pre_prompt })
+    let images = sqlx::query_as::<_, PromptItemImage>(
+        "SELECT * FROM prompt_item_images WHERE prompt_item_id = $1 ORDER BY sort_order ASC, created_at ASC"
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+
+    let children = sqlx::query_as::<_, PromptItem>(
+        "SELECT * FROM prompt_items WHERE parent_id = $1 ORDER BY created_at ASC"
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(PromptItemDetail { item, pre_prompt, images, children })
 }
 
-pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemReq) -> Result<PromptItem, AppError> {
-    get_prompt_item(pool, id).await?;
-
+pub async fn create_prompt_item(pool: &PgPool, req: CreatePromptItemReq) -> Result<PromptItem, AppError> {
     let item = sqlx::query_as::<_, PromptItem>(
-        "UPDATE prompt_items
-         SET name = $1, description = $2, current_prompt = $3, pre_prompt_id = $4,
-             effect_rating = $5, updated_at = NOW()
-         WHERE id = $6 RETURNING *"
+        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt_id)
+         VALUES ($1, $2, $3, $4) RETURNING *"
     )
     .bind(req.name)
     .bind(req.description)
     .bind(req.current_prompt)
     .bind(req.pre_prompt_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(item)
+}
+
+pub async fn create_result(pool: &PgPool, parent_id: Uuid, req: CreateResultReq) -> Result<PromptItem, AppError> {
+    // 校验父存在
+    get_prompt_item(pool, parent_id).await?;
+
+    let now = chrono::Utc::now();
+    let name = format!("结果 - {}", now.format("%Y-%m-%d %H:%M:%S"));
+    let current_prompt = req.current_prompt.unwrap_or_default();
+
+    let mut tx = pool.begin().await?;
+
+    let item = sqlx::query_as::<_, PromptItem>(
+        "INSERT INTO prompt_items (name, current_prompt, notes, parent_id)
+         VALUES ($1, $2, $3, $4) RETURNING *"
+    )
+    .bind(name)
+    .bind(&current_prompt)
+    .bind(req.notes)
+    .bind(parent_id)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    if let Some(images) = req.images {
+        for img in images {
+            let sort_order = img.sort_order.unwrap_or(0);
+            sqlx::query(
+                "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order)
+                 VALUES ($1, $2, $3, $4, $5, $6)"
+            )
+            .bind(item.id)
+            .bind(img.cos_key)
+            .bind(img.cos_url)
+            .bind(img.filename)
+            .bind(img.image_type)
+            .bind(sort_order)
+            .execute(&mut *tx)
+            .await?;
+        }
+    }
+
+    tx.commit().await?;
+    Ok(item)
+}
+
+pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemReq) -> Result<PromptItem, AppError> {
+    get_prompt_item(pool, id).await?;
+
+    // COALESCE 模式：只更新非 None 字段，None 时保留原值
+    let item = sqlx::query_as::<_, PromptItem>(
+        "UPDATE prompt_items
+         SET name            = COALESCE($1, name),
+             description     = COALESCE($2, description),
+             current_prompt  = COALESCE($3, current_prompt),
+             pre_prompt_id   = COALESCE($4, pre_prompt_id),
+             notes           = COALESCE($5, notes),
+             effect_rating   = COALESCE($6, effect_rating),
+             updated_at      = NOW()
+         WHERE id = $7 RETURNING *"
+    )
+    .bind(req.name)
+    .bind(req.description)
+    .bind(req.current_prompt)
+    .bind(req.pre_prompt_id)
+    .bind(req.notes)
     .bind(req.effect_rating)
+    .bind(id)
+    .fetch_one(pool)
+    .await?;
+    Ok(item)
+}
+
+pub async fn update_current_prompt(pool: &PgPool, id: Uuid, req: UpdateCurrentPromptReq) -> Result<PromptItem, AppError> {
+    get_prompt_item(pool, id).await?;
+
+    let item = sqlx::query_as::<_, PromptItem>(
+        "UPDATE prompt_items SET current_prompt = $1, updated_at = NOW() WHERE id = $2 RETURNING *"
+    )
+    .bind(req.current_prompt)
     .bind(id)
     .fetch_one(pool)
     .await?;
@@ -80,16 +157,46 @@ pub async fn delete_prompt_item(pool: &PgPool, id: Uuid) -> Result<(), AppError>
     Ok(())
 }
 
-pub async fn fork_prompt_item(pool: &PgPool, id: Uuid) -> Result<PromptItem, AppError> {
+pub async fn fork_prompt_item(pool: &PgPool, id: Uuid, req: ForkReq) -> Result<PromptItem, AppError> {
     let source = get_prompt_item(pool, id).await?;
 
-    let new_name = format!("{} (fork)", source.name);
+    let new_name = req.name.unwrap_or_else(|| format!("{} (fork)", source.name));
+    let new_prompt = req.current_prompt.unwrap_or_else(|| source.current_prompt);
+
     let item = create_prompt_item(pool, CreatePromptItemReq {
         name: new_name,
         description: source.description,
-        current_prompt: source.current_prompt,
+        current_prompt: new_prompt,
         pre_prompt_id: source.pre_prompt_id,
     }).await?;
 
     Ok(item)
+}
+
+pub async fn add_images(pool: &PgPool, item_id: Uuid, images: Vec<CreateImageReq>) -> Result<Vec<PromptItemImage>, AppError> {
+    // 校验父存在
+    get_prompt_item(pool, item_id).await?;
+
+    let mut tx = pool.begin().await?;
+    let mut inserted: Vec<PromptItemImage> = Vec::with_capacity(images.len());
+
+    for img in images {
+        let sort_order = img.sort_order.unwrap_or(0);
+        let row = sqlx::query_as::<_, PromptItemImage>(
+            "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order)
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *"
+        )
+        .bind(item_id)
+        .bind(img.cos_key)
+        .bind(img.cos_url)
+        .bind(img.filename)
+        .bind(img.image_type)
+        .bind(sort_order)
+        .fetch_one(&mut *tx)
+        .await?;
+        inserted.push(row);
+    }
+
+    tx.commit().await?;
+    Ok(inserted)
 }

@@ -76,7 +76,7 @@ async function handleForkItem(id: string) {
 }
 
 async function handleDeleteItem(id: string) {
-  if (!confirm('确定要删除这个 Prompt Item 吗？这会同时删除关联的全部版本和生成归档，操作不可逆转！')) return
+  if (!confirm('确定要删除这个 Prompt Item 吗？这会同时删除所有子结果和关联图片')) return
   try {
     await apiClient.delete(`/prompt-items/${id}`)
     await fetchItems()

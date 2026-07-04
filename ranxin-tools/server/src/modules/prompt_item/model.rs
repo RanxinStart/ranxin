@@ -10,9 +10,23 @@ pub struct PromptItem {
     pub description: Option<String>,
     pub current_prompt: String,
     pub pre_prompt_id: Option<Uuid>,
+    pub parent_id: Option<Uuid>,
+    pub notes: Option<String>,
     pub effect_rating: Option<i16>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct PromptItemImage {
+    pub id: Uuid,
+    pub prompt_item_id: Uuid,
+    pub cos_key: String,
+    pub cos_url: String,
+    pub filename: Option<String>,
+    pub image_type: String,
+    pub sort_order: i32,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -27,8 +41,11 @@ pub struct PromptItemDetail {
     #[serde(flatten)]
     pub item: PromptItem,
     pub pre_prompt: Option<PrePromptSummary>,
+    pub images: Vec<PromptItemImage>,
+    pub children: Vec<PromptItem>,
 }
 
+// 创建顶层 Item
 #[derive(Debug, Deserialize)]
 pub struct CreatePromptItemReq {
     pub name: String,
@@ -37,17 +54,49 @@ pub struct CreatePromptItemReq {
     pub pre_prompt_id: Option<Uuid>,
 }
 
+// 创建子结果（可带图片）
+#[derive(Debug, Deserialize)]
+pub struct CreateResultReq {
+    pub current_prompt: Option<String>,
+    pub notes: Option<String>,
+    pub images: Option<Vec<CreateImageReq>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateImageReq {
+    pub cos_key: String,
+    pub cos_url: String,
+    pub filename: Option<String>,
+    pub image_type: String, // "input" or "output"
+    pub sort_order: Option<i32>,
+}
+
+// 更新 Item
 #[derive(Debug, Deserialize)]
 pub struct UpdatePromptItemReq {
-    pub name: String,
+    pub name: Option<String>,
     pub description: Option<String>,
-    pub current_prompt: String,
+    pub current_prompt: Option<String>,
     pub pre_prompt_id: Option<Uuid>,
+    pub notes: Option<String>,
     pub effect_rating: Option<i16>,
+}
+
+// 更新 current_prompt（保存按钮）
+#[derive(Debug, Deserialize)]
+pub struct UpdateCurrentPromptReq {
+    pub current_prompt: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct GenUploadUrlReq {
     pub filename: String,
     pub content_type: String,
+}
+
+// fork 请求（基于某 prompt 创建顶层 Item）
+#[derive(Debug, Deserialize, Default)]
+pub struct ForkReq {
+    pub current_prompt: Option<String>, // 可选，如果不传则用源 item 的 current_prompt
+    pub name: Option<String>,
 }

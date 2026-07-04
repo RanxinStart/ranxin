@@ -1,8 +1,6 @@
 pub mod scene;
 pub mod pre_prompt;
 pub mod prompt_item;
-pub mod prompt_version;
-pub mod generation_run;
 
 use axum::{
     routing::get,
@@ -54,21 +52,17 @@ use crate::AppState;
 /// ## Prompt Item (/api/prompt-items)
 /// | 方法   | 路径                                             | 说明                     |
 /// |--------|-------------------------------------------------|--------------------------|
-/// | GET    | /api/prompt-items                               | Prompt Item 列表          |
-/// | POST   | /api/prompt-items                               | 创建 Prompt Item          |
-/// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情          |
-/// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item          |
-/// | DELETE | /api/prompt-items/{id}                          | 删除 Prompt Item          |
-/// | POST   | /api/prompt-items/{id}/fork                     | 基于此 Prompt 新建 Item   |
+/// | GET    | /api/prompt-items                               | 顶层 Prompt Item 列表     |
+/// | POST   | /api/prompt-items                               | 创建顶层 Prompt Item      |
+/// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情（含 children + images + pre_prompt）|
+/// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item（部分更新）|
+/// | DELETE | /api/prompt-items/{id}                          | 删除 Prompt Item（级联）  |
+/// | POST   | /api/prompt-items/{id}/fork                     | 基于此 Prompt 新建顶层 Item|
 /// | POST   | /api/prompt-items/{id}/upload-url               | 生成图片上传预签名 URL    |
-/// | GET    | /api/prompt-items/{id}/versions                 | 版本列表                  |
-/// | POST   | /api/prompt-items/{id}/versions                 | 创建版本                  |
-/// | PUT    | /api/prompt-items/{id}/versions/{vid}           | 更新版本评分              |
-/// | DELETE | /api/prompt-items/{id}/versions/{vid}           | 删除版本                  |
-/// | GET    | /api/prompt-items/{id}/runs                     | 生成归档列表              |
-/// | POST   | /api/prompt-items/{id}/runs                     | 创建生成归档              |
-/// | PUT    | /api/prompt-items/{id}/runs/{rid}               | 更新归档评分/备注         |
-/// | DELETE | /api/prompt-items/{id}/runs/{rid}               | 删除归档                  |
+/// | POST   | /api/prompt-items/{id}/results                  | 创建子结果（可带图片）    |
+/// | PUT    | /api/prompt-items/{id}/results/{rid}            | 更新子结果               |
+/// | DELETE | /api/prompt-items/{id}/results/{rid}            | 删除子结果               |
+/// | POST   | /api/prompt-items/{id}/images                   | 添加图片（input/output）  |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
