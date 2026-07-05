@@ -66,12 +66,18 @@ async function openEditDialog(item: any) {
   }
 }
 
-async function handleForkItem(id: string) {
-  try {
-    await apiClient.post(`/prompt-items/${id}/fork`, {})
-    await fetchItems()
-  } catch (e) {
-    console.error('Failed to fork prompt item', e)
+async function handleForkItem(item: any) {
+  const result = await useFunctionComponent({
+    component: (await import('./components/SceneDialog.vue')).default,
+    props: { forkFrom: item }
+  })
+  if (result) {
+    try {
+      await apiClient.post('/prompt-items', result)
+      await fetchItems()
+    } catch (e) {
+      console.error('Failed to fork prompt item', e)
+    }
   }
 }
 
@@ -97,6 +103,9 @@ async function openItemDetail(item: any) {
       if (found) {
         openItemDetail(found)
       }
+    }
+    if (result.forkFrom) {
+      await handleForkItem(result.forkFrom)
     }
   }
 }
@@ -148,7 +157,7 @@ async function openItemDetail(item: any) {
           <button @click.stop="openEditDialog(item)" class="p-1.5 text-gray-400 hover:text-blue-500 transition-colors" title="编辑">
             <Edit class="w-4 h-4" />
           </button>
-          <button @click.stop="handleForkItem(item.id)" class="p-1.5 text-gray-400 hover:text-purple-500 transition-colors" title="基于此 Prompt 新建">
+          <button @click.stop="handleForkItem(item)" class="p-1.5 text-gray-400 hover:text-purple-500 transition-colors" title="基于此 Prompt 新建">
             <Sparkles class="w-4 h-4" />
           </button>
           <button @click.stop="handleDeleteItem(item.id)" class="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="删除">
