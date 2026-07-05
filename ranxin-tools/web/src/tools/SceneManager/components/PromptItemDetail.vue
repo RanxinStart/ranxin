@@ -45,6 +45,9 @@ const expandedChildIds = ref<Set<string>>(new Set())
 // ===== 当前 Item 图片展示 =====
 const showCurrentImages = ref(false)
 
+// ===== 子结果详情弹窗 =====
+const selectedChild = ref<any | null>(null)
+
 // ===== 图片预览 =====
 const previewImageUrl = ref<string | null>(null)
 const previewScale = ref(1)
@@ -436,6 +439,24 @@ function getImages(target: any, type: 'input' | 'output'): any[] {
   return target.images.filter((img: any) => img.image_type === type)
 }
 
+// 获取子结果封面图：优先输出图，其次输入图
+function getChildCoverImage(child: any): any | null {
+  if (!child?.images?.length) return null
+  const output = child.images.find((img: any) => img.image_type === 'output')
+  if (output) return output
+  const input = child.images.find((img: any) => img.image_type === 'input')
+  if (input) return input
+  return child.images[0]
+}
+
+function openChildDetail(child: any) {
+  selectedChild.value = child
+}
+
+function closeChildDetail() {
+  selectedChild.value = null
+}
+
 // ===== 图片预览 =====
 function openImagePreview(url: string) {
   previewImageUrl.value = url
@@ -681,108 +702,174 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
               <p class="text-xs mt-1">点击左侧「新建结果」创建</p>
             </div>
 
-            <div v-else class="space-y-4">
+            <div v-else class="grid grid-cols-2 gap-4">
               <div
                 v-for="child in children"
                 :key="child.id"
-                class="bg-white/50 dark:bg-[#2c2c2e]/50 border border-gray-200/50 dark:border-white/10 rounded-2xl p-5"
+                class="relative group bg-white/50 dark:bg-[#2c2c2e]/50 border border-gray-200/50 dark:border-white/10 rounded-2xl overflow-hidden aspect-[3/4] hover:shadow-lg transition-all"
               >
-                <!-- 头部：时间 + 操作 -->
-                <div class="flex items-center justify-between gap-4 mb-3">
-                  <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    {{ new Date(child.created_at).toLocaleString() }}
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button
-                      v-if="child.current_prompt"
-                      @click="overwriteCurrentPrompt(child)"
-                      class="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-400 hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"
-                      title="覆盖到当前 prompt"
-                    >
-                      <ClipboardCopy class="w-3.5 h-3.5" />
-                      覆盖到当前 prompt
-                    </button>
-                    <button
-                      v-if="child.current_prompt"
-                      @click="forkFromChild(child)"
-                      class="p-1.5 text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 rounded-lg transition-colors"
-                      title="基于此 prompt 新建 Item"
-                    >
-                      <Sparkles class="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      @click="deleteChild(child)"
-                      class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                      title="删除"
-                    >
-                      <Trash2 class="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <!-- 输入参考图 -->
-                <div v-if="getImages(child, 'input').length" class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
-                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <div
-                      v-for="img in getImages(child, 'input')"
-                      :key="img.id"
-                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                      @click="openImagePreview(img.cos_url)"
-                    >
-                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 输出图片 -->
-                <div v-if="getImages(child, 'output').length" class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
-                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <div
-                      v-for="img in getImages(child, 'output')"
-                      :key="img.id"
-                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                      @click="openImagePreview(img.cos_url)"
-                    >
-                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Prompt 文本（可折叠） -->
-                <div v-if="child.current_prompt" class="mb-3">
+                <!-- 顶部操作按钮 -->
+                <div class="absolute top-2 right-2 z-20 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    @click="toggleExpandChild(child.id)"
-                    class="flex items-center gap-1 text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                    v-if="child.current_prompt"
+                    @click.stop="overwriteCurrentPrompt(child)"
+                    class="p-1.5 bg-black/40 hover:bg-blue-500/80 text-white rounded-lg transition-colors"
+                    title="覆盖到当前 prompt"
                   >
-                    <ChevronDown class="w-3 h-3 transition-transform" :class="expandedChildIds.has(child.id) ? '' : '-rotate-90'" />
-                    Prompt
+                    <ClipboardCopy class="w-3.5 h-3.5" />
                   </button>
-                  <pre
-                    @click="toggleExpandChild(child.id)"
-                    class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-black/40 transition-colors"
-                    :class="{ 'line-clamp-3': !expandedChildIds.has(child.id) }"
-                  >{{ child.current_prompt }}</pre>
+                  <button
+                    v-if="child.current_prompt"
+                    @click.stop="forkFromChild(child)"
+                    class="p-1.5 bg-black/40 hover:bg-purple-500/80 text-white rounded-lg transition-colors"
+                    title="基于此 prompt 迭代"
+                  >
+                    <Sparkles class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    @click.stop="deleteChild(child)"
+                    class="p-1.5 bg-black/40 hover:bg-red-500/80 text-white rounded-lg transition-colors"
+                    title="删除"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
                 </div>
 
-                <!-- 底部：效果评价 + 备注 -->
-                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs text-gray-500 dark:text-gray-400">效果：</span>
-                    <button @click="updateChildRating(child, 3)" :class="ratingButtonClass(child.effect_rating, 3)">好</button>
-                    <button @click="updateChildRating(child, 2)" :class="ratingButtonClass(child.effect_rating, 2)">中</button>
-                    <button @click="updateChildRating(child, 1)" :class="ratingButtonClass(child.effect_rating, 1)">差</button>
-                  </div>
-                  <input
-                    :value="child.notes"
-                    @change="updateChildNotes(child, ($event.target as HTMLInputElement).value)"
-                    type="text"
-                    placeholder="备注..."
-                    class="flex-1 px-3 py-1.5 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
+                <!-- 中间可点击区域：有图显示单图，无图显示文字 -->
+                <div @click="openChildDetail(child)" class="absolute inset-0 cursor-pointer">
+                  <img
+                    v-if="getChildCoverImage(child)"
+                    :src="getChildCoverImage(child).cos_url"
+                    class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                   />
+                  <div v-else class="w-full h-full p-5 flex items-center justify-center">
+                    <p class="text-xs text-gray-600 dark:text-gray-300 font-mono line-clamp-6 leading-relaxed">{{ child.current_prompt || '无 Prompt' }}</p>
+                  </div>
+                </div>
+
+                <!-- 底部信息栏：日期 + 评分 -->
+                <div class="absolute bottom-0 left-0 right-0 p-2.5 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] text-white/90 font-medium">{{ new Date(child.created_at).toLocaleDateString() }}</span>
+                    <div class="flex items-center gap-1">
+                      <button
+                        @click.stop="updateChildRating(child, 3)"
+                        class="px-1.5 py-0.5 text-[10px] font-semibold rounded transition-colors"
+                        :class="child.effect_rating === 3 ? 'bg-green-500 text-white' : 'bg-white/20 text-white/80 hover:bg-white/30'"
+                      >好</button>
+                      <button
+                        @click.stop="updateChildRating(child, 2)"
+                        class="px-1.5 py-0.5 text-[10px] font-semibold rounded transition-colors"
+                        :class="child.effect_rating === 2 ? 'bg-yellow-500 text-white' : 'bg-white/20 text-white/80 hover:bg-white/30'"
+                      >中</button>
+                      <button
+                        @click.stop="updateChildRating(child, 1)"
+                        class="px-1.5 py-0.5 text-[10px] font-semibold rounded transition-colors"
+                        :class="child.effect_rating === 1 ? 'bg-red-500 text-white' : 'bg-white/20 text-white/80 hover:bg-white/30'"
+                      >差</button>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 子结果详情弹窗 ===== -->
+      <div v-if="selectedChild" class="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" @click.self="closeChildDetail">
+        <div class="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0">
+            <h5 class="font-bold text-gray-800 dark:text-gray-100">结果详情</h5>
+            <button @click="closeChildDetail" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              <X class="w-5 h-5" />
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+            <!-- 头部：时间 + 操作 -->
+            <div class="flex items-center justify-between gap-4">
+              <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                {{ new Date(selectedChild.created_at).toLocaleString() }}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  v-if="selectedChild.current_prompt"
+                  @click="overwriteCurrentPrompt(selectedChild); closeChildDetail()"
+                  class="flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-400 hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"
+                  title="覆盖到当前 prompt"
+                >
+                  <ClipboardCopy class="w-3.5 h-3.5" />
+                  覆盖到当前 prompt
+                </button>
+                <button
+                  v-if="selectedChild.current_prompt"
+                  @click="forkFromChild(selectedChild)"
+                  class="p-1.5 text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 rounded-lg transition-colors"
+                  title="基于此 prompt 迭代"
+                >
+                  <Sparkles class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  @click="deleteChild(selectedChild)"
+                  class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                  title="删除"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Prompt 文本 -->
+            <div v-if="selectedChild.current_prompt" class="mb-3">
+              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">Prompt</div>
+              <pre class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3">{{ selectedChild.current_prompt }}</pre>
+            </div>
+
+            <!-- 输入参考图 -->
+            <div v-if="getImages(selectedChild, 'input').length" class="mb-3">
+              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
+              <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div
+                  v-for="img in getImages(selectedChild, 'input')"
+                  :key="img.id"
+                  class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                  @click="openImagePreview(img.cos_url)"
+                >
+                  <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 输出图片 -->
+            <div v-if="getImages(selectedChild, 'output').length" class="mb-3">
+              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
+              <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div
+                  v-for="img in getImages(selectedChild, 'output')"
+                  :key="img.id"
+                  class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                  @click="openImagePreview(img.cos_url)"
+                >
+                  <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部：效果评价 + 备注 -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 dark:text-gray-400">效果：</span>
+                <button @click="updateChildRating(selectedChild, 3)" :class="ratingButtonClass(selectedChild.effect_rating, 3)">好</button>
+                <button @click="updateChildRating(selectedChild, 2)" :class="ratingButtonClass(selectedChild.effect_rating, 2)">中</button>
+                <button @click="updateChildRating(selectedChild, 1)" :class="ratingButtonClass(selectedChild.effect_rating, 1)">差</button>
+              </div>
+              <input
+                :value="selectedChild.notes"
+                @change="updateChildNotes(selectedChild, ($event.target as HTMLInputElement).value)"
+                type="text"
+                placeholder="备注..."
+                class="flex-1 px-3 py-1.5 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
+              />
             </div>
           </div>
         </div>
