@@ -7,16 +7,21 @@ import BaseSelect from '@/components/BaseSelect.vue'
 
 const props = defineProps<{
   item?: any | null
+  forkFrom?: any | null
 }>()
 
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
 
+const source = computed(() => props.forkFrom || props.item)
+const isFork = computed(() => !!props.forkFrom)
+const isEdit = computed(() => !!props.item && !props.forkFrom)
+
 const formData = ref({
-  name: props.item?.name || '',
-  description: props.item?.description || '',
-  current_prompt: props.item?.current_prompt || '',
-  pre_prompt_id: props.item?.pre_prompt_id || null as string | null,
+  name: source.value?.name ? `${source.value.name} (迭代)` : '',
+  description: source.value?.description || '',
+  current_prompt: source.value?.current_prompt || '',
+  pre_prompt_id: source.value?.pre_prompt_id || null as string | null,
 })
 
 const prePrompts = ref<any[]>([])
@@ -77,7 +82,7 @@ function save() {
       <!-- 头部 -->
       <div class="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10">
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white tracking-wide">
-          {{ item ? '编辑 Prompt Item' : '新建 Prompt Item' }}
+          {{ isEdit ? '编辑 Prompt Item' : '新建 Prompt Item' }}
         </h3>
         <button @click="close" class="p-1.5 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-300 rounded-full transition-colors focus:outline-none">
           <X class="w-5 h-5" />
@@ -189,7 +194,7 @@ function save() {
           @click="save"
           class="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl transition-all shadow-sm focus:outline-none"
         >
-          {{ item ? '保存修改' : '立即创建' }}
+          {{ isEdit ? '保存修改' : '立即创建' }}
         </button>
       </div>
     </div>

@@ -42,6 +42,9 @@ const effectRating = ref<number | null>(null)
 const children = ref<any[]>([])
 const expandedChildIds = ref<Set<string>>(new Set())
 
+// ===== 当前 Item 图片展示 =====
+const showCurrentImages = ref(false)
+
 // ===== 图片预览 =====
 const previewImageUrl = ref<string | null>(null)
 const previewScale = ref(1)
@@ -388,18 +391,10 @@ function overwriteCurrentPrompt(child: any) {
   editableCurrentPrompt.value = child.current_prompt
 }
 
-// 基于子结果的 prompt fork 出顶层 Item
-async function forkFromChild(child: any) {
+// 基于子结果的 prompt 迭代：关闭当前详情并通知父级打开新建弹窗
+function forkFromChild(child: any) {
   if (!child.id) return
-  try {
-    const newItem = await apiClient.post(`/prompt-items/${child.id}/fork`, {
-      current_prompt: child.current_prompt,
-    })
-    confirm({ refresh: true, openItem: newItem })
-  } catch (e) {
-    console.error('Failed to fork from child', e)
-    alert('复制失败，请重试')
-  }
+  confirm({ refresh: true, forkFrom: child })
 }
 
 async function updateChildRating(child: any, rating: number | null) {
@@ -435,10 +430,10 @@ async function deleteChild(child: any) {
   }
 }
 
-// 获取子结果中指定类型的图片
-function getChildImages(child: any, type: 'input' | 'output'): any[] {
-  if (!child.images) return []
-  return child.images.filter((img: any) => img.image_type === type)
+// 获取指定对象中指定类型的图片
+function getImages(target: any, type: 'input' | 'output'): any[] {
+  if (!target?.images) return []
+  return target.images.filter((img: any) => img.image_type === type)
 }
 
 // ===== 图片预览 =====
@@ -513,8 +508,8 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div v-if="visible" class="fixed inset-0 z-[100] flex items-start justify-center pt-12 pb-6 px-4 bg-black/40 backdrop-blur-md animate-fade-in">
-    <div class="w-full max-w-[90rem] relative animate-slide-up flex flex-col h-[calc(100vh-4.5rem)] bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-3xl rounded-[2rem] shadow-2xl border border-white/20 dark:border-white/10 overflow-hidden">
+  <div v-if="visible" class="fixed inset-0 z-[100] flex items-center justify-center py-12 px-4 bg-black/40 backdrop-blur-md animate-fade-in">
+    <div class="w-full max-w-[90rem] relative animate-slide-up flex flex-col h-[calc(100vh-6rem)] bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-3xl rounded-[2rem] shadow-2xl border border-white/20 dark:border-white/10 overflow-hidden">
       <!-- 头部 -->
       <div class="flex items-center justify-between px-8 py-5 border-b border-gray-200/50 dark:border-white/10 shrink-0 bg-white/40 dark:bg-black/20">
         <div class="min-w-0">
@@ -534,7 +529,7 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
 
       <div v-else class="flex-1 flex overflow-hidden">
         <!-- ===== 左栏：当前 Prompt & 操作 ===== -->
-        <div class="w-[520px] shrink-0 border-r border-gray-200/50 dark:border-white/10 p-6 bg-gray-50/50 dark:bg-black/20 flex flex-col min-h-0 gap-5">
+        <div class="w-[520px] shrink-0 border-r border-gray-200/50 dark:border-white/10 p-6 bg-gray-50/50 dark:bg-black/20 flex flex-col min-h-0 gap-5 overflow-y-auto custom-scrollbar">
           <!-- 当前 Prompt -->
           <section class="flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-3 shrink-0">
@@ -558,7 +553,7 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
                 >
                   <Check v-if="copied" class="w-3.5 h-3.5" />
                   <Copy v-else class="w-3.5 h-3.5" />
-                  {{ copied ? '已复制' : '复制有效 Prompt' }}
+                  {{ copied ? '已复制' : '复制 Prompt' }}
                 </button>
               </div>
             </div>
@@ -568,13 +563,51 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
                 placeholder="输入当前 Prompt..."
                 class="w-full flex-1 min-h-0 px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-none font-mono leading-relaxed"
               ></textarea>
-              <button
-                @click="forkCurrentItem"
-                class="mt-3 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 rounded-lg transition-colors"
-              >
-                <Sparkles class="w-3.5 h-3.5" />
-                基于此 Prompt 新建 Item
-              </button>
+            </div>
+          </section>
+
+          <!-- 当前 Item 参考/结果图片 -->
+          <section v-if="promptItem?.images?.length" class="shrink-0">
+            <button
+              @click="showCurrentImages = !showCurrentImages"
+              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#2c2c2e] border border-gray-200/50 dark:border-white/10 hover:border-purple-400 dark:hover:border-purple-500/50 rounded-xl transition-colors group"
+            >
+              <ImageIcon class="w-4 h-4 text-gray-400 group-hover:text-purple-500 transition-colors shrink-0" />
+              <div class="flex-1 text-left min-w-0">
+                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">参考与结果图片</div>
+                <div class="text-sm font-medium truncate text-gray-800 dark:text-gray-100">
+                  共 {{ promptItem.images.length }} 张
+                </div>
+              </div>
+              <ChevronDown class="w-4 h-4 text-gray-400 group-hover:text-purple-500 transition-colors shrink-0" :class="showCurrentImages ? '' : '-rotate-90'" />
+            </button>
+            <div v-if="showCurrentImages" class="mt-3 space-y-3">
+              <div v-if="getImages(promptItem, 'input').length">
+                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div
+                    v-for="img in getImages(promptItem, 'input')"
+                    :key="img.id"
+                    class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                    @click="openImagePreview(img.cos_url)"
+                  >
+                    <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                  </div>
+                </div>
+              </div>
+              <div v-if="getImages(promptItem, 'output').length">
+                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
+                <div class="grid grid-cols-4 gap-2">
+                  <div
+                    v-for="img in getImages(promptItem, 'output')"
+                    :key="img.id"
+                    class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                    @click="openImagePreview(img.cos_url)"
+                  >
+                    <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -687,6 +720,36 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
                   </div>
                 </div>
 
+                <!-- 输入参考图 -->
+                <div v-if="getImages(child, 'input').length" class="mb-3">
+                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
+                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div
+                      v-for="img in getImages(child, 'input')"
+                      :key="img.id"
+                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                      @click="openImagePreview(img.cos_url)"
+                    >
+                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 输出图片 -->
+                <div v-if="getImages(child, 'output').length" class="mb-3">
+                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
+                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div
+                      v-for="img in getImages(child, 'output')"
+                      :key="img.id"
+                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                      @click="openImagePreview(img.cos_url)"
+                    >
+                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Prompt 文本（可折叠） -->
                 <div v-if="child.current_prompt" class="mb-3">
                   <button
@@ -701,36 +764,6 @@ function handlePreviewKeyDown(event: KeyboardEvent) {
                     class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-black/40 transition-colors"
                     :class="{ 'line-clamp-3': !expandedChildIds.has(child.id) }"
                   >{{ child.current_prompt }}</pre>
-                </div>
-
-                <!-- 输入参考图 -->
-                <div v-if="getChildImages(child, 'input').length" class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
-                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <div
-                      v-for="img in getChildImages(child, 'input')"
-                      :key="img.id"
-                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                      @click="openImagePreview(img.cos_url)"
-                    >
-                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 输出图片 -->
-                <div v-if="getChildImages(child, 'output').length" class="mb-3">
-                  <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
-                  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <div
-                      v-for="img in getChildImages(child, 'output')"
-                      :key="img.id"
-                      class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                      @click="openImagePreview(img.cos_url)"
-                    >
-                      <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                    </div>
-                  </div>
                 </div>
 
                 <!-- 底部：效果评价 + 备注 -->

@@ -49,7 +49,36 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
     .fetch_all(pool)
     .await?;
 
-    Ok(PromptItemDetail { item, pre_prompt, images, children })
+    let child_ids: Vec<Uuid> = children.iter().map(|c| c.id).collect();
+    let mut child_images_map: std::collections::HashMap<Uuid, Vec<PromptItemImage>> =
+        std::collections::HashMap::new();
+    if !child_ids.is_empty() {
+        let child_images = sqlx::query_as::<_, PromptItemImage>(
+            "SELECT * FROM prompt_item_images WHERE prompt_item_id = ANY($1)
+             ORDER BY sort_order ASC, created_at ASC"
+        )
+        .bind(&child_ids)
+        .fetch_all(pool)
+        .await?;
+        for img in child_images {
+            child_images_map.entry(img.prompt_item_id).or_default().push(img);
+        }
+    }
+
+    let children_with_images: Vec<PromptItemWithImages> = children
+        .into_iter()
+        .map(|child| {
+            let child_images = child_images_map.remove(&child.id).unwrap_or_default();
+            PromptItemWithImages { item: child, images: child_images }
+        })
+        .collect();
+
+    Ok(PromptItemDetail {
+        item,
+        pre_prompt,
+        images,
+        children: children_with_images,
+    })
 }
 
 pub async fn create_prompt_item(pool: &PgPool, req: CreatePromptItemReq) -> Result<PromptItem, AppError> {

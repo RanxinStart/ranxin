@@ -37,12 +37,19 @@ pub struct PrePromptSummary {
 }
 
 #[derive(Debug, Serialize)]
+pub struct PromptItemWithImages {
+    #[serde(flatten)]
+    pub item: PromptItem,
+    pub images: Vec<PromptItemImage>,
+}
+
+#[derive(Debug, Serialize)]
 pub struct PromptItemDetail {
     #[serde(flatten)]
     pub item: PromptItem,
     pub pre_prompt: Option<PrePromptSummary>,
     pub images: Vec<PromptItemImage>,
-    pub children: Vec<PromptItem>,
+    pub children: Vec<PromptItemWithImages>,
 }
 
 // 创建顶层 Item
