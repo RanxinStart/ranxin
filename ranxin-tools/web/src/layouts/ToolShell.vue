@@ -15,7 +15,7 @@ import { Hammer } from 'lucide-vue-next'
       class="fixed top-0 left-0 right-0 z-40 transition-all duration-300"
       style="background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.6);"
     >
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="max-w-full mx-auto px-4 lg:px-6 h-16 flex items-center justify-between">
         <!-- Logo -->
         <router-link to="/" class="flex items-center gap-3 group">
           <div
@@ -36,7 +36,7 @@ import { Hammer } from 'lucide-vue-next'
     </header>
 
     <!-- Main Content (增加 pt-20 以免被固定 header 遮挡) -->
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-10 relative z-10">
+    <main class="flex-1 w-full max-w-full mx-auto px-4 lg:px-6 pt-24 pb-10 relative z-10">
       <router-view v-slot="{ Component }">
         <transition name="page-fade" mode="out-in">
           <component :is="Component" />

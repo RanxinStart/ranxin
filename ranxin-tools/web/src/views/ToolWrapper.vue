@@ -14,7 +14,7 @@ const ToolComponent = computed(() => {
 </script>
 
 <template>
-  <div class="relative w-full max-w-5xl mx-auto flex flex-col items-center mt-10">
+  <div class="relative w-full max-w-[120vh] mx-auto flex flex-col items-center mt-10">
     
     <!-- 未找到工具 -->
     <div v-if="!tool" class="w-full text-center mt-20 p-8 dialog-box">
@@ -34,7 +34,7 @@ const ToolComponent = computed(() => {
       class="w-full animate-slide-up relative mt-8 bg-white/25 dark:bg-black/25 backdrop-blur-2xl rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/40 dark:border-white/10 overflow-hidden"
     >
       <!-- 顶部标题栏（纯文本态，融入背景） -->
-      <div class="px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{{ tool.name }}</h2>
           <p class="text-gray-600 dark:text-gray-300 text-xs mt-1 font-medium">{{ tool.description }}</p>
@@ -42,7 +42,7 @@ const ToolComponent = computed(() => {
       </div>
 
       <!-- 内容区（去除固定最小高度，减小默认内边距带来的臃肿感） -->
-      <div class="px-8 pb-8 relative z-10 min-h-[40vh]">
+      <div class="px-6 pb-8 relative z-10">
         <Suspense>
           <template #default>
             <component :is="ToolComponent" />

@@ -131,7 +131,7 @@ async function openItemDetail(item: any) {
     </div>
 
     <!-- Prompt Item 卡片网格 -->
-    <div v-else class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div v-else class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       <div
         v-for="item in items"
         :key="item.id"
