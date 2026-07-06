@@ -12,7 +12,7 @@ import { Hammer } from 'lucide-vue-next'
 
     <!-- Navbar：固定于顶部，通透玻璃态 -->
     <header
-      class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      class="fixed top-0 left-0 right-0 z-40 transition-all duration-300"
       style="background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.6);"
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
