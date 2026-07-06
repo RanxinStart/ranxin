@@ -23,20 +23,6 @@ async function fetchItems() {
   }
 }
 
-function ratingLabel(rating: number | null | undefined): string {
-  if (rating === 3) return '好'
-  if (rating === 2) return '中'
-  if (rating === 1) return '差'
-  return '未评价'
-}
-
-function ratingClass(rating: number | null | undefined): string {
-  if (rating === 3) return 'text-green-600 dark:text-green-400 bg-green-500/10'
-  if (rating === 2) return 'text-yellow-600 dark:text-yellow-400 bg-yellow-500/10'
-  if (rating === 1) return 'text-red-600 dark:text-red-400 bg-red-500/10'
-  return 'text-gray-500 dark:text-gray-400 bg-gray-500/10'
-}
-
 async function openCreateDialog() {
   const result = await useFunctionComponent({
     component: (await import('./components/SceneDialog.vue')).default,
@@ -176,13 +162,7 @@ async function openItemDetail(item: any) {
           {{ item.current_prompt || '无 Prompt' }}
         </div>
 
-        <div class="flex items-center justify-between mt-auto">
-          <span
-            class="text-[11px] font-semibold px-2 py-1 rounded-full"
-            :class="ratingClass(item.effect_rating)"
-          >
-            {{ ratingLabel(item.effect_rating) }}
-          </span>
+        <div class="flex items-center justify-end mt-auto">
           <div class="text-[11px] text-gray-400 dark:text-gray-500">
             {{ new Date(item.updated_at).toLocaleDateString() }}
           </div>
