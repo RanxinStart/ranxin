@@ -7,12 +7,13 @@ import {
 } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
+import { useConfirm } from '@/composables/useConfirm'
 import { useClipboard } from '@vueuse/core'
 import { convertToWebP } from '@/utils/image'
-import ChildResultDetail from './ChildResultDetail.vue'
-import PrePromptManager from './PrePromptManager.vue'
-import ResultFormModal from './ResultFormModal.vue'
-import ImagePreview from './ImagePreview.vue'
+import ChildResultDetail from '@/popup/scene-manager/ChildResultDetail.vue'
+import PrePromptManager from '@/popup/scene-manager/PrePromptManager.vue'
+import ResultFormModal from '@/popup/scene-manager/ResultFormModal.vue'
+import ImagePreview from '@/popup/scene-manager/ImagePreview.vue'
 
 const props = defineProps<{
   item: any
@@ -238,7 +239,13 @@ async function openResultModal() {
 
 async function deleteChild(child: any) {
   if (!props.item?.id) return
-  if (!confirm('确定删除这个结果吗？')) return
+  const ok = await useConfirm({
+    title: '删除结果',
+    message: '确定删除这个结果吗？此操作不可撤销。',
+    confirmText: '删除',
+    variant: 'danger',
+  })
+  if (!ok) return
   try {
     await apiClient.delete(`/prompt-items/${props.item.id}/results/${child.id}`)
     await fetchItem()

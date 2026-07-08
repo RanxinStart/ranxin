@@ -4,6 +4,7 @@ import { apiClient } from '@/composables/useApi'
 import { Plus, Settings, Trash2, Edit, Sparkles } from 'lucide-vue-next'
 
 import { useFunctionComponent } from '@stardev/fn-component-gen'
+import { useConfirm } from '@/composables/useConfirm'
 
 const items = ref<any[]>([])
 const loading = ref(true)
@@ -23,9 +24,16 @@ async function fetchItems() {
   }
 }
 
+function decodeHtmlEntities(raw: string | null | undefined): string {
+  if (!raw) return ''
+  const textarea = document.createElement('textarea')
+  textarea.innerHTML = raw
+  return textarea.value
+}
+
 async function openCreateDialog() {
   const result = await useFunctionComponent({
-    component: (await import('./components/SceneDialog.vue')).default,
+    component: (await import('@/popup/scene-manager/SceneDialog.vue')).default,
   })
   if (result) {
     try {
@@ -39,7 +47,7 @@ async function openCreateDialog() {
 
 async function openEditDialog(item: any) {
   const result = await useFunctionComponent({
-    component: (await import('./components/SceneDialog.vue')).default,
+    component: (await import('@/popup/scene-manager/SceneDialog.vue')).default,
     props: { item }
   })
   if (result) {
@@ -54,7 +62,7 @@ async function openEditDialog(item: any) {
 
 async function handleForkItem(item: any) {
   const result = await useFunctionComponent({
-    component: (await import('./components/SceneDialog.vue')).default,
+    component: (await import('@/popup/scene-manager/SceneDialog.vue')).default,
     props: { forkFrom: item }
   })
   if (result) {
@@ -68,7 +76,13 @@ async function handleForkItem(item: any) {
 }
 
 async function handleDeleteItem(id: string) {
-  if (!confirm('确定要删除这个 Prompt Item 吗？这会同时删除所有子结果和关联图片')) return
+  const ok = await useConfirm({
+    title: '删除 Prompt Item',
+    message: '确定要删除这个 Prompt Item 吗？这会同时删除所有子结果和关联图片。',
+    confirmText: '删除',
+    variant: 'danger',
+  })
+  if (!ok) return
   try {
     await apiClient.delete(`/prompt-items/${id}`)
     await fetchItems()
@@ -97,18 +111,17 @@ async function openItemDetail(item: any) {
 }
 </script>
 
-<template>
-  <div class="space-y-6 mt-2">
-    <!-- 右上角操作区 -->
-    <div class="flex items-center justify-end">
+<template>  <div class="space-y-6">
+    <!-- 标题栏操作按钮：通过 Teleport 放到 ToolWrapper 标题同一行 -->
+    <Teleport to="#tool-header-actions">
       <button
         @click="openCreateDialog"
-        class="flex items-center gap-2 px-4 py-2 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-medium rounded-xl hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-all text-sm focus:outline-none"
+        class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-medium rounded-lg hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-all text-sm focus:outline-none"
       >
         <Plus class="w-4 h-4" />
-        新建 Prompt Item
+        新建
       </button>
-    </div>
+    </Teleport>
 
     <!-- 加载骨架屏 -->
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -136,35 +149,62 @@ async function openItemDetail(item: any) {
         v-for="item in items"
         :key="item.id"
         @click="openItemDetail(item)"
-        class="group cursor-pointer bg-white/40 dark:bg-[#2c2c2e]/40 backdrop-blur-lg p-5 rounded-2xl hover:bg-white/60 dark:hover:bg-[#2c2c2e]/60 transition-all duration-300 border border-white/40 dark:border-white/10 flex flex-col relative overflow-hidden"
+        class="group relative flex flex-col bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-5 border border-white/40 dark:border-white/10 hover:bg-white/70 dark:hover:bg-[#2c2c2e]/70 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
       >
-        <!-- 右上角悬浮操作区 -->
-        <div class="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button @click.stop="openEditDialog(item)" class="p-1.5 text-gray-400 hover:text-blue-500 transition-colors" title="编辑">
-            <Edit class="w-4 h-4" />
-          </button>
-          <button @click.stop="handleForkItem(item)" class="p-1.5 text-gray-400 hover:text-purple-500 transition-colors" title="基于此 Prompt 新建">
-            <Sparkles class="w-4 h-4" />
-          </button>
-          <button @click.stop="handleDeleteItem(item.id)" class="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="删除">
-            <Trash2 class="w-4 h-4" />
-          </button>
-        </div>
-
-        <h4 class="text-base font-semibold mb-2 text-gray-800 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors pr-20">
-          {{ item.name }}
-        </h4>
-        <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 leading-relaxed min-h-[32px]">
-          {{ item.description || '无描述' }}
-        </p>
-
-        <div class="text-xs text-gray-600 dark:text-gray-300 font-mono bg-gray-100/50 dark:bg-black/30 rounded-lg p-2.5 line-clamp-3 mb-4 flex-1 min-h-[56px]">
-          {{ item.current_prompt || '无 Prompt' }}
-        </div>
-
-        <div class="flex items-center justify-end mt-auto">
-          <div class="text-[11px] text-gray-400 dark:text-gray-500">
+        <!-- 顶部：标题 + 日期 -->
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <h4
+            class="text-base font-bold text-gray-900 dark:text-gray-100 truncate"
+            :title="item.name"
+          >
+            {{ item.name }}
+          </h4>
+          <span class="text-[11px] text-gray-400 dark:text-gray-500 shrink-0 mt-1">
             {{ new Date(item.updated_at).toLocaleDateString() }}
+          </span>
+        </div>
+
+        <!-- 中部：Prompt 预览 -->
+        <div class="flex-1 min-h-0 mb-4">
+          <p
+            v-if="item.current_prompt"
+            class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed line-clamp-4"
+            :title="decodeHtmlEntities(item.current_prompt)"
+          >
+            {{ decodeHtmlEntities(item.current_prompt) }}
+          </p>
+          <p v-else class="text-sm text-gray-400 dark:text-gray-500 italic">
+            暂无 Prompt
+          </p>
+        </div>
+
+        <!-- 底部：结果数 + 操作按钮 -->
+        <div class="flex items-center justify-between pt-3 border-t border-gray-200/30 dark:border-white/5">
+          <span class="text-[11px] text-gray-400 dark:text-gray-500">
+            {{ item.result_count || 0 }} 个结果
+          </span>
+          <div class="flex items-center gap-0.5">
+            <button
+              @click.stop="openEditDialog(item)"
+              class="p-1.5 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-500/10 transition-colors"
+              title="编辑"
+            >
+              <Edit class="w-4 h-4" />
+            </button>
+            <button
+              @click.stop="handleForkItem(item)"
+              class="p-1.5 rounded-md text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 transition-colors"
+              title="基于此 Prompt 新建"
+            >
+              <Sparkles class="w-4 h-4" />
+            </button>
+            <button
+              @click.stop="handleDeleteItem(item.id)"
+              class="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              title="删除"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>

@@ -43,13 +43,21 @@ pub struct PromptItemWithImages {
     pub images: Vec<PromptItemImage>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, FromRow)]
 pub struct PromptItemDetail {
     #[serde(flatten)]
     pub item: PromptItem,
     pub pre_prompt: Option<PrePromptSummary>,
     pub images: Vec<PromptItemImage>,
     pub children: Vec<PromptItemWithImages>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+pub struct PromptItemListItem {
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub item: PromptItem,
+    pub result_count: i64,
 }
 
 // 创建顶层 Item

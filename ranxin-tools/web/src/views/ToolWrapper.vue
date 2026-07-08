@@ -39,6 +39,7 @@ const ToolComponent = computed(() => {
           <h2 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{{ tool.name }}</h2>
           <p class="text-gray-600 dark:text-gray-300 text-xs mt-1 font-medium">{{ tool.description }}</p>
         </div>
+        <div id="tool-header-actions" class="shrink-0" />
       </div>
 
       <!-- 内容区（去除固定最小高度，减小默认内边距带来的臃肿感） -->
