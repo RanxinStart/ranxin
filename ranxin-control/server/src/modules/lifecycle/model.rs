@@ -40,4 +40,5 @@ pub struct LifecycleEvent {
     pub output: Option<String>,
     pub triggered_by: Option<String>,
     pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
