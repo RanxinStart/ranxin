@@ -129,8 +129,8 @@ pub async fn create_result(pool: &PgPool, parent_id: Uuid, req: CreateResultReq)
         for img in images {
             let sort_order = img.sort_order.unwrap_or(0);
             sqlx::query(
-                "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order)
-                 VALUES ($1, $2, $3, $4, $5, $6)"
+                "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order, content_hash)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)"
             )
             .bind(item.id)
             .bind(img.cos_key)
@@ -138,6 +138,7 @@ pub async fn create_result(pool: &PgPool, parent_id: Uuid, req: CreateResultReq)
             .bind(img.filename)
             .bind(img.image_type)
             .bind(sort_order)
+            .bind(img.content_hash)
             .execute(&mut *tx)
             .await?;
         }
@@ -195,6 +196,18 @@ pub async fn delete_prompt_item(pool: &PgPool, id: Uuid) -> Result<(), AppError>
     Ok(())
 }
 
+/// 通过 content_hash 查找已存在的图片记录（去重）
+pub async fn find_image_by_hash(pool: &PgPool, content_hash: &str) -> Option<PromptItemImage> {
+    sqlx::query_as::<_, PromptItemImage>(
+        "SELECT * FROM prompt_item_images WHERE content_hash = $1 LIMIT 1"
+    )
+    .bind(content_hash)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
+}
+
 pub async fn fork_prompt_item(pool: &PgPool, id: Uuid, req: ForkReq) -> Result<PromptItem, AppError> {
     let source = get_prompt_item(pool, id).await?;
 
@@ -221,8 +234,8 @@ pub async fn add_images(pool: &PgPool, item_id: Uuid, images: Vec<CreateImageReq
     for img in images {
         let sort_order = img.sort_order.unwrap_or(0);
         let row = sqlx::query_as::<_, PromptItemImage>(
-            "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order)
-             VALUES ($1, $2, $3, $4, $5, $6) RETURNING *"
+            "INSERT INTO prompt_item_images (prompt_item_id, cos_key, cos_url, filename, image_type, sort_order, content_hash)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *"
         )
         .bind(item_id)
         .bind(img.cos_key)
@@ -230,6 +243,7 @@ pub async fn add_images(pool: &PgPool, item_id: Uuid, images: Vec<CreateImageReq
         .bind(img.filename)
         .bind(img.image_type)
         .bind(sort_order)
+        .bind(img.content_hash)
         .fetch_one(&mut *tx)
         .await?;
         inserted.push(row);

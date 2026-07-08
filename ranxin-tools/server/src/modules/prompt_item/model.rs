@@ -26,6 +26,7 @@ pub struct PromptItemImage {
     pub filename: Option<String>,
     pub image_type: String,
     pub sort_order: i32,
+    pub content_hash: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -84,6 +85,7 @@ pub struct CreateImageReq {
     pub filename: Option<String>,
     pub image_type: String, // "input" or "output"
     pub sort_order: Option<i32>,
+    pub content_hash: Option<String>,
 }
 
 // 更新 Item
@@ -107,6 +109,7 @@ pub struct UpdateCurrentPromptReq {
 pub struct GenUploadUrlReq {
     pub filename: String,
     pub content_type: String,
+    pub content_hash: String,
 }
 
 // fork 请求（基于某 prompt 创建顶层 Item）
