@@ -196,18 +196,6 @@ pub async fn delete_prompt_item(pool: &PgPool, id: Uuid) -> Result<(), AppError>
     Ok(())
 }
 
-/// 通过 content_hash 查找已存在的图片记录（去重）
-pub async fn find_image_by_hash(pool: &PgPool, content_hash: &str) -> Option<PromptItemImage> {
-    sqlx::query_as::<_, PromptItemImage>(
-        "SELECT * FROM prompt_item_images WHERE content_hash = $1 LIMIT 1"
-    )
-    .bind(content_hash)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten()
-}
-
 pub async fn fork_prompt_item(pool: &PgPool, id: Uuid, req: ForkReq) -> Result<PromptItem, AppError> {
     let source = get_prompt_item(pool, id).await?;
 

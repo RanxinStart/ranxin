@@ -16,7 +16,6 @@ pub fn routes() -> Router<AppState> {
         .route("/", axum::routing::get(handler::list_prompt_items).post(handler::create_prompt_item))
         .route("/{id}", axum::routing::get(handler::get_prompt_item).put(handler::update_prompt_item).delete(handler::delete_prompt_item))
         .route("/{id}/fork", post(handler::fork_prompt_item))
-        .route("/{id}/upload-url", post(handler::generate_upload_url))
         .route("/{id}/results", post(handler::create_result))
         .route("/{id}/results/{rid}", axum::routing::put(handler::update_result).delete(handler::delete_result))
         .route("/{id}/images", post(handler::add_images))

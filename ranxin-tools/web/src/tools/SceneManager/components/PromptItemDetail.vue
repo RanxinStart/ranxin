@@ -9,7 +9,7 @@ import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev
 import { apiClient } from '@/composables/useApi'
 import { useConfirm } from '@/composables/useConfirm'
 import { useClipboard } from '@vueuse/core'
-import { convertToWebP } from '@/utils/image'
+import { useImageUpload } from '@/composables/useImageUpload'
 import ChildResultDetail from '@/popup/scene-manager/ChildResultDetail.vue'
 import PrePromptManager from '@/popup/scene-manager/PrePromptManager.vue'
 import ResultFormModal from '@/popup/scene-manager/ResultFormModal.vue'
@@ -22,6 +22,7 @@ const props = defineProps<{
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
 const { copy, copied } = useClipboard()
+const { uploadImage } = useImageUpload()
 
 // ===== 详情数据 =====
 const promptItem = ref<any>(null)
@@ -131,30 +132,10 @@ function copyEffectivePrompt() {
   copy(effectivePrompt.value)
 }
 
-// ===== 图片上传（指定 itemId） =====
-// 流程：转 WebP → 算 hash → 后端查重 → 存在则复用，不存在则 PUT 上传
-async function uploadImageForItem(file: File, itemId: string): Promise<{ cos_key: string; cos_url: string; filename: string; content_hash: string }> {
-  const { blob, filename, hash } = await convertToWebP(file)
-  const res: any = await apiClient.post(`/prompt-items/${itemId}/upload-url`, {
-    filename,
-    content_type: 'image/webp',
-    content_hash: hash,
-  })
-
-  // 后端返回 exists=true 表示已有相同 hash 的图片，直接复用
-  if (res.exists) {
-    return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
-  }
-
-  // 不存在则上传
-  const uploadRes = await fetch(res.upload_url, {
-    method: 'PUT',
-    body: blob,
-    headers: { 'Content-Type': 'image/webp' },
-  })
-  if (!uploadRes.ok) throw new Error(`Upload failed: ${uploadRes.status}`)
-  return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
-}
+// ===== 图片上传 =====
+// 使用公共 useImageUpload composable（转 WebP → hash 查重 → 上传 → 确认）
+// COS 路径：ranxin-tools/scene-manager/{hash}.webp
+const UPLOAD_OPTS = { app: 'ranxin-tools', tool: 'scene-manager' }
 
 // 纯前端：将子结果的 current_prompt 填入左栏编辑框，不调 API
 function overwriteCurrentPrompt(child: any) {
@@ -211,7 +192,7 @@ async function openResultModal() {
 
     // 输入参考图
     if (result.inputImageFile) {
-      const uploaded = await uploadImageForItem(result.inputImageFile, childId)
+      const uploaded = await uploadImage(result.inputImageFile, UPLOAD_OPTS)
       imagesToRegister.push({
         cos_key: uploaded.cos_key,
         cos_url: uploaded.cos_url,
@@ -225,7 +206,7 @@ async function openResultModal() {
     // 输出图片
     for (let i = 0; i < (result.outputImageFiles || []).length; i++) {
       const file = result.outputImageFiles[i]
-      const uploaded = await uploadImageForItem(file, childId)
+      const uploaded = await uploadImage(file, UPLOAD_OPTS)
       imagesToRegister.push({
         cos_key: uploaded.cos_key,
         cos_url: uploaded.cos_url,
