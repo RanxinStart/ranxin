@@ -64,6 +64,10 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/control/V__1.0.2__add_build_action.sql"
     ))),
+    ("db_ranxin_control", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/control/V__1.0.3__add_updated_at_to_lifecycle_events.sql"
+    ))),
 ];
 
 /// 初始化元数据库连接池
