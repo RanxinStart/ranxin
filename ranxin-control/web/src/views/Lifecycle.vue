@@ -34,6 +34,7 @@ interface LifecycleEvent {
   output: string | null
   triggered_by: string | null
   created_at: string
+  updated_at: string
 }
 
 const route = useRoute()
@@ -188,6 +189,24 @@ function formatTime(iso: string | null) {
   if (!iso) return '-'
   const d = new Date(iso)
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`
+}
+
+/** 计算用时 */
+function formatDuration(event: LifecycleEvent) {
+  if (event.status === 'pending') return null
+  const start = new Date(event.created_at).getTime()
+  const end = new Date(event.updated_at).getTime()
+  const ms = end - start
+  if (ms < 0 || isNaN(ms)) return null
+  if (ms < 1000) return `${ms}ms`
+  const s = Math.floor(ms / 1000)
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  const rs = s % 60
+  if (m < 60) return `${m}m${rs}s`
+  const h = Math.floor(m / 60)
+  const rm = m % 60
+  return `${h}h${rm}m`
 }
 
 /** 判断事件是否展开 */
@@ -397,6 +416,10 @@ onUnmounted(stopPolling)
                 </span>
               </div>
               <div class="flex items-center gap-3 shrink-0">
+                <span v-if="formatDuration(event)" class="inline-flex items-center gap-1 text-xs whitespace-nowrap text-rx-text-tertiary">
+                  <Clock class="w-3 h-3" />
+                  用时 {{ formatDuration(event) }}
+                </span>
                 <span class="text-xs whitespace-nowrap text-rx-text-tertiary">{{ formatTime(event.created_at) }}</span>
                 <ChevronDown
                   class="w-4 h-4 transition-transform duration-200 text-rx-text-tertiary"

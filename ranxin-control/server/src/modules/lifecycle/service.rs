@@ -42,7 +42,7 @@ async fn record_event(
 
 /// 更新生命周期事件状态与输出
 async fn update_event(pool: &PgPool, event_id: i32, status: LifecycleStatus, output: Option<String>) -> AppResult<()> {
-    sqlx::query("UPDATE lifecycle_events SET status = $1, output = $2 WHERE id = $3")
+    sqlx::query("UPDATE lifecycle_events SET status = $1, output = $2, updated_at = NOW() WHERE id = $3")
         .bind(&status)
         .bind(output)
         .bind(event_id)
