@@ -1,6 +1,7 @@
 pub mod scene;
 pub mod pre_prompt;
 pub mod prompt_item;
+pub mod upload;
 
 use axum::{
     routing::get,
@@ -58,15 +59,21 @@ use crate::AppState;
 /// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item（部分更新）|
 /// | DELETE | /api/prompt-items/{id}                          | 删除 Prompt Item（级联）  |
 /// | POST   | /api/prompt-items/{id}/fork                     | 基于此 Prompt 新建顶层 Item|
-/// | POST   | /api/prompt-items/{id}/upload-url               | 生成图片上传预签名 URL    |
 /// | POST   | /api/prompt-items/{id}/results                  | 创建子结果（可带图片）    |
 /// | PUT    | /api/prompt-items/{id}/results/{rid}            | 更新子结果               |
 /// | DELETE | /api/prompt-items/{id}/results/{rid}            | 删除子结果               |
 /// | POST   | /api/prompt-items/{id}/images                   | 添加图片（input/output）  |
+///
+/// ## 公共上传 (/api/uploads)
+/// | 方法   | 路径                  | 说明                              |
+/// |--------|----------------------|-----------------------------------|
+/// | POST   | /api/uploads/image   | 生成预签名 URL（先查重，命中则复用）|
+/// | POST   | /api/uploads/confirm | 确认上传成功，写入全局注册表        |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
         .nest("/scenes", scene::routes())
         .nest("/pre-prompts", pre_prompt::routes())
         .nest("/prompt-items", prompt_item::routes())
+        .nest("/uploads", upload::routes())
 }

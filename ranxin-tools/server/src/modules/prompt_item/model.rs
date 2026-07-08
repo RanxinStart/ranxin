@@ -105,13 +105,6 @@ pub struct UpdateCurrentPromptReq {
     pub current_prompt: String,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct GenUploadUrlReq {
-    pub filename: String,
-    pub content_type: String,
-    pub content_hash: String,
-}
-
 // fork 请求（基于某 prompt 创建顶层 Item）
 #[derive(Debug, Deserialize, Default)]
 pub struct ForkReq {
