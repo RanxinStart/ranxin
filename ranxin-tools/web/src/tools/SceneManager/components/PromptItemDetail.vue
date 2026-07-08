@@ -132,19 +132,28 @@ function copyEffectivePrompt() {
 }
 
 // ===== 图片上传（指定 itemId） =====
-async function uploadImageForItem(file: File, itemId: string): Promise<{ cos_key: string; cos_url: string; filename: string }> {
-  const { blob, filename } = await convertToWebP(file)
-  const { upload_url, cos_key, cos_url }: any = await apiClient.post(`/prompt-items/${itemId}/upload-url`, {
+// 流程：转 WebP → 算 hash → 后端查重 → 存在则复用，不存在则 PUT 上传
+async function uploadImageForItem(file: File, itemId: string): Promise<{ cos_key: string; cos_url: string; filename: string; content_hash: string }> {
+  const { blob, filename, hash } = await convertToWebP(file)
+  const res: any = await apiClient.post(`/prompt-items/${itemId}/upload-url`, {
     filename,
-    content_type: 'image/webp'
+    content_type: 'image/webp',
+    content_hash: hash,
   })
-  const res = await fetch(upload_url, {
+
+  // 后端返回 exists=true 表示已有相同 hash 的图片，直接复用
+  if (res.exists) {
+    return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
+  }
+
+  // 不存在则上传
+  const uploadRes = await fetch(res.upload_url, {
     method: 'PUT',
     body: blob,
-    headers: { 'Content-Type': 'image/webp' }
+    headers: { 'Content-Type': 'image/webp' },
   })
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
-  return { cos_key, cos_url, filename }
+  if (!uploadRes.ok) throw new Error(`Upload failed: ${uploadRes.status}`)
+  return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
 }
 
 // 纯前端：将子结果的 current_prompt 填入左栏编辑框，不调 API
@@ -209,6 +218,7 @@ async function openResultModal() {
         filename: uploaded.filename,
         image_type: 'input',
         sort_order: 0,
+        content_hash: uploaded.content_hash,
       })
     }
 
@@ -222,6 +232,7 @@ async function openResultModal() {
         filename: uploaded.filename,
         image_type: 'output',
         sort_order: i,
+        content_hash: uploaded.content_hash,
       })
     }
 

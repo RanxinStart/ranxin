@@ -39,8 +39,18 @@ pub async fn fork_prompt_item(
     Ok(Json(json!({"id": item.id})))
 }
 
-pub async fn generate_upload_url(State(state): State<AppState>, Path(id): Path<Uuid>, Json(req): Json<GenUploadUrlReq>) -> Result<Json<Value>, AppError> {
-    let object_key = format!("prompt-items/{}/{}", id, req.filename);
+pub async fn generate_upload_url(State(state): State<AppState>, Path(_id): Path<Uuid>, Json(req): Json<GenUploadUrlReq>) -> Result<Json<Value>, AppError> {
+    // 先查重：如果 DB 里已有相同 content_hash 的记录，直接复用 cos_url，跳过上传
+    if let Some(existing) = service::find_image_by_hash(&state.db_pool, &req.content_hash).await {
+        return Ok(Json(json!({
+            "exists": true,
+            "cos_key": existing.cos_key,
+            "cos_url": existing.cos_url,
+        })));
+    }
+
+    // 不存在：用 hash 做 COS 文件名，路径格式 {app}/{tool}/{hash}.webp
+    let object_key = format!("ranxin-tools/scene-manager/{}.webp", req.content_hash);
     let (upload_url, cos_url) = generate_presigned_url(
         &state.config.cos_secret_id,
         &state.config.cos_secret_key,
@@ -53,9 +63,10 @@ pub async fn generate_upload_url(State(state): State<AppState>, Path(id): Path<U
         state.config.cos_custom_domain.as_deref(),
     );
     Ok(Json(json!({
+        "exists": false,
         "upload_url": upload_url,
         "cos_key": object_key,
-        "cos_url": cos_url
+        "cos_url": cos_url,
     })))
 }
 
