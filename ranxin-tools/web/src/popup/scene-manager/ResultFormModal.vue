@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { X, Plus, UploadCloud, Trash2 } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
+import { useClipboardTray, TRAY_DRAG_MIME } from '@/composables/useClipboardTray'
 
 const props = defineProps<{
   initialPrompt?: string
@@ -9,6 +10,7 @@ const props = defineProps<{
 
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
+const { getItem } = useClipboardTray()
 
 const form = ref({
   current_prompt: props.initialPrompt || '',
@@ -21,6 +23,9 @@ const outputImageFiles = ref<{ file: File; url: string }[]>([])
 const inputImageFileRef = ref<HTMLInputElement | null>(null)
 const outputImageFileRef = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
+
+// 拖拽高亮：记录当前悬停的目标区域
+const dragOverTarget = ref<'input' | 'output' | null>(null)
 
 function createObjectURL(file: File): string {
   return URL.createObjectURL(file)
@@ -47,6 +52,54 @@ function handleOutputImagesSelect(e: Event) {
 
 function removeOutputImage(index: number) {
   outputImageFiles.value.splice(index, 1)
+}
+
+/**
+ * 从拖拽事件中提取图片 File：
+ * 1. 优先读自定义 MIME（来自工具坞剪切板暂存盘）
+ * 2. 兜底读 dataTransfer.files（来自系统外部拖入的图片文件）
+ */
+function extractFilesFromDrop(e: DragEvent): File[] {
+  const dt = e.dataTransfer
+  if (!dt) return []
+  // 1. 工具坞拖出
+  const trayId = dt.getData(TRAY_DRAG_MIME)
+  if (trayId) {
+    const item = getItem(trayId)
+    if (item) return [item.file]
+  }
+  // 2. 外部文件拖入
+  const external = Array.from(dt.files || []).filter(f => f.type.startsWith('image/'))
+  return external
+}
+
+function onDragOver(e: DragEvent, target: 'input' | 'output') {
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  dragOverTarget.value = target
+}
+
+function onDragLeave(target: 'input' | 'output') {
+  if (dragOverTarget.value === target) dragOverTarget.value = null
+}
+
+function onDropInput(e: DragEvent) {
+  e.preventDefault()
+  dragOverTarget.value = null
+  const files = extractFilesFromDrop(e)
+  if (files.length === 0) return
+  // 输入参考图为单图，取第一张
+  inputImageFile.value = files[0]
+  inputImageUrl.value = createObjectURL(files[0])
+}
+
+function onDropOutput(e: DragEvent) {
+  e.preventDefault()
+  dragOverTarget.value = null
+  const files = extractFilesFromDrop(e)
+  for (const file of files) {
+    outputImageFiles.value.push({ file, url: createObjectURL(file) })
+  }
 }
 
 function submit() {
@@ -95,20 +148,33 @@ function submit() {
         </div>
 
         <!-- 输入参考图（可选） -->
-        <div>
+        <div
+          @dragover="onDragOver($event, 'input')"
+          @dragleave="onDragLeave('input')"
+          @drop="onDropInput"
+        >
           <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-            输入参考图 <span class="text-gray-400 font-normal">（可选）</span>
+            输入参考图 <span class="text-gray-400 font-normal">（可选，可从右侧工具坞拖入）</span>
           </label>
           <input type="file" ref="inputImageFileRef" class="hidden" accept="image/*" @change="handleInputImageSelect" />
           <div
             v-if="!inputImageFile"
             @click="inputImageFileRef?.click()"
-            class="cursor-pointer border-2 border-dashed border-gray-200 dark:border-white/10 rounded-lg py-6 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+            class="cursor-pointer border-2 border-dashed rounded-lg py-6 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+            :class="dragOverTarget === 'input'
+              ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10 text-blue-500'
+              : 'border-gray-200 dark:border-white/10'"
           >
             <UploadCloud class="w-7 h-7 mb-1.5" />
-            <p class="text-xs">点击上传输入参考图</p>
+            <p class="text-xs">{{ dragOverTarget === 'input' ? '松开以上传' : '点击或拖入输入参考图' }}</p>
           </div>
-          <div v-else class="relative h-32 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 w-fit">
+          <div
+            v-else
+            class="relative h-32 rounded-lg overflow-hidden border w-fit transition-colors"
+            :class="dragOverTarget === 'input'
+              ? 'border-blue-500 ring-2 ring-blue-400'
+              : 'border-gray-200/50 dark:border-white/10'"
+          >
             <img :src="inputImageUrl" class="h-full object-cover" />
             <button
               @click="inputImageFile = null; inputImageUrl = ''"
@@ -120,15 +186,25 @@ function submit() {
         </div>
 
         <!-- 输出图片（可选，多张） -->
-        <div>
+        <div
+          @dragover="onDragOver($event, 'output')"
+          @dragleave="onDragLeave('output')"
+          @drop="onDropOutput"
+        >
           <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-            输出图片 <span class="text-gray-400 font-normal">（可选，可多张）</span>
+            输出图片 <span class="text-gray-400 font-normal">（可选，可多张，可从右侧工具坞拖入）</span>
           </label>
           <input type="file" ref="outputImageFileRef" class="hidden" accept="image/*" multiple @change="handleOutputImagesSelect" />
-          <div class="grid grid-cols-4 gap-2">
+          <div
+            class="grid grid-cols-4 gap-2 rounded-lg transition-colors"
+            :class="dragOverTarget === 'output' ? 'bg-blue-50 dark:bg-blue-500/10 p-1 -m-1' : ''"
+          >
             <button
               @click="outputImageFileRef?.click()"
-              class="aspect-square rounded-lg border-2 border-dashed border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+              class="aspect-square rounded-lg border-2 border-dashed flex items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors"
+              :class="dragOverTarget === 'output'
+                ? 'border-blue-500 text-blue-500 bg-blue-50 dark:bg-blue-500/10'
+                : 'border-gray-200 dark:border-white/10'"
             >
               <Plus class="w-6 h-6" />
             </button>

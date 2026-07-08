@@ -3,9 +3,18 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use super::model::*;
 
-pub async fn list_top_level_items(pool: &PgPool) -> Result<Vec<PromptItem>, AppError> {
-    let items = sqlx::query_as::<_, PromptItem>(
-        "SELECT * FROM prompt_items WHERE parent_id IS NULL ORDER BY updated_at DESC"
+pub async fn list_top_level_items(pool: &PgPool) -> Result<Vec<PromptItemListItem>, AppError> {
+    let items = sqlx::query_as::<_, PromptItemListItem>(
+        "SELECT pi.*, COALESCE(c.count, 0) AS result_count
+         FROM prompt_items pi
+         LEFT JOIN (
+             SELECT parent_id, COUNT(*) AS count
+             FROM prompt_items
+             WHERE parent_id IS NOT NULL
+             GROUP BY parent_id
+         ) c ON c.parent_id = pi.id
+         WHERE pi.parent_id IS NULL
+         ORDER BY pi.updated_at DESC"
     )
     .fetch_all(pool)
     .await?;

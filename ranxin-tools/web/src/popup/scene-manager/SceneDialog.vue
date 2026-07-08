@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { X, Plus, Layers, Check } from 'lucide-vue-next'
-import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
-import { apiClient } from '@/composables/useApi'
-import BaseSelect from '@/components/BaseSelect.vue'
+import { ref, computed } from 'vue'
+import { X, Layers } from 'lucide-vue-next'
+import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
+import PrePromptManager from './PrePromptManager.vue'
 
 const props = defineProps<{
   item?: any | null
@@ -25,39 +24,22 @@ const formData = ref({
 })
 
 const prePrompts = ref<any[]>([])
-const showAddPrePrompt = ref(false)
-const addPrePromptForm = ref({ title: '', content: '' })
-const addingPrePrompt = ref(false)
 
-const prePromptOptions = computed(() => {
-  return prePrompts.value.map(p => ({ value: p.id, label: p.title }))
+const selectedPrePrompt = computed(() => {
+  if (!formData.value.pre_prompt_id) return null
+  return prePrompts.value.find(p => p.id === formData.value.pre_prompt_id) || null
 })
 
-onMounted(async () => {
-  try {
-    prePrompts.value = await apiClient.get('/pre-prompts') as any[] || []
-  } catch (e) {
-    console.error('Failed to load pre-prompts', e)
-  }
-})
-
-async function addPrePrompt() {
-  if (!addPrePromptForm.value.title.trim()) return
-  addingPrePrompt.value = true
-  try {
-    const item: any = await apiClient.post('/pre-prompts', {
-      title: addPrePromptForm.value.title,
-      content: addPrePromptForm.value.content
-    })
-    prePrompts.value.push(item)
-    formData.value.pre_prompt_id = item.id
-    addPrePromptForm.value = { title: '', content: '' }
-    showAddPrePrompt.value = false
-  } catch (e) {
-    console.error('Failed to create pre-prompt', e)
-    alert('创建前置 Prompt 失败，请重试')
-  } finally {
-    addingPrePrompt.value = false
+async function openPrePromptManager() {
+  const result = await useFunctionComponent({
+    component: PrePromptManager,
+    props: { selectedPrePromptId: formData.value.pre_prompt_id }
+  })
+  if (result) {
+    formData.value.pre_prompt_id = result.selectedId
+    if (result.prePrompts) {
+      prePrompts.value = result.prePrompts
+    }
   }
 }
 
@@ -123,62 +105,27 @@ function save() {
 
         <div>
           <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">前置 Prompt</label>
-          <BaseSelect
-            v-model="formData.pre_prompt_id"
-            :options="prePromptOptions"
-            placeholder="不使用前置 Prompt"
-            clearable
-            class="w-full"
-            @clear="clearPrePrompt"
-          />
 
-          <div v-if="!showAddPrePrompt" class="mt-2">
-            <button
-              @click="showAddPrePrompt = true"
-              class="flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
-            >
-              <Plus class="w-3.5 h-3.5" />
-              新增前置 Prompt
-            </button>
-          </div>
-
-          <div v-else class="mt-3 p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-500/30 rounded-xl">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                <Layers class="w-4 h-4" />
-                新增前置 Prompt
-              </span>
-              <button @click="showAddPrePrompt = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                <X class="w-4 h-4" />
-              </button>
-            </div>
-            <div class="space-y-3">
-              <input
-                v-model="addPrePromptForm.title"
-                type="text"
-                placeholder="标题"
-                class="w-full bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none"
-              />
-              <textarea
-                v-model="addPrePromptForm.content"
-                rows="3"
-                placeholder="前置 Prompt 内容..."
-                class="w-full bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none resize-y font-mono"
-              ></textarea>
-              <div class="flex justify-end gap-2">
-                <button @click="showAddPrePrompt = false" class="px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">取消</button>
-                <button
-                  @click="addPrePrompt"
-                  :disabled="!addPrePromptForm.title.trim() || addingPrePrompt"
-                  class="px-4 py-1.5 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  <div v-if="addingPrePrompt" class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white" />
-                  <Check v-else class="w-3.5 h-3.5" />
-                  添加
-                </button>
+          <button
+            @click="openPrePromptManager"
+            class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#2c2c2e] border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 rounded-xl transition-colors group"
+          >
+            <Layers class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0" />
+            <div class="flex-1 text-left min-w-0">
+              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">前置 Prompt</div>
+              <div class="text-sm font-medium truncate" :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'">
+                {{ selectedPrePrompt?.title || '点击选择前置 Prompt' }}
               </div>
             </div>
-          </div>
+            <button
+              v-if="selectedPrePrompt"
+              @click.stop="clearPrePrompt"
+              class="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors shrink-0"
+              title="清除选择"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </button>
         </div>
       </div>
 

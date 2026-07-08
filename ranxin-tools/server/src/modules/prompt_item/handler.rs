@@ -4,7 +4,7 @@ use crate::{AppState, error::AppError, cos::generate_presigned_url};
 use super::{model::*, service};
 use serde_json::{json, Value};
 
-pub async fn list_prompt_items(State(state): State<AppState>) -> Result<Json<Vec<PromptItem>>, AppError> {
+pub async fn list_prompt_items(State(state): State<AppState>) -> Result<Json<Vec<PromptItemListItem>>, AppError> {
     let items = service::list_top_level_items(&state.db_pool).await?;
     Ok(Json(items))
 }

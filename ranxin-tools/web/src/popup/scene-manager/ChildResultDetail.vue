@@ -4,6 +4,7 @@ import {
 } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
+import { useConfirm } from '@/composables/useConfirm'
 import ImagePreview from './ImagePreview.vue'
 
 const props = defineProps<{
@@ -46,7 +47,13 @@ async function updateChildNotes(notes: string) {
 
 async function deleteChild() {
   if (!props.parentItem?.id) return
-  if (!confirm('确定删除这个结果吗？')) return
+  const ok = await useConfirm({
+    title: '删除结果',
+    message: '确定删除这个结果吗？此操作不可撤销。',
+    confirmText: '删除',
+    variant: 'danger',
+  })
+  if (!ok) return
   try {
     await apiClient.delete(`/prompt-items/${props.parentItem.id}/results/${props.child.id}`)
     confirm({ deleted: true })
