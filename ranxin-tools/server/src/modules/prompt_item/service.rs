@@ -45,14 +45,14 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
     };
 
     let images = sqlx::query_as::<_, PromptItemImage>(
-        "SELECT * FROM prompt_item_images WHERE prompt_item_id = $1 ORDER BY sort_order ASC, created_at ASC"
+        "SELECT * FROM prompt_item_images WHERE prompt_item_id = $1 ORDER BY sort_order ASC, created_at DESC"
     )
     .bind(id)
     .fetch_all(pool)
     .await?;
 
     let children = sqlx::query_as::<_, PromptItem>(
-        "SELECT * FROM prompt_items WHERE parent_id = $1 ORDER BY created_at ASC"
+        "SELECT * FROM prompt_items WHERE parent_id = $1 ORDER BY created_at DESC"
     )
     .bind(id)
     .fetch_all(pool)
@@ -64,7 +64,7 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
     if !child_ids.is_empty() {
         let child_images = sqlx::query_as::<_, PromptItemImage>(
             "SELECT * FROM prompt_item_images WHERE prompt_item_id = ANY($1)
-             ORDER BY sort_order ASC, created_at ASC"
+             ORDER BY sort_order ASC, created_at DESC"
         )
         .bind(&child_ids)
         .fetch_all(pool)
