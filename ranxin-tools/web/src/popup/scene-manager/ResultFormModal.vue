@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { X, Plus, UploadCloud, Trash2, Image as ImageIcon } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
-import { useClipboardTray, TRAY_DRAG_MIME } from '@/composables/useClipboardTray'
+import { extractImagesFromDrop } from '@/composables/useImageDrop'
 
 const props = defineProps<{
   initialPrompt?: string
@@ -10,7 +10,6 @@ const props = defineProps<{
 
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
-const { getItem } = useClipboardTray()
 
 const form = ref({
   current_prompt: props.initialPrompt || '',
@@ -18,10 +17,9 @@ const form = ref({
 })
 
 // 输入参考图：多张
-const inputImageFiles = ref<{ file: File; url: string }[]>([])
+const inputImages = ref<{ file: File; url: string }[]>([])
 // 输出结果图：单张
-const outputImageFile = ref<File | null>(null)
-const outputImageUrl = ref('')
+const outputImage = ref<{ file: File; url: string } | null>(null)
 const inputImageFileRef = ref<HTMLInputElement | null>(null)
 const outputImageFileRef = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
@@ -38,7 +36,7 @@ function handleInputImagesSelect(e: Event) {
   const files = Array.from(target.files || [])
   if (files.length === 0) return
   for (const file of files) {
-    inputImageFiles.value.push({ file, url: createObjectURL(file) })
+    inputImages.value.push({ file, url: createObjectURL(file) })
   }
   target.value = ''
 }
@@ -47,38 +45,16 @@ function handleOutputImageSelect(e: Event) {
   const target = e.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
-  // 输出结果图只保留一张，新上传会替换旧的
-  outputImageFile.value = file
-  outputImageUrl.value = createObjectURL(file)
+  outputImage.value = { file, url: createObjectURL(file) }
   target.value = ''
 }
 
 function removeInputImage(index: number) {
-  inputImageFiles.value.splice(index, 1)
+  inputImages.value.splice(index, 1)
 }
 
 function clearOutputImage() {
-  outputImageFile.value = null
-  outputImageUrl.value = ''
-}
-
-/**
- * 从拖拽事件中提取图片 File：
- * 1. 优先读自定义 MIME（来自工具坞剪切板暂存盘）
- * 2. 兜底读 dataTransfer.files（来自系统外部拖入的图片文件）
- */
-function extractFilesFromDrop(e: DragEvent): File[] {
-  const dt = e.dataTransfer
-  if (!dt) return []
-  // 1. 工具坞拖出
-  const trayId = dt.getData(TRAY_DRAG_MIME)
-  if (trayId) {
-    const item = getItem(trayId)
-    if (item) return [item.file]
-  }
-  // 2. 外部文件拖入
-  const external = Array.from(dt.files || []).filter(f => f.type.startsWith('image/'))
-  return external
+  outputImage.value = null
 }
 
 function onDragOver(e: DragEvent, target: 'input' | 'output') {
@@ -91,29 +67,27 @@ function onDragLeave(target: 'input' | 'output') {
   if (dragOverTarget.value === target) dragOverTarget.value = null
 }
 
-function onDropInput(e: DragEvent) {
+async function onDropInput(e: DragEvent) {
   e.preventDefault()
   dragOverTarget.value = null
-  const files = extractFilesFromDrop(e)
+  const files = await extractImagesFromDrop(e)
   for (const file of files) {
-    inputImageFiles.value.push({ file, url: createObjectURL(file) })
+    inputImages.value.push({ file, url: createObjectURL(file) })
   }
 }
 
-function onDropOutput(e: DragEvent) {
+async function onDropOutput(e: DragEvent) {
   e.preventDefault()
   dragOverTarget.value = null
-  const files = extractFilesFromDrop(e)
+  const files = await extractImagesFromDrop(e)
   if (files.length === 0) return
-  // 输出结果图为单图，取第一张
-  outputImageFile.value = files[0]
-  outputImageUrl.value = createObjectURL(files[0])
+  outputImage.value = { file: files[0], url: createObjectURL(files[0]) }
 }
 
 function submit() {
   const hasPrompt = form.value.current_prompt.trim().length > 0
-  const hasInputImages = inputImageFiles.value.length > 0
-  const hasOutputImage = !!outputImageFile.value
+  const hasInputImages = inputImages.value.length > 0
+  const hasOutputImage = !!outputImage.value
   const hasNotes = form.value.notes.trim().length > 0
   if (!hasPrompt && !hasInputImages && !hasOutputImage && !hasNotes) {
     alert('请至少填写 Prompt、上传图片或备注')
@@ -123,8 +97,8 @@ function submit() {
   confirm({
     current_prompt: form.value.current_prompt || null,
     notes: form.value.notes || null,
-    inputImageFiles: inputImageFiles.value.map(f => f.file),
-    outputImageFile: outputImageFile.value,
+    inputImageFiles: inputImages.value.map(f => f.file),
+    outputImageFile: outputImage.value?.file || null,
   })
 }
 </script>
@@ -180,7 +154,7 @@ function submit() {
               <Plus class="w-6 h-6" />
             </button>
             <div
-              v-for="(item, idx) in inputImageFiles"
+              v-for="(item, idx) in inputImages"
               :key="idx"
               class="aspect-square rounded-lg overflow-hidden relative group border border-purple-200/50 dark:border-purple-500/30"
             >
@@ -207,7 +181,7 @@ function submit() {
           </label>
           <input type="file" ref="outputImageFileRef" class="hidden" accept="image/*" @change="handleOutputImageSelect" />
           <div
-            v-if="!outputImageFile"
+            v-if="!outputImage"
             @click="outputImageFileRef?.click()"
             class="cursor-pointer border-2 border-dashed rounded-lg py-6 flex flex-col items-center justify-center transition-colors"
             :class="dragOverTarget === 'output'
@@ -224,7 +198,7 @@ function submit() {
               ? 'border-blue-500 ring-2 ring-blue-400'
               : 'border-gray-200/50 dark:border-white/10'"
           >
-            <img :src="outputImageUrl" class="h-full object-cover" />
+            <img :src="outputImage.url" class="h-full object-cover" />
             <button
               @click="clearOutputImage"
               class="absolute top-2 right-2 p-1 bg-blue-500/80 hover:bg-blue-600 rounded-full text-white"

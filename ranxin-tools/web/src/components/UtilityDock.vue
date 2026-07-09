@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, markRaw } from 'vue'
-import { ChevronRight, ChevronLeft, ClipboardPaste } from 'lucide-vue-next'
+import { ChevronRight, ChevronLeft, ClipboardPaste, Images } from 'lucide-vue-next'
 import { useClipboardTray } from '@/composables/useClipboardTray'
 import ClipboardImagePanel from './dockPanels/ClipboardImagePanel.vue'
+import ReferenceImagePanel from './dockPanels/ReferenceImagePanel.vue'
 
 /**
  * 通用便捷工具坞
@@ -11,6 +12,9 @@ import ClipboardImagePanel from './dockPanels/ClipboardImagePanel.vue'
  * - z-index 高于业务弹窗（z-50），确保从浮窗拖拽到任意弹窗上传区都可达
  */
 const { items, startPasteListener, stopPasteListener } = useClipboardTray()
+
+// 参考图库计数（由面板组件加载/增删时更新，用于收起态角标）
+const referenceImageCount = ref(0)
 
 // ===== 面板注册：后续新增便捷工具只需往这里加一项 =====
 interface DockPanel {
@@ -25,10 +29,17 @@ interface DockPanel {
 const panels: DockPanel[] = [
   {
     id: 'clipboard-image',
-    label: '剪切板图片',
+    label: '剪切板',
     icon: ClipboardPaste,
     component: markRaw(ClipboardImagePanel),
     badge: () => items.value.length,
+  },
+  {
+    id: 'reference-image',
+    label: '参考图库',
+    icon: Images,
+    component: markRaw(ReferenceImagePanel),
+    badge: () => referenceImageCount.value,
   },
 ]
 
@@ -49,6 +60,11 @@ onMounted(() => {
 onUnmounted(() => {
   stopPasteListener()
 })
+
+/** 面板组件通过 emit 通知数量变化，更新收起态角标 */
+function onCountChange(count: number) {
+  referenceImageCount.value = count
+}
 </script>
 
 <template>
@@ -100,7 +116,7 @@ onUnmounted(() => {
 
         <!-- 面板内容 -->
         <div class="flex-1 min-h-0 overflow-hidden">
-          <component :is="activePanel.component" />
+          <component :is="activePanel.component" @count-change="onCountChange" />
         </div>
       </div>
     </transition>
