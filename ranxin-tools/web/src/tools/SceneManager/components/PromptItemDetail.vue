@@ -190,29 +190,29 @@ async function openResultModal() {
     // 2. 上传图片并注册
     const imagesToRegister: any[] = []
 
-    // 输入参考图
-    if (result.inputImageFile) {
-      const uploaded = await uploadImage(result.inputImageFile, UPLOAD_OPTS)
-      imagesToRegister.push({
-        cos_key: uploaded.cos_key,
-        cos_url: uploaded.cos_url,
-        filename: uploaded.filename,
-        image_type: 'input',
-        sort_order: 0,
-        content_hash: uploaded.content_hash,
-      })
-    }
-
-    // 输出图片
-    for (let i = 0; i < (result.outputImageFiles || []).length; i++) {
-      const file = result.outputImageFiles[i]
+    // 输入参考图（多张）
+    for (let i = 0; i < (result.inputImageFiles || []).length; i++) {
+      const file = result.inputImageFiles[i]
       const uploaded = await uploadImage(file, UPLOAD_OPTS)
       imagesToRegister.push({
         cos_key: uploaded.cos_key,
         cos_url: uploaded.cos_url,
         filename: uploaded.filename,
-        image_type: 'output',
+        image_type: 'input',
         sort_order: i,
+        content_hash: uploaded.content_hash,
+      })
+    }
+
+    // 输出结果图（单张）
+    if (result.outputImageFile) {
+      const uploaded = await uploadImage(result.outputImageFile, UPLOAD_OPTS)
+      imagesToRegister.push({
+        cos_key: uploaded.cos_key,
+        cos_url: uploaded.cos_url,
+        filename: uploaded.filename,
+        image_type: 'output',
+        sort_order: 0,
         content_hash: uploaded.content_hash,
       })
     }
