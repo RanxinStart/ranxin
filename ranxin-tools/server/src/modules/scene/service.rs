@@ -96,7 +96,7 @@ pub async fn delete_image(pool: &PgPool, img_id: Uuid) -> Result<(), AppError> {
 }
 
 pub async fn list_images(pool: &PgPool, scene_id: Uuid) -> Result<Vec<SceneImage>, AppError> {
-    let images = sqlx::query_as::<_, SceneImage>("SELECT * FROM scene_images WHERE scene_id = $1 ORDER BY created_at ASC")
+    let images = sqlx::query_as::<_, SceneImage>("SELECT * FROM scene_images WHERE scene_id = $1 ORDER BY created_at DESC")
         .bind(scene_id)
         .fetch_all(pool)
         .await?;

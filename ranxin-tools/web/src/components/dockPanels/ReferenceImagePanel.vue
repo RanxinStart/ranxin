@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Plus, X, ImagePlus } from 'lucide-vue-next'
+import { Plus, X, ImagePlus, Copy, Check } from 'lucide-vue-next'
 import { apiClient } from '@/composables/useApi'
 import { useImageUpload } from '@/composables/useImageUpload'
 import { REFERENCE_DRAG_MIME } from '@/composables/useImageDrop'
@@ -108,6 +108,30 @@ function onDragStart(e: DragEvent, item: ReferenceImage) {
   e.dataTransfer.setData('text/plain', item.filename || 'reference')
 }
 
+/** 复制图片到系统剪切板（转 PNG 以保证兼容性） */
+const copiedId = ref<string | null>(null)
+async function copyImage(item: ReferenceImage) {
+  try {
+    const res = await fetch(item.cos_url)
+    const blob = await res.blob()
+    // 转 PNG：剪切板对 image/png 支持最广
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0)
+    const pngBlob = await new Promise<Blob>((resolve) =>
+      canvas.toBlob((b) => resolve(b!), 'image/png'),
+    )
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })])
+    copiedId.value = item.id
+    setTimeout(() => { if (copiedId.value === item.id) copiedId.value = null }, 1500)
+  } catch (e) {
+    console.error('Failed to copy image', e)
+    alert('复制失败，浏览器可能不支持')
+  }
+}
+
 function formatTime(ts: string) {
   const d = new Date(ts)
   return `${d.getMonth() + 1}/${d.getDate()}`
@@ -169,14 +193,24 @@ function formatTime(ts: string) {
             <span class="text-[9px] text-white/70 font-mono">{{ formatTime(item.created_at) }}</span>
           </div>
 
-          <!-- 删除按钮 -->
-          <button
-            @click.stop="deleteItem(item.id)"
-            class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
-            title="删除"
-          >
-            <X class="w-2.5 h-2.5" />
-          </button>
+          <!-- 操作按钮组 -->
+          <div class="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              @click.stop="copyImage(item)"
+              class="p-1 bg-black/50 hover:bg-black/70 rounded-full text-white backdrop-blur-sm transition-colors"
+              :title="copiedId === item.id ? '已复制' : '复制到剪切板'"
+            >
+              <Check v-if="copiedId === item.id" class="w-2.5 h-2.5 text-green-400" />
+              <Copy v-else class="w-2.5 h-2.5" />
+            </button>
+            <button
+              @click.stop="deleteItem(item.id)"
+              class="p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white transition-colors"
+              title="删除"
+            >
+              <X class="w-2.5 h-2.5" />
+            </button>
+          </div>
 
           <!-- 拖拽提示遮罩 -->
           <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
