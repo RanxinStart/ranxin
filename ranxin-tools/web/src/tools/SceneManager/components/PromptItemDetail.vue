@@ -188,6 +188,8 @@ async function openResultModal() {
     const childId = child.id
 
     // 2. 上传图片并注册
+    //    统一走 uploadImage：convertToWebP 会自动跳过 WebP 输入的重编码，
+    //    hash 与首次上传一致 → 后端去重命中 → 直接复用 COS 对象，零质量损失
     const imagesToRegister: any[] = []
 
     // 输入参考图（多张）

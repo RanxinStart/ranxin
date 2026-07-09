@@ -2,6 +2,7 @@ pub mod scene;
 pub mod pre_prompt;
 pub mod prompt_item;
 pub mod upload;
+pub mod reference_image;
 
 use axum::{
     routing::get,
@@ -69,6 +70,14 @@ use crate::AppState;
 /// |--------|----------------------|-----------------------------------|
 /// | POST   | /api/uploads/image   | 生成预签名 URL（先查重，命中则复用）|
 /// | POST   | /api/uploads/confirm | 确认上传成功，写入全局注册表        |
+///
+/// ## 参考图库 (/api/reference-images)
+/// | 方法   | 路径                       | 说明                          |
+/// |--------|---------------------------|-------------------------------|
+/// | GET    | /api/reference-images     | 参考图列表                      |
+/// | POST   | /api/reference-images     | 新增参考图（上传后注册）          |
+/// | PUT    | /api/reference-images/{id}| 更新参考图（label/sort_order） |
+/// | DELETE | /api/reference-images/{id}| 删除参考图                      |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
@@ -76,4 +85,5 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/pre-prompts", pre_prompt::routes())
         .nest("/prompt-items", prompt_item::routes())
         .nest("/uploads", upload::routes())
+        .nest("/reference-images", reference_image::routes())
 }
