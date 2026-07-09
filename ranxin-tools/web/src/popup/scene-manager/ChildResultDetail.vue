@@ -99,6 +99,15 @@ function openImagePreview(url: string) {
         class="absolute inset-y-0 left-0 w-[75%] h-full object-cover [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"
       />
       <div v-else class="absolute inset-y-0 left-0 w-[75%] bg-gradient-to-br from-purple-400 to-blue-500 [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"></div>
+      <!-- 背景图右下角查看按钮（背景图即输出图） -->
+      <button
+        v-if="getChildCoverImage(child)"
+        @click="openImagePreview(getChildCoverImage(child).cos_url)"
+        class="absolute bottom-4 right-[52%] z-20 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors"
+        title="查看背景图"
+      >
+        <Maximize2 class="w-4 h-4" />
+      </button>
 
       <!-- 右侧：只放 Prompt -->
       <div class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-white/30 dark:from-[#1c1c1e]/30 to-white/90 dark:to-[#1c1c1e]/90 backdrop-blur-md p-8 pl-12 shadow-2xl flex flex-col">
@@ -113,41 +122,24 @@ function openImagePreview(url: string) {
     </div>
 
     <!-- 底部长条：左侧输入输出图片，右侧功能操作区 -->
-    <div class="h-56 shrink-0 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex">
+    <div class="h-32 shrink-0 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex">
       <!-- 左侧图片区 -->
-      <div class="flex-1 min-w-0 flex items-center gap-8 px-8 py-5 overflow-x-auto custom-scrollbar">
-        <!-- 输入参考图 -->
-        <div v-if="getImages(child, 'input').length" class="flex flex-col gap-2.5 shrink-0">
-          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">输入参考图</div>
-          <div class="flex gap-3">
-            <div
-              v-for="img in getImages(child, 'input')"
-              :key="img.id"
-              @click="openImagePreview(img.cos_url)"
-              class="w-24 h-24 rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
-            >
-              <img :src="img.cos_url" class="w-full h-full object-cover" />
-            </div>
+      <div class="flex-1 min-w-0 flex items-center gap-3 px-6 py-4 overflow-x-auto custom-scrollbar">
+        <!-- 输入参考图：标签悬浮在图片左上角，不占布局行 -->
+        <div v-if="getImages(child, 'input').length" class="relative flex gap-3 shrink-0">
+          <span class="absolute -top-2 left-1 z-10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm">{{ getImages(child, 'input').length }} 张参考图</span>
+          <div
+            v-for="img in getImages(child, 'input')"
+            :key="img.id"
+            @click="openImagePreview(img.cos_url)"
+            class="w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
+          >
+            <img :src="img.cos_url" class="w-full h-full object-cover" />
           </div>
         </div>
 
-        <!-- 输出图片 -->
-        <div v-if="getImages(child, 'output').length" class="flex flex-col gap-2.5 shrink-0">
-          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">输出图片</div>
-          <div class="flex gap-3">
-            <div
-              v-for="img in getImages(child, 'output')"
-              :key="img.id"
-              @click="openImagePreview(img.cos_url)"
-              class="w-24 h-24 rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
-            >
-              <img :src="img.cos_url" class="w-full h-full object-cover" />
-            </div>
-          </div>
-        </div>
-
-        <div v-if="!getImages(child, 'input').length && !getImages(child, 'output').length" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
-          暂无输入/输出图片
+        <div v-if="!getImages(child, 'input').length" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
+          暂无输入参考图
         </div>
       </div>
 
@@ -182,16 +174,6 @@ function openImagePreview(url: string) {
             删除
           </button>
         </div>
-
-        <!-- 查看封面图 -->
-        <button
-          v-if="getChildCoverImage(child)"
-          @click="openImagePreview(getChildCoverImage(child).cos_url)"
-          class="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/10 rounded-lg transition-colors"
-        >
-          <Maximize2 class="w-4 h-4" />
-          查看封面图
-        </button>
 
         <!-- 备注 -->
         <input
