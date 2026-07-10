@@ -79,6 +79,7 @@ async function openPrePromptManager() {
   })
   if (result) {
     selectedPrePromptId.value = result.selectedId
+    if (props.child) props.child.pre_prompt_id = result.selectedId
     if (result.prePrompts) {
       prePrompts.value = result.prePrompts
     }
@@ -88,6 +89,7 @@ async function openPrePromptManager() {
 
 function clearPrePrompt() {
   selectedPrePromptId.value = null
+  if (props.child) props.child.pre_prompt_id = null
   savePrePromptSelection()
 }
 
