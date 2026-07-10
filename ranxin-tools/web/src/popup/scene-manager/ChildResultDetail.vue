@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import {
-  X, Sparkles, Trash2, ClipboardCopy, Maximize2, Copy, Check, Images
+  X, Sparkles, Trash2, ClipboardCopy, Maximize2, Copy, Check, Images, FileText, ChevronRight
 } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useClipboard } from '@vueuse/core'
 import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useConfirm } from '@/composables/useConfirm'
 import ImagePreview from './ImagePreview.vue'
 import OutputImageListModal from './OutputImageListModal.vue'
+import PrePromptManager from './PrePromptManager.vue'
 
 const props = defineProps<{
   child: any
@@ -26,13 +27,69 @@ const { copy: copyFull, copied: copiedFull } = useClipboard()
 
 // 输出图片是否有变更（用于关闭时通知父组件刷新）
 const imageChanged = ref(false)
+// 前置 Prompt 是否有变更（用于关闭时通知父组件刷新）
+const prePromptChanged = ref(false)
+
+// ===== 前置 Prompt（子结果独立，与父级分开） =====
+const prePrompts = ref<any[]>([])
+const selectedPrePromptId = ref<string | null>(null)
+
+const selectedPrePrompt = computed(() => {
+  if (!selectedPrePromptId.value) return null
+  return prePrompts.value.find(p => p.id === selectedPrePromptId.value) || null
+})
 
 /** 完整 Prompt：该结果自己的前置 + 当前 Prompt（与父级独立） */
 const fullPrompt = computed(() => {
-  const pre = props.prePromptContent || ''
+  const pre = selectedPrePrompt.value?.content || ''
   const cur = props.child?.current_prompt || ''
   return pre && cur ? `${pre}\n\n${cur}` : (pre || cur)
 })
+
+onMounted(async () => {
+  await loadPrePrompts()
+  selectedPrePromptId.value = props.child?.pre_prompt_id || null
+})
+
+async function loadPrePrompts() {
+  try {
+    prePrompts.value = await apiClient.get('/pre-prompts') as any[] || []
+  } catch (e) {
+    console.error('Failed to load pre-prompts', e)
+    prePrompts.value = []
+  }
+}
+
+async function savePrePromptSelection() {
+  if (!props.parentItem?.id || !props.child?.id) return
+  try {
+    await apiClient.put(`/prompt-items/${props.parentItem.id}/results/${props.child.id}`, {
+      pre_prompt_id: selectedPrePromptId.value,
+    })
+    prePromptChanged.value = true
+  } catch (e) {
+    console.error('Failed to save pre-prompt selection', e)
+  }
+}
+
+async function openPrePromptManager() {
+  const result = await useFunctionComponent({
+    component: PrePromptManager,
+    props: { selectedPrePromptId: selectedPrePromptId.value }
+  })
+  if (result) {
+    selectedPrePromptId.value = result.selectedId
+    if (result.prePrompts) {
+      prePrompts.value = result.prePrompts
+    }
+    await savePrePromptSelection()
+  }
+}
+
+function clearPrePrompt() {
+  selectedPrePromptId.value = null
+  savePrePromptSelection()
+}
 
 /** 复制当前 Prompt（不含前置） */
 function copyCurrentPrompt() {
@@ -74,9 +131,9 @@ async function openOutputList() {
   }
 }
 
-/** 关闭弹窗：若有图片变更则通知父组件刷新 */
+/** 关闭弹窗：若有变更则通知父组件刷新 */
 function handleClose() {
-  if (imageChanged.value) {
+  if (imageChanged.value || prePromptChanged.value) {
     confirm({ refresh: true })
   } else {
     close()
@@ -87,16 +144,6 @@ function decodeHtmlEntities(raw: string): string {
   const textarea = document.createElement('textarea')
   textarea.innerHTML = raw
   return textarea.value
-}
-
-async function updateChildNotes(notes: string) {
-  if (!props.parentItem?.id) return
-  try {
-    await apiClient.put(`/prompt-items/${props.parentItem.id}/results/${props.child.id}`, { notes })
-    props.child.notes = notes
-  } catch (e) {
-    console.error('Failed to update child notes', e)
-  }
 }
 
 async function deleteChild() {
@@ -166,7 +213,7 @@ function openImagePreview(url: string) {
       <!-- 右侧：只放 Prompt -->
       <div class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-white/30 dark:from-[#1c1c1e]/30 to-white/90 dark:to-[#1c1c1e]/90 backdrop-blur-md p-8 pl-12 shadow-2xl flex flex-col">
         <div v-if="child.current_prompt" class="flex flex-col min-h-0 flex-1">
-          <div class="flex items-center justify-between mb-2 shrink-0">
+          <div class="flex items-center justify-between mb-2 shrink-0 pr-10">
             <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Prompt</div>
             <div class="flex items-center gap-1.5">
               <button
@@ -196,89 +243,112 @@ function openImagePreview(url: string) {
       </div>
     </div>
 
-    <!-- 底部长条：左侧输入输出图片，右侧功能操作区 -->
-    <div class="h-32 shrink-0 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex">
-      <!-- 左侧图片区 -->
+    <!-- 底部长条：左侧输入参考图 + 输出图片入口（共四格），右侧功能操作区 -->
+    <div class="h-40 shrink-0 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex">
+      <!-- 左侧图片区：参考图 + 输出入口，四个 24x24 格子 -->
       <div class="flex-1 min-w-0 flex items-center gap-3 px-6 py-4 overflow-x-auto custom-scrollbar">
-        <!-- 输出图片入口（只要有输出图就显示）：点击打开列表弹窗，支持新增/删除 -->
-        <button
-          v-if="outputImages.length >= 1"
-          @click="openOutputList"
-          class="relative w-24 h-24 rounded-lg overflow-hidden border border-blue-200/50 dark:border-blue-500/30 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all shrink-0 group"
-          title="查看全部输出图片"
-        >
-          <span class="absolute -top-2 left-1 z-10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded backdrop-blur-sm">{{ outputImages.length }} 张输出</span>
-          <img :src="outputImages[0].cos_url" class="w-full h-full object-cover" />
-          <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-            <Images class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+        <!-- 输入参考图：标签用正常文档流，避免被 overflow 裁切 -->
+        <div v-if="getImages(child, 'input').length" class="flex flex-col gap-1 shrink-0">
+          <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit">{{ getImages(child, 'input').length }} 张参考图</span>
+          <div class="flex gap-3">
+            <div
+              v-for="img in getImages(child, 'input')"
+              :key="img.id"
+              @click="openImagePreview(img.cos_url)"
+              class="w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
+            >
+              <img :src="img.cos_url" class="w-full h-full object-cover" />
+            </div>
           </div>
-        </button>
+        </div>
 
-        <!-- 分隔线 -->
-        <div v-if="outputImages.length >= 1 && getImages(child, 'input').length" class="w-px h-20 bg-gray-200/50 dark:bg-white/10 shrink-0"></div>
-
-        <!-- 输入参考图：标签悬浮在图片左上角，不占布局行 -->
-        <div v-if="getImages(child, 'input').length" class="relative flex gap-3 shrink-0">
-          <span class="absolute -top-2 left-1 z-10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm">{{ getImages(child, 'input').length }} 张参考图</span>
-          <div
-            v-for="img in getImages(child, 'input')"
-            :key="img.id"
-            @click="openImagePreview(img.cos_url)"
-            class="w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
-          >
-            <img :src="img.cos_url" class="w-full h-full object-cover" />
+        <!-- 输出图片入口（只要有输出图就显示）：结构与参考图一致（标签在上，图片在下） -->
+        <div v-if="outputImages.length >= 1" class="flex flex-col gap-1 shrink-0">
+          <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit">{{ outputImages.length }} 张输出</span>
+          <div class="flex gap-3">
+            <button
+              @click="openOutputList"
+              class="relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all shrink-0 group"
+              title="查看/管理全部输出图片"
+            >
+              <img :src="outputImages[0].cos_url" class="w-full h-full object-cover" />
+            </button>
           </div>
         </div>
 
         <div v-if="!getImages(child, 'input').length && outputImages.length === 0" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
-          暂无输入参考图
+          暂无参考图
         </div>
       </div>
 
       <!-- 右侧操作区 -->
-      <div class="w-96 shrink-0 border-l border-gray-200/50 dark:border-white/10 px-6 py-5 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
-        <!-- 功能按钮 -->
-        <div class="flex items-center gap-3">
-          <button
-            v-if="child.current_prompt"
-            @click="overwriteCurrentPrompt"
-            class="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
-            title="覆盖到当前 prompt"
-          >
-            <ClipboardCopy class="w-4 h-4" />
-            覆盖
-          </button>
-          <button
-            v-if="child.current_prompt"
-            @click="forkFromChild"
-            class="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 rounded-lg transition-colors"
-            title="基于此 prompt 迭代"
-          >
-            <Sparkles class="w-4 h-4" />
-            迭代
-          </button>
-          <button
-            @click="deleteChild"
-            class="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
-            title="删除"
-          >
-            <Trash2 class="w-4 h-4" />
-            删除
-          </button>
-        </div>
+      <div class="w-96 shrink-0 border-l border-gray-200/50 dark:border-white/10 px-6 py-4 flex flex-col gap-3 overflow-y-auto custom-scrollbar">
+        <!-- 功能区：左侧垂直三按钮 + 右侧前置 Prompt 选择（含时间） -->
+        <div class="flex items-stretch gap-3 flex-1 min-h-0">
+          <!-- 左侧：三个垂直按钮 -->
+          <div class="flex flex-col gap-2 w-24 shrink-0">
+            <button
+              v-if="child.current_prompt"
+              @click="overwriteCurrentPrompt"
+              class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+              title="覆盖到当前 prompt"
+            >
+              <ClipboardCopy class="w-4 h-4" />
+              覆盖
+            </button>
+            <button
+              v-if="child.current_prompt"
+              @click="forkFromChild"
+              class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 rounded-lg transition-colors"
+              title="基于此 prompt 迭代"
+            >
+              <Sparkles class="w-4 h-4" />
+              迭代
+            </button>
+            <button
+              @click="deleteChild"
+              class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+              title="删除"
+            >
+              <Trash2 class="w-4 h-4" />
+              删除
+            </button>
+          </div>
 
-        <!-- 备注 -->
-        <input
-          :value="child.notes"
-          @change="updateChildNotes(($event.target as HTMLInputElement).value)"
-          type="text"
-          placeholder="备注..."
-          class="w-full px-4 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
-        />
-
-        <!-- 时间 -->
-        <div class="text-xs text-gray-400 dark:text-gray-500 text-right mt-auto">
-          {{ new Date(child.created_at).toLocaleString() }}
+          <!-- 右侧：时间 + 前置 Prompt 选择（子结果独立，与父级分开） -->
+          <div class="flex-1 flex flex-col gap-2 min-w-0">
+            <!-- 时间 -->
+            <div class="text-[10px] text-gray-400 dark:text-gray-500 text-right shrink-0">
+              {{ new Date(child.created_at).toLocaleString() }}
+            </div>
+            <!-- 前置 Prompt 选择卡片：内容自适应高度，不撑满 -->
+            <button
+              @click="openPrePromptManager"
+              class="flex flex-col gap-1 p-3 bg-gray-50 dark:bg-black/20 border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 hover:ring-2 hover:ring-blue-500/30 rounded-lg transition-all text-left shrink-0"
+              title="选择该结果自己的前置 Prompt"
+            >
+              <div class="flex items-center gap-1.5">
+                <FileText class="w-3.5 h-3.5 text-blue-500" />
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">前置 Prompt</span>
+                <ChevronRight class="w-3 h-3 text-gray-400 ml-auto" />
+              </div>
+              <div class="text-sm font-medium truncate w-full" :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'">
+                {{ selectedPrePrompt?.title || '点击选择' }}
+              </div>
+              <div v-if="selectedPrePrompt" class="flex items-center justify-between w-full">
+                <span class="text-[10px] text-gray-400 dark:text-gray-500 truncate flex-1 mr-2">
+                  {{ selectedPrePrompt.content }}
+                </span>
+                <button
+                  @click.stop="clearPrePrompt"
+                  class="text-[10px] text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                  title="清除前置 Prompt"
+                >
+                  清除
+                </button>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
     </div>
