@@ -21,7 +21,9 @@ const props = defineProps<{
 
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
-const { copy, copied } = useClipboard()
+// 两个独立 clipboard 实例，各自维护 copied 状态，避免两个复制按钮互相干扰
+const { copy: copyCurrent, copied: copiedCurrent } = useClipboard()
+const { copy: copyFull, copied: copiedFull } = useClipboard()
 const { uploadImage } = useImageUpload()
 
 // ===== 详情数据 =====
@@ -128,8 +130,14 @@ async function forkCurrentItem() {
   }
 }
 
-function copyEffectivePrompt() {
-  copy(effectivePrompt.value)
+/** 复制当前 Prompt（不含前置） */
+function copyCurrentPrompt() {
+  copyCurrent(editableCurrentPrompt.value || '')
+}
+
+/** 完整复制：前置 + 当前 Prompt（拼接后的可用版本） */
+function copyFullPrompt() {
+  copyFull(effectivePrompt.value)
 }
 
 // ===== 图片上传 =====
@@ -249,9 +257,17 @@ async function deleteChild(child: any) {
 }
 
 async function openChildDetail(child: any) {
+  // 子结果自己的前置 Prompt（按 child.pre_prompt_id 查找，与父级独立）
+  const childPreContent = child.pre_prompt_id
+    ? (prePrompts.value.find(p => p.id === child.pre_prompt_id)?.content || '')
+    : ''
   const result = await useFunctionComponent({
     component: ChildResultDetail,
-    props: { child, parentItem: promptItem.value || props.item }
+    props: {
+      child,
+      parentItem: promptItem.value || props.item,
+      prePromptContent: childPreContent,
+    }
   })
   if (result?.overwrite) {
     overwriteCurrentPrompt(child)
@@ -259,7 +275,7 @@ async function openChildDetail(child: any) {
   if (result?.forkFrom) {
     forkFromChild(result.forkFrom)
   }
-  if (result?.deleted) {
+  if (result?.deleted || result?.refresh) {
     await fetchItem()
   }
 }
@@ -336,12 +352,21 @@ function decodeHtmlEntities(raw: string): string {
                   {{ saved ? '已保存' : '保存' }}
                 </button>
                 <button
-                  @click="copyEffectivePrompt"
+                  @click="copyCurrentPrompt"
                   class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
                 >
-                  <Check v-if="copied" class="w-3.5 h-3.5" />
+                  <Check v-if="copiedCurrent" class="w-3.5 h-3.5" />
                   <Copy v-else class="w-3.5 h-3.5" />
-                  {{ copied ? '已复制' : '复制 Prompt' }}
+                  {{ copiedCurrent ? '已复制' : '复制' }}
+                </button>
+                <button
+                  @click="copyFullPrompt"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 rounded-lg transition-colors"
+                  :title="`完整复制：前置 Prompt + 当前 Prompt`"
+                >
+                  <Check v-if="copiedFull" class="w-3.5 h-3.5" />
+                  <Copy v-else class="w-3.5 h-3.5" />
+                  {{ copiedFull ? '已复制' : '完整复制' }}
                 </button>
               </div>
             </div>
