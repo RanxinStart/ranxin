@@ -200,9 +200,9 @@ function openImagePreview(url: string) {
     <div class="h-32 shrink-0 bg-white/90 dark:bg-[#1c1c1e]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex">
       <!-- 左侧图片区 -->
       <div class="flex-1 min-w-0 flex items-center gap-3 px-6 py-4 overflow-x-auto custom-scrollbar">
-        <!-- 输出图片入口（>2张时显示）：点击打开列表弹窗，支持新增/删除 -->
+        <!-- 输出图片入口（只要有输出图就显示）：点击打开列表弹窗，支持新增/删除 -->
         <button
-          v-if="outputImages.length > 2"
+          v-if="outputImages.length >= 1"
           @click="openOutputList"
           class="relative w-24 h-24 rounded-lg overflow-hidden border border-blue-200/50 dark:border-blue-500/30 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all shrink-0 group"
           title="查看全部输出图片"
@@ -215,7 +215,7 @@ function openImagePreview(url: string) {
         </button>
 
         <!-- 分隔线 -->
-        <div v-if="outputImages.length > 2 && getImages(child, 'input').length" class="w-px h-20 bg-gray-200/50 dark:bg-white/10 shrink-0"></div>
+        <div v-if="outputImages.length >= 1 && getImages(child, 'input').length" class="w-px h-20 bg-gray-200/50 dark:bg-white/10 shrink-0"></div>
 
         <!-- 输入参考图：标签悬浮在图片左上角，不占布局行 -->
         <div v-if="getImages(child, 'input').length" class="relative flex gap-3 shrink-0">
@@ -230,7 +230,7 @@ function openImagePreview(url: string) {
           </div>
         </div>
 
-        <div v-if="!getImages(child, 'input').length && outputImages.length <= 2" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
+        <div v-if="!getImages(child, 'input').length && outputImages.length === 0" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
           暂无输入参考图
         </div>
       </div>
