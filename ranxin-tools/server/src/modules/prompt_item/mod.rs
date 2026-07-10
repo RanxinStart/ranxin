@@ -19,4 +19,5 @@ pub fn routes() -> Router<AppState> {
         .route("/{id}/results", post(handler::create_result))
         .route("/{id}/results/{rid}", axum::routing::put(handler::update_result).delete(handler::delete_result))
         .route("/{id}/images", post(handler::add_images))
+        .route("/{id}/images/{image_id}", axum::routing::delete(handler::delete_image))
 }

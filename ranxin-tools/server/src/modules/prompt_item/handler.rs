@@ -83,3 +83,11 @@ pub async fn add_images(
     let inserted = service::add_images(&state.db_pool, id, images).await?;
     Ok(Json(inserted))
 }
+
+pub async fn delete_image(
+    State(state): State<AppState>,
+    Path((id, image_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Value>, AppError> {
+    service::delete_image(&state.db_pool, id, image_id).await?;
+    Ok(Json(json!({"success": true})))
+}

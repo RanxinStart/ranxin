@@ -240,3 +240,12 @@ pub async fn add_images(pool: &PgPool, item_id: Uuid, images: Vec<CreateImageReq
     tx.commit().await?;
     Ok(inserted)
 }
+
+pub async fn delete_image(pool: &PgPool, item_id: Uuid, image_id: Uuid) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM prompt_item_images WHERE id = $1 AND prompt_item_id = $2")
+        .bind(image_id)
+        .bind(item_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
