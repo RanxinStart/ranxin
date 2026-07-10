@@ -191,7 +191,6 @@ async function openResultModal() {
     // 1. 先创建子结果（不传 images）
     const child: any = await apiClient.post(`/prompt-items/${props.item.id}/results`, {
       current_prompt: result.current_prompt,
-      notes: result.notes,
     })
     const childId = child.id
 

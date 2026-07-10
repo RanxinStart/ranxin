@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { X, Plus, Trash2, UploadCloud, Maximize2 } from 'lucide-vue-next'
+import { X, Plus, Trash2, UploadCloud } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useImageUpload } from '@/composables/useImageUpload'
@@ -163,24 +163,17 @@ function handleClose() {
             </template>
           </button>
 
-          <!-- 输出图片卡片 -->
+          <!-- 输出图片卡片：点击放大，删除按钮单独触发删除 -->
           <div
             v-for="img in outputImages"
             :key="img.id"
-            class="relative aspect-square rounded-lg overflow-hidden border border-blue-200/50 dark:border-blue-500/30 group"
+            @click="openImagePreview(img.cos_url)"
+            class="relative aspect-square rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all group"
           >
             <img :src="img.cos_url" class="w-full h-full object-cover" />
-            <!-- 查看大图 -->
+            <!-- 删除按钮：阻止冒泡，避免触发放大 -->
             <button
-              @click="openImagePreview(img.cos_url)"
-              class="absolute top-1 left-1 p-1 bg-black/40 hover:bg-black/60 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
-              title="查看大图"
-            >
-              <Maximize2 class="w-3 h-3" />
-            </button>
-            <!-- 删除 -->
-            <button
-              @click="deleteImage(img)"
+              @click.stop="deleteImage(img)"
               class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
               title="删除"
             >

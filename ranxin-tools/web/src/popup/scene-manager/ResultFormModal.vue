@@ -13,7 +13,6 @@ const { close, confirm } = usePopupMethods()
 
 const form = ref({
   current_prompt: props.initialPrompt || '',
-  notes: '',
 })
 
 // 输入参考图：多张
@@ -88,15 +87,13 @@ function submit() {
   const hasPrompt = form.value.current_prompt.trim().length > 0
   const hasInputImages = inputImages.value.length > 0
   const hasOutputImage = !!outputImage.value
-  const hasNotes = form.value.notes.trim().length > 0
-  if (!hasPrompt && !hasInputImages && !hasOutputImage && !hasNotes) {
-    alert('请至少填写 Prompt、上传图片或备注')
+  if (!hasPrompt && !hasInputImages && !hasOutputImage) {
+    alert('请至少填写 Prompt 或上传图片')
     return
   }
   submitting.value = true
   confirm({
     current_prompt: form.value.current_prompt || null,
-    notes: form.value.notes || null,
     inputImageFiles: inputImages.value.map(f => f.file),
     outputImageFile: outputImage.value?.file || null,
   })
@@ -206,19 +203,6 @@ function submit() {
               <Trash2 class="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
-
-        <!-- 备注（可选） -->
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-            备注 <span class="text-gray-400 font-normal">（可选）</span>
-          </label>
-          <input
-            v-model="form.notes"
-            type="text"
-            placeholder="结果说明..."
-            class="w-full px-3 py-2 bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
-          />
         </div>
       </div>
       <div class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end gap-2">
