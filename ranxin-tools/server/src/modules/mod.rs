@@ -1,5 +1,6 @@
 pub mod scene;
 pub mod pre_prompt;
+pub mod player;
 pub mod prompt_item;
 pub mod upload;
 pub mod reference_image;
@@ -51,6 +52,14 @@ use crate::AppState;
 /// | PUT    | /api/pre-prompts/{id}  | 更新前置Prompt  |
 /// | DELETE | /api/pre-prompts/{id}  | 删除前置Prompt  |
 ///
+/// ## DNF 玩家库 (/api/players)
+/// | 方法   | 路径                | 说明               |
+/// |--------|---------------------|--------------------|
+/// | GET    | /api/players        | 玩家列表            |
+/// | POST   | /api/players        | 新增玩家            |
+/// | PUT    | /api/players/{id}   | 更新玩家            |
+/// | DELETE | /api/players/{id}   | 删除玩家            |
+///
 /// ## Prompt Item (/api/prompt-items)
 /// | 方法   | 路径                                             | 说明                     |
 /// |--------|-------------------------------------------------|--------------------------|
@@ -83,6 +92,7 @@ pub fn api_routes() -> Router<AppState> {
         .route("/health", get(|| async { "OK" }))
         .nest("/scenes", scene::routes())
         .nest("/pre-prompts", pre_prompt::routes())
+        .nest("/players", player::routes())
         .nest("/prompt-items", prompt_item::routes())
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())

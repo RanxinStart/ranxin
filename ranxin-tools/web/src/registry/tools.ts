@@ -12,6 +12,12 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
     name: '场景参数管理器',
     description: '管理 Agent 的 Prompt 场景模板与推演结果',
     component: () => import('@/tools/SceneManager/index.vue'),
+  },
+  'dnf-auction-calculator': {
+    id: 'dnf-auction-calculator',
+    name: 'DNF 竞拍收益计算器',
+    description: '计算 DNF 团本竞拍中买家与队友的收益分配',
+    component: () => import('@/tools/DnfAuctionCalculator/index.vue'),
   }
 }
 
