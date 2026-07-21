@@ -23,7 +23,7 @@ export interface RoundRecord {
 export interface PlayerSummaryRow {
   playerId: string
   nickname: string
-  /** 最终净累计（正=赚，负=支出），含所有现金流 */
+  /** 最终净累计（正=赚，负=支出），含所有金币流 */
   netTotal: number
   /** 担任买家次数 */
   buyerCount: number
@@ -36,10 +36,17 @@ export interface AccumulatedBreakdownRow {
   totalPoolShare: number
   /** 累计还款（非买家给买家） */
   totalReturnOrProfitShare: number
-  /** 累计现金转移（正=应收，负=应付） */
+  /** 累计金币转移（正=应收，负=应付） */
   totalNet: number
   /** 累计最终净（正=赚，负=支出） */
   totalFinalNet: number
+}
+
+/** 结算转账行（净收益为负的玩家 → 净收益为正的玩家） */
+export interface SettlementRow {
+  from: string       // 付款方昵称
+  to: string         // 收款方昵称
+  amount: number     // 转账金额（正数）
 }
 
 function uid(): string {
@@ -109,6 +116,46 @@ export function useRoundHistory() {
   const totalFee = computed(() => rounds.value.reduce((s, r) => s + r.fee, 0))
 
   /**
+   * 结算转账列表（贪心配对：欠款方按金额降序，收款方按金额降序，依次配对冲抵）
+   * 基于「金币转移」累计（玩家间转账，不含游戏抽成）
+   * 例：A 应收 +60，B 应付 -30，C 应付 -30
+   *   → B→A 30, C→A 30
+   */
+  const settlement = computed<SettlementRow[]>(() => {
+    const debtors: { name: string; amt: number }[] = []   // 欠款方（金币转移为负，amt 取正数）
+    const creditors: { name: string; amt: number }[] = [] // 收款方（金币转移为正）
+
+    for (const row of accumulatedBreakdown.value) {
+      if (row.totalNet < 0) {
+        debtors.push({ name: row.nickname, amt: -row.totalNet })
+      } else if (row.totalNet > 0) {
+        creditors.push({ name: row.nickname, amt: row.totalNet })
+      }
+    }
+
+    // 按金额降序
+    debtors.sort((a, b) => b.amt - a.amt)
+    creditors.sort((a, b) => b.amt - a.amt)
+
+    const result: SettlementRow[] = []
+    let i = 0, j = 0
+    while (i < debtors.length && j < creditors.length) {
+      const d = debtors[i]
+      const c = creditors[j]
+      const transfer = Math.min(d.amt, c.amt)
+      if (transfer > 0.01) {  // 忽略浮点误差
+        result.push({ from: d.name, to: c.name, amount: transfer })
+      }
+      d.amt -= transfer
+      c.amt -= transfer
+      if (d.amt <= 0.01) i++
+      if (c.amt <= 0.01) j++
+    }
+
+    return result
+  })
+
+  /**
    * 确认本轮：直接追加，无二次确认
    * @param payload 本轮计算结果 + 配置快照
    * @returns 新追加的 RoundRecord
@@ -142,6 +189,7 @@ export function useRoundHistory() {
     totalRounds,
     playerSummary,
     accumulatedBreakdown,
+    settlement,
     totalFee,
     confirmRound,
     removeRound,
