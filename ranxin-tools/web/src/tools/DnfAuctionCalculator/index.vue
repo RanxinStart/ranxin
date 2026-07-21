@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers, ArrowRightLeft } from 'lucide-vue-next'
+import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers, ArrowRightLeft, Camera } from 'lucide-vue-next'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
+import { useElementScreenshot } from '@/composables/useElementScreenshot'
 import { usePlayers, type Player } from './composables/usePlayers'
 import { useAuctionCalc, type AuctionConfig } from './composables/useAuctionCalc'
 import { useRoundHistory } from './composables/useRoundHistory'
@@ -48,6 +49,17 @@ const {
   removeRound,
   clearAll,
 } = useRoundHistory()
+
+const { isExporting, captureElements } = useElementScreenshot()
+const breakdownCardRef = ref<HTMLElement | null>(null)
+const settlementCardRef = ref<HTMLElement | null>(null)
+const roundsTableRef = ref<HTMLElement | null>(null)
+
+async function exportScreenshot() {
+  const els = [breakdownCardRef.value, settlementCardRef.value, roundsTableRef.value].filter((e): e is HTMLElement => !!e)
+  if (els.length === 0) return
+  await captureElements(els, { filename: `竞拍结算-${Date.now()}.png`, copyToClipboard: true })
+}
 
 const toast = useToast()
 
@@ -213,14 +225,25 @@ function fmtSigned(n: number): string {
   <div class="space-y-6">
     <!-- 顶部操作按钮：通过 Teleport 放到 ToolWrapper 标题同一行 -->
     <Teleport to="#tool-header-actions">
-      <button
-        type="button"
-        @click="resetDefaults"
-        class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-medium rounded-lg hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-all text-sm"
-      >
-        <RotateCcw class="w-4 h-4" />
-        重置
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          :disabled="isExporting || totalRounds === 0"
+          @click="exportScreenshot"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-medium rounded-lg hover:bg-emerald-500/20 dark:hover:bg-emerald-500/30 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Camera class="w-4 h-4" />
+        {{ isExporting ? '处理中...' : '复制图片' }}
+        </button>
+        <button
+          type="button"
+          @click="resetDefaults"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-medium rounded-lg hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-all text-sm"
+        >
+          <RotateCcw class="w-4 h-4" />
+          重置
+        </button>
+      </div>
     </Teleport>
 
     <!-- 顶部三栏：玩家库 / 本次名单 / 计算配置 -->
@@ -470,7 +493,11 @@ function fmtSigned(n: number): string {
     </div>
 
     <!-- 多轮累计分摊（单独一列） -->
-    <div v-if="totalRounds > 0" class="bg-gradient-to-br from-emerald-500/5 to-blue-500/5 dark:from-emerald-500/10 dark:to-blue-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-emerald-500/20">
+    <div
+      v-if="totalRounds > 0"
+      ref="breakdownCardRef"
+      class="bg-gradient-to-br from-emerald-500/5 to-blue-500/5 dark:from-emerald-500/10 dark:to-blue-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-emerald-500/20"
+    >
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
           <Layers class="w-4 h-4 text-emerald-500" />
@@ -535,7 +562,11 @@ function fmtSigned(n: number): string {
     </div>
 
     <!-- 结算结果（单独一列，表格展示） -->
-    <div v-if="totalRounds > 0" class="bg-gradient-to-br from-amber-500/5 to-orange-500/5 dark:from-amber-500/10 dark:to-orange-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-amber-500/20">
+    <div
+      v-if="totalRounds > 0"
+      ref="settlementCardRef"
+      class="bg-gradient-to-br from-amber-500/5 to-orange-500/5 dark:from-amber-500/10 dark:to-orange-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-amber-500/20"
+    >
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
           <ArrowRightLeft class="w-4 h-4 text-amber-500" />
@@ -891,6 +922,53 @@ function fmtSigned(n: number): string {
         </div>
       </div>
     </template>
+
+    <!-- 导出专用：轮次记录全表（平时不可见，仅截图时包含） -->
+    <div
+      v-if="totalRounds > 0"
+      ref="roundsTableRef"
+      class="absolute opacity-0 pointer-events-none -z-10 bg-gradient-to-br from-purple-500/5 to-pink-500/5 dark:from-purple-500/10 dark:to-pink-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-purple-500/20"
+      style="top:0;left:0;width:100%;"
+      aria-hidden="true"
+    >
+      <div class="flex items-center gap-2 mb-4">
+        <History class="w-4 h-4 text-purple-500" />
+        <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">轮次记录</h3>
+        <span class="text-xs text-gray-500 dark:text-gray-400">共 {{ totalRounds }} 轮</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full">
+          <thead class="bg-white/40 dark:bg-black/20">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">轮次</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">买家</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">模式</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">拍卖价</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">手续费率</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">抽佣/物品价值</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">手续费</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="r in rounds"
+              :key="r.id"
+              class="border-t border-white/30 dark:border-white/5"
+            >
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">第 {{ r.roundNo }} 轮</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ r.buyerNickname }}</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ r.mode === 'self' ? '自购' : '收益' }}</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(r.auctionPrice) }} 万</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ (r.feeRate * 100).toFixed(0) }}%</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
+                {{ r.mode === 'self' ? `抽佣 ${(r.commissionRate * 100).toFixed(0)}%` : `${fmt(r.marketValue)} 万` }}
+              </td>
+              <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(r.fee) }} 万</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <!-- PlayerDialog 弹窗 -->
     <PlayerDialog
