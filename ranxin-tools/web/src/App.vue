@@ -4,6 +4,7 @@ import { useDark } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { FunctionGenView } from '@stardev/fn-component-gen'
 import UtilityDock from '@/components/UtilityDock.vue'
+import ToastContainer from '@/components/ToastContainer.vue'
 
 useDark()
 
@@ -16,4 +17,5 @@ const showDock = computed(() => !route.path.startsWith('/embed'))
   <FunctionGenView />
   <router-view />
   <UtilityDock v-if="showDock" />
+  <ToastContainer />
 </template>
