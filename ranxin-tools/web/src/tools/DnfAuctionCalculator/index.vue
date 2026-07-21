@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers } from 'lucide-vue-next'
+import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers, ArrowRightLeft, ArrowRight } from 'lucide-vue-next'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { usePlayers, type Player } from './composables/usePlayers'
@@ -42,6 +42,7 @@ const {
   totalRounds,
   playerSummary,
   accumulatedBreakdown,
+  settlement,
   totalFee,
   confirmRound,
   removeRound,
@@ -466,6 +467,110 @@ function fmtSigned(n: number): string {
       </div>
     </div>
 
+    <!-- 多轮累计分摊（单独一列） -->
+    <div v-if="totalRounds > 0" class="bg-gradient-to-br from-emerald-500/5 to-blue-500/5 dark:from-emerald-500/10 dark:to-blue-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-emerald-500/20">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <Layers class="w-4 h-4 text-emerald-500" />
+          <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">多轮累计分摊</h3>
+          <span class="text-xs text-gray-500 dark:text-gray-400">共 {{ totalRounds }} 轮</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full">
+          <thead class="bg-white/40 dark:bg-black/20">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">玩家</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">买家次数</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计竞拍奖励</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计还款</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计金币转移</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">最终净累计</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(row, idx) in accumulatedBreakdown"
+              :key="idx"
+              :class="row.totalNet > 0 ? 'bg-emerald-500/5' : row.totalNet < 0 ? 'bg-red-500/5' : ''"
+            >
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ row.nickname }}</td>
+              <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                {{ playerSummary[idx]?.buyerCount ?? 0 }}
+              </td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalPoolShare) }}</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalReturnOrProfitShare) }}</td>
+              <td
+                class="px-4 py-3 text-sm font-mono font-bold"
+                :class="row.totalNet > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : row.totalNet < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-gray-900 dark:text-gray-100'"
+              >{{ fmtSigned(row.totalNet) }}</td>
+              <td
+                class="px-4 py-3 text-sm font-mono"
+                :class="row.totalFinalNet > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : row.totalFinalNet < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-gray-900 dark:text-gray-100'"
+              >{{ fmtSigned(row.totalFinalNet) }}</td>
+            </tr>
+            <!-- 手续费合计行 -->
+            <tr class="bg-red-500/5 border-t-2 border-red-500/20">
+              <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="5">
+                手续费合计（游戏收走）
+              </td>
+              <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(totalFee) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        累计金币转移：正=应收金币，负=应付金币（玩家间转账依据）；最终净累计=含游戏抽成后的总盈亏
+      </p>
+    </div>
+
+    <!-- 结算结果（单独一列，谁给谁转多少金币） -->
+    <div v-if="totalRounds > 0" class="bg-gradient-to-br from-amber-500/5 to-orange-500/5 dark:from-amber-500/10 dark:to-orange-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-amber-500/20">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <ArrowRightLeft class="w-4 h-4 text-amber-500" />
+          <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">结算结果</h3>
+          <span class="text-xs text-gray-500 dark:text-gray-400">一次性转账</span>
+        </div>
+      </div>
+
+      <div v-if="settlement.length === 0" class="text-center py-8">
+        <p class="text-gray-500 dark:text-gray-400 text-sm">所有玩家账目两清，无需转账</p>
+      </div>
+
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div
+          v-for="(row, idx) in settlement"
+          :key="idx"
+          class="flex items-center gap-3 p-3 bg-white/60 dark:bg-black/20 border border-white/50 dark:border-white/10 rounded-lg"
+        >
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap text-sm">
+              <span class="font-bold text-red-600 dark:text-red-400">{{ row.from }}</span>
+              <ArrowRight class="w-3.5 h-3.5 text-gray-400" />
+              <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ row.to }}</span>
+            </div>
+          </div>
+          <div class="shrink-0 text-right">
+            <div class="text-base font-mono font-bold text-gray-900 dark:text-gray-100">{{ fmt(row.amount) }}</div>
+            <div class="text-[10px] text-gray-500 dark:text-gray-400">万金币</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+        按「累计金币转移」配对：净应付的玩家向净应收的玩家转账，金额已最小化（不含游戏抽成）
+      </p>
+    </div>
+
     <!-- 结果区 -->
     <div
       v-if="!isValid"
@@ -613,7 +718,7 @@ function fmtSigned(n: number): string {
                   <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">玩家</th>
                   <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">竞拍奖励</th>
                   <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">还款</th>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">现金转移</th>
+                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">金币转移</th>
                   <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">最终净</th>
                 </tr>
               </thead>
@@ -654,75 +759,10 @@ function fmtSigned(n: number): string {
             </table>
           </div>
           <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            <template v-if="config.mode === 'self'">竞拍奖励=池子/N，还款=非买家给买家，现金转移=买家+应收/非买家−应付，最终净=含所有现金流</template>
+            <template v-if="config.mode === 'self'">竞拍奖励=池子/N，还款=非买家给买家，金币转移=买家+应收/非买家−应付，最终净=含所有金币流</template>
             <template v-else>竞拍奖励=池子/N，还款=非买家把多余部分还给买家，最终净=每人应得=(V−Fee)/N</template>
           </p>
         </div>
-      </div>
-
-      <!-- 多轮累计分摊明细（按玩家聚合，多轮结算一次转账） -->
-      <div v-if="totalRounds > 0" class="bg-gradient-to-br from-emerald-500/5 to-blue-500/5 dark:from-emerald-500/10 dark:to-blue-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-emerald-500/20">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <Layers class="w-4 h-4 text-emerald-500" />
-            <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">多轮累计分摊</h3>
-            <span class="text-xs text-gray-500 dark:text-gray-400">共 {{ totalRounds }} 轮 · 一次性转账</span>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="min-w-full">
-            <thead class="bg-white/40 dark:bg-black/20">
-              <tr>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">玩家</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">担任买家</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计竞拍奖励</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计还款</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">累计现金转移</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">最终净累计</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(row, idx) in accumulatedBreakdown"
-                :key="idx"
-                :class="row.totalFinalNet > 0 ? 'bg-emerald-500/5' : row.totalFinalNet < 0 ? 'bg-red-500/5' : ''"
-              >
-                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ row.nickname }}</td>
-                <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-                  {{ playerSummary[idx]?.buyerCount ?? 0 }} 次
-                </td>
-                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalPoolShare) }} 万</td>
-                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalReturnOrProfitShare) }} 万</td>
-                <td
-                  class="px-4 py-3 text-sm font-mono"
-                  :class="row.totalNet > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : row.totalNet < 0
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-gray-900 dark:text-gray-100'"
-                >{{ fmtSigned(row.totalNet) }} 万</td>
-                <td
-                  class="px-4 py-3 text-sm font-mono font-bold"
-                  :class="row.totalFinalNet > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : row.totalFinalNet < 0
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-gray-900 dark:text-gray-100'"
-                >{{ fmtSigned(row.totalFinalNet) }} 万</td>
-              </tr>
-              <!-- 手续费合计行 -->
-              <tr class="bg-red-500/5 border-t-2 border-red-500/20">
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="5">
-                  手续费合计（游戏收走）
-                </td>
-                <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(totalFee) }} 万</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-          多轮结算：累计现金转移 = 一次性转账金额（正=应收，负=应付）；最终净累计 = 含所有现金流的总盈亏
-        </p>
       </div>
 
       <!-- 轮次记录（最底部单独一列） -->
@@ -805,7 +845,7 @@ function fmtSigned(n: number): string {
                     <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">玩家</th>
                     <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">竞拍奖励</th>
                     <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">还款</th>
-                    <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">现金转移</th>
+                    <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">金币转移</th>
                     <th class="px-2 py-1.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">最终净</th>
                   </tr>
                 </thead>
