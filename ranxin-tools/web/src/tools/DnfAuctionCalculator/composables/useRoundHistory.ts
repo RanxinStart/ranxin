@@ -161,11 +161,12 @@ export function useRoundHistory() {
    * @returns 新追加的 RoundRecord
    */
   function confirmRound(payload: Omit<RoundRecord, 'id' | 'roundNo' | 'createdAt'>): RoundRecord {
-    const roundNo = rounds.value.length + 1
+    // roundNo 用 max+1，避免删除中间轮次后追加产生重复编号
+    const maxNo = rounds.value.reduce((m, r) => Math.max(m, r.roundNo), 0)
     const record: RoundRecord = {
       ...payload,
       id: uid(),
-      roundNo,
+      roundNo: maxNo + 1,
       createdAt: Date.now(),
     }
     rounds.value.push(record)
