@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers, ArrowRightLeft, ArrowRight } from 'lucide-vue-next'
+import { RotateCcw, ChevronRight, ChevronDown, Plus, Pencil, Trash2, UserMinus, Crown, Check, History, Layers, ArrowRightLeft } from 'lucide-vue-next'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import { usePlayers, type Player } from './composables/usePlayers'
@@ -191,6 +191,8 @@ function resetDefaults() {
   config.value = { ...defaultConfig }
   roster.value = []
   buyerId.value = null
+  clearAll()  // 清空所有轮次记录
+  toast.info('已重置配置和轮次记录')
 }
 
 // ============ 数字格式化 ============
@@ -250,7 +252,7 @@ function fmtSigned(n: number): string {
         </div>
 
         <!-- 玩家卡片列表 -->
-        <div v-else class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+        <div v-else class="space-y-2 max-h-[420px] overflow-y-auto p-1 -m-1">
           <div
             v-for="p in players"
             :key="p.id"
@@ -313,7 +315,7 @@ function fmtSigned(n: number): string {
           <p class="text-gray-500 dark:text-gray-400 text-sm">从左侧玩家库点击加入</p>
         </div>
 
-        <div v-else class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+        <div v-else class="space-y-2 max-h-[420px] overflow-y-auto p-1 -m-1">
           <div
             v-for="p in roster"
             :key="p.id"
@@ -373,7 +375,7 @@ function fmtSigned(n: number): string {
                   ? 'bg-sakura-deep text-white'
                   : 'bg-sakura-light/30 text-sakura-deep hover:bg-sakura-light/50'"
                 class="px-2.5 py-1 text-xs rounded-md transition-colors"
-              >100w</button>
+              >100万</button>
               <button
                 type="button"
                 @click="config.auctionPrice = 500"
@@ -381,7 +383,7 @@ function fmtSigned(n: number): string {
                   ? 'bg-sakura-deep text-white'
                   : 'bg-sakura-light/30 text-sakura-deep hover:bg-sakura-light/50'"
                 class="px-2.5 py-1 text-xs rounded-md transition-colors"
-              >500w</button>
+              >500万</button>
             </div>
           </div>
 
@@ -498,8 +500,8 @@ function fmtSigned(n: number): string {
               <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                 {{ playerSummary[idx]?.buyerCount ?? 0 }}
               </td>
-              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalPoolShare) }}</td>
-              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalReturnOrProfitShare) }}</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalPoolShare) }} 万</td>
+              <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.totalReturnOrProfitShare) }} 万</td>
               <td
                 class="px-4 py-3 text-sm font-mono font-bold"
                 :class="row.totalNet > 0
@@ -507,7 +509,7 @@ function fmtSigned(n: number): string {
                   : row.totalNet < 0
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-gray-900 dark:text-gray-100'"
-              >{{ fmtSigned(row.totalNet) }}</td>
+              >{{ fmtSigned(row.totalNet) }} 万</td>
               <td
                 class="px-4 py-3 text-sm font-mono"
                 :class="row.totalFinalNet > 0
@@ -515,14 +517,14 @@ function fmtSigned(n: number): string {
                   : row.totalFinalNet < 0
                     ? 'text-red-600 dark:text-red-400'
                     : 'text-gray-900 dark:text-gray-100'"
-              >{{ fmtSigned(row.totalFinalNet) }}</td>
+              >{{ fmtSigned(row.totalFinalNet) }} 万</td>
             </tr>
             <!-- 手续费合计行 -->
             <tr class="bg-red-500/5 border-t-2 border-red-500/20">
               <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="5">
                 手续费合计（游戏收走）
               </td>
-              <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(totalFee) }}</td>
+              <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(totalFee) }} 万</td>
             </tr>
           </tbody>
         </table>
@@ -532,7 +534,7 @@ function fmtSigned(n: number): string {
       </p>
     </div>
 
-    <!-- 结算结果（单独一列，谁给谁转多少金币） -->
+    <!-- 结算结果（单独一列，表格展示） -->
     <div v-if="totalRounds > 0" class="bg-gradient-to-br from-amber-500/5 to-orange-500/5 dark:from-amber-500/10 dark:to-orange-500/10 backdrop-blur-lg rounded-2xl p-6 border-2 border-amber-500/20">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
@@ -546,24 +548,31 @@ function fmtSigned(n: number): string {
         <p class="text-gray-500 dark:text-gray-400 text-sm">所有玩家账目两清，无需转账</p>
       </div>
 
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div
-          v-for="(row, idx) in settlement"
-          :key="idx"
-          class="flex items-center gap-3 p-3 bg-white/60 dark:bg-black/20 border border-white/50 dark:border-white/10 rounded-lg"
-        >
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap text-sm">
-              <span class="font-bold text-red-600 dark:text-red-400">{{ row.from }}</span>
-              <ArrowRight class="w-3.5 h-3.5 text-gray-400" />
-              <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ row.to }}</span>
-            </div>
-          </div>
-          <div class="shrink-0 text-right">
-            <div class="text-base font-mono font-bold text-gray-900 dark:text-gray-100">{{ fmt(row.amount) }}</div>
-            <div class="text-[10px] text-gray-500 dark:text-gray-400">万金币</div>
-          </div>
-        </div>
+      <div v-else class="overflow-x-auto">
+        <table class="min-w-full">
+          <thead class="bg-white/40 dark:bg-black/20">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-12">#</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">付款方</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">收款方</th>
+              <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">转账金额</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(row, idx) in settlement"
+              :key="idx"
+              class="border-t border-white/30 dark:border-white/5"
+            >
+              <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 font-mono">{{ idx + 1 }}</td>
+              <td class="px-4 py-3 text-sm font-bold text-red-600 dark:text-red-400">{{ row.from }}</td>
+              <td class="px-4 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-400">{{ row.to }}</td>
+              <td class="px-4 py-3 text-sm font-mono font-bold text-right text-gray-900 dark:text-gray-100">
+                {{ fmt(row.amount) }} <span class="text-xs text-gray-500 dark:text-gray-400 font-normal">万</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -588,180 +597,180 @@ function fmtSigned(n: number): string {
     </div>
 
     <template v-else-if="result">
-      <!-- 结果区：汇总+公式（左）+ 分摊表（右） -->
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <!-- 左侧：汇总卡片 + 公式明细 -->
-        <div class="lg:col-span-2 space-y-6">
-          <!-- 汇总卡片 -->
-          <div class="bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
-            <div class="space-y-4">
+      <!-- 本轮预览（单独一列） -->
+      <div class="bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
+        <div class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
+          {{ config.mode === 'self' ? '本轮预览（其他玩家还钱给买家）' : '本轮预览（非买家把多余的竞拍奖励还给买家）' }}
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full">
+            <thead class="bg-white/40 dark:bg-black/20">
+              <tr>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">玩家</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">竞拍奖励</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">还款</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">金币转移</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">最终净</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(row, idx) in result.breakdown"
+                :key="idx"
+                :class="row.role.includes('买家') ? 'bg-amber-500/5' : ''"
+              >
+                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ row.role }}</td>
+                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.poolShare) }} 万</td>
+                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.returnOrProfitShare) }} 万</td>
+                <td
+                  class="px-4 py-3 text-sm font-mono"
+                  :class="row.net > 0
+                    ? 'text-emerald-600'
+                    : row.net < 0
+                      ? 'text-red-600'
+                      : 'text-gray-900 dark:text-gray-100'"
+                >{{ fmtSigned(row.net) }} 万</td>
+                <td
+                  class="px-4 py-3 text-sm font-mono font-medium"
+                  :class="row.finalNet > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : row.finalNet < 0
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-gray-900 dark:text-gray-100'"
+                >{{ fmtSigned(row.finalNet) }} 万</td>
+              </tr>
+              <!-- 手续费行（独立栏） -->
+              <tr class="bg-red-500/5 border-t-2 border-red-500/20">
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="4">
+                  {{ config.mode === 'self' ? '手续费（游戏收走，买家承担）' : '手续费（游戏收走，大家一起付）' }}
+                </td>
+                <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+          <template v-if="config.mode === 'self'">竞拍奖励=池子/N，还款=非买家给买家，金币转移=买家+应收/非买家−应付，最终净=含所有金币流</template>
+          <template v-else>竞拍奖励=池子/N，还款=非买家把多余部分还给买家，最终净=每人应得=(V−Fee)/N</template>
+        </p>
+      </div>
+
+      <!-- 每人净收益 + 公式明细（左右两列） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 左：每人净收益 -->
+        <div class="bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
+          <h3 class="text-base font-bold text-gray-900 dark:text-gray-100 mb-4">
+            {{ config.mode === 'self' ? '买家净支出' : '每人净收益' }}
+          </h3>
+          <div class="space-y-4">
+            <div>
+              <div class="text-xs text-gray-500 dark:text-gray-400">
+                {{ config.mode === 'self' ? '买家' : '每人' }}
+              </div>
+              <div class="mt-1 flex items-baseline gap-1">
+                <span
+                  class="text-3xl font-bold"
+                  :class="result.buyerNet < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
+                >{{ fmtSigned(result.buyerNet) }}</span>
+                <span class="text-sm text-gray-500 dark:text-gray-400">万</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/30 dark:border-white/5">
+              <div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">手续费</div>
+                <div class="mt-0.5 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</div>
+              </div>
               <div>
                 <div class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ config.mode === 'self' ? '买家净支出' : '每人净收益' }}
+                  {{ config.mode === 'self' ? '非买家留下' : '竞拍池' }}
                 </div>
-                <div class="mt-1 flex items-baseline gap-1">
-                  <span
-                    class="text-3xl font-bold"
-                    :class="result.buyerNet < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
-                  >{{ fmtSigned(result.buyerNet) }}</span>
-                  <span class="text-sm text-gray-500 dark:text-gray-400">万</span>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/30 dark:border-white/5">
-                <div>
-                  <div class="text-xs text-gray-500 dark:text-gray-400">手续费</div>
-                  <div class="mt-0.5 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</div>
-                </div>
-                <div>
-                  <div class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ config.mode === 'self' ? '非买家留下' : '竞拍池' }}
-                  </div>
-                  <div class="mt-0.5 text-sm font-mono text-gray-900 dark:text-gray-100">
-                    {{ config.mode === 'self' ? fmtSigned(result.nonBuyerGain) : fmt(result.pool) }} 万
-                  </div>
+                <div class="mt-0.5 text-sm font-mono text-gray-900 dark:text-gray-100">
+                  {{ config.mode === 'self' ? fmtSigned(result.nonBuyerGain) : fmt(result.pool) }} 万
                 </div>
               </div>
             </div>
-            <p class="mt-4 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              <template v-if="config.mode === 'self'">
-                买家「{{ buyer?.nickname }}」付手续费买下物品自用，其他玩家按抽佣比例 {{ (config.commissionRate * 100).toFixed(0) }}% 还钱
-              </template>
-              <template v-else>
-                买家「{{ buyer?.nickname }}」负责买卖，物品卖 {{ config.marketValue }}w，扣手续费后大家一起赚
-              </template>
-            </p>
           </div>
-
-          <!-- 公式明细（可折叠） -->
-          <div class="bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
-            <button
-              type="button"
-              @click="showFormula = !showFormula"
-              class="flex items-center gap-2 w-full text-left"
-            >
-              <component
-                :is="showFormula ? ChevronDown : ChevronRight"
-                class="w-4 h-4 text-gray-500 dark:text-gray-400"
-              />
-              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">公式明细</span>
-            </button>
-            <dl v-show="showFormula" class="mt-4 space-y-2 text-sm">
-              <div class="flex justify-between">
-                <dt class="text-gray-600 dark:text-gray-400">拍卖价 P</dt>
-                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(config.auctionPrice) }} 万</dd>
-              </div>
-              <div class="flex justify-between">
-                <dt class="text-gray-600 dark:text-gray-400">手续费 Fee = P × {{ (config.feeRate * 100).toFixed(0) }}%</dt>
-                <dd class="font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</dd>
-              </div>
-              <template v-if="config.mode === 'self'">
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">竞拍池 = P − Fee</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.pool) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">每人竞拍奖励 = 池子 / {{ roster.length }}</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.share) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">非买家还款（抽佣 {{ (config.commissionRate * 100).toFixed(0) }}% 留下）</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.returnAmount ?? 0) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">非买家留下</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.keep ?? 0) }} 万</dd>
-                </div>
-                <div class="flex justify-between border-t border-white/30 dark:border-white/5 pt-2 mt-2">
-                  <dt class="text-gray-700 dark:text-gray-300 font-medium">买家净支出</dt>
-                  <dd class="font-mono" :class="result.buyerNet < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">{{ fmtSigned(result.buyerNet) }} 万</dd>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">竞拍池 = P − Fee</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.pool) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">每人竞拍奖励 = 池子 / {{ roster.length }}</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.share) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">物品卖出 V</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(config.marketValue) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">真实总收益 = V − Fee</dt>
-                  <dd class="font-mono text-emerald-600 dark:text-emerald-400">+{{ fmt(result.profit ?? 0) }} 万</dd>
-                </div>
-                <div class="flex justify-between">
-                  <dt class="text-gray-600 dark:text-gray-400">非买家还款 = 竞拍奖励 − 每人应得</dt>
-                  <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt((result.share) - (result.buyerNet)) }} 万</dd>
-                </div>
-                <div class="flex justify-between border-t border-white/30 dark:border-white/5 pt-2 mt-2">
-                  <dt class="text-gray-700 dark:text-gray-300 font-medium">每人净收益 = (V − Fee) / {{ roster.length }}</dt>
-                  <dd class="font-mono text-emerald-600 dark:text-emerald-400">{{ fmtSigned(result.buyerNet) }} 万</dd>
-                </div>
-              </template>
-            </dl>
-          </div>
+          <p class="mt-4 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+            <template v-if="config.mode === 'self'">
+              买家「{{ buyer?.nickname }}」付手续费买下物品自用，其他玩家按抽佣比例 {{ (config.commissionRate * 100).toFixed(0) }}% 还钱
+            </template>
+            <template v-else>
+              买家「{{ buyer?.nickname }}」负责买卖，物品卖 {{ config.marketValue }}万，扣手续费后大家一起赚
+            </template>
+          </p>
         </div>
 
-        <!-- 右侧：本轮预览分摊表 -->
-        <div class="lg:col-span-3 bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
-          <div class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-            {{ config.mode === 'self' ? '本轮预览（其他玩家还钱给买家）' : '本轮预览（非买家把多余的竞拍奖励还给买家）' }}
-          </div>
-          <div class="overflow-x-auto">
-            <table class="min-w-full">
-              <thead class="bg-white/40 dark:bg-black/20">
-                <tr>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">玩家</th>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">竞拍奖励</th>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">还款</th>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">金币转移</th>
-                  <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">最终净</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(row, idx) in result.breakdown"
-                  :key="idx"
-                  :class="row.role.includes('买家') ? 'bg-amber-500/5' : ''"
-                >
-                  <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ row.role }}</td>
-                  <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.poolShare) }} 万</td>
-                  <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.returnOrProfitShare) }} 万</td>
-                  <td
-                    class="px-4 py-3 text-sm font-mono"
-                    :class="row.net > 0
-                      ? 'text-emerald-600'
-                      : row.net < 0
-                        ? 'text-red-600'
-                        : 'text-gray-900 dark:text-gray-100'"
-                  >{{ fmtSigned(row.net) }} 万</td>
-                  <td
-                    class="px-4 py-3 text-sm font-mono font-medium"
-                    :class="row.finalNet > 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : row.finalNet < 0
-                        ? 'text-red-600 dark:text-red-400'
-                        : 'text-gray-900 dark:text-gray-100'"
-                  >{{ fmtSigned(row.finalNet) }} 万</td>
-                </tr>
-                <!-- 手续费行（独立栏） -->
-                <tr class="bg-red-500/5 border-t-2 border-red-500/20">
-                  <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="4">
-                    {{ config.mode === 'self' ? '手续费（游戏收走，买家承担）' : '手续费（游戏收走，大家一起付）' }}
-                  </td>
-                  <td class="px-4 py-3 text-sm font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            <template v-if="config.mode === 'self'">竞拍奖励=池子/N，还款=非买家给买家，金币转移=买家+应收/非买家−应付，最终净=含所有金币流</template>
-            <template v-else>竞拍奖励=池子/N，还款=非买家把多余部分还给买家，最终净=每人应得=(V−Fee)/N</template>
-          </p>
+        <!-- 右：公式明细（可折叠） -->
+        <div class="bg-white/50 dark:bg-[#2c2c2e]/50 backdrop-blur-lg rounded-2xl p-6 border border-white/40 dark:border-white/10">
+          <button
+            type="button"
+            @click="showFormula = !showFormula"
+            class="flex items-center gap-2 w-full text-left"
+          >
+            <component
+              :is="showFormula ? ChevronDown : ChevronRight"
+              class="w-4 h-4 text-gray-500 dark:text-gray-400"
+            />
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">公式明细</span>
+          </button>
+          <dl v-show="showFormula" class="mt-4 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-gray-600 dark:text-gray-400">拍卖价 P</dt>
+              <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(config.auctionPrice) }} 万</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-gray-600 dark:text-gray-400">手续费 Fee = P × {{ (config.feeRate * 100).toFixed(0) }}%</dt>
+              <dd class="font-mono text-red-600 dark:text-red-400">−{{ fmt(result.fee) }} 万</dd>
+            </div>
+            <template v-if="config.mode === 'self'">
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">竞拍池 = P − Fee</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.pool) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">每人竞拍奖励 = 池子 / {{ roster.length }}</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.share) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">非买家还款（抽佣 {{ (config.commissionRate * 100).toFixed(0) }}% 留下）</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.returnAmount ?? 0) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">非买家留下</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.keep ?? 0) }} 万</dd>
+              </div>
+              <div class="flex justify-between border-t border-white/30 dark:border-white/5 pt-2 mt-2">
+                <dt class="text-gray-700 dark:text-gray-300 font-medium">买家净支出</dt>
+                <dd class="font-mono" :class="result.buyerNet < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'">{{ fmtSigned(result.buyerNet) }} 万</dd>
+              </div>
+            </template>
+            <template v-else>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">竞拍池 = P − Fee</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.pool) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">每人竞拍奖励 = 池子 / {{ roster.length }}</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(result.share) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">物品卖出 V</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt(config.marketValue) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">真实总收益 = V − Fee</dt>
+                <dd class="font-mono text-emerald-600 dark:text-emerald-400">+{{ fmt(result.profit ?? 0) }} 万</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-gray-600 dark:text-gray-400">非买家还款 = 竞拍奖励 − 每人应得</dt>
+                <dd class="font-mono text-gray-900 dark:text-gray-100">{{ fmt((result.share) - (result.buyerNet)) }} 万</dd>
+              </div>
+              <div class="flex justify-between border-t border-white/30 dark:border-white/5 pt-2 mt-2">
+                <dt class="text-gray-700 dark:text-gray-300 font-medium">每人净收益 = (V − Fee) / {{ roster.length }}</dt>
+                <dd class="font-mono text-emerald-600 dark:text-emerald-400">{{ fmtSigned(result.buyerNet) }} 万</dd>
+              </div>
+            </template>
+          </dl>
         </div>
       </div>
 
@@ -816,7 +825,7 @@ function fmtSigned(n: number): string {
                   <span class="text-xs text-gray-500 dark:text-gray-400">买家：{{ r.buyerNickname }}</span>
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                  拍卖价 {{ r.auctionPrice }}w · 手续费 {{ r.feeRate * 100 }}% · {{ formatTime(r.createdAt) }}
+                  拍卖价 {{ r.auctionPrice }}万 · 手续费 {{ r.feeRate * 100 }}% · {{ formatTime(r.createdAt) }}
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -826,7 +835,7 @@ function fmtSigned(n: number): string {
                 <span
                   class="text-sm font-mono"
                   :class="r.buyerNet < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
-                >{{ fmtSigned(r.buyerNet) }}</span>
+                >{{ fmtSigned(r.buyerNet) }} 万</span>
                 <button
                   type="button"
                   @click.stop="removeRound(r.id)"
@@ -852,8 +861,8 @@ function fmtSigned(n: number): string {
                 <tbody>
                   <tr v-for="(row, idx) in r.breakdown" :key="idx">
                     <td class="px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100">{{ row.role }}</td>
-                    <td class="px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.poolShare) }}</td>
-                    <td class="px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.returnOrProfitShare) }}</td>
+                    <td class="px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.poolShare) }} 万</td>
+                    <td class="px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100">{{ fmt(row.returnOrProfitShare) }} 万</td>
                     <td
                       class="px-2 py-1.5 text-sm font-mono"
                       :class="row.net > 0
@@ -861,7 +870,7 @@ function fmtSigned(n: number): string {
                         : row.net < 0
                           ? 'text-red-600'
                           : 'text-gray-900 dark:text-gray-100'"
-                    >{{ fmtSigned(row.net) }}</td>
+                    >{{ fmtSigned(row.net) }} 万</td>
                     <td
                       class="px-2 py-1.5 text-sm font-mono font-medium"
                       :class="row.finalNet > 0
@@ -869,7 +878,7 @@ function fmtSigned(n: number): string {
                         : row.finalNet < 0
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-gray-900 dark:text-gray-100'"
-                    >{{ fmtSigned(row.finalNet) }}</td>
+                    >{{ fmtSigned(row.finalNet) }} 万</td>
                   </tr>
                   <tr class="border-t border-white/30 dark:border-white/5">
                     <td class="px-2 py-1.5 text-sm text-gray-700 dark:text-gray-300 font-medium" colspan="4">手续费</td>
