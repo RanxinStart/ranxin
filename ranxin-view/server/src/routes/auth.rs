@@ -1,8 +1,6 @@
 use actix_web::{web, HttpResponse};
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
-
-use rusqlite::Connection;
+use sqlx::{PgPool, Row};
 
 use crate::auth::jwt;
 use crate::config::Config;
@@ -23,24 +21,20 @@ pub struct LoginResponse {
 pub async fn login(
     body: web::Json<LoginRequest>,
     config: web::Data<Config>,
-    db: web::Data<Mutex<Connection>>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    let conn = db.lock().map_err(|e| AppError::Internal(e.to_string()))?;
+    let row = sqlx::query("SELECT password_hash, role FROM users WHERE username = $1")
+        .bind(&body.username)
+        .fetch_optional(&**pool)
+        .await?;
 
-    let result = conn.query_row(
-        "SELECT password_hash, role FROM users WHERE username = ?1",
-        rusqlite::params![body.username],
-        |row| {
-            let hash: String = row.get(0)?;
-            let role: String = row.get(1)?;
-            Ok((hash, role))
-        },
-    );
+    match row {
+        Some(row) => {
+            let hash: String = row.try_get(0).map_err(AppError::from)?;
+            let role: String = row.try_get(1).map_err(AppError::from)?;
 
-    match result {
-        Ok((hash, role)) => {
-            let valid =
-                bcrypt::verify(&body.password, &hash).map_err(|e| AppError::Internal(e.to_string()))?;
+            let valid = bcrypt::verify(&body.password, &hash)
+                .map_err(|e| AppError::Internal(e.to_string()))?;
 
             if !valid {
                 return Err(AppError::Unauthorized("Invalid password".to_string()));
@@ -52,6 +46,6 @@ pub async fn login(
 
             Ok(HttpResponse::Ok().json(LoginResponse { token, expires_at }))
         }
-        Err(_) => Err(AppError::Unauthorized("Invalid username".to_string())),
+        None => Err(AppError::Unauthorized("Invalid username".to_string())),
     }
 }

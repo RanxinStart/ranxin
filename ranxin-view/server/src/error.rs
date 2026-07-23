@@ -40,9 +40,15 @@ impl actix_web::ResponseError for AppError {
     }
 }
 
-impl From<rusqlite::Error> for AppError {
-    fn from(e: rusqlite::Error) -> Self {
-        Self::Internal(e.to_string())
+impl From<sqlx::Error> for AppError {
+    fn from(e: sqlx::Error) -> Self {
+        match e {
+            sqlx::Error::RowNotFound => Self::NotFound("resource not found".to_string()),
+            _ => {
+                log::error!("DB error: {}", e);
+                Self::Internal(e.to_string())
+            }
+        }
     }
 }
 

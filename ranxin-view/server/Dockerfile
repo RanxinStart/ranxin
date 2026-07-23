@@ -28,11 +28,12 @@ RUN \
     # 1. 替换 Debian 源为中科大源加速
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
     sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装运行时依赖
+    # 2. 安装运行时依赖（libssl3 为 sqlx native-tls 必需，见 lessons learned #6）
     apt-get update && \
     apt-get install -y --no-install-recommends \
         ca-certificates \
-        curl && \
+        curl \
+        libssl3 && \
     # 3. 清理缓存减小体积
     rm -rf /var/lib/apt/lists/*
 

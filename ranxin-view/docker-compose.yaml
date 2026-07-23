@@ -13,19 +13,18 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     volumes:
+      # assets/ 静态资源仍走文件系统；markdown 正文已迁入 PG
       - ./files/docs:/app/docs
-      - server-data:/app/data
     env_file:
       - .env
     environment:
       - DOCS_DIR=/app/docs
-      - DATABASE_URL=/app/data/ranxinview.db
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1/api/health"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 30s
 
   nginx:
     container_name: ranxinview-entry
@@ -35,12 +34,9 @@ services:
     restart: unless-stopped
     depends_on:
       server:
-        condition: service_started
+        condition: service_healthy
       web:
         condition: service_started
-
-volumes:
-  server-data:
 
 networks:
   default:

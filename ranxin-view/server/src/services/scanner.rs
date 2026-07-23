@@ -60,7 +60,9 @@ pub fn parse_frontmatter(content: &str) -> ParsedDoc {
     ParsedDoc { frontmatter, body }
 }
 
-/// Scan a single index.md file into a DocEntry.
+/// Scan a single index.md file into a DocEntry (含完整 body).
+///
+/// 用于一次性迁移：读取 markdown 文件，解析 frontmatter，把 body 一起放入 DocEntry。
 fn scan_doc_file(file_path: &Path, docs_dir: &Path) -> Result<DocEntry, AppError> {
     let content = fs::read_to_string(file_path)?;
     let parsed = parse_frontmatter(&content);
@@ -112,6 +114,8 @@ fn scan_doc_file(file_path: &Path, docs_dir: &Path) -> Result<DocEntry, AppError
             .cloned()
             .unwrap_or_else(|| "draft".to_string()),
         file_path: rel_path,
+        content: parsed.body,
+        version: 1,
     })
 }
 
@@ -141,7 +145,10 @@ fn scan_dir(dir: &Path, docs_dir: &Path, results: &mut Vec<DocEntry>) -> Result<
 }
 
 /// Scan all docs and categories from the docs/ directory.
-pub fn scan_all(docs_dir: &str) -> Result<(Vec<CategoryEntry>, Vec<DocEntry>), AppError> {
+///
+/// **仅用于一次性迁移**：启动时若 DB 为空且 docs_dir 仍有 index.md，
+/// 调用此函数读取所有内容并批量 INSERT 到 DB。
+pub fn scan_all_for_migration(docs_dir: &str) -> Result<(Vec<CategoryEntry>, Vec<DocEntry>), AppError> {
     let docs_path = Path::new(docs_dir);
     if !docs_path.exists() {
         return Ok((vec![], vec![]));
@@ -199,66 +206,35 @@ pub fn scan_all(docs_dir: &str) -> Result<(Vec<CategoryEntry>, Vec<DocEntry>), A
     Ok((categories, docs))
 }
 
-/// Read a single doc's markdown content.
-pub fn read_doc_content(docs_dir: &str, slug: &str) -> Result<String, AppError> {
-    let file_path = Path::new(docs_dir).join(slug).join("index.md");
-    if !file_path.exists() {
-        return Err(AppError::NotFound(format!("Document '{}' not found", slug)));
-    }
-    Ok(fs::read_to_string(file_path)?)
+/// 从 DocEntry 重建完整的 .md 文件内容（frontmatter + body）。
+///
+/// 用于导出接口：把 DB 中的文档序列化为原 markdown 文件格式，
+/// 与原 index.md 字节级兼容。
+pub fn build_markdown_from_doc(doc: &DocEntry) -> String {
+    let tags_str = doc.tags.join(", ");
+    format!(
+        "---\ntitle: {}\ndate: {}\ncategory: {}\ntags: [{}]\nstatus: {}\nsummary: {}\n---\n\n{}",
+        doc.title, doc.date, doc.category, tags_str, doc.status, doc.summary, doc.content
+    )
 }
 
-/// Create a new doc file with frontmatter.
-pub fn create_doc(
-    docs_dir: &str,
-    slug: &str,
-    title: &str,
-    category: &str,
-    date: &str,
-    tags: &[String],
-    summary: &str,
-    status: &str,
-    content: &str,
-) -> Result<DocEntry, AppError> {
-    let dir_path = Path::new(docs_dir).join(slug);
-    let file_path = dir_path.join("index.md");
-
-    if file_path.exists() {
-        return Err(AppError::BadRequest(format!("Document '{}' already exists", slug)));
-    }
-
-    fs::create_dir_all(&dir_path)?;
-
-    let tags_str = tags.join(", ");
-    let frontmatter = format!(
-        "---\ntitle: {}\ndate: {}\ncategory: {}\ntags: [{}]\nstatus: {}\nsummary: {}\n---\n\n",
-        title, date, category, tags_str, status, summary
-    );
-
-    let full_content = format!("{}{}", frontmatter, content);
-    fs::write(&file_path, full_content)?;
-
-    Ok(DocEntry {
-        slug: slug.to_string(),
-        title: title.to_string(),
-        date: date.to_string(),
-        tags: tags.to_vec(),
-        category: category.to_string(),
-        cover: None,
-        summary: summary.to_string(),
-        status: status.to_string(),
-        file_path: format!("{}/index.md", slug),
-    })
+/// 从 CategoryEntry 重建 _index.md 文件内容。
+pub fn build_index_md(cat: &CategoryEntry) -> String {
+    format!(
+        "---\ntitle: {}\nicon: {}\ndescription: {}\n---\n",
+        cat.title, cat.icon, cat.description
+    )
 }
 
-/// Delete a doc file.
-pub fn delete_doc(docs_dir: &str, slug: &str) -> Result<(), AppError> {
-    let dir_path = Path::new(docs_dir).join(slug);
-    if !dir_path.exists() {
-        return Err(AppError::NotFound(format!("Document '{}' not found", slug)));
-    }
-    fs::remove_dir_all(dir_path)?;
-    Ok(())
+/// 根据 slug 计算 zip 内的相对路径，还原原目录结构：
+/// `web/vue3-框架` → `web/vue3-框架/index.md`
+pub fn doc_zip_path(slug: &str) -> String {
+    format!("{}/index.md", slug)
+}
+
+/// `web` → `web/_index.md`
+pub fn category_zip_path(slug: &str) -> String {
+    format!("{}/_index.md", slug)
 }
 
 #[cfg(test)]
@@ -344,5 +320,32 @@ mod tests {
         assert!(tags.contains("a"));
         assert!(tags.contains("b"));
         assert!(tags.contains("c"));
+    }
+
+    #[test]
+    fn test_build_markdown_roundtrip() {
+        let doc = DocEntry {
+            slug: "web/test".to_string(),
+            title: "Test".to_string(),
+            date: "2026-07-22".to_string(),
+            tags: vec!["rust".to_string(), "web".to_string()],
+            category: "web".to_string(),
+            cover: None,
+            summary: "summary".to_string(),
+            status: "published".to_string(),
+            file_path: "web/test/index.md".to_string(),
+            content: "Body here".to_string(),
+            version: 1,
+        };
+        let md = build_markdown_from_doc(&doc);
+        let parsed = parse_frontmatter(&md);
+        assert_eq!(parsed.frontmatter.get("title").unwrap(), "Test");
+        assert_eq!(parsed.body, "Body here");
+    }
+
+    #[test]
+    fn test_zip_paths() {
+        assert_eq!(doc_zip_path("web/vue3"), "web/vue3/index.md");
+        assert_eq!(category_zip_path("web"), "web/_index.md");
     }
 }

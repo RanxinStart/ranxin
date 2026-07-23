@@ -1,8 +1,8 @@
 [package]
 name = "ranxinview-server"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "NeonGrid archive backend"
+description = "NeonGrid archive backend (PG-backed)"
 
 [lib]
 name = "ranxinview_server"
@@ -22,8 +22,8 @@ actix-rt = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# Database
-rusqlite = { version = "0.31", features = ["bundled"] }
+# Database (PostgreSQL，由 ranxin-data 统一托管 migration)
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "chrono", "json"] }
 
 # Auth
 jsonwebtoken = "9"
@@ -33,7 +33,10 @@ bcrypt = "0.15"
 dotenvy = "0.15"
 
 # Utils
-chrono = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
 base64 = "0.22"
 log = "0.4"
 env_logger = "0.11"
+
+# Export (全量 zip 导出)
+zip = { version = "2", default-features = false, features = ["deflate"] }
