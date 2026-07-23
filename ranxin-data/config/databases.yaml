@@ -32,11 +32,13 @@ databases:
   # ---------- ranxin-view 专属库 ----------
   db_ranxin_view:
     owner_subsystem: ranxin-view
-    description: 博客文档、分类、看板娘后台账号
-    kind: sqlite                     # 嵌入式数据库，不接入 PG 实例
+    description: 博客文档（含正文）、分类、看板娘后台账号；正文 SSOT 已迁入 DB
     migration_dir: migrations/view
-    access_mode: embedded            # view 项目独占，不经 Data-API
-    note: SQLite 文件由 view 容器本地托管，migrations 仅作 SSOT 留档
+    access_mode: read_write
+    business_services: [view-server]
+    privileges:
+      view_server: [SELECT, INSERT, UPDATE, DELETE]   # 最小特权
+    note: 早期为 SQLite，已迁移至 PG 由 ranxin-data 统一托管 migration
 
   # ---------- ranxin-tools 专属库 ----------
   db_ranxin_tools:

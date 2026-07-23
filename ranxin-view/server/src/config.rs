@@ -26,13 +26,14 @@ impl Config {
                 .parse()
                 .expect("PORT must be a number"),
             database_url: std::env::var("DATABASE_URL")
-                .unwrap_or_else(|_| "./data/ranxinview.db".to_string()),
+                .expect("DATABASE_URL must be set (PG connection string)"),
             jwt_secret: std::env::var("JWT_SECRET")
                 .unwrap_or_else(|_| "change-me-in-production".to_string()),
             jwt_expiry_hours: std::env::var("JWT_EXPIRY_HOURS")
                 .unwrap_or_else(|_| "24".to_string())
                 .parse()
                 .expect("JWT_EXPIRY_HOURS must be a number"),
+            // docs_dir 仍需保留：assets/ 静态资源仍走文件系统
             docs_dir: std::env::var("DOCS_DIR")
                 .unwrap_or_else(|_| "./files/docs".to_string()),
             admin_user: std::env::var("ADMIN_USER")
@@ -56,7 +57,7 @@ mod tests {
         let config = Config {
             host: "127.0.0.1".to_string(),
             port: 9000,
-            database_url: ":memory:".to_string(),
+            database_url: "postgres://localhost/db".to_string(),
             jwt_secret: "test".to_string(),
             jwt_expiry_hours: 24,
             docs_dir: "./docs".to_string(),

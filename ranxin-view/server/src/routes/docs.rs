@@ -1,14 +1,12 @@
 use actix_web::{web, HttpRequest, HttpResponse};
 use serde::Deserialize;
-use std::sync::Mutex;
-
-use rusqlite::Connection;
+use sqlx::PgPool;
 
 use crate::auth::middleware;
 use crate::config::Config;
 use crate::error::AppError;
-use crate::models::doc::{CreateDocRequest, UpdateDocRequest};
-use crate::services::{doc_service, scanner};
+use crate::models::doc::{CreateDocRequest, DocEntry, DocSummary, UpdateDocRequest};
+use crate::services::doc_service;
 
 #[derive(Deserialize)]
 pub struct ListQuery {
@@ -20,28 +18,31 @@ pub struct ListQuery {
 /// GET /api/docs
 pub async fn list_docs(
     query: web::Query<ListQuery>,
-    db: web::Data<Mutex<Connection>>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     let docs = doc_service::list_docs(
-        &db,
-        query.category.as_deref(),
-        query.status.as_deref(),
-        query.q.as_deref(),
-    )?;
-    Ok(HttpResponse::Ok().json(docs))
+        &pool,
+        doc_service::ListParams {
+            category: query.category.as_deref(),
+            status: query.status.as_deref(),
+            query: query.q.as_deref(),
+        },
+    )
+    .await?;
+
+    // 列表接口返回 DocSummary（不含 content）
+    let summaries: Vec<DocSummary> = docs.into_iter().map(DocSummary::from).collect();
+    Ok(HttpResponse::Ok().json(summaries))
 }
 
 /// GET /api/docs/{slug}
 pub async fn get_doc(
     path: web::Path<String>,
-    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     let slug = path.into_inner();
-    let content = scanner::read_doc_content(&config.docs_dir, &slug)?;
-    Ok(HttpResponse::Ok().json(serde_json::json!({
-        "slug": slug,
-        "content": content
-    })))
+    let doc = doc_service::get_doc_by_slug(&pool, &slug).await?;
+    Ok(HttpResponse::Ok().json(doc))
 }
 
 /// POST /api/docs (auth required)
@@ -49,7 +50,7 @@ pub async fn create_doc(
     req: HttpRequest,
     body: web::Json<CreateDocRequest>,
     config: web::Data<Config>,
-    db: web::Data<Mutex<Connection>>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     middleware::authenticate(&req, &config.jwt_secret)?;
 
@@ -80,20 +81,29 @@ pub async fn create_doc(
         ));
     }
 
-    let doc = scanner::create_doc(
-        &config.docs_dir,
-        &slug,
-        title,
-        category,
-        &date,
-        &tags,
-        &summary,
-        &status,
-        &content,
-    )?;
+    // 检查 slug 不重复
+    if doc_service::get_doc_by_slug(&pool, &slug).await.is_ok() {
+        return Err(AppError::BadRequest(format!(
+            "Document '{}' already exists",
+            slug
+        )));
+    }
 
-    // Sync to DB
-    doc_service::sync_to_db(&db, &config.docs_dir)?;
+    let doc = DocEntry {
+        slug: slug.clone(),
+        title: title.to_string(),
+        date,
+        tags,
+        category: category.to_string(),
+        cover: None,
+        summary,
+        status,
+        file_path: format!("{}/index.md", slug),
+        content,
+        version: 1,
+    };
+
+    doc_service::create_doc(&pool, &doc).await?;
 
     Ok(HttpResponse::Created().json(doc))
 }
@@ -103,15 +113,12 @@ pub async fn delete_doc(
     req: HttpRequest,
     path: web::Path<String>,
     config: web::Data<Config>,
-    db: web::Data<Mutex<Connection>>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     middleware::authenticate(&req, &config.jwt_secret)?;
 
     let slug = path.into_inner();
-    scanner::delete_doc(&config.docs_dir, &slug)?;
-
-    // Sync to DB
-    doc_service::sync_to_db(&db, &config.docs_dir)?;
+    doc_service::delete_doc(&pool, &slug).await?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({ "deleted": slug })))
 }
@@ -122,66 +129,63 @@ pub async fn update_doc(
     path: web::Path<String>,
     body: web::Json<UpdateDocRequest>,
     config: web::Data<Config>,
-    db: web::Data<Mutex<Connection>>,
+    pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     middleware::authenticate(&req, &config.jwt_secret)?;
 
     let slug = path.into_inner();
 
-    // Read existing content
-    let existing = scanner::read_doc_content(&config.docs_dir, &slug)?;
-    let parsed = scanner::parse_frontmatter(&existing);
+    // 先读出原 doc 用于字段合并
+    let existing = doc_service::get_doc_by_slug(&pool, &slug).await?;
 
-    // Build updated frontmatter
-    let title = body.title.as_deref().unwrap_or_else(|| {
-        parsed.frontmatter.get("title").map(|s| s.as_str()).unwrap_or("Untitled")
-    });
-    let category = body.category.as_deref().unwrap_or_else(|| {
-        parsed.frontmatter.get("category").map(|s| s.as_str()).unwrap_or("uncategorized")
-    });
-    let date = body.date.as_deref().unwrap_or_else(|| {
-        parsed.frontmatter.get("date").map(|s| s.as_str()).unwrap_or("")
-    });
-    let status = body.status.as_deref().unwrap_or_else(|| {
-        parsed.frontmatter.get("status").map(|s| s.as_str()).unwrap_or("draft")
-    });
-    let summary = body.summary.as_deref().unwrap_or_else(|| {
-        parsed.frontmatter.get("summary").map(|s| s.as_str()).unwrap_or("")
-    });
+    let title = body.title.as_deref().unwrap_or(&existing.title);
+    let category = body.category.as_deref().unwrap_or(&existing.category);
+    let date = body.date.as_deref().unwrap_or(&existing.date);
+    let status = body.status.as_deref().unwrap_or(&existing.status);
+    let summary = body.summary.as_deref().unwrap_or(&existing.summary);
+    let tags = body.tags.as_deref().unwrap_or(&existing.tags);
+    let content = body.content.as_deref().unwrap_or(&existing.content);
 
-    // Fix lifetime issue: parse tags into owned Vec before using
-    let parsed_tags: Vec<String> = parsed
-        .frontmatter
-        .get("tags")
-        .map(|s| {
-            if s.starts_with('[') && s.ends_with(']') {
-                s[1..s.len() - 1]
-                    .split(',')
-                    .map(|t| t.trim().trim_matches('"').trim_matches('\'').to_string())
-                    .collect()
-            } else {
-                vec![]
-            }
-        })
-        .unwrap_or_default();
+    let updated = doc_service::update_doc(
+        &pool,
+        &slug,
+        title,
+        date,
+        category,
+        tags,
+        summary,
+        status,
+        content,
+        body.version,
+    )
+    .await?;
 
-    let tags = body.tags.as_deref().unwrap_or(parsed_tags.as_ref());
-    let content = body.content.as_deref().unwrap_or(&parsed.body);
-    let tags_str = tags.join(", ");
+    Ok(HttpResponse::Ok().json(updated))
+}
 
-    let new_content = format!(
-        "---\ntitle: {}\ndate: {}\ncategory: {}\ntags: [{}]\nstatus: {}\nsummary: {}\n---\n\n{}",
-        title, date, category, tags_str, status, summary, content
-    );
+/// GET /api/docs/{slug}/raw
+///
+/// 单篇导出：返回原始 markdown 文件内容（frontmatter + body），
+/// 浏览器直接下载，文件名为 slug 末段 + .md
+pub async fn get_doc_raw(
+    path: web::Path<String>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    let slug = path.into_inner();
+    let doc = doc_service::get_doc_by_slug(&pool, &slug).await?;
+    let md = crate::services::scanner::build_markdown_from_doc(&doc);
 
-    let dir_path = std::path::Path::new(&config.docs_dir).join(&slug);
-    let file_path = dir_path.join("index.md");
-    std::fs::write(&file_path, new_content)?;
+    // 文件名：取 slug 末段，避免路径分隔符
+    let filename = slug
+        .rsplit('/')
+        .next()
+        .unwrap_or("document")
+        .to_string();
 
-    // Sync to DB
-    doc_service::sync_to_db(&db, &config.docs_dir)?;
-
-    Ok(HttpResponse::Ok().json(serde_json::json!({ "slug": slug, "updated": true })))
+    Ok(HttpResponse::Ok()
+        .content_type("text/markdown; charset=utf-8")
+        .insert_header(("Content-Disposition", format!("attachment; filename=\"{}.md\"", filename)))
+        .body(md))
 }
 
 /// Slugify: supports ASCII and CJK characters.

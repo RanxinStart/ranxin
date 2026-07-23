@@ -1,128 +1,59 @@
-use rusqlite::{Connection, Result};
+use sqlx::{postgres::PgPoolOptions, PgPool, Row};
+use std::time::Duration;
 
-pub fn init_db(db_path: &str) -> Result<Connection> {
-    // Ensure parent directory exists
-    if let Some(parent) = std::path::Path::new(db_path).parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
-
-    let conn = Connection::open(db_path)?;
-
-    conn.execute_batch(
-        "PRAGMA journal_mode=WAL;
-         PRAGMA foreign_keys=ON;
-
-         CREATE TABLE IF NOT EXISTS users (
-             id INTEGER PRIMARY KEY AUTOINCREMENT,
-             username TEXT NOT NULL UNIQUE,
-             password_hash TEXT NOT NULL,
-             role TEXT NOT NULL DEFAULT 'admin',
-             created_at TEXT NOT NULL DEFAULT (datetime('now'))
-         );
-
-         CREATE TABLE IF NOT EXISTS docs (
-             id INTEGER PRIMARY KEY AUTOINCREMENT,
-             slug TEXT NOT NULL UNIQUE,
-             title TEXT NOT NULL,
-             date TEXT,
-             tags TEXT,
-             category TEXT NOT NULL,
-             cover TEXT,
-             summary TEXT,
-             status TEXT NOT NULL DEFAULT 'draft',
-             file_path TEXT NOT NULL,
-             created_at TEXT NOT NULL DEFAULT (datetime('now')),
-             updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-         );
-
-         CREATE TABLE IF NOT EXISTS categories (
-             id INTEGER PRIMARY KEY AUTOINCREMENT,
-             slug TEXT NOT NULL UNIQUE,
-             title TEXT NOT NULL,
-             icon TEXT DEFAULT '📁',
-             description TEXT,
-             dir_path TEXT NOT NULL,
-             created_at TEXT NOT NULL DEFAULT (datetime('now'))
-         );",
-    )?;
-
-    Ok(conn)
+/// 初始化 PG 连接池
+///
+/// Schema 初始化由 ranxin-data/migrations/view/ 集中管理，
+/// 由 init-databases.sh + DB-Admin 用 superuser 在容器首次启动时执行 (SSOT)。
+/// 业务服务仅持有最小特权账号（DML only），不执行任何 DDL。
+pub async fn init_pool(database_url: &str) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(Duration::from_secs(3))
+        .connect(database_url)
+        .await
+        .expect("Failed to create database pool")
 }
 
-pub fn ensure_admin(conn: &Connection, username: &str, password: &str) -> Result<()> {
-    let count: i64 =
-        conn.query_row("SELECT COUNT(*) FROM users WHERE username = ?1", [username], |r| r.get(0))?;
+/// 启动时确保 admin 账号存在（幂等）。
+/// 密码使用 bcrypt 哈希存储。
+pub async fn ensure_admin(pool: &PgPool, username: &str, password: &str) -> sqlx::Result<()> {
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE username = $1")
+        .bind(username)
+        .fetch_one(pool)
+        .await?;
 
     if count == 0 {
         let hash = bcrypt::hash(password, 10).expect("bcrypt failed");
-        conn.execute(
-            "INSERT INTO users (username, password_hash, role) VALUES (?1, ?2, 'admin')",
-            rusqlite::params![username, hash],
-        )?;
+        sqlx::query(
+            "INSERT INTO users (username, password_hash, role) VALUES ($1, $2, 'admin')",
+        )
+        .bind(username)
+        .bind(hash)
+        .execute(pool)
+        .await?;
         log::info!("Admin user '{}' created", username);
     }
 
     Ok(())
 }
 
+/// 检测 docs 表是否为空（用于一次性数据迁移判断）
+pub async fn docs_count(pool: &PgPool) -> sqlx::Result<i64> {
+    sqlx::query_scalar("SELECT COUNT(*) FROM docs")
+        .fetch_one(pool)
+        .await
+}
+
+/// 调试用：列出所有用户（仅日志，不暴露给 API）
+#[allow(dead_code)]
+pub async fn _list_users_debug(pool: &PgPool) -> sqlx::Result<Vec<String>> {
+    let rows = sqlx::query("SELECT username FROM users ORDER BY id").fetch_all(pool).await?;
+    Ok(rows.iter().map(|r| r.get::<String, _>(0)).collect())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    fn test_db() -> Connection {
-        init_db(":memory:").expect("init db")
-    }
-
-    #[test]
-    fn test_init_db_creates_tables() {
-        let conn = test_db();
-
-        // Verify tables exist by querying them
-        let result = conn.execute("SELECT * FROM users WHERE 1=0", []);
-        assert!(result.is_ok());
-
-        let result = conn.execute("SELECT * FROM docs WHERE 1=0", []);
-        assert!(result.is_ok());
-
-        let result = conn.execute("SELECT * FROM categories WHERE 1=0", []);
-        assert!(result.is_ok());
-    }
-
-    #[test]
-    fn test_ensure_admin_creates_user() {
-        let conn = test_db();
-        ensure_admin(&conn, "testuser", "testpass").expect("ensure_admin failed");
-
-        let count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM users WHERE username = 'testuser'", [], |r| r.get(0))
-            .expect("query");
-        assert_eq!(count, 1);
-    }
-
-    #[test]
-    fn test_ensure_admin_idempotent() {
-        let conn = test_db();
-        ensure_admin(&conn, "admin", "pass1").expect("first");
-        ensure_admin(&conn, "admin", "pass2").expect("second");
-
-        let count: i64 = conn
-            .query_row("SELECT COUNT(*) FROM users WHERE username = 'admin'", [], |r| r.get(0))
-            .expect("query");
-        assert_eq!(count, 1);
-    }
-
-    #[test]
-    fn test_ensure_admin_password_is_hashed() {
-        let conn = test_db();
-        ensure_admin(&conn, "admin", "mypassword").expect("ensure");
-
-        let hash: String = conn
-            .query_row("SELECT password_hash FROM users WHERE username = 'admin'", [], |r| r.get(0))
-            .expect("query");
-
-        // Hash should not be the plain password
-        assert_ne!(hash, "mypassword");
-        // But should verify correctly
-        assert!(bcrypt::verify("mypassword", &hash).expect("verify"));
-    }
+    // 注意：DB 集成测试需要真实 PG 连接，留待 CI/CD 或本地手动执行。
+    // 业务逻辑测试见 services/scanner.rs 的纯函数测试。
 }

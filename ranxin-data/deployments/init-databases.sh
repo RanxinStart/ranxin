@@ -11,7 +11,7 @@ set -e
 # ------------------------------------------------------------
 # 1. 创建逻辑隔离的业务库
 # ------------------------------------------------------------
-for db in db_ranxin_common db_ranxin_tools db_ranxin_memory db_ranxin_control; do
+for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control; do
   echo "[init] creating business database: $db"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
     CREATE DATABASE $db;
@@ -116,12 +116,37 @@ else
   echo "[init] WARN: CONTROL_DB_USER/PASSWORD not set, skipping app role creation"
 fi
 
+if [ -n "$VIEW_DB_USER" ] && [ -n "$VIEW_DB_PASSWORD" ]; then
+  echo "[init] creating app role: $VIEW_DB_USER (db_ranxin_view)"
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_view <<-EOSQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$VIEW_DB_USER') THEN
+        CREATE ROLE "$VIEW_DB_USER" LOGIN PASSWORD '$VIEW_DB_PASSWORD';
+      ELSE
+        ALTER ROLE "$VIEW_DB_USER" LOGIN PASSWORD '$VIEW_DB_PASSWORD';
+      END IF;
+    END
+    \$\$;
+    GRANT CONNECT ON DATABASE db_ranxin_view TO "$VIEW_DB_USER";
+    GRANT USAGE ON SCHEMA public TO "$VIEW_DB_USER";
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "$VIEW_DB_USER";
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "$VIEW_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "$VIEW_DB_USER";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT USAGE, SELECT ON SEQUENCES TO "$VIEW_DB_USER";
+EOSQL
+else
+  echo "[init] WARN: VIEW_DB_USER/PASSWORD not set, skipping app role creation"
+fi
+
 # ------------------------------------------------------------
 # 4. DB-Admin 跨库只读账号（用于资产中心浏览各业务库元数据与数据）
 # ------------------------------------------------------------
 if [ -n "$DB_ADMIN_DB_USER" ] && [ -n "$DB_ADMIN_DB_PASSWORD" ]; then
   echo "[init] creating db-admin role: $DB_ADMIN_DB_USER (cross-db readonly + admin db readwrite)"
-  for db in db_ranxin_common db_ranxin_tools db_ranxin_memory db_ranxin_control; do
+  for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control; do
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname $db <<-EOSQL
       DO \$\$
       BEGIN
@@ -181,6 +206,7 @@ apply_migration() {
 }
 
 apply_migration db_ranxin_common /migrations/common/V__1.0.0__init_schema.sql
+apply_migration db_ranxin_view   /migrations/view/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_tools   /migrations/tools/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_tools   /migrations/tools/V__1.1.0__prompt_item_version_archive.sql
 apply_migration db_ranxin_memory  /migrations/memory/V__1.0.0__init_schema.sql

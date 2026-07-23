@@ -11,6 +11,42 @@ pub struct DocEntry {
     pub summary: String,
     pub status: String,
     pub file_path: String,
+    /// 列表接口不返回 content（避免大字段污染列表）
+    #[serde(skip_serializing)]
+    pub content: String,
+    pub version: i32,
+}
+
+/// 列表/摘要视图（不含 content）
+#[derive(Debug, Clone, Serialize)]
+pub struct DocSummary {
+    pub slug: String,
+    pub title: String,
+    pub date: String,
+    pub tags: Vec<String>,
+    pub category: String,
+    pub cover: Option<String>,
+    pub summary: String,
+    pub status: String,
+    pub file_path: String,
+    pub version: i32,
+}
+
+impl From<DocEntry> for DocSummary {
+    fn from(d: DocEntry) -> Self {
+        Self {
+            slug: d.slug,
+            title: d.title,
+            date: d.date,
+            tags: d.tags,
+            category: d.category,
+            cover: d.cover,
+            summary: d.summary,
+            status: d.status,
+            file_path: d.file_path,
+            version: d.version,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -33,4 +69,6 @@ pub struct UpdateDocRequest {
     pub summary: Option<String>,
     pub status: Option<String>,
     pub content: Option<String>,
+    /// 乐观锁：客户端提供当前 version，服务端更新时校验
+    pub version: Option<i32>,
 }
