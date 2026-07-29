@@ -1,5 +1,5 @@
 # ===== 构建阶段 =====
-FROM rust:1-slim as builder
+FROM rust:1-slim AS builder
 
 WORKDIR /app
 

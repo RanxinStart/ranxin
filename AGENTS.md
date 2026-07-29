@@ -223,6 +223,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 8 | 重启 ranxin-control 容器会杀掉 pending 生命周期任务 | 启动后 `reconcile_pending_events` 修复 |
 | 9 | 鉴权中间件使用内部路径 | 路由 `nest()` 到 `/api` 后，内部用 `/health` |
 | 10 | 关键操作禁止 `window.confirm` | 必须使用自定义或 UI 库 Dialog |
+| 11 | 跨 compose 项目的业务服务无法 `depends_on` 另一个项目的状态服务，PG 不可达时 `sqlx::Pool::connect().expect()` 直接 panic 导致健康检查失败 | 业务服务 `init_pool`/`ensure_admin` 必须带 60 次重试（每次 1s），等待 PG 可达且 migration 表已创建 |
 
 ---
 

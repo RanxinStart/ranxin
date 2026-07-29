@@ -42,6 +42,36 @@ def get_pool() -> ThreadedConnectionPool:
     return pool
 
 
+def _create_pool_with_retry(max_retries: int = 60) -> ThreadedConnectionPool:
+    """带重试地创建连接池（跨 compose 项目启动顺序兼容）。
+
+    ranxin-agent-memory 与 ranxin-data 是不同的 compose 项目，无法跨项目
+    depends_on，启动顺序不保证。这里最多重试 60 次（每次 1 秒），等待 PG 可达。
+    """
+    import time
+    for attempt in range(1, max_retries + 1):
+        try:
+            return ThreadedConnectionPool(
+                minconn=1,
+                maxconn=10,
+                host=POSTGRES_HOST,
+                port=POSTGRES_PORT,
+                user=POSTGRES_USER,
+                password=POSTGRES_PASSWORD,
+                database=POSTGRES_DB,
+            )
+        except Exception as e:
+            logger.warning(
+                "Database connect attempt %d/%d failed: %s. Waiting 1s for PG to be ready...",
+                attempt, max_retries, e,
+            )
+            time.sleep(1)
+    raise RuntimeError(
+        f"Failed to create database pool after {max_retries} attempts. "
+        "Is ranxin-data (postgres-data) running on ranxin-network?"
+    )
+
+
 @contextmanager
 def get_db_cursor(commit: bool = False, cursor_factory=None):
     """Context manager for database connections and transactions."""
@@ -85,6 +115,7 @@ def init_db() -> None:
     用 superuser 在容器首次启动时执行 (SSOT)。业务服务仅持有最小特权
     账号（DML only），不执行任何 DDL。
     """
+    global pool
     if not _DB_NAME_PATTERN.match(POSTGRES_DB):
         raise ValueError(
             f"Invalid database name '{POSTGRES_DB}'. "
@@ -92,7 +123,8 @@ def init_db() -> None:
         )
 
     try:
-        pool = get_pool()
+        # 带重试地创建连接池，等待 PG 可达（跨 compose 项目启动顺序兼容）
+        pool = _create_pool_with_retry()
         conn = pool.getconn()
         cursor = conn.cursor()
         cursor.execute("SELECT 1")
