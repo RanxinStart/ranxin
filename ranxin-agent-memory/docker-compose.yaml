@@ -19,7 +19,8 @@ services:
     environment:
       TZ: Asia/Shanghai
       # 基础设施相关非敏感变量
-      POSTGRES_HOST: postgres-data
+      # host 必须用 container_name（ranxin-postgres-data），跨 compose 项目 service name 不可解析
+      POSTGRES_HOST: ranxin-postgres-data
       POSTGRES_PORT: 5432
       HF_ENDPOINT: https://hf-mirror.com
       PORT: 80
