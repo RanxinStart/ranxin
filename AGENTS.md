@@ -225,6 +225,8 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 10 | 关键操作禁止 `window.confirm` | 必须使用自定义或 UI 库 Dialog |
 | 11 | 跨 compose 项目的业务服务无法 `depends_on` 另一个项目的状态服务，PG 不可达时 `sqlx::Pool::connect().expect()` 直接 panic 导致健康检查失败 | 业务服务 `init_pool`/`ensure_admin` 必须带 60 次重试（每次 1s），等待 PG 可达且 migration 表已创建 |
 | 12 | actix-web 不直接依赖 tokio，使用 `tokio::time::sleep` 触发 `unresolved module tokio` 编译错误 | actix-web 项目用 `actix_web::rt::time::sleep`；axum 项目用 `tokio::time::sleep`（Cargo.toml 已有 tokio 依赖） |
+| 13 | 跨 compose 项目共享 external network 时，业务子系统 .env 的 `DATABASE_URL` 用 service name `postgres-data` 无法 DNS 解析 → `init_pool` 重试 60 次后 `panic!()` → 容器直接退出，compose 报 `dependency failed to start`（不是 `is unhealthy`） | 跨 compose 项目必须用 PG 容器的 `container_name` `ranxin-postgres-data` 作为 host；只有 ranxin-data 项目内部可用 service name `postgres-data` |
+| 14 | `ranxin-data/.env` 缺失 `DATABASE_URL` 变量，但 [config.rs](file:///d:/MY-Project/ranxin/ranxin-data/server/src/config.rs) `env::var("DATABASE_URL").expect()` 启动立即 panic，容器退出 → 同样报 `dependency failed to start` | 子系统 .env 必须显式列出 config.rs / from_env() 引用的所有变量，禁止仅靠 docker-compose 注释承诺「由 .env 注入」 |
 
 ---
 
