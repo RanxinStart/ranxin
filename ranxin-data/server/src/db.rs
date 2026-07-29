@@ -388,8 +388,10 @@ pub async fn migrate_business_databases(config: &Config) {
 /// SQL 语句拆分
 ///
 /// 先剔除 `--` 开头的注释行，再按分号拆分为多条语句。
-/// 仅用于初始化 migration，不处理字符串字面量内的分号/注释
-/// （admin migration 文件无此复杂情况）。
+/// 正确处理 PostgreSQL dollar-quoted string（`$$ ... $$` 和 `$tag$ ... $tag$`），
+/// dollar-quoted 区域内的分号不会作为语句分隔符。
+/// 仅用于初始化 migration，不处理单引号字符串字面量内的分号
+/// （admin/business migration 文件无此情况）。
 fn split_sql_statements(sql: &str) -> Vec<String> {
     let without_comments: String = sql
         .lines()
@@ -397,9 +399,62 @@ fn split_sql_statements(sql: &str) -> Vec<String> {
         .filter(|line| !line.starts_with("--"))
         .collect::<Vec<_>>()
         .join("\n");
-    without_comments
-        .split(';')
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect()
+
+    let mut statements = Vec::new();
+    let mut current = String::new();
+    let mut chars = without_comments.chars().peekable();
+
+    while let Some(ch) = chars.next() {
+        current.push(ch);
+
+        // 检测 dollar-quoted string 开始：$tag$（tag 可为空，即 $$）
+        if ch == '$' {
+            let mut tag = String::new();
+            let mut found_open = false;
+            while let Some(&next) = chars.peek() {
+                if next == '$' {
+                    chars.next();
+                    current.push('$');
+                    found_open = true;
+                    break;
+                } else if next.is_ascii_alphanumeric() || next == '_' {
+                    tag.push(next);
+                    chars.next();
+                    current.push(next);
+                } else {
+                    break;
+                }
+            }
+
+            if found_open {
+                // 在 dollar-quoted 区域内，寻找匹配的结束标签 $tag$
+                let close_tag = format!("${}$", tag);
+                let mut window: String = String::new();
+                while let Some(next) = chars.next() {
+                    current.push(next);
+                    window.push(next);
+                    // 维持窗口长度不超过结束标签
+                    if window.len() > close_tag.len() {
+                        window.remove(0);
+                    }
+                    if window == close_tag {
+                        break;
+                    }
+                }
+            }
+        } else if ch == ';' {
+            let stmt = current.trim_end_matches(';').trim().to_string();
+            if !stmt.is_empty() {
+                statements.push(stmt);
+            }
+            current.clear();
+        }
+    }
+
+    let stmt = current.trim().to_string();
+    if !stmt.is_empty() {
+        statements.push(stmt);
+    }
+
+    statements
 }
