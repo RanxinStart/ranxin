@@ -19,6 +19,26 @@ const ADMIN_MIGRATION_SQLS: &[&str] = &[
     )),
 ];
 
+/// 业务库与业务账号规格表
+///
+/// 与 `init-databases.sh` §1/§3 的库和角色创建逻辑对应，作为运行时自愈的 SSOT。
+/// 启动时由 `ensure_business_databases_and_roles` 幂等检查并补齐缺失项。
+struct BusinessDbSpec {
+    db_name: &'static str,
+    /// 业务账号名；空字符串表示该库无独立业务账号（如 common）
+    app_user: &'static str,
+    /// 业务账号密码的环境变量名（与 ranxin-data/.env 中的 key 一致）
+    app_password_env: &'static str,
+}
+
+const BUSINESS_DB_SPECS: &[BusinessDbSpec] = &[
+    BusinessDbSpec { db_name: "db_ranxin_common", app_user: "", app_password_env: "" },
+    BusinessDbSpec { db_name: "db_ranxin_view", app_user: "view_app", app_password_env: "VIEW_DB_PASSWORD" },
+    BusinessDbSpec { db_name: "db_ranxin_tools", app_user: "tools_app", app_password_env: "TOOLS_DB_PASSWORD" },
+    BusinessDbSpec { db_name: "db_ranxin_memory", app_user: "memory_app", app_password_env: "MEMORY_DB_PASSWORD" },
+    BusinessDbSpec { db_name: "db_ranxin_control", app_user: "control_app", app_password_env: "CONTROL_DB_PASSWORD" },
+];
+
 /// 业务库 migration SQL 列表
 ///
 /// 由 DB-Admin Server 在启动时用超管账号集中执行，确保新表在业务服务
@@ -113,6 +133,199 @@ pub async fn migrate_admin(pool: &PgPool) {
     tracing::info!("admin migration completed");
 }
 
+/// 启动时幂等自愈：补齐 init-databases.sh 漏创建的业务库和业务账号
+///
+/// 背景：`init-databases.sh` 是 PG 镜像 entrypoint 脚本，只在 pgdata-data 卷
+/// 首次初始化时执行一次。若生产卷在 init 脚本新增业务库/角色之前就已初始化
+/// （例如 db_ranxin_view / view_app 是后期加入的），则这些库和角色永远不会被创建，
+/// 导致业务服务连接时报 "password authentication failed"（PG 对不存在的角色
+/// 统一返回此错误以防枚举），重试耗尽后 panic。
+///
+/// 此函数用 superuser 连接 `postgres` 维护库，按 BUSINESS_DB_SPECS 幂等检查
+/// 并补齐缺失的数据库和角色，随后在各业务库中授予业务账号 DML 权限。
+/// 全程幂等，已存在的库/角色/权限会被跳过，可安全重复执行。
+async fn ensure_business_databases_and_roles(config: &Config) {
+    let Some(admin_url) = config.business_database_url("postgres") else {
+        tracing::warn!(
+            "POSTGRES_PASSWORD not set, skipping business databases/roles self-heal. \
+             Missing databases and roles will not be created automatically."
+        );
+        return;
+    };
+
+    let pool = match PgPoolOptions::new()
+        .max_connections(2)
+        .acquire_timeout(Duration::from_secs(10))
+        .connect(&admin_url)
+        .await
+    {
+        Ok(p) => p,
+        Err(e) => {
+            tracing::warn!(
+                "self-heal: failed to connect to postgres maintenance db: {}. \
+                 Will retry on next startup.",
+                e
+            );
+            return;
+        }
+    };
+
+    // 阶段 1：创建缺失的业务数据库 + 业务账号（角色是实例级，在任意库中 CREATE 即可）
+    for spec in BUSINESS_DB_SPECS {
+        // 1a. 创建数据库（PG 不支持 CREATE DATABASE IF NOT EXISTS，先查再建）
+        let db_exists: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pg_database WHERE datname = $1",
+        )
+        .bind(spec.db_name)
+        .fetch_one(&pool)
+        .await
+        .unwrap_or(0);
+
+        if db_exists == 0 {
+            tracing::info!("self-heal: creating database {} (owner: {})", spec.db_name, config.postgres_user);
+            // CREATE DATABASE 不支持参数绑定，用格式化；db_name 来自常量，无注入风险
+            let sql = format!(
+                "CREATE DATABASE {} OWNER \"{}\"",
+                spec.db_name, config.postgres_user
+            );
+            if let Err(e) = sqlx::query(&sql).execute(&pool).await {
+                tracing::warn!("self-heal: failed to create database {}: {}", spec.db_name, e);
+                continue;
+            }
+        }
+
+        // 1b. 创建业务账号（若有）
+        if spec.app_user.is_empty() {
+            continue;
+        }
+        let password = match std::env::var(spec.app_password_env) {
+            Ok(p) if !p.is_empty() => p,
+            _ => {
+                tracing::warn!(
+                    "self-heal: {} not set, skipping role creation for {}",
+                    spec.app_password_env,
+                    spec.app_user
+                );
+                continue;
+            }
+        };
+
+        let role_exists: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pg_roles WHERE rolname = $1",
+        )
+        .bind(spec.app_user)
+        .fetch_one(&pool)
+        .await
+        .unwrap_or(0);
+
+        if role_exists == 0 {
+            tracing::info!("self-heal: creating role {} (login)", spec.app_user);
+            // 密码转义单引号（虽然当前密码无特殊字符，保持通用性）
+            let escaped_pwd = password.replace('\'', "''");
+            let sql = format!(
+                "CREATE ROLE \"{}\" LOGIN PASSWORD '{}'",
+                spec.app_user, escaped_pwd
+            );
+            if let Err(e) = sqlx::query(&sql).execute(&pool).await {
+                tracing::warn!("self-heal: failed to create role {}: {}", spec.app_user, e);
+            }
+        }
+    }
+
+    pool.close().await;
+
+    // 阶段 2：在各业务库中授予业务账号 DML 权限（与 init-databases.sh §3 授权逻辑一致）
+    for spec in BUSINESS_DB_SPECS {
+        if spec.app_user.is_empty() {
+            continue;
+        }
+        // 授权用 superuser 连接，不需要业务账号密码；
+        // 但若密码未配置说明该账号不应存在，跳过授权
+        if std::env::var(spec.app_password_env)
+            .map(|p| p.is_empty())
+            .unwrap_or(true)
+        {
+            continue;
+        }
+        let Some(db_url) = config.business_database_url(spec.db_name) else {
+            continue;
+        };
+        let pool = match PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(Duration::from_secs(5))
+            .connect(&db_url)
+            .await
+        {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!(
+                    "self-heal: failed to connect to {} for grants: {}",
+                    spec.db_name,
+                    e
+                );
+                continue;
+            }
+        };
+
+        // 授权 SQL（与 init-databases.sh §3 完全一致）
+        // GRANT 是幂等的，重复执行无副作用
+        let grant_sqls = [
+            format!("GRANT CONNECT ON DATABASE {} TO \"{}\"", spec.db_name, spec.app_user),
+            format!("GRANT USAGE ON SCHEMA public TO \"{}\"", spec.app_user),
+            format!(
+                "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO \"{}\"",
+                spec.app_user
+            ),
+            format!(
+                "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO \"{}\"",
+                spec.app_user
+            ),
+            format!(
+                "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO \"{}\"",
+                spec.app_user
+            ),
+            format!(
+                "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO \"{}\"",
+                spec.app_user
+            ),
+        ];
+
+        for sql in grant_sqls {
+            if let Err(e) = sqlx::query(&sql).execute(&pool).await {
+                // GRANT 失败通常是角色不存在或权限已存在，warn 不中断
+                tracing::warn!(
+                    "self-heal: grant failed for {} on {}: {}",
+                    spec.app_user,
+                    spec.db_name,
+                    e
+                );
+            }
+        }
+
+        // 同时补授 db_admin_app 只读权限（init-databases.sh §4 的循环可能漏了新创建的库）
+        if let Ok(admin_user) = std::env::var("DB_ADMIN_DB_USER") {
+            if !admin_user.is_empty() {
+                let admin_grants = [
+                    format!("GRANT CONNECT ON DATABASE {} TO \"{}\"", spec.db_name, admin_user),
+                    format!("GRANT USAGE ON SCHEMA public TO \"{}\"", admin_user),
+                    format!("GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"{}\"", admin_user),
+                    format!(
+                        "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO \"{}\"",
+                        admin_user
+                    ),
+                ];
+                for sql in admin_grants {
+                    let _ = sqlx::query(&sql).execute(&pool).await;
+                }
+            }
+        }
+
+        pool.close().await;
+    }
+
+    tracing::info!("self-heal: business databases and roles check completed");
+}
+
 /// 执行业务库 migrations
 ///
 /// 用 PG 超管账号连接各业务库，在 DB-Admin Server 启动时按顺序应用 DDL。
@@ -125,6 +338,10 @@ pub async fn migrate_business_databases(config: &Config) {
         );
         return;
     }
+
+    // 启动时自愈：补齐 init-databases.sh 漏创建的业务库和业务账号
+    // 解决生产 pgdata-data 卷在 init 脚本更新前已初始化的历史遗留问题
+    ensure_business_databases_and_roles(config).await;
 
     tracing::info!("running business database migrations...");
     for (db_name, sql) in BUSINESS_MIGRATIONS.iter() {
