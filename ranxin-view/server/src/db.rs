@@ -31,7 +31,7 @@ pub async fn init_pool(database_url: &str) -> PgPool {
                     max_retries,
                     e
                 );
-                tokio::time::sleep(Duration::from_secs(1)).await;
+                actix_web::rt::time::sleep(Duration::from_secs(1)).await;
             }
         }
     }
@@ -56,7 +56,7 @@ pub async fn ensure_admin(pool: &PgPool, username: &str, password: &str) -> sqlx
                     attempt,
                     e
                 );
-                tokio::time::sleep(Duration::from_secs(1)).await;
+                actix_web::rt::time::sleep(Duration::from_secs(1)).await;
             }
         }
     }
