@@ -26,6 +26,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | [`docs/standards/architecture.md`](docs/standards/architecture.md) | `[MANDATORY]` | 全局 | 四层架构契约（Host Nginx / Gateway / Project Entry / Internal Services）与核心不变量 |
 | [`docs/standards/database-migrations.md`](docs/standards/database-migrations.md) | `[MANDATORY]` | 涉及 Schema 变更时 | DDL 集中管理、幂等迁移、自动应用机制、权限模型 |
 | [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md) | `[MANDATORY]` | 所有 Dockerfile / compose | 解耦编排、全局网络、80 端口、健康检查、构建加速 |
+| [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md) | `[MANDATORY]` | 涉及凭证/环境变量时 | `.env`/`.env.enc` 加密、位置约定、SSOT、docker-compose env_file 规则 |
 | [`docs/guides/how-to-write-ai-rules.md`](docs/guides/how-to-write-ai-rules.md) | `[REQUIRED]` | 编写/迭代本文件时 | AI 规则文件的编写方法论 |
 | [`docs/preferences/frontend.md`](docs/preferences/frontend.md) | `[PREFERRED]` | 新建前端项目时 | Vue 3 + Vite + Tailwind + VueUse + TS 技术栈偏好 |
 | [`docs/preferences/galgame-style.md`](docs/preferences/galgame-style.md) | `[PREFERRED]` | Galgame 风格子系统 | 设计 Token、组件规范、动效与无障碍 |
@@ -38,6 +39,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 - 涉及数据库 Schema 变更 → **必须先读** [`docs/standards/database-migrations.md`](docs/standards/database-migrations.md)
 - 编写/修改 Dockerfile 或 docker-compose → **必须先读** [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md)
 - 修改网关路由或新增子系统入口 → **必须先读** [`docs/standards/architecture.md`](docs/standards/architecture.md)
+- 涉及任何凭证/密码/API Key/JWT Secret/`.env`/`.env.enc`/`env_file` → **必须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
 - 新建 Vue 3 前端项目 → **推荐先读** [`docs/preferences/frontend.md`](docs/preferences/frontend.md)
 
 ---
@@ -60,8 +62,8 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 7. **[ALWAYS]** 内部服务**统一暴露 80 端口**，不配置 HTTPS（SSL 由最外层 Host Nginx 终结）。
 8. **[ALWAYS]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
 9. **[ALWAYS]** 多阶段构建中，**每个** `FROM` 阶段都必须重新替换 apt 镜像源（不能假设继承）。
-10. **[NEVER]** `docker-compose.yaml` 中严禁硬编码 API Key / 数据库密码；必须通过 `.env` 注入，开源项目须提供 `.env.example`。
-11. **[NEVER]** `.env` 中端口等有默认值的变量**绝对禁止**写成 `PORT=`（留空），会被解析为空字符串触发 Panic；不使用就**整行删除**。
+10. **[NEVER]** `docker-compose.yaml` 中严禁硬编码 API Key / 数据库密码；必须通过 `.env` 注入，开源项目须提供 `.env.example`。详见 [`secrets-management.md` §5](docs/standards/secrets-management.md)。
+11. **[NEVER]** `.env` 中端口等有默认值的变量**绝对禁止**写成 `PORT=`（留空），会被解析为空字符串触发 Panic；不使用就**整行删除**。详见 [`secrets-management.md` §5.3](docs/standards/secrets-management.md)。
 
 ### 数据层 (Data)
 
@@ -70,7 +72,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 14. **[ALWAYS]** 业务服务数据库账号遵循**最小特权**原则，仅授予所属库的 `SELECT/INSERT/UPDATE/DELETE`，禁止 `DDL/CREATE/DROP`。
 15. **[ALWAYS]** Migration 脚本必须**幂等**（`IF NOT EXISTS` / `ON CONFLICT DO NOTHING`），**不可破坏性变更**（禁止直接 `DROP COLUMN/TABLE`）。
 16. **[ALWAYS]** 新增 migration 文件后**必须**在 `ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册，否则不会自动应用。
-17. **[NEVER]** 凭证（`.env`、密码）严禁入库或提交 Git；DB-Admin 的 `db_password` 必须 AES-256-GCM 加密存储。
+17. **[NEVER]** 凭证（`.env`、密码）严禁入库或提交 Git；DB-Admin 的 `db_password` 必须 AES-256-GCM 加密存储。详见 [`secrets-management.md`](docs/standards/secrets-management.md)。
 18. **[ALWAYS]** 高风险 SQL（`DROP`/`TRUNCATE`/`ALTER`）必须被 SqlGuard 拦截；导入场景放宽至允许 `CREATE/INSERT/UPDATE/DELETE`，但 `DROP/TRUNCATE/ALTER` 仍拦截。
 19. **[ALWAYS]** 数据导入必须全程事务保护，失败全量回滚；导出必须流式写入（Anti-OOM）。
 
@@ -140,13 +142,14 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 ### SOP 3: 修改 Dockerfile / docker-compose (Container changes)
 
 > **必须先读** [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md)
+> **若涉及 `.env` / `env_file` / 凭证** → **还须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
 
 1. 验证不出现 `COPY --from=<other-service>` 跨容器产物提取。
 2. 验证 `ranxin-network` 已挂载（`external: true`）。
 3. 验证内部服务监听 `80` 端口，无 `listen 443 ssl`。
 4. 依赖状态服务时，验证 `depends_on` + `condition: service_healthy`。
 5. 多阶段构建：每个 `FROM` 阶段都替换 apt 源（中科大源）。
-6. 敏感信息一律走 `.env`，`docker-compose.yaml` 中零硬编码。
+6. 敏感信息一律走 `.env`，`docker-compose.yaml` 中零硬编码；`.env` 必须位于子系统根目录，由 `env_file: - .env` 加载。
 7. 验证端口变量不写成 `PORT=`（留空），不使用就整行删除。
 
 ### SOP 4: 修改网关路由 (Gateway routing changes)
@@ -180,6 +183,18 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 4. 所有数据通过 API 获取，**禁止**使用 localStorage。
 5. API 端点统一 `/api/` 前缀。
 6. 关键操作必须记录审计日志（含 SQL 查询与导出操作）。
+
+### SOP 7: 凭证与环境变量变更 (Secrets / .env changes)
+
+> **必须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
+
+1. **定位 SSOT**：PG 业务账号凭证定义在 `ranxin-data/.env`，业务子系统通过 `DATABASE_URL` 内嵌消费；修改时两边必须同步。
+2. `.env` 明文文件**严禁入库**，由 `.gitignore` 排除；只有 `.env.enc`（AES-256-GCM 加密）可入库。
+3. `.env` 必须位于**子系统根目录**（与 `docker-compose.yaml` 同级），由 `env_file: - .env` 加载。
+4. 新增 PG 业务账号时：在 `ranxin-data/.env` 追加 `XXX_DB_USER/PASSWORD`，修改 `init-databases.sh` 创建角色并授权。
+5. 修改 PG 业务账号密码时：同步更新 `ranxin-data/.env.enc` 与业务子系统 `.env.enc`，清空 `pgdata-data` 卷重新初始化（或手动 `ALTER ROLE`）。
+6. `docker-compose.yaml` 中**严禁**硬编码任何密码/Key/Secret；`environment:` 块仅声明非敏感运行时变量。
+7. 端口等有默认值的变量，不使用就**整行删除** `.env` 中的该行，**绝对禁止**写成 `PORT=`（留空触发 Panic）。
 
 ---
 

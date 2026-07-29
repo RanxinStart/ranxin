@@ -1,6 +1,5 @@
 use actix_cors::Cors;
 use actix_web::{web, App, HttpResponse, HttpServer};
-use sqlx::PgPool;
 
 use ranxinview_server::{config, db, routes, services};
 
