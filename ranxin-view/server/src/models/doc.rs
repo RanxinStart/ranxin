@@ -11,8 +11,7 @@ pub struct DocEntry {
     pub summary: String,
     pub status: String,
     pub file_path: String,
-    /// 列表接口不返回 content（避免大字段污染列表）
-    #[serde(skip_serializing)]
+    /// 正文内容。列表接口通过 DocSummary 隔离，不依赖 serde skip。
     pub content: String,
     pub version: i32,
 }
