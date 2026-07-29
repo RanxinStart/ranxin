@@ -227,6 +227,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 12 | actix-web 不直接依赖 tokio，使用 `tokio::time::sleep` 触发 `unresolved module tokio` 编译错误 | actix-web 项目用 `actix_web::rt::time::sleep`；axum 项目用 `tokio::time::sleep`（Cargo.toml 已有 tokio 依赖） |
 | 13 | 跨 compose 项目共享 external network 时，业务子系统 .env 的 `DATABASE_URL` 用 service name `postgres-data` 无法 DNS 解析 → `init_pool` 重试 60 次后 `panic!()` → 容器直接退出，compose 报 `dependency failed to start`（不是 `is unhealthy`） | 跨 compose 项目必须用 PG 容器的 `container_name` `ranxin-postgres-data` 作为 host；只有 ranxin-data 项目内部可用 service name `postgres-data` |
 | 14 | `ranxin-data/.env` 缺失 `DATABASE_URL` 变量，但 [config.rs](file:///d:/MY-Project/ranxin/ranxin-data/server/src/config.rs) `env::var("DATABASE_URL").expect()` 启动立即 panic，容器退出 → 同样报 `dependency failed to start` | 子系统 .env 必须显式列出 config.rs / from_env() 引用的所有变量，禁止仅靠 docker-compose 注释承诺「由 .env 注入」 |
+| 15 | `init-databases.sh` 是 PG 镜像 entrypoint 脚本（`/docker-entrypoint-initdb.d/`），**只在 pgdata-data 卷首次初始化时执行一次**。生产卷在 init 脚本新增 `db_ranxin_view` 库 / `view_app` / `control_app` 角色之前就已初始化，导致这些库和角色从未被创建。PG 对不存在的角色统一报 `password authentication failed`（防枚举），误导排查方向为密码问题 | DB-Admin Server 启动时必须用 superuser 幂等自愈检查（`ensure_business_databases_and_roles`），补齐缺失的业务库/角色/权限，不能依赖 init 脚本会在旧卷上重新执行 |
 
 ---
 
