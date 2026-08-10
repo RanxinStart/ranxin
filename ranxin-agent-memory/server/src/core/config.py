@@ -23,9 +23,13 @@ ADMIN_PASS = os.environ.get("ADMIN_PASS", "ranxin")
 
 
 # JWT Configuration
+# JWT_SECRET 必须与 ranxin-control 统一认证中心共享，否则互签 JWT 无法互验
 JWT_SECRET = os.environ.get("JWT_SECRET", "change-me-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_HOURS = 24
+# JWT_ISSUER 可选：与 ranxin-control 签发的 iss 字段对齐（默认 "ranxin-control"）
+# 留空则跳过 iss 校验；非空时仅当 token 携带 iss 才比对，缺失不报错以兼容旧 token
+JWT_ISSUER = os.environ.get("JWT_ISSUER", "ranxin-control")
 
 
 # LLM Configuration (using Anthropic SDK for MiniMax compatibility)

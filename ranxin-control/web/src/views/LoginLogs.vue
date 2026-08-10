@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import {
+  ScrollText,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+} from 'lucide-vue-next'
+import { getLoginLogs } from '../api'
+
+/** 登录日志项 */
+interface LoginLog {
+  id: number
+  user_id: number | null
+  username: string | null
+  ip: string | null
+  user_agent: string | null
+  success: boolean
+  failure_reason: string | null
+  created_at: string
+}
+
+/** 分页响应 */
+interface LoginLogPage {
+  items: LoginLog[]
+  total: number
+  page: number
+  size: number
+}
+
+/** 筛选选项 */
+type FilterValue = 'all' | 'success' | 'failed'
+
+const logs = ref<LoginLog[]>([])
+const total = ref(0)
+const page = ref(1)
+const size = ref(20)
+const filter = ref<FilterValue>('all')
+
+const loading = ref(false)
+const error = ref('')
+
+/** 总页数 */
+function totalPages() {
+  return Math.max(1, Math.ceil(total.value / size.value))
+}
+
+async function loadLogs() {
+  loading.value = true
+  error.value = ''
+  try {
+    const params: { page?: number; size?: number; success?: boolean } = {
+      page: page.value,
+      size: size.value,
+    }
+    if (filter.value === 'success') params.success = true
+    else if (filter.value === 'failed') params.success = false
+
+    const res = await getLoginLogs(params) as { data: LoginLogPage }
+    logs.value = res.data.items
+    total.value = res.data.total
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 切换筛选条件时重置到第一页 */
+function setFilter(f: FilterValue) {
+  filter.value = f
+  page.value = 1
+  loadLogs()
+}
+
+function prevPage() {
+  if (page.value <= 1) return
+  page.value--
+  loadLogs()
+}
+
+function nextPage() {
+  if (page.value >= totalPages()) return
+  page.value++
+  loadLogs()
+}
+
+/** 截断过长的 User-Agent */
+function truncateUA(ua: string | null, len = 60) {
+  if (!ua) return '-'
+  return ua.length > len ? ua.slice(0, len) + '…' : ua
+}
+
+watch(page, loadLogs)
+onMounted(loadLogs)
+</script>
+
+<template>
+  <div>
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-semibold">登录日志</h2>
+      <button
+        class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+        @click="loadLogs"
+      >
+        <RefreshCw class="w-4 h-4" />
+        刷新
+      </button>
+    </div>
+
+    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+      {{ error }}
+    </div>
+
+    <!-- 筛选 -->
+    <div class="flex items-center gap-2 mb-4">
+      <ScrollText class="w-4 h-4 text-rx-muted" />
+      <span class="text-sm text-rx-muted mr-2">筛选：</span>
+      <button
+        class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
+        :class="filter === 'all'
+          ? 'bg-rx-primary/10 text-rx-primary border-rx-primary/30'
+          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+        @click="setFilter('all')"
+      >
+        全部
+      </button>
+      <button
+        class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
+        :class="filter === 'success'
+          ? 'bg-rx-success/10 text-rx-success border-rx-success/30'
+          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+        @click="setFilter('success')"
+      >
+        仅成功
+      </button>
+      <button
+        class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
+        :class="filter === 'failed'
+          ? 'bg-rx-danger/10 text-rx-danger border-rx-danger/30'
+          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+        @click="setFilter('failed')"
+      >
+        仅失败
+      </button>
+    </div>
+
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
+          <tr>
+            <th class="px-4 py-3 font-medium">ID</th>
+            <th class="px-4 py-3 font-medium">用户 ID</th>
+            <th class="px-4 py-3 font-medium">用户名</th>
+            <th class="px-4 py-3 font-medium">IP</th>
+            <th class="px-4 py-3 font-medium">User-Agent</th>
+            <th class="px-4 py-3 font-medium">结果</th>
+            <th class="px-4 py-3 font-medium">失败原因</th>
+            <th class="px-4 py-3 font-medium">时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="log in logs"
+            :key="log.id"
+            class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]"
+          >
+            <td class="px-4 py-3 font-mono text-rx-muted">{{ log.id }}</td>
+            <td class="px-4 py-3 font-mono text-rx-muted">{{ log.user_id ?? '-' }}</td>
+            <td class="px-4 py-3">{{ log.username || '-' }}</td>
+            <td class="px-4 py-3 font-mono text-xs text-rx-muted">{{ log.ip || '-' }}</td>
+            <td class="px-4 py-3 text-xs text-rx-muted max-w-xs truncate" :title="log.user_agent || ''">
+              {{ truncateUA(log.user_agent) }}
+            </td>
+            <td class="px-4 py-3">
+              <span
+                v-if="log.success"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-rx-success/10 text-rx-success border border-rx-success/20"
+              >
+                <CheckCircle2 class="w-3.5 h-3.5" />
+                成功
+              </span>
+              <span
+                v-else
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-rx-danger/10 text-rx-danger border border-rx-danger/20"
+              >
+                <XCircle class="w-3.5 h-3.5" />
+                失败
+              </span>
+            </td>
+            <td class="px-4 py-3 text-xs text-rx-muted">
+              {{ log.failure_reason || '-' }}
+            </td>
+            <td class="px-4 py-3 text-rx-muted whitespace-nowrap">
+              {{ new Date(log.created_at).toLocaleString() }}
+            </td>
+          </tr>
+          <tr v-if="logs.length === 0 && !loading">
+            <td colspan="8" class="px-4 py-8 text-center text-rx-muted">
+              暂无登录日志
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 分页 -->
+    <div class="flex items-center justify-between mt-4 text-sm">
+      <span class="text-rx-muted">
+        共 {{ total }} 条，第 {{ page }} / {{ totalPages() }} 页
+      </span>
+      <div class="flex items-center gap-2">
+        <button
+          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
+          :disabled="page <= 1"
+          @click="prevPage"
+        >
+          <ChevronLeft class="w-4 h-4" />
+          上一页
+        </button>
+        <button
+          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
+          :disabled="page >= totalPages()"
+          @click="nextPage"
+        >
+          下一页
+          <ChevronRight class="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

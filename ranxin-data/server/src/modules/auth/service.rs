@@ -1,6 +1,6 @@
 use axum::http::HeaderMap;
 use chrono::{Duration, Utc};
-use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use subtle::ConstantTimeEq;
 
 use crate::{config::Config, error::AppError};
@@ -23,11 +23,18 @@ pub fn verify_password(config: &Config, req: &LoginRequest) -> bool {
 }
 
 /// 签发 JWT
+///
+/// 注意：本服务自签发的 token 仅含 username（sub）+ exp，
+/// user_id/role/jti/iss 字段填默认值；后续将统一由 ranxin-control 签发完整 claims。
 pub fn create_token(config: &Config, username: &str) -> Result<String, AppError> {
     let exp = (Utc::now() + Duration::hours(24)).timestamp() as usize;
     let claims = AuthClaims {
         sub: username.to_string(),
+        user_id: 0,
+        role: String::new(),
+        jti: String::new(),
         exp,
+        iss: String::new(),
     };
     encode(
         &Header::default(),
@@ -38,16 +45,26 @@ pub fn create_token(config: &Config, username: &str) -> Result<String, AppError>
 }
 
 /// 校验 JWT 并返回用户
+///
+/// 兼容 ranxin-control 统一签发的 JWT（含 user_id/role/jti/iss），
+/// 也能解析本服务自签发的简化 token（缺字段时通过 serde(default) 回退）。
 pub fn verify_token(config: &Config, token: Option<String>) -> Result<AuthUser, AppError> {
     let token = token.ok_or_else(|| AppError::Unauthorized("请先登录".to_string()))?;
+    // 仅强制校验 exp（默认 required_spec_claims = {"exp"}），iss 不做强制校验，
+    // 业务字段（user_id/role/jti/iss）通过 serde(default) 容错。
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.required_spec_claims.clear();
+    validation.validate_exp = true;
     let token_data = decode::<AuthClaims>(
         &token,
         &DecodingKey::from_secret(config.jwt_secret.as_bytes()),
-        &Validation::default(),
+        &validation,
     )
     .map_err(|e| AppError::Unauthorized(format!("Token 无效: {}", e)))?;
     Ok(AuthUser {
+        user_id: token_data.claims.user_id,
         username: token_data.claims.sub,
+        role: token_data.claims.role,
     })
 }
 

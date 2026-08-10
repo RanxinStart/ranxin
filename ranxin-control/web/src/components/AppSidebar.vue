@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   LayoutDashboard,
   FolderKanban,
@@ -9,6 +10,8 @@ import {
   GitBranch,
   Container,
   LogOut,
+  Users,
+  ScrollText,
 } from 'lucide-vue-next'
 import { currentUser, logout } from '../auth'
 
@@ -16,13 +19,16 @@ interface MenuItem {
   path: string
   label: string
   icon: any
+  /** 仅 super_admin 可见 */
+  superAdminOnly?: boolean
 }
 
 interface MenuGroup {
   items: MenuItem[]
 }
 
-const menuGroups: MenuGroup[] = [
+/** 全部菜单分组（含 super_admin 专属项，渲染时按角色过滤） */
+const allMenuGroups: MenuGroup[] = [
   {
     items: [
       { path: '/dashboard', label: '仪表盘', icon: LayoutDashboard },
@@ -38,7 +44,35 @@ const menuGroups: MenuGroup[] = [
       { path: '/git', label: '分支管理', icon: GitBranch },
     ],
   },
+  {
+    items: [
+      { path: '/users', label: '用户管理', icon: Users, superAdminOnly: true },
+      { path: '/login-logs', label: '登录日志', icon: ScrollText, superAdminOnly: true },
+    ],
+  },
 ]
+
+/** 是否为超级管理员 */
+const isSuperAdmin = computed(() => currentUser.value?.role === 'super_admin')
+
+/** 按角色过滤后的菜单分组（剔除空分组） */
+const menuGroups = computed<MenuGroup[]>(() => {
+  return allMenuGroups
+    .map(group => ({
+      items: group.items.filter(item => !item.superAdminOnly || isSuperAdmin.value),
+    }))
+    .filter(group => group.items.length > 0)
+})
+
+/** 角色中文标签 */
+function roleLabel(role?: string) {
+  switch (role) {
+    case 'super_admin': return '超级管理员'
+    case 'admin': return '管理员'
+    case 'viewer': return '只读用户'
+    default: return '管理员'
+  }
+}
 </script>
 
 <template>
@@ -82,11 +116,11 @@ const menuGroups: MenuGroup[] = [
       <div
         class="w-7 h-7 flex items-center justify-center text-xs font-semibold rounded-full bg-rx-panel-elevated text-rx-text-secondary"
       >
-        {{ currentUser ? currentUser.charAt(0).toUpperCase() : 'A' }}
+        {{ currentUser ? currentUser.username.charAt(0).toUpperCase() : 'A' }}
       </div>
       <div class="flex-1 min-w-0">
-        <div class="text-xs font-medium truncate text-rx-text">{{ currentUser || 'admin' }}</div>
-        <div class="text-xs truncate text-rx-text-tertiary">管理员</div>
+        <div class="text-xs font-medium truncate text-rx-text">{{ currentUser?.username || 'admin' }}</div>
+        <div class="text-xs truncate text-rx-text-tertiary">{{ roleLabel(currentUser?.role) }}</div>
       </div>
       <button
         class="p-1.5 rounded-md transition-colors duration-150 text-rx-text-tertiary hover:bg-rx-panel-elevated"

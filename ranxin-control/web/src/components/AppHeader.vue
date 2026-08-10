@@ -19,6 +19,8 @@ const pageMeta = computed<PageMeta>(() => {
     '/discovery': { title: '服务发现', group: '数据中心' },
     '/audit': { title: '审计日志', group: '治理' },
     '/git': { title: '分支管理', group: '版本控制' },
+    '/users': { title: '用户管理', group: '治理' },
+    '/login-logs': { title: '登录日志', group: '治理' },
   }
   return map[route.path] || { title: route.name?.toString() || '控制台', group: '控制台' }
 })

@@ -26,3 +26,17 @@ export const login = (username: string, password: string) =>
   api.post('/auth/login', { username, password })
 export const logout = () => api.post('/auth/logout', {})
 export const getMe = () => api.get('/auth/me')
+
+// 用户管理
+export const getUsers = () => api.get('/users')
+export const createUser = (username: string, password: string, role: string) =>
+  api.post('/users', { username, password, role })
+export const updateUser = (id: number, data: { username?: string; role?: string; is_active?: boolean }) =>
+  api.put(`/users/${id}`, data)
+export const deleteUser = (id: number) => api.delete(`/users/${id}`)
+export const changeUserPassword = (id: number, password: string) =>
+  api.put(`/users/${id}/password`, { password })
+
+// 登录日志
+export const getLoginLogs = (params: { page?: number; size?: number; user_id?: number; success?: boolean }) =>
+  api.get('/login-logs', { params })

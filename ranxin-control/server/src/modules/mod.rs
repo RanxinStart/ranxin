@@ -9,7 +9,9 @@ pub mod dashboard;
 pub mod discovery;
 pub mod git;
 pub mod lifecycle;
+pub mod login_log;
 pub mod project;
+pub mod user;
 
 /// 聚合所有需要鉴权的业务 API 路由
 ///
@@ -24,6 +26,8 @@ pub fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/dashboard", dashboard::routes())
         .nest("/discovery", discovery::routes())
         .nest("/git", git::routes())
+        .nest("/users", user::routes())
+        .nest("/login-logs", login_log::routes())
         .layer(middleware::from_fn_with_state(
             state,
             auth::middleware::auth_middleware,

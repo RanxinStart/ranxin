@@ -9,10 +9,28 @@ use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 use crate::AppState;
 
 /// JWT Claims 结构体，用于解码 token 载荷。
+///
+/// 兼容 ranxin-control 统一签发的 JWT claims 格式：
+/// `{ sub, user_id, role, jti, exp, iss }`。
+/// 非关键字段使用 `#[serde(default)]`，以便兼容旧格式 token（缺字段时回退默认值）。
 #[derive(serde::Deserialize)]
 struct Claims {
+    /// 用户名
     sub: String,
+    /// 真实用户 ID（control 统一签发；旧 token 缺省时为 0）
+    #[serde(default)]
+    user_id: i32,
+    /// 角色：super_admin / admin / viewer
+    #[serde(default)]
+    role: String,
+    /// JWT 唯一标识
+    #[serde(default)]
+    jti: String,
+    /// 过期时间戳
     exp: usize,
+    /// 签发者
+    #[serde(default)]
+    iss: String,
 }
 
 /// 鉴权中间件：校验 Authorization header 中的 Bearer JWT token。

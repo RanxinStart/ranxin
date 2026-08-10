@@ -13,12 +13,16 @@ pub struct Config {
     pub docker_socket_path: String,
     /// 宿主机上项目根目录路径，用于自动发现时转换 compose 文件路径
     pub projects_host_root: String,
-    /// 管理员账号
+    /// 管理员账号（用于首次播种 super_admin 用户，之后从 DB 验证）
     pub admin_user: String,
-    /// 管理员密码（明文配置在 .env，仅内部使用）
+    /// 管理员密码（明文配置在 .env，仅用于首次播种 super_admin）
     pub admin_password: String,
     /// JWT 签名密钥
     pub jwt_secret: String,
+    /// JWT 过期时长（小时）
+    pub jwt_expiry_hours: i64,
+    /// JWT 签发者标识（iss claim）
+    pub jwt_issuer: String,
 }
 
 impl Config {
@@ -38,6 +42,11 @@ impl Config {
             admin_user: env::var("CONTROL_ADMIN_USER").unwrap_or_else(|_| "ranxin".to_string()),
             admin_password: env::var("CONTROL_ADMIN_PASSWORD").unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".to_string()),
             jwt_secret: env::var("CONTROL_JWT_SECRET").expect("CONTROL_JWT_SECRET must be set"),
+            jwt_expiry_hours: env::var("CONTROL_JWT_EXPIRY_HOURS")
+                .ok()
+                .and_then(|v| v.parse::<i64>().ok())
+                .unwrap_or(24),
+            jwt_issuer: env::var("CONTROL_JWT_ISSUER").unwrap_or_else(|_| "ranxin-control".to_string()),
         }
     }
 }
