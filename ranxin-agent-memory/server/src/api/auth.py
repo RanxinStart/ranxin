@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import logging
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -14,7 +15,7 @@ import jwt
 from fastapi import HTTPException, Request
 from psycopg2.extras import RealDictCursor
 
-from src.core.config import ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS
+from src.core.config import ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_ISSUER
 from src.core.database import get_db_conn, put_db_conn
 
 logger = logging.getLogger(__name__)
@@ -59,8 +60,17 @@ def admin_login(username: str, password: str) -> Optional[str]:
 
     if user_ok and pass_ok:
         expire = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRE_HOURS)
+        # 与 ranxin-control 统一认证中心对齐的 claims 格式：
+        # sub=user_id/role/jti/iss/exp 完整字段，便于 control 签发的 JWT 互验互信
         token = jwt.encode(
-            {"sub": "admin", "exp": expire},
+            {
+                "sub": username,
+                "user_id": 1,  # 本地 admin 固定 ID
+                "role": "super_admin",
+                "jti": str(uuid.uuid4()),
+                "iss": JWT_ISSUER,
+                "exp": expire,
+            },
             JWT_SECRET,
             algorithm=JWT_ALGORITHM,
         )
@@ -71,12 +81,16 @@ def admin_login(username: str, password: str) -> Optional[str]:
 
 
 def verify_admin_token(token: str) -> tuple[bool, str]:
-    """Verify admin JWT token. Returns (is_valid, error_message)."""
+    """Verify admin JWT token. Returns (is_valid, error_message).
+
+    兼容两种 JWT 来源（JWT_SECRET 与 ranxin-control 共享即可互验）：
+    1. agent-memory 本地签发：sub=username, role=super_admin, iss=ranxin-control
+    2. ranxin-control 统一认证中心签发：sub=username, role=super_admin, iss=ranxin-control
+
+    PyJWT 自动解析所有 claims 字段并校验 exp；缺失 user_id/role/jti 等字段不会崩溃。
+    """
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("sub") != "admin":
-            return False, "Invalid token subject"
-        return True, ""
     except jwt.ExpiredSignatureError:
         logger.warning("Admin token expired")
         return False, "Token expired"
@@ -89,6 +103,21 @@ def verify_admin_token(token: str) -> tuple[bool, str]:
     except jwt.InvalidTokenError as e:
         logger.warning(f"Admin token invalid: {e}")
         return False, "Invalid token"
+
+    # sub 为必填（control 与本地签发均包含），缺失才拒绝
+    sub = payload.get("sub")
+    if not sub:
+        return False, "Missing token subject"
+
+    # 可选校验 iss：仅当配置了 JWT_ISSUER 且 token 携带 iss 时才比对
+    # （不强制要求 iss，避免兼容旧 token / 第三方签发场景崩溃）
+    if JWT_ISSUER:
+        iss = payload.get("iss")
+        if iss and not hmac.compare_digest(str(iss).encode(), JWT_ISSUER.encode()):
+            logger.warning(f"Admin token issuer mismatch: expected={JWT_ISSUER}, got={iss}")
+            return False, "Invalid issuer"
+
+    return True, ""
 
 
 def create_api_key(label: str = "") -> dict:

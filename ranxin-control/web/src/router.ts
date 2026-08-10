@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { checkAuth } from './auth'
+import { checkAuth, currentUser } from './auth'
 import Dashboard from './views/Dashboard.vue'
 import ProjectList from './views/ProjectList.vue'
 import ProjectForm from './views/ProjectForm.vue'
@@ -9,6 +9,8 @@ import Discovery from './views/Discovery.vue'
 import AuditLogs from './views/AuditLogs.vue'
 import Git from './views/Git.vue'
 import Login from './views/Login.vue'
+import UserManagement from './views/UserManagement.vue'
+import LoginLogs from './views/LoginLogs.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -24,6 +26,8 @@ const router = createRouter({
     { path: '/discovery', component: Discovery },
     { path: '/audit', component: AuditLogs },
     { path: '/git', component: Git },
+    { path: '/users', component: UserManagement, meta: { requireSuperAdmin: true } },
+    { path: '/login-logs', component: LoginLogs, meta: { requireSuperAdmin: true } },
   ],
 })
 
@@ -37,6 +41,10 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   if (await checkAuth()) {
+    // 检查 super_admin 权限
+    if (to.meta?.requireSuperAdmin === true && currentUser.value?.role !== 'super_admin') {
+      return next('/dashboard')
+    }
     return next()
   }
 

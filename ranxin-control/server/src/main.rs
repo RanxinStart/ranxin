@@ -26,8 +26,8 @@ async fn main() {
     let config = config::Config::from_env();
     let pool = db::pool::init_pool(&config.database_url).await;
 
-    // 启动时执行最小化迁移扩展点
-    db::migrate::run_startup_migrations(&pool).await;
+    // 启动时执行最小化迁移扩展点（含 super_admin 播种）
+    db::migrate::run_startup_migrations(&pool, &config).await;
 
     let reconcile_pool = pool.clone();
     let state = AppState::new(pool, config);

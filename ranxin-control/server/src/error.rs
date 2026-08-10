@@ -38,6 +38,9 @@ pub enum AppError {
     #[error("未授权: {0}")]
     Unauthorized(String),
 
+    #[error("权限不足: {0}")]
+    Forbidden(String),
+
     #[error("请求过于频繁: {0}")]
     TooManyRequests(String),
 
@@ -52,6 +55,7 @@ impl IntoResponse for AppError {
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.clone()),
             AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg.clone()),
+            AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone()),
             AppError::TooManyRequests(msg) => (StatusCode::TOO_MANY_REQUESTS, msg.clone()),
             _ => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
         };

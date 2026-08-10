@@ -45,8 +45,11 @@ impl Config {
                 .unwrap_or_else(|_| "ranxin".into()),
             auth_password: env::var("DB_ADMIN_AUTH_PASSWORD")
                 .unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".into()),
-            jwt_secret: env::var("DB_ADMIN_JWT_SECRET")
-                .expect("DB_ADMIN_JWT_SECRET must be set"),
+            // 优先使用统一的 JWT_SECRET（由 ranxin-control 共享），
+            // 兼容旧变量名 DB_ADMIN_JWT_SECRET
+            jwt_secret: env::var("JWT_SECRET")
+                .or_else(|_| env::var("DB_ADMIN_JWT_SECRET"))
+                .expect("JWT_SECRET (or DB_ADMIN_JWT_SECRET) must be set"),
         }
     }
 
