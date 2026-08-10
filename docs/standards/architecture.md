@@ -215,6 +215,7 @@ ranxin-data/
 │   ├── view/                 # ranxin-view 专属库（SQLite）
 │   ├── tools/                # ranxin-tools 专属库（PG）
 │   ├── memory/               # ranxin-agent-memory 专属库（PG+pgvector）
+│   ├── control/              # ranxin-control 专属库（PG）
 │   └── admin/                # DB-Admin 自身元数据库
 └── docker-compose.yaml       # 子系统入口（PG + DB-Admin Server/Web + Entry）
 ```

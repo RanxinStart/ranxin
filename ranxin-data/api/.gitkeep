@@ -1,6 +1,0 @@
-# 预留：Data-API 接口定义目录
-#
-# 阶段二启用 Data-API 时，存放：
-#   - gRPC Proto 定义（api/proto/）
-#   - REST OpenAPI 规范（api/openapi.yaml）
-#   - 内部调用 SDK 的接口契约文档

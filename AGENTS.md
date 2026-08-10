@@ -50,7 +50,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 
 ### 架构层 (Architecture)
 
-1. **[NEVER]** **绝对禁止**在 Host Nginx 或 Gateway 层写入业务级路由（如 `/api`、`/ws`）。网关只负责基于域名的分发（`domain -> project-entry`）。详见 [`architecture.md` §3.1-3.2](docs/standards/architecture.md)。
+1. **[NEVER]** **绝对禁止**在 Host Nginx 或 Gateway 层写入业务级路由（如 `/api`、`/ws`）。网关只负责基于域名的分发（`domain -> project-entry`）。详见 [`architecture.md` §3.1-3.4`](docs/standards/architecture.md)（完整四层架构契约）。
 2. **[NEVER]** Gateway 不得感知服务细节，不得直接代理到具体服务容器，不得配置路径级规则。
 3. **[ALWAYS]** Project Entry 是**唯一**了解服务内部结构的层，负责 `/api`、`/ws`、`/mcp` 等内部路由编排。
 4. **[ALWAYS]** Internal Services 不直接暴露公网，只通过 Entry 层访问。
@@ -72,9 +72,9 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 14. **[ALWAYS]** 业务服务数据库账号遵循**最小特权**原则，仅授予所属库的 `SELECT/INSERT/UPDATE/DELETE`，禁止 `DDL/CREATE/DROP`。
 15. **[ALWAYS]** Migration 脚本必须**幂等**（`IF NOT EXISTS` / `ON CONFLICT DO NOTHING`），**不可破坏性变更**（禁止直接 `DROP COLUMN/TABLE`）。
 16. **[ALWAYS]** 新增 migration 文件后**必须**在 `ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册，否则不会自动应用。
-17. **[NEVER]** 凭证（`.env`、密码）严禁入库或提交 Git；DB-Admin 的 `db_password` 必须 AES-256-GCM 加密存储。详见 [`secrets-management.md`](docs/standards/secrets-management.md)。
-18. **[ALWAYS]** 高风险 SQL（`DROP`/`TRUNCATE`/`ALTER`）必须被 SqlGuard 拦截；导入场景放宽至允许 `CREATE/INSERT/UPDATE/DELETE`，但 `DROP/TRUNCATE/ALTER` 仍拦截。
-19. **[ALWAYS]** 数据导入必须全程事务保护，失败全量回滚；导出必须流式写入（Anti-OOM）。
+17. **[NEVER]** 凭证（`.env`、密码）严禁入库或提交 Git；DB-Admin 的 `db_password` 必须 AES-256-GCM 加密存储；`.env.enc` 的 AES 加密密钥**不在任何 `.env` 文件中**，由部署人离线持有（`DB_ADMIN_AES_KEY` 例外，本身是凭证放在 `ranxin-data/.env` 里）。详见 [`secrets-management.md` §3.2](docs/standards/secrets-management.md)。
+18. **[ALWAYS]** 高风险 SQL（`DROP`/`TRUNCATE`/`ALTER`）必须被 SqlGuard 拦截；导入场景放宽至允许 `CREATE/INSERT/UPDATE/DELETE`，但 `DROP/TRUNCATE/ALTER` 仍拦截。SQL 终端场景更严格（`DELETE/INSERT/UPDATE` 也一律拦截），详见 [`architecture.md` §8.6](docs/standards/architecture.md)。
+19. **[ALWAYS]** 数据导入必须全程事务保护，失败全量回滚；导出必须流式写入（Anti-OOM）；导入/导出**必须走异步 Job Queue**，禁止大文件同步处理（详见 [`architecture.md` §8.3 D6](docs/standards/architecture.md)）。
 
 ### 安全 / 鉴权层 (Security)
 
@@ -84,6 +84,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 23. **[ALWAYS]** Gateway 配置 apply/rollback **必须**事务化：DB 放入事务 + 文件先写 temp → `nginx -t` → rename。
 24. **[ALWAYS]** 项目生命周期状态**仅在** Gateway apply 成功后更新；apply 失败必须回滚为 offline。
 25. **[NEVER]** **严禁**使用 `window.confirm` 进行关键操作确认，必须使用自定义或 UI 库的 Dialog 组件。
+26. **[ALWAYS]** 管理面板（ranxin-control / DB-Admin）账号遵循**默认只读**原则，越权写权限视为架构退化；仅内网/堡垒机访问，不对公网暴露。详见 [`architecture.md` §8.3 D5 + §8.6](docs/standards/architecture.md)。
 
 ---
 
@@ -229,6 +230,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 14 | `ranxin-data/.env` 缺失 `DATABASE_URL` 变量，但 [config.rs](file:///d:/MY-Project/ranxin/ranxin-data/server/src/config.rs) `env::var("DATABASE_URL").expect()` 启动立即 panic，容器退出 → 同样报 `dependency failed to start` | 子系统 .env 必须显式列出 config.rs / from_env() 引用的所有变量，禁止仅靠 docker-compose 注释承诺「由 .env 注入」 |
 | 15 | `init-databases.sh` 是 PG 镜像 entrypoint 脚本（`/docker-entrypoint-initdb.d/`），**只在 pgdata-data 卷首次初始化时执行一次**。生产卷在 init 脚本新增 `db_ranxin_view` 库 / `view_app` / `control_app` 角色之前就已初始化，导致这些库和角色从未被创建。PG 对不存在的角色统一报 `password authentication failed`（防枚举），误导排查方向为密码问题 | DB-Admin Server 启动时必须用 superuser 幂等自愈检查（`ensure_business_databases_and_roles`），补齐缺失的业务库/角色/权限，不能依赖 init 脚本会在旧卷上重新执行 |
 | 16 | `split_sql_statements` 按分号拆分 SQL，不处理 PostgreSQL dollar-quoted string（`$$ ... $$`），导致包含触发器函数（`CREATE FUNCTION ... AS $$ BEGIN ... END; $$`）的 migration 被错误截断，报 `unterminated dollar-quoted string` | SQL 拆分函数必须实现字符级状态机识别 `$tag$ ... $tag$` 区域，dollar-quoted 内的分号不作为语句分隔符；或直接用 `sqlx::raw_sql()` 执行完整脚本 |
+| 17 | `ranxin-data/.env` 缺失 `POSTGRES_PASSWORD` 时，PG 镜像 entrypoint 仍可启动（使用 trust auth），但 `init-databases.sh` 中的 `psql --username "$POSTGRES_USER"` 不会认证失败，导致业务库 migration **静默跳过**（无 panic、无 error，仅 WARN），最终库存在但无表 | `.env` 必须显式设置 `POSTGRES_PASSWORD`；DB-Admin Server 启动时的 `migrate_business_databases()` 会幂等补齐，但不能依赖它作为唯一保障——init 脚本失败时应 `set -e` 立即中止 |
 
 ---
 

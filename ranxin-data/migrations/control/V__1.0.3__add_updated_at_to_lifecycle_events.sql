@@ -4,8 +4,6 @@
 -- 用途：记录事件完成时间，用于计算操作用时
 -- ============================================================
 
-\c db_ranxin_control;
-
 ALTER TABLE lifecycle_events
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 

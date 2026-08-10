@@ -187,12 +187,17 @@ EOSQL
 fi
 
 # ------------------------------------------------------------
-# 5. 集中执行各库初始 migration（用 superuser，确保 DDL/EXTENSION 权限）
+# 5. 首次初始化时应用基础 migration（用 superuser，确保 DDL/EXTENSION 权限）
 # ------------------------------------------------------------
 # 规范：落实 AGENTS.md [DATA] 红线 D5 —— 所有 DDL 以版本化脚本形式
 # 集中在 ranxin-data/migrations/ 下，由 superuser 统一执行（SSOT）。
 # 业务账号仅有 DML 权限，无法执行 DDL。
 # migration 文件挂载在 /migrations（由 docker-compose volumes 配置）
+#
+# 注意：本节仅在 pgdata-data 卷首次初始化时执行一次（PG entrypoint 机制）。
+#       后续新增的 migration 由 DB-Admin Server 启动时的 migrate_business_databases()
+#       自动补齐（幂等执行全部 BUSINESS_MIGRATIONS），因此本节列表允许落后于
+#       BUSINESS_MIGRATIONS，不会影响最终一致性。保留本节仅为加速首次初始化。
 # ------------------------------------------------------------
 apply_migration() {
   local db=$1
