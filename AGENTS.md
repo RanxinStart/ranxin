@@ -27,6 +27,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | [`docs/standards/database-migrations.md`](docs/standards/database-migrations.md) | `[MANDATORY]` | 涉及 Schema 变更时 | DDL 集中管理、幂等迁移、自动应用机制、权限模型 |
 | [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md) | `[MANDATORY]` | 所有 Dockerfile / compose | 解耦编排、全局网络、80 端口、健康检查、构建加速 |
 | [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md) | `[MANDATORY]` | 涉及凭证/环境变量时 | `.env`/`.env.enc` 加密、位置约定、SSOT、docker-compose env_file 规则 |
+| [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md) | `[MANDATORY]` | 新建/重构后端或前端项目时 | 后端 `modules/<domain>/{mod,handler,service,model}.rs` 四件套结构、前端目录结构、技术栈偏好 |
 | [`docs/guides/how-to-write-ai-rules.md`](docs/guides/how-to-write-ai-rules.md) | `[REQUIRED]` | 编写/迭代本文件时 | AI 规则文件的编写方法论 |
 | [`docs/preferences/frontend.md`](docs/preferences/frontend.md) | `[PREFERRED]` | 新建前端项目时 | Vue 3 + Vite + Tailwind + VueUse + TS 技术栈偏好 |
 | [`docs/preferences/galgame-style.md`](docs/preferences/galgame-style.md) | `[PREFERRED]` | Galgame 风格子系统 | 设计 Token、组件规范、动效与无障碍 |
@@ -40,6 +41,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 - 编写/修改 Dockerfile 或 docker-compose → **必须先读** [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md)
 - 修改网关路由或新增子系统入口 → **必须先读** [`docs/standards/architecture.md`](docs/standards/architecture.md)
 - 涉及任何凭证/密码/API Key/JWT Secret/`.env`/`.env.enc`/`env_file` → **必须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
+- 新建/重构后端或前端项目（模块结构、目录组织、技术栈选型）→ **必须先读** [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md)
 - 新建 Vue 3 前端项目 → **推荐先读** [`docs/preferences/frontend.md`](docs/preferences/frontend.md)
 
 ---
