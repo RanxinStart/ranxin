@@ -1,7 +1,7 @@
 use actix_cors::Cors;
 use actix_web::{web, App, HttpResponse, HttpServer};
 
-use ranxinview_server::{config, db, routes, services};
+use ranxinview_server::{auth, config, db, routes, services};
 
 async fn health() -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
@@ -57,6 +57,8 @@ async fn main() -> std::io::Result<()> {
 
     let pool_data = web::Data::new(pool);
     let config_data = web::Data::new(config);
+    // 登录限流器：15 分钟内最多 5 次尝试（IP + 用户名双维度）
+    let rate_limiter_data = web::Data::new(auth::RateLimiter::new(5, 15));
 
     HttpServer::new(move || {
         let cors = Cors::default()
@@ -70,6 +72,7 @@ async fn main() -> std::io::Result<()> {
             .wrap(actix_web::middleware::Logger::default())
             .app_data(pool_data.clone())
             .app_data(config_data.clone())
+            .app_data(rate_limiter_data.clone())
             // Health
             .route("/api/health", web::get().to(health))
             // Auth

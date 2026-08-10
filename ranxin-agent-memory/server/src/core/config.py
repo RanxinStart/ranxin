@@ -15,6 +15,9 @@ POSTGRES_DB = os.environ.get("POSTGRES_DB", "ranxin_memory")
 
 
 # Admin Credentials
+# ADMIN_PASS 支持两种形式：
+# 1. bcrypt 哈希（以 $2 开头，推荐）— 通过 bcrypt.checkpw 恒定时间验证
+# 2. 明文（兼容旧配置）— 通过 hmac.compare_digest 恒定时间比较，启动时 warn
 ADMIN_USER = os.environ.get("ADMIN_USER", "ranxin")
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "ranxin")
 
