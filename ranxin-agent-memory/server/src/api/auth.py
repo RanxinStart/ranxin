@@ -3,11 +3,13 @@ Authentication module for ranxin-agent-memory.
 Simple admin login + API Key management.
 """
 import hashlib
+import hmac
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import bcrypt
 import jwt
 from fastapi import HTTPException, Request
 from psycopg2.extras import RealDictCursor
@@ -16,6 +18,15 @@ from src.core.config import ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, J
 from src.core.database import get_db_conn, put_db_conn
 
 logger = logging.getLogger(__name__)
+
+# 启动时检查密码配置安全性
+if ADMIN_PASS.startswith("$2"):
+    logger.info("ADMIN_PASS is bcrypt hash, using bcrypt.checkpw for verification")
+else:
+    logger.warning(
+        "ADMIN_PASS is plaintext, using hmac.compare_digest (constant-time). "
+        "Consider switching to bcrypt hash (starts with $2) for better security."
+    )
 
 
 def _hash_key(key: str) -> str:
@@ -31,8 +42,22 @@ def _generate_key() -> tuple[str, str]:
 
 
 def admin_login(username: str, password: str) -> Optional[str]:
-    """Admin login. Returns JWT token if valid."""
-    if username == ADMIN_USER and password == ADMIN_PASS:
+    """Admin login. Returns JWT token if valid.
+
+    使用恒定时间比较防止时序攻击：
+    - username: hmac.compare_digest
+    - password: bcrypt.checkpw（若 ADMIN_PASS 为 bcrypt hash）或 hmac.compare_digest（明文兼容）
+    """
+    # 恒定时间比较 username
+    user_ok = hmac.compare_digest(username.encode(), ADMIN_USER.encode())
+
+    # 密码验证：bcrypt hash 或明文恒定时间比较
+    if ADMIN_PASS.startswith("$2"):
+        pass_ok = bcrypt.checkpw(password.encode(), ADMIN_PASS.encode())
+    else:
+        pass_ok = hmac.compare_digest(password.encode(), ADMIN_PASS.encode())
+
+    if user_ok and pass_ok:
         expire = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRE_HOURS)
         token = jwt.encode(
             {"sub": "admin", "exp": expire},

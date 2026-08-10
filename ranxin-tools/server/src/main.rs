@@ -4,7 +4,7 @@ mod error;
 mod cos;
 mod modules;
 
-use axum::Router;
+use axum::{middleware, Router};
 use tower_http::cors::CorsLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -30,7 +30,11 @@ async fn main() {
 
     let app = Router::new()
         .nest("/api", modules::api_routes())
-        .with_state(state)
+        .with_state(state.clone())
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            modules::auth::middleware::require_auth,
+        ))
         .layer(CorsLayer::permissive());
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:80").await.unwrap();

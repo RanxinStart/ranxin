@@ -11,6 +11,8 @@ pub struct Config {
     /// 留空时回退到默认 `{bucket}.cos.{region}.myqcloud.com` 域名。
     /// 注意：预签名 upload_url 仍使用原始 COS host，因为签名绑定 host。
     pub cos_custom_domain: Option<String>,
+    /// JWT 鉴权密钥。留空时跳过鉴权（开发模式兼容）。
+    pub jwt_secret: String,
 }
 
 impl Config {
@@ -29,6 +31,7 @@ impl Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            jwt_secret: std::env::var("JWT_SECRET").unwrap_or_default(),
         }
     }
 }

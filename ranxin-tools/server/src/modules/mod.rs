@@ -4,6 +4,7 @@ pub mod player;
 pub mod prompt_item;
 pub mod upload;
 pub mod reference_image;
+pub mod auth;
 
 use axum::{
     routing::get,
