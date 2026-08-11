@@ -233,6 +233,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 15 | `init-databases.sh` 是 PG 镜像 entrypoint 脚本（`/docker-entrypoint-initdb.d/`），**只在 pgdata-data 卷首次初始化时执行一次**。生产卷在 init 脚本新增 `db_ranxin_view` 库 / `view_app` / `control_app` 角色之前就已初始化，导致这些库和角色从未被创建。PG 对不存在的角色统一报 `password authentication failed`（防枚举），误导排查方向为密码问题 | DB-Admin Server 启动时必须用 superuser 幂等自愈检查（`ensure_business_databases_and_roles`），补齐缺失的业务库/角色/权限，不能依赖 init 脚本会在旧卷上重新执行 |
 | 16 | `split_sql_statements` 按分号拆分 SQL，不处理 PostgreSQL dollar-quoted string（`$$ ... $$`），导致包含触发器函数（`CREATE FUNCTION ... AS $$ BEGIN ... END; $$`）的 migration 被错误截断，报 `unterminated dollar-quoted string` | SQL 拆分函数必须实现字符级状态机识别 `$tag$ ... $tag$` 区域，dollar-quoted 内的分号不作为语句分隔符；或直接用 `sqlx::raw_sql()` 执行完整脚本 |
 | 17 | `ranxin-data/.env` 缺失 `POSTGRES_PASSWORD` 时，PG 镜像 entrypoint 仍可启动（使用 trust auth），但 `init-databases.sh` 中的 `psql --username "$POSTGRES_USER"` 不会认证失败，导致业务库 migration **静默跳过**（无 panic、无 error，仅 WARN），最终库存在但无表 | `.env` 必须显式设置 `POSTGRES_PASSWORD`；DB-Admin Server 启动时的 `migrate_business_databases()` 会幂等补齐，但不能依赖它作为唯一保障——init 脚本失败时应 `set -e` 立即中止 |
+| 18 | `DB_ADMIN_AES_KEY` 注释声称 `ranxin_aes_key_32bytes_padding!!!` 是 32 字节，但实际是 **33 字节**（三个 `!` 多一个），base64 解码后传给 `Aes256Gcm::new_from_slice` 报 `AES key must be 32 bytes, got 33`（CRYPTO_ERROR 500），导致 `/api/assets/:id/tables` 解密 db_password 时崩溃 | AES-256-GCM 密钥必须**严格 32 字节**，生成时用 `openssl rand -base64 32` 或显式校验字节长度，禁止靠"看起来像32字节"的变量名/注释自证；改 key 后需同步 `.env.enc` |
 
 ---
 
