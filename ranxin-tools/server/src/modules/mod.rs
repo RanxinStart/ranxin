@@ -91,6 +91,7 @@ use crate::AppState;
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
+        .nest("/auth", auth::routes())
         .nest("/scenes", scene::routes())
         .nest("/pre-prompts", pre_prompt::routes())
         .nest("/players", player::routes())

@@ -22,6 +22,8 @@ pub struct Config {
     pub auth_password: String,
     /// JWT 签名密钥
     pub jwt_secret: String,
+    /// ranxin-control 统一鉴权中心 URL（容器内通信）
+    pub control_url: String,
 }
 
 impl Config {
@@ -50,6 +52,8 @@ impl Config {
             jwt_secret: env::var("JWT_SECRET")
                 .or_else(|_| env::var("DB_ADMIN_JWT_SECRET"))
                 .expect("JWT_SECRET (or DB_ADMIN_JWT_SECRET) must be set"),
+            control_url: env::var("CONTROL_URL")
+                .unwrap_or_else(|_| "http://ranxin-control-server:80".into()),
         }
     }
 

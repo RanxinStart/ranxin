@@ -8,6 +8,7 @@ use crate::{config::Config, error::AppError};
 use super::model::{AuthClaims, AuthUser, LoginRequest};
 
 /// 校验账号密码（恒定时间比较，降低时序攻击风险）
+#[allow(dead_code)]
 pub fn verify_password(config: &Config, req: &LoginRequest) -> bool {
     let user_eq = req
         .username
@@ -26,6 +27,7 @@ pub fn verify_password(config: &Config, req: &LoginRequest) -> bool {
 ///
 /// 注意：本服务自签发的 token 仅含 username（sub）+ exp，
 /// user_id/role/jti/iss 字段填默认值；后续将统一由 ranxin-control 签发完整 claims。
+#[allow(dead_code)]
 pub fn create_token(config: &Config, username: &str) -> Result<String, AppError> {
     let exp = (Utc::now() + Duration::hours(24)).timestamp() as usize;
     let claims = AuthClaims {
