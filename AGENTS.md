@@ -28,6 +28,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | [`docs/standards/docker架构标准.md`](docs/standards/docker架构标准.md) | `[MANDATORY]` | 所有 Dockerfile / compose | 解耦编排、全局网络、80 端口、健康检查、构建加速 |
 | [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md) | `[MANDATORY]` | 涉及凭证/环境变量时 | `.env`/`.env.enc` 加密、位置约定、SSOT、docker-compose env_file 规则 |
 | [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md) | `[MANDATORY]` | 新建/重构后端或前端项目时 | 后端 `modules/<domain>/{mod,handler,service,model}.rs` 四件套结构、前端目录结构、技术栈偏好 |
+| [`docs/standards/unified-auth.md`](docs/standards/unified-auth.md) | `[MANDATORY]` | 涉及登录/账号/JWT/鉴权时 | 统一鉴权架构、子系统接入规范、control API、JWT claims 格式 |
 | [`docs/guides/how-to-write-ai-rules.md`](docs/guides/how-to-write-ai-rules.md) | `[REQUIRED]` | 编写/迭代本文件时 | AI 规则文件的编写方法论 |
 | [`docs/preferences/frontend.md`](docs/preferences/frontend.md) | `[PREFERRED]` | 新建前端项目时 | Vue 3 + Vite + Tailwind + VueUse + TS 技术栈偏好 |
 | [`docs/preferences/galgame-style.md`](docs/preferences/galgame-style.md) | `[PREFERRED]` | Galgame 风格子系统 | 设计 Token、组件规范、动效与无障碍 |
@@ -42,6 +43,8 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 - 修改网关路由或新增子系统入口 → **必须先读** [`docs/standards/architecture.md`](docs/standards/architecture.md)
 - 涉及任何凭证/密码/API Key/JWT Secret/`.env`/`.env.enc`/`env_file` → **必须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
 - 新建/重构后端或前端项目（模块结构、目录组织、技术栈选型）→ **必须先读** [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md)
+- 涉及登录/账号/JWT/鉴权中间件/token 校验/用户管理 → **必须先读** [`docs/standards/unified-auth.md`](docs/standards/unified-auth.md)
+- 新增子系统接入统一鉴权 → **必须先读** [`docs/standards/unified-auth.md` §7](docs/standards/unified-auth.md)（接入 SOP）
 - 新建 Vue 3 前端项目 → **推荐先读** [`docs/preferences/frontend.md`](docs/preferences/frontend.md)
 
 ---
@@ -87,6 +90,9 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 24. **[ALWAYS]** 项目生命周期状态**仅在** Gateway apply 成功后更新；apply 失败必须回滚为 offline。
 25. **[NEVER]** **严禁**使用 `window.confirm` 进行关键操作确认，必须使用自定义或 UI 库的 Dialog 组件。
 26. **[ALWAYS]** 管理面板（ranxin-control / DB-Admin）账号遵循**默认只读**原则，越权写权限视为架构退化；仅内网/堡垒机访问，不对公网暴露。详见 [`architecture.md` §8.3 D5 + §8.6](docs/standards/architecture.md)。
+27. **[NEVER]** 子系统**严禁**维护独立用户表或独立登录逻辑。所有子系统 `/api/auth/login` **必须**代理调用 ranxin-control 统一鉴权中心，不得查本地 DB 校验密码。详见 [`unified-auth.md` §3](docs/standards/unified-auth.md)。
+28. **[ALWAYS]** 所有子系统 `.env` 中 `JWT_SECRET` **必须**与 ranxin-control 完全一致（共享密钥本地校验 JWT 签名）；新增子系统必须同时配置 `CONTROL_URL=http://ranxin-control-server:80`。详见 [`unified-auth.md` §3.1](docs/standards/unified-auth.md)。
+29. **[ALWAYS]** 鉴权中间件**必须**豁免 `/api/health` 和 `/api/auth/*` 路径，否则登录端点循环鉴权。详见 [`unified-auth.md` §3.4](docs/standards/unified-auth.md)。
 
 ---
 

@@ -13,6 +13,8 @@ pub struct Config {
     pub cos_custom_domain: Option<String>,
     /// JWT 鉴权密钥。留空时跳过鉴权（开发模式兼容）。
     pub jwt_secret: String,
+    /// ranxin-control 统一鉴权中心 URL（容器内通信）
+    pub control_url: String,
 }
 
 impl Config {
@@ -32,6 +34,8 @@ impl Config {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
             jwt_secret: std::env::var("JWT_SECRET").unwrap_or_default(),
+            control_url: std::env::var("CONTROL_URL")
+                .unwrap_or_else(|_| "http://ranxin-control-server:80".into()),
         }
     }
 }
