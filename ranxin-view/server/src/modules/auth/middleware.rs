@@ -1,7 +1,7 @@
 use actix_web::HttpMessage;
 
-use crate::auth::jwt;
 use crate::error::AppError;
+use crate::modules::auth::jwt;
 
 /// Extract Bearer token from Authorization header, validate it,
 /// and insert Claims into request extensions.

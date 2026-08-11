@@ -44,7 +44,7 @@ fn cleanup_test_docs(dir: &PathBuf) {
 
 mod scanner_tests {
     use super::*;
-    use ranxinview_server::services::scanner;
+    use ranxinview_server::modules::doc::scanner;
 
     #[test]
     fn test_scan_all_finds_docs() {
