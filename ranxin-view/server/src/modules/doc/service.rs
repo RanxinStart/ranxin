@@ -1,15 +1,11 @@
 use sqlx::{PgPool, QueryBuilder, Row};
 
 use crate::error::AppError;
-use crate::models::{CategoryEntry, DocEntry};
-use crate::services::scanner;
+use crate::modules::category::service::create_category;
+use crate::modules::doc::model::DocEntry;
+use crate::modules::doc::scanner;
 
-/// 列表查询参数
-pub struct ListParams<'a> {
-    pub category: Option<&'a str>,
-    pub status: Option<&'a str>,
-    pub query: Option<&'a str>,
-}
+use super::model::ListParams;
 
 /// 列表查询（含 content，因为 DocEntry 结构统一）。
 pub async fn list_docs(pool: &PgPool, params: ListParams<'_>) -> Result<Vec<DocEntry>, AppError> {
@@ -164,49 +160,6 @@ pub async fn delete_doc(pool: &PgPool, slug: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// 列出所有分类（含 doc_count）
-pub async fn list_categories(pool: &PgPool) -> Result<Vec<CategoryEntry>, AppError> {
-    let rows = sqlx::query(
-        "SELECT c.slug, c.title, c.icon, c.description, c.dir_path, COUNT(d.id)::bigint AS doc_count \
-         FROM categories c \
-         LEFT JOIN docs d ON d.category = c.slug \
-         GROUP BY c.slug, c.title, c.icon, c.description, c.dir_path \
-         ORDER BY c.slug",
-    )
-    .fetch_all(pool)
-    .await?;
-
-    let mut cats = Vec::with_capacity(rows.len());
-    for row in rows {
-        cats.push(CategoryEntry {
-            slug: row.get(0),
-            title: row.get(1),
-            icon: row.get(2),
-            description: row.get(3),
-            dir_path: row.get(4),
-            doc_count: row.get(5),
-        });
-    }
-    Ok(cats)
-}
-
-/// 创建分类（DB 为 SSOT）
-pub async fn create_category(pool: &PgPool, cat: &CategoryEntry) -> Result<(), AppError> {
-    sqlx::query(
-        "INSERT INTO categories (slug, title, icon, description, dir_path) \
-         VALUES ($1, $2, $3, $4, $5) \
-         ON CONFLICT (slug) DO NOTHING",
-    )
-    .bind(&cat.slug)
-    .bind(&cat.title)
-    .bind(&cat.icon)
-    .bind(&cat.description)
-    .bind(&cat.dir_path)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
 /// 一次性数据迁移：从 docs_dir 扫描所有 markdown 文件并批量写入 DB。
 ///
 /// 仅在 docs 表为空时调用。迁移完成后由调用方决定是否删除磁盘上的 index.md。
@@ -253,7 +206,7 @@ fn row_to_doc(row: sqlx::postgres::PgRow) -> Result<DocEntry, AppError> {
 }
 
 /// 列出所有文档（含 content，用于导出）
-pub async fn list_all_docs_for_export(pool: &PgPool) -> Result<Vec<DocEntry>, AppError> {
+pub async fn list_all_for_export(pool: &PgPool) -> Result<Vec<DocEntry>, AppError> {
     let rows = sqlx::query(
         "SELECT slug, title, date, tags, category, cover, summary, status, file_path, content, version \
          FROM docs ORDER BY slug",
@@ -266,26 +219,4 @@ pub async fn list_all_docs_for_export(pool: &PgPool) -> Result<Vec<DocEntry>, Ap
         docs.push(row_to_doc(row)?);
     }
     Ok(docs)
-}
-
-/// 列出所有分类（不含 doc_count，用于导出）
-pub async fn list_all_categories_for_export(pool: &PgPool) -> Result<Vec<CategoryEntry>, AppError> {
-    let rows = sqlx::query(
-        "SELECT slug, title, icon, description, dir_path, 0::bigint FROM categories ORDER BY slug",
-    )
-    .fetch_all(pool)
-    .await?;
-
-    let mut cats = Vec::with_capacity(rows.len());
-    for row in rows {
-        cats.push(CategoryEntry {
-            slug: row.get(0),
-            title: row.get(1),
-            icon: row.get(2),
-            description: row.get(3),
-            dir_path: row.get(4),
-            doc_count: 0,
-        });
-    }
-    Ok(cats)
 }

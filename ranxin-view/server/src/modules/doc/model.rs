@@ -71,3 +71,10 @@ pub struct UpdateDocRequest {
     /// 乐观锁：客户端提供当前 version，服务端更新时校验
     pub version: Option<i32>,
 }
+
+/// 列表查询参数
+pub struct ListParams<'a> {
+    pub category: Option<&'a str>,
+    pub status: Option<&'a str>,
+    pub query: Option<&'a str>,
+}

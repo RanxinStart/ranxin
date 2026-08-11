@@ -3,7 +3,8 @@ use std::fs;
 use std::path::Path;
 
 use crate::error::AppError;
-use crate::models::{CategoryEntry, DocEntry};
+use crate::modules::category::model::CategoryEntry;
+use crate::modules::doc::model::DocEntry;
 
 /// Parsed frontmatter + body from a markdown file.
 pub struct ParsedDoc {

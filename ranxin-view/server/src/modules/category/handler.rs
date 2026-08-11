@@ -1,16 +1,16 @@
 use actix_web::{web, HttpRequest, HttpResponse};
 use sqlx::PgPool;
 
-use crate::auth::middleware;
 use crate::config::Config;
 use crate::error::AppError;
-use crate::models::category::CreateCategoryRequest;
-use crate::models::CategoryEntry;
-use crate::services::doc_service;
+use crate::modules::auth::middleware;
+use crate::modules::category::model::CategoryEntry;
+use crate::modules::category::model::CreateCategoryRequest;
+use crate::modules::category::service;
 
 /// GET /api/categories
 pub async fn list_categories(pool: web::Data<PgPool>) -> Result<HttpResponse, AppError> {
-    let cats = doc_service::list_categories(&pool).await?;
+    let cats = service::list_categories(&pool).await?;
     Ok(HttpResponse::Ok().json(cats))
 }
 
@@ -34,7 +34,7 @@ pub async fn create_category(
     }
 
     // 检查 slug 不重复
-    let existing = doc_service::list_categories(&pool).await?;
+    let existing = service::list_categories(&pool).await?;
     if existing.iter().any(|c| c.slug == slug) {
         return Err(AppError::BadRequest(format!(
             "Category '{}' already exists",
@@ -55,7 +55,7 @@ pub async fn create_category(
         doc_count: 0,
     };
 
-    doc_service::create_category(&pool, &cat).await?;
+    service::create_category(&pool, &cat).await?;
 
     Ok(HttpResponse::Created().json(serde_json::json!({
         "slug": cat.slug,

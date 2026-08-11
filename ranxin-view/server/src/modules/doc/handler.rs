@@ -2,11 +2,12 @@ use actix_web::{web, HttpRequest, HttpResponse};
 use serde::Deserialize;
 use sqlx::PgPool;
 
-use crate::auth::middleware;
 use crate::config::Config;
 use crate::error::AppError;
-use crate::models::doc::{CreateDocRequest, DocEntry, DocSummary, UpdateDocRequest};
-use crate::services::doc_service;
+use crate::modules::auth::middleware;
+use crate::modules::doc::model::{CreateDocRequest, DocEntry, DocSummary, ListParams, UpdateDocRequest};
+use crate::modules::doc::service;
+use crate::modules::doc::scanner;
 
 #[derive(Deserialize)]
 pub struct ListQuery {
@@ -20,9 +21,9 @@ pub async fn list_docs(
     query: web::Query<ListQuery>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    let docs = doc_service::list_docs(
+    let docs = service::list_docs(
         &pool,
-        doc_service::ListParams {
+        ListParams {
             category: query.category.as_deref(),
             status: query.status.as_deref(),
             query: query.q.as_deref(),
@@ -41,7 +42,7 @@ pub async fn get_doc(
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     let slug = path.into_inner();
-    let doc = doc_service::get_doc_by_slug(&pool, &slug).await?;
+    let doc = service::get_doc_by_slug(&pool, &slug).await?;
     Ok(HttpResponse::Ok().json(doc))
 }
 
@@ -82,7 +83,7 @@ pub async fn create_doc(
     }
 
     // 检查 slug 不重复
-    if doc_service::get_doc_by_slug(&pool, &slug).await.is_ok() {
+    if service::get_doc_by_slug(&pool, &slug).await.is_ok() {
         return Err(AppError::BadRequest(format!(
             "Document '{}' already exists",
             slug
@@ -103,7 +104,7 @@ pub async fn create_doc(
         version: 1,
     };
 
-    doc_service::create_doc(&pool, &doc).await?;
+    service::create_doc(&pool, &doc).await?;
 
     Ok(HttpResponse::Created().json(doc))
 }
@@ -118,7 +119,7 @@ pub async fn delete_doc(
     middleware::authenticate(&req, &config.jwt_secret)?;
 
     let slug = path.into_inner();
-    doc_service::delete_doc(&pool, &slug).await?;
+    service::delete_doc(&pool, &slug).await?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({ "deleted": slug })))
 }
@@ -136,7 +137,7 @@ pub async fn update_doc(
     let slug = path.into_inner();
 
     // 先读出原 doc 用于字段合并
-    let existing = doc_service::get_doc_by_slug(&pool, &slug).await?;
+    let existing = service::get_doc_by_slug(&pool, &slug).await?;
 
     let title = body.title.as_deref().unwrap_or(&existing.title);
     let category = body.category.as_deref().unwrap_or(&existing.category);
@@ -146,7 +147,7 @@ pub async fn update_doc(
     let tags = body.tags.as_deref().unwrap_or(&existing.tags);
     let content = body.content.as_deref().unwrap_or(&existing.content);
 
-    let updated = doc_service::update_doc(
+    let updated = service::update_doc(
         &pool,
         &slug,
         title,
@@ -172,8 +173,8 @@ pub async fn get_doc_raw(
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
     let slug = path.into_inner();
-    let doc = doc_service::get_doc_by_slug(&pool, &slug).await?;
-    let md = crate::services::scanner::build_markdown_from_doc(&doc);
+    let doc = service::get_doc_by_slug(&pool, &slug).await?;
+    let md = scanner::build_markdown_from_doc(&doc);
 
     // 文件名：取 slug 末段，避免路径分隔符
     let filename = slug
