@@ -32,6 +32,12 @@ JWT_EXPIRE_HOURS = 24
 JWT_ISSUER = os.environ.get("JWT_ISSUER", "ranxin-control")
 
 
+# Unified Auth Configuration
+# ranxin-control 统一鉴权中心 URL（容器间通信，走 ranxin-network）
+# 登录请求将代理转发到此地址的 /api/auth/login
+CONTROL_URL = os.environ.get("CONTROL_URL", "http://ranxin-control-server:80")
+
+
 # LLM Configuration (using Anthropic SDK for MiniMax compatibility)
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ANTHROPIC_BASE_URL = os.environ.get("ANTHROPIC_BASE_URL", "https://api.minimaxi.com/anthropic")
