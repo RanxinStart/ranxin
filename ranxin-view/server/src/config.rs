@@ -10,6 +10,9 @@ pub struct Config {
     pub docs_dir: String,
     pub admin_user: String,
     pub admin_pass: String,
+    /// ranxin-control 统一鉴权中心 URL（容器内通信）
+    /// 例：http://ranxin-control-server:80
+    pub control_url: String,
 }
 
 impl Config {
@@ -40,6 +43,8 @@ impl Config {
                 .unwrap_or_else(|_| "admin".to_string()),
             admin_pass: std::env::var("ADMIN_PASS")
                 .unwrap_or_else(|_| "admin".to_string()),
+            control_url: std::env::var("CONTROL_URL")
+                .unwrap_or_else(|_| "http://ranxin-control-server:80".to_string()),
         }
     }
 
@@ -63,6 +68,7 @@ mod tests {
             docs_dir: "./docs".to_string(),
             admin_user: "admin".to_string(),
             admin_pass: "admin".to_string(),
+            control_url: "http://localhost:80".to_string(),
         };
         assert_eq!(config.addr(), "127.0.0.1:9000");
     }
