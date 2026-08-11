@@ -72,10 +72,10 @@ server/src/
 
 ### §1.3 当前不符合标准的子系统
 
-| 子系统 | 问题 | 标准要求 | 优先级 |
-|--------|------|---------|--------|
-| **ranxin-view/server** | 用 `routes/` + `services/` + `models/` 扁平结构，无 `modules/` 域聚合；`main.rs` 直接 `.route("/api/health")` + `scope("/api/...")` 顶层注册，未用 `nest()` | 迁移为 `modules/<domain>/{mod,handler,service,model}.rs` 四件套；路由用 `nest("/api", ...)` 挂载 | P2 — 功能正常但结构不一致，重构应在下次大版本迭代时进行 |
-| **ranxin-agent-memory/server** | `api/` + `services/` 无 `models/` 层，`api/auth.py` 同时承担 handler + service 职责 | 补 `models/` 目录，`api/` 只做请求解析，业务逻辑移至 `services/` | P2 — 同上 |
+| 子系统 | 问题 | 标准要求 | 状态 |
+|--------|------|---------|------|
+| ~~**ranxin-view/server**~~ | ~~用 `routes/` + `services/` + `models/` 扁平结构~~ | ~~迁移为 `modules/<domain>/` 四件套~~ | ✅ 已完成（commit `8309891`，重构为 modules/auth + category + doc + file 四域，21 个新文件） |
+| **ranxin-agent-memory/server** | `api/` + `services/` 无 `models/` 层，`api/auth.py` 同时承担 handler + service 职责 | 补 `models/` 目录，`api/` 只做请求解析，业务逻辑移至 `services/` | P2 — 待重构 |
 
 ---
 
