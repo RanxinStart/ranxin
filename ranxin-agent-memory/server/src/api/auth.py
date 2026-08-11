@@ -12,10 +12,14 @@ from typing import Optional
 
 import bcrypt
 import jwt
+import requests
 from fastapi import HTTPException, Request
 from psycopg2.extras import RealDictCursor
 
-from src.core.config import ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_ISSUER
+from src.core.config import (
+    ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_ISSUER,
+    CONTROL_URL,
+)
 from src.core.database import get_db_conn, put_db_conn
 
 logger = logging.getLogger(__name__)
@@ -26,7 +30,8 @@ if ADMIN_PASS.startswith("$2"):
 else:
     logger.warning(
         "ADMIN_PASS is plaintext, using hmac.compare_digest (constant-time). "
-        "Consider switching to bcrypt hash (starts with $2) for better security."
+        "Consider switching to bcrypt hash (starts with $2) for better security. "
+        "(Unified auth via control takes precedence; this is only a fallback.)"
     )
 
 
@@ -42,17 +47,59 @@ def _generate_key() -> tuple[str, str]:
     return key, prefix
 
 
-def admin_login(username: str, password: str) -> Optional[str]:
-    """Admin login. Returns JWT token if valid.
+def _login_via_control(username: str, password: str) -> Optional[str]:
+    """代理调用 ranxin-control 统一鉴权中心登录。
+
+    成功返回 control 签发的 JWT（从 Set-Cookie 提取 auth_token），
+    失败返回 None。control 不可达时抛异常由调用方处理。
+
+    这样可以保证：
+    - control 的 super_admin 账号可登录本服务
+    - 在 control 创建的任何账号都可登录本服务
+    - 用户管理统一在 control 完成
+    """
+    control_login_url = f"{CONTROL_URL.rstrip('/')}/api/auth/login"
+    resp = requests.post(
+        control_login_url,
+        json={"username": username, "password": password},
+        timeout=5,
+    )
+
+    # control 登录失败（401 凭证错误 / 429 限流等）
+    if not resp.ok:
+        logger.warning(
+            f"Control unified auth rejected login for user '{username}': "
+            f"status={resp.status_code} body={resp.text[:200]}"
+        )
+        return None
+
+    # 从 Set-Cookie 提取 auth_token
+    for cookie in resp.headers.get("Set-Cookie", "").split(","):
+        for part in cookie.split(";"):
+            part = part.strip()
+            if part.startswith("auth_token="):
+                token = part[len("auth_token="):]
+                logger.info(
+                    f"User '{username}' logged in via control unified auth"
+                )
+                return token
+
+    logger.error(
+        f"Control login success but no auth_token cookie found. "
+        f"Headers: {dict(resp.headers)}"
+    )
+    return None
+
+
+def _login_local_fallback(username: str, password: str) -> Optional[str]:
+    """本地账号回退登录（仅当 control 不可达时使用）。
 
     使用恒定时间比较防止时序攻击：
     - username: hmac.compare_digest
     - password: bcrypt.checkpw（若 ADMIN_PASS 为 bcrypt hash）或 hmac.compare_digest（明文兼容）
     """
-    # 恒定时间比较 username
     user_ok = hmac.compare_digest(username.encode(), ADMIN_USER.encode())
 
-    # 密码验证：bcrypt hash 或明文恒定时间比较
     if ADMIN_PASS.startswith("$2"):
         pass_ok = bcrypt.checkpw(password.encode(), ADMIN_PASS.encode())
     else:
@@ -60,12 +107,10 @@ def admin_login(username: str, password: str) -> Optional[str]:
 
     if user_ok and pass_ok:
         expire = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRE_HOURS)
-        # 与 ranxin-control 统一认证中心对齐的 claims 格式：
-        # sub=user_id/role/jti/iss/exp 完整字段，便于 control 签发的 JWT 互验互信
         token = jwt.encode(
             {
                 "sub": username,
-                "user_id": 1,  # 本地 admin 固定 ID
+                "user_id": 1,
                 "role": "super_admin",
                 "jti": str(uuid.uuid4()),
                 "iss": JWT_ISSUER,
@@ -74,10 +119,30 @@ def admin_login(username: str, password: str) -> Optional[str]:
             JWT_SECRET,
             algorithm=JWT_ALGORITHM,
         )
-        logger.info(f"Admin login successful for user: {username}")
+        logger.info(f"Admin login successful via local fallback for user: {username}")
         return token
-    logger.warning(f"Failed admin login attempt for user: {username}")
     return None
+
+
+def admin_login(username: str, password: str) -> Optional[str]:
+    """Admin login. Returns JWT token if valid.
+
+    优先调用 ranxin-control 统一鉴权中心登录（支持 control 管理的所有账号）；
+    若 control 不可达（网络错误），回退到本地账号校验（仅 ADMIN_USER/ADMIN_PASS）。
+    """
+    # 优先：control 统一鉴权
+    try:
+        token = _login_via_control(username, password)
+        if token:
+            return token
+        # control 返回 401/429，不再回退本地（避免本地账号绕过 control 限流）
+        return None
+    except requests.RequestException as e:
+        # control 不可达，回退本地（降级方案）
+        logger.warning(
+            f"Control unified auth unavailable ({e}), falling back to local auth"
+        )
+        return _login_local_fallback(username, password)
 
 
 def verify_admin_token(token: str) -> tuple[bool, str]:
