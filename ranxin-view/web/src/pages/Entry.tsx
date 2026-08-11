@@ -43,7 +43,7 @@ export default function Entry() {
     login: {
       description: 'login <用户名> - 登录到系统',
       handler: async (args, ctx) => {
-        const u = args[0] || 'admin';
+        const u = args[0] || 'ranxin';
         ctx.setUsername(u);
         const pwd = await ctx.requestPassword();
         ctx.print(`正在认证 ${u.toUpperCase()}...`, 'res');
@@ -53,7 +53,7 @@ export default function Entry() {
           ctx.print('访问被允许，正在重定向...', 'success');
           setTimeout(() => navigate('/admin'), 800);
         } catch (e) {
-          ctx.print('访问被拒绝，密码错误', 'err');
+          ctx.print('访问被拒绝，用户名或密码错误', 'err');
         }
       }
     },
