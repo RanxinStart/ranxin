@@ -21,6 +21,7 @@ pub fn api_routes() -> actix_web::Scope {
         .route("/health", web::get().to(health))
         .service(auth::routes())
         .service(doc::routes())
+        .service(web::scope("/audit-logs").route("", web::get().to(doc::handler::list_audit_logs)))
         .service(category::routes())
         .service(file::routes())
 }

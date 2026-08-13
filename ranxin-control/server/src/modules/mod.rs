@@ -2,6 +2,7 @@ use axum::{middleware, Router};
 
 use crate::state::AppState;
 
+pub mod api_key;
 pub mod audit;
 pub mod auth;
 pub mod config;
@@ -27,6 +28,7 @@ pub fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/discovery", discovery::routes())
         .nest("/git", git::routes())
         .nest("/users", user::routes())
+        .nest("/api-keys", api_key::management_routes())
         .nest("/login-logs", login_log::routes())
         .layer(middleware::from_fn_with_state(
             state,

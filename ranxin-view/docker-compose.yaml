@@ -26,6 +26,21 @@ services:
       retries: 3
       start_period: 30s
 
+  mcp-doc:
+    container_name: ranxinview-mcp-doc
+    build:
+      context: ./mcp-doc
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # 后端 server，同 compose 内 service name；MCP 鉴权 X-API-Key 由后端向 control 校验
+      - MCP_SERVER_URL=http://server:80
+
   nginx:
     container_name: ranxinview-entry
     build:

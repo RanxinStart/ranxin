@@ -90,7 +90,7 @@ pub async fn upload_file(
     body: web::Json<UploadRequest>,
     config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
 
     let slug = body.slug.trim();
     let filename = body.filename.trim();
@@ -151,7 +151,7 @@ pub async fn export_docs_zip(
     config: web::Data<Config>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
 
     // 拉取所有分类与所有文档
     let categories = category_service::list_all_for_export(&pool).await?;

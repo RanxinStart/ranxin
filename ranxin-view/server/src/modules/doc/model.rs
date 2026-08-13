@@ -78,3 +78,39 @@ pub struct ListParams<'a> {
     pub status: Option<&'a str>,
     pub query: Option<&'a str>,
 }
+
+/// 文档版本快照摘要（不含 content，用于版本列表）
+#[derive(Debug, Clone, Serialize)]
+pub struct DocVersionSummary {
+    pub version: i32,
+    pub title: String,
+    pub category: String,
+    pub summary: String,
+    pub status: String,
+    pub actor: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// 操作审计日志记录
+#[derive(Debug, Clone, Serialize)]
+pub struct AuditLog {
+    pub doc_slug: String,
+    pub doc_title: String,
+    pub action: String,
+    pub actor: String,
+    pub version: Option<i32>,
+    pub description: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// 回滚请求体
+#[derive(Debug, Deserialize)]
+pub struct RollbackRequest {
+    pub target_version: i32,
+}
+
+/// 批量物理删除请求体（回收站全选）
+#[derive(Debug, Deserialize)]
+pub struct PurgeRequest {
+    pub slugs: Vec<String>,
+}

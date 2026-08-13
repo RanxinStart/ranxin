@@ -10,6 +10,10 @@ pub fn app_routes(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/api/health", get(health))
         .nest("/api/auth", crate::modules::auth::routes())
+        .nest(
+            "/api/api-keys/verify",
+            crate::modules::api_key::verify_route(),
+        )
         .nest("/api", crate::modules::api_routes(state))
 }
 

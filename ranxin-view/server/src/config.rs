@@ -13,6 +13,8 @@ pub struct Config {
     /// ranxin-control 统一鉴权中心 URL（容器内通信）
     /// 例：http://ranxin-control-server:80
     pub control_url: String,
+    /// 每个文档保留的最大版本快照数，超出后清理最旧版本
+    pub max_doc_versions: i32,
 }
 
 impl Config {
@@ -45,6 +47,10 @@ impl Config {
                 .unwrap_or_else(|_| "admin".to_string()),
             control_url: std::env::var("CONTROL_URL")
                 .unwrap_or_else(|_| "http://ranxin-control-server:80".to_string()),
+            max_doc_versions: std::env::var("MAX_DOC_VERSIONS")
+                .unwrap_or_else(|_| "20".to_string())
+                .parse()
+                .expect("MAX_DOC_VERSIONS must be a number"),
         }
     }
 
@@ -69,6 +75,7 @@ mod tests {
             admin_user: "admin".to_string(),
             admin_pass: "admin".to_string(),
             control_url: "http://localhost:80".to_string(),
+            max_doc_versions: 20,
         };
         assert_eq!(config.addr(), "127.0.0.1:9000");
     }

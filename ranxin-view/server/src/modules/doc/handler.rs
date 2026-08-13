@@ -1,11 +1,14 @@
-use actix_web::{web, HttpRequest, HttpResponse};
+use actix_web::{web, HttpMessage, HttpRequest, HttpResponse};
 use serde::Deserialize;
 use sqlx::PgPool;
 
 use crate::config::Config;
 use crate::error::AppError;
 use crate::modules::auth::middleware;
-use crate::modules::doc::model::{CreateDocRequest, DocEntry, DocSummary, ListParams, UpdateDocRequest};
+use crate::modules::auth::model::Claims;
+use crate::modules::doc::model::{
+    CreateDocRequest, DocEntry, DocSummary, ListParams, PurgeRequest, RollbackRequest, UpdateDocRequest,
+};
 use crate::modules::doc::service;
 use crate::modules::doc::scanner;
 
@@ -14,6 +17,21 @@ pub struct ListQuery {
     pub category: Option<String>,
     pub status: Option<String>,
     pub q: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct AuditLogQuery {
+    pub slug: Option<String>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+/// 从请求扩展中取出 JWT 用户名（sub）作为操作者；未取到则返回空串。
+fn actor_of(req: &HttpRequest) -> String {
+    req.extensions()
+        .get::<Claims>()
+        .map(|c| c.sub.clone())
+        .unwrap_or_default()
 }
 
 /// GET /api/docs
@@ -53,7 +71,8 @@ pub async fn create_doc(
     config: web::Data<Config>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
+    let actor = actor_of(&req);
 
     // Input validation
     let title = body.title.trim();
@@ -105,23 +124,152 @@ pub async fn create_doc(
     };
 
     service::create_doc(&pool, &doc).await?;
+    service::record_audit(&pool, &doc.slug, &doc.title, "create", &actor, Some(doc.version), None).await?;
 
     Ok(HttpResponse::Created().json(doc))
 }
 
-/// DELETE /api/docs/{slug} (auth required)
+/// DELETE /api/docs/{slug} (auth required) —— 软删除
 pub async fn delete_doc(
     req: HttpRequest,
     path: web::Path<String>,
     config: web::Data<Config>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
+    let actor = actor_of(&req);
 
     let slug = path.into_inner();
-    service::delete_doc(&pool, &slug).await?;
+    service::delete_doc(&pool, &slug, &actor).await?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({ "deleted": slug })))
+}
+
+/// GET /api/docs/recycle-bin (auth required)
+pub async fn list_deleted_docs(
+    req: HttpRequest,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let docs = service::list_deleted_docs(&pool).await?;
+    let summaries: Vec<DocSummary> = docs.into_iter().map(DocSummary::from).collect();
+    Ok(HttpResponse::Ok().json(summaries))
+}
+
+/// /api/docs/{slug}/restore (auth required) —— 从回收站还原
+pub async fn restore_doc(
+    req: HttpRequest,
+    path: web::Path<String>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+    let actor = actor_of(&req);
+
+    let slug = path.into_inner();
+    let doc = service::restore_doc(&pool, &slug, &actor).await?;
+    Ok(HttpResponse::Ok().json(doc))
+}
+
+/// /api/docs/{slug}/purge (auth required) —— 物理删除
+pub async fn purge_doc(
+    req: HttpRequest,
+    path: web::Path<String>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let slug = path.into_inner();
+    service::purge_doc(&pool, &slug).await?;
+    Ok(HttpResponse::Ok().json(serde_json::json!({ "purged": slug })))
+}
+
+/// POST /api/docs/batch/purge (auth required) —— 批量物理删除
+pub async fn batch_purge_docs(
+    req: HttpRequest,
+    body: web::Json<PurgeRequest>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let slugs: Vec<&str> = body.slugs.iter().map(|s| s.as_str()).collect();
+    let count = service::batch_purge_docs(&pool, &slugs).await?;
+    Ok(HttpResponse::Ok().json(serde_json::json!({ "purged": count })))
+}
+
+/// GET /api/docs/{slug}/versions (auth required)
+pub async fn list_versions(
+    req: HttpRequest,
+    path: web::Path<String>,
+    query: web::Query<serde_json::Value>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let slug = path.into_inner();
+    let limit = query.get("limit").and_then(|v| v.as_i64());
+    let versions = service::list_versions(&pool, &slug, limit).await?;
+    Ok(HttpResponse::Ok().json(versions))
+}
+
+/// POST /api/docs/{slug}/rollback (auth required)
+pub async fn rollback(
+    req: HttpRequest,
+    path: web::Path<String>,
+    body: web::Json<RollbackRequest>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+    let actor = actor_of(&req);
+
+    let slug = path.into_inner();
+    let target_version = body.target_version;
+
+    // 从目标版本读取元数据，回滚时用目标版本覆盖
+    let (title, category, summary, tags, status) =
+        service::get_version_meta(&pool, &slug, target_version).await?;
+
+    let updated = service::rollback_to_version(
+        &pool,
+        &slug,
+        target_version,
+        &actor,
+        &title,
+        &category,
+        &summary,
+        &tags,
+        &status,
+    )
+    .await?;
+
+    Ok(HttpResponse::Ok().json(updated))
+}
+
+/// GET /api/audit-logs?slug=&limit=&offset= (auth required)
+///
+/// 审计日志属于管理面数据，必须鉴权，否则会泄露操作者与操作内容。
+pub async fn list_audit_logs(
+    req: HttpRequest,
+    query: web::Query<AuditLogQuery>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let logs = service::list_audit_logs(
+        &pool,
+        query.slug.as_deref(),
+        query.limit.unwrap_or(50),
+        query.offset.unwrap_or(0),
+    )
+    .await?;
+    Ok(HttpResponse::Ok().json(logs))
 }
 
 /// PUT /api/docs/{slug} (auth required)
@@ -132,12 +280,16 @@ pub async fn update_doc(
     config: web::Data<Config>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
+    let actor = actor_of(&req);
 
     let slug = path.into_inner();
 
     // 先读出原 doc 用于字段合并
     let existing = service::get_doc_by_slug(&pool, &slug).await?;
+
+    // 保存更新前快照（版本 = 当前 version）
+    service::save_version_snapshot(&pool, &existing, &actor).await?;
 
     let title = body.title.as_deref().unwrap_or(&existing.title);
     let category = body.category.as_deref().unwrap_or(&existing.category);
@@ -160,6 +312,10 @@ pub async fn update_doc(
         body.version,
     )
     .await?;
+
+    // 审计 + 清理旧版本
+    service::record_audit(&pool, &slug, &updated.title, "update", &actor, Some(updated.version), None).await?;
+    service::cleanup_old_versions(&pool, &slug, config.max_doc_versions).await?;
 
     Ok(HttpResponse::Ok().json(updated))
 }

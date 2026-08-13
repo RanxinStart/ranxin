@@ -1,4 +1,4 @@
-import type { CategoryEntry, DocEntry, CreateDocRequest, UpdateDocRequest } from './types';
+import type { CategoryEntry, DocEntry, CreateDocRequest, UpdateDocRequest, AuditLog } from './types';
 
 const API_BASE = '/api';
 
@@ -63,6 +63,46 @@ export const api = {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     }),
+
+  // ── Recycle Bin ────────────────────────────────────────────
+  listRecycleBin: (token: string) =>
+    fetchJSON<DocEntry[]>('/docs/recycle-bin', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  restoreDoc: (slug: string, token: string) =>
+    fetchJSON<{ message: string }>(`/docs/${encodeURIComponent(slug)}/restore`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  purgeDoc: (slug: string, token: string) =>
+    fetchJSON<{ message: string }>(`/docs/${encodeURIComponent(slug)}/purge`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  batchPurgeDocs: (slugs: string[], token: string) =>
+    fetchJSON<{ purged: number }>('/docs/batch/purge', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ slugs }),
+    }),
+
+  // ── Audit Logs ─────────────────────────────────────────────
+  listAuditLogs: (params: { slug?: string; limit?: number; offset?: number }, token: string) => {
+    const qs = new URLSearchParams();
+    if (params.slug) qs.set('slug', params.slug);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    if (params.offset != null) qs.set('offset', String(params.offset));
+    const query = qs.toString();
+    return fetchJSON<AuditLog[]>(`/audit-logs${query ? '?' + query : ''}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 
   // ── Upload ──────────────────────────────────────────────────
   uploadFile: (slug: string, filename: string, contentBase64: string, token: string) =>
