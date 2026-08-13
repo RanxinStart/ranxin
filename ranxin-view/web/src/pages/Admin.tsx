@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCategories, useDocs } from '../hooks/useDocs';
 import { api } from '../api/client';
 import { getToken, clearToken, isLoggedIn } from '../utils/auth';
-import type { DocEntry } from '../api/types';
+import type { DocEntry, AuditLog } from '../api/types';
 import styles from './Admin.module.css';
 
 type SortKey = 'title' | 'date' | 'category' | 'status';
+type AdminView = 'docs' | 'recycle' | 'logs';
+
+// 自定义确认框状态（替代 window.confirm）
+interface ConfirmState {
+  title?: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+  onConfirm: () => void | Promise<void>;
+}
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -22,6 +32,62 @@ export default function Admin() {
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // ── View switching (docs / recycle / logs) ─────────────────
+  const [view, setView] = useState<AdminView>('docs');
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
+
+  // ── Recycle Bin state ──────────────────────────────────────
+  const [recycleDocs, setRecycleDocs] = useState<DocEntry[]>([]);
+  const [recycleLoading, setRecycleLoading] = useState(false);
+  const [recycleSelected, setRecycleSelected] = useState<Set<string>>(new Set());
+
+  // ── Audit Logs state ───────────────────────────────────────
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logOffset, setLogOffset] = useState(0);
+  const [logLimit, setLogLimit] = useState(20);
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 3000);
+  };
+
+  // 加载回收站列表
+  const loadRecycleBin = async () => {
+    setRecycleLoading(true);
+    try {
+      const token = getToken()!;
+      const data = await api.listRecycleBin(token);
+      setRecycleDocs(data);
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : '加载回收站失败');
+    } finally {
+      setRecycleLoading(false);
+    }
+  };
+
+  // 加载操作日志（分页）
+  const loadLogs = async (offset: number, limit: number) => {
+    setLogsLoading(true);
+    try {
+      const token = getToken()!;
+      const data = await api.listAuditLogs({ limit, offset }, token);
+      setLogs(data);
+      setLogOffset(offset);
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : '加载操作日志失败');
+    } finally {
+      setLogsLoading(false);
+    }
+  };
+
+  // 切换标签页时加载对应数据
+  useEffect(() => {
+    if (view === 'recycle') loadRecycleBin();
+    else if (view === 'logs') loadLogs(logOffset, logLimit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
   // Redirect if not logged in
   if (!isLoggedIn()) {
     return (
@@ -34,11 +100,6 @@ export default function Admin() {
       </div>
     );
   }
-
-  const showMessage = (type: 'success' | 'error', text: string) => {
-    setMessage({ type, text });
-    setTimeout(() => setMessage(null), 3000);
-  };
 
   const filtered = (() => {
     let list = [...docs];
@@ -84,28 +145,166 @@ export default function Admin() {
     else setSelected(new Set(filtered.map((d) => d.slug)));
   };
 
-  const handleDelete = async () => {
+  // 批量软删除正式文章（自定义 Modal 确认）
+  const handleDelete = () => {
     if (selected.size === 0) return;
     const slugs = [...selected];
-    if (!confirm(`确认删除 ${slugs.length} 篇文章？\n${slugs.join('\n')}`)) return;
+    setConfirmState({
+      title: '确认软删除',
+      message: `确认删除 ${slugs.length} 篇文章？\n${slugs.join('\n')}`,
+      confirmLabel: '删除',
+      danger: true,
+      onConfirm: async () => {
+        setActionLoading(true);
+        const token = getToken()!;
+        let success = 0;
+        let failed = 0;
+        for (const slug of slugs) {
+          try {
+            await api.deleteDoc(slug, token);
+            success++;
+          } catch {
+            failed++;
+          }
+        }
+        setActionLoading(false);
+        setSelected(new Set());
+        if (success > 0) showMessage('success', `成功删除 ${success} 篇文章`);
+        if (failed > 0) showMessage('error', `${failed} 篇删除失败`);
+        refetch();
+        setConfirmState(null);
+      },
+    });
+  };
 
+  // ── Recycle Bin handlers ───────────────────────────────────
+  const toggleRecycleSelect = (slug: string) => {
+    setRecycleSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+
+  const toggleRecycleAll = () => {
+    if (recycleSelected.size === recycleDocs.length) setRecycleSelected(new Set());
+    else setRecycleSelected(new Set(recycleDocs.map((d) => d.slug)));
+  };
+
+  // 还原单篇文档
+  const handleRestore = async (slug: string) => {
     setActionLoading(true);
-    const token = getToken()!;
-    let success = 0;
-    let failed = 0;
-    for (const slug of slugs) {
-      try {
-        await api.deleteDoc(slug, token);
-        success++;
-      } catch {
-        failed++;
-      }
+    try {
+      const token = getToken()!;
+      await api.restoreDoc(slug, token);
+      showMessage('success', '文档已还原');
+      setRecycleSelected(new Set());
+      await loadRecycleBin();
+      refetch();
+    } catch (err) {
+      showMessage('error', err instanceof Error ? err.message : '还原失败');
+    } finally {
+      setActionLoading(false);
     }
-    setActionLoading(false);
-    setSelected(new Set());
-    if (success > 0) showMessage('success', `成功删除 ${success} 篇文章`);
-    if (failed > 0) showMessage('error', `${failed} 篇删除失败`);
-    refetch();
+  };
+
+  // 单篇彻底删除（自定义 Modal 确认）
+  const handlePurgeOne = (slug: string, title: string) => {
+    setConfirmState({
+      title: '彻底删除',
+      message: `确认彻底删除「${title}」？此操作不可恢复！`,
+      confirmLabel: '彻底删除',
+      danger: true,
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const token = getToken()!;
+          await api.purgeDoc(slug, token);
+          showMessage('success', '文档已彻底删除');
+          setRecycleSelected(new Set());
+          await loadRecycleBin();
+        } catch (err) {
+          showMessage('error', err instanceof Error ? err.message : '彻底删除失败');
+        } finally {
+          setActionLoading(false);
+          setConfirmState(null);
+        }
+      },
+    });
+  };
+
+  // 批量彻底删除（自定义 Modal 确认）
+  const handleBatchPurge = () => {
+    if (recycleSelected.size === 0) return;
+    const slugs = [...recycleSelected];
+    setConfirmState({
+      title: '批量彻底删除',
+      message: `确认彻底删除 ${slugs.length} 篇文档？此操作不可恢复！\n${slugs.join('\n')}`,
+      confirmLabel: '彻底删除',
+      danger: true,
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const token = getToken()!;
+          const res = await api.batchPurgeDocs(slugs, token);
+          showMessage('success', `已彻底删除 ${res.purged} 篇文档`);
+          setRecycleSelected(new Set());
+          await loadRecycleBin();
+        } catch (err) {
+          showMessage('error', err instanceof Error ? err.message : '批量彻底删除失败');
+        } finally {
+          setActionLoading(false);
+          setConfirmState(null);
+        }
+      },
+    });
+  };
+
+  // ── Audit Logs handlers ────────────────────────────────────
+  const goLogsPrev = () => loadLogs(Math.max(0, logOffset - logLimit), logLimit);
+  const goLogsNext = () => loadLogs(logOffset + logLimit, logLimit);
+  const changeLogLimit = (limit: number) => {
+    setLogLimit(limit);
+    loadLogs(0, limit);
+  };
+
+  const formatTime = (iso: string) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString('zh-CN', { hour12: false });
+  };
+
+  const actionLabel = (action: string) => {
+    const map: Record<string, string> = {
+      create: '创建',
+      update: '更新',
+      delete: '删除',
+      restore: '还原',
+      purge: '彻底删除',
+      publish: '发布',
+      upload: '上传',
+    };
+    return map[action] || action;
+  };
+
+  // 操作类型徽章样式
+  const actionBadgeClass = (action: string) => {
+    if (action === 'create') return styles.statusPublished;
+    if (action === 'update' || action === 'publish' || action === 'upload') return styles.statusDraft;
+    return styles.statusArchived;
+  };
+
+  const renderStatus = (status: string) => {
+    const cls =
+      status === 'published'
+        ? styles.statusPublished
+        : status === 'draft'
+          ? styles.statusDraft
+          : styles.statusArchived;
+    const label =
+      status === 'published' ? '已发布' : status === 'draft' ? '草稿' : status === 'archived' ? '已归档' : status;
+    return <span className={`${styles.statusBadge} ${cls}`}>{label}</span>;
   };
 
   const handleLogout = () => {
@@ -162,28 +361,67 @@ export default function Admin() {
 
         <div className={styles.brutalPanel}>
           <div className={styles.toolbar}>
-            <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>&gt;</span>
-              <input
-                className={styles.search}
-                type="text"
-                placeholder="SEARCH / TITLE / SLUG / TAGS..."
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
+            <div className={styles.viewTabs}>
+              <button
+                className={`${styles.viewTab} ${view === 'docs' ? styles.viewTabActive : ''}`}
+                onClick={() => setView('docs')}
+              >
+                DOCS
+              </button>
+              <button
+                className={`${styles.viewTab} ${view === 'recycle' ? styles.viewTabActive : ''}`}
+                onClick={() => setView('recycle')}
+              >
+                回收站
+              </button>
+              <button
+                className={`${styles.viewTab} ${view === 'logs' ? styles.viewTabActive : ''}`}
+                onClick={() => setView('logs')}
+              >
+                操作日志
+              </button>
             </div>
-            <select className={styles.select} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
-              <option value="">全部分类</option>
-              {categories.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.icon} {c.title}</option>
-              ))}
-            </select>
-            <button className={styles.btnPrimary} onClick={() => setShowAdd(true)}>+ NEW RECORD</button>
-            <button className={styles.btnDanger} disabled={selected.size === 0 || actionLoading} onClick={handleDelete}>
-              {actionLoading ? 'DELETING...' : `DELETE (${selected.size})`}
-            </button>
+
+            {view === 'docs' && (
+              <>
+                <div className={styles.searchWrap}>
+                  <span className={styles.searchPrompt}>&gt;</span>
+                  <input
+                    className={styles.search}
+                    type="text"
+                    placeholder="SEARCH / TITLE / SLUG / TAGS..."
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  />
+                </div>
+                <select className={styles.select} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                  <option value="">全部分类</option>
+                  {categories.map((c) => (
+                    <option key={c.slug} value={c.slug}>{c.icon} {c.title}</option>
+                  ))}
+                </select>
+                <button className={styles.btnPrimary} onClick={() => setShowAdd(true)}>+ NEW RECORD</button>
+                <button className={styles.btnDanger} disabled={selected.size === 0 || actionLoading} onClick={handleDelete}>
+                  {actionLoading ? 'DELETING...' : `DELETE (${selected.size})`}
+                </button>
+              </>
+            )}
+
+            {view === 'recycle' && (
+              <>
+                <span className={styles.count}>{recycleDocs.length} in recycle bin</span>
+                <button
+                  className={styles.btnDanger}
+                  disabled={recycleSelected.size === 0 || actionLoading}
+                  onClick={handleBatchPurge}
+                >
+                  {actionLoading ? 'PURGING...' : `彻底删除 (${recycleSelected.size})`}
+                </button>
+              </>
+            )}
           </div>
 
+          {view === 'docs' && (
           <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -217,11 +455,7 @@ export default function Admin() {
                 </td>
                 <td><span className={styles.catBadge}>{catIcon(doc.category)} {catName(doc.category)}</span></td>
                 <td className={styles.tdDate}>{doc.date}</td>
-                <td>
-                  <span className={`${styles.statusBadge} ${doc.status === 'published' ? styles.statusPublished : doc.status === 'draft' ? styles.statusDraft : styles.statusArchived}`}>
-                    {doc.status === 'published' ? '已发布' : doc.status === 'draft' ? '草稿' : doc.status === 'archived' ? '已归档' : doc.status}
-                  </span>
-                </td>
+                <td>{renderStatus(doc.status)}</td>
                 <td className={styles.tdTags}>
                   <div className={styles.tagsWrapper}>
                     {doc.tags.slice(0, 3).map((t) => <span key={t} className={styles.tag}>{t}</span>)}
@@ -244,6 +478,144 @@ export default function Admin() {
           </tbody>
         </table>
           </div>
+          )}
+
+          {view === 'recycle' && (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th className={styles.thCheck}>
+                    <label className={styles.checkboxWrap}>
+                      <input
+                        type="checkbox"
+                        checked={recycleSelected.size === recycleDocs.length && recycleDocs.length > 0}
+                        onChange={toggleRecycleAll}
+                      />
+                      <span className={styles.checkmark}></span>
+                    </label>
+                  </th>
+                  <th>标题</th>
+                  <th>分类</th>
+                  <th>日期</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recycleLoading ? (
+                  <tr><td colSpan={6} className={styles.loadingRow}>加载回收站...</td></tr>
+                ) : recycleDocs.length === 0 ? (
+                  <tr><td colSpan={6} className={styles.loadingRow}>回收站为空</td></tr>
+                ) : recycleDocs.map((doc) => (
+                  <tr key={doc.slug} className={recycleSelected.has(doc.slug) ? styles.rowSelected : ''}>
+                    <td className={styles.tdCheck}>
+                      <label className={styles.checkboxWrap}>
+                        <input
+                          type="checkbox"
+                          checked={recycleSelected.has(doc.slug)}
+                          onChange={() => toggleRecycleSelect(doc.slug)}
+                        />
+                        <span className={styles.checkmark}></span>
+                      </label>
+                    </td>
+                    <td className={styles.tdTitle}>
+                      <span className={styles.docTitle}>{doc.title}</span>
+                      <span className={styles.docSlug}>{doc.slug}</span>
+                    </td>
+                    <td><span className={styles.catBadge}>{catIcon(doc.category)} {catName(doc.category)}</span></td>
+                    <td className={styles.tdDate}>{doc.date}</td>
+                    <td>{renderStatus(doc.status)}</td>
+                    <td>
+                      <button
+                        className={`${styles.btnSmall} ${styles.btnPublish}`}
+                        onClick={() => handleRestore(doc.slug)}
+                        disabled={actionLoading}
+                      >
+                        还原
+                      </button>
+                      <button
+                        className={`${styles.btnSmall} ${styles.btnPurge}`}
+                        onClick={() => handlePurgeOne(doc.slug, doc.title)}
+                        disabled={actionLoading}
+                      >
+                        彻底删除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          )}
+
+          {view === 'logs' && (
+          <div>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>操作者</th>
+                    <th>操作类型</th>
+                    <th>文档标题</th>
+                    <th>版本</th>
+                    <th>描述</th>
+                    <th>时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logsLoading ? (
+                    <tr><td colSpan={6} className={styles.loadingRow}>加载操作日志...</td></tr>
+                  ) : logs.length === 0 ? (
+                    <tr><td colSpan={6} className={styles.loadingRow}>暂无操作日志</td></tr>
+                  ) : logs.map((log, idx) => (
+                    <tr key={`${log.doc_slug}-${log.created_at}-${log.version}-${idx}`}>
+                      <td>{log.actor}</td>
+                      <td>
+                        <span className={`${styles.statusBadge} ${actionBadgeClass(log.action)}`}>
+                          {actionLabel(log.action)}
+                        </span>
+                      </td>
+                      <td className={styles.tdTitle}>
+                        <span className={styles.docTitle}>{log.doc_title}</span>
+                        {log.doc_slug && <span className={styles.docSlug}>{log.doc_slug}</span>}
+                      </td>
+                      <td className={styles.tdDate}>v{log.version}</td>
+                      <td className={styles.logDesc}>{log.description}</td>
+                      <td className={styles.tdDate}>{formatTime(log.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.pagination}>
+              <button
+                className={styles.btnSmall}
+                onClick={goLogsPrev}
+                disabled={logOffset === 0 || logsLoading}
+              >
+                ← PREV
+              </button>
+              <span className={styles.pageInfo}>OFFSET {logOffset}</span>
+              <button
+                className={styles.btnSmall}
+                onClick={goLogsNext}
+                disabled={logs.length < logLimit || logsLoading}
+              >
+                NEXT →
+              </button>
+              <select
+                className={styles.select}
+                value={logLimit}
+                onChange={(e) => changeLogLimit(Number(e.target.value))}
+              >
+                <option value={10}>10 / 页</option>
+                <option value={20}>20 / 页</option>
+                <option value={50}>50 / 页</option>
+              </select>
+            </div>
+          </div>
+          )}
         </div>
       </div>
 
@@ -267,6 +639,49 @@ export default function Admin() {
           onError={(msg) => showMessage('error', msg)}
         />
       )}
+
+      {/* Confirm Modal (replaces window.confirm) */}
+      {confirmState && (
+        <ConfirmModal state={confirmState} onClose={() => setConfirmState(null)} />
+      )}
+    </div>
+  );
+}
+
+// ── Reusable Confirm Modal ───────────────────────────────────
+function ConfirmModal({ state, onClose }: {
+  state: ConfirmState;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+
+  const handleConfirm = async () => {
+    setBusy(true);
+    try {
+      await state.onConfirm();
+    } catch {
+      /* 错误由调用方处理 */
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={busy ? undefined : onClose}>
+      <div className={`${styles.modal} ${styles.confirmModal}`} onClick={(e) => e.stopPropagation()}>
+        <h2 className={styles.modalTitle}>{state.title || '确认操作'}</h2>
+        <div className={styles.confirmMessage}>{state.message}</div>
+        <div className={styles.confirmActions}>
+          <button className={styles.btn} onClick={onClose} disabled={busy}>取消</button>
+          <button
+            className={state.danger ? styles.btnDanger : styles.btnPrimary}
+            onClick={handleConfirm}
+            disabled={busy}
+          >
+            {busy ? '处理中...' : (state.confirmLabel || '确认')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -496,7 +911,7 @@ function EditDocModal({ doc, categories, onClose, onSaved, onError }: {
   const [attachDesc, setAttachDesc] = useState('');
 
   // Load current content + parse attachments from frontmatter
-  useState(() => {
+  useEffect(() => {
     api.getDoc(doc.slug).then(({ content: c }) => {
       setContent(c);
       // Try to parse attachments from the YAML frontmatter
@@ -525,7 +940,7 @@ function EditDocModal({ doc, categories, onClose, onSaved, onError }: {
       setContent('# Error loading content');
       setContentLoading(false);
     });
-  });
+  }, [doc.slug]);
 
   const addAttachment = () => {
     if (!attachFile.trim()) return;

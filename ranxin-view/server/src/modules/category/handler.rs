@@ -21,7 +21,7 @@ pub async fn create_category(
     config: web::Data<Config>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::authenticate(&req, &config.jwt_secret)?;
+    middleware::authenticate(&req, config.as_ref()).await?;
 
     // Input validation
     let slug = body.slug.trim();

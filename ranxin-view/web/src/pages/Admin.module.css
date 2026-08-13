@@ -675,3 +675,92 @@
   .tdTitle { max-width: 200px; }
   .tdTags { max-width: 150px; }
 }
+
+/* View tabs (docs / recycle / logs) */
+.viewTabs {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+.viewTab {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  padding: 10px var(--space-md);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.viewTab:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+.viewTabActive {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  background: rgba(0, 240, 255, 0.1);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+/* Recycle purge button (single) */
+.btnPurge {
+  background: rgba(255, 0, 100, 0.1);
+  border-color: rgba(255, 0, 100, 0.4);
+  color: var(--accent-magenta);
+  margin-left: 6px;
+}
+.btnPurge:hover {
+  background: rgba(255, 0, 100, 0.3);
+  color: #fff;
+  border-color: #ff0064;
+}
+
+/* Confirm modal (replaces window.confirm) */
+.confirmModal {
+  width: 480px;
+  max-width: 92vw;
+  padding: var(--space-xl);
+}
+.confirmMessage {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  line-height: 1.6;
+  margin: 0 0 var(--space-lg);
+  white-space: pre-line;
+  word-break: break-all;
+}
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-md);
+}
+
+/* Log view */
+.logDesc {
+  max-width: 320px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  word-break: break-word;
+}
+.loadingRow {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 40px !important;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  flex-wrap: wrap;
+}
+.pageInfo {
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--text-secondary);
+}

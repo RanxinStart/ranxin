@@ -35,3 +35,14 @@ export interface UpdateDocRequest {
   status?: string;
   content?: string;
 }
+
+// 操作审计日志条目（对应 GET /api/audit-logs 返回格式）
+export interface AuditLog {
+  doc_slug: string;
+  doc_title: string;
+  action: string;
+  actor: string;
+  version: number;
+  description: string;
+  created_at: string;
+}
