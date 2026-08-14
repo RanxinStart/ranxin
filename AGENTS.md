@@ -223,8 +223,8 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 > **必须先读** [`docs/standards/mcp-service.md`](docs/standards/mcp-service.md)
 
 1. 创建 `<subsystem>/mcp-<name>/` 独立 crate（rmcp + axum），定义 `config.rs` / `tools.rs` / `client.rs` / `context.rs`。
-2. 工具返回类型**必须**派生 `object` schema（如 `TextResult { content }`），**禁止**直接返回 `String`（会触发 outputSchema panic → 400）。
-3. **三层校验缺一不可**：`MCP_ALLOWED_ORIGINS` 非浏览器直连留空关闭；`MCP_ALLOWED_HOSTS` **必须**放行公网域名（rmcp 默认只放行 localhost → 403）；工具返回统一走 object。
+2. 工具返回类型**统一用普通 `String` / `Result<String, String>`**（不带 `Json` 包装），走 `IntoContents` 生成 text `content`，客户端才能正常渲染。**禁止** `Json<String>`（outputSchema 根为 string → panic 400）；也**不要**用 `Json<TextResult>` 包装文本（只进 `structuredContent`，Trae 等客户端渲染成空 `[]`）。详见 Lessons Learned #21/#22。
+3. **三层校验缺一不可**：`MCP_ALLOWED_ORIGINS` 非浏览器直连留空关闭；`MCP_ALLOWED_HOSTS` **必须**放行公网域名（rmcp 默认只放行 localhost → 403）。
 4. 鉴权用统一 API Key：客户端 `X-API-Key` 经 `task_local` 透传给后端 server 校验，MCP 自身不直连数据库。
 5. Docker 独立容器监听 `80`，挂 `ranxin-network`；依赖后端时 `depends_on` + `condition: service_healthy`。
 6. Entry Nginx 增加 `/mcp/` location 反代（`proxy_buffering off` + `proxy_read_timeout 300s`，SSE 禁缓冲）。
@@ -268,7 +268,8 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 18 | `DB_ADMIN_AES_KEY` 注释声称 `ranxin_aes_key_32bytes_padding!!!` 是 32 字节，但实际是 **33 字节**（三个 `!` 多一个），base64 解码后传给 `Aes256Gcm::new_from_slice` 报 `AES key must be 32 bytes, got 33`（CRYPTO_ERROR 500），导致 `/api/assets/:id/tables` 解密 db_password 时崩溃 | AES-256-GCM 密钥必须**严格 32 字节**，生成时用 `openssl rand -base64 32` 或显式校验字节长度，禁止靠"看起来像32字节"的变量名/注释自证；改 key 后需同步 `.env.enc` |
 | 19 | 曾按旧规则「开源项目须提供 `.env.example`」创建了 `.env.example`，但本仓库约定只有 `.env.enc` 是唯一入库凭证；且 `env-vault.js lock`（`npm run env:lock`）会把 `.env.example` 一并误加密成 `.env.example.enc`（示例模板不应加密） | **禁止创建 `.env.example`**；新增变量直接在 `.env` 维护，用 `npm run env:lock -- <密码>` 生成 `.env.enc` 入库，`npm run env:unlock -- <密码>` 解密即得最新模板（已同步到 SOP 7 与 Prime Directive #10） |
 | 20 | rmcp `StreamableHttpServerConfig::default()` 的 `allowed_hosts` 默认仅 `["localhost","127.0.0.1","::1"]`，公网经 Nginx `Host $host` 代理进来的 Host（如 `ranxin.cc`）不在白名单，Streamable HTTP tower 中间件直接返回 403 `Forbidden: Host header is not allowed`（防 DNS rebinding） | 接入 rmcp Streamable HTTP 的 MCP 服务必须用 `StreamableHttpServerConfig::default().with_allowed_hosts([...])` 显式放行公网域名（经 `MCP_ALLOWED_HOSTS` 注入），不能只配 `allowed_origins`（Origin 与 Host 是两层独立校验） |
-| 21 | rmcp `#[tool]` 宏要求工具返回类型派生 `outputSchema` 根类型必须为 `object`；`Result<Json<String>, String>` 会生成 `{"type":"string"}` 非法 schema，rmcp 在 initialize/注册时直接 panic（日志 `Invalid output schema ... root type 'object', but found 'string'`），客户端收到 400 | 工具返回类型**禁止直接 `String`**，统一用派生 `Serialize + JsonSchema` 的包装结构体（如 `TextResult { content: String }`）把文本放进字段，保证 outputSchema 根为 `object` |
+| 21 | rmcp `#[tool]` 宏要求工具返回类型派生 `outputSchema` 根类型必须为 `object`；`Result<Json<String>, String>` 会生成 `{"type":"string"}` 非法 schema，rmcp 在 initialize/注册时直接 panic（日志 `Invalid output schema ... root type 'object', but found 'string'`），客户端收到 400 | 工具返回类型**禁止直接 `Json<String>`**（根类型为 string → panic）。正确做法是返回**普通 `String` / `Result<String, String>`**（不带 `Json` 包装）：此时 rmcp 不生成 outputSchema（无 panic），且走 `IntoContents` 生成 text `content`，客户端可正常渲染（详见 #22） |
+| 22 | rmcp 工具返回 `Json<TextResult>`（object 根类型，outputSchema 合法）时，rmcp 会把结果放进 `structuredContent` 字段而 `content` 为空；部分客户端（如 Trae）只渲染 text `content`，导致工具调用成功但**所有结果显示为空 `[]`**，功能看似不可用 | MCP 工具统一返回**普通 `String` / `Result<String, String>`**（不带 `Json` 包装），走 `IntoContents` 生成 text `content`；不要用 `Json<T>` 包装文本。outputSchema 留空即可（MCP 规范不强制要求 outputSchema 存在） |
 
 ---
 

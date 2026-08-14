@@ -3,9 +3,9 @@ use rmcp::handler::server::tool::ToolRouter;
 use rmcp::model::{
     Implementation, ProtocolVersion, ServerCapabilities, ServerInfo,
 };
-use rmcp::handler::server::wrapper::{Parameters, Json};
+use rmcp::handler::server::wrapper::Parameters;
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::client::BackendClient;
@@ -103,21 +103,12 @@ pub struct ListVersionsInput {
 
 // ─── 辅助函数 ───────────────────────────────────────────────────────────────
 
-/// MCP 工具统一返回结构。
+/// 构造文本返回结果。
 ///
-/// MCP 规范要求 tool 的 `outputSchema` 根类型必须是 `object`，不能直接返回 `string`，
-/// 因此所有工具把格式化文本包装进 `content` 字段，rmcp 依据该结构生成合法 outputSchema。
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct TextResult {
-    /// 返回给 AI 的文本内容
-    pub content: String,
-}
-
-/// 构造文本返回结果（供各工具 `Ok(text_result(...))` 使用）
-fn text_result(content: impl Into<String>) -> Json<TextResult> {
-    Json(TextResult {
-        content: content.into(),
-    })
+/// 直接返回 `String`（不带 `Json` 包装），rmcp 会将其作为纯文本 `content` 返回，
+/// 不产生 `structuredContent`，避免客户端（如 Trae）对 structured 内容渲染为空 `[]`。
+fn text_result(content: impl Into<String>) -> String {
+    content.into()
 }
 
 /// 截取字符串前 n 个字符
@@ -164,7 +155,7 @@ impl DocServer {
     /// slug 由后端根据「分类/标题」自动生成。
     #[tool(description = "创建一篇新博客文档。需要提供标题(title)、分类(category)和 Markdown 正文(content)，可选标签(tags)与状态(status)。\
     slug 由后端根据分类与标题自动生成并返回。")]
-    async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>) -> Result<String, String> {
         match self.client.post("/api/docs", &self.api_key(), serde_json::json!({
             "title": input.title,
             "category": input.category,
@@ -189,7 +180,7 @@ impl DocServer {
     /// 列出博客文档摘要列表（不含正文）。可按分类、状态过滤，或按关键词搜索。
     #[tool(description = "列出博客文档摘要列表（不含正文 content）。可按分类(category)、状态(status)过滤，或传 q 按关键词搜索。\
     返回每篇文档的 slug、标题、分类、日期、状态、标签与摘要。")]
-    async fn list_documents(&self, Parameters(input): Parameters<ListDocumentsInput>) -> Result<Json<TextResult>, String> {
+    async fn list_documents(&self, Parameters(input): Parameters<ListDocumentsInput>) -> Result<String, String> {
         let mut query: Vec<(String, String)> = Vec::new();
         if !input.category.is_empty() {
             query.push(("category".to_string(), input.category.clone()));
@@ -235,7 +226,7 @@ impl DocServer {
     /// 按关键词搜索博客文档，返回匹配文档的标题与 slug。
     #[tool(description = "按关键词搜索博客文档。后端会在标题、slug、摘要中进行模糊匹配（LIKE 搜索）。\
     返回匹配文档的标题、slug 与摘要，便于后续用 read_document 读取全文。")]
-    async fn search_documents(&self, Parameters(input): Parameters<SearchDocumentsInput>) -> Result<Json<TextResult>, String> {
+    async fn search_documents(&self, Parameters(input): Parameters<SearchDocumentsInput>) -> Result<String, String> {
         match self.client.get("/api/docs", &self.api_key(), vec![
             ("q".to_string(), input.query.clone()),
         ]).await {
@@ -261,7 +252,7 @@ impl DocServer {
     /// 读取单篇博客文档的完整 Markdown 正文。
     #[tool(description = "读取单篇博客文档的完整 Markdown 正文。需要提供 slug（可用 list_documents 或 search_documents 获取）。\
     返回文档的标题、分类、状态、版本与完整正文。")]
-    async fn read_document(&self, Parameters(input): Parameters<ReadDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn read_document(&self, Parameters(input): Parameters<ReadDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}", input.slug);
         match self.client.get(&path, &self.api_key(), vec![]).await {
             Err(e) => Ok(text_result(format!("读取文档失败: {}", e))),
@@ -284,7 +275,7 @@ impl DocServer {
     /// 更新一篇博客文档。只会更新传入的字段，其它字段保持不变。
     #[tool(description = "更新一篇已存在的博客文档。只需传入要修改的字段（content/title/tags/status/summary），未传字段保持不变。\
     后端会自动保存旧版本快照并 version 自增。返回更新后的文档信息（含新版本号）。")]
-    async fn update_document(&self, Parameters(input): Parameters<UpdateDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn update_document(&self, Parameters(input): Parameters<UpdateDocumentInput>) -> Result<String, String> {
         let mut body = serde_json::Map::new();
         if !input.content.is_empty() {
             body.insert("content".to_string(), Value::String(input.content.clone()));
@@ -320,7 +311,7 @@ impl DocServer {
     /// 软删除一篇博客文档（进入回收站，可还原）。
     #[tool(description = "软删除一篇博客文档。文档会进入回收站，可随时用 restore_document 还原。\
     需要提供 slug。删除后内容不会立刻丢失。")]
-    async fn delete_document(&self, Parameters(input): Parameters<DeleteDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn delete_document(&self, Parameters(input): Parameters<DeleteDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}", input.slug);
         match self.client.delete(&path, &self.api_key(), vec![]).await {
             Err(e) => Ok(text_result(format!("删除文档失败: {}", e))),
@@ -330,7 +321,7 @@ impl DocServer {
 
     /// 从回收站还原一篇已软删除的博客文档。
     #[tool(description = "从回收站还原一篇已软删除的博客文档。需要提供 slug。返回还原后的文档信息。")]
-    async fn restore_document(&self, Parameters(input): Parameters<RestoreDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn restore_document(&self, Parameters(input): Parameters<RestoreDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/restore", input.slug);
         match self.client.put(&path, &self.api_key(), Value::Null).await {
             Err(e) => Ok(text_result(format!("还原文档失败: {}", e))),
@@ -346,7 +337,7 @@ impl DocServer {
     /// 将文档回滚到指定历史版本。
     #[tool(description = "将文档回滚到指定历史版本。需要提供 slug 与 target_version（目标版本号，可用版本列表接口获取）。\
     回滚后文档内容与元数据将覆盖为目标版本的内容，并生成新的版本记录。")]
-    async fn rollback_document(&self, Parameters(input): Parameters<RollbackDocumentInput>) -> Result<Json<TextResult>, String> {
+    async fn rollback_document(&self, Parameters(input): Parameters<RollbackDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/rollback", input.slug);
         match self.client.post(&path, &self.api_key(), serde_json::json!({
             "target_version": input.target_version,
@@ -365,7 +356,7 @@ impl DocServer {
     /// 列出文档的历史版本号列表（不含正文），供回滚时选择目标版本。
     #[tool(description = "列出指定文档的历史版本列表（不含正文 content）。返回每个版本的版本号、标题、状态、操作者与时间。\
     用于配合 rollback_document 获取合法的 target_version。")]
-    async fn list_document_versions(&self, Parameters(input): Parameters<ListVersionsInput>) -> Result<Json<TextResult>, String> {
+    async fn list_document_versions(&self, Parameters(input): Parameters<ListVersionsInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/versions", input.slug);
         match self.client.get(&path, &self.api_key(), vec![]).await {
             Err(e) => Ok(text_result(format!("获取版本列表失败: {}", e))),

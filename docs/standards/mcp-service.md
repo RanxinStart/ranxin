@@ -140,27 +140,21 @@ MCP_ALLOWED_HOSTS=ranxin.cc,blog.ranxin.cc
 MCP_ALLOWED_ORIGINS=
 ```
 
-### 6.3 outputSchema 根类型必须是 object（⭐本次 400/panic 根因）
+### 6.3 工具返回类型：统一用普通 `String`（⭐本次 400/空 `[]` 根因）
 
-* 作用：MCP 规范要求 tool 的 `outputSchema` 根类型必须是 `object`。
-* 坑：工具返回 `Result<Json<String>, String>` 会生成 `{"type":"string"}` 的非法 schema，rmcp 初始化时**直接 panic**，客户端收到 400。
-* 规避：**禁止直接返回 `String`**；定义统一返回结构体，把文本放进 `content` 字段。
+* 作用：MCP 工具结果需能被客户端渲染。
+* 坑一：工具返回 `Result<Json<String>, String>` 会生成 `{"type":"string"}` 的非法 outputSchema，rmcp 初始化时**直接 panic**，客户端收到 400。
+* 坑二：工具返回 `Result<Json<TextResult>, String>`（object 根类型，outputSchema 合法）时，rmcp 把结果放进 `structuredContent` 而 `content` 为空；Trae 等客户端只渲染 text `content`，导致工具调用成功但**显示空 `[]`**。
+* 规避：**统一返回普通 `String` / `Result<String, String>`**（不带 `Json` 包装）。此时 rmcp 不生成 outputSchema（无 panic），且走 `IntoContents` 生成 text `content`，客户端正常渲染。outputSchema 留空即可（MCP 规范不强制要求）。
 
 ```rust
-/// MCP 工具统一返回结构（outputSchema 根类型必须为 object，不能直接返回 string）
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct TextResult {
-    /// 返回给 AI 的文本内容
-    pub content: String,
+// 工具签名（统一返回普通 String，不带 Json 包装）
+fn text_result(content: impl Into<String>) -> String {
+    content.into()
 }
 
-fn text_result(content: impl Into<String>) -> Json<TextResult> {
-    Json(TextResult { content: content.into() })
-}
-
-// 工具签名（返回类型必须是 object 结构，而非 String）
 async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>)
-    -> Result<Json<TextResult>, String>
+    -> Result<String, String>
 {
     Ok(text_result(format!("文档创建成功。\n- slug: {}", slug)))
 }
@@ -173,7 +167,8 @@ async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInpu
 | # | 坑 | 规避 |
 |---|----|------|
 | 1 | 以为禁了 Origin 校验就够，漏掉 rmcp 的 Host 校验 | Origin 与 Host 是两层独立校验，都要处理（见 §6.1/6.2） |
-| 2 | 工具返回 `String` 触发 outputSchema panic | 统一用 `TextResult { content }` 包装（见 §6.3） |
+| 2 | 工具返回 `Json<String>` 触发 outputSchema panic | 统一返回普通 `String`（不带 `Json` 包装，见 §6.3） |
+| 2b | 工具返回 `Json<TextResult>`，客户端显示空 `[]` | 统一返回普通 `String`（走 `IntoContents` 生成 text content，见 §6.3） |
 | 3 | 看 Cargo.toml 版本号排错，实际解析版本不同 | 以 `Cargo.lock` 为准 |
 | 4 | SSE 被 Nginx 缓冲导致连接挂起 | `/mcp/` location 必须 `proxy_buffering off` + `proxy_read_timeout 300s` |
 | 5 | MCP 服务直连数据库，打破业务边界 | MCP 通过子系统后端 server 转调数据 |
