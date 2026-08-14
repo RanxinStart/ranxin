@@ -51,13 +51,13 @@ export default function Navbar() {
                 to="/guide"
                 className={`${styles.navLink} ${location.pathname === '/guide' ? styles.active : ''}`}
               >
-                指南
+                GUIDE
               </Link>
               <Link
                 to="/admin"
                 className={`${styles.navLink} ${location.pathname === '/admin' ? styles.active : ''}`}
               >
-                管理
+                ADMIN
               </Link>
             </>
           )}
