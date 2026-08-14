@@ -184,14 +184,66 @@ async function main() {
 
   let successCount = 0;
   let failCount = 0;
+  let skippedCount = 0;       // 内容未变更，跳过加密（仅 lock 使用）
+
+  // lock 专用：全局探测密码一致性（所有 .env.enc 通常共用同一密码）
+  // - 用首个已存在的 .env.enc 尝试用本次密码解密
+  // - 解密成功 → 密码一致，后续逐文件对比内容是否变更
+  // - 解密失败 → 密码不一致，只警告一次，所有文件直接覆盖（不对比内容）
+  let passwordSame = true;
+  if (action === 'lock') {
+    const firstEnc = targets
+      .map(fp => fp + '.enc')
+      .find(fp => fs.existsSync(fp));
+    if (firstEnc) {
+      try {
+        const buf = fs.readFileSync(firstEnc);
+        const decipher = crypto.createDecipheriv(ALGORITHM, key, buf.subarray(0, 16));
+        decipher.setAuthTag(buf.subarray(16, 32));
+        decipher.update(buf.subarray(32));
+        decipher.final();
+      } catch (e) {
+        passwordSame = false;
+        console.warn('\n⚠️  警告: 本次密码与已有 .env.enc 不一致！');
+        console.warn('    旧 .env.enc 将被新密码覆盖，旧版本无法用新密码解密。');
+        console.warn('    如需保留旧密码，请立即停止并使用旧密码重新执行。\n');
+      }
+    }
+  }
 
   targets.forEach(filePath => {
     const relativePath = path.relative(rootDir, filePath);
 
     if (action === 'lock') {
       const encFilePath = filePath + '.enc';
+      const encExists = fs.existsSync(encFilePath);
       try {
         const content = fs.readFileSync(filePath);
+
+        // 密码一致且 .env.enc 已存在 → 对比内容是否变更
+        if (passwordSame && encExists) {
+          try {
+            const buf = fs.readFileSync(encFilePath);
+            const decipher = crypto.createDecipheriv(ALGORITHM, key, buf.subarray(0, 16));
+            decipher.setAuthTag(buf.subarray(16, 32));
+            const decrypted = Buffer.concat([decipher.update(buf.subarray(32)), decipher.final()]);
+            if (decrypted.equals(content)) {
+              console.log(`⚪ 内容未变更，跳过: ${relativePath}`);
+              skippedCount++;
+              return;
+            }
+            console.log(`📝 内容已变更，更新: ${relativePath}`);
+          } catch (e) {
+            // 单文件解密失败（即使全局密码一致），按变更处理
+            console.warn(`⚠️  旧 .env.enc 解密失败，将覆盖: ${relativePath}`);
+          }
+        } else if (!encExists) {
+          console.log(`🆕 首次加密: ${relativePath}`);
+        } else {
+          // passwordSame === false：密码不一致分支，全局已警告
+          console.log(`🔁 密码变更，覆盖: ${relativePath}`);
+        }
+
         const iv = crypto.randomBytes(16);
         const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
         const encrypted = Buffer.concat([cipher.update(content), cipher.final()]);
@@ -229,7 +281,21 @@ async function main() {
     }
   });
 
-  console.log(`\n🎉 执行完毕！成功: ${successCount} 个, 失败: ${failCount} 个`);
+  console.log('\n🎉 执行完毕！');
+  if (action === 'lock') {
+    console.log(`  - 加密成功: ${successCount} 个`);
+    console.log(`  - 内容未变更跳过: ${skippedCount} 个`);
+    console.log(`  - 失败: ${failCount} 个`);
+    if (failCount > 0) {
+      console.log('\n❌ 存在失败项，请检查。');
+    } else if (successCount === 0) {
+      console.log('\n✅ 所有 .env 内容均未变更，无需提交 .env.enc。');
+    } else {
+      console.log('\n⚠️  有 .env.enc 已更新，请提交代码。');
+    }
+  } else {
+    console.log(`  - 解密成功: ${successCount} 个, 失败: ${failCount} 个`);
+  }
   process.exit(failCount > 0 ? 1 : 0);
 }
 
