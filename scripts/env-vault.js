@@ -1,113 +1,239 @@
+#!/usr/bin/env node
+/**
+ * Ranxin Dimension - Env Vault
+ * --------------------------------------------------------------------------
+ * 通用凭证管理工具（跨平台，替代旧版 env.sh）。
+ *
+ * 功能:
+ *   - lock    : 扫描所有微服务目录的 .env 文件，AES-256-GCM 加密为 .env.enc
+ *   - unlock  : 扫描所有 .env.enc，解密还原为 .env
+ *   - rm      : 删除所有明文 .env / .env.*（保留 .env.enc），默认需二次确认
+ *
+ * 用法（直接调用）:
+ *   node scripts/env-vault.js <lock|unlock> <密码>
+ *   node scripts/env-vault.js rm [--yes|-y]
+ *
+ * 推荐 npm 脚本（根目录 package.json）:
+ *   npm run env:lock   -- <密码>   # 加密所有 .env -> .env.enc
+ *   npm run env:unlock -- <密码>   # 解密所有 .env.enc -> .env
+ *   npm run env:rm     -- --yes    # 删除所有明文 .env（保留 .env.enc，跳过确认）
+ * --------------------------------------------------------------------------
+ */
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const readline = require('readline');
 
 const ALGORITHM = 'aes-256-gcm';
-const password = process.argv[3];
-const action = process.argv[2]; // 'lock' 或 'unlock'
 
-if (!password || (action !== 'lock' && action !== 'unlock')) {
-  console.log('============= Ranxin Env Vault =============');
-  console.log('用法: node scripts/env-vault.js <lock|unlock> <你的密码>');
-  console.log('描述: 扫描所有微服务目录中的 .env 文件，并进行 AES-256-GCM 加密或解密');
-  console.log('============================================');
-  process.exit(1);
-}
-
-// 派生出 32 字节的密钥
-const key = crypto.scryptSync(password, 'salt', 32);
-
-// 忽略遍历的目录
+/** 遍历时跳过的目录名 */
 const IGNORED_DIRS = [
-  'node_modules', '.git', 'dist', 'target', 'build', 'out', 
+  'node_modules', '.git', 'dist', 'target', 'build', 'out',
   '.venv', 'venv', '__pycache__', '.idea', '.vscode', '.trae'
 ];
 
-// 递归查找所有的 .env 文件
-function findEnvFiles(dir, fileList = []) {
-  const files = fs.readdirSync(dir);
-  for (const file of files) {
-    const filePath = path.join(dir, file);
-    const stat = fs.statSync(filePath);
+/** 动作中文描述映射 */
+const ACTION_LABEL = { lock: '加密', unlock: '解密', rm: '删除明文' };
 
-    if (stat.isDirectory()) {
-      if (!IGNORED_DIRS.includes(file)) {
-        findEnvFiles(filePath, fileList);
+/**
+ * 打印帮助信息。
+ */
+function printHelp() {
+  console.log('============= Ranxin Env Vault =============');
+  console.log('用法:');
+  console.log('  node scripts/env-vault.js <lock|unlock> <密码>');
+  console.log('  node scripts/env-vault.js rm [--yes|-y]');
+  console.log('推荐 npm 脚本:');
+  console.log('  npm run env:lock   -- <密码>   # 加密所有 .env -> .env.enc');
+  console.log('  npm run env:unlock -- <密码>   # 解密所有 .env.enc -> .env');
+  console.log('  npm run env:rm     -- --yes    # 删除所有明文 .env（保留 .env.enc）');
+  console.log('说明: lock/unlock 一键加密/解密所有微服务的 .env 文件');
+  console.log('      rm 删除所有明文 .env（保留 .env.enc），默认需二次确认');
+  console.log('============================================');
+}
+
+/**
+ * 递归查找符合当前 action 条件的目标文件。
+ * @param {string} dir - 起始目录（绝对路径）
+ * @param {'lock'|'unlock'|'rm'} action - 当前动作
+ * @param {string[]} fileList - 累积结果
+ * @returns {string[]} 命中的文件绝对路径列表
+ */
+function findEnvFiles(dir, action, fileList = []) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    // 跳过符号链接等非目录/非普通文件
+    if (!entry.isDirectory() && !entry.isFile()) continue;
+    const filePath = path.join(dir, entry.name);
+
+    if (entry.isDirectory()) {
+      if (!IGNORED_DIRS.includes(entry.name)) {
+        findEnvFiles(filePath, action, fileList);
       }
-    } else {
-      if (action === 'lock') {
-        // 匹配 .env 或 .env.xxx (但排除 .enc 结尾的)
-        if (file.startsWith('.env') && !file.endsWith('.enc')) {
-          fileList.push(filePath);
-        }
-      } else if (action === 'unlock') {
-        // 解密时只找 .env*.enc 结尾的文件
-        if (file.startsWith('.env') && file.endsWith('.enc')) {
-          fileList.push(filePath);
-        }
-      }
+      continue;
+    }
+
+    const name = entry.name;
+    if (!name.startsWith('.env')) continue;
+
+    if (action === 'lock' || action === 'rm') {
+      // 明文 .env / .env.* （排除 .enc 结尾）
+      if (!name.endsWith('.enc')) fileList.push(filePath);
+    } else if (action === 'unlock') {
+      // 仅 .env*.enc
+      if (name.endsWith('.enc')) fileList.push(filePath);
     }
   }
   return fileList;
 }
 
-console.log(`[Env Vault] 开始扫描工作区... (${action === 'lock' ? '加密' : '解密'})`);
-const rootDir = path.resolve(__dirname, '..');
-const targetFiles = findEnvFiles(rootDir);
-
-if (targetFiles.length === 0) {
-  console.log('[Env Vault] 没有找到需要处理的文件。');
-  process.exit(0);
+/**
+ * 询问用户确认（readline 包装为 Promise）。
+ * @param {string} prompt - 提示文本
+ * @returns {Promise<string>} 用户输入
+ */
+function ask(prompt) {
+  return new Promise(resolve => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(prompt, answer => {
+      rl.close();
+      resolve(answer);
+    });
+  });
 }
 
-let successCount = 0;
-let failCount = 0;
+/**
+ * 主流程。
+ */
+async function main() {
+  const action = process.argv[2];
+  const rest = process.argv.slice(3);
 
-targetFiles.forEach(filePath => {
-  const fileExt = path.extname(filePath);
-  const relativePath = path.relative(rootDir, filePath);
-
-  if (action === 'lock') {
-    const encFilePath = filePath + '.enc';
-    try {
-      const content = fs.readFileSync(filePath);
-      const iv = crypto.randomBytes(16);
-      const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
-      const encrypted = Buffer.concat([cipher.update(content), cipher.final()]);
-      const authTag = cipher.getAuthTag();
-      
-      // 写入结构: iv(16字节) + authTag(16字节) + 加密内容
-      fs.writeFileSync(encFilePath, Buffer.concat([iv, authTag, encrypted]));
-      console.log(`✅ 加密成功: ${relativePath} -> ${relativePath}.enc`);
-      successCount++;
-    } catch (e) {
-      console.error(`❌ 加密失败: ${relativePath}`, e.message);
-      failCount++;
-    }
-  } 
-  else if (action === 'unlock') {
-    // filePath 现在是 .enc 文件，我们需要去掉 .enc 得到原始文件名
-    const originalFilePath = filePath.replace(/\.enc$/, '');
-    const relativeOriginal = path.relative(rootDir, originalFilePath);
-
-    try {
-      const content = fs.readFileSync(filePath);
-      const iv = content.subarray(0, 16);
-      const authTag = content.subarray(16, 32);
-      const encrypted = content.subarray(32);
-      
-      const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-      decipher.setAuthTag(authTag);
-      
-      const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
-      fs.writeFileSync(originalFilePath, decrypted);
-      console.log(`✅ 解密成功: ${relativePath} -> ${relativeOriginal}`);
-      successCount++;
-    } catch (e) {
-      console.error(`❌ 解密失败 (密码错误或文件损坏): ${relativePath}`);
-      failCount++;
-    }
+  if (!action || action === '-h' || action === '--help' || action === 'help') {
+    printHelp();
+    process.exit(action ? 0 : 1);
   }
-});
 
-console.log(`\n🎉 执行完毕！成功: ${successCount} 个, 失败: ${failCount} 个`);
+  if (!['lock', 'unlock', 'rm'].includes(action)) {
+    console.error('❌ 错误: 动作只能是 lock / unlock / rm');
+    printHelp();
+    process.exit(1);
+  }
+
+  const rootDir = path.resolve(__dirname, '..');
+
+  // rm 分支：无需密码，需确认
+  if (action === 'rm') {
+    const skipConfirm = rest.includes('--yes') || rest.includes('-y');
+    console.log('[Env Vault] 开始扫描工作区... (删除明文)');
+    const targets = findEnvFiles(rootDir, 'rm');
+
+    if (targets.length === 0) {
+      console.log('[Env Vault] 没有找到需要处理的文件。');
+      process.exit(0);
+    }
+
+    console.log(`[Env Vault] 找到 ${targets.length} 个明文 .env 文件:`);
+    targets.forEach(f => console.log('  - ' + path.relative(rootDir, f)));
+
+    console.log('\n⚠️  警告: 即将删除以上明文 .env 文件（保留 .env.enc）');
+    console.log('    此操作不可恢复，请确认你已经执行过 lock 或已备份。');
+
+    if (!skipConfirm) {
+      const answer = await ask('确定继续? [y/N] ');
+      if (answer.trim().toLowerCase() !== 'y') {
+        console.log('❌ 已取消删除');
+        process.exit(0);
+      }
+    }
+
+    let ok = 0;
+    let fail = 0;
+    targets.forEach(filePath => {
+      try {
+        fs.unlinkSync(filePath);
+        console.log(`✅ 删除成功: ${path.relative(rootDir, filePath)}`);
+        ok++;
+      } catch (e) {
+        console.error(`❌ 删除失败: ${path.relative(rootDir, filePath)} - ${e.message}`);
+        fail++;
+      }
+    });
+    console.log(`\n🎉 执行完毕！成功: ${ok} 个, 失败: ${fail} 个`);
+    process.exit(fail > 0 ? 1 : 0);
+  }
+
+  // lock / unlock 分支：需要密码
+  const password = rest[0];
+  if (!password) {
+    console.error(`❌ 错误: ${action} 需要提供密码`);
+    console.error(`示例: npm run env:${action} -- <密码>`);
+    process.exit(1);
+  }
+
+  // 派生出 32 字节的密钥
+  const key = crypto.scryptSync(password, 'salt', 32);
+
+  console.log(`[Env Vault] 开始扫描工作区... (${ACTION_LABEL[action]})`);
+  const targets = findEnvFiles(rootDir, action);
+
+  if (targets.length === 0) {
+    console.log('[Env Vault] 没有找到需要处理的文件。');
+    process.exit(0);
+  }
+
+  let successCount = 0;
+  let failCount = 0;
+
+  targets.forEach(filePath => {
+    const relativePath = path.relative(rootDir, filePath);
+
+    if (action === 'lock') {
+      const encFilePath = filePath + '.enc';
+      try {
+        const content = fs.readFileSync(filePath);
+        const iv = crypto.randomBytes(16);
+        const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+        const encrypted = Buffer.concat([cipher.update(content), cipher.final()]);
+        const authTag = cipher.getAuthTag();
+
+        // 写入结构: iv(16字节) + authTag(16字节) + 加密内容
+        fs.writeFileSync(encFilePath, Buffer.concat([iv, authTag, encrypted]));
+        console.log(`✅ 加密成功: ${relativePath} -> ${relativePath}.enc`);
+        successCount++;
+      } catch (e) {
+        console.error(`❌ 加密失败: ${relativePath} - ${e.message}`);
+        failCount++;
+      }
+    } else {
+      // unlock：filePath 为 .enc 文件，去掉 .enc 还原原始文件名
+      const originalFilePath = filePath.replace(/\.enc$/, '');
+      const relativeOriginal = path.relative(rootDir, originalFilePath);
+      try {
+        const content = fs.readFileSync(filePath);
+        const iv = content.subarray(0, 16);
+        const authTag = content.subarray(16, 32);
+        const encrypted = content.subarray(32);
+
+        const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+        decipher.setAuthTag(authTag);
+
+        const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+        fs.writeFileSync(originalFilePath, decrypted);
+        console.log(`✅ 解密成功: ${relativePath} -> ${relativeOriginal}`);
+        successCount++;
+      } catch (e) {
+        console.error(`❌ 解密失败 (密码错误或文件损坏): ${relativePath}`);
+        failCount++;
+      }
+    }
+  });
+
+  console.log(`\n🎉 执行完毕！成功: ${successCount} 个, 失败: ${failCount} 个`);
+  process.exit(failCount > 0 ? 1 : 0);
+}
+
+main().catch(e => {
+  console.error('❌ 未预期的错误:', e);
+  process.exit(1);
+});

@@ -277,7 +277,7 @@ GET /api/auth/verify?token=<JWT>
 3. **实现 login handler：** 代理调用 control `/api/auth/login`，从 Set-Cookie 提取 token，本地校验签名后返回
 4. **实现鉴权中间件：** 豁免 `/api/health` 和 `/api/auth/*`，从 Bearer 或 Cookie 提取 token，本地校验 JWT
 5. **Claims 兼容：** AuthClaims 结构体业务字段用 `#[serde(default)]` 容错
-6. **加密 .env：** `node scripts/env-vault.js lock ranxin0000` 加密到 `.env.enc`
+6. **加密 .env：** `npm run env:lock -- ranxin0000` 加密到 `.env.enc`
 7. **接入 ranxin-network：** `docker-compose.yaml` 声明 `ranxin-network` (external: true)
 8. **测试验证：** 用 control super_admin 账号登录子系统，确认返回 JWT
 
