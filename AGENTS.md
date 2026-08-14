@@ -67,7 +67,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 7. **[ALWAYS]** 内部服务**统一暴露 80 端口**，不配置 HTTPS（SSL 由最外层 Host Nginx 终结）。
 8. **[ALWAYS]** 后端依赖数据库等状态服务时，**必须**使用 `depends_on` + `condition: service_healthy`。
 9. **[ALWAYS]** 多阶段构建中，**每个** `FROM` 阶段都必须重新替换 apt 镜像源（不能假设继承）。
-10. **[NEVER]** `docker-compose.yaml` 中严禁硬编码 API Key / 数据库密码；必须通过 `.env` 注入，开源项目须提供 `.env.example`。详见 [`secrets-management.md` §5](docs/standards/secrets-management.md)。
+10. **[NEVER]** `docker-compose.yaml` 中严禁硬编码 API Key / 数据库密码；必须通过 `.env` 注入。**本仓库不使用 `.env.example`**——新子系统/新变量的模板直接以 `.env.enc`（AES-256-GCM 加密）作为唯一入库凭证参照，部署人用 `npm run env:unlock -- <密码>`（底层 [`scripts/env-vault.js`](scripts/env-vault.js)）解密获得 `.env`。详见 [`secrets-management.md` §5](docs/standards/secrets-management.md)。
 11. **[NEVER]** `.env` 中端口等有默认值的变量**绝对禁止**写成 `PORT=`（留空），会被解析为空字符串触发 Panic；不使用就**整行删除**。详见 [`secrets-management.md` §5.3](docs/standards/secrets-management.md)。
 
 ### 数据层 (Data)
@@ -197,13 +197,24 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 
 > **必须先读** [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md)
 
+**工具命令（根目录 `package.json`，跨平台，已替代旧版 `env.sh`）：**
+
+| 命令 | 作用 |
+|------|------|
+| `npm run env:lock -- <密码>` | 扫描所有微服务 `.env`，AES-256-GCM 加密为 `.env.enc` 入库 |
+| `npm run env:unlock -- <密码>` | 解密所有 `.env.enc` 还原为 `.env`（部署人离线操作） |
+| `npm run env:rm` | 删除所有明文 `.env`（保留 `.env.enc`），默认二次确认；加 `-- --yes` 跳过确认 |
+
+> 底层实现为 [`scripts/env-vault.js`](scripts/env-vault.js)，也可直接 `node scripts/env-vault.js <lock|unlock|rm> [参数]` 调用。
+
 1. **定位 SSOT**：PG 业务账号凭证定义在 `ranxin-data/.env`，业务子系统通过 `DATABASE_URL` 内嵌消费；修改时两边必须同步。
 2. `.env` 明文文件**严禁入库**，由 `.gitignore` 排除；只有 `.env.enc`（AES-256-GCM 加密）可入库。
-3. `.env` 必须位于**子系统根目录**（与 `docker-compose.yaml` 同级），由 `env_file: - .env` 加载。
-4. 新增 PG 业务账号时：在 `ranxin-data/.env` 追加 `XXX_DB_USER/PASSWORD`，修改 `init-databases.sh` 创建角色并授权。
-5. 修改 PG 业务账号密码时：同步更新 `ranxin-data/.env.enc` 与业务子系统 `.env.enc`，清空 `pgdata-data` 卷重新初始化（或手动 `ALTER ROLE`）。
-6. `docker-compose.yaml` 中**严禁**硬编码任何密码/Key/Secret；`environment:` 块仅声明非敏感运行时变量。
-7. 端口等有默认值的变量，不使用就**整行删除** `.env` 中的该行，**绝对禁止**写成 `PORT=`（留空触发 Panic）。
+3. **禁止创建 `.env.example`**。新增子系统或新增环境变量时，直接在子系统根目录维护 `.env`，用 `npm run env:lock -- <密码>` 加密生成 `.env.enc` 并入库；他人用 `npm run env:unlock -- <密码>` 解密获得最新 `.env` 作为模板参照。
+4. `.env` 必须位于**子系统根目录**（与 `docker-compose.yaml` 同级），由 `env_file: - .env` 加载。
+5. 新增 PG 业务账号时：在 `ranxin-data/.env` 追加 `XXX_DB_USER/PASSWORD`，修改 `init-databases.sh` 创建角色并授权。
+6. 修改 PG 业务账号密码时：同步更新 `ranxin-data/.env.enc` 与业务子系统 `.env.enc`，清空 `pgdata-data` 卷重新初始化（或手动 `ALTER ROLE`）。
+7. `docker-compose.yaml` 中**严禁**硬编码任何密码/Key/Secret；`environment:` 块仅声明非敏感运行时变量。
+8. 端口等有默认值的变量，不使用就**整行删除** `.env` 中的该行，**绝对禁止**写成 `PORT=`（留空触发 Panic）。
 
 ---
 
@@ -240,6 +251,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 16 | `split_sql_statements` 按分号拆分 SQL，不处理 PostgreSQL dollar-quoted string（`$$ ... $$`），导致包含触发器函数（`CREATE FUNCTION ... AS $$ BEGIN ... END; $$`）的 migration 被错误截断，报 `unterminated dollar-quoted string` | SQL 拆分函数必须实现字符级状态机识别 `$tag$ ... $tag$` 区域，dollar-quoted 内的分号不作为语句分隔符；或直接用 `sqlx::raw_sql()` 执行完整脚本 |
 | 17 | `ranxin-data/.env` 缺失 `POSTGRES_PASSWORD` 时，PG 镜像 entrypoint 仍可启动（使用 trust auth），但 `init-databases.sh` 中的 `psql --username "$POSTGRES_USER"` 不会认证失败，导致业务库 migration **静默跳过**（无 panic、无 error，仅 WARN），最终库存在但无表 | `.env` 必须显式设置 `POSTGRES_PASSWORD`；DB-Admin Server 启动时的 `migrate_business_databases()` 会幂等补齐，但不能依赖它作为唯一保障——init 脚本失败时应 `set -e` 立即中止 |
 | 18 | `DB_ADMIN_AES_KEY` 注释声称 `ranxin_aes_key_32bytes_padding!!!` 是 32 字节，但实际是 **33 字节**（三个 `!` 多一个），base64 解码后传给 `Aes256Gcm::new_from_slice` 报 `AES key must be 32 bytes, got 33`（CRYPTO_ERROR 500），导致 `/api/assets/:id/tables` 解密 db_password 时崩溃 | AES-256-GCM 密钥必须**严格 32 字节**，生成时用 `openssl rand -base64 32` 或显式校验字节长度，禁止靠"看起来像32字节"的变量名/注释自证；改 key 后需同步 `.env.enc` |
+| 19 | 曾按旧规则「开源项目须提供 `.env.example`」创建了 `.env.example`，但本仓库约定只有 `.env.enc` 是唯一入库凭证；且 `env-vault.js lock`（`npm run env:lock`）会把 `.env.example` 一并误加密成 `.env.example.enc`（示例模板不应加密） | **禁止创建 `.env.example`**；新增变量直接在 `.env` 维护，用 `npm run env:lock -- <密码>` 生成 `.env.enc` 入库，`npm run env:unlock -- <密码>` 解密即得最新模板（已同步到 SOP 7 与 Prime Directive #10） |
 
 ---
 

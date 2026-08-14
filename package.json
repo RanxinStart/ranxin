@@ -1,0 +1,11 @@
+{
+  "name": "ranxin-dimension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ranxin Dimension 微服务生态 - 根目录工具脚本（凭证管理）",
+  "scripts": {
+    "env:lock": "node scripts/env-vault.js lock",
+    "env:unlock": "node scripts/env-vault.js unlock",
+    "env:rm": "node scripts/env-vault.js rm"
+  }
+}
