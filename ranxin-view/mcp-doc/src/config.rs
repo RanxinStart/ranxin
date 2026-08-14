@@ -20,7 +20,7 @@ impl Config {
                 .parse()
                 .unwrap_or(80),
             allowed_origins: env::var("MCP_ALLOWED_ORIGINS")
-                .unwrap_or_else(|_| "https://ranxin.cc:23598".to_string())
+                .unwrap_or_default()
                 .split(',')
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
