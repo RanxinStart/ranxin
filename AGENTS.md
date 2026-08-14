@@ -29,6 +29,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | [`docs/standards/secrets-management.md`](docs/standards/secrets-management.md) | `[MANDATORY]` | 涉及凭证/环境变量时 | `.env`/`.env.enc` 加密、位置约定、SSOT、docker-compose env_file 规则 |
 | [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md) | `[MANDATORY]` | 新建/重构后端或前端项目时 | 后端 `modules/<domain>/{mod,handler,service,model}.rs` 四件套结构、前端目录结构、技术栈偏好 |
 | [`docs/standards/unified-auth.md`](docs/standards/unified-auth.md) | `[MANDATORY]` | 涉及登录/账号/JWT/鉴权时 | 统一鉴权架构、子系统接入规范、control API、JWT claims 格式 |
+| [`docs/standards/mcp-service.md`](docs/standards/mcp-service.md) | `[MANDATORY]` | 新增/修改 MCP 服务时 | MCP 服务开发 SOP、三层校验避坑（Origin / Host / outputSchema）、鉴权与部署 |
 | [`docs/guides/how-to-write-ai-rules.md`](docs/guides/how-to-write-ai-rules.md) | `[REQUIRED]` | 编写/迭代本文件时 | AI 规则文件的编写方法论 |
 | [`docs/preferences/frontend.md`](docs/preferences/frontend.md) | `[PREFERRED]` | 新建前端项目时 | Vue 3 + Vite + Tailwind + VueUse + TS 技术栈偏好 |
 | [`docs/preferences/galgame-style.md`](docs/preferences/galgame-style.md) | `[PREFERRED]` | Galgame 风格子系统 | 设计 Token、组件规范、动效与无障碍 |
@@ -45,6 +46,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 - 新建/重构后端或前端项目（模块结构、目录组织、技术栈选型）→ **必须先读** [`docs/standards/backend-frontend-structure.md`](docs/standards/backend-frontend-structure.md)
 - 涉及登录/账号/JWT/鉴权中间件/token 校验/用户管理 → **必须先读** [`docs/standards/unified-auth.md`](docs/standards/unified-auth.md)
 - 新增子系统接入统一鉴权 → **必须先读** [`docs/standards/unified-auth.md` §7](docs/standards/unified-auth.md)（接入 SOP）
+- 新增/修改 MCP 服务 → **必须先读** [`docs/standards/mcp-service.md`](docs/standards/mcp-service.md)（三层校验避坑：Origin / Host / outputSchema）
 - 新建 Vue 3 前端项目 → **推荐先读** [`docs/preferences/frontend.md`](docs/preferences/frontend.md)
 
 ---
@@ -216,6 +218,19 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 7. `docker-compose.yaml` 中**严禁**硬编码任何密码/Key/Secret；`environment:` 块仅声明非敏感运行时变量。
 8. 端口等有默认值的变量，不使用就**整行删除** `.env` 中的该行，**绝对禁止**写成 `PORT=`（留空触发 Panic）。
 
+### SOP 8: 新增 MCP 服务 (Adding an MCP service)
+
+> **必须先读** [`docs/standards/mcp-service.md`](docs/standards/mcp-service.md)
+
+1. 创建 `<subsystem>/mcp-<name>/` 独立 crate（rmcp + axum），定义 `config.rs` / `tools.rs` / `client.rs` / `context.rs`。
+2. 工具返回类型**必须**派生 `object` schema（如 `TextResult { content }`），**禁止**直接返回 `String`（会触发 outputSchema panic → 400）。
+3. **三层校验缺一不可**：`MCP_ALLOWED_ORIGINS` 非浏览器直连留空关闭；`MCP_ALLOWED_HOSTS` **必须**放行公网域名（rmcp 默认只放行 localhost → 403）；工具返回统一走 object。
+4. 鉴权用统一 API Key：客户端 `X-API-Key` 经 `task_local` 透传给后端 server 校验，MCP 自身不直连数据库。
+5. Docker 独立容器监听 `80`，挂 `ranxin-network`；依赖后端时 `depends_on` + `condition: service_healthy`。
+6. Entry Nginx 增加 `/mcp/` location 反代（`proxy_buffering off` + `proxy_read_timeout 300s`，SSE 禁缓冲）。
+7. 新增环境变量在 `.env` 维护后用 `npm run env:lock -- <密码>` 更新 `.env.enc`；本地 `cargo check` 通过后提交推送。
+8. 更新 `AGENTS.md` System Topology 表与 Standards Compliance Matrix。
+
 ---
 
 ## 🧠 Lessons Learned (经验教训)
@@ -253,6 +268,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 18 | `DB_ADMIN_AES_KEY` 注释声称 `ranxin_aes_key_32bytes_padding!!!` 是 32 字节，但实际是 **33 字节**（三个 `!` 多一个），base64 解码后传给 `Aes256Gcm::new_from_slice` 报 `AES key must be 32 bytes, got 33`（CRYPTO_ERROR 500），导致 `/api/assets/:id/tables` 解密 db_password 时崩溃 | AES-256-GCM 密钥必须**严格 32 字节**，生成时用 `openssl rand -base64 32` 或显式校验字节长度，禁止靠"看起来像32字节"的变量名/注释自证；改 key 后需同步 `.env.enc` |
 | 19 | 曾按旧规则「开源项目须提供 `.env.example`」创建了 `.env.example`，但本仓库约定只有 `.env.enc` 是唯一入库凭证；且 `env-vault.js lock`（`npm run env:lock`）会把 `.env.example` 一并误加密成 `.env.example.enc`（示例模板不应加密） | **禁止创建 `.env.example`**；新增变量直接在 `.env` 维护，用 `npm run env:lock -- <密码>` 生成 `.env.enc` 入库，`npm run env:unlock -- <密码>` 解密即得最新模板（已同步到 SOP 7 与 Prime Directive #10） |
 | 20 | rmcp `StreamableHttpServerConfig::default()` 的 `allowed_hosts` 默认仅 `["localhost","127.0.0.1","::1"]`，公网经 Nginx `Host $host` 代理进来的 Host（如 `ranxin.cc`）不在白名单，Streamable HTTP tower 中间件直接返回 403 `Forbidden: Host header is not allowed`（防 DNS rebinding） | 接入 rmcp Streamable HTTP 的 MCP 服务必须用 `StreamableHttpServerConfig::default().with_allowed_hosts([...])` 显式放行公网域名（经 `MCP_ALLOWED_HOSTS` 注入），不能只配 `allowed_origins`（Origin 与 Host 是两层独立校验） |
+| 21 | rmcp `#[tool]` 宏要求工具返回类型派生 `outputSchema` 根类型必须为 `object`；`Result<Json<String>, String>` 会生成 `{"type":"string"}` 非法 schema，rmcp 在 initialize/注册时直接 panic（日志 `Invalid output schema ... root type 'object', but found 'string'`），客户端收到 400 | 工具返回类型**禁止直接 `String`**，统一用派生 `Serialize + JsonSchema` 的包装结构体（如 `TextResult { content: String }`）把文本放进字段，保证 outputSchema 根为 `object` |
 
 ---
 
