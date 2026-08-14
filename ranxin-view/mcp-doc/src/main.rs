@@ -93,10 +93,13 @@ async fn main() -> anyhow::Result<()> {
         Arc::new(config.allowed_origins.into_iter().collect());
 
     // MCP Streamable HTTP Service（每个会话创建独立 DocServer 实例）
+    // allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
+    let mcp_config = rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
+        .with_allowed_hosts(config.allowed_hosts.clone());
     let mcp_service = StreamableHttpService::new(
         move || Ok(DocServer::new(client.clone())),
         Arc::new(LocalSessionManager::default()),
-        rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default(),
+        mcp_config,
     );
 
     let app = Router::new()
