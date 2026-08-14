@@ -9,6 +9,7 @@ import {
   ClipboardList,
   GitBranch,
   Container,
+  KeyRound,
   LogOut,
   Users,
   ScrollText,
@@ -47,6 +48,7 @@ const allMenuGroups: MenuGroup[] = [
   {
     items: [
       { path: '/users', label: '用户管理', icon: Users, superAdminOnly: true },
+      { path: '/api-keys', label: 'API Key', icon: KeyRound, superAdminOnly: true },
       { path: '/login-logs', label: '登录日志', icon: ScrollText, superAdminOnly: true },
     ],
   },

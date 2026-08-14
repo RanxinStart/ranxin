@@ -40,3 +40,9 @@ export const changeUserPassword = (id: number, password: string) =>
 // 登录日志
 export const getLoginLogs = (params: { page?: number; size?: number; user_id?: number; success?: boolean }) =>
   api.get('/login-logs', { params })
+
+// API Key 管理
+export const getApiKeys = () => api.get('/api-keys')
+export const createApiKey = (client_name: string) =>
+  api.post('/api-keys', { client_name })
+export const revokeApiKey = (id: number) => api.post(`/api-keys/${id}/revoke`, {})
