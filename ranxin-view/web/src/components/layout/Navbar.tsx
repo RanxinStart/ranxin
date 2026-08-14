@@ -1,8 +1,22 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { isLoggedIn } from '../../utils/auth';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
   const location = useLocation();
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn());
+
+  // 监听登录态变化（登录/登出/过期），保持导航实时更新
+  useEffect(() => {
+    const sync = () => setLoggedIn(isLoggedIn());
+    window.addEventListener('ranxinview:auth-change', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('ranxinview:auth-change', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   return (
     <nav className={styles.navbar}>
@@ -31,6 +45,22 @@ export default function Navbar() {
           >
             STATUS
           </Link>
+          {loggedIn && (
+            <>
+              <Link
+                to="/guide"
+                className={`${styles.navLink} ${location.pathname === '/guide' ? styles.active : ''}`}
+              >
+                指南
+              </Link>
+              <Link
+                to="/admin"
+                className={`${styles.navLink} ${location.pathname === '/admin' ? styles.active : ''}`}
+              >
+                管理
+              </Link>
+            </>
+          )}
         </div>
 
         <div className={styles.terminal}>
