@@ -11,6 +11,7 @@ import Git from './views/Git.vue'
 import Login from './views/Login.vue'
 import UserManagement from './views/UserManagement.vue'
 import LoginLogs from './views/LoginLogs.vue'
+import ApiKeys from './views/ApiKeys.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -28,6 +29,7 @@ const router = createRouter({
     { path: '/git', component: Git },
     { path: '/users', component: UserManagement, meta: { requireSuperAdmin: true } },
     { path: '/login-logs', component: LoginLogs, meta: { requireSuperAdmin: true } },
+    { path: '/api-keys', component: ApiKeys, meta: { requireSuperAdmin: true } },
   ],
 })
 
