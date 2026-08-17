@@ -13,6 +13,10 @@ pub struct Config {
     pub cos_custom_domain: Option<String>,
     /// 当前应用名称（用于应用鉴权白名单匹配，默认 tools）
     pub app_name: String,
+    /// 鉴权豁免路径：命中的请求完全跳过鉴权与身份注入。
+    /// 规则以 `/` 结尾表示前缀匹配，否则精确匹配。默认 `/api/health,/api/auth/`
+    /// （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
+    pub exempt_paths: Vec<String>,
     /// 应用鉴权白名单：这些应用整体放行（优先级低）。多个用英文逗号分隔。
     /// `tools` 默认在列，使工具子系统默认公开、数据归公共用户。
     pub public_apps: Vec<String>,
@@ -42,6 +46,12 @@ impl Config {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
             app_name: std::env::var("APP_NAME").unwrap_or_else(|_| "tools".into()),
+            exempt_paths: std::env::var("EXEMPT_PATHS")
+                .unwrap_or_else(|_| "/api/health,/api/auth/".into())
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
             public_apps: std::env::var("PUBLIC_APPS")
                 .unwrap_or_else(|_| "tools".into())
                 .split(',')
