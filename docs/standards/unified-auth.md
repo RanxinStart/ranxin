@@ -173,39 +173,52 @@ let token = req.headers().get("authorization")
 
 ### 3.6 鉴权策略：应用白名单 + 单独接口（⭐默认 401，白名单放行）
 
-> 参考实现：`ranxin-tools/server/src/modules/auth/middleware.rs`。
+> 参考实现：`ranxin-tools/server/src/modules/auth/middleware.rs`、`ranxin-tools/auth-policy.toml`。
 
 为使子系统可按需公开、同时默认收紧，鉴权判定按**优先级从高到低**执行：
 
 | 优先级 | 规则 | 行为 |
 |--------|------|------|
-| 1 | **豁免路径**：命中 `EXEMPT_PATHS` | 放行，不注入身份 |
-| 2 | **单独接口鉴权**：路径命中 `SECURED_PATHS` | 强制 JWT，无有效 token → 401（**最高**） |
-| 3 | **应用鉴权白名单**：`APP_NAME` ∈ `PUBLIC_APPS` | 放行，身份降级为 Public 或带 User（较低） |
+| 1 | **豁免路径**：命中 `exempt_paths` | 放行，不注入身份 |
+| 2 | **单独接口鉴权**：路径命中 `secured_paths` | 强制 JWT，无有效 token → 401（**最高**） |
+| 3 | **应用鉴权白名单**：`app_name` ∈ `public_apps` | 放行，身份降级为 Public 或带 User（较低） |
 | 4 | 默认 | 强制 JWT，无有效 token → 401 |
 
 **核心原则**：
 - **默认全部 401**：任何未命中豁免/白名单的接口都要求有效 JWT。
-- **豁免路径不硬编码**：通过 `EXEMPT_PATHS` 配置，代码默认值 `/api/health,/api/auth/`
+- **豁免路径不硬编码**：通过 `auth-policy.toml` 配置，代码默认值 `/api/health,/api/auth/`
   （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
 - 单独接口鉴权 **优先级大于** 应用鉴权：即便应用在白名单内，命中的接口仍强制鉴权。
 - 应用白名单 **优先级较小**：只放行应用层面的访问，接口级规则仍可单独收紧。
 
-#### 环境变量
+#### 配置文件：auth-policy.toml（明文，与加密凭证分离）
 
-```bash
+鉴权策略**不含任何密钥/密码**，与加密凭证 `.env` 分离，使用独立明文 TOML 文件：
+
+```toml
+# auth-policy.toml（子系统根目录，明文入库，不含密钥）
+
 # 当前应用名称（与应用白名单匹配）
-APP_NAME=tools
-# 鉴权豁免路径（逗号分隔）。规则以 `/` 或 `*` 结尾 = 前缀匹配，否则精确匹配。
-# 默认豁免健康检查与登录端点。不使用就整行删除（走代码默认值）。
-EXEMPT_PATHS=/api/health,/api/auth/
-# 应用鉴权白名单：这些应用整体放行（逗号分隔）。tools 在列 ⇒ 工具子系统默认公开
-PUBLIC_APPS=tools
-# 单独接口鉴权路径（逗号分隔，优先级最高，即使命中应用白名单也强制 JWT）
-# 规则以 `/` 或 `*` 结尾 = 前缀匹配（推荐，如 /api/players/），否则精确匹配单个路径。
-# 无需单独鉴权接口时不配置（默认空 = 无）。
-SECURED_PATHS=/api/players/,/api/uploads/
+app_name = "tools"
+
+# 鉴权豁免路径。默认豁免健康检查与登录端点（必须豁免，否则登录循环鉴权）
+exempt_paths = ["/api/health", "/api/auth/"]
+
+# 应用鉴权白名单：在列的应用整体放行（优先级低于单独接口鉴权）
+# tools 在列 ⇒ 工具子系统默认公开，数据归公共用户
+public_apps = ["tools"]
+
+# 单独接口鉴权路径（优先级最高，即使命中应用白名单也强制 JWT）
+# 留空数组表示暂无需单独鉴权的接口
+# secured_paths = ["/api/players/", "/api/uploads/"]
+secured_paths = []
 ```
+
+**配置分离原则**：
+- `.env`（加密，`.env.enc` 入库）：只放凭证 `JWT_SECRET`、`CONTROL_URL`、`DATABASE_URL` 等
+- `auth-policy.toml`（明文，直接入库）：只放路由策略 `app_name`/`exempt_paths`/`public_apps`/`secured_paths`
+- `env-vault.js` 只扫描 `.env*` 文件，`auth-policy.toml` 天然不被加密/删除
+- docker-compose 用 `volumes: - ./auth-policy.toml:/app/auth-policy.toml:ro` 挂载，改策略后 `restart` 即生效，无需 rebuild
 
 > **路径匹配语义**（统一由 `path_matches` 实现，避免 `starts_with` 误伤边界如
 > `/api/players` 误匹配 `/api/playersxxx`）：
@@ -216,7 +229,7 @@ SECURED_PATHS=/api/players/,/api/uploads/
 #### 判定逻辑示例
 
 ```rust
-// 1. 豁免路径（EXEMPT_PATHS 配置驱动）
+// 1. 豁免路径（auth-policy.toml exempt_paths 驱动）
 if path_matches(path, &config.exempt_paths) {
     return Ok(next.run(req).await);
 }
@@ -240,7 +253,7 @@ req.extensions_mut().insert(current_user.ok_or(StatusCode::UNAUTHORIZED)?);
 
 #### tools 默认公开
 
-`tools` 已默认加入 `PUBLIC_APPS`，使工具子系统无需登录即可使用、数据归公共用户；如个别接口需登录，将其前缀加入 `SECURED_PATHS` 即可。
+`tools` 已默认加入 `public_apps`，使工具子系统无需登录即可使用、数据归公共用户；如个别接口需登录，将其路径加入 `secured_paths` 即可。
 
 ---
 
@@ -372,5 +385,6 @@ GET /api/auth/verify?token=<JWT>
 | 2026-08-11 | ranxin-data 接入统一鉴权 | 本文档同批提交 |
 | 2026-08-11 | ranxin-tools 接入统一鉴权 | 本文档同批提交 |
 | 2026-08-11 | 编写统一鉴权标准文档 | 本文档 |
-| 2026-08-14 | 新增鉴权策略（§3.6）：默认 401，应用白名单 + 单独接口；tools 加入 `PUBLIC_APPS` | 本次待提交 |
-| 2026-08-14 | 豁免路径配置化（§3.6）：新增 `EXEMPT_PATHS`，禁止硬编码；统一路径匹配语义（`/`/`*` 结尾前缀匹配，否则精确匹配） | 本次待提交 |
+| 2026-08-14 | 新增鉴权策略（§3.6）：默认 401，应用白名单 + 单独接口；tools 加入 `PUBLIC_APPS` | `e5b98e4` |
+| 2026-08-14 | 豁免路径配置化（§3.6）：新增 `EXEMPT_PATHS`，禁止硬编码；统一路径匹配语义 | `e5b98e4` |
+| 2026-08-14 | 策略配置分离（§3.6）：策略变量从 `.env` 迁移到独立明文 `auth-policy.toml`（TOML 格式），与加密凭证分离 | 本次待提交 |

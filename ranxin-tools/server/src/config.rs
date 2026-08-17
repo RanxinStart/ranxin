@@ -1,4 +1,31 @@
 use dotenvy::{dotenv, from_filename};
+use serde::Deserialize;
+
+/// 鉴权策略配置（从 auth-policy.toml 读取，与加密凭证 .env 分离）
+///
+/// TOML 文件明文入库、不含任何密钥；修改后重启容器即生效，无需重新构建镜像。
+/// 文件缺失时使用安全默认值（exempt_paths 含 health/auth，保证登录不死锁）。
+#[derive(Debug, Clone, Deserialize)]
+struct AuthPolicyFile {
+    #[serde(default = "default_app_name")]
+    app_name: String,
+    #[serde(default = "default_exempt_paths")]
+    exempt_paths: Vec<String>,
+    #[serde(default = "default_public_apps")]
+    public_apps: Vec<String>,
+    #[serde(default)]
+    secured_paths: Vec<String>,
+}
+
+fn default_app_name() -> String {
+    "tools".into()
+}
+fn default_exempt_paths() -> Vec<String> {
+    vec!["/api/health".into(), "/api/auth/".into()]
+}
+fn default_public_apps() -> Vec<String> {
+    vec!["tools".into()]
+}
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -14,14 +41,13 @@ pub struct Config {
     /// 当前应用名称（用于应用鉴权白名单匹配，默认 tools）
     pub app_name: String,
     /// 鉴权豁免路径：命中的请求完全跳过鉴权与身份注入。
-    /// 规则以 `/` 结尾表示前缀匹配，否则精确匹配。默认 `/api/health,/api/auth/`
+    /// 规则以 `/` 或 `*` 结尾 → 前缀匹配，否则精确匹配。默认 `/api/health,/api/auth/`
     /// （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
     pub exempt_paths: Vec<String>,
-    /// 应用鉴权白名单：这些应用整体放行（优先级低）。多个用英文逗号分隔。
+    /// 应用鉴权白名单：这些应用整体放行（优先级低）。
     /// `tools` 默认在列，使工具子系统默认公开、数据归公共用户。
     pub public_apps: Vec<String>,
-    /// 单独接口鉴权路径前缀：即使命中应用白名单也强制要求 JWT（优先级最高）。
-    /// 多个用英文逗号分隔，例如 `/api/players,/api/uploads`。
+    /// 单独接口鉴权路径：即使命中应用白名单也强制要求 JWT（优先级最高）。
     pub secured_paths: Vec<String>,
     /// JWT 鉴权密钥。留空时跳过鉴权（开发模式兼容）。
     pub jwt_secret: String,
@@ -35,6 +61,10 @@ impl Config {
         from_filename("../.env").ok();
         // 若已在根目录启动则加载当前目录 .env
         dotenv().ok();
+
+        // 从明文 TOML 读取鉴权策略（文件不存在时用安全默认值）
+        let policy = load_auth_policy();
+
         Self {
             database_url: std::env::var("DATABASE_URL").expect("DATABASE_URL must be set"),
             cos_secret_id: std::env::var("COS_SECRET_ID").expect("COS_SECRET_ID must be set"),
@@ -45,28 +75,65 @@ impl Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
-            app_name: std::env::var("APP_NAME").unwrap_or_else(|_| "tools".into()),
-            exempt_paths: std::env::var("EXEMPT_PATHS")
-                .unwrap_or_else(|_| "/api/health,/api/auth/".into())
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
-            public_apps: std::env::var("PUBLIC_APPS")
-                .unwrap_or_else(|_| "tools".into())
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
-            secured_paths: std::env::var("SECURED_PATHS")
-                .unwrap_or_default()
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect(),
+            app_name: policy.app_name,
+            exempt_paths: policy.exempt_paths,
+            public_apps: policy.public_apps,
+            secured_paths: policy.secured_paths,
             jwt_secret: std::env::var("JWT_SECRET").unwrap_or_default(),
             control_url: std::env::var("CONTROL_URL")
                 .unwrap_or_else(|_| "http://ranxin-control-server:80".into()),
         }
     }
+}
+
+/// 从 auth-policy.toml 读取鉴权策略配置。
+///
+/// 文件路径优先用环境变量 `AUTH_POLICY_CONFIG` 指定，否则按相对路径
+/// `../auth-policy.toml`（从 server/ 启动）→ `./auth-policy.toml`（容器内）顺序探测。
+/// 文件缺失或解析失败时使用安全默认值并 warn，不阻止服务启动。
+fn load_auth_policy() -> AuthPolicyFile {
+    // 环境变量指定的路径优先
+    if let Ok(path) = std::env::var("AUTH_POLICY_CONFIG") {
+        return read_toml(&path).unwrap_or_else(|| {
+            tracing::warn!("AUTH_POLICY_CONFIG 指定的 {} 读取失败，使用默认策略", path);
+            AuthPolicyFile {
+                app_name: default_app_name(),
+                exempt_paths: default_exempt_paths(),
+                public_apps: default_public_apps(),
+                secured_paths: vec![],
+            }
+        });
+    }
+
+    // 探测相对路径
+    for path in ["../auth-policy.toml", "./auth-policy.toml"] {
+        if std::path::Path::new(path).exists() {
+            return read_toml(path).unwrap_or_else(|| {
+                tracing::warn!("{} 解析失败，使用默认策略", path);
+                AuthPolicyFile {
+                    app_name: default_app_name(),
+                    exempt_paths: default_exempt_paths(),
+                    public_apps: default_public_apps(),
+                    secured_paths: vec![],
+                }
+            });
+        }
+    }
+
+    tracing::info!("未找到 auth-policy.toml，使用默认鉴权策略");
+    AuthPolicyFile {
+        app_name: default_app_name(),
+        exempt_paths: default_exempt_paths(),
+        public_apps: default_public_apps(),
+        secured_paths: vec![],
+    }
+}
+
+/// 读取并解析 TOML 文件
+fn read_toml(path: &str) -> Option<AuthPolicyFile> {
+    let content = std::fs::read_to_string(path).ok()?;
+    toml::from_str(&content).map_err(|e| {
+        tracing::warn!("{} TOML 解析失败: {}", path, e);
+        e
+    }).ok()
 }
