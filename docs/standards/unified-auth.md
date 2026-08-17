@@ -46,7 +46,7 @@
 | **ranxin-view** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 无降级 |
 | **ranxin-agent-memory** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 本地账号降级 |
 | **ranxin-data** | ✅ 已接入 | 代理 login + 设置本地 Cookie | Cookie `auth_token` | 无降级 |
-| **ranxin-tools** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer + Cookie | 无降级 |
+| **ranxin-tools** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer + Cookie | 公共用户降级（默认公开） |
 | **ranxin-vault** | 🗓️ Planning | — | — | — |
 
 ---
@@ -171,6 +171,64 @@ let token = req.headers().get("authorization")
     .ok_or(StatusCode::UNAUTHORIZED)?;
 ```
 
+### 3.6 鉴权策略：应用白名单 + 单独接口（⭐默认 401，白名单放行）
+
+> 参考实现：`ranxin-tools/server/src/modules/auth/middleware.rs`。
+
+为使子系统可按需公开、同时默认收紧，鉴权判定按**优先级从高到低**执行：
+
+| 优先级 | 规则 | 行为 |
+|--------|------|------|
+| 1 | 豁免路径（`/api/health`、`/api/auth/*`） | 放行，不注入身份 |
+| 2 | **单独接口鉴权**：路径命中 `SECURED_PATHS` | 强制 JWT，无有效 token → 401（**最高**） |
+| 3 | **应用鉴权白名单**：`APP_NAME` ∈ `PUBLIC_APPS` | 放行，身份降级为 Public 或带 User（较低） |
+| 4 | 默认 | 强制 JWT，无有效 token → 401 |
+
+**核心原则**：
+- **默认全部 401**：任何未命中豁免/白名单的接口都要求有效 JWT。
+- 单独接口鉴权 **优先级大于** 应用鉴权：即便应用在白名单内，命中的接口仍强制鉴权。
+- 应用白名单 **优先级较小**：只放行应用层面的访问，接口级规则仍可单独收紧。
+
+#### 环境变量
+
+```bash
+# 当前应用名称（与应用白名单匹配）
+APP_NAME=tools
+# 应用鉴权白名单：这些应用整体放行（逗号分隔）。tools 在列 ⇒ 工具子系统默认公开
+PUBLIC_APPS=tools
+# 单独接口鉴权路径前缀：命中即强制 JWT（逗号分隔，优先级最高）
+SECURED_PATHS=/api/players,/api/uploads
+```
+
+#### 判定逻辑示例
+
+```rust
+// 1. 豁免路径
+if path == "/api/health" || path.starts_with("/api/auth/") {
+    return Ok(next.run(req).await);
+}
+
+let current_user = resolve_current_user(&state, &req); // Option<CurrentUser>
+
+// 2. 单独接口鉴权（优先级最高）
+if secured_paths.iter().any(|p| path.starts_with(p)) && current_user.is_none() {
+    return Err(StatusCode::UNAUTHORIZED);
+}
+
+// 3. 应用鉴权白名单（优先级较低）
+if public_apps.iter().any(|a| a == &config.app_name) {
+    req.extensions_mut().insert(current_user.unwrap_or(CurrentUser::Public));
+    return Ok(next.run(req).await);
+}
+
+// 4. 默认：强制鉴权
+req.extensions_mut().insert(current_user.ok_or(StatusCode::UNAUTHORIZED)?);
+```
+
+#### tools 默认公开
+
+`tools` 已默认加入 `PUBLIC_APPS`，使工具子系统无需登录即可使用、数据归公共用户；如个别接口需登录，将其前缀加入 `SECURED_PATHS` 即可。
+
 ---
 
 ## 4. control 认证中心 API
@@ -287,7 +345,7 @@ GET /api/auth/verify?token=<JWT>
 
 1. **黑名单不同步：** 子系统本地校验不查 `token_blacklist`，用户 logout 后 token 仍可用直到 exp。如需精确同步，调用 control `/api/auth/verify`。
 2. **密钥轮换手动：** `JWT_SECRET` 变更需同步所有子系统 `.env` + `.env.enc`，无自动化机制。
-3. **ranxin-tools 前端未接入：** 后端 login 端点已就绪，但前端无登录页和 token 注入逻辑（工具默认公开，需要时再加）。
+3. **ranxin-tools 前端未做登录注入：** 后端 login 端点已就绪，但前端无登录页和 token 注入逻辑。已通过「鉴权策略」（§3.6）将 `tools` 加入 `PUBLIC_APPS` 应用白名单，使工具默认公开、数据归公共用户；若某接口需登录，将前缀加入 `SECURED_PATHS`。
 4. **跨域 Cookie：** 子系统与 control 不同域名时，Cookie 模式不跨域。前端 SPA 需手动管理 token（localStorage + Bearer header）。
 
 ---
@@ -301,3 +359,4 @@ GET /api/auth/verify?token=<JWT>
 | 2026-08-11 | ranxin-data 接入统一鉴权 | 本文档同批提交 |
 | 2026-08-11 | ranxin-tools 接入统一鉴权 | 本文档同批提交 |
 | 2026-08-11 | 编写统一鉴权标准文档 | 本文档 |
+| 2026-08-14 | 新增鉴权策略（§3.6）：默认 401，应用白名单 + 单独接口；tools 加入 `PUBLIC_APPS` | 本次待提交 |

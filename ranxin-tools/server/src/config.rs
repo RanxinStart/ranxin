@@ -11,6 +11,14 @@ pub struct Config {
     /// 留空时回退到默认 `{bucket}.cos.{region}.myqcloud.com` 域名。
     /// 注意：预签名 upload_url 仍使用原始 COS host，因为签名绑定 host。
     pub cos_custom_domain: Option<String>,
+    /// 当前应用名称（用于应用鉴权白名单匹配，默认 tools）
+    pub app_name: String,
+    /// 应用鉴权白名单：这些应用整体放行（优先级低）。多个用英文逗号分隔。
+    /// `tools` 默认在列，使工具子系统默认公开、数据归公共用户。
+    pub public_apps: Vec<String>,
+    /// 单独接口鉴权路径前缀：即使命中应用白名单也强制要求 JWT（优先级最高）。
+    /// 多个用英文逗号分隔，例如 `/api/players,/api/uploads`。
+    pub secured_paths: Vec<String>,
     /// JWT 鉴权密钥。留空时跳过鉴权（开发模式兼容）。
     pub jwt_secret: String,
     /// ranxin-control 统一鉴权中心 URL（容器内通信）
@@ -33,6 +41,19 @@ impl Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            app_name: std::env::var("APP_NAME").unwrap_or_else(|_| "tools".into()),
+            public_apps: std::env::var("PUBLIC_APPS")
+                .unwrap_or_else(|_| "tools".into())
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
+            secured_paths: std::env::var("SECURED_PATHS")
+                .unwrap_or_default()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
             jwt_secret: std::env::var("JWT_SECRET").unwrap_or_default(),
             control_url: std::env::var("CONTROL_URL")
                 .unwrap_or_else(|_| "http://ranxin-control-server:80".into()),
