@@ -38,8 +38,9 @@ services:
     env_file:
       - .env
     environment:
-      # 后端 server，同 compose 内 service name；MCP 鉴权 X-API-Key 由后端向 control 校验
-      - MCP_SERVER_URL=http://server:80
+      # 后端 server，跨 compose 项目必须用 container_name（ranxin-network 外部网络中
+      # service name 可能被其他 compose 项目的同名服务覆盖，参见 AGENTS.md Lessons #13）
+      - MCP_SERVER_URL=http://ranxinview-server:80
 
   nginx:
     container_name: ranxinview-entry
