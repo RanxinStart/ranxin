@@ -10,6 +10,10 @@ pub struct Config {
     pub allowed_origins: Vec<String>,
     /// 允许的 Host 白名单（rmcp Streamable HTTP 内置校验，防 DNS rebinding）
     pub allowed_hosts: Vec<String>,
+    /// 统一 API Key（由 ranxin-control 签发，用于 mcp-doc → server 的内部调用鉴权）。
+    /// 不再依赖 task_local：rmcp 的 StreamableHttpService 执行工具时会 spawn 新 task，
+    /// axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作取不到 key 返回 401。
+    pub api_key: String,
 }
 
 impl Config {
@@ -33,6 +37,7 @@ impl Config {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
+            api_key: env::var("MCP_API_KEY").unwrap_or_default(),
         }
     }
 }

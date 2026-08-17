@@ -28,11 +28,11 @@ MCP 服务是子系统的 **Internal Service**，不直接暴露公网，通过�
 * 目录：`<subsystem>/mcp-<name>/`，独立 crate、独立 Docker 容器。
 * 核心文件：
   * `Cargo.toml` — 依赖声明
-  * `src/main.rs` — axum Router + rmcp `StreamableHttpService` 挂载 + 鉴权中间件
-  * `src/config.rs` — 环境变量配置（SSOT）
+  * `src/main.rs` — axum Router + rmcp `StreamableHttpService` 挂载 + 无状态中间件
+  * `src/config.rs` — 环境变量配置（SSOT，含 `MCP_API_KEY`）
   * `src/tools.rs` — `#[tool]` 工具实现 + 输入结构体
-  * `src/client.rs` — 调用后端 server 的 HTTP 客户端
-  * `src/context.rs` — 请求级上下文（API Key / Client Name，task_local）
+  * `src/client.rs` — 调用后端 server 的 HTTP 客户端，**持有 `api_key` 字段**（从 `MCP_API_KEY` 读取，所有请求自动附带 `X-API-Key` 头）
+  * **不再需要 `src/context.rs`**（task_local 方案已废弃，详见 §4）
 
 依赖声明参考：
 
@@ -77,37 +77,71 @@ mcp-doc:
 
 * 客户端在 HTTP Header 携带 `X-API-Key`（由 ranxin-control 发放）。
 * MCP 服务把 `X-API-Key` 透传给后端 server，由后端向 control 校验；或将校验逻辑收敛到后端 server。
-* 用 `task_local` 把 `X-API-Key` / `X-Client-Name` 注入请求上下文，供工具内使用。
+* **API Key 必须存入 `BackendClient` 字段**（启动时从环境变量 `MCP_API_KEY` 一次性读取），所有请求自动附带 `X-API-Key` 头。**禁止用 `task_local` 透传**（详见 §6.4）。
 
 ```rust
-// main.rs：从请求头注入 task_local 上下文
-async fn auth_middleware(req: Request, next: Next) -> Response {
-    let api_key = req.headers().get("x-api-key")
-        .and_then(|v| v.to_str().ok()).unwrap_or("").to_owned();
-    let client_name = req.headers().get("x-client-name")
-        .and_then(|v| v.to_str().ok()).unwrap_or("").to_owned();
-    API_KEY.scope(api_key, CLIENT_NAME.scope(client_name, next.run(req))).await
+// config.rs
+pub struct Config {
+    pub api_key: String,
+    // ...
 }
+impl Config {
+    pub fn from_env() -> Self {
+        Self {
+            api_key: env::var("MCP_API_KEY").unwrap_or_default(),
+            // ...
+        }
+    }
+}
+
+// client.rs：BackendClient 持有 api_key 字段
+#[derive(Clone)]
+pub struct BackendClient {
+    client: Client,
+    pub base_url: String,
+    api_key: String,
+}
+
+impl BackendClient {
+    pub fn new(base_url: String, api_key: String) -> Self { /* ... */ }
+
+    async fn request(&self, /* ... */) -> Result<Value, String> {
+        let mut builder = /* ... */;
+        if !self.api_key.is_empty() {
+            builder = builder.header("X-API-Key", &self.api_key);
+        }
+        // ...
+    }
+}
+
+// main.rs：构造 client 时传入 api_key
+let client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
+let mcp_service = StreamableHttpService::new(
+    move || Ok(DocServer::new(client.clone())),
+    /* ... */
+);
 ```
+
+> ⚠️ **axum middleware 不再注入 `task_local`**。rmcp `StreamableHttpService` 执行工具时会 spawn 新 task，task_local 在新 task 中 `try_with` 返回 `Err`，导致写操作取不到 key → 401（详见 §6.4）。axum middleware 只保留**无状态校验**（如 Origin 白名单）。
 
 ---
 
 ## 5. 开发 SOP
 
 1. 创建 `<subsystem>/mcp-<name>/` crate，声明依赖（见 §2）。
-2. 定义 `config.rs`，从环境变量读取配置（`MCP_SERVER_URL`、`MCP_ALLOWED_ORIGINS`、`MCP_ALLOWED_HOSTS`、`MCP_PORT`）。
-3. 在 `tools.rs` 用 `#[tool]` 定义各工具，输入结构体派生 `Deserialize + JsonSchema`。
-4. 在 `main.rs` 组装 axum Router，`nest_service("/mcp", mcp_service)`，挂载鉴权中间件。
-5. **按 §6 配置三层校验**（Origin / Host / outputSchema）。
+2. 定义 `config.rs`，从环境变量读取配置（`MCP_SERVER_URL`、`MCP_ALLOWED_ORIGINS`、`MCP_ALLOWED_HOSTS`、`MCP_PORT`、`MCP_API_KEY`）。
+3. 在 `tools.rs` 用 `#[tool]` 定义各工具，输入结构体派生 `Deserialize + JsonSchema`。工具内调用 `self.client.post/get/put/delete(...)` 时**无需传 api_key**（已存入 BackendClient）。
+4. 在 `main.rs` 组装 axum Router，`nest_service("/mcp", mcp_service)`，仅挂载**无状态中间件**（如 Origin 白名单）。**禁止**挂载 task_local 注入中间件。
+5. **按 §6 配置三层校验 + §6.4 task_local 坑**（Origin / Host / outputSchema / 鉴权上下文）。
 6. 在 Gde guide 页/文档补充客户端接入说明（常驻 `mcpServers` 或按需 SKILL）。
 7. 更新 `AGENTS.md` 的 System Topology 表与 Standards Compliance Matrix。
 8. 本地 `cargo check` 通过后，用 `npm run env:lock` 更新 `.env.enc`，提交推送，服务器 pull + `docker compose up -d --build mcp-<name>`。
 
 ---
 
-## 6. 三大校验坑（必读，本次实战「一波三折」的根因）
+## 6. 四大校验坑（必读，本次实战「一波三折」的根因）
 
-MCP 服务在公网暴露时会经过 **三层独立校验**，任一层不满足都会拒请求。这三层**彼此独立**，只修一层不够。
+MCP 服务在公网暴露时会经过 **四层独立校验**，任一层不满足都会拒请求。这四层**彼此独立**，只修一层不够。
 
 ### 6.1 Origin 校验（自己写的中间件）
 
@@ -160,6 +194,36 @@ async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInpu
 }
 ```
 
+### 6.4 鉴权上下文：禁止 task_local，存入 BackendClient 字段（⭐本次写操作 401 根因）
+
+* 作用：让 rmcp 工具内的请求自动携带 `X-API-Key` 头。
+* 坑：早期方案在 axum middleware 用 `tokio::task_local!`（`API_KEY`）注入请求级上下文，工具内 `API_KEY.try_with(|k| k.clone()).unwrap_or_default()` 取出。**读操作偶发正常**，但**写操作（POST/PUT/DELETE）间歇性 401**。
+  * 根因：rmcp `StreamableHttpService` 执行工具时会 `tokio::spawn` 新 task。task_local 只在设置它的 task 及其**子 task** 中可见；rmcp spawn 的 task **不是** middleware task 的子 task，`try_with` 返回 `Err` → `unwrap_or_default()` 得到空串 → 请求未带 `X-API-Key` 头 → 后端 401。
+  * 读操作偶发正常是因为 rmcp 某些路径在原 task 内同步执行；写操作走异步 spawn，必然丢失上下文。
+* 规避：**API Key 存入 `BackendClient` 字段**，启动时从环境变量 `MCP_API_KEY` 一次性读取，所有请求自动附带 `X-API-Key` 头。axum middleware **不再注入 task_local**，只保留无状态校验（如 Origin 白名单）。
+
+```rust
+// .env
+MCP_API_KEY=<ranxin-control 签发的统一 API Key>
+
+// client.rs：BackendClient 持有 api_key 字段
+pub struct BackendClient {
+    client: Client,
+    pub base_url: String,
+    api_key: String,  // 从 MCP_API_KEY 启动时一次性读取
+}
+
+async fn request(&self, /* ... */) -> Result<Value, String> {
+    let mut builder = /* ... */;
+    if !self.api_key.is_empty() {
+        builder = builder.header("X-API-Key", &self.api_key);
+    }
+    // ...
+}
+```
+
+> ✅ 这样无论 rmcp 在哪个 task 执行工具，都能通过 `self.client` 访问到 API Key，所有请求都带 `X-API-Key` 头。
+
 ---
 
 ## 7. 其他避坑清单
@@ -174,7 +238,7 @@ async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInpu
 | 5 | MCP 服务直连数据库，打破业务边界 | MCP 通过子系统后端 server 转调数据 |
 | 6 | 用 localStorage / 前端直连 MCP | 一律走 `/api/` + API Key，禁止前端直连 |
 | 7 | 新增环境变量不入库 | 在 `.env` 维护后 `npm run env:lock` 生成 `.env.enc`（遵循 [`secrets-management.md`](secrets-management.md)） |
-| 8 | 工具内部无鉴权，任意 API Key 可调用 | 每个工具都从 task_local 取 API Key 透传给后端，后端统一校验 |
+| 8 | 工具内部无鉴权，任意 API Key 可调用 | API Key 存入 `BackendClient` 字段（从 `MCP_API_KEY` 读取），所有请求自动附带 `X-API-Key` 头，后端统一校验。**禁止用 task_local**（见 §6.4） |
 
 ---
 

@@ -9,7 +9,6 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::client::BackendClient;
-use crate::context::API_KEY;
 
 // ─── 工具函数 ─────────────────────────────────────────────────────────────────
 
@@ -212,11 +211,6 @@ impl MemoryServer {
         }
     }
 
-    /// 从 task_local 读取当前请求的 API Key
-    fn api_key(&self) -> String {
-        API_KEY.try_with(|k| k.clone()).unwrap_or_default()
-    }
-
     // ─── 工具实现 ─────────────────────────────────────────────────────────────
 
     #[tool(description = "\
@@ -229,7 +223,7 @@ impl MemoryServer {
     }
     async fn _remember_user_fact(&self, input: RememberUserFactInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.post("/api/memories", &self.api_key(), serde_json::json!({
+        match self.client.post("/api/memories", serde_json::json!({
             "content": input.text,
             "project_name": pn,
             "client_name": "",
@@ -259,7 +253,7 @@ impl MemoryServer {
             return "错误: 项目文档必须指定 project_name。请使用项目根目录名或正式项目名。".to_string();
         }
         let path = format!("/api/projects/{}/documents", input.project_name);
-        match self.client.post(&path, &self.api_key(), serde_json::json!({
+        match self.client.post(&path, serde_json::json!({
             "content": input.content,
             "title": input.title,
         })).await {
@@ -281,7 +275,7 @@ impl MemoryServer {
     }
     async fn _search_user_memory(&self, input: SearchUserMemoryInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.get("/api/memories/search", &self.api_key(), vec![
+        match self.client.get("/api/memories/search", vec![
             ("q".to_string(), input.query),
             ("limit".to_string(), input.limit.to_string()),
             ("project_name".to_string(), pn),
@@ -305,7 +299,7 @@ impl MemoryServer {
             return "错误: 项目知识搜索必须指定 project_name。".to_string();
         }
         let path = format!("/api/projects/{}/search", input.project_name);
-        match self.client.post(&path, &self.api_key(), serde_json::json!({
+        match self.client.post(&path, serde_json::json!({
             "q": input.query,
             "limit": input.limit,
         })).await {
@@ -325,7 +319,7 @@ impl MemoryServer {
     }
     async fn _load_design_philosophy(&self, input: LoadDesignPhilosophyInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.get("/api/memories", &self.api_key(), vec![
+        match self.client.get("/api/memories", vec![
             ("limit".to_string(), input.limit.to_string()),
             ("project_name".to_string(), pn),
             ("kinds".to_string(), "design_philosophy".to_string()),
@@ -347,7 +341,7 @@ impl MemoryServer {
     }
     async fn _remember_design_philosophy(&self, input: RememberDesignPhilosophyInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.post("/api/memories/philosophy", &self.api_key(), serde_json::json!({
+        match self.client.post("/api/memories/philosophy", serde_json::json!({
             "content": input.text,
             "project_name": pn,
         })).await {
@@ -365,7 +359,7 @@ impl MemoryServer {
     }
     async fn _record_architecture_decision(&self, input: RecordArchitectureDecisionInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.post("/api/memories/decision", &self.api_key(), serde_json::json!({
+        match self.client.post("/api/memories/decision", serde_json::json!({
             "decision": input.decision,
             "rationale": input.rationale,
             "alternatives": input.alternatives,
@@ -384,7 +378,7 @@ impl MemoryServer {
     }
     async fn _search_architecture_decision(&self, input: SearchArchitectureDecisionInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.get("/api/memories/search", &self.api_key(), vec![
+        match self.client.get("/api/memories/search", vec![
             ("q".to_string(), input.query),
             ("limit".to_string(), input.limit.to_string()),
             ("project_name".to_string(), pn),
@@ -407,7 +401,7 @@ impl MemoryServer {
     }
     async fn _remember_episodic(&self, input: RememberEpisodicInput) -> String {
         let pn = pname(&input.project_name).to_string();
-        match self.client.post("/api/memories/episodic", &self.api_key(), serde_json::json!({
+        match self.client.post("/api/memories/episodic", serde_json::json!({
             "content": input.text,
             "project_name": pn,
         })).await {
@@ -428,7 +422,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
 
         if input.list_project {
             let path = format!("/api/projects/{}/documents", pn);
-            match self.client.get(&path, &self.api_key(), vec![
+            match self.client.get(&path, vec![
                 ("limit".to_string(), input.limit.to_string()),
             ]).await {
                 Err(e) => format!("错误: {}", e),
@@ -449,7 +443,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
                 }
             }
         } else {
-            match self.client.get("/api/memories", &self.api_key(), vec![
+            match self.client.get("/api/memories", vec![
                 ("limit".to_string(), input.limit.to_string()),
                 ("project_name".to_string(), pn),
             ]).await {
@@ -492,7 +486,6 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
             // 先尝试删除用户记忆
             let r1 = self.client.delete(
                 &format!("/api/memories/{}", mid),
-                &self.api_key(),
                 vec![("project_name".to_string(), pn.clone())],
             ).await;
 
@@ -502,7 +495,6 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
                 // 回退：尝试删除项目文档
                 let r2 = self.client.delete(
                     &format!("/api/projects/{}/documents/{}", pn, mid),
-                    &self.api_key(),
                     vec![],
                 ).await;
                 if r2.is_ok() {
@@ -523,7 +515,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
     }
     async fn _feedback_memory(&self, input: FeedbackMemoryInput) -> String {
         let path = format!("/api/memories/{}/feedback", input.memory_id);
-        match self.client.post(&path, &self.api_key(), serde_json::json!({
+        match self.client.post(&path, serde_json::json!({
             "rating": input.rating,
         })).await {
             Err(e) => format!("错误: {}", e),
