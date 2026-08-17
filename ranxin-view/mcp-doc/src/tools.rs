@@ -9,7 +9,6 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::client::BackendClient;
-use crate::context::API_KEY;
 
 // ─── 工具参数结构体 ─────────────────────────────────────────────────────────
 
@@ -144,11 +143,6 @@ impl DocServer {
         }
     }
 
-    /// 从 task_local 读取当前请求的 API Key
-    fn api_key(&self) -> String {
-        API_KEY.try_with(|k| k.clone()).unwrap_or_default()
-    }
-
     // ─── 工具实现 ─────────────────────────────────────────────────────────────
 
     /// 创建一篇新博客文档。传入标题、分类、Markdown 正文，可选标签与状态。
@@ -156,7 +150,7 @@ impl DocServer {
     #[tool(description = "创建一篇新博客文档。需要提供标题(title)、分类(category)和 Markdown 正文(content)，可选标签(tags)与状态(status)。\
     slug 由后端根据分类与标题自动生成并返回。")]
     async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>) -> Result<String, String> {
-        match self.client.post("/api/docs", &self.api_key(), serde_json::json!({
+        match self.client.post("/api/docs", serde_json::json!({
             "title": input.title,
             "category": input.category,
             "tags": input.tags,
@@ -191,7 +185,7 @@ impl DocServer {
         if !input.q.is_empty() {
             query.push(("q".to_string(), input.q.clone()));
         }
-        match self.client.get("/api/docs", &self.api_key(), query).await {
+        match self.client.get("/api/docs", query).await {
             Err(e) => Ok(text_result(format!("获取文档列表失败: {}", e))),
             Ok(v) => {
                 let docs = v.as_array().cloned().unwrap_or_default();
@@ -227,7 +221,7 @@ impl DocServer {
     #[tool(description = "按关键词搜索博客文档。后端会在标题、slug、摘要中进行模糊匹配（LIKE 搜索）。\
     返回匹配文档的标题、slug 与摘要，便于后续用 read_document 读取全文。")]
     async fn search_documents(&self, Parameters(input): Parameters<SearchDocumentsInput>) -> Result<String, String> {
-        match self.client.get("/api/docs", &self.api_key(), vec![
+        match self.client.get("/api/docs", vec![
             ("q".to_string(), input.query.clone()),
         ]).await {
             Err(e) => Ok(text_result(format!("搜索文档失败: {}", e))),
@@ -254,7 +248,7 @@ impl DocServer {
     返回文档的标题、分类、状态、版本与完整正文。")]
     async fn read_document(&self, Parameters(input): Parameters<ReadDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}", input.slug);
-        match self.client.get(&path, &self.api_key(), vec![]).await {
+        match self.client.get(&path, vec![]).await {
             Err(e) => Ok(text_result(format!("读取文档失败: {}", e))),
             Ok(v) => {
                 let content = str_field(&v, "content");
@@ -297,7 +291,7 @@ impl DocServer {
         }
 
         let path = format!("/api/docs/{}", input.slug);
-        match self.client.put(&path, &self.api_key(), Value::Object(body)).await {
+        match self.client.put(&path, Value::Object(body)).await {
             Err(e) => Ok(text_result(format!("更新文档失败: {}", e))),
             Ok(v) => Ok(text_result(format!(
                 "文档更新成功。\n- slug: {}\n- 标题: {}\n- 状态: {}\n- 新版本: {}",
@@ -313,7 +307,7 @@ impl DocServer {
     需要提供 slug。删除后内容不会立刻丢失。")]
     async fn delete_document(&self, Parameters(input): Parameters<DeleteDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}", input.slug);
-        match self.client.delete(&path, &self.api_key(), vec![]).await {
+        match self.client.delete(&path, vec![]).await {
             Err(e) => Ok(text_result(format!("删除文档失败: {}", e))),
             Ok(v) => Ok(text_result(format!("文档已软删除（进入回收站）。\n- slug: {}", v["deleted"].as_str().unwrap_or(&input.slug))))
         }
@@ -323,7 +317,7 @@ impl DocServer {
     #[tool(description = "从回收站还原一篇已软删除的博客文档。需要提供 slug。返回还原后的文档信息。")]
     async fn restore_document(&self, Parameters(input): Parameters<RestoreDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/restore", input.slug);
-        match self.client.put(&path, &self.api_key(), Value::Null).await {
+        match self.client.put(&path, Value::Null).await {
             Err(e) => Ok(text_result(format!("还原文档失败: {}", e))),
             Ok(v) => Ok(text_result(format!(
                 "文档已从回收站还原。\n- slug: {}\n- 标题: {}\n- 状态: {}\n- 版本: {}",
@@ -339,7 +333,7 @@ impl DocServer {
     回滚后文档内容与元数据将覆盖为目标版本的内容，并生成新的版本记录。")]
     async fn rollback_document(&self, Parameters(input): Parameters<RollbackDocumentInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/rollback", input.slug);
-        match self.client.post(&path, &self.api_key(), serde_json::json!({
+        match self.client.post(&path, serde_json::json!({
             "target_version": input.target_version,
         })).await {
             Err(e) => Ok(text_result(format!("回滚文档失败: {}", e))),
@@ -358,7 +352,7 @@ impl DocServer {
     用于配合 rollback_document 获取合法的 target_version。")]
     async fn list_document_versions(&self, Parameters(input): Parameters<ListVersionsInput>) -> Result<String, String> {
         let path = format!("/api/docs/{}/versions", input.slug);
-        match self.client.get(&path, &self.api_key(), vec![]).await {
+        match self.client.get(&path, vec![]).await {
             Err(e) => Ok(text_result(format!("获取版本列表失败: {}", e))),
             Ok(v) => {
                 let versions = v.as_array().cloned().unwrap_or_default();

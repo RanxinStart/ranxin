@@ -223,10 +223,10 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 
 > **必须先读** [`docs/standards/mcp-service.md`](docs/standards/mcp-service.md)
 
-1. 创建 `<subsystem>/mcp-<name>/` 独立 crate（rmcp + axum），定义 `config.rs` / `tools.rs` / `client.rs` / `context.rs`。
+1. 创建 `<subsystem>/mcp-<name>/` 独立 crate（rmcp + axum），定义 `config.rs` / `tools.rs` / `client.rs`（**不再需要 `context.rs`**）。
 2. 工具返回类型**统一用普通 `String` / `Result<String, String>`**（不带 `Json` 包装），走 `IntoContents` 生成 text `content`，客户端才能正常渲染。**禁止** `Json<String>`（outputSchema 根为 string → panic 400）；也**不要**用 `Json<TextResult>` 包装文本（只进 `structuredContent`，Trae 等客户端渲染成空 `[]`）。详见 Lessons Learned #21/#22。
 3. **三层校验缺一不可**：`MCP_ALLOWED_ORIGINS` 非浏览器直连留空关闭；`MCP_ALLOWED_HOSTS` **必须**放行公网域名（rmcp 默认只放行 localhost → 403）。
-4. 鉴权用统一 API Key：客户端 `X-API-Key` 经 `task_local` 透传给后端 server 校验，MCP 自身不直连数据库。
+4. 鉴权用统一 API Key：**禁止用 `task_local` 透传**（rmcp `StreamableHttpService` 执行工具时会 spawn 新 task，task_local 在新 task 中 `try_with` 返回 `Err` → 写操作 401，详见 Lessons Learned #23）。正确做法：API Key 作为 `BackendClient` 字段，从环境变量 `MCP_API_KEY` 启动时一次性读取，所有请求自动附带 `X-API-Key` 头。MCP 自身不直连数据库。
 5. Docker 独立容器监听 `80`，挂 `ranxin-network`；依赖后端时 `depends_on` + `condition: service_healthy`。
 6. Entry Nginx 增加 `/mcp/` location 反代（`proxy_buffering off` + `proxy_read_timeout 300s`，SSE 禁缓冲）。
 7. 新增环境变量在 `.env` 维护后用 `npm run env:lock -- <密码>` 更新 `.env.enc`；本地 `cargo check` 通过后提交推送。
@@ -271,6 +271,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 | 20 | rmcp `StreamableHttpServerConfig::default()` 的 `allowed_hosts` 默认仅 `["localhost","127.0.0.1","::1"]`，公网经 Nginx `Host $host` 代理进来的 Host（如 `ranxin.cc`）不在白名单，Streamable HTTP tower 中间件直接返回 403 `Forbidden: Host header is not allowed`（防 DNS rebinding） | 接入 rmcp Streamable HTTP 的 MCP 服务必须用 `StreamableHttpServerConfig::default().with_allowed_hosts([...])` 显式放行公网域名（经 `MCP_ALLOWED_HOSTS` 注入），不能只配 `allowed_origins`（Origin 与 Host 是两层独立校验） |
 | 21 | rmcp `#[tool]` 宏要求工具返回类型派生 `outputSchema` 根类型必须为 `object`；`Result<Json<String>, String>` 会生成 `{"type":"string"}` 非法 schema，rmcp 在 initialize/注册时直接 panic（日志 `Invalid output schema ... root type 'object', but found 'string'`），客户端收到 400 | 工具返回类型**禁止直接 `Json<String>`**（根类型为 string → panic）。正确做法是返回**普通 `String` / `Result<String, String>`**（不带 `Json` 包装）：此时 rmcp 不生成 outputSchema（无 panic），且走 `IntoContents` 生成 text `content`，客户端可正常渲染（详见 #22） |
 | 22 | rmcp 工具返回 `Json<TextResult>`（object 根类型，outputSchema 合法）时，rmcp 会把结果放进 `structuredContent` 字段而 `content` 为空；部分客户端（如 Trae）只渲染 text `content`，导致工具调用成功但**所有结果显示为空 `[]`**，功能看似不可用 | MCP 工具统一返回**普通 `String` / `Result<String, String>`**（不带 `Json` 包装），走 `IntoContents` 生成 text `content`；不要用 `Json<T>` 包装文本。outputSchema 留空即可（MCP 规范不强制要求 outputSchema 存在） |
+| 23 | 在 axum middleware 中用 `tokio::task_local!`（如 `API_KEY`）注入请求级上下文，依赖该上下文的**读操作**能正常工作，但**写操作**（POST/PUT/DELETE）间歇性返回 401。根因：rmcp `StreamableHttpService` 执行工具时会 `tokio::spawn` 新 task，task_local 只在设置它的 task 及其子 task 中可见，rmcp 内部 spawn 的 task **不是** middleware task 的子 task，`try_with` 返回 `Err` → `unwrap_or_default()` 得到空串 → 请求未带 `X-API-Key` 头 → 后端 401。读操作偶发正常是因为 rmcp 某些路径在原 task 内同步执行 | MCP 服务**禁止用 `task_local` 传递请求级凭证**。需要全请求可用的字段（如 API Key、Client Name）应存入 `BackendClient` 字段，从环境变量（如 `MCP_API_KEY`）启动时一次性读取，让 rmcp spawn 的任意 task 都能通过 `self.client.api_key` 访问。axum middleware 只保留无状态校验（如 Origin 白名单） |
 
 ---
 

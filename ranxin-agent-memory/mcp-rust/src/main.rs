@@ -1,5 +1,4 @@
 mod config;
-mod context;
 mod client;
 mod tools;
 
@@ -20,30 +19,9 @@ use rmcp::transport::streamable_http_server::{
 
 use client::BackendClient;
 use config::Config;
-use context::{API_KEY, CLIENT_NAME};
 use tools::MemoryServer;
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
-
-/// 从 X-API-Key / X-Client-Name 请求头注入 task_local 上下文
-async fn auth_middleware(req: Request, next: Next) -> Response {
-    let api_key = req
-        .headers()
-        .get("x-api-key")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_owned();
-    let client_name = req
-        .headers()
-        .get("x-client-name")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_owned();
-
-    API_KEY
-        .scope(api_key, CLIENT_NAME.scope(client_name, next.run(req)))
-        .await
-}
 
 /// Origin 白名单校验（防止 DNS rebinding）
 async fn origin_middleware(
@@ -84,10 +62,19 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let config = Config::from_env();
-    let client = BackendClient::new(config.server_url.clone());
+
+    // BackendClient 持有 api_key（来自 MCP_API_KEY），所有请求自动附带 X-API-Key 头。
+    // 不再用 task_local：rmcp StreamableHttpService 执行工具时会 spawn 新 task，
+    // axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作 401。
+    let client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
 
     tracing::info!("Backend server URL: {}", config.server_url);
     tracing::info!("Allowed origins: {:?}", config.allowed_origins);
+    if config.api_key.is_empty() {
+        tracing::warn!("MCP_API_KEY 未配置，所有需要鉴权的接口将返回 401");
+    } else {
+        tracing::info!("API Key configured (len={})", config.api_key.len());
+    }
 
     let allowed_origins: Arc<HashSet<String>> =
         Arc::new(config.allowed_origins.into_iter().collect());
@@ -105,7 +92,6 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/mcp/version", get(version_handler))
         .nest_service("/mcp", mcp_service)
-        .layer(axum::middleware::from_fn(auth_middleware))
         .layer(axum::middleware::from_fn_with_state(
             allowed_origins,
             origin_middleware,

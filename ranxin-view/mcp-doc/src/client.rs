@@ -2,27 +2,35 @@ use reqwest::Client;
 use serde_json::Value;
 use std::time::Duration;
 
-/// 后端 HTTP 客户端，代理所有对 server:80 的调用
+/// 后端 HTTP 客户端，代理所有对 server:80 的调用。
+///
+/// 持有 `api_key` 字段（来自环境变量 `MCP_API_KEY`），所有请求自动附带 `X-API-Key` 头。
+/// 之所以不用 task_local：rmcp 的 StreamableHttpService 在执行工具时会 spawn 新 task，
+/// axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作取不到 key → 401。
 #[derive(Clone)]
 pub struct BackendClient {
     client: Client,
     pub base_url: String,
+    api_key: String,
 }
 
 impl BackendClient {
-    pub fn new(base_url: String) -> Self {
+    pub fn new(base_url: String, api_key: String) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
             .expect("failed to build reqwest client");
-        Self { client, base_url }
+        Self {
+            client,
+            base_url,
+            api_key,
+        }
     }
 
     async fn request(
         &self,
         method: &str,
         path: &str,
-        api_key: &str,
         body: Option<Value>,
         query: Option<&[(String, String)]>,
     ) -> Result<Value, String> {
@@ -36,8 +44,8 @@ impl BackendClient {
             m => return Err(format!("unknown method: {}", m)),
         };
 
-        if !api_key.is_empty() {
-            builder = builder.header("X-API-Key", api_key);
+        if !self.api_key.is_empty() {
+            builder = builder.header("X-API-Key", &self.api_key);
         }
         if let Some(q) = query {
             builder = builder.query(q);
@@ -58,19 +66,19 @@ impl BackendClient {
         }
     }
 
-    pub async fn get(&self, path: &str, api_key: &str, query: Vec<(String, String)>) -> Result<Value, String> {
-        self.request("GET", path, api_key, None, Some(&query)).await
+    pub async fn get(&self, path: &str, query: Vec<(String, String)>) -> Result<Value, String> {
+        self.request("GET", path, None, Some(&query)).await
     }
 
-    pub async fn post(&self, path: &str, api_key: &str, body: Value) -> Result<Value, String> {
-        self.request("POST", path, api_key, Some(body), None).await
+    pub async fn post(&self, path: &str, body: Value) -> Result<Value, String> {
+        self.request("POST", path, Some(body), None).await
     }
 
-    pub async fn put(&self, path: &str, api_key: &str, body: Value) -> Result<Value, String> {
-        self.request("PUT", path, api_key, Some(body), None).await
+    pub async fn put(&self, path: &str, body: Value) -> Result<Value, String> {
+        self.request("PUT", path, Some(body), None).await
     }
 
-    pub async fn delete(&self, path: &str, api_key: &str, query: Vec<(String, String)>) -> Result<Value, String> {
-        self.request("DELETE", path, api_key, None, Some(&query)).await
+    pub async fn delete(&self, path: &str, query: Vec<(String, String)>) -> Result<Value, String> {
+        self.request("DELETE", path, None, Some(&query)).await
     }
 }
