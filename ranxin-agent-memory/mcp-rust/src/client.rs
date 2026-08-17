@@ -60,7 +60,12 @@ impl BackendClient {
         if status.is_success() {
             Ok(json)
         } else {
-            let detail = json["detail"].as_str().unwrap_or("").to_string();
+            // 服务端错误体为 {"error": ...}（actix AppError），兼容 FastAPI 风格的 {"detail": ...}
+            let detail = json["detail"]
+                .as_str()
+                .or_else(|| json["error"].as_str())
+                .unwrap_or("")
+                .to_string();
             Err(format!("服务端错误: {} {}", status.as_u16(), detail).trim().to_string())
         }
     }

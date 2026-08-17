@@ -166,7 +166,8 @@ pub async fn record_audit(
     .bind(action)
     .bind(actor)
     .bind(version)
-    .bind(description)
+    // description 列为 NOT NULL DEFAULT ''，DEFAULT 仅在缺省时生效，显式绑定 NULL 会违反约束
+    .bind(description.unwrap_or(""))
     .execute(pool)
     .await?;
     Ok(())
