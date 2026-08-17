@@ -95,6 +95,7 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 27. **[NEVER]** 子系统**严禁**维护独立用户表或独立登录逻辑。所有子系统 `/api/auth/login` **必须**代理调用 ranxin-control 统一鉴权中心，不得查本地 DB 校验密码。详见 [`unified-auth.md` §3](docs/standards/unified-auth.md)。
 28. **[ALWAYS]** 所有子系统 `.env` 中 `JWT_SECRET` **必须**与 ranxin-control 完全一致（共享密钥本地校验 JWT 签名）；新增子系统必须同时配置 `CONTROL_URL=http://ranxin-control-server:80`。详见 [`unified-auth.md` §3.1](docs/standards/unified-auth.md)。
 29. **[ALWAYS]** 鉴权中间件**必须**豁免 `/api/health` 和 `/api/auth/*` 路径，否则登录端点循环鉴权。详见 [`unified-auth.md` §3.4](docs/standards/unified-auth.md)。
+30. **[ALWAYS]** 子系统鉴权按「鉴权策略」（默认 401，应用白名单 + 单独接口）判定：控制台必须鉴权；如需公开某子系统（如 tools），将其 `app_name` 加入 `PUBLIC_APPS` 白名单；个别敏感接口用 `SECURED_PATHS` 单独强制 JWT（优先级高于应用白名单）。详见 [`unified-auth.md` §3.6](docs/standards/unified-auth.md)。
 
 ---
 

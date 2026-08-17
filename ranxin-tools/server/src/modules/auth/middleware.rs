@@ -8,60 +8,74 @@ use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 
 use crate::AppState;
 
-/// JWT Claims 结构体，用于解码 token 载荷。
-///
-/// 兼容 ranxin-control 统一签发的 JWT claims 格式：
-/// `{ sub, user_id, role, jti, exp, iss }`。
-/// 非关键字段使用 `#[serde(default)]`，以便兼容旧格式 token（缺字段时回退默认值）。
-#[derive(serde::Deserialize)]
-struct Claims {
-    /// 用户名
-    #[allow(dead_code)]
-    sub: String,
-    /// 真实用户 ID（control 统一签发；旧 token 缺省时为 0）
-    #[serde(default)]
-    #[allow(dead_code)]
-    user_id: i32,
-    /// 角色：super_admin / admin / viewer
-    #[serde(default)]
-    #[allow(dead_code)]
-    role: String,
-    /// JWT 唯一标识
-    #[serde(default)]
-    #[allow(dead_code)]
-    jti: String,
-    /// 过期时间戳
-    #[allow(dead_code)]
-    exp: usize,
-    /// 签发者
-    #[serde(default)]
-    #[allow(dead_code)]
-    iss: String,
-}
+use super::model::{AuthClaims, CurrentUser};
 
-/// 鉴权中间件：校验 Authorization header 或 Cookie 中的 JWT token。
+/// 鉴权策略中间件：按「豁免 → 单独接口 → 应用白名单 → 默认拒绝」判定。
 ///
-/// - `/api/health` 和 `/api/auth/*` 端点豁免
-/// - `jwt_secret` 为空时跳过校验并 warn（开发模式兼容）
-/// - 优先从 `Authorization: Bearer <token>` 提取 token
-/// - 回退从 Cookie `auth_token=<token>` 提取（与 ranxin-control cookie 模式兼容）
-/// - token 缺失或校验失败返回 401
+/// 判定优先级（从高到低）：
+/// 1. **豁免路径**：`/api/health`、`/api/auth/*` 放行，不注入身份。
+/// 2. **单独接口鉴权**：请求路径命中 `config.secured_paths`（前缀匹配）→ **强制 JWT**，
+///    无有效 token 直接 401。此规则优先级高于应用白名单。
+/// 3. **应用鉴权白名单**：`config.app_name` 命中 `config.public_apps` → 放行，身份降级为
+///    `CurrentUser::Public`（或有效 token 时的 `CurrentUser::User`）。
+/// 4. **默认**：以上均未命中 → 强制 JWT，无有效 token 返回 401。
+///
+/// `tools` 已默认加入 `PUBLIC_APPS` 白名单，使工具子系统默认公开、数据归公共用户；
+/// 如需对某个接口单独收紧，将路径前缀加入 `SECURED_PATHS` 即可。
+///
+/// 本中间件仅作用于 ranxin-tools 自身，不影响 control / ranxin-data 等子系统独立鉴权。
 pub async fn require_auth(
     state: State<AppState>,
-    req: Request,
+    mut req: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
     let path = req.uri().path();
 
-    // /api/health 和 /api/auth/* 端点豁免
+    // 1. 豁免路径：health / auth，不注入身份
     if path == "/api/health" || path.starts_with("/api/auth/") {
         return Ok(next.run(req).await);
     }
 
+    // 解析当前用户身份。
+    // - 有效 token → User(Some)：已登录
+    // - 缺失/无效 token → None：未登录
+    let current_user = resolve_current_user(&state, &req);
+
+    // 2. 单独接口鉴权：命中 secured_paths 必须携带有效 JWT
+    let secured = state
+        .config
+        .secured_paths
+        .iter()
+        .any(|p| path.starts_with(p));
+    if secured && current_user.is_none() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+
+    // 3. 应用鉴权白名单：当前应用在白名单 → 放行（可带身份或降级为 Public）
+    let app_public = state
+        .config
+        .public_apps
+        .iter()
+        .any(|app| app == &state.config.app_name);
+    if app_public {
+        req.extensions_mut()
+            .insert(current_user.unwrap_or(CurrentUser::Public));
+        return Ok(next.run(req).await);
+    }
+
+    // 4. 默认策略：非白名单应用，必须鉴权
+    req.extensions_mut()
+        .insert(current_user.ok_or(StatusCode::UNAUTHORIZED)?);
+    Ok(next.run(req).await)
+}
+
+/// 从请求中解析当前用户身份。
+///
+/// 返回 `Some(CurrentUser::User)` 携带有效 JWT；缺失或校验失败返回 `None`（未登录）。
+fn resolve_current_user(state: &AppState, req: &Request) -> Option<CurrentUser> {
     // jwt_secret 为空时跳过校验（开发模式）
     if state.config.jwt_secret.is_empty() {
-        tracing::warn!("JWT_SECRET 未配置，跳过鉴权（开发模式）");
-        return Ok(next.run(req).await);
+        return None;
     }
 
     // 优先从 Authorization: Bearer 提取 token
@@ -82,16 +96,23 @@ pub async fn require_auth(
                         .map(|s| s.trim())
                         .find_map(|part| part.strip_prefix("auth_token=").map(|s| s.to_string()))
                 })
-        })
-        .ok_or(StatusCode::UNAUTHORIZED)?;
+        });
 
-    // 验证 JWT
-    decode::<Claims>(
+    let token = token?;
+
+    // 验证 JWT，成功返回真实用户身份
+    decode::<AuthClaims>(
         &token,
         &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
         &Validation::new(Algorithm::HS256),
     )
-    .map_err(|_| StatusCode::UNAUTHORIZED)?;
-
-    Ok(next.run(req).await)
+    .ok()
+    .map(|data| {
+        let claims = data.claims;
+        CurrentUser::User {
+            user_id: claims.user_id,
+            username: claims.sub,
+            role: claims.role,
+        }
+    })
 }

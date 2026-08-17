@@ -45,3 +45,20 @@ pub struct AuthClaims {
     #[serde(default)]
     pub iss: String,
 }
+
+/// 当前请求身份，由鉴权中间件注入 Request extensions。
+///
+/// 判定见 `middleware::require_auth` 的鉴权策略：
+/// - 应用白名单内（tools 默认公开）：未携带有效 token 时降级为 `CurrentUser::Public`，
+///   所有工具数据默认归属公共用户；携带有效 token 时为 `CurrentUser::User`。
+/// - 单独接口鉴权 / 非白名单应用：必须携带有效 token，否则 401。
+///
+/// 此身份仅作用于 ranxin-tools 自身，不参与其他子系统（control/data/view 等）的控制台鉴权。
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
+pub enum CurrentUser {
+    /// 公共用户：未登录/无效 token 时降级使用，所有工具数据默认归属此处
+    Public,
+    /// 已登录用户（来自 control 统一签发的 JWT）
+    User { user_id: i32, username: String, role: String },
+}
