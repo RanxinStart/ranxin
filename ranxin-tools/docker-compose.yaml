@@ -22,6 +22,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    volumes:
+      # 鉴权策略配置（明文 TOML，改后 restart 即生效，无需 rebuild）
+      - ./auth-policy.toml:/app/auth-policy.toml:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1/api/health"]
       interval: 10s
