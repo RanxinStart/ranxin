@@ -79,10 +79,16 @@ async fn main() -> anyhow::Result<()> {
     let allowed_origins: Arc<HashSet<String>> =
         Arc::new(config.allowed_origins.into_iter().collect());
 
-    // MCP Streamable HTTP Service（每个会话创建独立 MemoryServer 实例）
-    // allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
+    // MCP Streamable HTTP Service（无状态模式：每请求临时会话，POST 直接返回 JSON）
+    // - allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
+    // - stateful_mode(false)：忽略客户端 Mcp-Session-Id 头，容器重建/会话过期后客户端
+    //   复用旧 session id 也不会 404（TRAE 0.1.51 收到 404 不会重新 initialize，会永久失败）
+    // - json_response(true)：POST 响应用 application/json 而非 SSE，规避客户端
+    //   对 SSE priming 空事件（data:\nid:0/N\nretry:3000）的解析缺陷导致的空 [] 问题
     let mcp_config = rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
-        .with_allowed_hosts(config.allowed_hosts.clone());
+        .with_allowed_hosts(config.allowed_hosts.clone())
+        .with_stateful_mode(false)
+        .with_json_response(true);
     let mcp_service = StreamableHttpService::new(
         move || Ok(MemoryServer::new(client.clone())),
         Arc::new(LocalSessionManager::default()),
