@@ -13,7 +13,8 @@ use super::model::{AuthClaims, CurrentUser};
 /// 鉴权策略中间件：按「豁免 → 单独接口 → 应用白名单 → 默认拒绝」判定。
 ///
 /// 判定优先级（从高到低）：
-/// 1. **豁免路径**：`/api/health`、`/api/auth/*` 放行，不注入身份。
+/// 1. **豁免路径**：命中 `config.exempt_paths`（`EXEMPT_PATHS` 配置，默认
+///    `/api/health,/api/auth/`）→ 放行，不注入身份。
 /// 2. **单独接口鉴权**：请求路径命中 `config.secured_paths`（前缀匹配）→ **强制 JWT**，
 ///    无有效 token 直接 401。此规则优先级高于应用白名单。
 /// 3. **应用鉴权白名单**：`config.app_name` 命中 `config.public_apps` → 放行，身份降级为
@@ -31,8 +32,8 @@ pub async fn require_auth(
 ) -> Result<Response, StatusCode> {
     let path = req.uri().path();
 
-    // 1. 豁免路径：health / auth，不注入身份
-    if path == "/api/health" || path.starts_with("/api/auth/") {
+    // 1. 豁免路径（EXEMPT_PATHS 配置）：health / auth 等，不注入身份
+    if path_matches(path, &state.config.exempt_paths) {
         return Ok(next.run(req).await);
     }
 
@@ -42,12 +43,7 @@ pub async fn require_auth(
     let current_user = resolve_current_user(&state, &req);
 
     // 2. 单独接口鉴权：命中 secured_paths 必须携带有效 JWT
-    let secured = state
-        .config
-        .secured_paths
-        .iter()
-        .any(|p| path.starts_with(p));
-    if secured && current_user.is_none() {
+    if path_matches(path, &state.config.secured_paths) && current_user.is_none() {
         return Err(StatusCode::UNAUTHORIZED);
     }
 
@@ -67,6 +63,24 @@ pub async fn require_auth(
     req.extensions_mut()
         .insert(current_user.ok_or(StatusCode::UNAUTHORIZED)?);
     Ok(next.run(req).await)
+}
+
+/// 路径匹配：判断请求路径是否命中规则列表。
+///
+/// 匹配语义（避免 `starts_with` 误伤边界，如 `/api/players` 误匹配 `/api/playersxxx`）：
+/// - 规则以 `/` 结尾 → 前缀匹配（如 `/api/auth/` 匹配其下所有子路径）
+/// - 规则以 `*` 结尾 → 前缀匹配（去 `*` 后前缀比对，如 `/api/auth/*`）
+/// - 其他 → 精确匹配（如 `/api/health`）
+fn path_matches(path: &str, rules: &[String]) -> bool {
+    rules.iter().any(|rule| {
+        if let Some(prefix) = rule.strip_suffix('/') {
+            path.starts_with(prefix)
+        } else if let Some(prefix) = rule.strip_suffix('*') {
+            path.starts_with(prefix)
+        } else {
+            path == rule
+        }
+    })
 }
 
 /// 从请求中解析当前用户身份。

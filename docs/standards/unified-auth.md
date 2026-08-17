@@ -179,13 +179,15 @@ let token = req.headers().get("authorization")
 
 | 优先级 | 规则 | 行为 |
 |--------|------|------|
-| 1 | 豁免路径（`/api/health`、`/api/auth/*`） | 放行，不注入身份 |
+| 1 | **豁免路径**：命中 `EXEMPT_PATHS` | 放行，不注入身份 |
 | 2 | **单独接口鉴权**：路径命中 `SECURED_PATHS` | 强制 JWT，无有效 token → 401（**最高**） |
 | 3 | **应用鉴权白名单**：`APP_NAME` ∈ `PUBLIC_APPS` | 放行，身份降级为 Public 或带 User（较低） |
 | 4 | 默认 | 强制 JWT，无有效 token → 401 |
 
 **核心原则**：
 - **默认全部 401**：任何未命中豁免/白名单的接口都要求有效 JWT。
+- **豁免路径不硬编码**：通过 `EXEMPT_PATHS` 配置，代码默认值 `/api/health,/api/auth/`
+  （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
 - 单独接口鉴权 **优先级大于** 应用鉴权：即便应用在白名单内，命中的接口仍强制鉴权。
 - 应用白名单 **优先级较小**：只放行应用层面的访问，接口级规则仍可单独收紧。
 
@@ -194,24 +196,35 @@ let token = req.headers().get("authorization")
 ```bash
 # 当前应用名称（与应用白名单匹配）
 APP_NAME=tools
+# 鉴权豁免路径（逗号分隔）。规则以 `/` 或 `*` 结尾 = 前缀匹配，否则精确匹配。
+# 默认豁免健康检查与登录端点。不使用就整行删除（走代码默认值）。
+EXEMPT_PATHS=/api/health,/api/auth/
 # 应用鉴权白名单：这些应用整体放行（逗号分隔）。tools 在列 ⇒ 工具子系统默认公开
 PUBLIC_APPS=tools
-# 单独接口鉴权路径前缀：命中即强制 JWT（逗号分隔，优先级最高）
-SECURED_PATHS=/api/players,/api/uploads
+# 单独接口鉴权路径（逗号分隔，优先级最高，即使命中应用白名单也强制 JWT）
+# 规则以 `/` 或 `*` 结尾 = 前缀匹配（推荐，如 /api/players/），否则精确匹配单个路径。
+# 无需单独鉴权接口时不配置（默认空 = 无）。
+SECURED_PATHS=/api/players/,/api/uploads/
 ```
+
+> **路径匹配语义**（统一由 `path_matches` 实现，避免 `starts_with` 误伤边界如
+> `/api/players` 误匹配 `/api/playersxxx`）：
+> - 规则以 `/` 结尾 → 前缀匹配（`/api/auth/` 匹配其下所有子路径）
+> - 规则以 `*` 结尾 → 前缀匹配（`/api/auth/*` 同上）
+> - 其他 → 精确匹配（`/api/health` 仅匹配该路径）
 
 #### 判定逻辑示例
 
 ```rust
-// 1. 豁免路径
-if path == "/api/health" || path.starts_with("/api/auth/") {
+// 1. 豁免路径（EXEMPT_PATHS 配置驱动）
+if path_matches(path, &config.exempt_paths) {
     return Ok(next.run(req).await);
 }
 
 let current_user = resolve_current_user(&state, &req); // Option<CurrentUser>
 
 // 2. 单独接口鉴权（优先级最高）
-if secured_paths.iter().any(|p| path.starts_with(p)) && current_user.is_none() {
+if path_matches(path, &config.secured_paths) && current_user.is_none() {
     return Err(StatusCode::UNAUTHORIZED);
 }
 
@@ -360,3 +373,4 @@ GET /api/auth/verify?token=<JWT>
 | 2026-08-11 | ranxin-tools 接入统一鉴权 | 本文档同批提交 |
 | 2026-08-11 | 编写统一鉴权标准文档 | 本文档 |
 | 2026-08-14 | 新增鉴权策略（§3.6）：默认 401，应用白名单 + 单独接口；tools 加入 `PUBLIC_APPS` | 本次待提交 |
+| 2026-08-14 | 豁免路径配置化（§3.6）：新增 `EXEMPT_PATHS`，禁止硬编码；统一路径匹配语义（`/`/`*` 结尾前缀匹配，否则精确匹配） | 本次待提交 |
