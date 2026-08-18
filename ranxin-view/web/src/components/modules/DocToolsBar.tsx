@@ -17,9 +17,11 @@ interface MenuItem {
 
 interface Props {
   attachments: Attachment[];
+  /** 文档完整 slug（category/doc-slug），用于构造 .md 原文直链 */
+  docSlug: string;
 }
 
-export default function DocToolsBar({ attachments }: Props) {
+export default function DocToolsBar({ attachments, docSlug }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -45,6 +47,14 @@ export default function DocToolsBar({ attachments }: Props) {
             url: a.url,
           }))
         : undefined,
+    },
+    {
+      id: 'markdown',
+      icon: '📄',
+      label: '查看原文',
+      // .md 直链：Nginx 重写 /{slug}.md → /api/docs/{slug}/raw，读取 DB 正文，
+      // 每篇文档必有，不依赖额外上传的附件
+      items: [{ name: 'Markdown 原文', desc: `/${docSlug}.md`, url: `/${docSlug}.md` }],
     },
   ];
 
