@@ -73,7 +73,7 @@ export default function DocReader() {
             </span>
             <span className={styles.category}>[{category?.toUpperCase()}]</span>
           </div>
-          <DocToolsBar attachments={attachments} />
+          <DocToolsBar attachments={attachments} docSlug={docSlug} />
         </div>
 
         <h1 className={styles.title}>{data.title as string}</h1>
