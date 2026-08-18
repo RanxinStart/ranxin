@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCategories, useDocs } from '../hooks/useDocs';
 import { api } from '../api/client';
 import { getToken, clearToken, isLoggedIn } from '../utils/auth';
-import type { DocEntry, AuditLog } from '../api/types';
+import type { DocEntry, AuditLog, DocDetail, DocVersionDetail } from '../api/types';
+import { parseMarkdown, resolveHtmlAssetPaths } from '../utils/markdown';
+import readerStyles from '../components/modules/DocReader.module.css';
 import styles from './Admin.module.css';
 
 type SortKey = 'title' | 'date' | 'category' | 'status';
@@ -16,6 +18,14 @@ interface ConfirmState {
   confirmLabel?: string;
   danger?: boolean;
   onConfirm: () => void | Promise<void>;
+}
+
+// 文档预览请求：recycle=回收站预览，log=操作日志预览（version 为日志记录的版本号）
+interface PreviewRequest {
+  kind: 'recycle' | 'log';
+  slug: string;
+  title: string;
+  version?: number | null;
 }
 
 export default function Admin() {
@@ -46,6 +56,9 @@ export default function Admin() {
   const [logsLoading, setLogsLoading] = useState(false);
   const [logOffset, setLogOffset] = useState(0);
   const [logLimit, setLogLimit] = useState(20);
+
+  // ── Doc preview state（回收站/操作日志预览弹窗）────────────
+  const [preview, setPreview] = useState<PreviewRequest | null>(null);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -284,6 +297,7 @@ export default function Admin() {
       purge: '彻底删除',
       publish: '发布',
       upload: '上传',
+      rollback: '回滚',
     };
     return map[action] || action;
   };
@@ -291,7 +305,9 @@ export default function Admin() {
   // 操作类型徽章样式
   const actionBadgeClass = (action: string) => {
     if (action === 'create') return styles.statusPublished;
-    if (action === 'update' || action === 'publish' || action === 'upload') return styles.statusDraft;
+    if (action === 'update' || action === 'publish' || action === 'upload' || action === 'rollback') {
+      return styles.statusDraft;
+    }
     return styles.statusArchived;
   };
 
@@ -528,6 +544,13 @@ export default function Admin() {
                     <td>{renderStatus(doc.status)}</td>
                     <td>
                       <button
+                        className={styles.btnSmall}
+                        onClick={() => setPreview({ kind: 'recycle', slug: doc.slug, title: doc.title })}
+                        disabled={actionLoading}
+                      >
+                        预览
+                      </button>
+                      <button
                         className={`${styles.btnSmall} ${styles.btnPublish}`}
                         onClick={() => handleRestore(doc.slug)}
                         disabled={actionLoading}
@@ -561,13 +584,14 @@ export default function Admin() {
                     <th>版本</th>
                     <th>描述</th>
                     <th>时间</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logsLoading ? (
-                    <tr><td colSpan={6} className={styles.loadingRow}>加载操作日志...</td></tr>
+                    <tr><td colSpan={7} className={styles.loadingRow}>加载操作日志...</td></tr>
                   ) : logs.length === 0 ? (
-                    <tr><td colSpan={6} className={styles.loadingRow}>暂无操作日志</td></tr>
+                    <tr><td colSpan={7} className={styles.loadingRow}>暂无操作日志</td></tr>
                   ) : logs.map((log, idx) => (
                     <tr key={`${log.doc_slug}-${log.created_at}-${log.version}-${idx}`}>
                       <td>{log.actor}</td>
@@ -580,9 +604,24 @@ export default function Admin() {
                         <span className={styles.docTitle}>{log.doc_title}</span>
                         {log.doc_slug && <span className={styles.docSlug}>{log.doc_slug}</span>}
                       </td>
-                      <td className={styles.tdDate}>v{log.version}</td>
+                      <td className={styles.tdDate}>{log.version != null ? `v${log.version}` : '-'}</td>
                       <td className={styles.logDesc}>{log.description}</td>
                       <td className={styles.tdDate}>{formatTime(log.created_at)}</td>
+                      <td>
+                        <button
+                          className={styles.btnSmall}
+                          onClick={() =>
+                            setPreview({
+                              kind: 'log',
+                              slug: log.doc_slug,
+                              title: log.doc_title,
+                              version: log.version,
+                            })
+                          }
+                        >
+                          查看
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -644,6 +683,192 @@ export default function Admin() {
       {confirmState && (
         <ConfirmModal state={confirmState} onClose={() => setConfirmState(null)} />
       )}
+
+      {/* Doc Preview Modal（回收站预览 / 操作日志查看与回滚） */}
+      {preview && (
+        <DocPreviewModal
+          request={preview}
+          onClose={() => setPreview(null)}
+          onRolledBack={() => {
+            setPreview(null);
+            showMessage('success', '已回滚到指定版本');
+            loadLogs(logOffset, logLimit);
+            refetch();
+          }}
+          onError={(msg) => showMessage('error', msg)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Doc Preview Modal（回收站预览 / 操作日志查看 + 版本回滚）──
+function DocPreviewModal({ request, onClose, onRolledBack, onError }: {
+  request: PreviewRequest;
+  onClose: () => void;
+  onRolledBack: () => void;
+  onError: (msg: string) => void;
+}) {
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [data, setData] = useState<{
+    title: string;
+    tags: string[];
+    status: string;
+    content: string;
+  } | null>(null);
+  const [sourceLabel, setSourceLabel] = useState('');
+  const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [rolling, setRolling] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const apply = (
+      d: { title: string; tags: string[]; status: string; content: string },
+      label: string,
+      target: number | null,
+    ) => {
+      if (cancelled) return;
+      setData(d);
+      setSourceLabel(label);
+      setRollbackTarget(target);
+    };
+
+    const run = async () => {
+      const token = getToken()!;
+      const fromDetail = (d: DocDetail) => ({
+        title: d.title, tags: d.tags, status: d.status, content: d.content,
+      });
+      try {
+        if (request.kind === 'recycle') {
+          // 回收站预览：优先读软删文档；已被还原则回退普通详情
+          try {
+            const d = await api.getDeletedDoc(request.slug, token);
+            apply(fromDetail(d), '回收站中内容（删除时状态）', null);
+          } catch {
+            const d = await api.getDoc(request.slug);
+            apply(fromDetail(d), '当前内容（文档可能已被还原）', null);
+          }
+          return;
+        }
+
+        // 操作日志预览：优先版本快照 → 当前内容 → 回收站内容
+        let snapshot: DocVersionDetail | null = null;
+        if (request.version != null) {
+          try {
+            snapshot = await api.getDocVersion(request.slug, request.version, token);
+          } catch { /* 快照不存在或已清理 */ }
+        }
+        let current: DocDetail | null = null;
+        try {
+          current = await api.getDoc(request.slug);
+        } catch { /* 文档已删除或不存在 */ }
+
+        if (snapshot && current) {
+          apply(
+            { title: snapshot.title, tags: snapshot.tags, status: snapshot.status, content: snapshot.content },
+            current.version === snapshot.version
+              ? '该版本即当前内容'
+              : `版本 v${snapshot.version} 快照（${snapshot.actor} 保存）`,
+            request.version ?? null,
+          );
+        } else if (snapshot) {
+          apply(
+            { title: snapshot.title, tags: snapshot.tags, status: snapshot.status, content: snapshot.content },
+            `版本 v${snapshot.version} 快照（文档当前不可回滚）`,
+            null,
+          );
+        } else if (current) {
+          const exact = request.version != null && current.version === request.version;
+          apply(
+            fromDetail(current),
+            exact ? '当前内容（即该版本状态）' : '版本快照不存在或已清理，展示当前内容',
+            null,
+          );
+        } else {
+          try {
+            const d = await api.getDeletedDoc(request.slug, token);
+            apply(fromDetail(d), '文档已在回收站中（删除时内容）', null);
+          } catch {
+            if (!cancelled) setLoadError('无法加载文档内容（文档或版本快照不存在）');
+          }
+        }
+      } catch (err) {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : '加载预览失败');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void run();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const html = useMemo(
+    () => (data ? resolveHtmlAssetPaths(parseMarkdown(data.content).content, request.slug) : ''),
+    [data, request.slug],
+  );
+
+  // 回滚到预览的版本快照（服务端会先自动保存当前内容为新快照）
+  const doRollback = async () => {
+    if (rollbackTarget == null) return;
+    setRolling(true);
+    try {
+      await api.rollbackDoc(request.slug, rollbackTarget, getToken()!);
+      onRolledBack();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : '回滚失败');
+      setConfirming(false);
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={onClose}>
+      <div className={`${styles.modal} ${styles.previewModal}`} onClick={(e) => e.stopPropagation()}>
+        <h2 className={styles.modalTitle}>{data?.title || request.title}</h2>
+        {loading ? (
+          <div className={styles.loadingRow}>加载预览...</div>
+        ) : loadError ? (
+          <div className={styles.loadingRow}>{loadError}</div>
+        ) : data ? (
+          <>
+            <div className={styles.previewMeta}>
+              <span>{sourceLabel}</span>
+              <span>状态：{data.status}</span>
+              {data.tags.length > 0 && <span>标签：{data.tags.join(' / ')}</span>}
+            </div>
+            <div className={styles.previewScroll}>
+              <div
+                className={readerStyles.content}
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            </div>
+            <div className={styles.modalActions}>
+              {rollbackTarget != null && !confirming && (
+                <button className={styles.btnPrimary} onClick={() => setConfirming(true)}>
+                  回滚到此版本 (v{rollbackTarget})
+                </button>
+              )}
+              {confirming && (
+                <>
+                  <span className={styles.previewWarn}>回滚前会自动保存当前内容为新快照，确认执行？</span>
+                  <button className={styles.btn} onClick={() => setConfirming(false)} disabled={rolling}>
+                    取消
+                  </button>
+                  <button className={styles.btnDanger} onClick={doRollback} disabled={rolling}>
+                    {rolling ? '回滚中...' : `确认回滚 (v${rollbackTarget})`}
+                  </button>
+                </>
+              )}
+              <button className={styles.btn} onClick={onClose}>关闭</button>
+            </div>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

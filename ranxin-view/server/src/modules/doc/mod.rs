@@ -16,6 +16,8 @@ pub fn routes() -> actix_web::Scope {
         .route("/{slug:.*}/raw", web::get().to(handler::get_doc_raw))
         .route("/{slug:.*}/restore", web::put().to(handler::restore_doc))
         .route("/{slug:.*}/purge", web::delete().to(handler::purge_doc))
+        .route("/{slug:.*}/deleted", web::get().to(handler::get_deleted_doc))
+        .route("/{slug:.*}/versions/{version}", web::get().to(handler::get_version))
         .route("/{slug:.*}/versions", web::get().to(handler::list_versions))
         .route("/{slug:.*}/rollback", web::post().to(handler::rollback))
         .route("/{slug:.*}", web::get().to(handler::get_doc))
