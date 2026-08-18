@@ -38,7 +38,7 @@ description: 按需调用 ranxin-view 博客文档 MCP。仅在用户要求创�
 
 以 Streamable HTTP + 自定义请求头方式连接该端点，然后按需调用以下工具：
 
-- create_document：创建文档（标题/分类/正文，slug 自动生成）
+- create_document：创建文档（标题/分类/正文，slug 自动生成）。分类必须从工具参数描述列出的 7 个预设分类中选择（web/system/tools/language/debug/article/ai-docs），禁止自创；分类以工具描述为准
 - list_documents：列出文档摘要，可按分类/状态/关键词过滤
 - search_documents：关键词搜索文档
 - read_document：读取单篇文档完整正文
@@ -57,7 +57,7 @@ description: 按需调用 ranxin-view 博客文档 MCP。仅在用户要求创�
 
 export default function Guide() {
   const tools: { name: string; desc: string }[] = [
-    { name: 'create_document', desc: '创建一篇新博客文档（标题/分类/正文，slug 自动生成）' },
+    { name: 'create_document', desc: '创建一篇新博客文档（标题/分类/正文，slug 自动生成）。分类须从 7 个预设分类中选择，见下方分类参考' },
     { name: 'list_documents', desc: '列出文档摘要列表，可按分类/状态过滤或关键词搜索' },
     { name: 'search_documents', desc: '按关键词模糊搜索文档，返回标题与 slug' },
     { name: 'read_document', desc: '读取单篇文档的完整 Markdown 正文' },
@@ -66,6 +66,17 @@ export default function Guide() {
     { name: 'restore_document', desc: '从回收站还原已软删除的文档' },
     { name: 'rollback_document', desc: '将文档回滚到指定历史版本' },
     { name: 'list_document_versions', desc: '列出文档历史版本列表，供回滚选择目标版本' },
+  ];
+
+  // 预设文档分类（SSOT 为 mcp-doc 服务 create_document 工具参数描述，此处为展示副本）
+  const categories: { slug: string; desc: string; examples: string }[] = [
+    { slug: 'web', desc: '前端具体技术/框架/库', examples: 'Vue3、React、Webpack、Vite、CSS、Axios' },
+    { slug: 'system', desc: '后端/系统级', examples: 'NodeJs、KoaJs、Rust/Axum、Log4js' },
+    { slug: 'tools', desc: '开发工具', examples: 'Git、Yarn、NPM、SSH-Keygen' },
+    { slug: 'language', desc: '编程语言基础', examples: 'Rust 基础、TypeScript 语法' },
+    { slug: 'debug', desc: '调试踩坑', examples: 'Live2D Widget 踩坑、Bug 复盘' },
+    { slug: 'article', desc: '通用技术文章/方法论/实践指南', examples: 'VSCode 插件开发、RPC 方案、HTTP→HTTPS' },
+    { slug: 'ai-docs', desc: 'AI 使用相关', examples: 'Skill 优化、提示词、AI 辅助设计' },
   ];
 
   return (
@@ -146,12 +157,32 @@ export default function Guide() {
           </div>
         </section>
 
+        {/* 分类参考 */}
+        <section className={styles.block}>
+          <h2 className={styles.blockTitle}>6 · 文档分类参考</h2>
+          <p className={styles.blockText}>
+            创建文档时 <code>category</code> 必须从以下 7 个预设分类中选择，禁止自创分类名。
+            分类的唯一事实来源是 <code>create_document</code> 工具参数描述（分类调整后自动对所有客户端生效），本表为展示副本。
+            不确定归属时优先选 <code>article</code> 作为兜底。
+          </p>
+          <div className={styles.toolTable}>
+            {categories.map((c) => (
+              <div className={styles.toolRow} key={c.slug}>
+                <code className={styles.toolName}>{c.slug}</code>
+                <span className={styles.toolDesc}>
+                  {c.desc}（如 {c.examples}）
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* 注意事项 */}
         <section className={styles.block}>
-          <h2 className={styles.blockTitle}>6 · 注意事项</h2>
+          <h2 className={styles.blockTitle}>7 · 注意事项</h2>
           <ul className={styles.notes}>
             <li>文档 <code>slug</code> 形如「分类/标题」，例如 <code>ai-docs/my-doc</code>，多个操作间需保持一致。</li>
-            <li>创建文档时只需提供标题、分类与正文，slug 由后端自动生成。</li>
+            <li>创建文档只需提供标题、分类与正文，slug 由后端自动生成；分类必须从 7 个预设分类中选择。</li>
             <li>删除是软删除，文档会进入回收站，可通过 <code>restore_document</code> 还原。</li>
             <li>回滚前请先用 <code>list_document_versions</code> 获取合法的目标版本号。</li>
             <li>每次更新/回滚都会自动保存完整内容快照并生成审计日志，便于留痕追溯。</li>
