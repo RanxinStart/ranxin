@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCategories, useDocs } from '../hooks/useDocs';
 import { api } from '../api/client';
 import { getToken, clearToken, isLoggedIn } from '../utils/auth';
 import type { DocEntry, AuditLog, DocDetail, DocVersionDetail } from '../api/types';
-import { parseMarkdown, resolveHtmlAssetPaths } from '../utils/markdown';
+import { parseMarkdown, resolveHtmlAssetPaths, attachCodeBlockCopy } from '../utils/markdown';
 import readerStyles from '../components/modules/DocReader.module.css';
 import styles from './Admin.module.css';
 
@@ -721,6 +721,7 @@ function DocPreviewModal({ request, onClose, onRolledBack, onError }: {
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [rolling, setRolling] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -811,6 +812,12 @@ function DocPreviewModal({ request, onClose, onRolledBack, onError }: {
     [data, request.slug],
   );
 
+  // Attach copy-button handlers to rendered code blocks in the preview
+  useEffect(() => {
+    if (!previewRef.current) return;
+    return attachCodeBlockCopy(previewRef.current);
+  }, [html]);
+
   // 回滚到预览的版本快照（服务端会先自动保存当前内容为新快照）
   const doRollback = async () => {
     if (rollbackTarget == null) return;
@@ -843,6 +850,7 @@ function DocPreviewModal({ request, onClose, onRolledBack, onError }: {
             </div>
             <div className={styles.previewScroll}>
               <div
+                ref={previewRef}
                 className={readerStyles.content}
                 dangerouslySetInnerHTML={{ __html: html }}
               />

@@ -134,12 +134,142 @@
 }
 
 .content pre {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  margin: 0;
   padding: var(--space-md);
   overflow-x: auto;
-  margin: var(--space-md) 0;
+  background: var(--bg-primary);
+  border: none;
+}
+
+/* ── 代码块独立小框（卡片式） ── */
+.content :global(.code-block) {
+  position: relative;
+  margin: var(--space-lg) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+/* 左侧霓虹渐变描边，强化“独立框”识别度 */
+.content :global(.code-block)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--accent-cyan), var(--accent-magenta));
+  opacity: 0.75;
+}
+
+.content :global(.code-block__header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-md);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.content :global(.code-block__lang) {
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  letter-spacing: 2px;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 8px var(--glow-cyan);
+}
+
+.content :global(.code-block__copy) {
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  transition: all var(--transition-fast);
+}
+
+.content :global(.code-block__copy:hover) {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--glow-cyan);
+}
+
+.content :global(.code-block__copy.is-copied) {
+  color: var(--accent-green);
+  border-color: var(--accent-green);
+  box-shadow: 0 0 8px var(--glow-green);
+}
+
+/* ── 代码语法高亮（hljs token 配色，对齐 cyberpunk 调色板） ── */
+.content :global(.hljs) {
+  color: var(--text-primary);
+}
+
+.content :global(.hljs-comment),
+.content :global(.hljs-quote) {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.content :global(.hljs-keyword),
+.content :global(.hljs-selector-tag),
+.content :global(.hljs-literal),
+.content :global(.hljs-doctag),
+.content :global(.hljs-name),
+.content :global(.hljs-tag),
+.content :global(.hljs-meta) {
+  color: var(--accent-magenta);
+}
+
+.content :global(.hljs-string),
+.content :global(.hljs-regexp),
+.content :global(.hljs-symbol),
+.content :global(.hljs-addition),
+.content :global(.hljs-template-string) {
+  color: var(--accent-green);
+}
+
+.content :global(.hljs-number),
+.content :global(.hljs-built_in),
+.content :global(.hljs-params),
+.content :global(.hljs-type) {
+  color: var(--accent-yellow);
+}
+
+.content :global(.hljs-title),
+.content :global(.hljs-section),
+.content :global(.hljs-selector-id),
+.content :global(.hljs-selector-class),
+.content :global(.hljs-attr),
+.content :global(.hljs-attribute),
+.content :global(.hljs-variable) {
+  color: var(--accent-cyan);
+}
+
+.content :global(.hljs-title.function_),
+.content :global(.hljs-title.class_) {
+  color: var(--accent-magenta);
+}
+
+.content :global(.hljs-operator),
+.content :global(.hljs-punctuation),
+.content :global(.hljs-property),
+.content :global(.hljs-template-variable) {
+  color: var(--text-primary);
+}
+
+.content :global(.hljs-deletion) {
+  color: #ff6b6b;
+  background: rgba(255, 45, 123, 0.12);
+}
+
+.content :global(.hljs-addition) {
+  background: rgba(57, 255, 20, 0.12);
 }
 
 .content code {
