@@ -371,9 +371,10 @@ pub async fn get_doc_raw(
         .unwrap_or("document")
         .to_string();
 
+    // inline：浏览器/外部软件直接读取原文而非触发下载（attachment 会强制下载）
     Ok(HttpResponse::Ok()
         .content_type("text/markdown; charset=utf-8")
-        .insert_header(("Content-Disposition", format!("attachment; filename=\"{}.md\"", filename)))
+        .insert_header(("Content-Disposition", format!("inline; filename=\"{}.md\"", filename)))
         .body(md))
 }
 
