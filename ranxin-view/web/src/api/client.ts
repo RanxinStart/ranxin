@@ -1,4 +1,4 @@
-import type { CategoryEntry, DocEntry, CreateDocRequest, UpdateDocRequest, AuditLog } from './types';
+import type { CategoryEntry, DocEntry, DocDetail, DocVersionDetail, CreateDocRequest, UpdateDocRequest, AuditLog } from './types';
 
 const API_BASE = '/api';
 
@@ -28,7 +28,7 @@ export const api = {
   },
 
   getDoc: (slug: string) =>
-    fetchJSON<{ slug: string; content: string }>(`/docs/${slug}`),
+    fetchJSON<DocDetail>(`/docs/${slug}`),
 
   // ── Auth ────────────────────────────────────────────────────
   login: (username: string, password: string) =>
@@ -74,6 +74,29 @@ export const api = {
     fetchJSON<{ message: string }>(`/docs/${encodeURIComponent(slug)}/restore`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // 回收站文档预览（读取软删文档完整内容）
+  getDeletedDoc: (slug: string, token: string) =>
+    fetchJSON<DocDetail>(`/docs/${encodeURIComponent(slug)}/deleted`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // 版本快照预览（读取指定版本完整内容）
+  getDocVersion: (slug: string, version: number, token: string) =>
+    fetchJSON<DocVersionDetail>(`/docs/${encodeURIComponent(slug)}/versions/${version}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // 回滚文档到指定版本快照
+  rollbackDoc: (slug: string, targetVersion: number, token: string) =>
+    fetchJSON<{ slug: string; version: number }>(`/docs/${encodeURIComponent(slug)}/rollback`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ target_version: targetVersion }),
     }),
 
   purgeDoc: (slug: string, token: string) =>

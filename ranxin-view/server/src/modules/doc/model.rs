@@ -91,6 +91,20 @@ pub struct DocVersionSummary {
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
+/// 文档版本完整快照（含 content，用于版本预览/回滚前确认）
+#[derive(Debug, Clone, Serialize)]
+pub struct DocVersionDetail {
+    pub version: i32,
+    pub title: String,
+    pub category: String,
+    pub summary: String,
+    pub status: String,
+    pub tags: Vec<String>,
+    pub content: String,
+    pub actor: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
 /// 操作审计日志记录
 #[derive(Debug, Clone, Serialize)]
 pub struct AuditLog {

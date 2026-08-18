@@ -21,6 +21,25 @@ export interface DocEntry {
   file_path: string;
 }
 
+// 详情响应（后端返回完整字段，含 content 与 version）
+export interface DocDetail extends DocEntry {
+  content: string;
+  version: number;
+}
+
+// 版本完整快照（含 content，对应 GET /api/docs/{slug}/versions/{version}）
+export interface DocVersionDetail {
+  version: number;
+  title: string;
+  category: string;
+  summary: string;
+  status: string;
+  tags: string[];
+  content: string;
+  actor: string;
+  created_at: string;
+}
+
 export interface CreateDocRequest {
   title: string;
   category: string;
@@ -42,7 +61,7 @@ export interface AuditLog {
   doc_title: string;
   action: string;
   actor: string;
-  version: number;
+  version: number | null;
   description: string;
   created_at: string;
 }

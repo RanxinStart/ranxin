@@ -158,6 +158,22 @@ pub async fn list_deleted_docs(
     Ok(HttpResponse::Ok().json(summaries))
 }
 
+/// GET /api/docs/{slug}/deleted (auth required) —— 回收站文档预览
+///
+/// 普通详情接口过滤软删文档，回收站预览需要专用读取端点返回完整内容。
+pub async fn get_deleted_doc(
+    req: HttpRequest,
+    path: web::Path<String>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let slug = path.into_inner();
+    let doc = service::get_deleted_doc_by_slug(&pool, &slug).await?;
+    Ok(HttpResponse::Ok().json(doc))
+}
+
 /// /api/docs/{slug}/restore (auth required) —— 从回收站还原
 pub async fn restore_doc(
     req: HttpRequest,
@@ -215,6 +231,22 @@ pub async fn list_versions(
     let limit = query.get("limit").and_then(|v| v.as_i64());
     let versions = service::list_versions(&pool, &slug, limit).await?;
     Ok(HttpResponse::Ok().json(versions))
+}
+
+/// GET /api/docs/{slug}/versions/{version} (auth required) —— 版本快照预览
+///
+/// 返回指定版本完整快照（含 content），供操作日志查看与回滚前预览。
+pub async fn get_version(
+    req: HttpRequest,
+    path: web::Path<(String, i32)>,
+    config: web::Data<Config>,
+    pool: web::Data<PgPool>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+
+    let (slug, version) = path.into_inner();
+    let detail = service::get_version_detail(&pool, &slug, version).await?;
+    Ok(HttpResponse::Ok().json(detail))
 }
 
 /// POST /api/docs/{slug}/rollback (auth required)

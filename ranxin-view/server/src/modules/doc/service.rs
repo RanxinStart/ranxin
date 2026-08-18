@@ -5,7 +5,7 @@ use crate::modules::category::service::create_category;
 use crate::modules::doc::model::DocEntry;
 use crate::modules::doc::scanner;
 
-use super::model::{AuditLog, DocVersionSummary, ListParams};
+use super::model::{AuditLog, DocVersionDetail, DocVersionSummary, ListParams};
 
 /// 列表查询（含 content，因为 DocEntry 结构统一）。
 pub async fn list_docs(pool: &PgPool, params: ListParams<'_>) -> Result<Vec<DocEntry>, AppError> {
@@ -212,6 +212,24 @@ pub async fn list_deleted_docs(pool: &PgPool) -> Result<Vec<DocEntry>, AppError>
     Ok(docs)
 }
 
+/// 按 slug 获取已软删除文档的完整内容（回收站预览用）。
+///
+/// 普通详情接口 `get_doc_by_slug` 过滤软删文档，预览需要专用读取路径。
+pub async fn get_deleted_doc_by_slug(pool: &PgPool, slug: &str) -> Result<DocEntry, AppError> {
+    let row = sqlx::query(
+        "SELECT slug, title, date, tags, category, cover, summary, status, file_path, content, version \
+         FROM docs WHERE slug = $1 AND deleted_at IS NOT NULL",
+    )
+    .bind(slug)
+    .fetch_optional(pool)
+    .await?;
+
+    match row {
+        Some(r) => Ok(row_to_doc(r)?),
+        None => Err(AppError::NotFound(format!("Document '{}' not found in recycle bin", slug))),
+    }
+}
+
 /// 从回收站还原文档：清除 deleted_at，version+1。
 pub async fn restore_doc(pool: &PgPool, slug: &str, actor: &str) -> Result<DocEntry, AppError> {
     let row = sqlx::query(
@@ -328,6 +346,38 @@ pub async fn list_versions(pool: &PgPool, slug: &str, limit: Option<i64>) -> Res
         });
     }
     Ok(versions)
+}
+
+/// 读取指定版本的完整快照（含 content），用于操作日志查看与回滚前预览。
+pub async fn get_version_detail(
+    pool: &PgPool,
+    slug: &str,
+    version: i32,
+) -> Result<DocVersionDetail, AppError> {
+    let row = sqlx::query(
+        "SELECT version, title, category, summary, status, tags, content, actor, created_at \
+         FROM doc_versions WHERE doc_slug=$1 AND version=$2",
+    )
+    .bind(slug)
+    .bind(version)
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| {
+        AppError::NotFound(format!("Version {} not found for doc '{}'", version, slug))
+    })?;
+
+    let tags_json: serde_json::Value = row.try_get(5).map_err(AppError::from)?;
+    Ok(DocVersionDetail {
+        version: row.try_get(0)?,
+        title: row.try_get(1)?,
+        category: row.try_get(2)?,
+        summary: row.try_get(3)?,
+        status: row.try_get(4)?,
+        tags: serde_json::from_value(tags_json).unwrap_or_default(),
+        content: row.try_get(6)?,
+        actor: row.try_get(7)?,
+        created_at: row.try_get(8)?,
+    })
 }
 
 /// 读取指定版本的元数据（title/category/summary/tags/status），供回滚组装。
