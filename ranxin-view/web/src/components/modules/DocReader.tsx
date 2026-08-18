@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDocContent } from '../../hooks/useDocs';
-import { parseMarkdown, resolveHtmlAssetPaths } from '../../utils/markdown';
+import { parseMarkdown, resolveHtmlAssetPaths, attachCodeBlockCopy } from '../../utils/markdown';
 import Tag from '../ui/Tag';
 import Button from '../ui/Button';
 import DocToolsBar from './DocToolsBar';
@@ -16,6 +16,7 @@ export default function DocReader() {
 
   const { content: rawContent, loading, error } = useDocContent(docSlug);
   const [parsed, setParsed] = useState<{ data: Record<string, unknown>; content: string } | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!rawContent) {
@@ -27,6 +28,12 @@ export default function DocReader() {
     result.content = resolveHtmlAssetPaths(result.content, docSlug);
     setParsed(result);
   }, [rawContent, docSlug]);
+
+  // Attach copy-button handlers to rendered code blocks
+  useEffect(() => {
+    if (!contentRef.current) return;
+    return attachCodeBlockCopy(contentRef.current);
+  }, [parsed]);
 
   if (loading) {
     return (
@@ -85,6 +92,7 @@ export default function DocReader() {
       </header>
 
       <div
+        ref={contentRef}
         className={styles.content}
         dangerouslySetInnerHTML={{ __html: parsed.content }}
       />
