@@ -162,7 +162,7 @@ export function useTerminal({
           passwordResolverRef.current = undefined;
         }
       }
-    } else if (e.key === 'Tab') {
+    } else if (e.key === 'Tab' && phase === 'command') {
       e.preventDefault();
       handleTab(input);
     } else if (e.key === 'ArrowUp') {

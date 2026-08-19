@@ -53,6 +53,12 @@ export function Terminal({
     }
   };
 
+  // EXEC 按钮：等价于在输入框按 Enter
+  const handleExecClick = () => {
+    handleKeyDown({ key: 'Enter', preventDefault: () => {} } as KeyboardEvent<HTMLInputElement>);
+    inputRef.current?.focus();
+  };
+
   const renderPrompt = () => {
     if (phase === 'password') return 'PASSWORD>';
     return 'SYS_ADMIN>';
@@ -131,7 +137,7 @@ export function Terminal({
             spellCheck={false}
           />
         </div>
-        <button className={styles.execButton}>EXEC</button>
+        <button type="button" className={styles.execButton} onClick={handleExecClick}>EXEC</button>
       </div>
     </>
   );

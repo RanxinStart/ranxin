@@ -53,6 +53,8 @@ export default function Entry() {
           ctx.print('访问被允许，正在重定向...', 'success');
           setTimeout(() => navigate('/admin'), 800);
         } catch (e) {
+          // 密码错误：从密码输入态回退到命令态，避免卡死在 psw 输入框
+          ctx.setPhase('command');
           ctx.print('访问被拒绝，用户名或密码错误', 'err');
         }
       }
