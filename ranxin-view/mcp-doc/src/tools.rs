@@ -29,6 +29,9 @@ pub struct CreateDocumentInput {
     pub category: String,
     /// 文档正文，Markdown 格式（必填）
     pub content: String,
+    /// 文档摘要/描述（可选）。用于列表页展示；留空则后端自动从正文提取前 100 字
+    #[serde(default)]
+    pub summary: String,
     /// 标签列表（可选，字符串数组）
     #[serde(default)]
     pub tags: Vec<String>,
@@ -156,16 +159,21 @@ impl DocServer {
 
     /// 创建一篇新博客文档。传入标题、分类、Markdown 正文，可选标签与状态。
     /// slug 由后端根据「分类/标题」自动生成。
-    #[tool(description = "创建一篇新博客文档。需要提供标题(title)、分类(category)和 Markdown 正文(content)，可选标签(tags)与状态(status)。\
-    slug 由后端根据分类与标题自动生成并返回。")]
+    #[tool(description = "创建一篇新博客文档。需要提供标题(title)、分类(category)和 Markdown 正文(content)，可选摘要(summary)、标签(tags)与状态(status)。\
+    summary 留空时后端自动从正文提取。slug 由后端根据分类与标题自动生成并返回。")]
     async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>) -> Result<String, String> {
-        match self.client.post("/api/docs", serde_json::json!({
+        let mut payload = serde_json::json!({
             "title": input.title,
             "category": input.category,
             "tags": input.tags,
             "status": if input.status.is_empty() { "draft" } else { &input.status },
             "content": input.content,
-        })).await {
+        });
+        // summary 非空才传，留空交由后端自动提取
+        if !input.summary.trim().is_empty() {
+            payload["summary"] = serde_json::Value::String(input.summary.clone());
+        }
+        match self.client.post("/api/docs", payload).await {
             Err(e) => Ok(text_result(format!("创建文档失败: {}", e))),
             Ok(v) => {
                 let slug = str_field(&v, "slug");
