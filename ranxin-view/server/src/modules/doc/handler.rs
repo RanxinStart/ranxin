@@ -89,9 +89,13 @@ pub async fn create_doc(
         .clone()
         .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m-%d").to_string());
     let tags = body.tags.clone().unwrap_or_default();
-    let summary = body.summary.clone().unwrap_or_default();
-    let status = body.status.clone().unwrap_or_else(|| "draft".to_string());
     let content = body.content.clone().unwrap_or_default();
+    // summary 为空时从正文自动提取，保证列表项始终有描述（MCP/网页新建统一兜底）
+    let summary = match body.summary.clone() {
+        Some(s) if !s.trim().is_empty() => s,
+        _ => scanner::extract_summary(&content, 100),
+    };
+    let status = body.status.clone().unwrap_or_else(|| "draft".to_string());
 
     let slug = format!("{}/{}", category, slugify(title));
 
@@ -327,9 +331,19 @@ pub async fn update_doc(
     let category = body.category.as_deref().unwrap_or(&existing.category);
     let date = body.date.as_deref().unwrap_or(&existing.date);
     let status = body.status.as_deref().unwrap_or(&existing.status);
-    let summary = body.summary.as_deref().unwrap_or(&existing.summary);
     let tags = body.tags.as_deref().unwrap_or(&existing.tags);
     let content = body.content.as_deref().unwrap_or(&existing.content);
+
+    // summary 优先级：显式非空 summary > 更新了正文则从新正文提取 > 沿用原摘要
+    let extracted;
+    let summary: &str = match body.summary.as_deref() {
+        Some(s) if !s.trim().is_empty() => s,
+        _ if body.content.is_some() => {
+            extracted = scanner::extract_summary(content, 100);
+            &extracted
+        }
+        _ => &existing.summary,
+    };
 
     let updated = service::update_doc(
         &pool,

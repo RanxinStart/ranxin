@@ -219,6 +219,60 @@ pub fn build_markdown_from_doc(doc: &DocEntry) -> String {
     )
 }
 
+/// 从 Markdown 正文自动提取摘要。
+///
+/// 用于 create/update 时 summary 为空的兜底：剥离 frontmatter 与常见 Markdown 语法，
+/// 取纯文本的前 `max_chars` 个字符（按 Unicode 字符计数，中英文安全）。
+/// 若正文为空则返回空串。
+pub fn extract_summary(content: &str, max_chars: usize) -> String {
+    // 复用 frontmatter 解析，只取 body，避免把 YAML 头当正文
+    let body = parse_frontmatter(content).body;
+
+    let mut text = String::new();
+    for raw_line in body.lines() {
+        let line = raw_line.trim();
+        // 跳过空行、标题、引用、分隔线、代码围栏、图片
+        if line.is_empty()
+            || line.starts_with('#')
+            || line.starts_with('>')
+            || line.starts_with("---")
+            || line.starts_with("```")
+            || line.starts_with("![")
+        {
+            continue;
+        }
+        // 去掉列表前缀标记
+        let line = line
+            .trim_start_matches(|c| c == '-' || c == '*' || c == '+')
+            .trim_start();
+        // 去掉行内 Markdown 强调/代码符号
+        let cleaned: String = line
+            .chars()
+            .filter(|c| !matches!(c, '*' | '`' | '_' | '#'))
+            .collect();
+        let cleaned = cleaned.trim();
+        if cleaned.is_empty() {
+            continue;
+        }
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(cleaned);
+        // 已累计足够字符即可停止扫描
+        if text.chars().count() >= max_chars {
+            break;
+        }
+    }
+
+    // 按 Unicode 字符截断，超出则加省略号
+    if text.chars().count() > max_chars {
+        let truncated: String = text.chars().take(max_chars).collect();
+        format!("{}…", truncated)
+    } else {
+        text
+    }
+}
+
 /// 从 CategoryEntry 重建 _index.md 文件内容。
 pub fn build_index_md(cat: &CategoryEntry) -> String {
     format!(
