@@ -6,15 +6,15 @@ export default function Sidebar() {
   const location = useLocation();
   const { categories, loading } = useCategories();
 
-  // 直觉排序：AI → 前端 → 后端 → 语言 → 工具 → 调试 → 通用文章，未列出的按标题字母序兜底
+  // 直觉排序：AI → 前端 → 后端 → 通用文章 → 语言 → 工具 → 调试，未列出的按标题字母序兜底
   const orderMap: Record<string, number> = {
     'ai-docs': 0,
     web: 1,
     system: 2,
-    language: 3,
-    tools: 4,
-    debug: 5,
-    article: 6,
+    article: 3,
+    language: 4,
+    tools: 5,
+    debug: 6,
   };
   const sortedCategories = [...categories].sort((a, b) => {
     const ai = orderMap[a.slug] ?? 99;
