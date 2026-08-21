@@ -6,9 +6,20 @@ export default function Sidebar() {
   const location = useLocation();
   const { categories, loading } = useCategories();
 
-  // 按文档数量降序排列，数量相同则按标题字母序
+  // 直觉排序：AI → 前端 → 后端 → 语言 → 工具 → 调试 → 通用文章，未列出的按标题字母序兜底
+  const orderMap: Record<string, number> = {
+    'ai-docs': 0,
+    web: 1,
+    system: 2,
+    language: 3,
+    tools: 4,
+    debug: 5,
+    article: 6,
+  };
   const sortedCategories = [...categories].sort((a, b) => {
-    if (b.doc_count !== a.doc_count) return b.doc_count - a.doc_count;
+    const ai = orderMap[a.slug] ?? 99;
+    const bi = orderMap[b.slug] ?? 99;
+    if (ai !== bi) return ai - bi;
     return a.title.localeCompare(b.title);
   });
 
