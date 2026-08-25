@@ -25,12 +25,14 @@ pub struct UploadedImage {
 ///
 /// - `app` / `tool`：COS 路径层级，决定 object_key 为 `{app}/{tool}/{hash}.webp`
 /// - `content_hash`：前端计算的 WebP blob SHA-256，去重依据
+/// - `size_bytes`：前端申报的图片大小（可选），超限时在签发前直接拦截
 #[derive(Debug, Deserialize)]
 pub struct GenUploadUrlReq {
     pub content_hash: String,
     pub content_type: String,
     pub app: String,
     pub tool: String,
+    pub size_bytes: Option<i64>,
 }
 
 /// 确认上传请求

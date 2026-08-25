@@ -12,6 +12,8 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 pub struct AppState {
     pub db_pool: sqlx::PgPool,
     pub config: config::Config,
+    /// 上传接口限流器（upload/image 与 upload/confirm 共用）
+    pub upload_limiter: modules::upload::limiter::RateLimiter,
 }
 
 #[tokio::main]
@@ -26,7 +28,14 @@ async fn main() {
 
     let config = config::Config::from_env();
     let db_pool = db::init_pool(&config.database_url).await;
-    let state = AppState { db_pool, config };
+    let state = AppState {
+        db_pool,
+        upload_limiter: modules::upload::limiter::RateLimiter::new(
+            modules::upload::handler::UPLOAD_MAX_PER_WINDOW,
+            modules::upload::handler::UPLOAD_WINDOW_SECS,
+        ),
+        config,
+    };
 
     let app = Router::new()
         .nest("/api", modules::api_routes())
