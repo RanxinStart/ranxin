@@ -9,6 +9,12 @@ use serde_json::json;
 pub enum AppError {
     Database(sqlx::Error),
     NotFound(String),
+    /// 参数校验失败（400）
+    BadRequest(String),
+    /// 上传内容超过大小限制（413）
+    PayloadTooLarge(String),
+    /// 请求过于频繁，触发限流（429）
+    RateLimited(String),
     Internal(String),
 }
 
@@ -20,6 +26,12 @@ impl IntoResponse for AppError {
                 (StatusCode::INTERNAL_SERVER_ERROR, "Database error".to_string())
             }
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
+            AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
+            AppError::PayloadTooLarge(msg) => (StatusCode::PAYLOAD_TOO_LARGE, msg.clone()),
+            AppError::RateLimited(msg) => {
+                tracing::warn!("Rate limited: {}", msg);
+                (StatusCode::TOO_MANY_REQUESTS, msg.clone())
+            }
             AppError::Internal(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (StatusCode::INTERNAL_SERVER_ERROR, msg.clone())

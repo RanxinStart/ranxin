@@ -37,12 +37,13 @@ export function useImageUpload() {
   async function uploadImage(file: File, options: UploadOptions): Promise<UploadedImage> {
     const { blob, filename, hash } = await convertToWebP(file)
 
-    // 1. 查重：后端检查全局 uploaded_images 注册表
+    // 1. 查重：后端检查全局 uploaded_images 注册表（含大小申报，超限直接拦截）
     const res: any = await apiClient.post('/uploads/image', {
       content_hash: hash,
       content_type: 'image/webp',
       app: options.app,
       tool: options.tool,
+      size_bytes: blob.size,
     })
 
     // 2. 已存在则直接复用，跳过上传
