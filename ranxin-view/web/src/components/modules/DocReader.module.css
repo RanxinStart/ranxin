@@ -232,7 +232,8 @@
 }
 
 .content tbody tr:last-child td {
-  border-bottom: none;
+  /* 末行保留边框，与表头分隔线呼应，闭合表格轮廓 */
+  border-bottom: 1px solid var(--border);
 }
 
 .content tbody tr:hover {
@@ -400,13 +401,42 @@
   border-bottom-color: var(--accent-cyan);
 }
 
+/* ── 分割线：日记式节点装饰 ──
+   居中一颗呼吸发光的菱形节点，两侧渐隐线；
+   ::before/::after 承载左右线段，hr 本体为节点容器 */
 .content hr {
   border: none;
-  margin: var(--space-xl) auto;
-  width: 160px;
+  margin: var(--space-2xl) auto;
+  width: 100%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
-  opacity: 0.5;
+  position: relative;
+  overflow: visible;
+  background: linear-gradient(90deg, transparent 0%, var(--border) 20%, var(--border) 80%, transparent 100%);
+}
+
+/* 中央菱形节点：呼吸发光 + 缓慢旋转 */
+.content hr::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--glow-cyan);
+  animation: hr-node-breathe 3s ease-in-out infinite;
+}
+
+@keyframes hr-node-breathe {
+  0%, 100% {
+    box-shadow: 0 0 8px var(--glow-cyan);
+    opacity: 0.8;
+  }
+  50% {
+    box-shadow: 0 0 22px var(--glow-cyan);
+    opacity: 1;
+  }
 }
 
 .loading {
