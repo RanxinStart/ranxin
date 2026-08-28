@@ -1,4 +1,4 @@
-import { Routes, Route, useParams } from 'react-router-dom';
+import { Routes, Route, useParams, useNavigate } from 'react-router-dom';
 import { useCategories, useDocs } from '../hooks/useDocs';
 import Sidebar from '../components/modules/Sidebar';
 import DocCard from '../components/modules/DocCard';
@@ -98,6 +98,8 @@ export default function Gallery() {
       <div className={styles.content}>
         <Routes>
           <Route path="/" element={<CategoryIndex />} />
+          {/* 静态段 "all" 优先于动态 :category 匹配 */}
+          <Route path="all" element={<AllDocsView />} />
           <Route path=":category" element={<CategoryView />} />
           <Route path=":category/:slug" element={<DocView />} />
         </Routes>
@@ -106,7 +108,47 @@ export default function Gallery() {
   );
 }
 
+/** 分类入口页：展示所有分类卡片 */
 function CategoryIndex() {
+  const navigate = useNavigate();
+  const { categories, loading } = useCategories();
+  const sortedCategories = [...categories].sort((a, b) => a.slug.localeCompare(b.slug));
+
+  if (loading) {
+    return (
+      <div className={styles.indexView}>
+        <div className={styles.empty}>LOADING...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.indexView}>
+      <SectionHeader
+        title="ARCHIVE INDEX"
+        subtitle="Select a category to browse documents"
+        icon="◈"
+      />
+
+      <div className={styles.categoryGrid}>
+        {sortedCategories.map((cat) => (
+          <button
+            key={cat.slug}
+            className={styles.categoryCard}
+            onClick={() => navigate(`/archive/${cat.slug}`)}
+          >
+            <span className={styles.catIcon}>{cat.icon}</span>
+            <span className={styles.catTitle}>{cat.title}</span>
+            <span className={styles.catDesc}>{cat.description}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 全部文档页：跨分类的全量文档列表（搜索 + 标签过滤） */
+function AllDocsView() {
   const { docs: allDocs, loading } = useDocs(undefined, 'published');
 
   const { searchQuery: sq, setSearchQuery, activeTags: at, toggleTag: tt, clearAll } = useAppStore();

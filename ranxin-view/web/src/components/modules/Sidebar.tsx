@@ -23,8 +23,8 @@ export default function Sidebar() {
     return a.title.localeCompare(b.title);
   });
 
-  // 判断「全部」是否处于激活状态（位于归档索引页）
-  const isAllActive = location.pathname === '/archive' || location.pathname === '/archive/';
+  // 判断「全部」是否处于激活状态（位于全量文档列表页 /archive/all）
+  const isAllActive = location.pathname === '/archive/all' || location.pathname === '/archive/all/';
 
   return (
     <aside className={styles.sidebar}>
@@ -41,7 +41,7 @@ export default function Sidebar() {
           ) : (
             <>
               <Link
-                to="/archive"
+                to="/archive/all"
                 className={`${styles.item} ${isAllActive ? styles.active : ''}`}
               >
                 <span className={styles.icon}>◈</span>
