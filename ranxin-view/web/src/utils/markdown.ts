@@ -53,6 +53,12 @@ function escapeHtml(value: string): string {
 
 marked.use({
   renderer: {
+    // 转义 Markdown 中的原生 HTML（块级 + 行内，如表格单元格里的 `<script setup>`）。
+    // 否则裸 `<script>` 经 dangerouslySetInnerHTML 插入 DOM 后，浏览器会把它当成
+    // 真正的开标签，吞掉其后所有内容直到 `</script>`（永远不会出现），导致文章渲染中断。
+    html({ text }: { text: string }) {
+      return escapeHtml(text);
+    },
     code({ text, lang }: { text: string; lang?: string }) {
       // 规范化 info string（如 "typescript{1,3}" → "typescript"）
       const cleanLang = (lang || '').trim().split(/[\s{]/)[0].toLowerCase();
