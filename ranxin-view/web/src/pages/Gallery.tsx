@@ -1,4 +1,4 @@
-import { Routes, Route, useParams, useNavigate } from 'react-router-dom';
+import { Routes, Route, useParams } from 'react-router-dom';
 import { useCategories, useDocs } from '../hooks/useDocs';
 import Sidebar from '../components/modules/Sidebar';
 import DocCard from '../components/modules/DocCard';
@@ -107,9 +107,31 @@ export default function Gallery() {
 }
 
 function CategoryIndex() {
-  const navigate = useNavigate();
-  const { categories, loading } = useCategories();
-  const sortedCategories = [...categories].sort((a, b) => a.slug.localeCompare(b.slug));
+  const { docs: allDocs, loading } = useDocs(undefined, 'published');
+
+  const { searchQuery: sq, setSearchQuery, activeTags: at, toggleTag: tt, clearAll } = useAppStore();
+
+  // Collect all unique tags from docs
+  const allTags = Array.from(
+    new Set(allDocs.flatMap((d) => d.tags))
+  ).sort();
+
+  // Filter docs
+  let filtered = [...allDocs];
+
+  if (sq.trim()) {
+    const q = sq.toLowerCase();
+    filtered = filtered.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.summary.toLowerCase().includes(q) ||
+        d.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }
+
+  if (at.length > 0) {
+    filtered = filtered.filter((d) => at.some((tag) => d.tags.includes(tag)));
+  }
 
   if (loading) {
     return (
@@ -123,23 +145,32 @@ function CategoryIndex() {
     <div className={styles.indexView}>
       <SectionHeader
         title="ARCHIVE INDEX"
-        subtitle="Select a category to browse documents"
+        subtitle="All documents across categories"
         icon="◈"
       />
 
-      <div className={styles.categoryGrid}>
-        {sortedCategories.map((cat) => (
-          <button
-            key={cat.slug}
-            className={styles.categoryCard}
-            onClick={() => navigate(`/archive/${cat.slug}`)}
-          >
-            <span className={styles.catIcon}>{cat.icon}</span>
-            <span className={styles.catTitle}>{cat.title}</span>
-            <span className={styles.catDesc}>{cat.description}</span>
-          </button>
-        ))}
-      </div>
+      <SearchBar
+        value={sq}
+        onChange={setSearchQuery}
+        placeholder="SEARCH ARCHIVES..."
+      />
+
+      <TagFilter
+        allTags={allTags}
+        activeTags={at}
+        onToggleTag={tt}
+        onClearAll={clearAll}
+        filteredCount={filtered.length}
+        totalCount={allDocs.length}
+      />
+
+      <CardGrid
+        cards={
+          filtered.length > 0
+            ? filtered.map((doc) => <DocCard key={doc.slug} doc={doc} category={doc.category} />)
+            : [<div key="empty" className={styles.empty}>NO ARCHIVES MATCH CURRENT FILTER</div>]
+        }
+      />
     </div>
   );
 }
