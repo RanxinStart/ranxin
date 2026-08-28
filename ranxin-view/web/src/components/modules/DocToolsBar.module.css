@@ -72,6 +72,8 @@
   box-shadow: 0 0 24px var(--glow-cyan);
   white-space: nowrap;
   min-width: 160px;
+  /* 限制弹框最大宽度，防止超长 slug URL（menuDesc）把弹框撑得过宽 */
+  max-width: 340px;
 }
 
 .menuOpen {
@@ -114,4 +116,8 @@
 .menuDesc {
   font-size: 11px;
   color: var(--text-muted);
+  /* 覆盖菜单整体的 nowrap：超长 URL（如 /article/超长标题.md）按字符换行，不撑宽弹框 */
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.4;
 }
