@@ -22,7 +22,7 @@
           <div class="flex flex-col gap-2">
             <div :class="tailwindStyle.infoRow">
               <span :class="tailwindStyle.infoLabel">接入地址</span>
-              <span :class="tailwindStyle.infoValue">ranxin.cc:23598/api</span>
+              <span :class="tailwindStyle.infoValue">memory.ranxin.cc/api</span>
             </div>
             <div :class="tailwindStyle.infoRow">
               <span :class="tailwindStyle.infoLabel">响应延迟</span>
@@ -50,7 +50,7 @@
           <div class="flex flex-col gap-2">
             <div :class="tailwindStyle.infoRow">
               <span :class="tailwindStyle.infoLabel">连接端点</span>
-              <span :class="tailwindStyle.infoValue">ranxin.cc:23598/mcp</span>
+              <span :class="tailwindStyle.infoValue">memory.ranxin.cc/mcp</span>
             </div>
             <div :class="tailwindStyle.infoRow">
               <span :class="tailwindStyle.infoLabel">传输通道</span>

@@ -53,5 +53,5 @@ docker compose up -d
 
 - `ANTHROPIC_API_KEY/BASE_URL`: MiniMax LLM 配置
 
-- `MCP_ALLOWED_ORIGINS`: MCP 允许的 Origin 列表（默认 `https://ranxin.cc:23598`，多个用逗号分隔）
+- `MCP_ALLOWED_ORIGINS`: MCP 允许的 Origin 列表（默认 `https://memory.ranxin.cc`，多个用逗号分隔）
 
