@@ -25,7 +25,6 @@ const route = useRoute()
 const currentRouteTitle = computed(() => {
   const titles: Record<string, string> = {
     '/memories': '记忆列表',
-    '/api-keys': 'API密钥',
     '/status': '系统状态',
     '/guide': '使用指南',
     '/settings': '系统设置',

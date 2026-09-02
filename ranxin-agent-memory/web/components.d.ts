@@ -13,10 +13,6 @@ declare module 'vue' {
   export interface GlobalComponents {
     DocDeletePopup: typeof import('./src/components/popup/DocDeletePopup.vue')['default']
     DocDetailPopup: typeof import('./src/components/popup/DocDetailPopup.vue')['default']
-    KeyCreatePopup: typeof import('./src/components/popup/KeyCreatePopup.vue')['default']
-    KeyRevokePopup: typeof import('./src/components/popup/KeyRevokePopup.vue')['default']
-    KeyRotateConfirmPopup: typeof import('./src/components/popup/KeyRotateConfirmPopup.vue')['default']
-    KeyRotateResultPopup: typeof import('./src/components/popup/KeyRotateResultPopup.vue')['default']
     MemoryDeletePopup: typeof import('./src/components/popup/MemoryDeletePopup.vue')['default']
     MemoryDetailPopup: typeof import('./src/components/popup/MemoryDetailPopup.vue')['default']
     NModal: typeof import('naive-ui')['NModal']

@@ -14,14 +14,10 @@
         <h3 :class="tailwindStyle.sectionTitle" class="flex items-center gap-2">
           <RIcon :icon="InformationCircleOutline" :size="16" class="text-[var(--color-primary)]" /> 运行核心概览
         </h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div :class="[tailwindStyle.gridItem, 'text-center']">
             <span :class="tailwindStyle.gridLabel" class="flex items-center justify-center gap-1.5"><RIcon :icon="BulbOutline" :size="13" /> 记忆池总数</span>
             <span :class="tailwindStyle.infoValue" class="text-emerald-400 [text-shadow:0_0_15px_rgba(52,211,153,0.25)]">{{ memoryCount }}</span>
-          </div>
-          <div :class="[tailwindStyle.gridItem, 'text-center']">
-            <span :class="tailwindStyle.gridLabel" class="flex items-center justify-center gap-1.5"><RIcon :icon="KeyOutline" :size="13" /> 已签发密钥数</span>
-            <span :class="tailwindStyle.infoValue" class="text-[var(--color-secondary-light)] [text-shadow:0_0_15px_rgba(167,139,250,0.25)]">{{ apiKeyCount }}</span>
           </div>
           <div :class="[tailwindStyle.gridItem, 'text-center']">
             <span :class="tailwindStyle.gridLabel" class="flex items-center justify-center gap-1.5"><RIcon :icon="CodeSlashOutline" :size="13" /> 平台前端版本</span>
@@ -97,7 +93,6 @@ const tailwindStyle = {
 }
 
 const memoryCount = ref('-')
-const apiKeyCount = ref('-')
 const frontendVersion = ref(__APP_VERSION__)
 const frontendBuildTime = ref(__BUILD_TIME__)
 const backendVersion = ref('-')
@@ -111,13 +106,6 @@ const loadData = async () => {
     memoryCount.value = String(response.data.total || 0)
   } catch (e) {
     memoryCount.value = '无法获取'
-  }
-
-  try {
-    const keysResponse = await authApi.listKeys()
-    apiKeyCount.value = String(keysResponse.data?.length || 0)
-  } catch (e) {
-    apiKeyCount.value = '无法获取'
   }
 
   try {

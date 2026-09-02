@@ -9,7 +9,7 @@
     </div>
 
     <!-- 统计卡片网格 -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <!-- 记忆总数 -->
       <div 
         class="relative group overflow-hidden p-5 min-[1920px]:p-6 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] transition-all duration-300 hover:border-[var(--color-primary)] hover:shadow-[0_0_15px_rgba(255,143,163,0.15)]"
@@ -57,30 +57,6 @@
           <span class="text-xs text-[var(--color-text-muted)]">个项目</span>
         </div>
         <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[var(--color-secondary)] to-[#d4a5ff] opacity-30 group-hover:opacity-100 transition-opacity duration-300"></div>
-      </div>
-
-      <!-- 密钥总数 -->
-      <div 
-        class="relative group overflow-hidden p-5 min-[1920px]:p-6 bg-[var(--color-bg-card)] border border-[rgba(80,200,120,0.25)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] transition-all duration-300 hover:border-emerald-400 hover:shadow-[0_0_15px_rgba(52,211,153,0.15)]"
-      >
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-[rgba(52,211,153,0.1)] flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform duration-300">
-              <RIcon :icon="KeyOutline" :size="20" />
-            </div>
-            <div>
-              <p class="text-xs text-[var(--color-text-muted)] font-medium m-0">API 凭证数</p>
-              <h4 class="text-sm text-[var(--color-text-primary)] font-semibold m-0 mt-0.5">API Keys</h4>
-            </div>
-          </div>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <p class="text-3xl font-bold bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent m-0 font-mono">
-            {{ totalKeys }}
-          </p>
-          <span class="text-xs text-[var(--color-text-muted)]">个密钥</span>
-        </div>
-        <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-400 to-teal-300 opacity-30 group-hover:opacity-100 transition-opacity duration-300"></div>
       </div>
     </div>
 
@@ -133,29 +109,26 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { healthApi, projectApi, authApi } from '@/api'
+import { healthApi, projectApi } from '@/api'
 import RIcon from '@/components/RIcon.vue'
-import { 
-  SpeedometerOutline, 
-  BulbOutline, 
-  FolderOpenOutline, 
-  KeyOutline, 
-  RocketOutline, 
-  DocumentTextOutline, 
-  ChevronForwardOutline 
+import {
+  SpeedometerOutline,
+  BulbOutline,
+  FolderOpenOutline,
+  RocketOutline,
+  DocumentTextOutline,
+  ChevronForwardOutline
 } from '@vicons/ionicons5'
 
 const totalMemories = ref(0)
 const totalProjects = ref(0)
-const totalKeys = ref(0)
 
 onMounted(async () => {
   // 并发拉取数据
   try {
-    const [healthRes, projectRes, keysRes] = await Promise.allSettled([
+    const [healthRes, projectRes] = await Promise.allSettled([
       healthApi.check(),
-      projectApi.listProjects(),
-      authApi.listKeys()
+      projectApi.listProjects()
     ])
 
     if (healthRes.status === 'fulfilled') {
@@ -163,9 +136,6 @@ onMounted(async () => {
     }
     if (projectRes.status === 'fulfilled') {
       totalProjects.value = projectRes.value.data.list?.length || 0
-    }
-    if (keysRes.status === 'fulfilled') {
-      totalKeys.value = keysRes.value.data?.length || 0
     }
   } catch (e) {
     console.error('Failed to load stats:', e)

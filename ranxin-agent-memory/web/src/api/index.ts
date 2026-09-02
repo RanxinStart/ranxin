@@ -73,14 +73,11 @@ api.interceptors.response.use(
 )
 
 // Auth APIs
+// API Key 的签发/吊销统一在 ranxin-control 完成，本服务只做校验
 export const authApi = {
   login: (username: string, password: string) =>
     api.post('/auth/login', { username, password }),
   verifyToken: () => api.post('/auth/verify'),
-  listKeys: () => api.get('/auth/keys'),
-  createKey: (label: string) => api.post('/auth/keys', { label }),
-  revokeKey: (id: string) => api.delete(`/auth/keys/${id}`),
-  rotateKey: (id: string) => api.post(`/auth/keys/${id}/rotate`),
 }
 
 // Memory APIs

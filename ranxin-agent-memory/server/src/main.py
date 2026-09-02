@@ -18,13 +18,9 @@ from slowapi.util import get_remote_address
 
 from src.api.auth import (
     admin_login,
-    create_api_key,
     get_api_key_info,
-    list_api_keys,
     require_admin_token,
     require_api_key,
-    revoke_api_key,
-    rotate_api_key,
 )
 from src.core.database import (
     add_memory as db_add_memory,
@@ -160,7 +156,7 @@ def test_endpoint(request: Request):
         "message": "Server is running. Use a valid API key with X-API-Key header to access protected endpoints.",
         "endpoints": {
             "public": ["/health", "/api/test"],
-            "protected": ["/api/memories", "/api/auth/keys", "/api/projects"],
+            "protected": ["/api/memories", "/api/projects"],
         },
     }
 
@@ -182,36 +178,6 @@ def login(request: Request, data: dict = Body(...)):
 def verify_token(request: Request, _admin: str = Depends(require_admin_token)):
     """Verify that the admin token is valid."""
     return {"status": "ok", "message": "Token is valid"}
-
-
-@app.post("/api/auth/keys")
-@limiter.limit("30/minute")
-def create_key(request: Request, data: dict = Body(...), _admin: str = Depends(require_admin_token)):
-    return create_api_key(data.get("label", ""))
-
-
-@app.get("/api/auth/keys")
-@limiter.limit("60/minute")
-def get_keys(request: Request, _admin: str = Depends(require_admin_token)):
-    return list_api_keys()
-
-
-@app.post("/api/auth/keys/{key_id}/rotate")
-@limiter.limit("30/minute")
-def rotate_key(request: Request, key_id: str, _admin: str = Depends(require_admin_token)):
-    result = rotate_api_key(key_id)
-    if "error" in result:
-        raise HTTPException(status_code=404, detail=result["error"])
-    return result
-
-
-@app.delete("/api/auth/keys/{key_id}")
-@limiter.limit("30/minute")
-def delete_key(request: Request, key_id: str, _admin: str = Depends(require_admin_token)):
-    result = revoke_api_key(key_id)
-    if not result:
-        raise HTTPException(status_code=404, detail="API key not found")
-    return {"message": "API key revoked"}
 
 
 # ==================== User Memories ====================
