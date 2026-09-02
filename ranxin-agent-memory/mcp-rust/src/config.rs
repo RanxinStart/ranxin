@@ -2,7 +2,7 @@ use std::env;
 
 /// 从环境变量读取的服务配置
 pub struct Config {
-    /// 后端 server 地址（如 http://server:80）
+    /// 后端 server 地址（如 http://ranxin-agent-memory-server:80，必须用 container_name）
     pub server_url: String,
     /// MCP 服务监听端口
     pub port: u16,
@@ -20,7 +20,7 @@ impl Config {
     pub fn from_env() -> Self {
         Self {
             server_url: env::var("MCP_SERVER_URL")
-                .unwrap_or_else(|_| "http://server:80".to_string()),
+                .unwrap_or_else(|_| "http://ranxin-agent-memory-server:80".to_string()),
             port: env::var("MCP_PORT")
                 .unwrap_or_else(|_| "80".to_string())
                 .parse()

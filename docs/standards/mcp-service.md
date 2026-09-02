@@ -50,7 +50,7 @@ schemars = "1.2"
 
 遵循 [`docker架构标准.md`](docker架构标准.md)：
 * 独立服务 `mcp-<name>`，容器监听 `80`，`restart: unless-stopped`。
-* `env_file: - .env` 加载配置；`MCP_SERVER_URL` 指向同 compose 后端（如 `http://server:80`）。
+* `env_file: - .env` 加载配置；`MCP_SERVER_URL` 指向同 compose 后端，**必须用 container_name**（如 `http://ranxinview-server:80`）。共享 `ranxin-network` 上多个子系统的服务别名都叫 `server`，裸服务名会被 Docker DNS 轮询到错误后端（详见 Lessons Learned #26）。
 * 依赖后端时 `depends_on` + `condition: service_healthy`。
 * 挂载全局网桥 `ranxin-network`（`external: true`）。
 * Entry Nginx 增加 `/mcp/` location 反代到 mcp 容器（`proxy_buffering off`，`proxy_read_timeout 300s`，SSE 场景禁缓冲）。
@@ -68,7 +68,7 @@ mcp-doc:
   env_file:
     - .env
   environment:
-    - MCP_SERVER_URL=http://server:80
+    - MCP_SERVER_URL=http://ranxinview-server:80
 ```
 
 ---
