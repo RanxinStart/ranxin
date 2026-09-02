@@ -8,7 +8,8 @@
 - **LLM 事实提取**：MiniMax M2.7，从对话中自动提取关键事实
 - **向量搜索**：pgvector 语义搜索
 - **MCP 支持**：SSE 端点，可接入 OpenClaw / Claude Code
-- **Dashboard**：Vue 3 前端，管理记忆和 API Key
+- **Dashboard**：Vue 3 前端，管理记忆与项目知识库
+- **统一密钥管理**：API Key 由 ranxin-control 统一签发/吊销，本服务通过 control `/api/api-keys/verify` 校验
 
 ## 架构
 

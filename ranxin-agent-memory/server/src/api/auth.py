@@ -1,11 +1,10 @@
 """
 Authentication module for ranxin-agent-memory.
-Simple admin login + API Key management.
+Simple admin login + unified API Key verification (via ranxin-control).
 """
-import hashlib
 import hmac
 import logging
-import secrets
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -14,13 +13,11 @@ import bcrypt
 import jwt
 import requests
 from fastapi import HTTPException, Request
-from psycopg2.extras import RealDictCursor
 
 from src.core.config import (
     ADMIN_USER, ADMIN_PASS, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS, JWT_ISSUER,
     CONTROL_URL,
 )
-from src.core.database import get_db_conn, put_db_conn
 
 logger = logging.getLogger(__name__)
 
@@ -34,17 +31,68 @@ else:
         "(Unified auth via control takes precedence; this is only a fallback.)"
     )
 
+# API Key 校验结果短时缓存（key -> (info, 过期时间戳)）。
+# control 侧 verify 会对所有未吊销 key 逐个 bcrypt 比对，成本较高；
+# 同一请求内 require_api_key + get_api_key_info 会校验两次，缓存可去重。
+_API_KEY_CACHE_TTL_SECONDS = 60.0
+_api_key_cache: dict[str, tuple[dict, float]] = {}
 
-def _hash_key(key: str) -> str:
-    """Hash API key for storage."""
-    return hashlib.sha256(key.encode()).hexdigest()
+
+def _verify_api_key_via_control(key: str) -> Optional[dict]:
+    """调用 ranxin-control 统一鉴权中心校验明文 API Key。
+
+    与 blog（ranxin-view）保持一致：POST {CONTROL_URL}/api/api-keys/verify，
+    期望响应 {"success":true,"data":{"valid":true,"client_name":"<客户端名>"}}。
+
+    返回 {"client_name": ...} 表示有效；无效或 control 不可达返回 None。
+    有效结果缓存 60 秒，吊销最迟 60 秒内生效。
+    """
+    now = time.monotonic()
+    cached = _api_key_cache.get(key)
+    if cached is not None and cached[1] > now:
+        return cached[0]
+
+    verify_url = f"{CONTROL_URL.rstrip('/')}/api/api-keys/verify"
+    try:
+        resp = requests.post(verify_url, json={"api_key": key}, timeout=5)
+    except requests.RequestException as e:
+        logger.warning(f"Control api-key verify unavailable ({e})")
+        return None
+
+    if not resp.ok:
+        logger.warning(
+            f"Control api-key verify rejected: status={resp.status_code} body={resp.text[:200]}"
+        )
+        return None
+
+    data = resp.json().get("data", {})
+    if not data.get("valid"):
+        return None
+
+    info = {"client_name": data.get("client_name", "")}
+    _api_key_cache[key] = (info, now + _API_KEY_CACHE_TTL_SECONDS)
+    return info
 
 
-def _generate_key() -> tuple[str, str]:
-    """Generate a random API key. Returns (key, prefix)."""
-    key = secrets.token_urlsafe(32)
-    prefix = key[:12]
-    return key, prefix
+def verify_api_key(key: str) -> bool:
+    """Verify an API key via ranxin-control unified auth center."""
+    return _verify_api_key_via_control(key) is not None
+
+
+def get_api_key_info(key: str) -> Optional[dict]:
+    """
+    Get API key info (label, prefix, client_name) via control verify.
+    Returns None if key is invalid/revoked.
+    """
+    info = _verify_api_key_via_control(key)
+    if not info:
+        return None
+    return {
+        "id": "",
+        "prefix": key[:8],
+        "label": info["client_name"] or key[:8],
+        "client_name": info["client_name"],
+    }
 
 
 def _login_via_control(username: str, password: str) -> Optional[str]:
@@ -185,202 +233,11 @@ def verify_admin_token(token: str) -> tuple[bool, str]:
     return True, ""
 
 
-def create_api_key(label: str = "") -> dict:
-    """
-    Create a new API key.
-    Returns {"id": str, "key": str, "prefix": str}
-    The full key is only shown once - store it securely.
-    """
-    key, prefix = _generate_key()
-    key_hash = _hash_key(key)
-
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute(
-            """
-            INSERT INTO api_keys (key_prefix, key_hash, key_plain, label)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id
-            """,
-            (prefix, key_hash, key, label),
-        )
-        result = cursor.fetchone()
-        conn.commit()
-        cursor.close()
-        logger.info(f"Created new API key with prefix: {prefix}")
-        return {
-            "id": str(result["id"]),
-            "key": key,
-            "prefix": prefix,
-            "label": label,
-        }
-    finally:
-        put_db_conn(conn)
-
-
-def list_api_keys() -> list[dict]:
-    """List all API keys (with plaintext key)."""
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute(
-            """
-            SELECT id, key_prefix, key_plain, label, last_used_at, revoked_at, created_at
-            FROM api_keys
-            WHERE revoked_at IS NULL
-            ORDER BY created_at DESC
-            """
-        )
-        results = cursor.fetchall()
-        cursor.close()
-        return [dict(r) for r in results]
-    finally:
-        put_db_conn(conn)
-
-
-def rotate_api_key(key_id: str) -> dict:
-    """
-    Rotate (regenerate) an API key.
-    Revokes the old key and creates a new one.
-    Returns the new key details (full key shown only once!).
-    """
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute(
-            "SELECT id, label FROM api_keys WHERE id = %s AND revoked_at IS NULL",
-            (key_id,),
-        )
-        existing = cursor.fetchone()
-        if not existing:
-            cursor.close()
-            logger.warning(f"API key not found for rotation: {key_id}")
-            return {"error": "API key not found or already revoked"}
-
-        cursor.execute(
-            "UPDATE api_keys SET revoked_at = NOW() WHERE id = %s",
-            (key_id,),
-        )
-        conn.commit()
-
-        new_key, new_prefix = _generate_key()
-        new_key_hash = _hash_key(new_key)
-        cursor.execute(
-            """
-            INSERT INTO api_keys (key_prefix, key_hash, key_plain, label)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id
-            """,
-            (new_prefix, new_key_hash, new_key, existing["label"]),
-        )
-        result = cursor.fetchone()
-        conn.commit()
-        cursor.close()
-        logger.info(f"Rotated API key {key_id} to new prefix: {new_prefix}")
-        return {
-            "id": str(result["id"]),
-            "key": new_key,  # Only returned once!
-            "prefix": new_prefix,
-            "label": existing["label"],
-        }
-    finally:
-        put_db_conn(conn)
-
-
-def revoke_api_key(key_id: str) -> bool:
-    """Revoke an API key."""
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            UPDATE api_keys SET revoked_at = NOW()
-            WHERE id = %s AND revoked_at IS NULL
-            """,
-            (key_id,),
-        )
-        updated = cursor.rowcount > 0
-        conn.commit()
-        cursor.close()
-        if updated:
-            logger.info(f"Revoked API key: {key_id}")
-        return updated
-    finally:
-        put_db_conn(conn)
-
-
-def verify_api_key(key: str) -> bool:
-    """
-    Verify an API key.
-    Returns True if valid and not revoked.
-    Also updates last_used_at.
-    """
-    key_hash = _hash_key(key)
-
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute(
-            """
-            SELECT id FROM api_keys
-            WHERE key_hash = %s AND revoked_at IS NULL
-            """,
-            (key_hash,),
-        )
-        result = cursor.fetchone()
-
-        if result:
-            cursor.execute(
-                "UPDATE api_keys SET last_used_at = NOW() WHERE id = %s",
-                (result["id"],),
-            )
-            conn.commit()
-
-        cursor.close()
-        return result is not None
-    finally:
-        put_db_conn(conn)
-
-
-def get_api_key_info(key: str) -> Optional[dict]:
-    """
-    Get API key info (label, prefix, id) from the raw key.
-    Returns None if key is invalid/revoked.
-    """
-    key_hash = _hash_key(key)
-
-    conn = get_db_conn()
-    try:
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        cursor.execute(
-            """
-            SELECT id, key_prefix, label
-            FROM api_keys
-            WHERE key_hash = %s AND revoked_at IS NULL
-            """,
-            (key_hash,),
-        )
-        result = cursor.fetchone()
-        cursor.close()
-        if result:
-            return {
-                "id": str(result["id"]),
-                "prefix": result["key_prefix"],
-                "label": result["label"] or result["key_prefix"],
-            }
-        return None
-    finally:
-        put_db_conn(conn)
-
-
 def get_auth_context(request: Request) -> Optional[str]:
     """
-    Extract auth from request.
-    Supports:
-    1. X-API-Key header (API key)
-    2. Authorization: Bearer <key> (API key)
-    3. Authorization: Bearer <jwt> (Admin JWT)
+    Extract auth from request (与 blog/ranxin-view 保持一致的双路径)：
+    1. X-API-Key header → 调用 ranxin-control 统一鉴权中心校验（供 MCP 服务调用）
+    2. Authorization: Bearer <jwt> → 本地共享密钥校验 admin JWT
     Returns the key or token if valid.
     """
     # Check X-API-Key header first
@@ -388,17 +245,12 @@ def get_auth_context(request: Request) -> Optional[str]:
     if api_key:
         if verify_api_key(api_key):
             return api_key
+        return None
 
-    # Check Authorization header
+    # Check Authorization header (admin JWT only)
     auth = request.headers.get("Authorization", "")
     if auth.startswith("Bearer "):
         token = auth[7:]
-        
-        # Try as API Key first
-        if verify_api_key(token):
-            return token
-        
-        # Try as Admin JWT
         is_valid, _ = verify_admin_token(token)
         if is_valid:
             return token

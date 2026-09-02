@@ -88,6 +88,10 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/memory/V__1.0.0__init_schema.sql"
     ))),
+    ("db_ranxin_memory", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/memory/V__1.1.0__deprecate_local_api_keys.sql"
+    ))),
     ("db_ranxin_control", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/control/V__1.0.0__init_schema.sql"

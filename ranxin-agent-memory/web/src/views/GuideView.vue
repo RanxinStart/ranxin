@@ -37,10 +37,16 @@
           </div>
         </div>
         <div class="flex flex-col gap-4">
-          <!-- API Key 选择 -->
+          <!-- API Key 输入 -->
           <div class="flex flex-col gap-1.5">
             <label class="text-xs text-[var(--color-text-muted)] font-medium">API Key 凭证</label>
-            <SelectOptions :model-value="selectedKeyId" @update:model-value="(val: string) => selectedKeyId = val" :options="keyOptions" />
+            <input
+              type="text"
+              v-model="apiKeyValue"
+              placeholder="粘贴 control 签发的 API Key"
+              :class="tailwindStyle.configInput"
+            />
+            <span class="text-[11px] text-[var(--color-text-muted)]">密钥由 ranxin-control 统一签发：control.ranxin.cc → API Key 管理</span>
           </div>
           <!-- 客户端类型选择 -->
           <div class="flex flex-col gap-1.5">
@@ -88,8 +94,8 @@
               <div :class="tailwindStyle.stepNum">1</div>
               <div>
                 <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-1">获取 API Key</h4>
-                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">在「设置」页面创建 API 密钥</p>
-                <code class="inline-block bg-[rgba(0,0,0,0.3)] px-3 py-1 rounded text-xs text-[var(--color-primary)]">设置 → API 密钥管理 → 新建密钥</code>
+                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">在 ranxin-control 统一控制台创建 API 密钥（明文仅展示一次，请立即保存）</p>
+                <code class="inline-block bg-[rgba(0,0,0,0.3)] px-3 py-1 rounded text-xs text-[var(--color-primary)]">control.ranxin.cc → API Key 管理 → 创建</code>
               </div>
             </div>
             <div class="flex gap-4 items-start">
@@ -202,7 +208,7 @@ X-User-ID: your-user-id</pre>
                 <div class="flex items-center gap-3 px-3.5 py-2 border-b border-b-[rgba(255,143,163,0.06)]">
                   <span class="text-xs font-mono text-[var(--color-primary)] min-w-[130px]">X-API-Key</span>
                   <span class="text-[11px] text-[#ff6b6b] font-semibold min-w-[40px] text-center">是</span>
-                  <span class="text-xs text-[var(--color-text-muted)] flex-1">在「设置」中创建的 API 密钥</span>
+                  <span class="text-xs text-[var(--color-text-muted)] flex-1">由 ranxin-control 统一签发的 API Key</span>
                 </div>
                 <div class="flex items-center gap-3 px-3.5 py-2 border-b border-b-[rgba(255,143,163,0.06)]">
                   <span class="text-xs font-mono text-[var(--color-primary)] min-w-[130px]">X-Client-Name</span>
@@ -402,19 +408,10 @@ X-User-ID: your-user-id</pre>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { authApi } from '@/api'
+import { ref, computed } from 'vue'
 import RIcon from '@/components/RIcon.vue'
 import SelectOptions from '@/components/SelectOptions.vue'
 import { BookOutline, RocketOutline, CodeSlashOutline, CloudOutline, HelpBuoyOutline, SettingsOutline, CheckmarkOutline, CopyOutline, HelpCircleOutline } from '@vicons/ionicons5'
-
-interface ApiKeyItem {
-  id: string
-  key_prefix: string
-  label: string
-  last_used_at: string | null
-  created_at: string
-}
 
 const tailwindStyle = {
   card: 'p-5 min-[1920px]:p-6 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-lg',
@@ -436,37 +433,13 @@ const activeSection = ref('quick-start')
 // 客户端预设，使用 PascalCase（大驼峰）
 const clientPresets = ['Trae', 'Cursor', 'Claude', 'OpenClaw', 'Windsurf', 'Continue', 'Cline', 'Copilot']
 
-const keys = ref<ApiKeyItem[]>([])
-const selectedKeyId = ref('')
+// control 签发的 API Key，由用户手动粘贴（明文仅签发时展示一次）
 const apiKeyValue = ref('')
-
-watch(selectedKeyId, (newId) => {
-  if (newId) {
-    try {
-      const savedKeys = JSON.parse(localStorage.getItem('saved_api_keys') || '{}')
-      if (savedKeys[newId]) {
-        apiKeyValue.value = savedKeys[newId]
-      } else {
-        const keyItem = keys.value.find(k => k.id === newId)
-        apiKeyValue.value = keyItem ? `${keyItem.key_prefix}••••••••` : ''
-      }
-    } catch {
-      apiKeyValue.value = ''
-    }
-  } else {
-    apiKeyValue.value = ''
-  }
-})
 
 const clientName = ref('')
 const customClientName = ref('')
 const userId = ref('')
 const mcpCopied = ref(false)
-
-const keyOptions = computed(() => [
-  { value: '', label: '-- 选择已有密钥 --' },
-  ...keys.value.map(k => ({ value: k.id, label: k.label || k.key_prefix })),
-])
 
 const clientOptions = computed(() => [
   { value: '', label: '-- 选择客户端 --' },
@@ -501,15 +474,6 @@ const mcpConfigJson = computed(() => `{
   }
 }`)
 
-const loadKeys = async () => {
-  try {
-    const res = await authApi.listKeys()
-    keys.value = res.data as ApiKeyItem[]
-  } catch {
-    keys.value = []
-  }
-}
-
 const copyToClipboard = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text)
@@ -534,8 +498,4 @@ const scrollToSection = (id: string) => {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
-
-onMounted(() => {
-  loadKeys()
-})
 </script>

@@ -44,10 +44,6 @@
         <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="PulseOutline" :size="16" />
         <span>状态</span>
       </router-link>
-      <router-link to="/api-keys" :class="[tailwindStyle.navItem, { active: $route.path === '/api-keys' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="KeyOutline" :size="16" />
-        <span>API密钥</span>
-      </router-link>
       <router-link to="/settings" :class="[tailwindStyle.navItem, { active: $route.path === '/settings' }]" @click="closeMobileMenu">
         <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="SettingsOutline" :size="16" />
         <span>设置</span>
@@ -76,7 +72,7 @@ import { removeToken } from '@/utils/auth'
 import RIcon from '@/components/RIcon.vue'
 import {
   MenuOutline, CloseOutline, BulbOutline, BookOutline,
-  PulseOutline, KeyOutline, SettingsOutline, HelpCircleOutline,
+  PulseOutline, SettingsOutline, HelpCircleOutline,
   LogOutOutline, PersonOutline
 } from '@vicons/ionicons5'
 
