@@ -33,11 +33,11 @@
           <RIcon :icon="SettingsOutline" :size="18" class="text-emerald-400" />
           <div>
             <h4 class="text-sm font-medium text-[var(--color-text-primary)] m-0">配置选择器</h4>
-            <span class="text-[11px] text-[var(--color-text-muted)]">选择后右侧代码自动填充</span>
+            <span class="text-[11px] text-[var(--color-text-muted)]">粘贴后右侧配置自动填充</span>
           </div>
         </div>
         <div class="flex flex-col gap-4">
-          <!-- API Key 输入 -->
+          <!-- API Key 输入（唯一必需配置） -->
           <div class="flex flex-col gap-1.5">
             <label class="text-xs text-[var(--color-text-muted)] font-medium">API Key 凭证</label>
             <input
@@ -48,69 +48,147 @@
             />
             <span class="text-[11px] text-[var(--color-text-muted)]">密钥由 ranxin-control 统一签发：control.ranxin.cc → API Key 管理</span>
           </div>
-          <!-- 客户端类型选择 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs text-[var(--color-text-muted)] font-medium">客户端名称 (Client Name)</label>
-            <SelectOptions :model-value="clientName" @update:model-value="(val: string) => clientName = val" :options="clientOptions" />
-            <input
-              v-if="clientName === '__custom__'"
-              type="text"
-              v-model="customClientName"
-              placeholder="输入自定义客户端名称"
-              :class="tailwindStyle.configInput"
-              class="mt-1"
-            />
-          </div>
-          <!-- User ID 输入 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs text-[var(--color-text-muted)] font-medium">用户唯一标识 (User ID)</label>
-            <input
-              type="text"
-              v-model="userId"
-              placeholder="输入你的用户唯一标识"
-              :class="tailwindStyle.configInput"
-            />
-          </div>
         </div>
       </div>
     </div>
 
     <!-- 右侧：详细接入指南内容 -->
     <div class="flex-1 min-w-0 space-y-6">
-      <!-- 快速开始 -->
-      <section id="quick-start" class="scroll-mt-6">
+      <!-- 服务端点 -->
+      <section id="endpoint" class="scroll-mt-6">
         <div class="flex items-center gap-3 mb-3">
           <RIcon :icon="RocketOutline" :size="18" class="text-[var(--color-primary)]" />
-          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">快速开始</h3>
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">1 · 服务端点</h3>
         </div>
         <div :class="tailwindStyle.card">
-          <div class="mb-5">
-            <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0">
-              ranxin-agent-memory 是一个基于 MCP (Model Context Protocol) 的长期记忆系统，为 AI Agent 提供持久化记忆存储和语义检索能力。
-            </p>
+          <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0 mb-3">
+            记忆 MCP 服务采用 Streamable HTTP 传输，端点如下（无需任何项目/客户端参数，只凭 API Key 鉴权）：
+          </p>
+          <div :class="tailwindStyle.codeBlock">
+            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">https://ranxin.cc:23598/mcp</pre>
           </div>
-          <div class="flex flex-col gap-4">
-            <div class="flex gap-4 items-start">
-              <div :class="tailwindStyle.stepNum">1</div>
-              <div>
-                <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-1">获取 API Key</h4>
-                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">在 ranxin-control 统一控制台创建 API 密钥（明文仅展示一次，请立即保存）</p>
-                <code class="inline-block bg-[rgba(0,0,0,0.3)] px-3 py-1 rounded text-xs text-[var(--color-primary)]">control.ranxin.cc → API Key 管理 → 创建</code>
+        </div>
+      </section>
+
+      <!-- 鉴权方式 -->
+      <section id="auth" class="scroll-mt-6">
+        <div class="flex items-center gap-3 mb-3">
+          <RIcon :icon="CloudOutline" :size="18" class="text-[var(--color-primary)]" />
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">2 · 鉴权方式</h3>
+        </div>
+        <div :class="tailwindStyle.card">
+          <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0 mb-3">
+            服务使用统一 API Key 鉴权。请到 ranxin-control 统一鉴权中心的「API Key 管理」创建/获取你的 API Key，
+            在每次请求头携带 <code>X-API-Key</code>。记忆留痕的操作者即是你为该 Key 设置的客户端名，
+            无需额外配置 Client Name / User ID。
+          </p>
+          <div :class="tailwindStyle.codeBlock">
+            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">X-API-Key: {{ effectiveApiKey }}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 接入方式 A：常驻 -->
+      <section id="mcp-setup" class="scroll-mt-6">
+        <div class="flex items-center gap-3 mb-3">
+          <RIcon :icon="CodeSlashOutline" :size="18" class="text-[var(--color-primary)]" />
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">3 · 接入方式 A：常驻 mcpServers 配置</h3>
+        </div>
+        <div :class="tailwindStyle.card">
+          <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0 mb-3">
+            若你希望 MCP 始终可用（AI 可直接命中工具），在支持 MCP 的客户端中注册该服务：
+          </p>
+          <div :class="[tailwindStyle.codeBlock, 'relative']">
+            <button
+              class="absolute top-2 right-2 px-3 py-1 bg-[var(--color-bg-pink)] border border-[var(--color-border-pink)] rounded text-[var(--color-primary)] text-[11px] cursor-pointer transition-all duration-200 z-[1] hover:bg-[rgba(255,143,163,0.25)] hover:border-[var(--color-primary)]"
+              :class="mcpCopied ? '!bg-[rgba(80,200,120,0.2)] !border-[#50c878] !text-[#50c878]' : ''"
+              @click="copyToClipboard(mcpConfigJson, 'mcpCopied')"
+            >
+              <RIcon v-if="mcpCopied" :icon="CheckmarkOutline" :size="12" />
+              <RIcon v-else :icon="CopyOutline" :size="12" />
+              {{ mcpCopied ? '已复制' : '复制' }}
+            </button>
+            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">{{ mcpConfigJson }}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 接入方式 B：按需 SKILL -->
+      <section id="skill-setup" class="scroll-mt-6">
+        <div class="flex items-center gap-3 mb-3">
+          <RIcon :icon="BulbOutline" :size="18" class="text-[var(--color-primary)]" />
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">4 · 接入方式 B：按需 SKILL（推荐）</h3>
+        </div>
+        <div :class="tailwindStyle.card">
+          <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0 mb-3">
+            若你希望 MCP 只在需要记忆操作时才被调用，而不是常驻命中，请将下面的 <code>SKILL.md</code> 复制到你的 skill 库。
+            该 SKILL 声明了何时激活、如何接入、可用工具清单，以及 <b class="text-[var(--color-text-primary)]">memoryName 项目命名规则</b>（AI 会在本地缓存项目名，不污染项目代码）。
+          </p>
+          <div :class="[tailwindStyle.codeBlock, 'relative']">
+            <button
+              class="absolute top-2 right-2 px-3 py-1 bg-[var(--color-bg-pink)] border border-[var(--color-border-pink)] rounded text-[var(--color-primary)] text-[11px] cursor-pointer transition-all duration-200 z-[1] hover:bg-[rgba(255,143,163,0.25)] hover:border-[var(--color-primary)]"
+              :class="skillCopied ? '!bg-[rgba(80,200,120,0.2)] !border-[#50c878] !text-[#50c878]' : ''"
+              @click="copyToClipboard(SKILL_TEMPLATE, 'skillCopied')"
+            >
+              <RIcon v-if="skillCopied" :icon="CheckmarkOutline" :size="12" />
+              <RIcon v-else :icon="CopyOutline" :size="12" />
+              {{ skillCopied ? '已复制' : '复制' }}
+            </button>
+            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">{{ SKILL_TEMPLATE }}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- memoryName 命名规则 -->
+      <section id="name-rules" class="scroll-mt-6">
+        <div class="flex items-center gap-3 mb-3">
+          <RIcon :icon="GitBranchOutline" :size="18" class="text-[var(--color-primary)]" />
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">5 · memoryName 项目命名规则</h3>
+        </div>
+        <div :class="tailwindStyle.card">
+          <p class="text-sm leading-[1.7] text-[var(--color-text-muted)] m-0 mb-4">
+            所有项目级记忆（项目知识 / 设计哲学 / 架构决策）通过 <code>project_name</code> 隔离，命名遵循以下三条强制规则：
+          </p>
+          <div class="flex flex-col gap-3">
+            <div class="p-3.5 bg-[rgba(0,0,0,0.2)] rounded-lg">
+              <h4 class="text-[13px] text-[var(--color-primary)] m-0 mb-1.5">规则 1 · 没有 git 地址不记录</h4>
+              <p class="text-[13px] text-[var(--color-text-muted)] m-0">
+                当前目录执行 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">git remote get-url origin</code> 失败或为空时，<b class="text-[var(--color-text-primary)]">跳过所有项目级记录</b>（个人记忆不受影响）。
+              </p>
+            </div>
+            <div class="p-3.5 bg-[rgba(0,0,0,0.2)] rounded-lg">
+              <h4 class="text-[13px] text-[var(--color-primary)] m-0 mb-1.5">规则 2 · name = git 最后名称 + "-" + 第一个 commit id</h4>
+              <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">
+                memoryName 取自 git 地址的最后名称（URL path 最后一节，去掉 <code>.git</code> 后缀），加上 <code>-</code>，加上 git 第一个 commit 的短 hash：
+              </p>
+              <div :class="tailwindStyle.codeBlock">
+                <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">repo  = git remote get-url origin 最后一段，去掉 .git
+first = git rev-list --max-parents=0 HEAD 的前 7 位
+
+memoryName = repo + "-" + first
+示例: my-app-a1b2c3d</pre>
               </div>
             </div>
-            <div class="flex gap-4 items-start">
-              <div :class="tailwindStyle.stepNum">2</div>
-              <div>
-                <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-1">调用 API 存储记忆</h4>
-                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">使用 REST API 或 MCP 协议存储记忆</p>
-              </div>
+            <div class="p-3.5 bg-[rgba(0,0,0,0.2)] rounded-lg">
+              <h4 class="text-[13px] text-[var(--color-primary)] m-0 mb-1.5">规则 3 · AI 本地缓存，不进项目代码</h4>
+              <p class="text-[13px] text-[var(--color-text-muted)] m-0">
+                生成后 AI 将 memoryName 缓存到<b class="text-[var(--color-text-primary)]">自己的本地持久存储</b>（如 Trae 的 memory 目录、用户级配置等），<b class="text-[var(--color-text-primary)]">严禁写入项目仓库任何文件</b>。
+                下次优先查缓存，命中直接使用；未命中按规则 2 重新生成并缓存。
+              </p>
             </div>
-            <div class="flex gap-4 items-start">
-              <div :class="tailwindStyle.stepNum">3</div>
-              <div>
-                <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-1">通过自然语言检索</h4>
-                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-2">使用语义搜索快速找到相关记忆</p>
-              </div>
+          </div>
+          <div class="mt-4 p-3.5 px-4 bg-[rgba(20,20,40,0.4)] border border-[var(--color-bg-pink-subtle)] rounded-lg flex flex-col gap-2">
+            <div class="flex items-center gap-2.5 py-1">
+              <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#4ade80] bg-[rgba(74,222,128,0.1)]">✓</span>
+              <span class="text-[13px] text-[#c0c0d0]">正在某个项目中编写/修改代码 → <b class="text-[var(--color-text-primary)]">必须传入</b> memoryName（按上述规则生成/读取缓存）</span>
+            </div>
+            <div class="flex items-center gap-2.5 py-1">
+              <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#4ade80] bg-[rgba(74,222,128,0.1)]">✓</span>
+              <span class="text-[13px] text-[#c0c0d0]">上传项目知识文档 → <b class="text-[var(--color-text-primary)]">强制要求</b> memoryName，否则拒绝</span>
+            </div>
+            <div class="flex items-center gap-2.5 py-1">
+              <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#f87171] bg-[rgba(248,113,113,0.1)]">✗</span>
+              <span class="text-[13px] text-[#c0c0d0]">日常闲聊、个人偏好、生活话题 → <b class="text-[var(--color-text-primary)]">不传</b> memoryName（个人记忆无需项目隔离）</span>
             </div>
           </div>
         </div>
@@ -120,7 +198,7 @@
       <section id="api-usage" class="scroll-mt-6">
         <div class="flex items-center gap-3 mb-3">
           <RIcon :icon="CodeSlashOutline" :size="18" class="text-[var(--color-primary)]" />
-          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">API 使用</h3>
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">6 · API 使用</h3>
         </div>
         <div :class="tailwindStyle.card">
           <div class="mb-5 last:mb-0">
@@ -163,196 +241,89 @@
         </div>
       </section>
 
-      <!-- MCP 接入指南 -->
-      <section id="mcp-setup" class="scroll-mt-6">
+      <!-- 支持的 MCP 工具 -->
+      <section id="mcp-tools" class="scroll-mt-6">
         <div class="flex items-center gap-3 mb-3">
-          <RIcon :icon="CloudOutline" :size="18" class="text-[var(--color-primary)]" />
-          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">MCP 接入指南</h3>
+          <RIcon :icon="PulseOutline" :size="18" class="text-[var(--color-primary)]" />
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">7 · 可用工具</h3>
         </div>
         <div :class="tailwindStyle.card">
-          <div class="mb-5">
-            <p class="text-sm text-[var(--color-text-muted)] m-0">
-              MCP (Model Context Protocol) 是一种让 AI 模型与外部工具/数据源交互的标准化协议。本系统通过 MCP Server 提供记忆存储和检索能力。
-            </p>
-            <p class="mt-3 px-3.5 py-2.5 bg-[rgba(255,193,7,0.08)] border-l-[3px] border-l-[#ffc107] rounded text-[#ffc107] text-[13px]">
-              ⚠️ 重要变更：<code>project_name</code> 不再通过 URL 路径或 Header 传递，改为由 AI 在每次工具调用时主动传入。日常聊天可不传 project_name，仅在处理项目相关内容时传入。
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-6">
-            <div class="p-4 bg-[rgba(0,0,0,0.2)] rounded-lg">
-              <div class="inline-block px-2.5 py-0.5 bg-[rgba(147,112,219,0.2)] text-[var(--color-secondary)] rounded text-[11px] mb-3">Step 1</div>
-              <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-2">配置 MCP Server URL</h4>
-              <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">在支持 MCP 的 AI 客户端中配置本系统的 MCP 端点（Streamable HTTP 传输），URL 无需包含 project_name：</p>
-              <div :class="tailwindStyle.codeBlock">
-                <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">https://ranxin.cc:23598/mcp</pre>
-              </div>
-              <p class="text-[#ffc107] mt-2 text-xs">符合 MCP 2025-11-25 规范。旧版客户端可选用 Legacy 端点：<code>https://ranxin.cc:23598/mcp/sse</code>。</p>
-            </div>
-
-            <div class="p-4 bg-[rgba(0,0,0,0.2)] rounded-lg">
-              <div class="inline-block px-2.5 py-0.5 bg-[rgba(147,112,219,0.2)] text-[var(--color-secondary)] rounded text-[11px] mb-3">Step 2</div>
-              <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-2">配置请求头（Headers）</h4>
-              <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">通过 HTTP 请求头传递认证信息和客户端标识：</p>
-              <div :class="tailwindStyle.codeBlock">
-                <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">X-API-Key: YOUR_MCP_API_KEY
-X-Client-Name: your-client-name
-X-User-ID: your-user-id</pre>
-              </div>
-              <div class="mt-3 border border-[var(--color-bg-pink-subtle)] rounded-md overflow-hidden">
-                <div class="flex items-center gap-3 px-3.5 py-2 bg-[var(--color-bg-input-dark)]">
-                  <span class="text-xs text-[var(--color-text-primary)] min-w-[130px]">请求头</span>
-                  <span class="text-[11px] text-[var(--color-text-muted)] min-w-[40px] text-center">必需</span>
-                  <span class="text-xs text-[var(--color-text-muted)] flex-1">说明</span>
+          <div class="grid gap-3">
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">PersonalMemory 层</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_user_fact</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">存储用户偏好/习惯/身份</span>
                 </div>
-                <div class="flex items-center gap-3 px-3.5 py-2 border-b border-b-[rgba(255,143,163,0.06)]">
-                  <span class="text-xs font-mono text-[var(--color-primary)] min-w-[130px]">X-API-Key</span>
-                  <span class="text-[11px] text-[#ff6b6b] font-semibold min-w-[40px] text-center">是</span>
-                  <span class="text-xs text-[var(--color-text-muted)] flex-1">由 ranxin-control 统一签发的 API Key</span>
-                </div>
-                <div class="flex items-center gap-3 px-3.5 py-2 border-b border-b-[rgba(255,143,163,0.06)]">
-                  <span class="text-xs font-mono text-[var(--color-primary)] min-w-[130px]">X-Client-Name</span>
-                  <span class="text-[11px] text-[var(--color-text-muted)] min-w-[40px] text-center">推荐</span>
-                  <span class="text-xs text-[var(--color-text-muted)] flex-1">客户端标识，如 Trae、Cursor、Claude 等</span>
-                </div>
-                <div class="flex items-center gap-3 px-3.5 py-2">
-                  <span class="text-xs font-mono text-[var(--color-primary)] min-w-[130px]">X-User-ID</span>
-                  <span class="text-[11px] text-[var(--color-text-muted)] min-w-[40px] text-center">推荐</span>
-                  <span class="text-xs text-[var(--color-text-muted)] flex-1">用户唯一标识，用于隔离不同用户的记忆</span>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_user_memory</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">搜索用户记忆</span>
                 </div>
               </div>
             </div>
-
-            <div class="p-4 bg-[rgba(0,0,0,0.2)] rounded-lg">
-              <div class="inline-block px-2.5 py-0.5 bg-[rgba(147,112,219,0.2)] text-[var(--color-secondary)] rounded text-[11px] mb-3">Step 3</div>
-              <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-2">project_name 传递规则</h4>
-              <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">project_name 不再通过连接配置传递，而是由 AI 在调用每个工具函数时根据当前上下文决定是否传入：</p>
-              <div class="mt-3 p-3.5 px-4 bg-[rgba(20,20,40,0.4)] border border-[var(--color-bg-pink-subtle)] rounded-lg flex flex-col gap-2">
-                <div class="flex items-center gap-2.5 py-1">
-                  <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#4ade80] bg-[rgba(74,222,128,0.1)]">✓</span>
-                  <span class="text-[13px] text-[#c0c0d0]">正在某个项目中编写/修改代码 → <b class="text-[var(--color-text-primary)]">必须传入</b> project_name（使用项目根目录名）</span>
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Knowledge 层</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">store_project_knowledge</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">存储项目文档（必须 memoryName）</span>
                 </div>
-                <div class="flex items-center gap-2.5 py-1">
-                  <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#4ade80] bg-[rgba(74,222,128,0.1)]">✓</span>
-                  <span class="text-[13px] text-[#c0c0d0]">正在阅读/参考项目文档 → <b class="text-[var(--color-text-primary)]">必须传入</b> project_name</span>
-                </div>
-                <div class="flex items-center gap-2.5 py-1">
-                  <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#4ade80] bg-[rgba(74,222,128,0.1)]">✓</span>
-                  <span class="text-[13px] text-[#c0c0d0]">上传项目知识文档 → <b class="text-[var(--color-text-primary)]">强制要求</b> project_name，否则拒绝</span>
-                </div>
-                <div class="flex items-center gap-2.5 py-1">
-                  <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#f87171] bg-[rgba(248,113,113,0.1)]">✗</span>
-                  <span class="text-[13px] text-[#c0c0d0]">日常闲聊、个人偏好、生活话题 → <b class="text-[var(--color-text-primary)]">不传</b> project_name</span>
-                </div>
-                <div class="flex items-center gap-2.5 py-1">
-                  <span class="w-5 h-5 flex items-center justify-center rounded text-[11px] shrink-0 text-[#f87171] bg-[rgba(248,113,113,0.1)]">✗</span>
-                  <span class="text-[13px] text-[#c0c0d0]">通用问题、笑话、无关话题 → <b class="text-[var(--color-text-primary)]">不传</b> project_name</span>
-                </div>
-              </div>
-              <p class="text-[#ffc107] mt-2 text-xs">命名标准：使用项目根目录名或仓库名，小写+连字符格式（如 <code>ranxin-agent-memory</code>、<code>my-web-app</code>），同一项目必须保持一致。</p>
-            </div>
-
-            <div class="p-4 bg-[rgba(0,0,0,0.2)] rounded-lg">
-              <div class="inline-block px-2.5 py-0.5 bg-[rgba(147,112,219,0.2)] text-[var(--color-secondary)] rounded text-[11px] mb-3">Step 4</div>
-              <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-2">支持的 MCP 工具</h4>
-              <div class="grid gap-3">
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">PersonalMemory 层</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_user_fact</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">存储用户偏好/习惯/身份</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_user_memory</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">搜索用户记忆</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Knowledge 层</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">store_project_knowledge</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">存储项目文档（必须 project_name）</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_project_knowledge</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">搜索项目知识</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Philosophy 层（宪法级）</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_design_philosophy</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">存储设计理念</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">load_design_philosophy</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">加载设计哲学（架构规划时必须调用）</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Decision 层</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">record_architecture_decision</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">记录架构决策（ADR）</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_architecture_decision</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">搜索架构决策</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Episodic 层（自动衰减）</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_episodic</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">存储短期工作上下文（7天自动衰减）</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
-                  <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">通用工具</div>
-                  <div class="flex flex-col gap-1.5">
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">list_memories</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">列出记忆</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">delete_memories</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">删除记忆</span>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">feedback_memory</span>
-                      <span class="text-[13px] text-[var(--color-text-muted)]">反馈记忆准确性</span>
-                    </div>
-                  </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_project_knowledge</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">搜索项目知识</span>
                 </div>
               </div>
             </div>
-
-            <div class="flex gap-4 p-4 bg-[rgba(147,112,219,0.08)] border border-[rgba(147,112,219,0.2)] rounded-lg">
-              <RIcon :icon="CodeSlashOutline" :size="18" class="text-[var(--color-secondary)] shrink-0" />
-              <div>
-                <h4 class="text-sm text-[var(--color-text-primary)] m-0 mb-2">MCP 客户端配置示例（JSON）</h4>
-                <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">将以下 <code>ranxin-memory</code> 对象添加到你的 MCP 客户端配置中（直接复制，无需外层嵌套）：</p>
-                <div :class="[tailwindStyle.codeBlock, 'relative']">
-                  <button
-                    class="absolute top-2 right-2 px-3 py-1 bg-[var(--color-bg-pink)] border border-[var(--color-border-pink)] rounded text-[var(--color-primary)] text-[11px] cursor-pointer transition-all duration-200 z-[1] hover:bg-[rgba(255,143,163,0.25)] hover:border-[var(--color-primary)]"
-                    :class="mcpCopied ? '!bg-[rgba(80,200,120,0.2)] !border-[#50c878] !text-[#50c878]' : ''"
-                    @click="copyToClipboard(mcpConfigJson)"
-                  >
-                    <RIcon v-if="mcpCopied" :icon="CheckmarkOutline" :size="12" />
-                    <RIcon v-else :icon="CopyOutline" :size="12" />
-                    {{ mcpCopied ? '已复制' : '复制' }}
-                  </button>
-                  <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">{{ mcpConfigJson }}</pre>
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Philosophy 层（宪法级）</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_design_philosophy</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">存储设计理念</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">load_design_philosophy</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">加载设计哲学（架构规划时必须调用）</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Decision 层</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">record_architecture_decision</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">记录架构决策（ADR）</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">search_architecture_decision</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">搜索架构决策</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">Episodic 层（自动衰减）</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">remember_episodic</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">存储短期工作上下文（7天自动衰减）</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-3 py-2 bg-[rgba(147,112,219,0.08)] rounded-md">
+              <div class="text-[11px] text-[var(--color-secondary)] font-medium mb-1.5">通用工具</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">list_memories</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">列出记忆</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">delete_memories</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">删除记忆</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-mono text-[var(--color-primary)] bg-[var(--color-bg-pink-subtle)] px-2 py-0.5 rounded">feedback_memory</span>
+                  <span class="text-[13px] text-[var(--color-text-muted)]">反馈记忆准确性</span>
                 </div>
               </div>
             </div>
@@ -364,7 +335,7 @@ X-User-ID: your-user-id</pre>
       <section id="faq" class="scroll-mt-6">
         <div class="flex items-center gap-3 mb-3">
           <RIcon :icon="HelpBuoyOutline" :size="18" class="text-[var(--color-primary)]" />
-          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">常见问题</h3>
+          <h3 class="text-lg font-medium text-[var(--color-text-primary)] m-0">8 · 注意事项与常见问题</h3>
         </div>
         <div :class="tailwindStyle.card">
           <div class="flex flex-col gap-5">
@@ -389,15 +360,15 @@ X-User-ID: your-user-id</pre>
                 <RIcon :icon="HelpCircleOutline" :size="14" class="shrink-0 mt-0.5" /> MCP 连接失败？
               </h4>
               <p class="text-[13px] text-[var(--color-text-muted)] m-0">
-                A: 新客户端使用 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">https://ranxin.cc:23598/mcp</code>（Streamable HTTP）。旧版客户端可尝试 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">https://ranxin.cc:23598/mcp/sse</code>（Legacy SSE）。确保 API Key 有 MCP 权限，且三个请求头已正确设置。
+                A: 使用 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">https://ranxin.cc:23598/mcp</code>（Streamable HTTP），确保 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">X-API-Key</code> 请求头已正确设置。
               </p>
             </div>
             <div class="p-3.5 bg-[rgba(0,0,0,0.2)] rounded-lg">
               <h4 class="text-[13px] text-[var(--color-primary)] m-0 mb-2 flex items-start gap-1.5">
-                <RIcon :icon="HelpCircleOutline" :size="14" class="shrink-0 mt-0.5" /> 如何查看系统状态？
+                <RIcon :icon="HelpCircleOutline" :size="14" class="shrink-0 mt-0.5" /> 为什么项目记忆没有记录？
               </h4>
               <p class="text-[13px] text-[var(--color-text-muted)] m-0">
-                A: 访问「系统状态」页面查看 API、MCP 和数据库的连接状态。
+                A: 项目级记忆遵循「没有 git 地址不记录」规则。当前目录无法通过 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">git remote get-url origin</code> 获取远程地址时，AI 会跳过项目级记录，个人记忆不受影响。
               </p>
             </div>
           </div>
@@ -410,75 +381,121 @@ X-User-ID: your-user-id</pre>
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import RIcon from '@/components/RIcon.vue'
-import SelectOptions from '@/components/SelectOptions.vue'
-import { BookOutline, RocketOutline, CodeSlashOutline, CloudOutline, HelpBuoyOutline, SettingsOutline, CheckmarkOutline, CopyOutline, HelpCircleOutline } from '@vicons/ionicons5'
+import { BookOutline, RocketOutline, CodeSlashOutline, CloudOutline, HelpBuoyOutline, SettingsOutline, CheckmarkOutline, CopyOutline, HelpCircleOutline, BulbOutline, GitBranchOutline, PulseOutline } from '@vicons/ionicons5'
 
 const tailwindStyle = {
   card: 'p-5 min-[1920px]:p-6 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-lg',
   sectionTitle: 'text-xl font-medium text-[var(--color-text-primary)]',
   codeBlock: 'bg-[rgba(0,0,0,0.4)] rounded-lg p-3.5 overflow-x-auto',
-  stepNum: 'w-8 h-8 rounded-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] text-white text-sm font-semibold flex items-center justify-center shrink-0',
   configInput: 'px-3 py-2 bg-[rgba(0,0,0,0.4)] border border-[var(--color-bg-pink)] rounded-md text-[var(--color-text-primary)] text-[13px] font-mono outline-none transition-colors duration-200 focus:border-[var(--color-primary)] placeholder:text-[#555570]',
 }
 
 const sections = [
-  { id: 'quick-start', title: '快速开始', icon: RocketOutline },
+  { id: 'endpoint', title: '服务端点', icon: RocketOutline },
+  { id: 'auth', title: '鉴权方式', icon: CloudOutline },
+  { id: 'mcp-setup', title: '接入 A：常驻配置', icon: CodeSlashOutline },
+  { id: 'skill-setup', title: '接入 B：按需 SKILL', icon: BulbOutline },
+  { id: 'name-rules', title: 'memoryName 规则', icon: GitBranchOutline },
   { id: 'api-usage', title: 'API 使用', icon: CodeSlashOutline },
-  { id: 'mcp-setup', title: 'MCP 接入', icon: CloudOutline },
+  { id: 'mcp-tools', title: '可用工具', icon: PulseOutline },
   { id: 'faq', title: '常见问题', icon: HelpBuoyOutline },
 ]
 
-const activeSection = ref('quick-start')
+const activeSection = ref('endpoint')
 
-// 客户端预设，使用 PascalCase（大驼峰）
-const clientPresets = ['Trae', 'Cursor', 'Claude', 'OpenClaw', 'Windsurf', 'Continue', 'Cline', 'Copilot']
-
-// control 签发的 API Key，由用户手动粘贴（明文仅签发时展示一次）
+// control 签发的 API Key，由用户手动粘贴（明文仅签发时展示一次）——唯一必需配置
 const apiKeyValue = ref('')
 
-const clientName = ref('')
-const customClientName = ref('')
-const userId = ref('')
 const mcpCopied = ref(false)
-
-const clientOptions = computed(() => [
-  { value: '', label: '-- 选择客户端 --' },
-  ...clientPresets.map(c => ({ value: c, label: c })),
-  { value: '__custom__', label: '自定义...' },
-])
-
-const effectiveClientName = computed(() => {
-  if (clientName.value === '__custom__') {
-    return customClientName.value || 'your-client-name'
-  }
-  return clientName.value || 'your-client-name'
-})
+const skillCopied = ref(false)
 
 const effectiveApiKey = computed(() => {
   return apiKeyValue.value || 'YOUR_API_KEY'
 })
 
-const effectiveUserId = computed(() => {
-  return userId.value || 'your-user-id'
-})
-
 const mcpConfigJson = computed(() => `{
-  "ranxin-memory": {
-    "url": "https://ranxin.cc:23598/mcp",
-    "transport": "sse",
-    "headers": {
-      "X-API-Key": "${effectiveApiKey.value}",
-      "X-Client-Name": "${effectiveClientName.value}",
-      "X-User-ID": "${effectiveUserId.value}"
+  "mcpServers": {
+    "ranxin-memory": {
+      "type": "http",
+      "transport": "streamable",
+      "url": "https://ranxin.cc:23598/mcp",
+      "headers": {
+        "X-API-Key": "${effectiveApiKey.value}"
+      }
     }
   }
 }`)
 
-const copyToClipboard = async (text: string) => {
+// 可复制的按需 SKILL（用户可粘贴到自己 skill 库使用，对齐 blog 的 ranxin-blog-doc 形态）
+const SKILL_TEMPLATE = `---
+name: ranxin-memory
+description: 按需调用 ranxin-agent-memory 记忆 MCP。仅在用户要求记忆/回忆/管理个人事实、项目知识、设计哲学、架构决策时激活，平时不加载、不命中。触发词如"记住这个""记到 memory""搜一下记忆""这个项目的设计哲学是什么""记录架构决策""存项目文档"。
+---
+
+# ranxin-memory
+
+## When to Activate
+
+当用户要求操作记忆系统时激活，典型表达：
+- 记住："记住这个""下次记得我要用 xx"
+- 回忆："搜一下记忆""我之前说过什么"
+- 项目知识："存到项目文档""这个项目的架构是什么"
+- 设计哲学："记住这条设计理念""加载设计哲学"
+- 架构决策："记录这个架构决策""为什么选 xx"
+- 管理："删掉那条记忆""列出所有记忆"
+
+非这些场景不要加载本 MCP，避免常驻命中。
+
+## 接入信息
+
+- 端点：https://ranxin.cc:23598/mcp
+- 传输：Streamable HTTP
+- 鉴权：请求头 X-API-Key，值为用户的记忆 MCP API Key（从 ranxin-control 统一鉴权中心获取）
+
+## memoryName 项目命名规则（强制）
+
+所有项目级记忆（store_project_knowledge / 设计哲学 / 架构决策 / 项目搜索）必须传 project_name，命名规则：
+
+1. **没有 git 地址不记录**：当前项目目录执行 git remote get-url origin 失败或为空时，
+   跳过所有项目级记录（不调用项目级工具），个人记忆（remember_user_fact 等）不受影响。
+2. **memoryName 生成**：取 git 地址的最后名称（URL path 最后一节，去掉 .git 后缀），
+   加 "-"，加 git 第一个 commit 的短 hash（git rev-list --max-parents=0 HEAD 的前 7 位）。
+   示例：remote 为 git@github.com:foo/my-app.git 且首个 commit 为 a1b2c3d4e5f6...，
+   则 memoryName = my-app-a1b2c3d。
+3. **AI 本地缓存（不进项目代码）**：生成 memoryName 后，将其缓存到你自己的本地持久存储
+   （如 Trae 的 memory 目录 / 用户级配置 / 私有笔记，凡是不属于项目代码库的存储均可），
+   严禁写入项目仓库的任何文件（不写 AGENTS.md、README、.env 等）。
+   每次需要 project_name 时：
+   - 先查本地缓存，命中则直接使用缓存的 memoryName
+   - 未命中则按规则 2 生成，并写入缓存供下次使用
+
+## 使用方式
+
+以 Streamable HTTP + 自定义请求头方式连接该端点，然后按需调用以下工具：
+
+- remember_user_fact：存储用户个人事实/偏好（无需 project_name）
+- search_user_memory：搜索个人记忆（无需 project_name）
+- store_project_knowledge：存储项目文档，分块后支持语义搜索（必须 memoryName）
+- search_project_knowledge：搜索项目知识（必须 memoryName）
+- remember_design_philosophy / load_design_philosophy：存储/加载设计哲学（宪法级，项目级）
+- record_architecture_decision / search_architecture_decision：记录/搜索架构决策（ADR）
+- remember_episodic：存储短期工作上下文（7 天自动衰减）
+- list_memories：列出记忆或项目文档（返回可用于删除/反馈的 ID）
+- delete_memories：按 ID 批量删除
+- feedback_memory：信任度反馈（1 有用 / -1 错误）
+
+## 注意事项
+
+- 个人记忆与项目记忆是两个隔离层：闲聊/偏好不传 project_name，项目内容必须传。
+- memoryName 全小写，同一项目所有调用保持一致（以本地缓存为准）。
+- 删除是不可恢复操作，执行前向用户确认。`
+
+const copyToClipboard = async (text: string, copiedFlag: 'mcpCopied' | 'skillCopied') => {
   try {
     await navigator.clipboard.writeText(text)
-    mcpCopied.value = true
-    setTimeout(() => { mcpCopied.value = false }, 2000)
+    const flag = copiedFlag === 'mcpCopied' ? mcpCopied : skillCopied
+    flag.value = true
+    setTimeout(() => { flag.value = false }, 2000)
   } catch {
     const textarea = document.createElement('textarea')
     textarea.value = text
@@ -486,8 +503,9 @@ const copyToClipboard = async (text: string) => {
     textarea.select()
     document.execCommand('copy')
     document.body.removeChild(textarea)
-    mcpCopied.value = true
-    setTimeout(() => { mcpCopied.value = false }, 2000)
+    const flag = copiedFlag === 'mcpCopied' ? mcpCopied : skillCopied
+    flag.value = true
+    setTimeout(() => { flag.value = false }, 2000)
   }
 }
 
