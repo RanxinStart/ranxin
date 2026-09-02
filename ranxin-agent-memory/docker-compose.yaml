@@ -46,7 +46,9 @@ services:
       - .env
     environment:
       TZ: Asia/Shanghai
-      MCP_SERVER_URL: http://server:80
+      # 必须用 container_name（ranxin-agent-memory-server），共享 ranxin-network 上
+      # 多个子系统的服务别名都叫 server，裸服务名会被 DNS 轮询到错误后端
+      MCP_SERVER_URL: http://ranxin-agent-memory-server:80
       MCP_PORT: 80
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/mcp/version"]
