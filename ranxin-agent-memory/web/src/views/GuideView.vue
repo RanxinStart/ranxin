@@ -82,6 +82,14 @@
             在每次请求头携带 <code>X-API-Key</code>。记忆留痕的操作者即是你为该 Key 设置的客户端名，
             无需额外配置 Client Name / User ID。
           </p>
+          <a
+            href="https://control.ranxin.cc/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 mb-3 text-[13px] text-[var(--color-primary)] hover:underline"
+          >
+            <RIcon :icon="OpenOutline" :size="13" /> 前往 control.ranxin.cc 获取 API Key
+          </a>
           <div :class="tailwindStyle.codeBlock">
             <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">X-API-Key: {{ effectiveApiKey }}</pre>
           </div>
@@ -381,7 +389,7 @@ memoryName = repo + "-" + first
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import RIcon from '@/components/RIcon.vue'
-import { BookOutline, RocketOutline, CodeSlashOutline, CloudOutline, HelpBuoyOutline, SettingsOutline, CheckmarkOutline, CopyOutline, HelpCircleOutline, BulbOutline, GitBranchOutline, PulseOutline } from '@vicons/ionicons5'
+import { BookOutline, RocketOutline, CodeSlashOutline, CloudOutline, HelpBuoyOutline, SettingsOutline, CheckmarkOutline, CopyOutline, HelpCircleOutline, BulbOutline, GitBranchOutline, PulseOutline, OpenOutline } from '@vicons/ionicons5'
 
 const tailwindStyle = {
   card: 'p-5 min-[1920px]:p-6 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-lg',
