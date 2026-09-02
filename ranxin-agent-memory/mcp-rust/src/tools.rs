@@ -250,7 +250,7 @@ impl MemoryServer {
     }
     async fn _store_project_knowledge(&self, input: StoreProjectKnowledgeInput) -> String {
         if input.project_name.is_empty() {
-            return "错误: 项目文档必须指定 project_name。请使用项目根目录名或正式项目名。".to_string();
+            return "错误: 项目文档必须指定 project_name（memoryName）。命名规则：git 地址最后名称（去 .git）+ \"-\" + git 第一个 commit 短 hash；没有 git 地址的项目不记录。".to_string();
         }
         let path = format!("/api/projects/{}/documents", input.project_name);
         match self.client.post(&path, serde_json::json!({
@@ -539,7 +539,10 @@ impl ServerHandler for MemoryServer {
         s.server_info = Implementation::new("ranxin-agent-memory-mcp", env!("CARGO_PKG_VERSION"));
         s.instructions = Some(
             "记忆管理 MCP 服务器。提供用户记忆、项目知识、设计哲学、架构决策等多维度记忆管理工具。\n\
-             - project_name 使用项目根目录名称（如 \"ranxin-agent-memory\"），同一项目的所有调用必须保持一致。\n\
+             - project_name（memoryName）命名规则：\n\
+               1. 没有 git 地址不记录：git remote get-url origin 失败或为空时，跳过所有项目级记录，个人记忆不受影响。\n\
+               2. memoryName = git 地址最后名称（URL path 最后一节，去掉 .git）+ \"-\" + git 第一个 commit 短 hash（git rev-list --max-parents=0 HEAD 前 7 位），如 my-app-a1b2c3d。\n\
+               3. 本地缓存：将 memoryName 缓存到 AI 自己的本地持久存储（非项目代码），优先读缓存，未命中再按规则 2 生成并缓存。\n\
              - 日常聊天/个人偏好不需要传 project_name，正在某个项目中编码时必须传入。"
                 .to_string(),
         );
