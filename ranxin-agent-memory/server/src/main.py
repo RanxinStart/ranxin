@@ -425,6 +425,7 @@ def upload_project_document(
         client_name="",
         api_key_label=api_key_label,
         metadata=extra_meta,
+        project_name=project_name,
     )
     return result
 

@@ -358,7 +358,7 @@ def list_projects(limit: int = 50, offset: int = 0) -> dict:
 def upsert_project_document(project_id: str, content: str,
                             title: str = "", format: str = "markdown",
                             client_name: str = "", api_key_label: str = "",
-                            metadata: dict = None) -> dict:
+                            metadata: dict = None, project_name: str = "default") -> dict:
     """
     Ingest a project document: chunk and store as project_chunk memories.
 
@@ -368,6 +368,7 @@ def upsert_project_document(project_id: str, content: str,
         title: document title
         format: currently only 'markdown' supported
         metadata: extra metadata to merge
+        project_name: 真实项目名，落库到 memories.project_name（避免误写 default 导致跨项目泄漏）
 
     Returns: {"doc_id": str, "chunks": [{"id": str, "index": int}]}
     """
@@ -397,6 +398,7 @@ def upsert_project_document(project_id: str, content: str,
             memory_kind="project_chunk",
             source="upload",
             content_hash=content_hash,
+            project_name=project_name,
         )
         return {"doc_id": doc_id, "chunks": [{"id": memory_id, "index": 0}]}
 
@@ -424,6 +426,7 @@ def upsert_project_document(project_id: str, content: str,
             memory_kind="project_chunk",
             source="upload",
             content_hash=content_hash,
+            project_name=project_name,
         )
         stored_chunks.append({"id": memory_id, "index": i})
 
