@@ -65,7 +65,7 @@
             记忆 MCP 服务采用 Streamable HTTP 传输，端点如下（无需任何项目/客户端参数，只凭 API Key 鉴权）：
           </p>
           <div :class="tailwindStyle.codeBlock">
-            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">https://ranxin.cc:23598/mcp</pre>
+            <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">https://memory.ranxin.cc/mcp</pre>
           </div>
         </div>
       </section>
@@ -217,7 +217,7 @@ memoryName = repo + "-" + first
             <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">获取记忆列表</p>
             <div :class="tailwindStyle.codeBlock">
               <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">curl -H "X-API-Key: {{ effectiveApiKey }}" \
-  https://ranxin.cc:23598/api/memories?limit=20&offset=0</pre>
+  https://memory.ranxin.cc/api/memories?limit=20&offset=0</pre>
             </div>
           </div>
 
@@ -231,7 +231,7 @@ memoryName = repo + "-" + first
               <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">curl -X POST -H "X-API-Key: {{ effectiveApiKey }}" \
   -H "Content-Type: application/json" \
   -d '{"content": "今天完成了 Galgame UI 的重构"}' \
-  https://ranxin.cc:23598/api/memories</pre>
+  https://memory.ranxin.cc/api/memories</pre>
             </div>
           </div>
 
@@ -243,7 +243,7 @@ memoryName = repo + "-" + first
             <p class="text-[13px] text-[var(--color-text-muted)] m-0 mb-3">语义搜索记忆</p>
             <div :class="tailwindStyle.codeBlock">
               <pre class="m-0 text-xs text-[var(--color-text-primary)] font-mono whitespace-pre-wrap break-all">curl -H "X-API-Key: {{ effectiveApiKey }}" \
-  "https://ranxin.cc:23598/api/memories/search?q=Galgame+UI&limit=5"</pre>
+  "https://memory.ranxin.cc/api/memories/search?q=Galgame+UI&limit=5"</pre>
             </div>
           </div>
         </div>
@@ -368,7 +368,7 @@ memoryName = repo + "-" + first
                 <RIcon :icon="HelpCircleOutline" :size="14" class="shrink-0 mt-0.5" /> MCP 连接失败？
               </h4>
               <p class="text-[13px] text-[var(--color-text-muted)] m-0">
-                A: 使用 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">https://ranxin.cc:23598/mcp</code>（Streamable HTTP），确保 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">X-API-Key</code> 请求头已正确设置。
+                A: 使用 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">https://memory.ranxin.cc/mcp</code>（Streamable HTTP），确保 <code class="bg-[rgba(0,0,0,0.3)] px-1.5 py-0.5 rounded text-xs">X-API-Key</code> 请求头已正确设置。
               </p>
             </div>
             <div class="p-3.5 bg-[rgba(0,0,0,0.2)] rounded-lg">
@@ -426,7 +426,7 @@ const mcpConfigJson = computed(() => `{
     "ranxin-memory": {
       "type": "http",
       "transport": "streamable",
-      "url": "https://ranxin.cc:23598/mcp",
+      "url": "https://memory.ranxin.cc/mcp",
       "headers": {
         "X-API-Key": "${effectiveApiKey.value}"
       }
@@ -456,7 +456,7 @@ description: 按需调用 ranxin-agent-memory 记忆 MCP。仅在用户要求记
 
 ## 接入信息
 
-- 端点：https://ranxin.cc:23598/mcp
+- 端点：https://memory.ranxin.cc/mcp
 - 传输：Streamable HTTP
 - 鉴权：请求头 X-API-Key，值为用户的记忆 MCP API Key（从 ranxin-control 统一鉴权中心获取）
 
