@@ -83,10 +83,6 @@ async function loadImage(file: File) {
     // 挂载完成后再渲染，否则 canvasEl 为 null 导致画布空白
     await nextTick()
     renderCanvas()
-
-    if (canvas.width === 1 || canvas.height === 1) {
-      toast.info('单行/单列图像的 Gilbert 曲线退化为直线，混淆是恒等变换（图像不会有变化）')
-    }
   } catch (err: any) {
     console.error('图片载入失败:', err)
     toast.error(`图片载入失败: ${err.message || '不支持的格式'}`)
@@ -286,8 +282,9 @@ onMounted(() => {
 
         <!-- 说明 -->
         <p class="text-[11px] leading-relaxed text-text-sub px-1">
+          混淆 = 像素沿 Gilbert 曲线做黄金比例循环移位，与通用在线工具（小番茄混淆等）逐像素兼容，可互解。
           混淆与解混淆互为逆运算，可链式执行（混淆 N 次需解混淆 N 次还原）；
-          保存导出为无损 PNG，解混淆已保存的图片可像素级还原（半透明像素可能有 ±1 漂移）。
+          保存导出为无损 PNG。解混淆 JPEG 类有损格式的通用图片会有轻微色差。
         </p>
       </div>
 
