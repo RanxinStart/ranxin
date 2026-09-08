@@ -18,6 +18,12 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
     name: 'DNF 竞拍收益计算器',
     description: '计算 DNF 团本竞拍中买家与队友的收益分配',
     component: () => import('@/tools/DnfAuctionCalculator/index.vue'),
+  },
+  'gilbert-obfuscator': {
+    id: 'gilbert-obfuscator',
+    name: 'Gilbert 图片混淆器',
+    description: '基于 Gilbert 曲线的图片像素混淆与还原，全程本地处理',
+    component: () => import('@/tools/GilbertObfuscator/index.vue'),
   }
 }
 
