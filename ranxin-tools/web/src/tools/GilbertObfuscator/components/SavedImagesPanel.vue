@@ -37,7 +37,7 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0)
     <!-- 空状态 -->
     <div v-else-if="isEmpty" class="flex flex-col items-center justify-center py-12 text-text-sub">
       <ImageOff class="w-8 h-8 mb-3 opacity-50" />
-      <span class="text-sm">还没有保存过图片，混淆后点「保存到 COS」试试</span>
+      <span class="text-sm">还没有保存过图片，移位一轮后点「保存到 COS」试试</span>
     </div>
 
     <!-- 缩略图网格 -->
