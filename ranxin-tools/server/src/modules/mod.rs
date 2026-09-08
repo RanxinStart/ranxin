@@ -4,6 +4,7 @@ pub mod player;
 pub mod prompt_item;
 pub mod upload;
 pub mod reference_image;
+pub mod gilbert_image;
 pub mod auth;
 
 use axum::{
@@ -88,6 +89,14 @@ use crate::AppState;
 /// | POST   | /api/reference-images     | 新增参考图（上传后注册）          |
 /// | PUT    | /api/reference-images/{id}| 更新参考图（label/sort_order） |
 /// | DELETE | /api/reference-images/{id}| 删除参考图                      |
+///
+/// ## Gilbert 图片混淆 (/api/gilbert-images)
+/// | 方法   | 路径                            | 说明                                    |
+/// |--------|--------------------------------|-----------------------------------------|
+/// | GET    | /api/gilbert-images            | 已保存图片列表（时间倒序）                 |
+/// | POST   | /api/gilbert-images/upload-url | 签发时间戳命名上传预签名 URL（仅 PNG）      |
+/// | POST   | /api/gilbert-images            | 注册保存记录（HEAD COS 权威校验后幂等写入） |
+/// | DELETE | /api/gilbert-images/{id}       | 删除保存记录（COS 对象保留）               |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
@@ -98,4 +107,5 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/prompt-items", prompt_item::routes())
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())
+        .nest("/gilbert-images", gilbert_image::routes())
 }

@@ -1,5 +1,5 @@
 use axum::{extract::State, http::HeaderMap, Json};
-use crate::{cos::generate_presigned_url, error::AppError, AppState};
+use crate::{cos::{self, generate_presigned_url}, error::AppError, AppState};
 use super::{limiter::client_ip, model::*, service};
 use serde_json::{json, Value};
 
@@ -97,7 +97,7 @@ pub async fn confirm_upload(
     }
 
     // COS 对象权威校验：存在性 + 实际大小
-    let actual_size = checkout_cos_object(&state, &req.cos_key).await?;
+    let actual_size = cos::head_cos_object(&state, &req.cos_key).await?;
     if actual_size > MAX_IMAGE_BYTES {
         return Err(AppError::PayloadTooLarge(format!(
             "图片超过大小限制（最大 {}MB）",
@@ -112,46 +112,4 @@ pub async fn confirm_upload(
 /// 限流辅助：检查当前 IP 是否放行
 async fn is_upload_allowed(state: &AppState, ip: &str) -> bool {
     state.upload_limiter.is_allowed(&format!("upload:{}", ip)).await
-}
-
-/// 向 COS 发起 HEAD 请求，校验对象存在并返回实际字节大小
-///
-/// 使用与签名一致的 content-type 请求头（COS 签名要求 q-header-list 内
-/// 的 header 必须与签名值匹配）。对象不存在返回 BadRequest。
-async fn checkout_cos_object(state: &AppState, cos_key: &str) -> Result<i64, AppError> {
-    // 生成 HEAD 预签名 URL（300s 有效，够一次校验）
-    let (signed_url, _) = generate_presigned_url(
-        &state.config.cos_secret_id,
-        &state.config.cos_secret_key,
-        &state.config.cos_bucket,
-        &state.config.cos_region,
-        cos_key,
-        "head",
-        300,
-        "application/octet-stream",
-        state.config.cos_custom_domain.as_deref(),
-    );
-
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| AppError::Internal(format!("构建 HTTP 客户端失败: {}", e)))?;
-
-    let resp = client
-        .head(&signed_url)
-        .header("content-type", "application/octet-stream")
-        .send()
-        .await
-        .map_err(|e| AppError::Internal(format!("校验图片失败: {}", e)))?;
-
-    match resp.status() {
-        reqwest::StatusCode::NOT_FOUND => Err(AppError::BadRequest(
-            "图片尚未成功上传，请重新上传".into(),
-        )),
-        status if !status.is_success() => Err(AppError::Internal(format!(
-            "校验图片失败: HTTP {}",
-            status
-        ))),
-        _ => Ok(resp.content_length().unwrap_or(0) as i64),
-    }
 }
