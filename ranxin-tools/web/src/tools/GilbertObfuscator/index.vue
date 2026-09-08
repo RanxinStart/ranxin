@@ -249,7 +249,7 @@ onMounted(() => {
           >
             <Loader2 v-if="processing === 'obfuscate'" class="w-4 h-4 animate-spin" />
             <Shuffle v-else class="w-4 h-4" />
-            {{ processing === 'obfuscate' ? '混淆中...' : '混淆' }}
+            {{ processing === 'obfuscate' ? '下一轮中...' : '下一轮' }}
           </button>
 
           <button
@@ -259,7 +259,7 @@ onMounted(() => {
           >
             <Loader2 v-if="processing === 'deobfuscate'" class="w-4 h-4 animate-spin" />
             <ShuffleIcon v-else class="w-4 h-4" />
-            {{ processing === 'deobfuscate' ? '解混淆中...' : '解混淆' }}
+            {{ processing === 'deobfuscate' ? '上一轮中...' : '上一轮' }}
           </button>
 
           <button
@@ -282,9 +282,9 @@ onMounted(() => {
 
         <!-- 说明 -->
         <p class="text-[11px] leading-relaxed text-text-sub px-1">
-          混淆 = 像素沿 Gilbert 曲线做黄金比例循环移位，与通用在线工具（小番茄混淆等）逐像素兼容，可互解。
-          混淆与解混淆互为逆运算，可链式执行（混淆 N 次需解混淆 N 次还原）；
-          保存导出为无损 PNG。解混淆 JPEG 类有损格式的通用图片会有轻微色差。
+          每点一次，全部像素沿 Gilbert 曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
+          两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
+          保存导出为无损 PNG。对 JPEG 等有损格式来源的图片会有轻微色差。
         </p>
       </div>
 
