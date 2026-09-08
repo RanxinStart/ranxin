@@ -9,10 +9,12 @@
  * 本文件刻意保持零 import（不依赖 Vue / DOM 之外的任何模块），
  * 以便用 Node 脚本离线验证双射性与互逆性。
  *
- * 混淆语义（perm[d] = 沿曲线第 d 步的像素光栅下标 y*w+x）：
- *   混淆（gather）:  out[i] = in[perm[i]]   —— 按曲线序读取，按光栅序写回
- *   解混淆（scatter）: out[perm[i]] = in[i] —— 按光栅序读取，按曲线序写回
- * 两者互为精确逆置换；同尺寸图像曲线确定，无需密钥即可还原。
+ * 混淆语义（perm[s] = 沿曲线第 s 步像素的光栅下标 y*w+x）：
+ *   L = round((√5-1)/2 × n) —— 黄金比例偏移步数
+ *   混淆:   out[perm[(s+L)%n]] = in[perm[s]] —— 像素沿曲线前移 L 步
+ *   解混淆: out[perm[s]]       = in[perm[(s+L)%n]] —— 后移 L 步
+ * 与小番茄混淆（xiaofanqiehunxiao.com）等通用在线工具逐像素兼容，
+ * 其混淆的图片可用本工具解混淆，反之亦然。
  */
 
 // ============================================================
@@ -242,17 +244,28 @@ export function buildPermutation(w: number, h: number): Uint32Array {
 }
 
 /**
- * 对 32 位像素数组做置换（纯 Node 可测核心）
+ * 对 32 位像素数组做黄金比例循环移位置换（纯 Node 可测核心）
  *
- * @param inverse false = 混淆（gather）out[i] = in[perm[i]]
- *                true  = 解混淆（scatter）out[perm[i]] = in[i]
+ * 偏移量 L = round((√5-1)/2 × n)（黄金比例，保证 L 与 n 互质的概率高，
+ * 视觉打散效果好）。增量索引替代取模，千万像素级也无性能压力。
+ *
+ * @param inverse false = 混淆（前移 L 步）out[perm[(s+L)%n]] = in[perm[s]]
+ *                true  = 解混淆（后移 L 步）out[perm[s]] = in[perm[(s+L)%n]]
  */
 export function permutePixels(src: Uint32Array, perm: Uint32Array, inverse: boolean): Uint32Array {
-  const out = new Uint32Array(src.length)
+  const n = perm.length
+  const out = new Uint32Array(n)
+  let j = Math.round((Math.sqrt(5) - 1) / 2 * n) % n
   if (inverse) {
-    for (let i = 0; i < perm.length; i++) out[perm[i]] = src[i]
+    for (let s = 0; s < n; s++) {
+      out[perm[s]] = src[perm[j]]
+      if (++j === n) j = 0
+    }
   } else {
-    for (let i = 0; i < perm.length; i++) out[i] = src[perm[i]]
+    for (let s = 0; s < n; s++) {
+      out[perm[j]] = src[perm[s]]
+      if (++j === n) j = 0
+    }
   }
   return out
 }
