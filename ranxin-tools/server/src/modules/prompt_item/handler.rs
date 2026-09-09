@@ -91,3 +91,12 @@ pub async fn delete_image(
     service::delete_image(&state.db_pool, id, image_id).await?;
     Ok(Json(json!({"success": true})))
 }
+
+pub async fn reorder_images(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<ReorderImagesReq>,
+) -> Result<Json<Value>, AppError> {
+    service::reorder_images(&state.db_pool, id, req.image_ids).await?;
+    Ok(Json(json!({"success": true})))
+}

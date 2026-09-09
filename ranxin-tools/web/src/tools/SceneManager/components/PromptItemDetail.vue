@@ -279,10 +279,11 @@ async function openChildDetail(child: any) {
   }
 }
 
-function openImagePreview(url: string) {
+/** 多图预览：从第 index 张开始，可左右循环切换 */
+function openImagePreview(urls: string[], index: number) {
   useFunctionComponent({
     component: ImagePreview,
-    props: { url }
+    props: { urls, initialIndex: index }
   })
 }
 
@@ -398,10 +399,10 @@ function decodeHtmlEntities(raw: string): string {
                 <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输入参考图</div>
                 <div class="grid grid-cols-4 gap-2">
                   <div
-                    v-for="img in getImages(promptItem, 'input')"
+                    v-for="(img, idx) in getImages(promptItem, 'input')"
                     :key="img.id"
                     class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                    @click="openImagePreview(img.cos_url)"
+                    @click="openImagePreview(getImages(promptItem, 'input').map((i: any) => i.cos_url), idx)"
                   >
                     <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                   </div>
@@ -411,10 +412,10 @@ function decodeHtmlEntities(raw: string): string {
                 <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">输出图片</div>
                 <div class="grid grid-cols-4 gap-2">
                   <div
-                    v-for="img in getImages(promptItem, 'output')"
+                    v-for="(img, idx) in getImages(promptItem, 'output')"
                     :key="img.id"
                     class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
-                    @click="openImagePreview(img.cos_url)"
+                    @click="openImagePreview(getImages(promptItem, 'output').map((i: any) => i.cos_url), idx)"
                   >
                     <img :src="img.cos_url" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                   </div>

@@ -118,6 +118,7 @@ function getChildCoverImage(child: any): any | null {
 }
 
 const outputImages = computed(() => getImages(props.child, 'output'))
+const inputImages = computed(() => getImages(props.child, 'input'))
 
 /** 打开输出图片列表弹窗（新增/删除输出） */
 async function openOutputList() {
@@ -177,11 +178,21 @@ function forkFromChild() {
   confirm({ forkFrom: props.child })
 }
 
-function openImagePreview(url: string) {
+/** 多图预览：从第 index 张开始，可左右循环切换 */
+function openImagePreview(urls: string[], index: number) {
   useFunctionComponent({
     component: ImagePreview,
-    props: { url }
+    props: { urls, initialIndex: index }
   })
+}
+
+/** 预览背景图：从第一张输出图开始（无输出时回退到参考图） */
+function openCoverPreview() {
+  if (outputImages.value.length) {
+    openImagePreview(outputImages.value.map((i: any) => i.cos_url), 0)
+  } else if (inputImages.value.length) {
+    openImagePreview(inputImages.value.map((i: any) => i.cos_url), 0)
+  }
 }
 </script>
 
@@ -202,10 +213,10 @@ function openImagePreview(url: string) {
         class="absolute inset-y-0 left-0 w-[75%] h-full object-cover [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"
       />
       <div v-else class="absolute inset-y-0 left-0 w-[75%] bg-gradient-to-br from-purple-400 to-blue-500 [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"></div>
-      <!-- 背景图右下角查看按钮（背景图即输出图） -->
+      <!-- 背景图右下角查看按钮（背景图即第一张输出图，可左右切换全部输出） -->
       <button
         v-if="getChildCoverImage(child)"
-        @click="openImagePreview(getChildCoverImage(child).cos_url)"
+        @click="openCoverPreview"
         class="absolute bottom-4 right-[52%] z-20 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors"
         title="查看背景图"
       >
@@ -250,13 +261,13 @@ function openImagePreview(url: string) {
       <!-- 左侧图片区：参考图 + 输出入口，四个 24x24 格子 -->
       <div class="flex-1 min-w-0 flex items-center gap-3 px-6 py-4 overflow-x-auto custom-scrollbar">
         <!-- 输入参考图：标签用正常文档流，避免被 overflow 裁切 -->
-        <div v-if="getImages(child, 'input').length" class="flex flex-col gap-1 shrink-0">
-          <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit">{{ getImages(child, 'input').length }} 张参考图</span>
+        <div v-if="inputImages.length" class="flex flex-col gap-1 shrink-0">
+          <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit">{{ inputImages.length }} 张参考图</span>
           <div class="flex gap-3">
             <div
-              v-for="img in getImages(child, 'input')"
+              v-for="(img, idx) in inputImages"
               :key="img.id"
-              @click="openImagePreview(img.cos_url)"
+              @click="openImagePreview(inputImages.map((i: any) => i.cos_url), idx)"
               class="w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
             >
               <img :src="img.cos_url" class="w-full h-full object-cover" />
@@ -278,7 +289,7 @@ function openImagePreview(url: string) {
           </div>
         </div>
 
-        <div v-if="!getImages(child, 'input').length && outputImages.length === 0" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
+        <div v-if="!inputImages.length && outputImages.length === 0" class="flex items-center justify-center w-full h-full text-sm text-gray-400">
           暂无参考图
         </div>
       </div>

@@ -88,6 +88,12 @@ pub struct CreateImageReq {
     pub content_hash: Option<String>,
 }
 
+// 图片拖拽排序（按 image_ids 顺序重写 sort_order）
+#[derive(Debug, Deserialize)]
+pub struct ReorderImagesReq {
+    pub image_ids: Vec<Uuid>,
+}
+
 // 更新 Item
 #[derive(Debug, Deserialize)]
 pub struct UpdatePromptItemReq {
