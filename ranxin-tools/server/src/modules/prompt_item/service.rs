@@ -249,3 +249,20 @@ pub async fn delete_image(pool: &PgPool, item_id: Uuid, image_id: Uuid) -> Resul
         .await?;
     Ok(())
 }
+
+/// 按 image_ids 顺序重写 sort_order（事务保证原子性）
+pub async fn reorder_images(pool: &PgPool, item_id: Uuid, image_ids: Vec<Uuid>) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
+    for (idx, image_id) in image_ids.into_iter().enumerate() {
+        sqlx::query(
+            "UPDATE prompt_item_images SET sort_order = $1 WHERE id = $2 AND prompt_item_id = $3"
+        )
+        .bind(idx as i32)
+        .bind(image_id)
+        .bind(item_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}

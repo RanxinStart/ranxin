@@ -161,7 +161,7 @@ async function saveCurrent() {
 function openPreview(img: GilbertImage) {
   useFunctionComponent({
     component: ImagePreview,
-    props: { url: img.cos_url },
+    props: { urls: [img.cos_url] },
   })
 }
 

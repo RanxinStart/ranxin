@@ -1,14 +1,40 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import { X } from 'lucide-vue-next'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { X, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
 
-const props = defineProps<{
-  url: string
-}>()
+const props = withDefaults(defineProps<{
+  urls: string[]
+  initialIndex?: number
+}>(), {
+  initialIndex: 0
+})
 
 const visible = usePopupVisible()
 const { close } = usePopupMethods()
+
+// ===== 多图切换（循环：最后一张的下一张回到第一张） =====
+const total = computed(() => props.urls.length)
+const hasMultiple = computed(() => total.value > 1)
+const currentIndex = ref(Math.min(Math.max(props.initialIndex, 0), Math.max(total.value - 1, 0)))
+const currentUrl = computed(() => props.urls[currentIndex.value] || '')
+
+function resetView() {
+  scale.value = 1
+  position.value = { x: 0, y: 0 }
+}
+
+function goPrev() {
+  if (!total.value) return
+  currentIndex.value = (currentIndex.value - 1 + total.value) % total.value
+  resetView()
+}
+
+function goNext() {
+  if (!total.value) return
+  currentIndex.value = (currentIndex.value + 1) % total.value
+  resetView()
+}
 
 const scale = ref(1)
 const position = ref({ x: 0, y: 0 })
@@ -73,8 +99,7 @@ function handleBackdropClick(event: MouseEvent) {
 }
 
 function handleDoubleClick() {
-  scale.value = 1
-  position.value = { x: 0, y: 0 }
+  resetView()
 }
 
 function handleKeyDown(event: KeyboardEvent) {
@@ -82,6 +107,8 @@ function handleKeyDown(event: KeyboardEvent) {
   else if (event.key === '0') handleDoubleClick()
   else if (event.key === '+' || event.key === '=') scale.value = Math.min(MAX_SCALE, scale.value + SCALE_STEP)
   else if (event.key === '-') scale.value = Math.max(MIN_SCALE, scale.value - SCALE_STEP)
+  else if (event.key === 'ArrowLeft') goPrev()
+  else if (event.key === 'ArrowRight') goNext()
 }
 </script>
 
@@ -98,6 +125,25 @@ function handleKeyDown(event: KeyboardEvent) {
     >
       <X class="w-5 h-5" />
     </button>
+
+    <!-- 左右切换按钮：多张图片时显示，循环切换 -->
+    <button
+      v-if="hasMultiple"
+      @click.stop="goPrev"
+      class="absolute left-5 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
+      title="上一张（←）"
+    >
+      <ChevronLeft class="w-6 h-6" />
+    </button>
+    <button
+      v-if="hasMultiple"
+      @click.stop="goNext"
+      class="absolute right-5 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
+      title="下一张（→）"
+    >
+      <ChevronRight class="w-6 h-6" />
+    </button>
+
     <div
       ref="imageWrapRef"
       class="select-none"
@@ -112,13 +158,16 @@ function handleKeyDown(event: KeyboardEvent) {
       @pointerup="handlePointerUp"
       @dblclick.stop="handleDoubleClick"
     >
-      <img :src="props.url" alt="预览图片" class="max-w-[80vw] max-h-[80vh] object-contain block pointer-events-none" />
+      <img :key="currentUrl" :src="currentUrl" alt="预览图片" class="max-w-[80vw] max-h-[80vh] object-contain block pointer-events-none" />
     </div>
-    <div class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-lg text-sm pointer-events-none backdrop-blur-sm">
+
+    <div class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-lg text-sm pointer-events-none backdrop-blur-sm flex items-center gap-2">
       <span>{{ Math.round(scale * 100) }}%</span>
+      <span v-if="hasMultiple" class="text-white/40">|</span>
+      <span v-if="hasMultiple">{{ currentIndex + 1 }} / {{ total }}</span>
     </div>
     <div class="absolute top-5 left-1/2 -translate-x-1/2 bg-black/60 text-gray-300 px-3 py-1.5 rounded-lg text-xs pointer-events-none backdrop-blur-sm">
-      <span>滚轮缩放 | 双击还原 | 拖动图片 | ESC 关闭</span>
+      <span>滚轮缩放 | 双击还原 | 拖动图片{{ hasMultiple ? ' | ← → 切换' : '' }} | ESC 关闭</span>
     </div>
   </div>
 </template>

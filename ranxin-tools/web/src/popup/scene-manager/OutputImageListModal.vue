@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { X, Plus, Trash2, UploadCloud } from 'lucide-vue-next'
+import { X, Plus, Trash2, UploadCloud, GripVertical } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
 import { apiClient } from '@/composables/useApi'
 import { useImageUpload } from '@/composables/useImageUpload'
@@ -27,15 +27,20 @@ const uploading = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const dragOver = ref(false)
 
+// ===== 卡片拖拽排序（与文件拖入上传互斥） =====
+const draggingIdx = ref<number | null>(null)
+const dragOverIdx = ref<number | null>(null)
+
 const nextSortOrder = computed(() => {
   if (outputImages.value.length === 0) return 0
   return Math.max(...outputImages.value.map((img: any) => img.sort_order || 0)) + 1
 })
 
-function openImagePreview(url: string) {
+/** 点击放大：预览全部输出图，从点击的那张开始，可左右循环切换 */
+function openImagePreview(idx: number) {
   useFunctionComponent({
     component: ImagePreview,
-    props: { url }
+    props: { urls: outputImages.value.map((img: any) => img.cos_url), initialIndex: idx }
   })
 }
 
@@ -49,6 +54,12 @@ function handleFileSelect(e: Event) {
 }
 
 async function onDrop(e: DragEvent) {
+  // 卡片拖拽排序的 drop 在卡片上处理；落到网格空白处时仅结束排序，不触发上传
+  if (draggingIdx.value !== null) {
+    draggingIdx.value = null
+    dragOverIdx.value = null
+    return
+  }
   e.preventDefault()
   dragOver.value = false
   const files = await extractImagesFromDrop(e)
@@ -58,6 +69,10 @@ async function onDrop(e: DragEvent) {
 }
 
 function onDragOver(e: DragEvent) {
+  // 卡片排序拖动中不进入文件上传逻辑
+  if (draggingIdx.value !== null) return
+  // 仅响应外部文件拖入（卡片排序拖动的 dataTransfer 不含 Files）
+  if (!e.dataTransfer?.types.includes('Files')) return
   e.preventDefault()
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
   dragOver.value = true
@@ -65,6 +80,62 @@ function onDragOver(e: DragEvent) {
 
 function onDragLeave() {
   dragOver.value = false
+}
+
+// ===== 卡片拖拽排序 =====
+function onCardDragStart(e: DragEvent, idx: number) {
+  draggingIdx.value = idx
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    // Firefox 要求 setData 才能正常触发 dragstart
+    e.dataTransfer.setData('text/plain', String(idx))
+  }
+}
+
+function onCardDragOver(e: DragEvent, idx: number) {
+  if (draggingIdx.value === null) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+  dragOverIdx.value = idx
+}
+
+function onCardDragLeave(idx: number) {
+  if (dragOverIdx.value === idx) dragOverIdx.value = null
+}
+
+function onCardDrop(e: DragEvent, idx: number) {
+  if (draggingIdx.value === null) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (draggingIdx.value !== idx) {
+    const arr = outputImages.value
+    const [moved] = arr.splice(draggingIdx.value, 1)
+    arr.splice(idx, 0, moved)
+    persistOrder()
+  }
+  draggingIdx.value = null
+  dragOverIdx.value = null
+}
+
+function onCardDragEnd() {
+  draggingIdx.value = null
+  dragOverIdx.value = null
+}
+
+/** 拖拽排序后：本地重写 sort_order 并持久化到后端 */
+async function persistOrder() {
+  if (!props.child?.id) return
+  outputImages.value.forEach((img: any, i: number) => { img.sort_order = i })
+  changed.value = true
+  try {
+    await apiClient.put(`/prompt-items/${props.child.id}/images/reorder`, {
+      image_ids: outputImages.value.map((img: any) => img.id)
+    })
+  } catch (e) {
+    console.error('Failed to persist image order', e)
+    alert('保存排序失败，请重试')
+  }
 }
 
 /** 上传多张图片并注册为 output */
@@ -133,6 +204,7 @@ function handleClose() {
         <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
           <span class="text-blue-500">输出图片</span>
           <span class="text-xs font-normal text-gray-400">{{ outputImages.length }} 张</span>
+          <span v-if="outputImages.length > 1" class="text-[10px] font-normal text-gray-400 bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 rounded">拖动卡片排序，第一张为详情页背景</span>
         </h5>
         <button @click="handleClose" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
           <X class="w-5 h-5" />
@@ -163,14 +235,38 @@ function handleClose() {
             </template>
           </button>
 
-          <!-- 输出图片卡片：点击放大，删除按钮单独触发删除 -->
+          <!-- 输出图片卡片：可拖拽排序，点击放大（预览全部，从当前张开始），删除按钮单独触发删除 -->
           <div
-            v-for="img in outputImages"
+            v-for="(img, idx) in outputImages"
             :key="img.id"
-            @click="openImagePreview(img.cos_url)"
-            class="relative aspect-square rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all group"
+            draggable="true"
+            @dragstart="onCardDragStart($event, idx)"
+            @dragover="onCardDragOver($event, idx)"
+            @dragleave="onCardDragLeave(idx)"
+            @drop="onCardDrop($event, idx)"
+            @dragend="onCardDragEnd"
+            @click="openImagePreview(idx)"
+            class="relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group"
+            :class="[
+              draggingIdx === idx ? 'opacity-40 ring-2 ring-blue-500' : 'border-gray-200/50 dark:border-white/10 hover:ring-2 hover:ring-blue-500',
+              dragOverIdx === idx && draggingIdx !== idx ? 'ring-2 ring-blue-500 scale-95' : ''
+            ]"
           >
-            <img :src="img.cos_url" class="w-full h-full object-cover" />
+            <img :src="img.cos_url" class="w-full h-full object-cover pointer-events-none" draggable="false" />
+            <!-- 第一张标记：详情页背景 -->
+            <span
+              v-if="idx === 0"
+              class="absolute top-1 left-1 px-1.5 py-0.5 text-[9px] font-semibold bg-blue-500/80 text-white rounded backdrop-blur-sm pointer-events-none"
+            >
+              背景
+            </span>
+            <!-- 拖拽把手：hover 时出现，提示可拖动排序 -->
+            <div
+              class="absolute left-1 p-1 bg-black/40 rounded text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
+              :class="idx === 0 ? 'top-6' : 'top-1'"
+            >
+              <GripVertical class="w-3 h-3 pointer-events-none" />
+            </div>
             <!-- 删除按钮：阻止冒泡，避免触发放大 -->
             <button
               @click.stop="deleteImage(img)"
