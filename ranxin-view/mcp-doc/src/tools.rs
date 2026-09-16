@@ -161,7 +161,8 @@ impl DocServer {
     /// 创建一篇新博客文档。传入标题、分类、Markdown 正文，可选标签与状态。
     /// slug 由后端根据「分类/标题」自动生成。
     #[tool(description = "创建一篇新博客文档。需要提供标题(title)、分类(category)和 Markdown 正文(content)，可选摘要(summary)、标签(tags)与状态(status)。\
-    summary 留空时后端自动从正文提取。slug 由后端根据分类与标题自动生成并返回。")]
+    summary 留空时后端自动从正文提取。slug 由后端根据分类与标题自动生成并返回。\
+    分类(category)必须从以下 8 个预设分类中选择，禁止自创：web=前端具体技术/框架/库（Vue3、React、Vite、CSS）；system=后端/系统级（Rust/Axum、NodeJs）；tools=开发工具（Git、NPM、SSH）；language=编程语言基础；debug=调试踩坑/排障；article=通用技术文章/方法论（跨领域兜底）；ai-docs=AI 使用相关（Skill、提示词、MCP）；life=生活记录（日常随想、生活日常、兴趣）。")]
     async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>) -> Result<String, String> {
         let mut payload = serde_json::json!({
             "title": input.title,
