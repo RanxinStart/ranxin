@@ -15,6 +15,7 @@ export default function Sidebar() {
     language: 4,
     tools: 5,
     debug: 6,
+    life: 7,
   };
   const sortedCategories = [...categories].sort((a, b) => {
     const ai = orderMap[a.slug] ?? 99;

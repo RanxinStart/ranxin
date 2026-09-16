@@ -16,7 +16,7 @@ use crate::client::BackendClient;
 pub struct CreateDocumentInput {
     /// 文档标题（必填）
     pub title: String,
-    /// 文档分类（必填）。必须从以下 7 个预设分类中选择，禁止自创：
+    /// 文档分类（必填）。必须从以下 8 个预设分类中选择，禁止自创：
     /// - web: 前端具体技术/框架/库（Vue3、React、Webpack、Vite、CSS、Axios）
     /// - system: 后端/系统级（NodeJs、KoaJs、Rust/Axum、Log4js）
     /// - tools: 开发工具（Git、Yarn、NPM、SSH-Keygen）
@@ -24,8 +24,9 @@ pub struct CreateDocumentInput {
     /// - debug: 调试踩坑（踩坑记录、Bug 复盘、排障过程）
     /// - article: 通用技术文章/方法论/实践指南（跨领域，兜底分类）
     /// - ai-docs: AI 使用相关（Skill 优化、提示词、AI 辅助设计、MCP）
+    /// - life: 生活记录（日常随想、生活日常、兴趣）
     /// 选择规则：具体框架/库用法→前端 web、后端 system；工具用法→tools；
-    /// 语言语法→language；踩坑排障→debug；AI 技巧→ai-docs；跨领域方法论→article
+    /// 语言语法→language；踩坑排障→debug；AI 技巧→ai-docs；生活向→life；跨领域方法论→article
     pub category: String,
     /// 文档正文，Markdown 格式（必填）
     pub content: String,
