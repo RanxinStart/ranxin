@@ -29,7 +29,8 @@ const dragOver = ref(false)
 
 // ===== 卡片拖拽排序（与文件拖入上传互斥） =====
 const draggingIdx = ref<number | null>(null)
-const dragOverIdx = ref<number | null>(null)
+// 拖动开始时的顺序快照：dragend 时对比，真正变化才持久化
+const dragStartIds = ref<string[]>([])
 
 const nextSortOrder = computed(() => {
   if (outputImages.value.length === 0) return 0
@@ -54,12 +55,9 @@ function handleFileSelect(e: Event) {
 }
 
 async function onDrop(e: DragEvent) {
-  // 卡片拖拽排序的 drop 在卡片上处理；落到网格空白处时仅结束排序，不触发上传
-  if (draggingIdx.value !== null) {
-    draggingIdx.value = null
-    dragOverIdx.value = null
-    return
-  }
+  // 卡片排序拖动中：不触发上传；状态清空与持久化统一由 dragend 收尾
+  // （dragend 在任何释放位置都会触发，是唯一可靠的收尾点，此处不得抢先清空 draggingIdx）
+  if (draggingIdx.value !== null) return
   e.preventDefault()
   dragOver.value = false
   const files = await extractImagesFromDrop(e)
@@ -71,8 +69,8 @@ async function onDrop(e: DragEvent) {
 function onDragOver(e: DragEvent) {
   // 卡片排序拖动中不进入文件上传逻辑
   if (draggingIdx.value !== null) return
-  // 仅响应外部文件拖入（卡片排序拖动的 dataTransfer 不含 Files）
-  if (!e.dataTransfer?.types.includes('Files')) return
+  // 放行所有外部来源（系统文件 / 剪切板暂存盘 / 参考图库自定义 MIME）：
+  // 必须 preventDefault 否则 drop 事件不会触发；与卡片排序的互斥仅靠 draggingIdx 守卫
   e.preventDefault()
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
   dragOver.value = true
@@ -82,9 +80,11 @@ function onDragLeave() {
   dragOver.value = false
 }
 
-// ===== 卡片拖拽排序 =====
+// ===== 卡片拖拽排序（dragover 实时让位，dragend 持久化） =====
 function onCardDragStart(e: DragEvent, idx: number) {
   draggingIdx.value = idx
+  // 记录拖动开始时的顺序快照，dragend 对比真正变化才持久化
+  dragStartIds.value = outputImages.value.map((img: any) => img.id)
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = 'move'
     // Firefox 要求 setData 才能正常触发 dragstart
@@ -97,30 +97,29 @@ function onCardDragOver(e: DragEvent, idx: number) {
   e.preventDefault()
   e.stopPropagation()
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
-  dragOverIdx.value = idx
+  // 实时让位：把拖动中的卡片移动到当前悬停位置，其余卡片即时流动（占位实时可见）
+  if (draggingIdx.value === idx) return
+  const arr = outputImages.value
+  const [moved] = arr.splice(draggingIdx.value, 1)
+  arr.splice(idx, 0, moved)
+  draggingIdx.value = idx
 }
 
-function onCardDragLeave(idx: number) {
-  if (dragOverIdx.value === idx) dragOverIdx.value = null
-}
-
-function onCardDrop(e: DragEvent, idx: number) {
+function onCardDrop(e: DragEvent) {
+  // 重排已在 dragover 实时完成；此处仅拦截，避免冒泡到网格触发文件上传
   if (draggingIdx.value === null) return
   e.preventDefault()
   e.stopPropagation()
-  if (draggingIdx.value !== idx) {
-    const arr = outputImages.value
-    const [moved] = arr.splice(draggingIdx.value, 1)
-    arr.splice(idx, 0, moved)
-    persistOrder()
-  }
-  draggingIdx.value = null
-  dragOverIdx.value = null
 }
 
 function onCardDragEnd() {
-  draggingIdx.value = null
-  dragOverIdx.value = null
+  if (draggingIdx.value !== null) {
+    draggingIdx.value = null
+    const currentIds = outputImages.value.map((img: any) => img.id).join(',')
+    if (currentIds !== dragStartIds.value.join(',')) {
+      persistOrder()
+    }
+  }
 }
 
 /** 拖拽排序后：本地重写 sort_order 并持久化到后端 */
@@ -211,9 +210,10 @@ function handleClose() {
         </button>
       </div>
 
-      <!-- 主体：网格展示 + 上传 -->
+      <!-- 主体：网格展示 + 上传（TransitionGroup 使卡片拖拽重排时获得 FLIP 平滑移动动画） -->
       <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
-        <div
+        <TransitionGroup
+          tag="div"
           class="grid grid-cols-4 gap-3"
           @dragover="onDragOver"
           @dragleave="onDragLeave"
@@ -235,22 +235,20 @@ function handleClose() {
             </template>
           </button>
 
-          <!-- 输出图片卡片：可拖拽排序，点击放大（预览全部，从当前张开始），删除按钮单独触发删除 -->
+          <!-- 输出图片卡片：可拖拽排序（dragover 实时让位），点击放大（预览全部，从当前张开始），删除按钮单独触发删除 -->
           <div
             v-for="(img, idx) in outputImages"
             :key="img.id"
             draggable="true"
             @dragstart="onCardDragStart($event, idx)"
             @dragover="onCardDragOver($event, idx)"
-            @dragleave="onCardDragLeave(idx)"
-            @drop="onCardDrop($event, idx)"
+            @drop="onCardDrop($event)"
             @dragend="onCardDragEnd"
             @click="openImagePreview(idx)"
-            class="relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group"
-            :class="[
-              draggingIdx === idx ? 'opacity-40 ring-2 ring-blue-500' : 'border-gray-200/50 dark:border-white/10 hover:ring-2 hover:ring-blue-500',
-              dragOverIdx === idx && draggingIdx !== idx ? 'ring-2 ring-blue-500 scale-95' : ''
-            ]"
+            class="relative aspect-square rounded-lg overflow-hidden cursor-pointer transition-all group"
+            :class="draggingIdx === idx
+              ? 'opacity-50 border-2 border-dashed border-blue-400 scale-95 z-10'
+              : 'border border-gray-200/50 dark:border-white/10 hover:ring-2 hover:ring-blue-500'"
           >
             <img :src="img.cos_url" class="w-full h-full object-cover pointer-events-none" draggable="false" />
             <!-- 第一张标记：详情页背景 -->
@@ -281,7 +279,7 @@ function handleClose() {
           <div v-if="outputImages.length === 0 && !uploading" class="col-span-4 flex items-center justify-center py-8 text-sm text-gray-400">
             暂无输出图片，点击上方按钮或拖入图片新增
           </div>
-        </div>
+        </TransitionGroup>
       </div>
 
       <!-- 底部 -->
