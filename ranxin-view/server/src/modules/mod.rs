@@ -24,6 +24,8 @@ pub fn api_routes() -> actix_web::Scope {
         .service(doc::routes())
         .service(web::scope("/audit-logs").route("", web::get().to(doc::handler::list_audit_logs)))
         .service(category::routes())
-        .service(file::routes())
+        // photo 必须注册在 file 之前：file 的空前缀 scope 会吞掉
+        // /api 下未在其内部匹配到的所有路径（见 Lessons Learned）
         .service(photo::routes())
+        .service(file::routes())
 }
