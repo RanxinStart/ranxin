@@ -107,7 +107,7 @@ export default function CyberpunkPhotoManager({ onMessage }: Props) {
     if (fileInputRef.current) fileInputRef.current.value = '';
     onMessage(
       fail === 0 ? 'success' : 'error',
-      `上传完成：成功 ${ok}，失败 ${fail}${fail > 0 ? '（仅支持 jpeg/png/webp/gif，≤30MB）' : ''}`,
+      `上传完成：成功 ${ok}，失败 ${fail}${fail > 0 ? '（仅支持 jpeg/png/webp/gif，≤7MB）' : ''}`,
     );
     load();
   };

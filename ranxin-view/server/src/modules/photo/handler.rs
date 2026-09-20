@@ -14,8 +14,9 @@ use crate::modules::photo::service;
 
 /// COS 对象 key 前缀（与 ranxin-tools 共用存储桶，按前缀区分项目）
 const COS_KEY_PREFIX: &str = "ranxin-view/cyberpunk/";
-/// 单图上限 30MB
-const MAX_UPLOAD_BYTES: usize = 30 * 1024 * 1024;
+/// 单图（解码后）上限 7MB：base64 编码后约 9.4MB，加 JSON 开销
+/// 仍小于三层 nginx 的 client_max_body_size 10m 传输口径
+const MAX_UPLOAD_BYTES: usize = 7 * 1024 * 1024;
 /// MIME → 扩展名白名单
 const ALLOWED_TYPES: &[(&str, &str)] = &[
     ("image/jpeg", "jpg"),

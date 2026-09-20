@@ -4,9 +4,10 @@ pub mod service;
 
 use actix_web::web;
 
-/// 上传走 base64 JSON（与 /api/upload 一致），放宽本 scope 的 JSON body 上限至 64MB
-/// （30MB 图片 base64 后约 40MB，留出余量）
-const PHOTO_JSON_LIMIT: usize = 64 * 1024 * 1024;
+/// 上传走 base64 JSON（与 /api/upload 一致），本 scope 的 JSON body 上限 10MB，
+/// 与三层 nginx 的 client_max_body_size 10m 口径一致
+/// （base64 膨胀 4/3：10MB 请求体 ≈ 最大 7.4MB 原图，见 MAX_UPLOAD_BYTES）
+const PHOTO_JSON_LIMIT: usize = 10 * 1024 * 1024;
 
 /// 注册 /api/photos/* 路由
 ///

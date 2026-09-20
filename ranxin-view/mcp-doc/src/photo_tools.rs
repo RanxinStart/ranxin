@@ -24,7 +24,7 @@ pub struct UploadPhotoDiaryInput {
     pub filename: String,
     /// 图片 MIME 类型（必填）：image/jpeg | image/png | image/webp | image/gif
     pub content_type: String,
-    /// 图片二进制内容的 base64 编码（必填，纯 base64 不带 data: 前缀；单图上限 30MB）
+    /// 图片二进制内容的 base64 编码（必填，纯 base64 不带 data: 前缀；单图上限 7MB）
     pub data_base64: String,
     /// 日记标题（可选）
     #[serde(default)]
@@ -147,7 +147,7 @@ impl PhotoServer {
 
     /// 上传一张图片并写一篇照片日记。图片以 base64 编码随参数传输，
     /// 后端直传 COS 后入库，画廊（/gallery/cyberpunk）即刻可见。
-    #[tool(description = "上传一张图片并写入一篇「照片日记」。必填：filename(原始文件名)、content_type(仅允许 image/jpeg|image/png|image/webp|image/gif)、data_base64(图片二进制的 base64 编码，纯 base64 不带 data: 前缀，单图上限 30MB)。\
+    #[tool(description = "上传一张图片并写入一篇「照片日记」。必填：filename(原始文件名)、content_type(仅允许 image/jpeg|image/png|image/webp|image/gif)、data_base64(图片二进制的 base64 编码，纯 base64 不带 data: 前缀，单图上限 7MB)。\
     可选：title(日记标题)、description(日记正文，用户点击画廊卡片打开时展示的画面文案)、diary_date(日记日期 YYYY-MM-DD，缺省为当天)、width/height(像素尺寸，建议提供)。\
     上传成功后图片存入腾讯云 COS，记录立即可见于画廊 /gallery/cyberpunk，并登记来源为 mcp。返回记录 id 与图片公网 URL。")]
     async fn upload_photo_diary(
