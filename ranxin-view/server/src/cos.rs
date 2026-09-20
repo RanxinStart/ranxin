@@ -61,6 +61,8 @@ pub fn public_url(
 /// 生成腾讯云 COS 预签名 URL，返回 (signed_url, cos_url)
 ///
 /// 签名串中的 host 与请求 host 保持一致（含自定义域名场景）。
+/// `content_type` 为空串时不签 content-type（HEAD 校验场景：对 HEAD 请求
+/// 发送 content-type 头会导致 COS 响应剥离 Content-Length）。
 fn generate_presigned_url(
     config: &Config,
     object_key: &str,
@@ -88,11 +90,18 @@ fn generate_presigned_url(
 
     let http_parameters = "";
     // COS 签名要求：header 用 & 分隔，value 需 URL 编码，key 按字典序排列
-    let http_headers = format!(
-        "content-type={}&host={}",
-        urlencode(content_type),
-        urlencode(&host)
-    );
+    let (http_headers, header_list) = if content_type.is_empty() {
+        (format!("host={}", urlencode(&host)), "host".to_string())
+    } else {
+        (
+            format!(
+                "content-type={}&host={}",
+                urlencode(content_type),
+                urlencode(&host)
+            ),
+            "content-type;host".to_string(),
+        )
+    };
     let http_string = format!("{}\n{}\n{}\n{}\n", method, path, http_parameters, http_headers);
 
     let sha1_http_string = hex::encode(Sha1::digest(http_string.as_bytes()));
@@ -104,8 +113,8 @@ fn generate_presigned_url(
     let signature = hex::encode(mac2.finalize().into_bytes());
 
     let query_string = format!(
-        "q-sign-algorithm=sha1&q-ak={}&q-sign-time={}&q-key-time={}&q-header-list=content-type;host&q-url-param-list=&q-signature={}",
-        config.cos_secret_id, sign_time, key_time, signature
+        "q-sign-algorithm=sha1&q-ak={}&q-sign-time={}&q-key-time={}&q-header-list={}&q-url-param-list=&q-signature={}",
+        config.cos_secret_id, sign_time, key_time, header_list, signature
     );
 
     let signed_url = format!("https://{}{}?{}", host, path, query_string);
@@ -151,21 +160,20 @@ pub async fn put_cos_object(
 }
 
 /// 向 COS 发起 HEAD 请求，校验对象存在并返回实际字节大小（权威值）
+///
+/// 签名只覆盖 host（不发 content-type 头）：COS 对携带 content-type 的
+/// HEAD 响应会剥离 Content-Length，导致 size 恒为 0。
 pub async fn head_cos_object(config: &Config, cos_key: &str) -> Result<i64, AppError> {
-    let (signed_url, _) =
-        generate_presigned_url(config, cos_key, "head", 300, "application/octet-stream");
+    let (signed_url, _) = generate_presigned_url(config, cos_key, "head", 300, "");
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| AppError::Internal(format!("构建 HTTP 客户端失败: {}", e)))?;
 
-    let resp = client
-        .head(&signed_url)
-        .header("content-type", "application/octet-stream")
-        .send()
-        .await
-        .map_err(|e| AppError::Internal(format!("校验图片失败: {}", e)))?;
+    let resp = client.head(&signed_url).send().await.map_err(|e| {
+        AppError::Internal(format!("校验图片失败: {}", e))
+    })?;
 
     match resp.status() {
         reqwest::StatusCode::NOT_FOUND => Err(AppError::BadRequest(
@@ -175,6 +183,22 @@ pub async fn head_cos_object(config: &Config, cos_key: &str) -> Result<i64, AppE
             "校验图片失败: HTTP {}",
             status
         ))),
-        _ => Ok(resp.content_length().unwrap_or(0) as i64),
+        _ => {
+            // 显式读 Content-Length 头（reqwest 的 content_length() 对 HEAD
+            // 可能返回 body 解码长度 0，而非响应头值）
+            let size = resp
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse::<i64>().ok())
+                .unwrap_or_else(|| resp.content_length().unwrap_or(0) as i64);
+            if size == 0 {
+                log::warn!(
+                    "COS HEAD 成功但 Content-Length 为 0/缺失: headers={:?}",
+                    resp.headers()
+                );
+            }
+            Ok(size)
+        }
     }
 }
