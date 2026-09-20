@@ -18,9 +18,9 @@ const PHOTO_JSON_LIMIT: usize = 64 * 1024 * 1024;
 /// * DELETE /photos/{id}     需鉴权（软删，COS 对象保留）
 pub fn routes() -> actix_web::Scope {
     web::scope("/photos")
-        .app_data(web::JsonConfig::default().limit(PHOTO_JSON_LIMIT))
         .route("", web::get().to(handler::list_photos))
         .route("/upload", web::post().to(handler::upload_photo))
         .route("/{id}", web::put().to(handler::update_photo))
         .route("/{id}", web::delete().to(handler::delete_photo))
+        .app_data(web::JsonConfig::default().limit(PHOTO_JSON_LIMIT))
 }
