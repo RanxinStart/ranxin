@@ -97,7 +97,7 @@ description: 按需调用 ranxin-view 照片日记 MCP（cyberpunk 画廊）。�
 
 ## 注意事项
 
-- 图片必须以纯 base64（不带 data: 前缀）放入 data_base64；content_type 仅允许 image/jpeg|image/png|image/webp|image/gif；单图上限 30MB。
+- 图片必须以纯 base64（不带 data: 前缀）放入 data_base64；content_type 仅允许 image/jpeg|image/png|image/webp|image/gif；单图上限 7MB。
 - description 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。
 - diary_date 可指定日记日期（YYYY-MM-DD），缺省为上传当天；width/height 建议一并登记，画廊 HUD 会展示真实分辨率。
 - 删除是软删除，COS 对象保留；下架用 status=hidden，重新上架用 status=active。`;
@@ -282,7 +282,7 @@ export default function Guide() {
           {isPhoto ? (
             <ul className={styles.notes}>
               <li><code>description</code> 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。</li>
-              <li>图片必须以纯 base64（不带 <code>data:</code> 前缀）放入 <code>data_base64</code>，仅支持 jpeg/png/webp/gif，单图上限 30MB。</li>
+              <li>图片必须以纯 base64（不带 <code>data:</code> 前缀）放入 <code>data_base64</code>，仅支持 jpeg/png/webp/gif，单图上限 7MB。</li>
               <li><code>diary_date</code> 与上传时间解耦，可指定任意日记日期（YYYY-MM-DD），缺省为上传当天。</li>
               <li>建议同时登记 <code>width/height</code>，画廊 HUD 卡片会展示真实分辨率。</li>
               <li>删除是软删除，COS 对象保留；下架用 <code>status=hidden</code>，重新上架用 <code>status=active</code>。</li>
