@@ -130,6 +130,117 @@
   to { opacity: 1; }
 }
 
+/* ── 日记体布局（画面 + 文案） ── */
+
+.soloLayout {
+  display: block;
+}
+
+.containerDiary {
+  max-width: 92vw;
+}
+
+.diaryLayout {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.diaryLayout .imageWrapper {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.diaryLayout .image {
+  max-width: 52vw;
+  max-height: 72vh;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 日记文案面板 */
+.diaryPanel {
+  flex: 1 1 320px;
+  min-width: 280px;
+  max-width: 420px;
+  max-height: 72vh;
+  overflow-y: auto;
+  padding: 18px 20px;
+  border-left: 1px solid rgba(0, 240, 255, 0.3);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 240, 255, 0.03) 0px,
+      rgba(0, 240, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    rgba(10, 10, 15, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diaryDate {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--neon-magenta);
+  text-shadow: 0 0 6px var(--neon-magenta);
+}
+
+.diaryTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--neon-cyan);
+  text-shadow: var(--glow-sm) var(--neon-cyan);
+  letter-spacing: 0.06em;
+  word-break: break-word;
+}
+
+.diaryText {
+  margin: 0;
+  font-family: var(--font-cjk), var(--font-mono);
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  flex: 1;
+}
+
+.diaryMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(0, 240, 255, 0.2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .diaryLayout {
+    flex-direction: column;
+  }
+
+  .diaryLayout .image {
+    max-width: 82vw;
+    max-height: 46vh;
+  }
+
+  .diaryPanel {
+    max-width: none;
+    max-height: 32vh;
+    border-left: none;
+    border-top: 1px solid rgba(0, 240, 255, 0.3);
+  }
+}
+
 @keyframes scanMove {
   from { top: 0; }
   to { top: 100%; }

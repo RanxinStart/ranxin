@@ -6,10 +6,11 @@ import { getToken, clearToken, isLoggedIn } from '../utils/auth';
 import type { DocEntry, AuditLog, DocDetail, DocVersionDetail } from '../api/types';
 import { parseMarkdown, resolveHtmlAssetPaths, attachCodeBlockCopy } from '../utils/markdown';
 import readerStyles from '../components/modules/DocReader.module.css';
+import CyberpunkPhotoManager from '../components/admin/CyberpunkPhotoManager';
 import styles from './Admin.module.css';
 
 type SortKey = 'title' | 'date' | 'category' | 'status';
-type AdminView = 'docs' | 'recycle' | 'logs';
+type AdminView = 'docs' | 'recycle' | 'logs' | 'photos';
 
 // 自定义确认框状态（替代 window.confirm）
 interface ConfirmState {
@@ -396,6 +397,12 @@ export default function Admin() {
               >
                 操作日志
               </button>
+              <button
+                className={`${styles.viewTab} ${view === 'photos' ? styles.viewTabActive : ''}`}
+                onClick={() => setView('photos')}
+              >
+                图库
+              </button>
             </div>
 
             {view === 'docs' && (
@@ -436,6 +443,8 @@ export default function Admin() {
               </>
             )}
           </div>
+
+          {view === 'photos' && <CyberpunkPhotoManager onMessage={showMessage} />}
 
           {view === 'docs' && (
           <div className={styles.tableWrap}>

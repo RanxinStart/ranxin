@@ -2,6 +2,7 @@ pub mod auth;
 pub mod category;
 pub mod doc;
 pub mod file;
+pub mod photo;
 
 use actix_web::{web, HttpResponse};
 
@@ -24,4 +25,5 @@ pub fn api_routes() -> actix_web::Scope {
         .service(web::scope("/audit-logs").route("", web::get().to(doc::handler::list_audit_logs)))
         .service(category::routes())
         .service(file::routes())
+        .service(photo::routes())
 }

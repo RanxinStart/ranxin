@@ -65,3 +65,45 @@ export interface AuditLog {
   description: string;
   created_at: string;
 }
+
+// ── Cyberpunk Gallery ──────────────────────────────────────────
+
+// 画廊照片日记（对应 GET /api/photos 返回格式，COS 存储）
+export interface CyberpunkPhoto {
+  id: number;
+  cos_key: string;
+  cos_url: string;
+  filename: string;
+  title: string;
+  description: string;          // 日记正文
+  diary_date: string | null;    // 日记日期（YYYY-MM-DD），null 回退 created_at
+  width: number;
+  height: number;
+  size_bytes: number;
+  mime_type: string;
+  sort_order: number;
+  status: string;   // active | hidden | deleted
+  source: string;   // manual | mcp（MCP 自动处理预留）
+  uploaded_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UploadPhotoRequest {
+  filename: string;
+  content_type: string;
+  data_base64: string;
+  title?: string;
+  description?: string;
+  diary_date?: string;          // 缺省为上传当天
+  width?: number;
+  height?: number;
+}
+
+export interface UpdatePhotoRequest {
+  title?: string;
+  description?: string;
+  diary_date?: string;          // 空串 = 清空日期
+  sort_order?: number;
+  status?: string;
+}
