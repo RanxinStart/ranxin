@@ -14,6 +14,9 @@ rmcp = { version = "1.7.0", features = ["server", "macros", "transport-streamabl
 # Web 框架
 axum = "0.8"
 
+# tower ServiceExt（/mcp 端点按 target header 分发 doc/photo 工具集）
+tower = { version = "0.5", features = ["util"] }
+
 # 异步运行时
 tokio = { version = "1", features = ["full"] }
 

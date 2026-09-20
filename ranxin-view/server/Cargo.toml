@@ -41,5 +41,10 @@ env_logger = "0.11"
 # Export (全量 zip 导出)
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
-# HTTP client (代理调用 ranxin-control 统一鉴权登录 API)
+# HTTP client (代理调用 ranxin-control 统一鉴权登录 API / COS 上传)
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# 腾讯云 COS 预签名（手工 HMAC-SHA1 签名，无官方 SDK 依赖）
+hmac = "0.12"
+sha1 = "0.10"
+hex = "0.4"

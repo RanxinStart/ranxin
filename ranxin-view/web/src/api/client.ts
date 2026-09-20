@@ -1,4 +1,4 @@
-import type { CategoryEntry, DocEntry, DocDetail, DocVersionDetail, CreateDocRequest, UpdateDocRequest, AuditLog } from './types';
+import type { CategoryEntry, DocEntry, DocDetail, DocVersionDetail, CreateDocRequest, UpdateDocRequest, AuditLog, CyberpunkPhoto, UploadPhotoRequest, UpdatePhotoRequest } from './types';
 
 const API_BASE = '/api';
 
@@ -136,6 +136,45 @@ export const api = {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ slug, filename, content_base64: contentBase64 }),
+    }),
+
+  // ── Cyberpunk Gallery（COS 动态接口）─────────────────────────
+  // 公开：仅返回 active 照片
+  listCyberpunkPhotos: () => fetchJSON<CyberpunkPhoto[]>('/photos'),
+
+  // 管理端：返回全部状态（含 hidden/deleted），需鉴权
+  listAllCyberpunkPhotos: (token: string) =>
+    fetchJSON<CyberpunkPhoto[]>('/photos?all=true', {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  // 上传（服务端代理直传 COS 后入库），需鉴权
+  uploadCyberpunkPhoto: (data: UploadPhotoRequest, token: string) =>
+    fetchJSON<CyberpunkPhoto>('/photos/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    }),
+
+  // 更新元数据（title/description/sort_order/status），需鉴权
+  updateCyberpunkPhoto: (id: number, patch: UpdatePhotoRequest, token: string) =>
+    fetchJSON<CyberpunkPhoto>(`/photos/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(patch),
+    }),
+
+  // 软删（COS 对象保留），需鉴权
+  deleteCyberpunkPhoto: (id: number, token: string) =>
+    fetchJSON<{ message: string; id: number }>(`/photos/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     }),
 };
 

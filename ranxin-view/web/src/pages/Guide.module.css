@@ -47,6 +47,55 @@
   border-radius: var(--radius-md);
 }
 
+/* ── 工具集切换 Tabs ── */
+.targetTabs {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-2xl);
+}
+
+.targetTab {
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-lg);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  transition: color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.targetTab:hover {
+  color: var(--accent-cyan);
+  border-color: var(--border-accent);
+}
+
+.targetTabActive {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+}
+
+.targetTabHint {
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+}
+
+.targetTabActive .targetTabHint {
+  color: var(--accent-cyan);
+  border-color: var(--border-accent);
+}
+
 .blockTitle {
   font-family: var(--font-heading);
   font-size: var(--text-lg);

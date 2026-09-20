@@ -288,3 +288,37 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ── HUD notices (loading / error / empty) ── */
+.hudNotice {
+  grid-column: 1 / -1;
+  padding: 80px 24px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  border: 1px dashed rgba(0, 240, 255, 0.25);
+  background: rgba(17, 17, 24, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.retryBtn {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+  background: transparent;
+  border: 1px solid var(--neon-cyan);
+  padding: 8px 20px;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.retryBtn:hover {
+  background: rgba(0, 240, 255, 0.08);
+  box-shadow: var(--glow-sm) var(--neon-cyan);
+}

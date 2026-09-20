@@ -1,18 +1,26 @@
+import type { CyberpunkPhoto } from '../../api/types';
 import styles from './CyberpunkPhotoCard.module.css';
 
 interface PhotoCardProps {
-  filename: string;
+  photo: CyberpunkPhoto;
   index: number;
   onClick: () => void;
 }
 
-export default function CyberpunkPhotoCard({ filename, index, onClick }: PhotoCardProps) {
+export default function CyberpunkPhotoCard({ photo, index, onClick }: PhotoCardProps) {
   const id = `NX-${7700 + index}`;
-  const fileLabel = filename.replace(/\.[^.]+$/, '').toUpperCase();
+  const displayLabel = (photo.title || photo.filename).replace(/\.[^.]+$/, '').toUpperCase();
+  // 日记日期：diary_date 优先，回退入库日期
+  const diaryDate = photo.diary_date || photo.created_at.slice(0, 10);
+  const hasDiary = Boolean(photo.title || photo.description);
   const status = index % 3 === 0 ? 'ARCHIVED' : index % 3 === 1 ? 'INDEXED' : 'ACTIVE';
   const threatLevel = ((index * 37 + 23) % 60) + 20; // deterministic based on index
   const threatBar = '█'.repeat(Math.floor(threatLevel / 10)) + '░'.repeat(10 - Math.floor(threatLevel / 10));
-  const resolution = ['1920×1080', '1280×720', '3840×2160', '2560×1440'][index % 4];
+  // 真实分辨率优先（数据库登记值），未登记时显示 UNKNOWN
+  const resolution =
+    photo.width > 0 && photo.height > 0
+      ? `${photo.width}×${photo.height}`
+      : 'UNKNOWN';
   const cls = ['SPECIMEN', 'TARGET', 'ASSET', 'PERSONNEL'][index % 4];
 
   return (
@@ -23,8 +31,9 @@ export default function CyberpunkPhotoCard({ filename, index, onClick }: PhotoCa
       {/* Image area */}
       <div className={styles.imageWrapper}>
         <img
-          src={`/assets/photos/${filename}`}
-          alt={fileLabel}
+          src={photo.cos_url}
+          alt={photo.title || photo.filename}
+          loading="lazy"
           className={styles.image}
         />
         {/* RGB glitch layer */}
@@ -37,7 +46,13 @@ export default function CyberpunkPhotoCard({ filename, index, onClick }: PhotoCa
       <div className={styles.dataPanel}>
         <div className={styles.dataRow}>
           <span className={styles.label}>FILE</span>
-          <span className={styles.value}>{fileLabel}<span className={styles.blink}>_</span></span>
+          <span className={styles.value}>{displayLabel}<span className={styles.blink}>_</span></span>
+        </div>
+        <div className={styles.dataRow}>
+          <span className={styles.label}>LOG</span>
+          <span className={styles.value}>
+            {diaryDate}{hasDiary ? ' ✎' : ''}
+          </span>
         </div>
         <div className={styles.dataRow}>
           <span className={styles.label}>ID</span>

@@ -1,5 +1,6 @@
 mod config;
 mod client;
+mod photo_tools;
 mod tools;
 
 use std::collections::HashSet;
@@ -10,15 +11,17 @@ use axum::{
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{any, get},
     Router,
 };
 use rmcp::transport::streamable_http_server::{
     session::local::LocalSessionManager, StreamableHttpService,
 };
+use tower::ServiceExt;
 
 use client::BackendClient;
 use config::Config;
+use photo_tools::PhotoServer;
 use tools::DocServer;
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
@@ -39,12 +42,59 @@ async fn origin_middleware(
     next.run(req).await
 }
 
+// ─── target 分发 ──────────────────────────────────────────────────────────────
+
+type DocMcpService = StreamableHttpService<DocServer, LocalSessionManager>;
+type PhotoMcpService = StreamableHttpService<PhotoServer, LocalSessionManager>;
+
+/// 同一 `/mcp` 端点下的双工具集分发：
+///
+/// * 请求头 `target: photo` → 照片日记工具集（PhotoServer）
+/// * 未传 `target` 或传其他值 → 原本博客文档工具集（DocServer，行为不变）
+///
+/// 客户端接入示例（mcpServers 配置）：
+/// ```json
+/// { "headers": { "target": "photo" } }
+/// ```
+/// 即可在不新增端点/端口的前提下，让同一 URL 承载多套工具集。
+#[derive(Clone)]
+struct McpTargets {
+    doc: DocMcpService,
+    photo: PhotoMcpService,
+}
+
+async fn mcp_dispatch(
+    axum::extract::State(targets): axum::extract::State<McpTargets>,
+    req: Request,
+) -> Response {
+    let wants_photo = req
+        .headers()
+        .get("target")
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.trim().eq_ignore_ascii_case("photo"))
+        .unwrap_or(false);
+
+    if wants_photo {
+        tracing::info!(target = "photo", path = %req.uri().path(), "MCP dispatch -> photo tools");
+        let resp = targets.photo.oneshot(req).await.unwrap_or_else(|never| match never {});
+        resp.map(axum::body::Body::new)
+    } else {
+        tracing::info!(target = "doc", path = %req.uri().path(), "MCP dispatch -> doc tools (default)");
+        let resp = targets.doc.oneshot(req).await.unwrap_or_else(|never| match never {});
+        resp.map(axum::body::Body::new)
+    }
+}
+
 // ─── 路由 ─────────────────────────────────────────────────────────────────────
 
 async fn version_handler() -> axum::Json<serde_json::Value> {
     axum::Json(serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "server": "ranxin-view-mcp-doc",
+        "targets": {
+            "default": "blog documents (DocServer)",
+            "photo": "photo diaries (PhotoServer) — send header `target: photo`"
+        },
     }))
 }
 
@@ -66,7 +116,8 @@ async fn main() -> anyhow::Result<()> {
     // BackendClient 持有 api_key（来自 MCP_API_KEY），所有请求自动附带 X-API-Key 头。
     // 不再用 task_local：rmcp StreamableHttpService 执行工具时会 spawn 新 task，
     // axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作 401。
-    let client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
+    let doc_client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
+    let photo_client = doc_client.clone();
 
     tracing::info!("Backend server URL: {}", config.server_url);
     tracing::info!("Allowed origins: {:?}", config.allowed_origins);
@@ -89,22 +140,37 @@ async fn main() -> anyhow::Result<()> {
         .with_allowed_hosts(config.allowed_hosts.clone())
         .with_stateful_mode(false)
         .with_json_response(true);
-    let mcp_service = StreamableHttpService::new(
-        move || Ok(DocServer::new(client.clone())),
+
+    let doc_service: DocMcpService = StreamableHttpService::new(
+        move || Ok(DocServer::new(doc_client.clone())),
+        Arc::new(LocalSessionManager::default()),
+        mcp_config.clone(),
+    );
+    let photo_service: PhotoMcpService = StreamableHttpService::new(
+        move || Ok(PhotoServer::new(photo_client.clone())),
         Arc::new(LocalSessionManager::default()),
         mcp_config,
     );
 
+    let targets = McpTargets {
+        doc: doc_service,
+        photo: photo_service,
+    };
+
     let app = Router::new()
         .route("/mcp/version", get(version_handler))
-        .nest_service("/mcp", mcp_service)
+        // 同一 /mcp 端点按 target header 分发到 doc / photo 工具集
+        .route("/mcp", any(mcp_dispatch))
+        .route("/mcp/", any(mcp_dispatch))
+        .route("/mcp/{*rest}", any(mcp_dispatch))
         .layer(axum::middleware::from_fn_with_state(
             allowed_origins,
             origin_middleware,
-        ));
+        ))
+        .with_state(targets);
 
     let addr = format!("0.0.0.0:{}", config.port);
-    tracing::info!("MCP Doc server listening on http://{}", addr);
+    tracing::info!("MCP server listening on http://{} (default: doc tools, `target: photo` header: photo tools)", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, app).await?;

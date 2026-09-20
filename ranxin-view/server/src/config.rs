@@ -15,6 +15,13 @@ pub struct Config {
     pub control_url: String,
     /// 每个文档保留的最大版本快照数，超出后清理最旧版本
     pub max_doc_versions: i32,
+    /// 腾讯云 COS 凭证（与 ranxin-tools 共用同一存储桶，按对象 key 前缀区分项目）
+    /// 未配置时 Cyberpunk 照片上传端点返回错误，其余功能不受影响
+    pub cos_secret_id: String,
+    pub cos_secret_key: String,
+    pub cos_bucket: String,
+    pub cos_region: String,
+    pub cos_custom_domain: Option<String>,
 }
 
 impl Config {
@@ -51,7 +58,23 @@ impl Config {
                 .unwrap_or_else(|_| "20".to_string())
                 .parse()
                 .expect("MAX_DOC_VERSIONS must be a number"),
+            cos_secret_id: std::env::var("COS_SECRET_ID").unwrap_or_default(),
+            cos_secret_key: std::env::var("COS_SECRET_KEY").unwrap_or_default(),
+            cos_bucket: std::env::var("COS_BUCKET").unwrap_or_default(),
+            cos_region: std::env::var("COS_REGION").unwrap_or_default(),
+            cos_custom_domain: match std::env::var("COS_CUSTOM_DOMAIN") {
+                Ok(v) if !v.trim().is_empty() => Some(v),
+                _ => None,
+            },
         }
+    }
+
+    /// COS 是否已配置（四项必填变量齐全才允许上传）
+    pub fn cos_enabled(&self) -> bool {
+        !self.cos_secret_id.is_empty()
+            && !self.cos_secret_key.is_empty()
+            && !self.cos_bucket.is_empty()
+            && !self.cos_region.is_empty()
     }
 
     pub fn addr(&self) -> String {
@@ -76,6 +99,11 @@ mod tests {
             admin_pass: "admin".to_string(),
             control_url: "http://localhost:80".to_string(),
             max_doc_versions: 20,
+            cos_secret_id: String::new(),
+            cos_secret_key: String::new(),
+            cos_bucket: String::new(),
+            cos_region: String::new(),
+            cos_custom_domain: None,
         };
         assert_eq!(config.addr(), "127.0.0.1:9000");
     }
