@@ -152,8 +152,9 @@ let mcp_service = StreamableHttpService::new(
 4. 在 `main.rs` 组装 axum Router，`nest_service("/mcp", mcp_service)`，仅挂载**无状态中间件**（如 Origin 白名单）。**禁止**挂载 task\_local 注入中间件。
 5. **按 §6 配置三层校验 + §6.4 task\_local 坑**（Origin / Host / outputSchema / 鉴权上下文）。
 6. 在 Gde guide 页/文档补充客户端接入说明（常驻 `mcpServers` 或按需 SKILL）。
-7. 更新 `AGENTS.md` 的 System Topology 表与 Standards Compliance Matrix。
-8. 本地 `cargo check` 通过后，用 `npm run env:lock` 更新 `.env.enc`，提交推送，服务器 pull + `docker compose up -d --build mcp-<name>`。
+7. **同步 ranxin-control 接入示例**：在 [`ranxin-control/web/src/views/ApiKeys.vue`](../../ranxin-control/web/src/views/ApiKeys.vue) 的 `MCP_TARGETS` 数组中追加本 MCP 条目（`value` / `label` / `desc` / `endpoint`（完整公网端点）/ `serverName` / `headers`（含 `X-API-Key` 及 `target` 等额外头））。漏掉此项会导致管理端「API Key 管理 → MCP 接入示例」无法生成该服务的接入配置。
+8. 更新 `AGENTS.md` 的 System Topology 表与 Standards Compliance Matrix。
+9. 本地 `cargo check` 通过后，用 `npm run env:lock` 更新 `.env.enc`，提交推送，服务器 pull + `docker compose up -d --build mcp-<name>`。
 
 ***
 
