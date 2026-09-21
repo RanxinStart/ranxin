@@ -34,6 +34,10 @@ pub struct ApiKeySummary {
     pub client_name: String,
     pub is_revoked: bool,
     pub created_at: DateTime<Utc>,
+    /// 最近一次 verify 成功时间（未使用过为 null）
+    pub last_used_at: Option<DateTime<Utc>>,
+    /// 最近一次 verify 成功的来源 IP（尽力透传，可能为内网容器 IP）
+    pub last_used_ip: Option<String>,
 }
 
 /// API Key 校验结果

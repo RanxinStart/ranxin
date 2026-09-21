@@ -1,5 +1,6 @@
 use axum::{
     extract::{Extension, Path, State},
+    http::HeaderMap,
     response::IntoResponse,
     Json,
 };
@@ -54,12 +55,40 @@ pub async fn revoke(
     Ok(Json(json!({ "success": true })))
 }
 
+/// 从请求头提取客户端来源 IP（尽力而为）
+///
+/// 优先级：X-Forwarded-For 首个地址（调用链各层代理追加）> X-Real-IP > None。
+/// 提取不到时由 service 层保留该 Key 上次记录的 IP。
+///
+/// XFF 可被客户端伪造：截断至 64 字符（IPv6 最长 45）防止超长值落库。
+fn extract_client_ip(headers: &HeaderMap) -> Option<String> {
+    const MAX_IP_LEN: usize = 64;
+    if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        if let Some(first) = xff.split(',').next() {
+            let ip = first.trim();
+            if !ip.is_empty() {
+                return Some(ip.chars().take(MAX_IP_LEN).collect());
+            }
+        }
+    }
+    headers
+        .get("x-real-ip")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().chars().take(MAX_IP_LEN).collect::<String>())
+        .filter(|s| !s.is_empty())
+}
+
 /// 校验明文 API Key 处理器（公开端点，不校验 super_admin，供 MCP 调用）
+///
+/// 命中时记录 last_used_at / last_used_ip（IP 取自 X-Forwarded-For/X-Real-IP，
+/// 由各子系统 middleware 透传原始客户端 IP）。
 pub async fn verify(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(body): Json<VerifyApiKeyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
-    let result = service::verify_api_key(&state.pool, &body.api_key).await?;
+    let client_ip = extract_client_ip(&headers);
+    let result = service::verify_api_key(&state.pool, &body.api_key, client_ip.as_deref()).await?;
     Ok(Json(json!({ "success": true, "data": result })))
 }
 

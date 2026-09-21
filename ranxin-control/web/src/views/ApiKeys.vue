@@ -10,6 +10,10 @@ interface ApiKeyItem {
   client_name: string
   is_revoked: boolean
   created_at: string
+  /** 最近一次 verify 成功时间（未使用过为 null） */
+  last_used_at: string | null
+  /** 最近一次 verify 的来源 IP（尽力透传，可能为内网容器 IP） */
+  last_used_ip: string | null
 }
 
 /** 创建 API Key 返回的明文（仅展示一次） */
@@ -244,6 +248,7 @@ onMounted(loadKeys)
             <th class="px-4 py-3 font-medium">Key 前缀</th>
             <th class="px-4 py-3 font-medium">状态</th>
             <th class="px-4 py-3 font-medium">创建时间</th>
+            <th class="px-4 py-3 font-medium">最后调用</th>
             <th class="px-4 py-3 font-medium text-right">操作</th>
           </tr>
         </thead>
@@ -273,6 +278,15 @@ onMounted(loadKeys)
             <td class="px-4 py-3 text-rx-muted">
               {{ new Date(k.created_at).toLocaleString() }}
             </td>
+            <td class="px-4 py-3">
+              <div v-if="k.last_used_at" class="leading-tight">
+                <div class="text-rx-text">{{ new Date(k.last_used_at).toLocaleString() }}</div>
+                <div v-if="k.last_used_ip" class="text-xs text-rx-muted font-mono">
+                  {{ k.last_used_ip }}
+                </div>
+              </div>
+              <span v-else class="text-rx-muted">从未使用</span>
+            </td>
             <td class="px-4 py-3 text-right">
               <button
                 class="p-1.5 rounded hover:bg-white/5 text-rx-primary disabled:opacity-30 disabled:cursor-not-allowed"
@@ -293,7 +307,7 @@ onMounted(loadKeys)
             </td>
           </tr>
           <tr v-if="keys.length === 0 && !loading">
-            <td colspan="6" class="px-4 py-8 text-center text-rx-muted">
+            <td colspan="7" class="px-4 py-8 text-center text-rx-muted">
               暂无 API Key，点击右上角新建
             </td>
           </tr>

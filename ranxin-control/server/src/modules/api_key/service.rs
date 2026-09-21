@@ -54,24 +54,31 @@ pub async fn create_api_key(
     })
 }
 
-/// 查询 API Key 列表（不含 hash）
+/// 查询 API Key 列表（不含 hash，含最后使用信息）
 pub async fn list_api_keys(pool: &PgPool) -> AppResult<Vec<ApiKeySummary>> {
-    let rows: Vec<(i64, String, String, bool, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, key_prefix, client_name, is_revoked, created_at \
-         FROM api_keys ORDER BY created_at DESC",
-    )
-    .fetch_all(pool)
-    .await?;
+    let rows: Vec<(i64, String, String, bool, DateTime<Utc>, Option<DateTime<Utc>>, Option<String>)> =
+        sqlx::query_as(
+            "SELECT id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip \
+             FROM api_keys ORDER BY created_at DESC",
+        )
+        .fetch_all(pool)
+        .await?;
 
     Ok(rows
         .into_iter()
-        .map(|(id, key_prefix, client_name, is_revoked, created_at)| ApiKeySummary {
-            id,
-            key_prefix,
-            client_name,
-            is_revoked,
-            created_at,
-        })
+        .map(
+            |(id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip)| {
+                ApiKeySummary {
+                    id,
+                    key_prefix,
+                    client_name,
+                    is_revoked,
+                    created_at,
+                    last_used_at,
+                    last_used_ip,
+                }
+            },
+        )
         .collect())
 }
 
@@ -91,14 +98,25 @@ pub async fn revoke_api_key(pool: &PgPool, id: i64) -> AppResult<()> {
 ///
 /// 遍历所有未吊销的 api_keys，用 bcrypt::verify 匹配。
 /// 命中返回 valid=true + client_name；未命中返回 valid=false（不抛错，便于 MCP 处理）。
-pub async fn verify_api_key(pool: &PgPool, api_key: &str) -> AppResult<VerifyResult> {
-    let rows: Vec<(String, String)> =
-        sqlx::query_as("SELECT key_hash, client_name FROM api_keys WHERE is_revoked = false")
-            .fetch_all(pool)
-            .await?;
+///
+/// 命中时记录使用留痕（last_used_at = now；last_used_ip 为调用链透传的
+/// 客户端 IP，可为空——留痕失败仅打日志，不影响验证结果）。
+pub async fn verify_api_key(
+    pool: &PgPool,
+    api_key: &str,
+    client_ip: Option<&str>,
+) -> AppResult<VerifyResult> {
+    let rows: Vec<(i64, String, String)> = sqlx::query_as(
+        "SELECT id, key_hash, client_name FROM api_keys WHERE is_revoked = false",
+    )
+    .fetch_all(pool)
+    .await?;
 
-    for (key_hash, client_name) in rows {
+    for (id, key_hash, client_name) in rows {
         if bcrypt::verify(api_key, &key_hash).unwrap_or(false) {
+            if let Err(e) = touch_last_used(pool, id, client_ip).await {
+                tracing::warn!("记录 API Key {} 最后使用信息失败: {}", id, e);
+            }
             return Ok(VerifyResult {
                 valid: true,
                 client_name,
@@ -110,4 +128,18 @@ pub async fn verify_api_key(pool: &PgPool, api_key: &str) -> AppResult<VerifyRes
         valid: false,
         client_name: String::new(),
     })
+}
+
+/// 更新 Key 的最后使用时间与来源 IP（幂等；IP 为空时保留上次的值）
+async fn touch_last_used(pool: &PgPool, id: i64, client_ip: Option<&str>) -> AppResult<()> {
+    sqlx::query(
+        "UPDATE api_keys \
+         SET last_used_at = NOW(), last_used_ip = COALESCE($2, last_used_ip) \
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(client_ip)
+    .execute(pool)
+    .await?;
+    Ok(())
 }
