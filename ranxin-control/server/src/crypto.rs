@@ -17,9 +17,9 @@ pub fn encrypt(aes_key: &[u8; 32], plaintext: &str) -> Result<String, AppError> 
     let cipher = Aes256Gcm::new_from_slice(aes_key)
         .map_err(|e| AppError::Internal(format!("AES 初始化失败: {}", e)))?;
     // GCM nonce 为 96bit：取 UUID v4 前 12 字节（随机性足够，避免引入额外随机源）
-    let uuid_bytes = Uuid::new_v4().as_bytes();
+    let uuid = Uuid::new_v4();
     let mut nonce_bytes = [0u8; 12];
-    nonce_bytes.copy_from_slice(&uuid_bytes[..12]);
+    nonce_bytes.copy_from_slice(&uuid.as_bytes()[..12]);
     let nonce = Nonce::from_slice(&nonce_bytes);
 
     let ct = cipher
