@@ -125,3 +125,12 @@ pub async fn soft_delete(pool: &PgPool, id: i64) -> Result<bool, AppError> {
     .await?;
     Ok(result.rows_affected() > 0)
 }
+
+/// 直传注册：按 id 查库无意义，直接以完整字段入库（幂等，复用 insert 的
+/// ON CONFLICT (cos_key) DO UPDATE 语义）
+pub async fn register_photo(
+    pool: &PgPool,
+    photo: &CyberpunkPhoto,
+) -> Result<CyberpunkPhoto, AppError> {
+    insert_photo(pool, photo).await
+}

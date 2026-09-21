@@ -58,6 +58,19 @@ pub fn public_url(
     format!("https://{}{}", host, normalize_key_path(object_key))
 }
 
+/// 生成 COS 预签名 **PUT 上传 URL**（两步直传第一步：客户端直传对象存储）
+///
+/// 返回 (upload_url, cos_url)；签名绑定 content-type，客户端 PUT 时
+/// 必须携带相同的 Content-Type 头。
+pub fn generate_presigned_upload_url(
+    config: &Config,
+    object_key: &str,
+    content_type: &str,
+    duration_secs: i64,
+) -> (String, String) {
+    generate_presigned_url(config, object_key, "put", duration_secs, content_type)
+}
+
 /// 生成腾讯云 COS 预签名 URL，返回 (signed_url, cos_url)
 ///
 /// 签名串中的 host 与请求 host 保持一致（含自定义域名场景）。

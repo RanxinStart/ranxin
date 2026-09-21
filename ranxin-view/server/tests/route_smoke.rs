@@ -9,7 +9,9 @@ async fn photos_routes_registered() {
 
     for (method, uri) in [
         ("GET", "/api/photos"),
+        ("POST", "/api/photos"),
         ("POST", "/api/photos/upload"),
+        ("POST", "/api/photos/upload-url"),
         ("PUT", "/api/photos/1"),
         ("DELETE", "/api/photos/1"),
     ] {

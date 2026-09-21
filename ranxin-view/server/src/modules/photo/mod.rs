@@ -20,7 +20,9 @@ const PHOTO_JSON_LIMIT: usize = 10 * 1024 * 1024;
 pub fn routes() -> actix_web::Scope {
     web::scope("/photos")
         .route("", web::get().to(handler::list_photos))
+        .route("", web::post().to(handler::register_photo))
         .route("/upload", web::post().to(handler::upload_photo))
+        .route("/upload-url", web::post().to(handler::create_upload_url))
         .route("/{id}", web::put().to(handler::update_photo))
         .route("/{id}", web::delete().to(handler::delete_photo))
         .app_data(web::JsonConfig::default().limit(PHOTO_JSON_LIMIT))
