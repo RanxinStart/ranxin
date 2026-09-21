@@ -19,23 +19,29 @@ pub fn generate_api_key() -> String {
 
 /// 创建 API Key
 ///
-/// 流程：生成明文 key → bcrypt 哈希存储 → key_prefix 取明文前 8 位 → 返回明文。
+/// 流程：生成明文 key → bcrypt 哈希存储（验证用）→ 配置了 `CONTROL_AES_KEY`
+/// 时同时存储 AES-256-GCM 加密版（管理端回显用）→ key_prefix 取前 8 位 → 返回明文。
 ///
-/// 明文 key 仅在本次响应中返回一次，后续不可再查询。
+/// 明文 key 在创建响应与后续管理端「查看 Key」中均可获取。
 pub async fn create_api_key(
     pool: &PgPool,
     client_name: &str,
     created_by: Option<i64>,
+    aes_key: Option<&[u8; 32]>,
 ) -> AppResult<CreateResult> {
     let api_key = generate_api_key();
     let key_hash = bcrypt::hash(&api_key, bcrypt::DEFAULT_COST)
         .map_err(|e| AppError::Internal(format!("bcrypt 哈希失败: {}", e)))?;
     let key_prefix: String = api_key.chars().take(8).collect();
+    let key_encrypted: Option<String> = match aes_key {
+        Some(k) => Some(crate::crypto::encrypt(k, &api_key)?),
+        None => None,
+    };
 
     let id: i64 = sqlx::query_scalar(
         r#"
-        INSERT INTO api_keys (key_hash, key_prefix, client_name, created_by)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO api_keys (key_hash, key_prefix, client_name, created_by, key_encrypted)
+        VALUES ($1, $2, $3, $4, $5)
         RETURNING id
         "#,
     )
@@ -43,6 +49,7 @@ pub async fn create_api_key(
     .bind(&key_prefix)
     .bind(client_name)
     .bind(created_by)
+    .bind(&key_encrypted)
     .fetch_one(pool)
     .await?;
 
@@ -52,6 +59,34 @@ pub async fn create_api_key(
         client_name: client_name.to_string(),
         api_key,
     })
+}
+
+/// 回显 API Key 明文（仅 super_admin 路径调用）
+///
+/// 存量 Key（可回显功能上线前创建，key_encrypted 为 NULL）返回 Err 提示重建。
+pub async fn reveal_api_key(
+    pool: &PgPool,
+    id: i64,
+    aes_key: Option<&[u8; 32]>,
+) -> AppResult<String> {
+    let Some(aes_key) = aes_key else {
+        return Err(AppError::BadRequest(
+            "CONTROL_AES_KEY 未配置，无法回显 API Key，请先在 control/.env 配置".into(),
+        ));
+    };
+    let encrypted: Option<String> =
+        sqlx::query_scalar("SELECT key_encrypted FROM api_keys WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("API Key {} 不存在", id)))?;
+
+    let Some(encrypted) = encrypted else {
+        return Err(AppError::BadRequest(
+            "该 API Key 创建于可回显功能上线前（无加密存档），无法回显，请吊销后重建".into(),
+        ));
+    };
+    crate::crypto::decrypt(aes_key, &encrypted)
 }
 
 /// 查询 API Key 列表（不含 hash，含最后使用信息）
@@ -96,37 +131,57 @@ pub async fn revoke_api_key(pool: &PgPool, id: i64) -> AppResult<()> {
 
 /// 校验明文 API Key
 ///
-/// 遍历所有未吊销的 api_keys，用 bcrypt::verify 匹配。
-/// 命中返回 valid=true + client_name；未命中返回 valid=false（不抛错，便于 MCP 处理）。
+/// 双路径匹配所有未吊销的 api_keys：
+/// 1. `key_encrypted` 非空 → AES 解密后恒定时间比较（快路径，O(n) 无 bcrypt 开销）；
+/// 2. 否则回退 `bcrypt::verify`（兼容存量 Key）。
 ///
+/// 命中返回 valid=true + client_name；未命中返回 valid=false（不抛错，便于 MCP 处理）。
 /// 命中时记录使用留痕（last_used_at = now；last_used_ip 为调用链透传的
 /// 客户端 IP，可为空——留痕失败仅打日志，不影响验证结果）。
 pub async fn verify_api_key(
     pool: &PgPool,
     api_key: &str,
     client_ip: Option<&str>,
+    aes_key: Option<&[u8; 32]>,
 ) -> AppResult<VerifyResult> {
-    let rows: Vec<(i64, String, String)> = sqlx::query_as(
-        "SELECT id, key_hash, client_name FROM api_keys WHERE is_revoked = false",
+    use subtle::ConstantTimeEq;
+
+    let rows: Vec<(i64, String, String, Option<String>)> = sqlx::query_as(
+        "SELECT id, key_hash, client_name, key_encrypted \
+         FROM api_keys WHERE is_revoked = false",
     )
     .fetch_all(pool)
     .await?;
 
-    for (id, key_hash, client_name) in rows {
-        if bcrypt::verify(api_key, &key_hash).unwrap_or(false) {
+    let mut hit: Option<String> = None;
+    for (id, key_hash, client_name, key_encrypted) in rows {
+        let matched = match (&key_encrypted, aes_key) {
+            // 快路径：AES 解密 + 恒定时间比较
+            (Some(enc), Some(key)) => match crate::crypto::decrypt(key, enc) {
+                Ok(decrypted) => {
+                    decrypted.as_bytes().ct_eq(api_key.as_bytes()).into()
+                }
+                // 密钥轮换/数据损坏导致解密失败：回退 bcrypt 路径
+                Err(e) => {
+                    tracing::warn!("API Key {} 解密失败，回退 bcrypt 验证: {}", id, e);
+                    bcrypt::verify(api_key, &key_hash).unwrap_or(false)
+                }
+            },
+            // 兼容存量 Key（无加密存档）
+            _ => bcrypt::verify(api_key, &key_hash).unwrap_or(false),
+        };
+        if matched {
             if let Err(e) = touch_last_used(pool, id, client_ip).await {
                 tracing::warn!("记录 API Key {} 最后使用信息失败: {}", id, e);
             }
-            return Ok(VerifyResult {
-                valid: true,
-                client_name,
-            });
+            hit = Some(client_name);
+            break;
         }
     }
 
-    Ok(VerifyResult {
-        valid: false,
-        client_name: String::new(),
+    Ok(match hit {
+        Some(client_name) => VerifyResult { valid: true, client_name },
+        None => VerifyResult { valid: false, client_name: String::new() },
     })
 }
 

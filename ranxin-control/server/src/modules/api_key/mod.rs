@@ -11,11 +11,12 @@ use crate::state::AppState;
 
 /// 受鉴权保护的 API Key 管理路由（挂在 /api/api-keys 下，由 auth_middleware 保护）
 ///
-/// 提供 create / list / revoke 三个接口。
+/// 提供 create / list / revoke / reveal（明文回显）四个接口。
 pub fn management_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list).post(handler::create))
         .route("/{id}/revoke", post(handler::revoke))
+        .route("/{id}/key", get(handler::reveal))
 }
 
 /// 公开的 API Key 校验路由（不再经过 auth_middleware，供 MCP 等服务调用）

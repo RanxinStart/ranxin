@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces } from 'lucide-vue-next'
-import { getApiKeys, createApiKey, revokeApiKey } from '../api'
+import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces, Eye } from 'lucide-vue-next'
+import { getApiKeys, createApiKey, revokeApiKey, revealApiKey } from '../api'
 
 /** API Key 列表项 */
 interface ApiKeyItem {
@@ -44,21 +44,31 @@ const copied = ref(false)
 
 // ── MCP 接入示例弹框 ──────────────────────────────────────────
 
-/** 可选的 MCP 工具集（与 ranxin-view /mcp 的 target 约定保持一致，新增工具集在此扩展） */
+/** 可选的 MCP 工具集（与各子系统 /mcp 的 target 约定保持一致，新增 MCP 时在此扩展） */
 const MCP_TARGETS = [
   {
     value: 'doc',
     label: '博客文档',
-    desc: '默认工具集（文档增删改查/搜索/回滚）',
+    desc: 'ranxin.cc · 默认工具集（文档增删改查/搜索/回滚）',
+    endpoint: 'https://ranxin.cc/mcp/',
     serverName: 'ranxin-blog-doc',
-    needsTargetHeader: false,
+    headers: { 'X-API-Key': '' } as Record<string, string>,
   },
   {
     value: 'photo',
     label: '照片日记',
-    desc: 'cyberpunk 画廊（上传图片 + 日记文案，target: photo）',
+    desc: 'ranxin.cc · cyberpunk 画廊（上传图片 + 日记文案，target: photo）',
+    endpoint: 'https://ranxin.cc/mcp/',
     serverName: 'ranxin-blog-photo',
-    needsTargetHeader: true,
+    headers: { 'X-API-Key': '', target: 'photo' } as Record<string, string>,
+  },
+  {
+    value: 'memory',
+    label: '记忆中枢',
+    desc: 'memory.ranxin.cc · 归档日常碎片输入（archive/search）',
+    endpoint: 'https://memory.ranxin.cc/mcp/',
+    serverName: 'ranxin-memory',
+    headers: { 'X-API-Key': '' } as Record<string, string>,
   },
 ] as const
 
@@ -89,14 +99,13 @@ const mcpTargetMeta = computed(
 const mcpJson = computed(() => {
   const meta = mcpTargetMeta.value
   const apiKey = mcpModal.hasPlainKey && mcpModal.apiKey ? mcpModal.apiKey : '<你的 API Key>'
-  const headers: Record<string, string> = { 'X-API-Key': apiKey }
-  if (meta.needsTargetHeader) headers.target = 'photo'
+  const headers: Record<string, string> = { ...meta.headers, 'X-API-Key': apiKey }
   const config = {
     mcpServers: {
       [meta.serverName]: {
         type: 'http',
         transport: 'streamable',
-        url: 'https://ranxin.cc/mcp/',
+        url: meta.endpoint,
         headers,
       },
     },
@@ -117,6 +126,61 @@ function openMcpModal(opts: { apiKey?: string; clientName: string; keyPrefix?: s
 
 function closeMcpModal() {
   mcpModal.open = false
+}
+
+// ── 查看 Key（回显）──────────────────────────────────────────
+
+const revealModal = reactive<{
+  open: boolean
+  id: number
+  clientName: string
+  keyPrefix: string
+  apiKey: string
+  loading: boolean
+  error: string
+}>({
+  open: false,
+  id: 0,
+  clientName: '',
+  keyPrefix: '',
+  apiKey: '',
+  loading: false,
+  error: '',
+})
+
+async function openReveal(k: ApiKeyItem) {
+  revealModal.open = true
+  revealModal.id = k.id
+  revealModal.clientName = k.client_name
+  revealModal.keyPrefix = k.key_prefix
+  revealModal.apiKey = ''
+  revealModal.error = ''
+  revealModal.loading = true
+  try {
+    const data = await revealApiKey(k.id)
+    revealModal.apiKey = data.api_key
+  } catch (e: any) {
+    revealModal.error = e.message
+  } finally {
+    revealModal.loading = false
+  }
+}
+
+function closeReveal() {
+  revealModal.open = false
+}
+
+const revealCopied = ref(false)
+
+async function copyRevealKey() {
+  if (!revealModal.apiKey) return
+  try {
+    await navigator.clipboard.writeText(revealModal.apiKey)
+    revealCopied.value = true
+    setTimeout(() => (revealCopied.value = false), 2000)
+  } catch {
+    /* 剪贴板不可用时静默忽略 */
+  }
 }
 
 /** 复制配置反馈：idle | done | failed（失败可见，不静默吞掉剪贴板异常） */
@@ -289,6 +353,14 @@ onMounted(loadKeys)
             </td>
             <td class="px-4 py-3 text-right">
               <button
+                class="p-1.5 rounded hover:bg-white/5 text-rx-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+                title="查看 Key"
+                :disabled="k.is_revoked"
+                @click="openReveal(k)"
+              >
+                <Eye class="w-4 h-4" />
+              </button>
+              <button
                 class="p-1.5 rounded hover:bg-white/5 text-rx-primary disabled:opacity-30 disabled:cursor-not-allowed"
                 title="MCP 接入示例"
                 :disabled="k.is_revoked"
@@ -338,10 +410,11 @@ onMounted(loadKeys)
             {{ createError }}
           </div>
 
-          <!-- 生成成功：展示明文（仅一次） -->
+          <!-- 生成成功：展示明文 -->
           <div v-if="createdKey" class="space-y-3">
             <div class="p-3 rounded-lg bg-rx-success/10 border border-rx-success/20 text-sm text-rx-text">
-              已创建 API Key，<span class="font-semibold text-rx-success">明文仅在本次显示</span>，请立即复制保存，关闭后将无法再次查看。
+              已创建 API Key，明文已加密存档——丢失时可随时在列表
+              <span class="font-semibold">「查看 Key」</span>中回显，请先复制保存。
             </div>
             <div>
               <label class="block text-sm text-rx-muted mb-1">API Key（明文）</label>
@@ -409,6 +482,75 @@ onMounted(loadKeys)
               </button>
             </div>
           </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 查看 Key（回显）弹窗 -->
+    <div
+      v-if="revealModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      @click.self="closeReveal"
+    >
+      <div class="w-full max-w-md bg-rx-panel border border-rx-border rounded-xl shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+          <h3 class="text-base font-semibold text-rx-text">查看 API Key</h3>
+          <button
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            aria-label="关闭"
+            @click="closeReveal"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="px-5 py-4 space-y-4">
+          <div v-if="revealModal.error" class="p-3 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20 text-sm">
+            {{ revealModal.error }}
+          </div>
+
+          <div class="text-sm text-rx-text-secondary">
+            客户端：<span class="font-medium text-rx-text">{{ revealModal.clientName }}</span>
+            <span class="mx-1 text-rx-muted">·</span>
+            前缀：<code class="text-xs">{{ revealModal.keyPrefix }}...</code>
+          </div>
+
+          <div v-if="revealModal.loading" class="text-sm text-rx-muted">解密中...</div>
+
+          <div v-else-if="revealModal.apiKey">
+            <label class="block text-sm text-rx-muted mb-1">API Key（明文）</label>
+            <div class="flex items-center gap-2">
+              <code
+                class="flex-1 px-3 py-2 bg-rx-bg border border-rx-border rounded-lg text-xs font-mono break-all"
+              >{{ revealModal.apiKey }}</code>
+              <button
+                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-sm transition-colors"
+                @click="copyRevealKey"
+              >
+                <Copy v-if="!revealCopied" class="w-4 h-4" />
+                <Check v-else class="w-4 h-4" />
+                {{ revealCopied ? '已复制' : '复制' }}
+              </button>
+            </div>
+            <div class="flex justify-end mt-4">
+              <button
+                class="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-rx-primary/40 text-rx-primary hover:bg-rx-primary/10 transition-colors text-sm"
+                @click="openMcpModal({ apiKey: revealModal.apiKey, clientName: revealModal.clientName, keyPrefix: revealModal.keyPrefix })"
+              >
+                <Braces class="w-4 h-4" />
+                生成 MCP 配置
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end px-5 py-4 border-t border-rx-border">
+          <button
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            @click="closeReveal"
+          >
+            关闭
+          </button>
         </div>
       </div>
     </div>

@@ -23,6 +23,9 @@ pub struct Config {
     pub jwt_expiry_hours: i64,
     /// JWT 签发者标识（iss claim）
     pub jwt_issuer: String,
+    /// API Key 可逆加密密钥（AES-256-GCM，来自 CONTROL_AES_KEY）。
+    /// 启动时解析一次；未配置时 API Key 仅 bcrypt 存储（不可回显）。
+    pub aes_key: Option<[u8; 32]>,
 }
 
 impl Config {
@@ -49,6 +52,10 @@ impl Config {
                 .and_then(|v| v.parse::<i64>().ok())
                 .unwrap_or(24),
             jwt_issuer: env::var("CONTROL_JWT_ISSUER").unwrap_or_else(|_| "ranxin-control".to_string()),
+            // 启动时一次性解析 AES 密钥（fail-fast：配置非法直接启动失败，
+            // 避免运行时每个请求懒解析/panic）
+            aes_key: crate::crypto::parse_aes_key(env::var("CONTROL_AES_KEY").ok())
+                .unwrap_or_else(|e| panic!("{}", e)),
         }
     }
 }

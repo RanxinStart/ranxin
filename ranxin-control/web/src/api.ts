@@ -46,3 +46,8 @@ export const getApiKeys = () => api.get('/api-keys')
 export const createApiKey = (client_name: string) =>
   api.post('/api-keys', { client_name })
 export const revokeApiKey = (id: number) => api.post(`/api-keys/${id}/revoke`, {})
+/** 回显 API Key 明文（仅 super_admin；存量 Key 无加密存档时后端报错） */
+export const revealApiKey = async (id: number) => {
+  const res = await api.get(`/api-keys/${id}/key`) as { data: { api_key: string } }
+  return res.data
+}

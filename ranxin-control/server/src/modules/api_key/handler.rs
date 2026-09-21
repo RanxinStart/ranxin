@@ -25,8 +25,13 @@ pub async fn create(
     if client_name.is_empty() {
         return Err(AppError::BadRequest("client_name 不能为空".into()));
     }
-    let result = service::create_api_key(&state.pool, &client_name, Some(current.user_id as i64))
-        .await?;
+    let result = service::create_api_key(
+        &state.pool,
+        &client_name,
+        Some(current.user_id as i64),
+        state.config.aes_key.as_ref(),
+    )
+    .await?;
     Ok(Json(json!({ "success": true, "data": result })))
 }
 
@@ -78,6 +83,22 @@ fn extract_client_ip(headers: &HeaderMap) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// 回显 API Key 明文处理器（仅 super_admin）
+///
+/// 返回 `{"success":true,"data":{"api_key":"..."}}`。
+/// 存量 Key（无加密存档）或 CONTROL_AES_KEY 未配置时返回错误提示。
+pub async fn reveal(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+    Path(id): Path<i64>,
+) -> Result<impl IntoResponse, AppError> {
+    if current.role != "super_admin" {
+        return Err(AppError::Forbidden("仅 super_admin 可查看 API Key 明文".into()));
+    }
+    let api_key = service::reveal_api_key(&state.pool, id, state.config.aes_key.as_ref()).await?;
+    Ok(Json(json!({ "success": true, "data": { "api_key": api_key } })))
+}
+
 /// 校验明文 API Key 处理器（公开端点，不校验 super_admin，供 MCP 调用）
 ///
 /// 命中时记录 last_used_at / last_used_ip（IP 取自 X-Forwarded-For/X-Real-IP，
@@ -88,7 +109,13 @@ pub async fn verify(
     Json(body): Json<VerifyApiKeyRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     let client_ip = extract_client_ip(&headers);
-    let result = service::verify_api_key(&state.pool, &body.api_key, client_ip.as_deref()).await?;
+    let result = service::verify_api_key(
+        &state.pool,
+        &body.api_key,
+        client_ip.as_deref(),
+        state.config.aes_key.as_ref(),
+    )
+    .await?;
     Ok(Json(json!({ "success": true, "data": result })))
 }
 

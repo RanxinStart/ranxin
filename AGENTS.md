@@ -245,8 +245,9 @@ You are the **Chief Architect** of the "Ranxin Dimension" microservice ecosystem
 4. 鉴权用统一 API Key：**禁止用** **`task_local`** **透传**（rmcp `StreamableHttpService` 执行工具时会 spawn 新 task，task\_local 在新 task 中 `try_with` 返回 `Err` → 写操作 401，详见 Lessons Learned #23）。正确做法：API Key 作为 `BackendClient` 字段，从环境变量 `MCP_API_KEY` 启动时一次性读取，所有请求自动附带 `X-API-Key` 头。MCP 自身不直连数据库。
 5. Docker 独立容器监听 `80`，挂 `ranxin-network`；依赖后端时 `depends_on` + `condition: service_healthy`。
 6. Entry Nginx 增加 `/mcp/` location 反代（`proxy_buffering off` + `proxy_read_timeout 300s`，SSE 禁缓冲）。
-7. 新增环境变量在 `.env` 维护后用 `npm run env:lock -- <密码>` 更新 `.env.enc`；本地 `cargo check` 通过后提交推送。
-8. 更新 `AGENTS.md` System Topology 表与 Standards Compliance Matrix。
+7. **同步 ranxin-control 接入示例**：`ApiKeys.vue` 的 `MCP_TARGETS` 数组必须追加本 MCP 条目（端点/serverName/headers），使 API Key 管理端可一键生成该服务的 mcpServers JSON。
+8. 新增环境变量在 `.env` 维护后用 `npm run env:lock -- <密码>` 更新 `.env.enc`；本地 `cargo check` 通过后提交推送。
+9. 更新 `AGENTS.md` System Topology 表与 Standards Compliance Matrix。
 
 ***
 
