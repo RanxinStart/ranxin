@@ -128,6 +128,10 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/control/V__1.1.1__api_keys.sql"
     ))),
+    ("db_ranxin_control", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/control/V__1.2.0__api_key_last_used.sql"
+    ))),
 ];
 
 /// 初始化元数据库连接池

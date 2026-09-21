@@ -37,9 +37,24 @@ async fn authenticate_api_key(
         .build()
         .map_err(|e| AppError::Unauthorized(format!("reqwest client build failed: {}", e)))?;
 
-    let resp = client
+    // 透传原始客户端 IP 给 control（用于 api_keys.last_used_ip 留痕）：
+    // 优先沿用上游代理追加的 X-Forwarded-For 链，无则填充本层可见的 peer 地址
+    let mut verify_request = client
         .post(format!("{}/api/api-keys/verify", config.control_url))
-        .json(&serde_json::json!({ "api_key": api_key }))
+        .json(&serde_json::json!({ "api_key": api_key }));
+    let forwarded = req
+        .headers()
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if let Some(ip) = forwarded {
+        verify_request = verify_request.header("x-forwarded-for", ip);
+    } else if let Some(peer) = req.peer_addr() {
+        verify_request = verify_request.header("x-forwarded-for", peer.ip().to_string());
+    }
+
+    let resp = verify_request
         .send()
         .await
         .map_err(|e| {
