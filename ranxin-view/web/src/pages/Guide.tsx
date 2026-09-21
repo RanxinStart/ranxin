@@ -1,16 +1,23 @@
 import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import styles from './Guide.module.css';
 
 /**
  * MCP 接入指南页。
  * 同一 MCP 端点（/mcp/）承载两套工具集，通过请求头 target 切换：
- * - 博客文档（默认，不传 target）
- * - 照片日记（target: photo，cyberpunk 画廊）
- * 页面用 tabs 将两个工具集的接入文档完全分开，避免混排。
+ * - 博客文档（默认，不传 target）：路由 /guide/doc
+ * - 照片日记（target: photo，cyberpunk 画廊）：路由 /guide/photo
+ *
+ * 路由分层直达 + 条件渲染（同一时刻只挂载当前工具集的内容）；
+ * tabs 右侧「复制给 AI」一键复制接入指令，用户只需向 AI 提供 API Key。
  */
 
-// ── 工具集切换 key ──
 type McpTarget = 'doc' | 'photo';
+
+/** 从路由参数解析工具集（非法值回退 doc） */
+function parseTarget(raw: string | undefined): McpTarget {
+  return raw === 'photo' ? 'photo' : 'doc';
+}
 
 // ── 博客文档工具集：可复制的按需 SKILL ──
 const DOC_SKILL_TEMPLATE = `---
@@ -102,6 +109,62 @@ description: 按需调用 ranxin-view 照片日记 MCP（cyberpunk 画廊）。�
 - diary_date 可指定日记日期（YYYY-MM-DD），缺省为上传当天；width/height 建议一并登记，画廊 HUD 会展示真实分辨率。
 - 删除是软删除，COS 对象保留；下架用 status=hidden，重新上架用 status=active。`;
 
+// ── 「复制给 AI」接入指令（用户只需提供 API Key 即可让 AI 完成添加） ──
+
+const DOC_ADD_PROMPT = `请把下面的 MCP 服务添加到我的 MCP 客户端（mcpServers 配置）。配置中的 "<你的 API Key>" 是占位符，需要我的 API Key——如果我还未提供，请先向我索取，拿到后再写入配置。
+
+服务名称：ranxin 博客文档（blog documents）
+接入方式：Streamable HTTP
+端点：https://ranxin.cc/mcp/
+请求头：
+- X-API-Key: <你的 API Key>
+
+客户端配置：
+{
+  "mcpServers": {
+    "ranxin-blog-doc": {
+      "type": "http",
+      "transport": "streamable",
+      "url": "https://ranxin.cc/mcp/",
+      "headers": {
+        "X-API-Key": "<你的 API Key>"
+      }
+    }
+  }
+}
+
+可用工具：create_document（创建文档）、list_documents（列出文档）、search_documents（搜索）、read_document（读全文）、update_document（更新）、delete_document（软删）、restore_document（还原）、rollback_document（回滚）、list_document_versions（版本列表）。
+
+添加完成后请调用 list_documents 验证连接是否成功，并告诉我结果。`;
+
+const PHOTO_ADD_PROMPT = `请把下面的 MCP 服务添加到我的 MCP 客户端（mcpServers 配置）。配置中的 "<你的 API Key>" 是占位符，需要我的 API Key——如果我还未提供，请先向我索取，拿到后再写入配置。
+
+服务名称：ranxin 照片日记（photo diaries，cyberpunk 画廊）
+接入方式：Streamable HTTP
+端点：https://ranxin.cc/mcp/
+请求头：
+- X-API-Key: <你的 API Key>
+- target: photo
+
+客户端配置：
+{
+  "mcpServers": {
+    "ranxin-blog-photo": {
+      "type": "http",
+      "transport": "streamable",
+      "url": "https://ranxin.cc/mcp/",
+      "headers": {
+        "X-API-Key": "<你的 API Key>",
+        "target": "photo"
+      }
+    }
+  }
+}
+
+可用工具：upload_photo_diary（上传图片并写日记，图片 base64 编码，单图上限 7MB）、list_photo_diaries（列出日记）、update_photo_diary（更新文案/日期/排序/上下架）、delete_photo_diary（软删除）。
+
+添加完成后请调用 list_photo_diaries 验证连接是否成功，并告诉我结果。`;
+
 // ── 工具清单（与 mcp-doc 工具定义保持同步） ──
 
 const DOC_TOOLS: { name: string; desc: string }[] = [
@@ -135,28 +198,209 @@ const CATEGORIES: { slug: string; desc: string; examples: string }[] = [
   { slug: 'life', desc: '生活记录', examples: '日常随想、生活日常、兴趣' },
 ];
 
-export default function Guide() {
-  const [target, setTarget] = useState<McpTarget>('doc');
-  const isPhoto = target === 'photo';
+// ── 共享 UI 片段 ──
 
-  const tools = isPhoto ? PHOTO_TOOLS : DOC_TOOLS;
-  const skillTemplate = isPhoto ? PHOTO_SKILL_TEMPLATE : DOC_SKILL_TEMPLATE;
-  const serverName = isPhoto ? 'ranxin-blog-photo' : 'ranxin-blog-doc';
+function ToolTable({ tools }: { tools: { name: string; desc: string }[] }) {
+  return (
+    <div className={styles.toolTable}>
+      {tools.map((t) => (
+        <div className={styles.toolRow} key={t.name}>
+          <code className={styles.toolName}>{t.name}</code>
+          <span className={styles.toolDesc}>{t.desc}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-  // 常驻配置：两个 target 各自独立成块展示
-  const mcpServersJson = `{
+// ── 博客文档指南内容（/guide/doc） ──
+
+function DocGuideContent() {
+  return (
+    <>
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>1 · 服务端点</h2>
+        <p className={styles.blockText}>
+          博客文档 MCP 服务采用 Streamable HTTP 传输，暴露于当前站点 <code>/mcp/</code> 路径。
+          <b>不传 <code>target</code> 请求头</b>（或传其他值）连接到的即是本工具集：
+        </p>
+        <pre className={styles.code}>{`MCP_ENDPOINT = https://ranxin.cc/mcp/`}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>2 · 鉴权方式</h2>
+        <p className={styles.blockText}>
+          服务使用统一 API Key 鉴权。请到 ranxin-control 统一鉴权中心的「API Key 管理」
+          创建/获取你的 API Key，并在每次请求头携带 <code>X-API-Key</code>。
+          留痕的操作者即是你为该 Key 设置的客户端名。
+        </p>
+        <pre className={styles.code}>{`X-API-Key: <你的 API Key>`}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>3 · 接入方式 A：常驻 mcpServers 配置</h2>
+        <p className={styles.blockText}>
+          若你希望 MCP 始终可用（AI 可直接命中工具），在支持 MCP 的客户端中注册该服务：
+        </p>
+        <pre className={styles.code}>
+{`{
   "mcpServers": {
-    "${serverName}": {
+    "ranxin-blog-doc": {
       "type": "http",
       "transport": "streamable",
-      "url": "https://ranxin.cc/mcp/",${
-        isPhoto
-          ? '\n      "headers": {\n        "X-API-Key": "<你的 API Key>",\n        "target": "photo"\n      }'
-          : '\n      "headers": {\n        "X-API-Key": "<你的 API Key>"\n      }'
+      "url": "https://ranxin.cc/mcp/",
+      "headers": {
+        "X-API-Key": "<你的 API Key>"
       }
     }
   }
-}`;
+}`}
+        </pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>4 · 接入方式 B：按需 SKILL（推荐）</h2>
+        <p className={styles.blockText}>
+          若你希望 MCP 只在需要操作博客文档时才被调用，而不是常驻命中，
+          请将下面的 <code>SKILL.md</code> 复制到你的 skill 库。
+          该 SKILL 声明了何时激活、如何接入，以及可用工具清单。
+        </p>
+        <pre className={styles.code}>{DOC_SKILL_TEMPLATE}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>5 · 可用工具</h2>
+        <ToolTable tools={DOC_TOOLS} />
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>6 · 文档分类参考</h2>
+        <p className={styles.blockText}>
+          创建文档时 <code>category</code> 必须从以下 8 个预设分类中选择，禁止自创分类名。
+          分类的唯一事实来源是 <code>create_document</code> 工具参数描述（分类调整后自动对所有客户端生效），本表为展示副本。
+          不确定归属时优先选 <code>article</code> 作为兜底。
+        </p>
+        <ToolTable tools={CATEGORIES.map((c) => ({ name: c.slug, desc: `${c.desc}（如 ${c.examples}）` }))} />
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>7 · 注意事项</h2>
+        <ul className={styles.notes}>
+          <li>文档 <code>slug</code> 形如「分类/标题」，例如 <code>ai-docs/my-doc</code>，多个操作间需保持一致。</li>
+          <li>创建文档只需提供标题、分类与正文，slug 由后端自动生成；分类必须从 8 个预设分类中选择。</li>
+          <li>删除是软删除，文档会进入回收站，可通过 <code>restore_document</code> 还原。</li>
+          <li>回滚前请先用 <code>list_document_versions</code> 获取合法的目标版本号。</li>
+          <li>每次更新/回滚都会自动保存完整内容快照并生成审计日志，便于留痕追溯。</li>
+        </ul>
+      </section>
+    </>
+  );
+}
+
+// ── 照片日记指南内容（/guide/photo） ──
+
+function PhotoGuideContent() {
+  return (
+    <>
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>1 · 服务端点</h2>
+        <p className={styles.blockText}>
+          照片日记工具集与博客文档共用同一 Streamable HTTP 端点 <code>/mcp/</code>，
+          但<b>必须</b>在请求头携带 <code>target: photo</code> 才能连接到本工具集：
+        </p>
+        <pre className={styles.code}>{`MCP_ENDPOINT = https://ranxin.cc/mcp/`}</pre>
+        <pre className={styles.code}>{`target: photo`}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>2 · 鉴权方式</h2>
+        <p className={styles.blockText}>
+          服务使用统一 API Key 鉴权（与博客文档工具集共用同一 Key）。
+          请到 ranxin-control 统一鉴权中心的「API Key 管理」
+          创建/获取你的 API Key，并在每次请求头携带 <code>X-API-Key</code>。
+          留痕的操作者即是你为该 Key 设置的客户端名，照片日记记录会额外标记来源为 <code>mcp</code>。
+        </p>
+        <pre className={styles.code}>{`X-API-Key: <你的 API Key>`}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>3 · 接入方式 A：常驻 mcpServers 配置</h2>
+        <p className={styles.blockText}>
+          若你希望 MCP 始终可用（AI 可直接命中工具），在支持 MCP 的客户端中注册该服务：
+        </p>
+        <pre className={styles.code}>
+{`{
+  "mcpServers": {
+    "ranxin-blog-photo": {
+      "type": "http",
+      "transport": "streamable",
+      "url": "https://ranxin.cc/mcp/",
+      "headers": {
+        "X-API-Key": "<你的 API Key>",
+        "target": "photo"
+      }
+    }
+  }
+}`}
+        </pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>4 · 接入方式 B：按需 SKILL（推荐）</h2>
+        <p className={styles.blockText}>
+          若你希望 MCP 只在需要时才被调用，而不是常驻命中，
+          请将下面的 <code>SKILL.md</code> 复制到你的 skill 库。
+          该 SKILL 声明了何时激活、如何接入，以及可用工具清单。
+        </p>
+        <pre className={styles.code}>{PHOTO_SKILL_TEMPLATE}</pre>
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>5 · 可用工具</h2>
+        <ToolTable tools={PHOTO_TOOLS} />
+      </section>
+
+      <section className={styles.block}>
+        <h2 className={styles.blockTitle}>6 · 日记撰写与注意事项</h2>
+        <ul className={styles.notes}>
+          <li><code>description</code> 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。</li>
+          <li>图片必须以纯 base64（不带 <code>data:</code> 前缀）放入 <code>data_base64</code>，仅支持 jpeg/png/webp/gif，单图上限 7MB。</li>
+          <li><code>diary_date</code> 与上传时间解耦，可指定任意日记日期（YYYY-MM-DD），缺省为上传当天。</li>
+          <li>建议同时登记 <code>width/height</code>，画廊 HUD 卡片会展示真实分辨率。</li>
+          <li>删除是软删除，COS 对象保留；下架用 <code>status=hidden</code>，重新上架用 <code>status=active</code>。</li>
+          <li>通过 MCP 上传的记录会在画廊与管理端标记来源为 <code>mcp</code>，与手工上传区分。</li>
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function Guide() {
+  const navigate = useNavigate();
+  const { target: rawTarget } = useParams<{ target: string }>();
+  const target = parseTarget(rawTarget);
+  const isPhoto = target === 'photo';
+
+  // 一键复制状态反馈：idle | done | failed
+  const [copyState, setCopyState] = useState<'idle' | 'done' | 'failed'>('idle');
+
+  const addPrompt = isPhoto ? PHOTO_ADD_PROMPT : DOC_ADD_PROMPT;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(addPrompt);
+      setCopyState('done');
+    } catch (e) {
+      // 剪贴板不可用（非 HTTPS 环境/权限拒绝）时给出可见失败反馈，不静默吞掉
+      console.warn('复制到剪贴板失败:', e);
+      setCopyState('failed');
+    }
+    setTimeout(() => setCopyState('idle'), 2000);
+  };
+
+  const switchTarget = (t: McpTarget) => {
+    if (t !== target) navigate(`/guide/${t}`);
+  };
 
   return (
     <div className={styles.page}>
@@ -166,138 +410,48 @@ export default function Guide() {
           <h1 className={styles.title}>MCP 接入指南</h1>
           <p className={styles.subtitle}>
             同一 MCP 端点承载两套工具集：<b>博客文档</b>与<b>照片日记</b>（cyberpunk 画廊），
-            通过请求头 <code>target</code> 切换。使用下方标签页切换对应接入文档。
+            通过请求头 <code>target</code> 切换。使用下方标签页切换对应接入文档，
+            或直接访问 <code>/guide/doc</code>、<code>/guide/photo</code> 定位。
           </p>
         </div>
 
-        {/* 工具集切换 Tabs */}
-        <div className={styles.targetTabs} role="tablist" aria-label="MCP 工具集切换">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isPhoto}
-            className={`${styles.targetTab} ${!isPhoto ? styles.targetTabActive : ''}`}
-            onClick={() => setTarget('doc')}
-          >
-            博客文档
-            <span className={styles.targetTabHint}>默认</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isPhoto}
-            className={`${styles.targetTab} ${isPhoto ? styles.targetTabActive : ''}`}
-            onClick={() => setTarget('photo')}
-          >
-            照片日记
-            <span className={styles.targetTabHint}>target: photo</span>
-          </button>
-        </div>
-
-        {/* 端点 */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>1 · 服务端点</h2>
-          <p className={styles.blockText}>
-            {isPhoto
-              ? <>照片日记工具集与博客文档共用同一 Streamable HTTP 端点 <code>/mcp/</code>，但<b>必须</b>在请求头携带 <code>target: photo</code> 才能连接到本工具集：</>
-              : <>博客文档 MCP 服务采用 Streamable HTTP 传输，暴露于当前站点 <code>/mcp/</code> 路径。<b>不传 <code>target</code> 请求头</b>（或传其他值）连接到的即是本工具集：</>}
-          </p>
-          <pre className={styles.code}>{`MCP_ENDPOINT = https://ranxin.cc/mcp/`}</pre>
-          {isPhoto && (
-            <pre className={styles.code}>{`target: photo`}</pre>
-          )}
-        </section>
-
-        {/* 鉴权 */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>2 · 鉴权方式</h2>
-          <p className={styles.blockText}>
-            服务使用统一 API Key 鉴权{isPhoto && '（与博客文档工具集共用同一 Key）'}。
-            请到 ranxin-control 统一鉴权中心的「API Key 管理」
-            创建/获取你的 API Key，并在每次请求头携带 <code>X-API-Key</code>。
-            留痕的操作者即是你为该 Key 设置的客户端名
-            {isPhoto && '，照片日记记录会额外标记来源为 mcp'}。
-          </p>
-          <pre className={styles.code}>{`X-API-Key: <你的 API Key>`}</pre>
-        </section>
-
-        {/* 接入方式 A：常驻 */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>3 · 接入方式 A：常驻 mcpServers 配置</h2>
-          <p className={styles.blockText}>
-            若你希望 MCP 始终可用（AI 可直接命中工具），在支持 MCP 的客户端中注册该服务：
-          </p>
-          <pre className={styles.code}>{mcpServersJson}</pre>
-        </section>
-
-        {/* 接入方式 B：按需 SKILL */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>4 · 接入方式 B：按需 SKILL（推荐）</h2>
-          <p className={styles.blockText}>
-            若你希望 MCP 只在需要时才被调用，而不是常驻命中，
-            请将下面的 <code>SKILL.md</code> 复制到你的 skill 库。
-            该 SKILL 声明了何时激活、如何接入，以及可用工具清单。
-          </p>
-          <pre className={styles.code}>{skillTemplate}</pre>
-        </section>
-
-        {/* 工具列表 */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>5 · 可用工具</h2>
-          <div className={styles.toolTable}>
-            {tools.map((t) => (
-              <div className={styles.toolRow} key={t.name}>
-                <code className={styles.toolName}>{t.name}</code>
-                <span className={styles.toolDesc}>{t.desc}</span>
-              </div>
-            ))}
+        {/* 工具集切换 Tabs + 一键复制 */}
+        <div className={styles.tabsRow}>
+          <div className={styles.targetTabs} role="tablist" aria-label="MCP 工具集切换">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isPhoto}
+              className={`${styles.targetTab} ${!isPhoto ? styles.targetTabActive : ''}`}
+              onClick={() => switchTarget('doc')}
+            >
+              博客文档
+              <span className={styles.targetTabHint}>默认</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isPhoto}
+              className={`${styles.targetTab} ${isPhoto ? styles.targetTabActive : ''}`}
+              onClick={() => switchTarget('photo')}
+            >
+              照片日记
+              <span className={styles.targetTabHint}>target: photo</span>
+            </button>
           </div>
-        </section>
 
-        {/* 博客文档专属：分类参考 */}
-        {!isPhoto && (
-          <section className={styles.block}>
-            <h2 className={styles.blockTitle}>6 · 文档分类参考</h2>
-            <p className={styles.blockText}>
-              创建文档时 <code>category</code> 必须从以下 8 个预设分类中选择，禁止自创分类名。
-              分类的唯一事实来源是 <code>create_document</code> 工具参数描述（分类调整后自动对所有客户端生效），本表为展示副本。
-              不确定归属时优先选 <code>article</code> 作为兜底。
-            </p>
-            <div className={styles.toolTable}>
-              {CATEGORIES.map((c) => (
-                <div className={styles.toolRow} key={c.slug}>
-                  <code className={styles.toolName}>{c.slug}</code>
-                  <span className={styles.toolDesc}>
-                    {c.desc}（如 {c.examples}）
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+          <button
+            type="button"
+            className={`${styles.copyBtn} ${copyState === 'done' ? styles.copyBtnDone : ''} ${copyState === 'failed' ? styles.copyBtnFailed : ''}`}
+            onClick={handleCopy}
+            title="复制本工具集的接入指令，粘贴给 AI 即可完成添加（仅需提供 API Key）"
+          >
+            {copyState === 'done' ? '✓ 已复制' : copyState === 'failed' ? '✗ 复制失败' : '⧉ 复制给 AI'}
+          </button>
+        </div>
 
-        {/* 注意事项 */}
-        <section className={styles.block}>
-          <h2 className={styles.blockTitle}>{isPhoto ? '6 · 日记撰写与注意事项' : '7 · 注意事项'}</h2>
-          {isPhoto ? (
-            <ul className={styles.notes}>
-              <li><code>description</code> 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。</li>
-              <li>图片必须以纯 base64（不带 <code>data:</code> 前缀）放入 <code>data_base64</code>，仅支持 jpeg/png/webp/gif，单图上限 7MB。</li>
-              <li><code>diary_date</code> 与上传时间解耦，可指定任意日记日期（YYYY-MM-DD），缺省为上传当天。</li>
-              <li>建议同时登记 <code>width/height</code>，画廊 HUD 卡片会展示真实分辨率。</li>
-              <li>删除是软删除，COS 对象保留；下架用 <code>status=hidden</code>，重新上架用 <code>status=active</code>。</li>
-              <li>通过 MCP 上传的记录会在画廊与管理端标记来源为 <code>mcp</code>，与手工上传区分。</li>
-            </ul>
-          ) : (
-            <ul className={styles.notes}>
-              <li>文档 <code>slug</code> 形如「分类/标题」，例如 <code>ai-docs/my-doc</code>，多个操作间需保持一致。</li>
-              <li>创建文档只需提供标题、分类与正文，slug 由后端自动生成；分类必须从 8 个预设分类中选择。</li>
-              <li>删除是软删除，文档会进入回收站，可通过 <code>restore_document</code> 还原。</li>
-              <li>回滚前请先用 <code>list_document_versions</code> 获取合法的目标版本号。</li>
-              <li>每次更新/回滚都会自动保存完整内容快照并生成审计日志，便于留痕追溯。</li>
-            </ul>
-          )}
-        </section>
+        {/* 条件渲染：同一时刻只挂载当前工具集的内容（等价 v-if） */}
+        {isPhoto ? <PhotoGuideContent /> : <DocGuideContent />}
       </div>
     </div>
   );

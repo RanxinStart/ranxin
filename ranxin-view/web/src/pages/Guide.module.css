@@ -48,10 +48,18 @@
 }
 
 /* ── 工具集切换 Tabs ── */
+.tabsRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2xl);
+}
+
 .targetTabs {
   display: flex;
   gap: var(--space-sm);
-  margin-bottom: var(--space-2xl);
 }
 
 .targetTab {
@@ -94,6 +102,38 @@
 .targetTabActive .targetTabHint {
   color: var(--accent-cyan);
   border-color: var(--border-accent);
+}
+
+/* ── 一键复制（复制给 AI） ── */
+.copyBtn {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  letter-spacing: 1px;
+  color: var(--accent-green);
+  background: transparent;
+  border: 1px solid var(--accent-green);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-lg);
+  cursor: pointer;
+  transition: color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.copyBtn:hover {
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.3);
+}
+
+.copyBtnDone {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+  opacity: 1;
+}
+
+.copyBtnFailed {
+  color: var(--accent-magenta, #ff2d95);
+  border-color: var(--accent-magenta, #ff2d95);
+  box-shadow: 0 0 8px rgba(255, 45, 149, 0.3);
 }
 
 .blockTitle {
