@@ -89,7 +89,8 @@ fn ensure_object_name_format(name: &str) -> Result<(), AppError> {
     }
     let digit = |i: usize| b[i].is_ascii_digit();
     let sep = |i: usize, c: u8| b[i] == c;
-    let hex = |i: usize| b[i].is_ascii_hexdigit() && b[i].is_ascii_uppercase();
+    // 十六进制大写位：数字或 A-F（注意 '0'-'9' 不是 uppercase，不能用 is_ascii_uppercase 单判）
+    let hex = |i: usize| b[i].is_ascii_digit() || matches!(b[i], b'A'..=b'F');
     let ok = (0..4).all(digit)
         && sep(4, b'-')
         && digit(5)
@@ -141,6 +142,27 @@ fn decode_image_data(data_base64: &str) -> Result<Vec<u8>, AppError> {
         )));
     }
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn object_name_format_accepts_generated() {
+        let generated = generate_object_name("jpg");
+        assert!(
+            ensure_object_name_format(&generated).is_ok(),
+            "server 生成的对象名必须通过校验: {generated}"
+        );
+    }
+
+    #[test]
+    fn object_name_format_rejects_garbage() {
+        assert!(ensure_object_name_format("evil/../../etc.jpg").is_err());
+        assert!(ensure_object_name_format("2026-9-21_070223-74DF.jpg").is_err());
+        assert!(ensure_object_name_format("2026-09-21_070223-74DF.txt").is_err());
+    }
 }
 
 /// 解析日记日期（严格 YYYY-MM-DD）
@@ -442,3 +464,4 @@ pub async fn delete_photo(
         "id": id
     })))
 }
+
