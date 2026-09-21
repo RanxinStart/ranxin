@@ -61,3 +61,47 @@ pub struct UpdatePhotoRequest {
     /// active | hidden | deleted（deleted 等价于软删）
     pub status: Option<String>,
 }
+
+/// POST /api/photos/upload-url 请求体（两步直传模式第一步：颁发预签名 URL）
+#[derive(Debug, Deserialize)]
+pub struct CreateUploadUrlRequest {
+    /// 原始文件名（用于扩展名推断与展示）
+    pub filename: String,
+    /// 图片 MIME 类型（image/jpeg | image/png | image/webp | image/gif）
+    pub content_type: String,
+    /// 客户端声明的大小（字节，可选；仅用于提前拒绝明显超限的请求）
+    pub size_bytes: Option<i64>,
+}
+
+/// POST /api/photos/upload-url 响应体
+#[derive(Debug, Serialize)]
+pub struct CreateUploadUrlResult {
+    /// COS 预签名 PUT URL（有效期 1 小时）
+    pub upload_url: String,
+    /// COS 对象 key（注册时必须原样回传）
+    pub cos_key: String,
+    /// 对象的公网访问 URL
+    pub cos_url: String,
+    /// HTTP 方法与请求头要求（COS 签名绑定 content-type）
+    pub method: String,
+    pub headers: std::collections::HashMap<String, String>,
+    /// URL 有效期（秒）
+    pub expires_in: i64,
+}
+
+/// POST /api/photos 请求体（两步直传模式第二步：注册入库）
+#[derive(Debug, Deserialize)]
+pub struct RegisterPhotoRequest {
+    /// COS 对象 key（必须来自 upload-url 颁发，前缀与命名格式均校验）
+    pub cos_key: String,
+    /// 原始文件名
+    pub filename: String,
+    /// 日记标题
+    pub title: Option<String>,
+    /// 日记正文
+    pub description: Option<String>,
+    /// 日记日期（YYYY-MM-DD，可选；缺省为当天）
+    pub diary_date: Option<String>,
+    pub width: Option<i32>,
+    pub height: Option<i32>,
+}

@@ -9,14 +9,21 @@ use crate::cos;
 use crate::error::AppError;
 use crate::modules::auth::middleware;
 use crate::modules::auth::model::Claims;
-use crate::modules::photo::model::{CyberpunkPhoto, UpdatePhotoRequest, UploadPhotoRequest};
+use crate::modules::photo::model::{
+    CreateUploadUrlRequest, CreateUploadUrlResult, CyberpunkPhoto, RegisterPhotoRequest,
+    UpdatePhotoRequest, UploadPhotoRequest,
+};
 use crate::modules::photo::service;
 
 /// COS 对象 key 前缀（与 ranxin-tools 共用存储桶，按前缀区分项目）
 const COS_KEY_PREFIX: &str = "ranxin-view/cyberpunk/";
 /// 单图（解码后）上限 7MB：base64 编码后约 9.4MB，加 JSON 开销
-/// 仍小于三层 nginx 的 client_max_body_size 10m 传输口径
+/// 仍小于三层 nginx 的 client_max_body_size 10m 传输口径（仅 base64 兜底链路）
 const MAX_UPLOAD_BYTES: usize = 7 * 1024 * 1024;
+/// 直传模式单图上限 50MB（字节流直达 COS，不经 nginx；注册时以 HEAD 权威校验）
+const MAX_DIRECT_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
+/// 预签名上传 URL 有效期（秒）
+const UPLOAD_URL_TTL_SECS: i64 = 3600;
 /// MIME → 扩展名白名单
 const ALLOWED_TYPES: &[(&str, &str)] = &[
     ("image/jpeg", "jpg"),
@@ -54,6 +61,61 @@ fn ensure_cos_ready(config: &Config) -> Result<(), AppError> {
         ));
     }
     Ok(())
+}
+
+/// 校验 cos_key 属于本服务颁发：前缀锁定 + 对象名与服务端生成格式严格一致
+fn ensure_key_owned(_config: &Config, cos_key: &str) -> Result<(), AppError> {
+    let object_name = cos_key
+        .strip_prefix(COS_KEY_PREFIX)
+        .ok_or_else(|| AppError::BadRequest("cos_key 前缀非法".into()))?;
+    ensure_object_name_format(object_name)?;
+    Ok(())
+}
+
+/// 校验对象名格式与 `generate_object_name` 输出一致：`YYYY-MM-DD_HHMMSS-XXXX.ext`
+///
+/// 手工字节校验（避免引入 regex 依赖），XXXX 为 4 位十六进制大写。
+fn ensure_object_name_format(name: &str) -> Result<(), AppError> {
+    let Some((stem, ext)) = name.split_once('.') else {
+        return Err(AppError::BadRequest("cos_key 缺少扩展名".into()));
+    };
+    if !ALLOWED_TYPES.iter().any(|(_, e)| *e == ext) {
+        return Err(AppError::BadRequest(format!("cos_key 扩展名 .{ext} 非法")));
+    }
+    let b = stem.as_bytes();
+    // "2026-09-21_101010-AB12" 共 22 字符
+    if b.len() != 22 {
+        return Err(AppError::BadRequest("cos_key 对象名长度非法".into()));
+    }
+    let digit = |i: usize| b[i].is_ascii_digit();
+    let sep = |i: usize, c: u8| b[i] == c;
+    let hex = |i: usize| b[i].is_ascii_hexdigit() && b[i].is_ascii_uppercase();
+    let ok = (0..4).all(digit)
+        && sep(4, b'-')
+        && digit(5)
+        && digit(6)
+        && sep(7, b'-')
+        && digit(8)
+        && digit(9)
+        && sep(10, b'_')
+        && (11..17).all(digit)
+        && sep(17, b'-')
+        && (18..22).all(hex);
+    if !ok {
+        return Err(AppError::BadRequest(
+            "cos_key 对象名格式非法（必须由 upload-url 颁发）".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// 从 cos_key 推断 MIME 类型（扩展名 → 白名单反查）
+fn mime_from_key(cos_key: &str) -> Option<String> {
+    let ext = cos_key.rsplit('.').next()?;
+    ALLOWED_TYPES
+        .iter()
+        .find(|(_, e)| *e == ext)
+        .map(|(mime, _)| mime.to_string())
 }
 
 /// 解析 base64 图片数据（容错剥离 data URL 前缀）并校验大小
@@ -114,10 +176,137 @@ pub async fn list_photos(
     Ok(HttpResponse::Ok().json(photos))
 }
 
+/// POST /api/photos/upload-url — 两步直传第一步：颁发 COS 预签名 PUT URL
+///
+/// 适用 AI 客户端（MCP）：图片字节流由客户端执行工具直接 PUT 到 COS，
+/// 完全不经过 LLM 上下文。注册走 POST /api/photos。
+pub async fn create_upload_url(
+    req: HttpRequest,
+    config: web::Data<Config>,
+    body: web::Json<CreateUploadUrlRequest>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+    ensure_cos_ready(&config)?;
+
+    let mime = body.content_type.trim().to_lowercase();
+    let (_, ext) = ALLOWED_TYPES
+        .iter()
+        .find(|(t, _)| *t == mime)
+        .ok_or_else(|| {
+            AppError::BadRequest(format!(
+                "不支持的图片类型 {}，仅允许 jpeg/png/webp/gif",
+                mime
+            ))
+        })?;
+
+    // 声明大小提前拦截（真实大小在注册时以 HEAD 权威校验）
+    if let Some(size) = body.size_bytes {
+        if size > MAX_DIRECT_UPLOAD_BYTES as i64 {
+            return Err(AppError::BadRequest(format!(
+                "图片超过大小上限 {} MB（直传模式）",
+                MAX_DIRECT_UPLOAD_BYTES / 1024 / 1024
+            )));
+        }
+    }
+
+    let object_name = generate_object_name(ext);
+    let cos_key = format!("{}{}", COS_KEY_PREFIX, object_name);
+
+    let (upload_url, cos_url) =
+        cos::generate_presigned_upload_url(&config, &cos_key, &mime, UPLOAD_URL_TTL_SECS);
+
+    let mut headers = std::collections::HashMap::new();
+    headers.insert("Content-Type".to_string(), mime.clone());
+
+    log::info!("photo upload-url issued: key={} by={}", cos_key, actor_of(&req));
+
+    Ok(HttpResponse::Created().json(CreateUploadUrlResult {
+        upload_url,
+        cos_key,
+        cos_url,
+        method: "PUT".to_string(),
+        headers,
+        expires_in: UPLOAD_URL_TTL_SECS,
+    }))
+}
+
+/// POST /api/photos — 两步直传第二步：注册入库
+///
+/// 校验链（与 ranxin-tools gilbert 注册同款）：
+/// cos_key 前缀锁定 + 对象名格式严格匹配（服务端颁发格式）+ HEAD COS
+/// 确认对象真实存在并回填权威大小。
+pub async fn register_photo(
+    req: HttpRequest,
+    pool: web::Data<PgPool>,
+    config: web::Data<Config>,
+    body: web::Json<RegisterPhotoRequest>,
+) -> Result<HttpResponse, AppError> {
+    middleware::authenticate(&req, config.as_ref()).await?;
+    ensure_cos_ready(&config)?;
+
+    let cos_key = body.cos_key.trim().to_string();
+    ensure_key_owned(&config, &cos_key)?;
+
+    // HEAD 复核：对象必须真实存在（防伪造 key 注册），并取权威大小
+    let size_bytes = cos::head_cos_object(&config, &cos_key).await?;
+    if size_bytes as usize > MAX_DIRECT_UPLOAD_BYTES {
+        return Err(AppError::BadRequest(format!(
+            "图片超过大小上限 {} MB（直传模式）",
+            MAX_DIRECT_UPLOAD_BYTES / 1024 / 1024
+        )));
+    }
+
+    // 日记日期：缺省为当天
+    let diary_date = match body.diary_date.as_deref().map(str::trim) {
+        None | Some("") => Some(Utc::now().date_naive()),
+        Some(s) => Some(parse_diary_date(s)?),
+    };
+
+    let actor = actor_of(&req);
+    let source = if is_api_key_call(&req) { "mcp" } else { "manual" };
+    let mime = mime_from_key(&cos_key).unwrap_or_else(|| "application/octet-stream".to_string());
+
+    let photo = CyberpunkPhoto {
+        id: 0,
+        cos_key: cos_key.clone(),
+        cos_url: cos::public_url(
+            &config.cos_bucket,
+            &config.cos_region,
+            &cos_key,
+            config.cos_custom_domain.as_deref(),
+        ),
+        filename: body.filename.trim().to_string(),
+        title: body.title.as_deref().unwrap_or("").trim().to_string(),
+        description: body.description.as_deref().unwrap_or("").trim().to_string(),
+        diary_date,
+        width: body.width.unwrap_or(0).max(0),
+        height: body.height.unwrap_or(0).max(0),
+        size_bytes,
+        mime_type: mime,
+        sort_order: 0,
+        status: "active".to_string(),
+        source: source.to_string(),
+        uploaded_by: actor,
+        created_at: Utc::now(),
+        updated_at: Utc::now(),
+    };
+
+    let saved = service::register_photo(&pool, &photo).await?;
+    log::info!(
+        "photo registered: id={} key={} size={} by={}",
+        saved.id,
+        saved.cos_key,
+        saved.size_bytes,
+        saved.uploaded_by
+    );
+
+    Ok(HttpResponse::Created().json(saved))
+}
+
 /// POST /api/photos/upload
 ///
 /// 服务端代理上传：鉴权（JWT 或 X-API-Key）→ base64 解码 → 预签名 PUT 到 COS → 入库。
-/// 统一服务端上传链路：管理端与后续 MCP 自动处理共用同一端点与校验规则。
+/// 小文件兜底链路（≤7MB）；大文件请走 upload-url 两步直传（不占 AI 上下文）。
 pub async fn upload_photo(
     req: HttpRequest,
     pool: web::Data<PgPool>,
