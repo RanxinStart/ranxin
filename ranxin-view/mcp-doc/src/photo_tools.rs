@@ -50,31 +50,6 @@ pub struct RegisterPhotoDiaryInput {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct UploadPhotoDiaryInput {
-    /// 原始文件名（必填，用于展示与扩展名推断），如 2026-09-20_153000-AB12.jpg
-    pub filename: String,
-    /// 图片 MIME 类型（必填）：image/jpeg | image/png | image/webp | image/gif
-    pub content_type: String,
-    /// 图片二进制内容的 base64 编码（必填，纯 base64 不带 data: 前缀；单图上限 7MB）
-    pub data_base64: String,
-    /// 日记标题（可选）
-    #[serde(default)]
-    pub title: String,
-    /// 日记正文（可选，用户在画廊点击卡片打开时展示的画面文案）
-    #[serde(default)]
-    pub description: String,
-    /// 日记日期 YYYY-MM-DD（可选，缺省为上传当天）
-    #[serde(default)]
-    pub diary_date: String,
-    /// 图片宽度 px（可选，登记后画廊 HUD 显示真实分辨率）
-    #[serde(default)]
-    pub width: i32,
-    /// 图片高度 px（可选）
-    #[serde(default)]
-    pub height: i32,
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
 pub struct ListPhotoDiariesInput {
     /// 是否包含已下架(hidden)/已删除(deleted)记录（可选，默认 false 仅返回已上架记录）
     #[serde(default)]
@@ -260,52 +235,6 @@ impl PhotoServer {
         }
     }
 
-    /// base64 兜底上传：小图且客户端无命令执行能力时使用。
-    #[tool(description = "【兜底】以 base64 参数上传图片并写入「照片日记」。仅当客户端没有命令执行工具（无法使用 create_photo_upload 两步直传）且图片较小时使用；\
-    大图请一律走 create_photo_upload 两步直传（base64 会占爆对话上下文并导致图片被反复压缩降质）。\
-    必填：filename(原始文件名)、content_type(仅允许 image/jpeg|image/png|image/webp|image/gif)、data_base64(纯 base64 不带 data: 前缀，单图上限 7MB)。\
-    可选：title(日记标题)、description(日记正文，用户点击画廊卡片打开时展示的画面文案)、diary_date(日记日期 YYYY-MM-DD，缺省为当天)、width/height(像素尺寸，建议提供)。\
-    上传成功后图片存入腾讯云 COS，记录立即可见于画廊 /gallery/cyberpunk，并登记来源为 mcp。返回记录 id 与图片公网 URL。")]
-    async fn upload_photo_diary(
-        &self,
-        Parameters(input): Parameters<UploadPhotoDiaryInput>,
-    ) -> Result<String, String> {
-        let mut payload = serde_json::json!({
-            "filename": input.filename,
-            "content_type": input.content_type,
-            "data_base64": input.data_base64,
-        });
-        if !input.title.trim().is_empty() {
-            payload["title"] = Value::String(input.title.trim().to_string());
-        }
-        if !input.description.trim().is_empty() {
-            payload["description"] = Value::String(input.description.trim().to_string());
-        }
-        if !input.diary_date.trim().is_empty() {
-            payload["diary_date"] = Value::String(input.diary_date.trim().to_string());
-        }
-        if input.width > 0 {
-            payload["width"] = Value::from(input.width);
-        }
-        if input.height > 0 {
-            payload["height"] = Value::from(input.height);
-        }
-
-        match self.client.post("/api/photos/upload", payload).await {
-            Err(e) => Ok(text_result(format!("上传照片日记失败: {}", e))),
-            Ok(v) => Ok(text_result(format!(
-                "照片日记上传成功。\n- id: {}\n- 标题: {}\n- 日记日期: {}\n- 图片URL: {}\n- 尺寸: {}×{}\n- 大小: {} bytes\n\n画廊将按日记日期与排序权重展示该记录，点击卡片可查看画面与日记正文。",
-                num_field(&v, "id"),
-                display_title(&v),
-                v["diary_date"].as_str().unwrap_or("(当天)"),
-                str_field(&v, "cos_url"),
-                num_field(&v, "width"),
-                num_field(&v, "height"),
-                num_field(&v, "size_bytes"),
-            ))),
-        }
-    }
-
     /// 列出照片日记（默认仅已上架）。
     #[tool(description = "列出照片日记记录（不含图片二进制）。默认仅返回已上架(active)记录；传 include_hidden=true 可包含已下架(hidden)与已删除(deleted)的记录。\
     返回每条记录的 id、标题、日记日期、状态、来源(manual/mcp)、分辨率、大小与正文摘要。id 用于 update_photo_diary / delete_photo_diary。")]
@@ -413,8 +342,7 @@ impl ServerHandler for PhotoServer {
         s.server_info = Implementation::new("ranxin-view-mcp-photo", env!("CARGO_PKG_VERSION"));
         s.instructions = Some(
             "照片日记管理 MCP 服务器（ranxin-view cyberpunk 画廊）。提供图片上传 + 日记文案写入、列表、元数据更新与软删能力。\n\
-             - 上传图片【优先】用 create_photo_upload 两步直传（颁发预签名 URL → curl 直传 → register_photo_diary 注册），图片内容不经过对话上下文；\n\
-             - 仅当客户端无命令执行能力且图片较小时才用 upload_photo_diary（base64 参数，≤7MB）。\n\
+             - 上传图片【只有一种方式】：create_photo_upload 颁发预签名 URL → 用命令执行工具 curl 直传本地图片到 COS → register_photo_diary 注册（图片内容不经过对话上下文）。\n\
              - description 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。\n\
              - 删除是软删除（COS 保留）；下架用 status=hidden，重新上架用 status=active。"
                 .to_string(),

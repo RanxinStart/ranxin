@@ -97,9 +97,8 @@ description: 按需调用 ranxin-view 照片日记 MCP（cyberpunk 画廊）。�
 
 以 Streamable HTTP + 自定义请求头方式连接该端点，然后按需调用以下工具：
 
-- create_photo_upload：【推荐】两步直传第一步，颁发 COS 预签名上传 URL（图片内容不经过对话）
-- register_photo_diary：【推荐】两步直传第二步，curl 直传 COS 成功后注册入库（cos_key 原样回传）
-- upload_photo_diary：【兜底】base64 参数上传（仅小图且客户端无命令执行能力时使用，≤7MB）
+- create_photo_upload：上传第一步，颁发 COS 预签名上传 URL（图片内容不经过对话）
+- register_photo_diary：上传第二步，curl 直传 COS 成功后注册入库（cos_key 原样回传）
 - list_photo_diaries：列出照片日记，可包含已下架/已删除项
 - update_photo_diary：更新日记标题/正文/日期/排序/上下架
 - delete_photo_diary：软删除（COS 对象保留）
@@ -112,7 +111,7 @@ description: 按需调用 ranxin-view 照片日记 MCP（cyberpunk 画廊）。�
 
 ## 注意事项
 
-- 大图一律走 create_photo_upload 两步直传（图片字节流不经过对话）；仅小图兜底时才把纯 base64（不带 data: 前缀）放入 data_base64，content_type 仅允许 image/jpeg|image/png|image/webp|image/gif，单图上限 7MB。
+- 上传图片只有两步直传一种方式（create_photo_upload → curl 直传 → register_photo_diary），图片字节流不经过对话上下文，单图上限 50MB。
 - description 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。
 - diary_date 可指定日记日期（YYYY-MM-DD），缺省为上传当天；width/height 建议一并登记，画廊 HUD 会展示真实分辨率。
 - 删除是软删除，COS 对象保留；下架用 status=hidden，重新上架用 status=active。`;
@@ -188,9 +187,8 @@ const DOC_TOOLS: { name: string; desc: string }[] = [
 ];
 
 const PHOTO_TOOLS: { name: string; desc: string }[] = [
-  { name: 'create_photo_upload', desc: '【推荐】两步直传第一步：颁发 COS 预签名上传 URL（图片字节流不经过对话上下文，≤50MB）' },
-  { name: 'register_photo_diary', desc: '【推荐】两步直传第二步：注册已直传的图片并写入日记（cos_key + 文案元数据）' },
-  { name: 'upload_photo_diary', desc: '【兜底】base64 参数上传（仅小图/客户端无命令执行能力时用，≤7MB）' },
+  { name: 'create_photo_upload', desc: '上传两步直传第一步：颁发 COS 预签名上传 URL（图片字节流不经过对话上下文，≤50MB）' },
+  { name: 'register_photo_diary', desc: '上传两步直传第二步：注册已直传的图片并写入日记（cos_key + 文案元数据）' },
   { name: 'list_photo_diaries', desc: '列出照片日记记录，可包含已下架/已删除项' },
   { name: 'update_photo_diary', desc: '更新日记标题/正文/日期/排序/上下架，未传字段保持不变' },
   { name: 'delete_photo_diary', desc: '软删除照片日记（COS 对象保留，可恢复）' },
@@ -374,7 +372,7 @@ function PhotoGuideContent() {
         <h2 className={styles.blockTitle}>6 · 日记撰写与注意事项</h2>
         <ul className={styles.notes}>
           <li><code>description</code> 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。</li>
-          <li>优先用 <code>create_photo_upload</code> 两步直传（图片字节流不经过对话上下文）；仅小图兜底时才用 <code>upload_photo_diary</code> 的 base64 参数（不带 <code>data:</code> 前缀，jpeg/png/webp/gif，≤7MB）。</li>
+          <li>上传图片只有两步直传一种方式：<code>create_photo_upload</code> 颁发 URL → 命令执行工具 curl 直传 → <code>register_photo_diary</code> 注册；图片字节流不经过对话上下文，jpeg/png/webp/gif ≤50MB。</li>
           <li><code>diary_date</code> 与上传时间解耦，可指定任意日记日期（YYYY-MM-DD），缺省为上传当天。</li>
           <li>建议同时登记 <code>width/height</code>，画廊 HUD 卡片会展示真实分辨率。</li>
           <li>删除是软删除，COS 对象保留；下架用 <code>status=hidden</code>，重新上架用 <code>status=active</code>。</li>
