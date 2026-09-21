@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import Entry from '../pages/Entry';
 import Admin from '../pages/Admin';
@@ -17,7 +17,9 @@ export const router = createBrowserRouter([
       { path: '/archive/*', element: <Gallery /> },
       { path: '/cyberpunk', element: <CyberpunkGallery /> },
       { path: '/outro', element: <Outro /> },
-      { path: '/guide', element: <Guide /> },
+      // MCP 接入指南按工具集分层路由，可直接定位：/guide/doc | /guide/photo
+      { path: '/guide', element: <Navigate to="/guide/doc" replace /> },
+      { path: '/guide/:target', element: <Guide /> },
       { path: '/admin', element: <Admin /> },
       { path: '*', element: <NotFound /> },
     ],
