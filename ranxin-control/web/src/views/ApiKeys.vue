@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces } from 'lucide-vue-next'
 import { getApiKeys, createApiKey, revokeApiKey } from '../api'
 
 /** API Key 列表项 */
@@ -37,6 +37,99 @@ const revoking = ref(false)
 
 // 复制反馈
 const copied = ref(false)
+
+// ── MCP 接入示例弹框 ──────────────────────────────────────────
+
+/** 可选的 MCP 工具集（与 ranxin-view /mcp 的 target 约定保持一致，新增工具集在此扩展） */
+const MCP_TARGETS = [
+  {
+    value: 'doc',
+    label: '博客文档',
+    desc: '默认工具集（文档增删改查/搜索/回滚）',
+    serverName: 'ranxin-blog-doc',
+    needsTargetHeader: false,
+  },
+  {
+    value: 'photo',
+    label: '照片日记',
+    desc: 'cyberpunk 画廊（上传图片 + 日记文案，target: photo）',
+    serverName: 'ranxin-blog-photo',
+    needsTargetHeader: true,
+  },
+] as const
+
+type McpTargetValue = (typeof MCP_TARGETS)[number]['value']
+
+/** 示例弹框状态：apiKey 为空串时使用占位符（列表入口拿不到明文） */
+const mcpModal = reactive<{
+  open: boolean
+  apiKey: string
+  clientName: string
+  keyPrefix: string
+  hasPlainKey: boolean
+}>({
+  open: false,
+  apiKey: '',
+  clientName: '',
+  keyPrefix: '',
+  hasPlainKey: false,
+})
+const selectedMcpTarget = ref<McpTargetValue>('doc')
+
+/** 当前选中的 MCP 目标元信息 */
+const mcpTargetMeta = computed(
+  () => MCP_TARGETS.find((t) => t.value === selectedMcpTarget.value) ?? MCP_TARGETS[0],
+)
+
+/** 生成 mcpServers JSON（明文可用时直接填入，否则保留占位符） */
+const mcpJson = computed(() => {
+  const meta = mcpTargetMeta.value
+  const apiKey = mcpModal.hasPlainKey && mcpModal.apiKey ? mcpModal.apiKey : '<你的 API Key>'
+  const headers: Record<string, string> = { 'X-API-Key': apiKey }
+  if (meta.needsTargetHeader) headers.target = 'photo'
+  const config = {
+    mcpServers: {
+      [meta.serverName]: {
+        type: 'http',
+        transport: 'streamable',
+        url: 'https://ranxin.cc/mcp/',
+        headers,
+      },
+    },
+  }
+  return JSON.stringify(config, null, 2)
+})
+
+/** 打开示例弹框：明文可用（创建成功流程）或仅前缀（列表入口） */
+function openMcpModal(opts: { apiKey?: string; clientName: string; keyPrefix?: string }) {
+  mcpModal.open = true
+  mcpModal.apiKey = opts.apiKey ?? ''
+  mcpModal.clientName = opts.clientName
+  mcpModal.keyPrefix = opts.keyPrefix ?? ''
+  mcpModal.hasPlainKey = Boolean(opts.apiKey)
+  selectedMcpTarget.value = 'doc'
+  mcpCopyState.value = 'idle'
+}
+
+function closeMcpModal() {
+  mcpModal.open = false
+}
+
+/** 复制配置反馈：idle | done | failed（失败可见，不静默吞掉剪贴板异常） */
+const mcpCopyState = ref<'idle' | 'done' | 'failed'>('idle')
+
+async function copyMcpJson() {
+  try {
+    await navigator.clipboard.writeText(mcpJson.value)
+    mcpCopyState.value = 'done'
+  } catch (e) {
+    console.warn('复制 MCP 配置失败:', e)
+    mcpCopyState.value = 'failed'
+  }
+  setTimeout(() => (mcpCopyState.value = 'idle'), 2000)
+}
+
+// ── 既有流程 ──────────────────────────────────────────────────
 
 async function loadKeys() {
   loading.value = true
@@ -182,7 +275,15 @@ onMounted(loadKeys)
             </td>
             <td class="px-4 py-3 text-right">
               <button
-                class="p-1.5 rounded hover:bg-white/5 text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
+                class="p-1.5 rounded hover:bg-white/5 text-rx-primary disabled:opacity-30 disabled:cursor-not-allowed"
+                title="MCP 接入示例"
+                :disabled="k.is_revoked"
+                @click="openMcpModal({ clientName: k.client_name, keyPrefix: k.key_prefix })"
+              >
+                <Braces class="w-4 h-4" />
+              </button>
+              <button
+                class="ml-1 p-1.5 rounded hover:bg-white/5 text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
                 title="吊销"
                 :disabled="k.is_revoked"
                 @click="openRevoke(k)"
@@ -247,7 +348,14 @@ onMounted(loadKeys)
             <div class="text-sm text-rx-muted">
               客户端名称：<span class="text-rx-text">{{ createdKey.client_name }}</span>
             </div>
-            <div class="flex justify-end">
+            <div class="flex justify-end gap-3">
+              <button
+                class="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-rx-primary/40 text-rx-primary hover:bg-rx-primary/10 transition-colors"
+                @click="openMcpModal({ apiKey: createdKey.api_key, clientName: createdKey.client_name })"
+              >
+                <Braces class="w-4 h-4" />
+                生成 MCP 配置
+              </button>
               <button
                 class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
                 @click="closeCreate"
@@ -287,6 +395,110 @@ onMounted(loadKeys)
               </button>
             </div>
           </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- MCP 接入示例弹窗 -->
+    <div
+      v-if="mcpModal.open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      @click.self="closeMcpModal"
+    >
+      <div class="w-full max-w-xl bg-rx-panel border border-rx-border rounded-xl shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+          <h3 class="text-base font-semibold text-rx-text">MCP 接入示例</h3>
+          <button
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            aria-label="关闭"
+            @click="closeMcpModal"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="px-5 py-4 space-y-4">
+          <div class="text-sm text-rx-text-secondary">
+            客户端：<span class="font-medium text-rx-text">{{ mcpModal.clientName }}</span>
+            <span class="mx-1 text-rx-muted">·</span>
+            端点：<code class="text-xs">https://ranxin.cc/mcp/</code>
+          </div>
+
+          <!-- 无明文（列表入口）提示 -->
+          <div
+            v-if="!mcpModal.hasPlainKey"
+            class="p-3 rounded-lg bg-rx-warning/10 border border-rx-warning/20 text-sm text-rx-text"
+          >
+            API Key 明文仅在创建时展示一次，此处无法回填。下方配置中的
+            <code class="text-xs">&lt;你的 API Key&gt;</code>
+            请替换为你创建时保存的明文（前缀
+            <code class="text-xs">{{ mcpModal.keyPrefix }}...</code> 可在列表中核对）。
+          </div>
+
+          <!-- 选择 MCP 工具集 -->
+          <div>
+            <label class="block text-sm text-rx-muted mb-2">选择要使用的 MCP 服务</label>
+            <div class="space-y-2">
+              <label
+                v-for="t in MCP_TARGETS"
+                :key="t.value"
+                class="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors"
+                :class="
+                  selectedMcpTarget === t.value
+                    ? 'border-rx-primary bg-rx-primary/10'
+                    : 'border-rx-border hover:bg-white/5'
+                "
+              >
+                <input
+                  v-model="selectedMcpTarget"
+                  type="radio"
+                  :value="t.value"
+                  class="mt-0.5 accent-rx-primary"
+                />
+                <span>
+                  <span class="block text-sm font-medium text-rx-text">{{ t.label }}</span>
+                  <span class="block text-xs text-rx-muted mt-0.5">{{ t.desc }}</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- JSON 配置 -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-sm text-rx-muted">客户端配置（mcpServers JSON）</label>
+              <button
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-xs transition-colors"
+                @click="copyMcpJson"
+              >
+                <Copy v-if="mcpCopyState !== 'done'" class="w-3.5 h-3.5" />
+                <Check v-else class="w-3.5 h-3.5" />
+                {{
+                  mcpCopyState === 'done'
+                    ? '已复制'
+                    : mcpCopyState === 'failed'
+                      ? '复制失败'
+                      : '复制配置'
+                }}
+              </button>
+            </div>
+            <pre
+              class="px-3 py-2 bg-rx-bg border border-rx-border rounded-lg text-xs font-mono overflow-x-auto max-h-64 overflow-y-auto text-rx-text"
+            >{{ mcpJson }}</pre>
+            <p class="mt-1.5 text-xs text-rx-muted">
+              将配置粘贴到 MCP 客户端的 <code>mcpServers</code> 中即可使用；
+              切换上方服务可实时更新配置。
+            </p>
+          </div>
+        </div>
+
+        <div class="flex justify-end px-5 py-4 border-t border-rx-border">
+          <button
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            @click="closeMcpModal"
+          >
+            关闭
+          </button>
         </div>
       </div>
     </div>
