@@ -37,7 +37,7 @@ const DEV_SAMPLE_PHOTO: CyberpunkPhoto = {
   updated_at: '2026-09-20T00:00:00Z',
 };
 
-const NODES_PER_PAGE = 4;
+const NODES_PER_BATCH = 10;
 
 interface TimelineNode {
   date: string;
@@ -61,11 +61,12 @@ export default function CyberpunkGallery() {
   const [selectedPhoto, setSelectedPhoto] = useState<CyberpunkPhoto | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<LoadState>('loading');
-  const [page, setPage] = useState(0);
+  const [visibleBatches, setVisibleBatches] = useState(1);
 
   const timelineRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const loadPhotos = useCallback(async () => {
     setState('loading');
@@ -89,20 +90,12 @@ export default function CyberpunkGallery() {
     loadPhotos();
   }, [loadPhotos]);
 
-  const totalDates = useMemo(
-    () => new Set(photos.map(dateOf)).size,
-    [photos],
-  );
-  const totalPages = Math.max(1, Math.ceil(totalDates / NODES_PER_PAGE));
-  const safePage = Math.min(Math.max(page, 0), totalPages - 1);
-
   useEffect(() => {
     const timer = setTimeout(() => setLoaded(true), 100);
     return () => clearTimeout(timer);
-  }, [loadPhotos, safePage]);
+  }, [loadPhotos]);
 
-  const pageNodes = useMemo<TimelineNode[]>(() => {
-    const start = safePage * NODES_PER_PAGE;
+  const allNodes = useMemo<TimelineNode[]>(() => {
     const buckets = new Map<string, { photo: CyberpunkPhoto; index: number }[]>();
     photos.forEach((photo, index) => {
       const key = dateOf(photo);
@@ -113,19 +106,58 @@ export default function CyberpunkGallery() {
         buckets.set(key, [{ photo, index }]);
       }
     });
-    const dates = [...buckets.keys()]
-      .sort((a, b) => b.localeCompare(a))
-      .slice(start, start + NODES_PER_PAGE);
-    let delayIdx = 0;
-    return dates.map((date, ni) => ({
+    const dates = [...buckets.keys()].sort((a, b) => b.localeCompare(a));
+    return dates.map((date, gi) => ({
       date,
-      side: ((start + ni) % 2 === 0 ? 'left' : 'right') as TimelineNode['side'],
-      items: (buckets.get(date) ?? []).map((it) => ({
-        ...it,
-        delayIdx: delayIdx++,
-      })),
+      side: (gi % 2 === 0 ? 'left' : 'right') as TimelineNode['side'],
+      items: (buckets.get(date) ?? []).map((it) => ({ ...it, delayIdx: 0 })),
     }));
-  }, [photos, safePage]);
+  }, [photos]);
+
+  const batches = useMemo<TimelineNode[][]>(() => {
+    const out: TimelineNode[][] = [];
+    for (let i = 0; i < allNodes.length; i += NODES_PER_BATCH) {
+      out.push(allNodes.slice(i, i + NODES_PER_BATCH));
+    }
+    return out;
+  }, [allNodes]);
+
+  const visibleCount = Math.min(visibleBatches, batches.length);
+
+  const visibleNodes = useMemo<TimelineNode[]>(() => {
+    const out: TimelineNode[] = [];
+    for (let b = 0; b < visibleCount; b++) {
+      let delayIdx = 0;
+      for (const node of batches[b]) {
+        out.push({
+          ...node,
+          items: node.items.map((it) => ({ ...it, delayIdx: delayIdx++ })),
+        });
+      }
+    }
+    return out;
+  }, [batches, visibleCount]);
+
+  const hasMore = visibleCount < batches.length;
+
+  const loadMore = useCallback(() => {
+    setVisibleBatches((v) => Math.min(v + 1, batches.length));
+  }, [batches.length]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleBatches((v) => Math.min(v + 1, batches.length));
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, batches.length]);
 
   useEffect(() => {
     const draw = () => {
@@ -184,7 +216,7 @@ export default function CyberpunkGallery() {
 
     draw();
     const raf = requestAnimationFrame(draw);
-    const cardCount = pageNodes.reduce((n, node) => n + node.items.length, 0);
+    const cardCount = visibleNodes.reduce((n, node) => n + node.items.length, 0);
     const animEnd = setTimeout(draw, cardCount * 60 + 700);
     const onResize = () => draw();
     window.addEventListener('resize', onResize);
@@ -200,20 +232,12 @@ export default function CyberpunkGallery() {
       window.removeEventListener('resize', onResize);
       ro?.disconnect();
     };
-  }, [pageNodes, safePage, loaded]);
+  }, [visibleNodes, loaded]);
 
-  const gotoPage = (next: number) => {
-    const target = Math.min(Math.max(next, 0), totalPages - 1);
-    if (target === safePage) return;
-    setLoaded(false);
-    setPage(target);
-    requestAnimationFrame(() =>
-      timelineRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      }),
-    );
-  };
+  const visiblePhotos = visibleNodes.reduce(
+    (n, node) => n + node.items.length,
+    0,
+  );
 
   return (
     <div className={styles.page}>
@@ -286,7 +310,7 @@ export default function CyberpunkGallery() {
               <path ref={pathRef} className={styles.snakePath} d="" />
             </svg>
 
-            {pageNodes.map((node) => (
+            {visibleNodes.map((node) => (
               <div
                 key={node.date}
                 className={`${styles.timelineItem} ${node.side === 'left' ? styles.left : styles.right}`}
@@ -321,29 +345,22 @@ export default function CyberpunkGallery() {
             ))}
           </div>
 
-          {totalPages > 1 && (
-            <div className={styles.pager}>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                disabled={safePage === 0}
-                onClick={() => gotoPage(safePage - 1)}
-              >
-                [ ◂ PREV ]
-              </button>
-              <span className={styles.pagerInfo}>
-                NODE {String(safePage + 1).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
-                {' · '}{totalDates} DATES · {photos.length} LOGS
-              </span>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                disabled={safePage >= totalPages - 1}
-                onClick={() => gotoPage(safePage + 1)}
-              >
-                [ NEXT ▸ ]
-              </button>
-            </div>
+          {hasMore && (
+            <>
+              <div ref={sentinelRef} className={styles.sentinel} />
+              <div className={styles.loadMoreRow}>
+                <button
+                  type="button"
+                  className={styles.loadMoreBtn}
+                  onClick={loadMore}
+                >
+                  [ SYNC MORE ]
+                </button>
+                <span className={styles.loadMoreInfo}>
+                  {visibleNodes.length} / {allNodes.length} DATES · {visiblePhotos} / {photos.length} LOGS
+                </span>
+              </div>
+            </>
           )}
         </main>
       )}

@@ -290,8 +290,15 @@
   width: 260px;
 }
 
-/* ── Pager ── */
-.pager {
+/* ── Infinite Scroll ── */
+/* 哨兵：不可见，仅用于 IntersectionObserver 触发下一批加载 */
+.sentinel {
+  height: 1px;
+  margin-top: 24px;
+  pointer-events: none;
+}
+
+.loadMoreRow {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -302,7 +309,7 @@
   z-index: 2;
 }
 
-.pagerBtn {
+.loadMoreBtn {
   font-family: var(--font-code);
   font-size: 13px;
   letter-spacing: 0.14em;
@@ -314,17 +321,12 @@
   transition: box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
 }
 
-.pagerBtn:hover:not(:disabled) {
+.loadMoreBtn:hover {
   background: rgba(0, 240, 255, 0.08);
   box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
 }
 
-.pagerBtn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.pagerInfo {
+.loadMoreInfo {
   font-family: var(--font-code);
   font-size: 12px;
   color: var(--text-muted);
@@ -470,11 +472,11 @@
     min-width: 0;
   }
 
-  .pager {
+  .loadMoreRow {
     gap: 12px;
   }
 
-  .pagerBtn {
+  .loadMoreBtn {
     padding: 8px 14px;
     font-size: 12px;
   }
