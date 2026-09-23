@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { api } from '../api/client';
 import type { CyberpunkPhoto } from '../api/types';
 import CyberpunkPhotoCard from '../components/modules/CyberpunkPhotoCard';
@@ -36,11 +37,35 @@ const DEV_SAMPLE_PHOTO: CyberpunkPhoto = {
   updated_at: '2026-09-20T00:00:00Z',
 };
 
+const NODES_PER_PAGE = 4;
+
+interface TimelineNode {
+  date: string;
+  side: 'left' | 'right';
+  items: { photo: CyberpunkPhoto; index: number; delayIdx: number }[];
+}
+
+interface NodeGeometry {
+  lineX: number;
+  stubX: number;
+  y: number;
+  top: number;
+  bottom: number;
+}
+
+const dateOf = (photo: CyberpunkPhoto) =>
+  photo.diary_date || photo.created_at.slice(0, 10);
+
 export default function CyberpunkGallery() {
   const [photos, setPhotos] = useState<CyberpunkPhoto[]>([]);
   const [selectedPhoto, setSelectedPhoto] = useState<CyberpunkPhoto | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [state, setState] = useState<LoadState>('loading');
+  const [page, setPage] = useState(0);
+
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
 
   const loadPhotos = useCallback(async () => {
     setState('loading');
@@ -62,10 +87,133 @@ export default function CyberpunkGallery() {
 
   useEffect(() => {
     loadPhotos();
-    // Staggered entrance animation
+  }, [loadPhotos]);
+
+  const totalDates = useMemo(
+    () => new Set(photos.map(dateOf)).size,
+    [photos],
+  );
+  const totalPages = Math.max(1, Math.ceil(totalDates / NODES_PER_PAGE));
+  const safePage = Math.min(Math.max(page, 0), totalPages - 1);
+
+  useEffect(() => {
     const timer = setTimeout(() => setLoaded(true), 100);
     return () => clearTimeout(timer);
-  }, [loadPhotos]);
+  }, [loadPhotos, safePage]);
+
+  const pageNodes = useMemo<TimelineNode[]>(() => {
+    const start = safePage * NODES_PER_PAGE;
+    const buckets = new Map<string, { photo: CyberpunkPhoto; index: number }[]>();
+    photos.forEach((photo, index) => {
+      const key = dateOf(photo);
+      const bucket = buckets.get(key);
+      if (bucket) {
+        bucket.push({ photo, index });
+      } else {
+        buckets.set(key, [{ photo, index }]);
+      }
+    });
+    const dates = [...buckets.keys()]
+      .sort((a, b) => b.localeCompare(a))
+      .slice(start, start + NODES_PER_PAGE);
+    let delayIdx = 0;
+    return dates.map((date, ni) => ({
+      date,
+      side: ((start + ni) % 2 === 0 ? 'left' : 'right') as TimelineNode['side'],
+      items: (buckets.get(date) ?? []).map((it) => ({
+        ...it,
+        delayIdx: delayIdx++,
+      })),
+    }));
+  }, [photos, safePage]);
+
+  useEffect(() => {
+    const draw = () => {
+      const container = timelineRef.current;
+      const svg = svgRef.current;
+      const path = pathRef.current;
+      if (!container || !svg || !path) return;
+
+      const items = Array.from(
+        container.querySelectorAll<HTMLElement>('[data-timeline-item]'),
+      );
+      if (items.length === 0) {
+        path.setAttribute('d', '');
+        return;
+      }
+
+      const sRect = svg.getBoundingClientRect();
+      const W = sRect.width;
+      if (W <= 0) return;
+      svg.setAttribute('viewBox', `0 0 ${W} ${sRect.height}`);
+
+      const narrow = window.innerWidth <= 768;
+      const LINE = narrow ? 24 : 50;
+
+      const nodesGeo: NodeGeometry[] = [];
+      items.forEach((item) => {
+        const diamond = item.querySelector<HTMLElement>('[data-diamond]');
+        const cards = item.querySelector<HTMLElement>('[data-cards]');
+        if (!diamond || !cards) return;
+        const isLeft = narrow || item.dataset.side === 'left';
+        const dRect = diamond.getBoundingClientRect();
+        const gRect = cards.getBoundingClientRect();
+        const iRect = item.getBoundingClientRect();
+        nodesGeo.push({
+          lineX: isLeft ? LINE : W - LINE,
+          stubX: isLeft
+            ? gRect.left - sRect.left
+            : gRect.right - sRect.left,
+          y: dRect.top - sRect.top + dRect.height / 2,
+          top: iRect.top - sRect.top,
+          bottom: iRect.bottom - sRect.top,
+        });
+      });
+
+      let d = '';
+      nodesGeo.forEach((n, i) => {
+        const p = nodesGeo[i - 1];
+        if (p) {
+          const midY = (p.bottom + n.top) / 2;
+          d += ` M ${p.lineX} ${p.y} L ${p.lineX} ${midY} L ${n.lineX} ${midY} L ${n.lineX} ${n.y}`;
+        }
+        d += ` M ${n.lineX} ${n.y} L ${n.stubX} ${n.y}`;
+      });
+      path.setAttribute('d', d.trim());
+    };
+
+    draw();
+    const raf = requestAnimationFrame(draw);
+    const cardCount = pageNodes.reduce((n, node) => n + node.items.length, 0);
+    const animEnd = setTimeout(draw, cardCount * 60 + 700);
+    const onResize = () => draw();
+    window.addEventListener('resize', onResize);
+    const ro =
+      typeof ResizeObserver !== 'undefined' && timelineRef.current
+        ? new ResizeObserver(() => draw())
+        : null;
+    if (ro && timelineRef.current) ro.observe(timelineRef.current);
+    if (document.fonts) document.fonts.ready.then(() => draw());
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(animEnd);
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [pageNodes, safePage, loaded]);
+
+  const gotoPage = (next: number) => {
+    const target = Math.min(Math.max(next, 0), totalPages - 1);
+    if (target === safePage) return;
+    setLoaded(false);
+    setPage(target);
+    requestAnimationFrame(() =>
+      timelineRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      }),
+    );
+  };
 
   return (
     <div className={styles.page}>
@@ -106,7 +254,7 @@ export default function CyberpunkGallery() {
         </div>
       </header>
 
-      {/* Photo Grid */}
+      {/* Photo Timeline */}
       {state === 'loading' && (
         <main className={styles.grid}>
           <div className={styles.hudNotice}>▚▚ ESTABLISHING COS UPLINK...</div>
@@ -129,20 +277,74 @@ export default function CyberpunkGallery() {
       )}
 
       {state === 'ready' && photos.length > 0 && (
-        <main className={`${styles.grid} ${loaded ? styles.loaded : ''}`}>
-          {photos.map((photo, index) => (
-            <div
-              key={photo.id}
-              className={styles.gridItem}
-              style={{ animationDelay: `${index * 60}ms` }}
-            >
-              <CyberpunkPhotoCard
-                photo={photo}
-                index={index}
-                onClick={() => setSelectedPhoto(photo)}
-              />
+        <main>
+          <div
+            ref={timelineRef}
+            className={`${styles.timeline} ${loaded ? styles.loaded : ''}`}
+          >
+            <svg ref={svgRef} className={styles.snakeSvg} aria-hidden="true">
+              <path ref={pathRef} className={styles.snakePath} d="" />
+            </svg>
+
+            {pageNodes.map((node) => (
+              <div
+                key={node.date}
+                className={`${styles.timelineItem} ${node.side === 'left' ? styles.left : styles.right}`}
+                data-timeline-item=""
+                data-side={node.side}
+                style={
+                  {
+                    '--anchor-top': node.side === 'left' ? '28%' : '72%',
+                  } as CSSProperties
+                }
+              >
+                <div className={styles.nodeContent}>
+                  <span className={styles.dateLabel}>{node.date}</span>
+                  <div className={styles.nodeDiamond} data-diamond="" />
+                  <div className={styles.cardsGroup} data-cards="">
+                    {node.items.map(({ photo, index, delayIdx }) => (
+                      <div
+                        key={photo.id}
+                        className={`${styles.gridItem} ${styles.timelineCard}`}
+                        style={{ animationDelay: `${delayIdx * 60}ms` }}
+                      >
+                        <CyberpunkPhotoCard
+                          photo={photo}
+                          index={index}
+                          onClick={() => setSelectedPhoto(photo)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className={styles.pager}>
+              <button
+                type="button"
+                className={styles.pagerBtn}
+                disabled={safePage === 0}
+                onClick={() => gotoPage(safePage - 1)}
+              >
+                [ ◂ PREV ]
+              </button>
+              <span className={styles.pagerInfo}>
+                NODE {String(safePage + 1).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
+                {' · '}{totalDates} DATES · {photos.length} LOGS
+              </span>
+              <button
+                type="button"
+                className={styles.pagerBtn}
+                disabled={safePage >= totalPages - 1}
+                onClick={() => gotoPage(safePage + 1)}
+              >
+                [ NEXT ▸ ]
+              </button>
             </div>
-          ))}
+          )}
         </main>
       )}
 
