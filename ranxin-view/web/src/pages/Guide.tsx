@@ -374,6 +374,7 @@ function PhotoGuideContent() {
           <li><code>description</code> 是用户在画廊点击卡片打开时看到的日记正文，建议用第一人称写一段有画面感的短文。</li>
           <li>上传图片只有两步直传一种方式：<code>create_photo_upload</code> 颁发 URL → 命令执行工具 curl 直传 → <code>register_photo_diary</code> 注册；图片字节流不经过对话上下文，jpeg/png/webp/gif ≤50MB。</li>
           <li><code>diary_date</code> 与上传时间解耦，可指定任意日记日期（YYYY-MM-DD），缺省为上传当天。</li>
+          <li>注册入库时服务端自动生成多档压缩变体（默认 <code>ratios=[100,40]</code> + webp：100=无损档，40=小图档），画廊列表自动加载小图、点开大图用高画质档；gif 等动图自动跳过保动画，MCP 无需传参。HTTP 接口可通过 <code>ratios</code>（1..=100 质量百分比，1..4 个）与 <code>webp</code> 参数自定义。</li>
           <li>建议同时登记 <code>width/height</code>，画廊 HUD 卡片会展示真实分辨率。</li>
           <li>删除是软删除，COS 对象保留；下架用 <code>status=hidden</code>，重新上架用 <code>status=active</code>。</li>
           <li>通过 MCP 上传的记录会在画廊与管理端标记来源为 <code>mcp</code>，与手工上传区分。</li>

@@ -172,6 +172,38 @@ pub async fn put_cos_object(
     Ok(cos_url)
 }
 
+/// 向 COS 发起 GET 请求，拉取对象字节（变体生成用：直传注册时服务端
+/// 需要原图内容做编码）。大小上限由调用方约束。
+pub async fn get_cos_object(config: &Config, cos_key: &str) -> Result<Vec<u8>, AppError> {
+    let (signed_url, _) = generate_presigned_url(config, cos_key, "get", 300, "");
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .map_err(|e| AppError::Internal(format!("构建 HTTP 客户端失败: {}", e)))?;
+
+    let resp = client.get(&signed_url).send().await.map_err(|e| {
+        AppError::Internal(format!("拉取原图失败: {}", e))
+    })?;
+
+    match resp.status() {
+        reqwest::StatusCode::NOT_FOUND => Err(AppError::BadRequest(
+            "原图对象不存在，无法生成变体".into(),
+        )),
+        status if !status.is_success() => Err(AppError::Internal(format!(
+            "拉取原图失败: HTTP {}",
+            status
+        ))),
+        _ => {
+            let bytes = resp
+                .bytes()
+                .await
+                .map_err(|e| AppError::Internal(format!("读取原图内容失败: {}", e)))?;
+            Ok(bytes.to_vec())
+        }
+    }
+}
+
 /// 向 COS 发起 HEAD 请求，校验对象存在并返回实际字节大小（权威值）
 ///
 /// 签名只覆盖 host（不发 content-type 头）：COS 对携带 content-type 的

@@ -27,6 +27,9 @@ pub struct CyberpunkPhoto {
     pub source: String,
     /// 操作者：JWT 用户名或 MCP client_name
     pub uploaded_by: String,
+    /// 多质量变体：{"100": {cos_key, cos_url, mime_type, size_bytes}, "40": {...}}
+    /// 键为质量档位（1..=100）；老记录为 {}，前端回退 cos_url
+    pub variants: serde_json::Value,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -48,6 +51,10 @@ pub struct UploadPhotoRequest {
     pub diary_date: Option<String>,
     pub width: Option<i32>,
     pub height: Option<i32>,
+    /// 变体质量档（1..=100，可多个，最多 4 个；缺省 [100, 40]）
+    pub ratios: Option<Vec<u8>>,
+    /// 变体是否转 webp（缺省 true）
+    pub webp: Option<bool>,
 }
 
 /// PUT /api/photos/{id} 请求体（部分更新，None 表示不修改）
@@ -104,4 +111,8 @@ pub struct RegisterPhotoRequest {
     pub diary_date: Option<String>,
     pub width: Option<i32>,
     pub height: Option<i32>,
+    /// 变体质量档（1..=100，可多个，最多 4 个；缺省 [100, 40]）
+    pub ratios: Option<Vec<u8>>,
+    /// 变体是否转 webp（缺省 true）
+    pub webp: Option<bool>,
 }

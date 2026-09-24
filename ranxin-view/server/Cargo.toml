@@ -49,6 +49,10 @@ hmac = "0.12"
 sha1 = "0.10"
 hex = "0.4"
 
+# 图片解码/编码（上传时生成多质量 webp 变体）
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+webp = "0.2"
+
 [dev-dependencies]
 # 路由/COS 冒烟测试（tests/）
 tokio = { version = "1", features = ["macros", "rt"] }

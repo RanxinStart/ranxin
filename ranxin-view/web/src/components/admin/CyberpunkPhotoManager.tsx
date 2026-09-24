@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { getToken } from '../../utils/auth';
-import type { CyberpunkPhoto } from '../../api/types';
+import { thumbUrl, type CyberpunkPhoto } from '../../api/types';
 import adminStyles from '../../pages/Admin.module.css';
 import styles from './CyberpunkPhotoManager.module.css';
 
@@ -211,7 +211,7 @@ export default function CyberpunkPhotoManager({ onMessage }: Props) {
                 className={`${styles.photoCard} ${isDeleted ? styles.photoCardDeleted : ''}`}
               >
                 <div className={styles.thumbWrap}>
-                  <img className={styles.thumb} src={photo.cos_url} alt={photo.filename} loading="lazy" />
+                  <img className={styles.thumb} src={thumbUrl(photo)} alt={photo.filename} loading="lazy" />
                 </div>
 
                 <div className={styles.photoMeta}>
