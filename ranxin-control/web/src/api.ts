@@ -51,3 +51,5 @@ export const revealApiKey = async (id: number) => {
   const res = await api.get(`/api-keys/${id}/key`) as { data: { api_key: string } }
   return res.data
 }
+
+export const getConfigVersion = (id: number) => api.get(`/config/versions/${id}`)

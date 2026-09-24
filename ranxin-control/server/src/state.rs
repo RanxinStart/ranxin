@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::{
     config::Config,
     modules::auth::rate_limiter::LoginRateLimiter,
@@ -12,6 +14,7 @@ pub struct AppState {
     pub pool: PgPool,
     pub config: Config,
     pub rate_limiter: LoginRateLimiter,
+    pub config_apply_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl AppState {
@@ -20,6 +23,7 @@ impl AppState {
             pool,
             config,
             rate_limiter: LoginRateLimiter::new(),
+            config_apply_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
 }

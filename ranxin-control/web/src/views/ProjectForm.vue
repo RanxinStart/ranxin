@@ -20,8 +20,8 @@ const form = ref({
   dependencies: '',
   compose_file_path: '',
   description: '',
-  status: 'registered',
 })
+const currentStatus = ref('registered')
 
 const saving = ref(false)
 const error = ref('')
@@ -30,11 +30,12 @@ async function loadProject() {
   if (!projectId) return
   try {
     const res = await api.get(`/projects/${projectId}`) as { data: any }
-    const p = res.data
+    const { status, ...rest } = res.data
+    currentStatus.value = status ?? 'registered'
     form.value = {
-      ...p,
-      extra_domains: Array.isArray(p.extra_domains) ? p.extra_domains.join('\n') : '',
-      dependencies: Array.isArray(p.dependencies) ? p.dependencies.join('\n') : '',
+      ...rest,
+      extra_domains: Array.isArray(rest.extra_domains) ? rest.extra_domains.join('\n') : '',
+      dependencies: Array.isArray(rest.dependencies) ? rest.dependencies.join('\n') : '',
     }
   } catch (e: any) {
     error.value = e.message
@@ -45,7 +46,7 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
-    const payload = {
+    const payload: Record<string, unknown> = {
       ...form.value,
       extra_domains: form.value.extra_domains.split('\n').map(s => s.trim()).filter(Boolean),
       dependencies: form.value.dependencies.split('\n').map(s => s.trim()).filter(Boolean),
@@ -53,6 +54,7 @@ async function submit() {
     }
 
     if (isEdit) {
+      payload.status = currentStatus.value
       await api.put(`/projects/${projectId}`, payload)
     } else {
       await api.post('/projects', payload)
@@ -63,6 +65,26 @@ async function submit() {
   } finally {
     saving.value = false
   }
+}
+
+function statusClass(status: string) {
+  switch (status) {
+    case 'online': return 'text-rx-success bg-rx-success/10 border-rx-success/20'
+    case 'offline': return 'text-rx-warning bg-rx-warning/10 border-rx-warning/20'
+    case 'deprecated': return 'text-rx-muted bg-rx-muted/10 border-rx-muted/20'
+    default: return 'text-rx-primary bg-rx-primary/10 border-rx-primary/20'
+  }
+}
+
+function statusLabel(status: string) {
+  const map: Record<string, string> = {
+    draft: '草稿',
+    registered: '已注册',
+    online: '在线',
+    offline: '离线',
+    deprecated: '已废弃',
+  }
+  return map[status] || status
 }
 
 onMounted(loadProject)
@@ -135,16 +157,15 @@ onMounted(loadProject)
         <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 bg-rx-bg border border-rx-border rounded-lg focus:outline-none focus:border-rx-primary" />
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div v-if="isEdit" class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label class="block text-sm text-rx-muted mb-1">状态</label>
-          <select v-model="form.status" class="w-full px-3 py-2 bg-rx-bg border border-rx-border rounded-lg focus:outline-none focus:border-rx-primary">
-            <option value="draft">草稿</option>
-            <option value="registered">已注册</option>
-            <option value="online">在线</option>
-            <option value="offline">离线</option>
-            <option value="deprecated">已弃用</option>
-          </select>
+          <div>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-lg border text-sm" :class="statusClass(currentStatus)">
+              {{ statusLabel(currentStatus) }}
+            </span>
+          </div>
+          <p class="mt-1.5 text-xs text-rx-muted">状态由生命周期操作与 Gateway 巡检自动维护，不可在此修改</p>
         </div>
       </div>
 

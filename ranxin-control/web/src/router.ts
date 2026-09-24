@@ -22,7 +22,7 @@ const router = createRouter({
     { path: '/projects', component: ProjectList },
     { path: '/projects/new', component: ProjectForm },
     { path: '/projects/:id/edit', component: ProjectForm, props: true },
-    { path: '/config', component: ConfigCenter },
+    { path: '/config', component: ConfigCenter, meta: { requireSuperAdmin: true } },
     { path: '/lifecycle', component: Lifecycle },
     { path: '/discovery', component: Discovery },
     { path: '/audit', component: AuditLogs },

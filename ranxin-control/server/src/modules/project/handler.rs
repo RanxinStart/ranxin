@@ -21,7 +21,6 @@ pub fn routes() -> Router<AppState> {
         .route("/{id}", get(get_project))
         .route("/{id}", put(update_project))
         .route("/{id}", delete(unregister_project))
-        .route("/{id}/status", put(update_status))
 }
 
 #[derive(Debug, Deserialize)]
@@ -166,48 +165,3 @@ async fn unregister_project(
     }
 }
 
-#[derive(Debug, Deserialize)]
-pub struct StatusUpdateRequest {
-    status: ProjectStatus,
-}
-
-async fn update_status(
-    State(state): State<AppState>,
-    ctx: AuditContext,
-    Path(id): Path<i32>,
-    Json(req): Json<StatusUpdateRequest>,
-) -> impl IntoResponse {
-    let before = service::get_project(&state.pool, id).await.ok();
-    match service::update_project_status(&state.pool, id, req.status).await {
-        Ok(project) => {
-            let _ = crate::modules::audit::service::log_operation(
-                &state.pool,
-                "update_project_status",
-                "project",
-                &id.to_string(),
-                before.as_ref(),
-                Some(&project),
-                &ctx,
-                true,
-                None,
-            )
-            .await;
-            Json(json!({ "success": true, "data": project })).into_response()
-        }
-        Err(e) => {
-            let _ = crate::modules::audit::service::log_operation(
-                &state.pool,
-                "update_project_status",
-                "project",
-                &id.to_string(),
-                before.as_ref(),
-                None::<&serde_json::Value>,
-                &ctx,
-                false,
-                Some(e.to_string()),
-            )
-            .await;
-            e.into_response()
-        }
-    }
-}

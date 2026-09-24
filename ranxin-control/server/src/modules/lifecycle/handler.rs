@@ -33,7 +33,7 @@ async fn start_project(
     Path(project_id): Path<i32>,
     Json(req): Json<ActionRequest>,
 ) -> impl IntoResponse {
-    match service::start_project(&state.pool, &state.config, project_id, req.triggered_by).await {
+    match service::start_project(&state.pool, &state.config, &state.config_apply_lock, project_id, req.triggered_by).await {
         Ok(event) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
@@ -73,7 +73,7 @@ async fn stop_project(
     Path(project_id): Path<i32>,
     Json(req): Json<ActionRequest>,
 ) -> impl IntoResponse {
-    match service::stop_project(&state.pool, &state.config, project_id, req.triggered_by).await {
+    match service::stop_project(&state.pool, &state.config, &state.config_apply_lock, project_id, req.triggered_by).await {
         Ok(event) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
@@ -113,7 +113,7 @@ async fn restart_project(
     Path(project_id): Path<i32>,
     Json(req): Json<ActionRequest>,
 ) -> impl IntoResponse {
-    match service::restart_project(&state.pool, &state.config, project_id, req.triggered_by).await {
+    match service::restart_project(&state.pool, &state.config, &state.config_apply_lock, project_id, req.triggered_by).await {
         Ok(event) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
@@ -193,7 +193,7 @@ async fn health_check_project(
     Path(project_id): Path<i32>,
     Json(req): Json<ActionRequest>,
 ) -> impl IntoResponse {
-    match service::health_check_project(&state.pool, project_id, req.triggered_by).await {
+    match service::health_check_project(&state.pool, &state.config, &state.config_apply_lock, project_id, req.triggered_by).await {
         Ok(event) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,

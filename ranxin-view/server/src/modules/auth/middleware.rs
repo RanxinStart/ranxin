@@ -31,6 +31,35 @@ async fn authenticate_api_key(
         .and_then(|v| v.to_str().ok())
         .ok_or_else(|| AppError::Unauthorized("Missing X-API-Key header".to_string()))?;
 
+    let client_name =
+        verify_api_key_at_control(&config.control_url, api_key, forwarded_ip(req)).await?;
+
+    let claims = Claims {
+        sub: client_name,
+        user_id: 0,
+        role: "api_key".to_string(),
+        jti: String::new(),
+        exp: 0,
+        iss: String::new(),
+    };
+    req.extensions_mut().insert(claims);
+    Ok(())
+}
+
+fn forwarded_ip(req: &actix_web::HttpRequest) -> Option<String> {
+    req.headers()
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| req.peer_addr().map(|p| p.ip().to_string()))
+}
+
+async fn verify_api_key_at_control(
+    control_url: &str,
+    api_key: &str,
+    forwarded: Option<String>,
+) -> Result<String, AppError> {
     // 为 verify 调用设置超时，避免 control 不可达时 handler 长时间挂起
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(5))
@@ -40,18 +69,10 @@ async fn authenticate_api_key(
     // 透传原始客户端 IP 给 control（用于 api_keys.last_used_ip 留痕）：
     // 优先沿用上游代理追加的 X-Forwarded-For 链，无则填充本层可见的 peer 地址
     let mut verify_request = client
-        .post(format!("{}/api/api-keys/verify", config.control_url))
+        .post(format!("{}/api/api-keys/verify", control_url))
         .json(&serde_json::json!({ "api_key": api_key }));
-    let forwarded = req
-        .headers()
-        .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
     if let Some(ip) = forwarded {
         verify_request = verify_request.header("x-forwarded-for", ip);
-    } else if let Some(peer) = req.peer_addr() {
-        verify_request = verify_request.header("x-forwarded-for", peer.ip().to_string());
     }
 
     let resp = verify_request
@@ -85,16 +106,28 @@ async fn authenticate_api_key(
         .unwrap_or("api_key")
         .to_string();
 
-    let claims = Claims {
-        sub: client_name,
-        user_id: 0,
-        role: "api_key".to_string(),
-        jti: String::new(),
-        exp: 0,
-        iss: String::new(),
+    Ok(client_name)
+}
+
+pub fn touch_api_key_if_present(req: &actix_web::HttpRequest, config: &Config) {
+    let Some(api_key) = req
+        .headers()
+        .get("X-API-Key")
+        .and_then(|v| v.to_str().ok())
+        .filter(|s| !s.is_empty())
+    else {
+        return;
     };
-    req.extensions_mut().insert(claims);
-    Ok(())
+
+    let api_key = api_key.to_string();
+    let forwarded = forwarded_ip(req);
+    let control_url = config.control_url.clone();
+
+    actix_web::rt::spawn(async move {
+        if let Err(e) = verify_api_key_at_control(&control_url, &api_key, forwarded).await {
+            log::warn!("api key touch verify failed (ignored): {}", e);
+        }
+    });
 }
 
 /// Extract Bearer token from Authorization header, validate it,

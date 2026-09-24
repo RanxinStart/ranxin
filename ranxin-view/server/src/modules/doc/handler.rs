@@ -36,9 +36,12 @@ fn actor_of(req: &HttpRequest) -> String {
 
 /// GET /api/docs
 pub async fn list_docs(
+    req: HttpRequest,
     query: web::Query<ListQuery>,
     pool: web::Data<PgPool>,
+    config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
+    middleware::touch_api_key_if_present(&req, config.as_ref());
     let docs = service::list_docs(
         &pool,
         ListParams {
@@ -56,9 +59,12 @@ pub async fn list_docs(
 
 /// GET /api/docs/{slug}
 pub async fn get_doc(
+    req: HttpRequest,
     path: web::Path<String>,
     pool: web::Data<PgPool>,
+    config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
+    middleware::touch_api_key_if_present(&req, config.as_ref());
     let slug = path.into_inner();
     let doc = service::get_doc_by_slug(&pool, &slug).await?;
     Ok(HttpResponse::Ok().json(doc))
@@ -371,9 +377,12 @@ pub async fn update_doc(
 /// 单篇导出：返回原始 markdown 文件内容（frontmatter + body），
 /// 浏览器直接下载，文件名为 slug 末段 + .md
 pub async fn get_doc_raw(
+    req: HttpRequest,
     path: web::Path<String>,
     pool: web::Data<PgPool>,
+    config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
+    middleware::touch_api_key_if_present(&req, config.as_ref());
     let slug = path.into_inner();
     let doc = service::get_doc_by_slug(&pool, &slug).await?;
     let md = scanner::build_markdown_from_doc(&doc);

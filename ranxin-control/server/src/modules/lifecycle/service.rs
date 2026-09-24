@@ -1,8 +1,11 @@
+use std::sync::Arc;
+
 use sqlx::PgPool;
+use tokio::sync::Mutex;
 use tracing::{error, info, warn};
 
 use crate::{
-    clients::docker::{ContainerHealth, DockerClient},
+    clients::docker::{ContainerHealth, ContainerInspect, DockerClient},
     config::Config,
     error::AppResult,
     modules::{
@@ -55,6 +58,7 @@ async fn update_event(pool: &PgPool, event_id: i32, status: LifecycleStatus, out
 pub async fn start_project(
     pool: &PgPool,
     app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
@@ -71,6 +75,7 @@ pub async fn start_project(
 
     let pool = pool.clone();
     let config = app_config.clone();
+    let apply_lock = apply_lock.clone();
     let compose_path = project.compose_file_path;
     tokio::spawn(async move {
         info!(event_id = event.id, project_id, action = "start", "开始生命周期操作");
@@ -85,7 +90,7 @@ pub async fn start_project(
         match docker.start_compose(&compose_path).await {
             Ok(msg) => {
                 info!(event_id = event.id, "容器启动成功，准备应用 Gateway 配置");
-                match config_service::apply_config(&pool, &config, triggered_by).await {
+                match config_service::apply_config(&pool, &config, &apply_lock, triggered_by).await {
                     Ok(_) => {
                         if let Err(e) = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await {
                             error!(event_id = event.id, error = %e, "Gateway 已重载，但项目状态更新失败");
@@ -116,6 +121,7 @@ pub async fn start_project(
 pub async fn stop_project(
     pool: &PgPool,
     app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
@@ -132,6 +138,7 @@ pub async fn stop_project(
 
     let pool = pool.clone();
     let config = app_config.clone();
+    let apply_lock = apply_lock.clone();
     let compose_path = project.compose_file_path;
     tokio::spawn(async move {
         info!(event_id = event.id, project_id, action = "stop", "开始生命周期操作");
@@ -143,7 +150,7 @@ pub async fn stop_project(
         }
 
         // 2. 先生成并应用 Gateway 配置，避免流量进入即将停止的容器
-        if let Err(e) = config_service::apply_config(&pool, &config, triggered_by).await {
+        if let Err(e) = config_service::apply_config(&pool, &config, &apply_lock, triggered_by).await {
             // 应用失败时回滚状态，保持原在线状态
             warn!(event_id = event.id, error = %e, "Gateway 配置应用失败，回滚项目状态为 online");
             let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
@@ -180,6 +187,7 @@ pub async fn stop_project(
 pub async fn restart_project(
     pool: &PgPool,
     app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
@@ -196,6 +204,7 @@ pub async fn restart_project(
 
     let pool = pool.clone();
     let config = app_config.clone();
+    let apply_lock = apply_lock.clone();
     let compose_path = project.compose_file_path;
     tokio::spawn(async move {
         info!(event_id = event.id, project_id, action = "restart", "开始生命周期操作");
@@ -210,7 +219,7 @@ pub async fn restart_project(
         match docker.restart_compose(&compose_path).await {
             Ok(msg) => {
                 info!(event_id = event.id, "容器重启成功，准备应用 Gateway 配置");
-                match config_service::apply_config(&pool, &config, triggered_by).await {
+                match config_service::apply_config(&pool, &config, &apply_lock, triggered_by).await {
                     Ok(_) => {
                         let _ = project_service::update_project_status(&pool, project_id, ProjectStatus::Online).await;
                         info!(event_id = event.id, "项目已重启");
@@ -280,28 +289,56 @@ pub async fn build_project(
 /// 健康检查：查询项目 Entry 容器运行状态
 pub async fn health_check_project(
     pool: &PgPool,
+    app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
     project_id: i32,
     triggered_by: Option<String>,
 ) -> AppResult<LifecycleEvent> {
     let project = crate::modules::project::service::get_project(pool, project_id).await?;
     let docker = DockerClient::new()?;
 
-    let result = docker.inspect_container(&project.entry_service).await;
-    let (status, output) = match result {
-        Ok(health) => {
-            let output = format!(
+    let (running, detail, inspect_ok) = match docker.inspect_container_outcome(&project.entry_service).await {
+        Ok(ContainerInspect::Found(health)) => (
+            health.running,
+            format!(
                 "running={}, health={}",
                 health.running,
                 health.health_status.as_deref().unwrap_or("unknown")
-            );
-            if health.running {
-                (LifecycleStatus::Success, Some(output))
-            } else {
-                (LifecycleStatus::Failed, Some(output))
+            ),
+            true,
+        ),
+        Ok(ContainerInspect::NotFound) => (false, "容器不存在".to_string(), true),
+        Err(e) => (false, e.to_string(), false),
+    };
+
+    let status = if running {
+        LifecycleStatus::Success
+    } else {
+        LifecycleStatus::Failed
+    };
+
+    let mut output = Some(detail.clone());
+    if inspect_ok && !running && project.status == ProjectStatus::Online {
+        let operator = triggered_by
+            .clone()
+            .or_else(|| Some("system:health_check".to_string()));
+        match demote_project_offline(pool, app_config, apply_lock, project_id, operator).await {
+            Ok(()) => {
+                output = Some(format!(
+                    "{}\n容器未运行，项目状态已回写为 offline，Gateway 配置已重新应用",
+                    detail
+                ));
+            }
+            Err(e) => {
+                output = Some(format!("{}\n容器未运行，项目状态回写失败: {}", detail, e));
             }
         }
-        Err(e) => (LifecycleStatus::Failed, Some(e.to_string())),
-    };
+    } else if !inspect_ok {
+        output = Some(format!(
+            "{}\n容器状态查询失败（非容器缺失），不回写项目状态",
+            detail
+        ));
+    }
 
     record_event(
         pool,
@@ -312,6 +349,105 @@ pub async fn health_check_project(
         triggered_by,
     )
     .await
+}
+
+async fn demote_project_offline(
+    pool: &PgPool,
+    app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
+    project_id: i32,
+    applied_by: Option<String>,
+) -> AppResult<()> {
+    project_service::update_project_status(pool, project_id, ProjectStatus::Offline).await?;
+    if let Err(e) = config_service::apply_config(pool, app_config, apply_lock, applied_by).await {
+        let _ = project_service::update_project_status(pool, project_id, ProjectStatus::Online).await;
+        return Err(e);
+    }
+    Ok(())
+}
+
+pub async fn status_patrol(pool: PgPool, app_config: Config, apply_lock: Arc<Mutex<()>>) {
+    let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+    loop {
+        interval.tick().await;
+        if let Err(e) = patrol_once(&pool, &app_config, &apply_lock).await {
+            warn!(error = %e, "在线状态巡检失败");
+        }
+    }
+}
+
+async fn patrol_once(
+    pool: &PgPool,
+    app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
+) -> AppResult<()> {
+    let online_projects = project_service::list_projects(pool, Some(ProjectStatus::Online)).await?;
+    if online_projects.is_empty() {
+        return Ok(());
+    }
+
+    let docker = match DockerClient::new() {
+        Ok(d) => d,
+        Err(e) => {
+            warn!(error = %e, "巡检无法连接 Docker daemon，跳过本轮");
+            return Ok(());
+        }
+    };
+
+    for project in online_projects {
+        let pending: bool = sqlx::query_scalar(
+            r#"
+            SELECT EXISTS (
+                SELECT 1 FROM lifecycle_events
+                WHERE project_id = $1
+                  AND status = 'pending'
+                  AND action IN ('start', 'stop', 'restart')
+                  AND created_at >= NOW() - INTERVAL '60 seconds'
+            )
+            "#,
+        )
+        .bind(project.id)
+        .fetch_one(pool)
+        .await?;
+
+        if pending {
+            continue;
+        }
+
+        match docker.inspect_container_outcome(&project.entry_service).await {
+            Ok(ContainerInspect::Found(health)) if health.running => continue,
+            Ok(ContainerInspect::Found(_)) | Ok(ContainerInspect::NotFound) => {}
+            Err(e) => {
+                warn!(
+                    project_id = project.id,
+                    entry_service = %project.entry_service,
+                    error = %e,
+                    "巡检查询容器状态失败（非容器缺失），跳过该项目"
+                );
+                continue;
+            }
+        }
+
+        info!(
+            project_id = project.id,
+            entry_service = %project.entry_service,
+            "巡检发现 online 项目容器未运行，回写 offline 并重新应用 Gateway 配置"
+        );
+
+        if let Err(e) = demote_project_offline(
+            pool,
+            app_config,
+            apply_lock,
+            project.id,
+            Some("system:patrol".to_string()),
+        )
+        .await
+        {
+            warn!(project_id = project.id, error = %e, "巡检回写项目状态失败");
+        }
+    }
+
+    Ok(())
 }
 
 /// 查询项目的生命周期事件
