@@ -64,6 +64,10 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/view/V__1.3.0__cyberpunk_photo_diary.sql"
     ))),
+    ("db_ranxin_view", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/view/V__1.4.0__cyberpunk_photo_variants.sql"
+    ))),
     ("db_ranxin_tools", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/tools/V__1.0.0__init_schema.sql"

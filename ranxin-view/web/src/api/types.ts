@@ -68,6 +68,14 @@ export interface AuditLog {
 
 // ── Cyberpunk Gallery ──────────────────────────────────────────
 
+// 变体条目（服务端按质量档生成的多份压缩图）
+export interface PhotoVariant {
+  cos_key: string;
+  cos_url: string;
+  mime_type: string;
+  size_bytes: number;
+}
+
 // 画廊照片日记（对应 GET /api/photos 返回格式，COS 存储）
 export interface CyberpunkPhoto {
   id: number;
@@ -85,8 +93,32 @@ export interface CyberpunkPhoto {
   status: string;   // active | hidden | deleted
   source: string;   // manual | mcp（MCP 自动处理预留）
   uploaded_by: string;
+  /** 多质量变体 {"100": {...}, "40": {...}}（键=质量档）；老记录缺省，回退 cos_url */
+  variants?: Record<string, PhotoVariant>;
   created_at: string;
   updated_at: string;
+}
+
+/** 列表小图：取最小质量档变体，无变体（老记录/动图）回退原图 */
+export function thumbUrl(photo: CyberpunkPhoto): string {
+  return pickVariant(photo, 'min');
+}
+
+/** 点开大图：取最大质量档变体，无变体回退原图 */
+export function fullUrl(photo: CyberpunkPhoto): string {
+  return pickVariant(photo, 'max');
+}
+
+function pickVariant(photo: CyberpunkPhoto, which: 'min' | 'max'): string {
+  const variants = photo.variants;
+  if (!variants) return photo.cos_url;
+  const tiers = Object.keys(variants)
+    .filter((k) => /^\d+$/.test(k))
+    .map(Number)
+    .sort((a, b) => a - b);
+  if (tiers.length === 0) return photo.cos_url;
+  const key = String(which === 'min' ? tiers[0] : tiers[tiers.length - 1]);
+  return variants[key]?.cos_url || photo.cos_url;
 }
 
 export interface UploadPhotoRequest {
@@ -98,6 +130,8 @@ export interface UploadPhotoRequest {
   diary_date?: string;          // 缺省为上传当天
   width?: number;
   height?: number;
+  ratios?: number[];            // 变体质量档 1..=100（1..4 个），缺省 [100, 40]
+  webp?: boolean;               // 是否转 webp，缺省 true
 }
 
 export interface UpdatePhotoRequest {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { CyberpunkPhoto } from '../../api/types';
+import { fullUrl, type CyberpunkPhoto } from '../../api/types';
 import styles from './CyberpunkLightbox.module.css';
 
 interface LightboxProps {
@@ -41,7 +41,7 @@ export default function CyberpunkLightbox({ photo, onClose }: LightboxProps) {
           {/* Image with glitch */}
           <div className={styles.imageWrapper}>
             <img
-              src={photo.cos_url}
+              src={fullUrl(photo)}
               alt={photo.title || photo.filename}
               className={styles.image}
             />

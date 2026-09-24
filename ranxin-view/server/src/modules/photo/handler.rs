@@ -284,9 +284,22 @@ pub async fn register_photo(
         Some(s) => Some(parse_diary_date(s)?),
     };
 
+    // 变体参数校验（非法直接 400，不触 COS）
+    let ratios = service::normalize_ratios(body.ratios.clone())?;
+    let to_webp = body.webp.unwrap_or(true);
+
     let actor = actor_of(&req);
     let source = if is_api_key_call(&req) { "mcp" } else { "manual" };
     let mime = mime_from_key(&cos_key).unwrap_or_else(|| "application/octet-stream".to_string());
+
+    // 拉取原图生成多质量变体（内部全链路降级，失败仅 warn 不阻断注册）
+    let variants = match cos::get_cos_object(&config, &cos_key).await {
+        Ok(src) => service::generate_variants(&config, &cos_key, &src, &ratios, to_webp).await,
+        Err(e) => {
+            log::warn!("注册时拉取原图失败，变体降级为空: key={} err={}", cos_key, e);
+            serde_json::json!({})
+        }
+    };
 
     let photo = CyberpunkPhoto {
         id: 0,
@@ -309,6 +322,7 @@ pub async fn register_photo(
         status: "active".to_string(),
         source: source.to_string(),
         uploaded_by: actor,
+        variants,
         created_at: Utc::now(),
         updated_at: Utc::now(),
     };
@@ -357,16 +371,23 @@ pub async fn upload_photo(
         Some(s) => Some(parse_diary_date(s)?),
     };
 
+    // 变体参数校验（非法直接 400，不触 COS）
+    let ratios = service::normalize_ratios(body.ratios.clone())?;
+    let to_webp = body.webp.unwrap_or(true);
+
     let actor = actor_of(&req);
     let source = if is_api_key_call(&req) { "mcp" } else { "manual" };
     let object_name = generate_object_name(ext);
     let cos_key = format!("{}{}", COS_KEY_PREFIX, object_name);
 
     // 服务端直传 COS（预签名 content-type 与请求头一致）
-    let cos_url = cos::put_cos_object(&config, &cos_key, &mime, bytes).await?;
+    let cos_url = cos::put_cos_object(&config, &cos_key, &mime, bytes.clone()).await?;
 
     // HEAD 复核对象真实大小（权威值）；HEAD 失败不阻断上传，回退为 0
     let size_bytes = cos::head_cos_object(&config, &cos_key).await.unwrap_or(0);
+
+    // 生成多质量变体（内部全链路降级，失败仅 warn 不阻断上传）
+    let variants = service::generate_variants(&config, &cos_key, &bytes, &ratios, to_webp).await;
 
     let photo = CyberpunkPhoto {
         id: 0,
@@ -384,6 +405,7 @@ pub async fn upload_photo(
         status: "active".to_string(),
         source: source.to_string(),
         uploaded_by: actor,
+        variants,
         created_at: Utc::now(),
         updated_at: Utc::now(),
     };

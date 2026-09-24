@@ -1,4 +1,4 @@
-import type { CyberpunkPhoto } from '../../api/types';
+import { thumbUrl, type CyberpunkPhoto } from '../../api/types';
 import styles from './CyberpunkPhotoCard.module.css';
 
 interface PhotoCardProps {
@@ -31,7 +31,7 @@ export default function CyberpunkPhotoCard({ photo, index, onClick }: PhotoCardP
       {/* Image area */}
       <div className={styles.imageWrapper}>
         <img
-          src={photo.cos_url}
+          src={thumbUrl(photo)}
           alt={photo.title || photo.filename}
           loading="lazy"
           className={styles.image}
