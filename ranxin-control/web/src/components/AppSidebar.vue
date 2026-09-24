@@ -38,7 +38,7 @@ const allMenuGroups: MenuGroup[] = [
   },
   {
     items: [
-      { path: '/config', label: '配置中心', icon: FileJson },
+      { path: '/config', label: '配置中心', icon: FileJson, superAdminOnly: true },
       { path: '/lifecycle', label: '生命周期', icon: Activity },
       { path: '/discovery', label: '服务发现', icon: ScanLine },
       { path: '/audit', label: '审计日志', icon: ClipboardList },

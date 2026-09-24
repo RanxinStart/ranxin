@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Plus, Pencil, Trash2, Power } from 'lucide-vue-next'
 import api from '../api'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 interface Project {
   id: number
@@ -20,6 +21,10 @@ const projects = ref<Project[]>([])
 const loading = ref(false)
 const error = ref('')
 
+const unregisterDialogOpen = ref(false)
+const unregisterTargetId = ref<number | null>(null)
+const unregistering = ref(false)
+
 async function loadProjects() {
   loading.value = true
   error.value = ''
@@ -33,13 +38,23 @@ async function loadProjects() {
   }
 }
 
-async function unregister(id: number) {
-  if (!confirm('确定要注销该项目吗？')) return
+function askUnregister(id: number) {
+  unregisterTargetId.value = id
+  unregisterDialogOpen.value = true
+}
+
+async function unregister() {
+  if (unregisterTargetId.value === null || unregistering.value) return
+  unregistering.value = true
   try {
-    await api.delete(`/projects/${id}`)
-    loadProjects()
+    await api.delete(`/projects/${unregisterTargetId.value}`)
+    await loadProjects()
   } catch (e: any) {
     error.value = e.message
+  } finally {
+    unregistering.value = false
+    unregisterDialogOpen.value = false
+    unregisterTargetId.value = null
   }
 }
 
@@ -128,7 +143,7 @@ onMounted(loadProjects)
                 <button
                   class="p-1.5 rounded hover:bg-white/5 text-rx-danger"
                   title="注销"
-                  @click="unregister(project.id)"
+                  @click="askUnregister(project.id)"
                 >
                   <Trash2 class="w-4 h-4" />
                 </button>
@@ -143,5 +158,15 @@ onMounted(loadProjects)
         </tbody>
       </table>
     </div>
+
+    <ConfirmDialog
+      v-model="unregisterDialogOpen"
+      title="注销项目"
+      message="确定要注销该项目吗？"
+      confirm-text="注销"
+      danger
+      :loading="unregistering"
+      @confirm="unregister"
+    />
   </div>
 </template>

@@ -193,6 +193,8 @@ pub async fn list_photos(
     let all = query.all.unwrap_or(false);
     if all {
         middleware::authenticate(&req, config.as_ref()).await?;
+    } else {
+        middleware::touch_api_key_if_present(&req, config.as_ref());
     }
     let photos = service::list_photos(&pool, all).await?;
     Ok(HttpResponse::Ok().json(photos))

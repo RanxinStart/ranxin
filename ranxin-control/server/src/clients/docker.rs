@@ -68,30 +68,53 @@ impl DockerClient {
 
     /// 获取指定容器健康状态摘要
     pub async fn inspect_container(&self, name: &str) -> AppResult<ContainerHealth> {
-        let info = self
+        match self.inspect_container_outcome(name).await? {
+            ContainerInspect::Found(health) => Ok(health),
+            ContainerInspect::NotFound => Err(AppError::Docker(format!(
+                "容器 {} 不存在",
+                name
+            ))),
+        }
+    }
+
+    pub async fn inspect_container_outcome(&self, name: &str) -> AppResult<ContainerInspect> {
+        match self
             .docker
             .inspect_container(name, Some(InspectContainerOptions { size: false }))
             .await
-            .map_err(|e| AppError::Docker(format!("查询容器 {} 失败: {}", name, e)))?;
+        {
+            Ok(info) => {
+                let running = info
+                    .state
+                    .as_ref()
+                    .and_then(|s| s.running)
+                    .unwrap_or(false);
 
-        let running = info
-            .state
-            .as_ref()
-            .and_then(|s| s.running)
-            .unwrap_or(false);
+                let health = info
+                    .state
+                    .as_ref()
+                    .and_then(|s| s.health.as_ref())
+                    .and_then(|h| h.status.as_ref())
+                    .map(|s| format!("{:?}", s).to_lowercase());
 
-        let health = info
-            .state
-            .as_ref()
-            .and_then(|s| s.health.as_ref())
-            .and_then(|h| h.status.as_ref())
-            .map(|s| format!("{:?}", s).to_lowercase());
-
-        Ok(ContainerHealth {
-            running,
-            health_status: health,
-        })
+                Ok(ContainerInspect::Found(ContainerHealth {
+                    running,
+                    health_status: health,
+                }))
+            }
+            Err(bollard::errors::Error::DockerResponseServerError {
+                status_code: 404,
+                ..
+            }) => Ok(ContainerInspect::NotFound),
+            Err(e) => Err(AppError::Docker(format!("查询容器 {} 失败: {}", name, e))),
+        }
     }
+}
+
+#[derive(Debug, Clone)]
+pub enum ContainerInspect {
+    Found(ContainerHealth),
+    NotFound,
 }
 
 #[derive(Debug, Clone)]

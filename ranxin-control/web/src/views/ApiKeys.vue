@@ -312,7 +312,7 @@ onMounted(loadKeys)
             <th class="px-4 py-3 font-medium">Key 前缀</th>
             <th class="px-4 py-3 font-medium">状态</th>
             <th class="px-4 py-3 font-medium">创建时间</th>
-            <th class="px-4 py-3 font-medium">最后调用</th>
+            <th class="px-4 py-3 font-medium" title="该 Key 最近一次被子系统向 control 发起校验的时间；读接口此前不校验会显示未使用">最后校验</th>
             <th class="px-4 py-3 font-medium text-right">操作</th>
           </tr>
         </thead>

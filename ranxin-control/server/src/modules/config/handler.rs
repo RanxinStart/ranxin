@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Extension, Path, Query, State},
     response::IntoResponse,
     routing::{get, post},
     Json, Router,
@@ -7,7 +7,12 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::{extractors::AuditContext, state::AppState};
+use crate::{
+    error::AppError,
+    extractors::AuditContext,
+    modules::auth::model::AuthUser,
+    state::AppState,
+};
 
 use super::service;
 
@@ -18,10 +23,17 @@ pub fn routes() -> Router<AppState> {
         .route("/generate", post(generate_config))
         .route("/apply", post(apply_config))
         .route("/versions", get(list_versions))
+        .route("/versions/{id}", get(get_version))
         .route("/rollback/{id}", post(rollback_config))
 }
 
-async fn preview_config(State(state): State<AppState>) -> impl IntoResponse {
+async fn preview_config(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+) -> impl IntoResponse {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可预览 Gateway 配置".into()).into_response();
+    }
     match service::preview_config(&state.pool, &state.config).await {
         Ok(preview) => Json(json!({ "success": true, "data": preview })).into_response(),
         Err(e) => e.into_response(),
@@ -35,10 +47,15 @@ pub struct GenerateRequest {
 
 async fn generate_config(
     State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
     ctx: AuditContext,
     Json(req): Json<GenerateRequest>,
 ) -> impl IntoResponse {
-    match service::save_config_version(&state.pool, &state.config, req.applied_by).await {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可生成 Gateway 配置".into()).into_response();
+    }
+    let operator = ctx.operator.clone().or(req.applied_by);
+    match service::save_config_version(&state.pool, &state.config, operator).await {
         Ok(version) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
@@ -79,10 +96,15 @@ pub struct ApplyRequest {
 
 async fn apply_config(
     State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
     ctx: AuditContext,
     Json(req): Json<ApplyRequest>,
 ) -> impl IntoResponse {
-    match service::apply_config(&state.pool, &state.config, req.applied_by).await {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可应用 Gateway 配置".into()).into_response();
+    }
+    let operator = ctx.operator.clone().or(req.applied_by);
+    match service::apply_config(&state.pool, &state.config, &state.config_apply_lock, operator).await {
         Ok(version) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,
@@ -128,20 +150,43 @@ fn default_limit() -> i64 {
 
 async fn list_versions(
     State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
     Query(query): Query<VersionListQuery>,
 ) -> impl IntoResponse {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可查看配置版本".into()).into_response();
+    }
     match service::list_versions(&state.pool, query.limit).await {
         Ok(versions) => Json(json!({ "success": true, "data": versions })).into_response(),
         Err(e) => e.into_response(),
     }
 }
 
+async fn get_version(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+    Path(id): Path<i32>,
+) -> impl IntoResponse {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可查看配置版本".into()).into_response();
+    }
+    match service::get_version(&state.pool, id).await {
+        Ok(version) => Json(json!({ "success": true, "data": version })).into_response(),
+        Err(e) => e.into_response(),
+    }
+}
+
 async fn rollback_config(
     State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
     ctx: AuditContext,
     Path(id): Path<i32>,
 ) -> impl IntoResponse {
-    match service::rollback_config(&state.pool, &state.config, id).await {
+    if current.role != "super_admin" {
+        return AppError::Forbidden("仅 super_admin 可回滚 Gateway 配置".into()).into_response();
+    }
+    let operator = ctx.operator.clone();
+    match service::rollback_config(&state.pool, &state.config, &state.config_apply_lock, id, operator).await {
         Ok(version) => {
             let _ = crate::modules::audit::service::log_operation(
                 &state.pool,

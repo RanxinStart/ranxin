@@ -33,6 +33,12 @@ async fn main() {
     let reconcile_pool = pool.clone();
     let state = AppState::new(pool, config);
 
+    tokio::spawn(crate::modules::lifecycle::service::status_patrol(
+        state.pool.clone(),
+        state.config.clone(),
+        state.config_apply_lock.clone(),
+    ));
+
     // 启动后兜底修正：control server 自身被 restart/stop 时，后台任务可能来不及回写状态
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(10)).await;

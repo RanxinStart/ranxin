@@ -1,8 +1,10 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tera::{Context, Tera};
+use tokio::sync::Mutex;
 
 use crate::{
     clients::nginx::NginxClient,
@@ -94,19 +96,20 @@ pub async fn save_config_version(
 }
 
 /// 应用当前生成的配置到 Gateway
-pub async fn apply_config(pool: &PgPool, app_config: &Config, applied_by: Option<String>) -> AppResult<ConfigVersion> {
+pub async fn apply_config(
+    pool: &PgPool,
+    app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
+    applied_by: Option<String>,
+) -> AppResult<ConfigVersion> {
+    let _guard = apply_lock.lock().await;
+
     let preview = generate_config(pool, app_config).await?;
 
-    // 写入生成目录
     let output_path = format!("{}/ranxin-generated.conf", app_config.gateway_config_dir);
-    write_config_file(&output_path, &preview.content).await?;
-
-    // 校验并 reload Nginx
     let nginx = NginxClient::new(app_config.nginx_container_name.clone());
-    nginx.test_config().await?;
-    nginx.reload().await?;
+    write_validate_reload(&output_path, &preview.content, &nginx).await?;
 
-    // 保存版本并标记为 active（事务化）
     let mut tx = pool.begin().await?;
     let version = sqlx::query_as::<_, ConfigVersion>(
         r#"
@@ -121,7 +124,6 @@ pub async fn apply_config(pool: &PgPool, app_config: &Config, applied_by: Option
     .fetch_one(&mut *tx)
     .await?;
 
-    // 将其他版本标记为非 active
     sqlx::query("UPDATE config_versions SET is_active = FALSE WHERE id != $1")
         .bind(version.id)
         .execute(&mut *tx)
@@ -130,6 +132,15 @@ pub async fn apply_config(pool: &PgPool, app_config: &Config, applied_by: Option
     tx.commit().await?;
 
     Ok(version)
+}
+
+pub async fn get_version(pool: &PgPool, version_id: i32) -> AppResult<ConfigVersion> {
+    let version = sqlx::query_as::<_, ConfigVersion>("SELECT * FROM config_versions WHERE id = $1")
+        .bind(version_id)
+        .fetch_optional(pool)
+        .await?;
+
+    version.ok_or_else(|| AppError::NotFound(format!("配置版本 {} 不存在", version_id)))
 }
 
 /// 查询配置历史版本
@@ -145,7 +156,15 @@ pub async fn list_versions(pool: &PgPool, limit: i64) -> AppResult<Vec<ConfigVer
 }
 
 /// 回滚到指定版本
-pub async fn rollback_config(pool: &PgPool, app_config: &Config, version_id: i32) -> AppResult<ConfigVersion> {
+pub async fn rollback_config(
+    pool: &PgPool,
+    app_config: &Config,
+    apply_lock: &Arc<Mutex<()>>,
+    version_id: i32,
+    applied_by: Option<String>,
+) -> AppResult<ConfigVersion> {
+    let _guard = apply_lock.lock().await;
+
     let version = sqlx::query_as::<_, ConfigVersion>("SELECT * FROM config_versions WHERE id = $1")
         .bind(version_id)
         .fetch_optional(pool)
@@ -154,30 +173,84 @@ pub async fn rollback_config(pool: &PgPool, app_config: &Config, version_id: i32
     let version = version.ok_or_else(|| AppError::NotFound(format!("配置版本 {} 不存在", version_id)))?;
 
     let output_path = format!("{}/ranxin-generated.conf", app_config.gateway_config_dir);
-    write_config_file(&output_path, &version.content).await?;
-
     let nginx = NginxClient::new(app_config.nginx_container_name.clone());
-    nginx.test_config().await?;
-    nginx.reload().await?;
+    write_validate_reload(&output_path, &version.content, &nginx).await?;
 
-    // 更新 active 标记（事务化）
     let mut tx = pool.begin().await?;
     sqlx::query("UPDATE config_versions SET is_active = FALSE")
         .execute(&mut *tx)
         .await?;
-    sqlx::query("UPDATE config_versions SET is_active = TRUE, applied_at = NOW() WHERE id = $1")
-        .bind(version_id)
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "UPDATE config_versions SET is_active = TRUE, applied_at = NOW(), applied_by = $2 WHERE id = $1",
+    )
+    .bind(version_id)
+    .bind(applied_by)
+    .execute(&mut *tx)
+    .await?;
     tx.commit().await?;
 
-    // 重新读取更新后的版本
     let version = sqlx::query_as::<_, ConfigVersion>("SELECT * FROM config_versions WHERE id = $1")
         .bind(version_id)
         .fetch_one(pool)
         .await?;
 
     Ok(version)
+}
+
+async fn write_validate_reload(path: &str, content: &str, nginx: &NginxClient) -> AppResult<()> {
+    let previous = read_config_file(path).await?;
+    write_config_file(path, content).await?;
+
+    if let Err(test_err) = nginx.test_config().await {
+        return Err(restore_and_confirm(path, previous.as_deref(), nginx, test_err).await);
+    }
+    if let Err(reload_err) = nginx.reload().await {
+        return Err(restore_and_confirm(path, previous.as_deref(), nginx, reload_err).await);
+    }
+    Ok(())
+}
+
+async fn restore_and_confirm(
+    path: &str,
+    previous: Option<&str>,
+    nginx: &NginxClient,
+    original_err: AppError,
+) -> AppError {
+    match restore_config_file(path, previous).await {
+        Ok(()) => match nginx.test_config().await {
+            Ok(()) => AppError::Nginx(format!(
+                "{}；磁盘配置已回滚为改动前内容，DB 版本未更新",
+                original_err
+            )),
+            Err(confirm_err) => AppError::Nginx(format!(
+                "{}；磁盘配置已回滚但二次校验失败: {}",
+                original_err, confirm_err
+            )),
+        },
+        Err(restore_err) => AppError::Nginx(format!(
+            "{}；磁盘配置回滚失败: {}",
+            original_err, restore_err
+        )),
+    }
+}
+
+async fn read_config_file(path: &str) -> AppResult<Option<String>> {
+    match tokio::fs::read_to_string(path).await {
+        Ok(content) => Ok(Some(content)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+async fn restore_config_file(path: &str, previous: Option<&str>) -> AppResult<()> {
+    match previous {
+        Some(content) => write_config_file(path, content).await,
+        None => match tokio::fs::remove_file(path).await {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.into()),
+        },
+    }
 }
 
 /// 写入配置文件（先创建父目录，再写入临时文件后 rename，保证原子性）

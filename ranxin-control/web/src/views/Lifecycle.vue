@@ -15,6 +15,7 @@ import {
   Clock,
 } from 'lucide-vue-next'
 import api from '../api'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 /** 项目信息 */
 interface Project {
@@ -48,11 +49,32 @@ const success = ref('')
 const selectedEventId = ref<number | null>(null)
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
+const actionLabels: Record<'start' | 'stop' | 'restart' | 'build', string> = {
+  start: '启动',
+  stop: '停止',
+  restart: '重启',
+  build: '构建',
+}
+
+const actionDialogOpen = ref(false)
+const pendingAction = ref<'start' | 'stop' | 'restart' | 'build' | null>(null)
+
+const actionMessage = computed(() =>
+  pendingAction.value ? `确定要${actionLabels[pendingAction.value]}该项目吗？` : '',
+)
+
+const actionConfirmText = computed(() =>
+  pendingAction.value ? actionLabels[pendingAction.value] : '确认',
+)
+
 /** 启动轮询 */
 function startPolling() {
   stopPolling()
   pollTimer = setInterval(() => {
-    if (selectedId.value) loadEvents()
+    if (selectedId.value) {
+      loadEvents()
+      loadProjects(true)
+    }
   }, 3000)
 }
 
@@ -70,26 +92,31 @@ const selectedProject = computed(() => {
 })
 
 /** 加载项目列表 */
-async function loadProjects() {
+async function loadProjects(silent = false) {
   loading.value = true
-  error.value = ''
+  if (!silent) error.value = ''
   try {
     const res = (await api.get('/projects')) as { data: Project[] }
     projects.value = res.data
-
-    const queryProject = route.query.project
-    if (queryProject) {
-      const id = Number(queryProject)
-      const found = projects.value.find((p) => p.id === id)
-      if (found) selectedId.value = id
-    }
-    if (!selectedId.value && projects.value.length > 0) {
-      selectedId.value = projects.value[0].id
-    }
   } catch (e: any) {
-    error.value = e.message
+    if (!silent) error.value = e.message
   } finally {
     loading.value = false
+  }
+}
+
+function applyInitialSelection() {
+  const queryProject = route.query.project
+  if (queryProject) {
+    const id = Number(queryProject)
+    const found = projects.value.find((p) => p.id === id)
+    if (found) {
+      selectedId.value = id
+      return
+    }
+  }
+  if (!selectedId.value && projects.value.length > 0) {
+    selectedId.value = projects.value[0].id
   }
 }
 
@@ -108,23 +135,29 @@ async function loadEvents() {
   }
 }
 
-/** 执行生命周期动作 */
-async function doAction(action: 'start' | 'stop' | 'restart' | 'build') {
-  if (!selectedId.value) return
-  const labels: Record<string, string> = { start: '启动', stop: '停止', restart: '重启', build: '构建' }
-  if (!confirm(`确定要${labels[action]}该项目吗？`)) return
+function askAction(action: 'start' | 'stop' | 'restart' | 'build') {
+  pendingAction.value = action
+  actionDialogOpen.value = true
+}
+
+async function runAction() {
+  const action = pendingAction.value
+  if (!action || !selectedId.value || acting.value) return
 
   acting.value = true
   error.value = ''
   success.value = ''
   try {
     await api.post(`/lifecycle/${selectedId.value}/${action}`, {})
-    success.value = `已触发${labels[action]}操作`
+    success.value = `已触发${actionLabels[action]}操作`
     loadEvents()
+    loadProjects(true)
   } catch (e: any) {
     error.value = e.message
   } finally {
     acting.value = false
+    actionDialogOpen.value = false
+    pendingAction.value = null
   }
 }
 
@@ -227,6 +260,7 @@ watch(selectedId, () => {
 
 onMounted(() => {
   loadProjects().then(() => {
+    applyInitialSelection()
     loadEvents()
     startPolling()
   })
@@ -342,7 +376,7 @@ onUnmounted(stopPolling)
             <button
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-md border border-rx-success text-rx-success transition-colors duration-150 hover:bg-rx-success-muted disabled:opacity-50"
               :disabled="acting"
-              @click="doAction('start')"
+              @click="askAction('start')"
             >
               <Play class="w-3 h-3" />
               启动
@@ -350,7 +384,7 @@ onUnmounted(stopPolling)
             <button
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-md border border-rx-danger text-rx-danger transition-colors duration-150 hover:bg-rx-danger-muted disabled:opacity-50"
               :disabled="acting"
-              @click="doAction('stop')"
+              @click="askAction('stop')"
             >
               <Square class="w-3 h-3" />
               停止
@@ -358,7 +392,7 @@ onUnmounted(stopPolling)
             <button
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-md border border-rx-primary text-rx-primary transition-colors duration-150 hover:bg-rx-primary-muted disabled:opacity-50"
               :disabled="acting"
-              @click="doAction('restart')"
+              @click="askAction('restart')"
             >
               <RotateCcw class="w-3 h-3" />
               重启
@@ -366,7 +400,7 @@ onUnmounted(stopPolling)
             <button
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-md border border-rx-primary text-rx-primary transition-colors duration-150 hover:bg-rx-primary-muted disabled:opacity-50"
               :disabled="acting"
-              @click="doAction('build')"
+              @click="askAction('build')"
             >
               <Hammer class="w-3 h-3" />
               构建
@@ -453,6 +487,15 @@ onUnmounted(stopPolling)
         </div>
       </section>
     </div>
+
+    <ConfirmDialog
+      v-model="actionDialogOpen"
+      title="生命周期操作"
+      :message="actionMessage"
+      :confirm-text="actionConfirmText"
+      :loading="acting"
+      @confirm="runAction"
+    />
   </div>
 </template>
 
