@@ -14,6 +14,7 @@ pub struct Config {
     /// 不再依赖 task_local：rmcp 的 StreamableHttpService 执行工具时会 spawn 新 task，
     /// axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作取不到 key 返回 401。
     pub api_key: String,
+    pub control_url: String,
 }
 
 impl Config {
@@ -38,6 +39,7 @@ impl Config {
                 .filter(|s| !s.is_empty())
                 .collect(),
             api_key: env::var("MCP_API_KEY").unwrap_or_default(),
+            control_url: env::var("CONTROL_URL").unwrap_or_default(),
         }
     }
 }
