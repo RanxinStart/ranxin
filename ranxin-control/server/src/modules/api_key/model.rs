@@ -56,3 +56,15 @@ pub struct CreateResult {
     /// 明文 key，仅此一次返回，请调用方妥善保存
     pub api_key: String,
 }
+
+/// 内部 Root Key 信息（不含 hash/明文，供独立卡片展示）
+#[derive(Debug, Clone, FromRow, Serialize)]
+pub struct RootKeyInfo {
+    pub id: i64,
+    pub key_prefix: String,
+    pub client_name: String,
+    pub is_revoked: bool,
+    pub created_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+    pub last_used_ip: Option<String>,
+}

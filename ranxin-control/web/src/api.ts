@@ -52,4 +52,8 @@ export const revealApiKey = async (id: number) => {
   return res.data
 }
 
+export const getRootApiKey = () => api.get('/api-keys/root')
+
+export const rotateRootApiKey = () => api.post('/api-keys/root/rotate', {})
+
 export const getConfigVersion = (id: number) => api.get(`/config/versions/${id}`)
