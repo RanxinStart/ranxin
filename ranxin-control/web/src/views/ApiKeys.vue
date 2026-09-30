@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces, Eye } from 'lucide-vue-next'
-import { getApiKeys, createApiKey, revokeApiKey, revealApiKey } from '../api'
+import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces, Eye, Server } from 'lucide-vue-next'
+import { getApiKeys, createApiKey, revokeApiKey, revealApiKey, getRootApiKey, rotateRootApiKey } from '../api'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 /** API Key 列表项 */
 interface ApiKeyItem {
@@ -27,6 +28,26 @@ interface CreatedKey {
 const keys = ref<ApiKeyItem[]>([])
 const loading = ref(false)
 const error = ref('')
+
+// ── 内部 Root Key ─────────────────────────────────────────────
+
+interface RootKeyInfo {
+  id: number
+  key_prefix: string
+  client_name: string
+  is_revoked: boolean
+  created_at: string
+  last_used_at: string | null
+  last_used_ip: string | null
+}
+
+const rootKey = ref<RootKeyInfo | null>(null)
+const rootLoading = ref(false)
+const rootActionError = ref('')
+const rotateDialogOpen = ref(false)
+const rotating = ref(false)
+const rotatedKey = ref<CreatedKey | null>(null)
+const rotatedCopied = ref(false)
 
 // 创建表单
 const showCreate = ref(false)
@@ -274,7 +295,61 @@ async function submitRevoke() {
   }
 }
 
-onMounted(loadKeys)
+async function loadRoot() {
+  rootLoading.value = true
+  rootActionError.value = ''
+  try {
+    const res = await getRootApiKey() as { data: RootKeyInfo | null }
+    rootKey.value = res.data
+  } catch (e: any) {
+    rootKey.value = null
+    rootActionError.value = e.message
+  } finally {
+    rootLoading.value = false
+  }
+}
+
+function refreshAll() {
+  loadKeys()
+  loadRoot()
+}
+
+async function submitRotate() {
+  if (rotating.value) return
+  rotating.value = true
+  rootActionError.value = ''
+  try {
+    const res = await rotateRootApiKey() as { data: CreatedKey }
+    rotatedKey.value = res.data
+    await loadRoot()
+  } catch (e: any) {
+    rootActionError.value = e.message
+  } finally {
+    rotating.value = false
+    rotateDialogOpen.value = false
+  }
+}
+
+async function copyRotatedKey() {
+  if (!rotatedKey.value) return
+  try {
+    await navigator.clipboard.writeText(rotatedKey.value.api_key)
+    rotatedCopied.value = true
+    setTimeout(() => (rotatedCopied.value = false), 2000)
+  } catch {
+    /* 剪贴板不可用时静默忽略 */
+  }
+}
+
+function closeRotated() {
+  rotatedKey.value = null
+  rotatedCopied.value = false
+}
+
+onMounted(() => {
+  loadKeys()
+  loadRoot()
+})
 </script>
 
 <template>
@@ -284,7 +359,7 @@ onMounted(loadKeys)
       <div class="flex items-center gap-2">
         <button
           class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
-          @click="loadKeys"
+          @click="refreshAll"
         >
           <RefreshCw class="w-4 h-4" />
           刷新
@@ -302,6 +377,77 @@ onMounted(loadKeys)
     <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
       {{ error }}
     </div>
+
+    <!-- 内部 Root Key 独立卡片（不出现在下方客户端列表） -->
+    <div class="mb-6 bg-rx-panel border border-rx-border rounded-xl p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3">
+          <span class="p-2 rounded-lg bg-rx-primary/10 text-rx-primary">
+            <Server class="w-4 h-4" />
+          </span>
+          <div>
+            <h3 class="text-sm font-semibold text-rx-text">内部 Root Key</h3>
+            <p class="text-xs text-rx-muted mt-0.5">
+              容器 → 后端服务间调用专用，不发给任何客户端，不出现在下方列表
+            </p>
+          </div>
+        </div>
+        <button
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rx-warning/40 text-rx-warning hover:bg-rx-warning/10 text-sm transition-colors"
+          @click="rotateDialogOpen = true"
+        >
+          <RefreshCw class="w-3.5 h-3.5" />
+          轮换
+        </button>
+      </div>
+
+      <div
+        v-if="rootActionError"
+        class="mt-3 p-3 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20 text-sm"
+      >
+        {{ rootActionError }}
+      </div>
+
+      <div v-if="rootLoading && !rootKey" class="mt-3 text-sm text-rx-muted">加载中...</div>
+
+      <div v-else-if="rootKey" class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+        <div>
+          <span class="block text-xs text-rx-muted mb-1">Key 前缀</span>
+          <code class="font-mono text-rx-text">{{ rootKey.key_prefix }}...</code>
+        </div>
+        <div>
+          <span class="block text-xs text-rx-muted mb-1">状态</span>
+          <span
+            v-if="!rootKey.is_revoked"
+            class="px-2 py-0.5 rounded border text-xs text-rx-success bg-rx-success/10 border-rx-success/20"
+          >启用</span>
+          <span
+            v-else
+            class="px-2 py-0.5 rounded border text-xs text-rx-danger bg-rx-danger/10 border-rx-danger/20"
+          >已吊销</span>
+        </div>
+        <div>
+          <span class="block text-xs text-rx-muted mb-1">最后校验</span>
+          <div v-if="rootKey.last_used_at" class="leading-tight">
+            <div class="text-rx-text">{{ new Date(rootKey.last_used_at).toLocaleString() }}</div>
+            <div v-if="rootKey.last_used_ip" class="text-xs text-rx-muted font-mono">
+              {{ rootKey.last_used_ip }}
+            </div>
+          </div>
+          <span v-else class="text-rx-muted">从未使用</span>
+        </div>
+        <div>
+          <span class="block text-xs text-rx-muted mb-1">创建时间</span>
+          <span class="text-rx-text">{{ new Date(rootKey.created_at).toLocaleString() }}</span>
+        </div>
+      </div>
+
+      <div v-else class="mt-3 text-sm text-rx-muted">
+        尚未创建内部 Root Key，点击右上角「轮换」生成。
+      </div>
+    </div>
+
+    <div class="mb-2 text-sm text-rx-muted">客户端 Keys（发给外部客户端使用）</div>
 
     <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
       <table class="w-full text-left text-sm">
@@ -694,6 +840,75 @@ onMounted(loadKeys)
             @click="submitRevoke"
           >
             {{ revoking ? '处理中...' : '确认吊销' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 轮换 Root Key 确认 -->
+    <ConfirmDialog
+      v-model="rotateDialogOpen"
+      title="轮换内部 Root Key"
+      message="轮换后旧 key 立即失效。新明文需更新到 ranxin-view/.env 与 ranxin-agent-memory/.env 的 MCP_API_KEY，并重启两个 MCP 容器后服务间调用才能恢复。确定轮换？"
+      confirm-text="轮换"
+      danger
+      :loading="rotating"
+      @confirm="submitRotate"
+    />
+
+    <!-- 轮换成功：新明文一次性展示 -->
+    <div
+      v-if="rotatedKey"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      @click.self="closeRotated"
+    >
+      <div class="w-full max-w-xl bg-rx-panel border border-rx-border rounded-xl shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+          <h3 class="text-base font-semibold text-rx-text">Root Key 已轮换</h3>
+          <button
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            aria-label="关闭"
+            @click="closeRotated"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="px-5 py-4 space-y-4">
+          <div class="p-3 rounded-lg bg-rx-warning/10 border border-rx-warning/20 text-sm text-rx-text">
+            旧 key 已立即失效，请立即复制新明文并完成以下更新，否则容器出站校验将持续失败：
+            <ol class="mt-2 list-decimal list-inside space-y-1 text-xs text-rx-muted">
+              <li><code class="font-mono">ranxin-view/.env</code> 中的 <code class="font-mono">MCP_API_KEY=</code></li>
+              <li><code class="font-mono">ranxin-agent-memory/.env</code> 中的 <code class="font-mono">MCP_API_KEY=</code></li>
+              <li>重启 <code class="font-mono">ranxinview-mcp-doc</code> 与 <code class="font-mono">ranxin-agent-memory-mcp</code> 两个容器</li>
+              <li>本地执行 <code class="font-mono">npm run env:lock -- &lt;密码&gt;</code> 同步加密入库</li>
+            </ol>
+          </div>
+
+          <div>
+            <label class="block text-sm text-rx-muted mb-1">新 API Key（明文，仅此一次）</label>
+            <div class="flex items-center gap-2">
+              <code
+                class="flex-1 px-3 py-2 bg-rx-bg border border-rx-border rounded-lg text-xs font-mono break-all"
+              >{{ rotatedKey.api_key }}</code>
+              <button
+                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-sm transition-colors"
+                @click="copyRotatedKey"
+              >
+                <Copy v-if="!rotatedCopied" class="w-4 h-4" />
+                <Check v-else class="w-4 h-4" />
+                {{ rotatedCopied ? '已复制' : '复制' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end px-5 py-4 border-t border-rx-border">
+          <button
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            @click="closeRotated"
+          >
+            完成
           </button>
         </div>
       </div>

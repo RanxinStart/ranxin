@@ -15,6 +15,8 @@ use crate::state::AppState;
 pub fn management_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list).post(handler::create))
+        .route("/root", get(handler::get_root))
+        .route("/root/rotate", post(handler::rotate_root))
         .route("/{id}/revoke", post(handler::revoke))
         .route("/{id}/key", get(handler::reveal))
 }

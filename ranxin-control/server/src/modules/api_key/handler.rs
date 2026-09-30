@@ -7,7 +7,12 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::{error::AppError, modules::auth::model::AuthUser, state::AppState};
+use crate::{
+    error::AppError,
+    extractors::AuditContext,
+    modules::auth::model::AuthUser,
+    state::AppState,
+};
 
 use super::model::CreateApiKeyRequest;
 use super::service;
@@ -123,4 +128,47 @@ pub async fn verify(
 #[derive(Debug, Deserialize)]
 pub struct VerifyApiKeyRequest {
     pub api_key: String,
+}
+
+/// 查询内部 Root Key 处理器（仅 super_admin；不存在时 data 为 null）
+pub async fn get_root(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+) -> Result<impl IntoResponse, AppError> {
+    if current.role != "super_admin" {
+        return Err(AppError::Forbidden("仅 super_admin 可查看内部 Root Key".into()));
+    }
+    let info = service::get_root_key(&state.pool).await?;
+    Ok(Json(json!({ "success": true, "data": info })))
+}
+
+/// 轮换内部 Root Key 处理器（仅 super_admin）
+///
+/// 审计仅记录前后缀等元信息，明文只出现在本接口响应体中，绝不写入审计日志。
+pub async fn rotate_root(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+    ctx: AuditContext,
+) -> Result<impl IntoResponse, AppError> {
+    if current.role != "super_admin" {
+        return Err(AppError::Forbidden("仅 super_admin 可轮换内部 Root Key".into()));
+    }
+    let before = service::get_root_key(&state.pool).await?;
+    let result =
+        service::rotate_root_key(&state.pool, Some(current.user_id as i64), state.config.aes_key.as_ref())
+            .await?;
+    let after = service::get_root_key(&state.pool).await?;
+    let _ = crate::modules::audit::service::log_operation(
+        &state.pool,
+        "rotate_root_api_key",
+        "api_key",
+        &result.id.to_string(),
+        before.as_ref(),
+        after.as_ref(),
+        &ctx,
+        true,
+        None,
+    )
+    .await;
+    Ok(Json(json!({ "success": true, "data": result })))
 }

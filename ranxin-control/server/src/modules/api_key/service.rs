@@ -4,7 +4,9 @@ use uuid::Uuid;
 
 use crate::error::{AppError, AppResult};
 
-use super::model::{ApiKeySummary, CreateResult, VerifyResult};
+use super::model::{ApiKeySummary, CreateResult, RootKeyInfo, VerifyResult};
+
+pub const ROOT_CLIENT_NAME: &str = "internal-root";
 
 /// 生成随机 API Key
 ///
@@ -89,12 +91,12 @@ pub async fn reveal_api_key(
     crate::crypto::decrypt(aes_key, &encrypted)
 }
 
-/// 查询 API Key 列表（不含 hash，含最后使用信息）
+/// 查询 API Key 列表（不含 hash，含最后使用信息；内部 Root Key 不在列表中展示）
 pub async fn list_api_keys(pool: &PgPool) -> AppResult<Vec<ApiKeySummary>> {
     let rows: Vec<(i64, String, String, bool, DateTime<Utc>, Option<DateTime<Utc>>, Option<String>)> =
         sqlx::query_as(
             "SELECT id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip \
-             FROM api_keys ORDER BY created_at DESC",
+             FROM api_keys WHERE kind = 'client' ORDER BY created_at DESC",
         )
         .fetch_all(pool)
         .await?;
@@ -127,6 +129,80 @@ pub async fn revoke_api_key(pool: &PgPool, id: i64) -> AppResult<()> {
         return Err(AppError::NotFound(format!("API Key {} 不存在", id)));
     }
     Ok(())
+}
+
+/// 查询内部 Root Key（不存在时返回 None，由 handler 返回 data: null）
+pub async fn get_root_key(pool: &PgPool) -> AppResult<Option<RootKeyInfo>> {
+    sqlx::query_as::<_, RootKeyInfo>(
+        "SELECT id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip \
+         FROM api_keys WHERE kind = 'root' ORDER BY id LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(Into::into)
+}
+
+/// 轮换内部 Root Key（原地更新；不存在则创建）
+///
+/// 旧 key 立即失效：持有旧 key 的容器（mcp-doc / memory-mcp）在更新 .env 并重启前，
+/// 其出站校验会失败，新明文仅在本方法返回值中出现一次。
+pub async fn rotate_root_key(
+    pool: &PgPool,
+    created_by: Option<i64>,
+    aes_key: Option<&[u8; 32]>,
+) -> AppResult<CreateResult> {
+    let api_key = generate_api_key();
+    let key_hash = bcrypt::hash(&api_key, bcrypt::DEFAULT_COST)
+        .map_err(|e| AppError::Internal(format!("bcrypt 哈希失败: {}", e)))?;
+    let key_prefix: String = api_key.chars().take(8).collect();
+    let key_encrypted: Option<String> = match aes_key {
+        Some(k) => Some(crate::crypto::encrypt(k, &api_key)?),
+        None => None,
+    };
+
+    let existing: Option<i64> =
+        sqlx::query_scalar("SELECT id FROM api_keys WHERE kind = 'root' ORDER BY id LIMIT 1")
+            .fetch_optional(pool)
+            .await?;
+
+    let id = match existing {
+        Some(id) => {
+            sqlx::query(
+                "UPDATE api_keys SET key_hash = $2, key_prefix = $3, key_encrypted = $4, \
+                 is_revoked = false, created_by = $5, created_at = NOW(), \
+                 last_used_at = NULL, last_used_ip = NULL \
+                 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(&key_hash)
+            .bind(&key_prefix)
+            .bind(&key_encrypted)
+            .bind(created_by)
+            .execute(pool)
+            .await?;
+            id
+        }
+        None => {
+            sqlx::query_scalar(
+                "INSERT INTO api_keys (key_hash, key_prefix, client_name, created_by, key_encrypted, kind) \
+                 VALUES ($1, $2, $3, $4, $5, 'root') RETURNING id",
+            )
+            .bind(&key_hash)
+            .bind(&key_prefix)
+            .bind(ROOT_CLIENT_NAME)
+            .bind(created_by)
+            .bind(&key_encrypted)
+            .fetch_one(pool)
+            .await?
+        }
+    };
+
+    Ok(CreateResult {
+        id,
+        key_prefix,
+        client_name: ROOT_CLIENT_NAME.to_string(),
+        api_key,
+    })
 }
 
 /// 校验明文 API Key
