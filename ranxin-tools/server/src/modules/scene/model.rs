@@ -26,6 +26,15 @@ pub struct SceneImage {
     pub created_at: DateTime<Utc>,
 }
 
+impl crate::cos::CosObjectUrl for SceneImage {
+    fn cos_key(&self) -> &str {
+        &self.cos_key
+    }
+    fn cos_url_mut(&mut self) -> &mut String {
+        &mut self.cos_url
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct SceneResult {
     pub id: Uuid,

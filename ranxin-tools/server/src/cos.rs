@@ -59,6 +59,40 @@ pub fn public_url(
     format!("https://{}{}", host, normalize_key_path(object_key))
 }
 
+/// 可推导公网 URL 的记录：`cos_key` 是唯一事实，`cos_url` 只是派生展示值
+pub trait CosObjectUrl {
+    fn cos_key(&self) -> &str;
+    fn cos_url_mut(&mut self) -> &mut String;
+}
+
+impl crate::AppState {
+    /// 由 object key + 当前配置推导公网访问 URL
+    ///
+    /// URL 中的域名只来自配置（COS_CUSTOM_DOMAIN / bucket+region），
+    /// 绝不从数据库或客户端取值，避免域名/证书变更后历史数据漂移。
+    pub fn cos_object_url(&self, object_key: &str) -> String {
+        public_url(
+            &self.config.cos_bucket,
+            &self.config.cos_region,
+            object_key,
+            self.config.cos_custom_domain.as_deref(),
+        )
+    }
+
+    /// 用当前配置覆盖单条记录中的 cos_url
+    pub fn apply_cos_url<T: CosObjectUrl>(&self, item: &mut T) {
+        let url = self.cos_object_url(item.cos_key());
+        *item.cos_url_mut() = url;
+    }
+
+    /// 批量覆盖记录中的 cos_url
+    pub fn apply_cos_urls<T: CosObjectUrl>(&self, items: &mut [T]) {
+        for item in items {
+            self.apply_cos_url(item);
+        }
+    }
+}
+
 /// 生成腾讯云 COS 预签名 URL
 ///
 /// 当配置了自定义域名时，上传 URL 和访问 URL 都会统一走自定义域名，

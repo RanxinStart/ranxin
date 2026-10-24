@@ -30,6 +30,15 @@ pub struct PromptItemImage {
     pub created_at: DateTime<Utc>,
 }
 
+impl crate::cos::CosObjectUrl for PromptItemImage {
+    fn cos_key(&self) -> &str {
+        &self.cos_key
+    }
+    fn cos_url_mut(&mut self) -> &mut String {
+        &mut self.cos_url
+    }
+}
+
 #[derive(Debug, Serialize, FromRow)]
 pub struct PrePromptSummary {
     pub id: Uuid,
