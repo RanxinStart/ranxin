@@ -114,12 +114,7 @@ pub async fn register(
     }
 
     // cos_url 由服务端推导（SSOT），与签发上传 URL 时返回的一致
-    let cos_url = cos::public_url(
-        &state.config.cos_bucket,
-        &state.config.cos_region,
-        &req.cos_key,
-        state.config.cos_custom_domain.as_deref(),
-    );
+    let cos_url = state.cos_object_url(&req.cos_key);
 
     let img = service::upsert(
         &state.db_pool,
@@ -136,7 +131,8 @@ pub async fn register(
 
 /// 已保存图片列表
 pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<GilbertImage>>, AppError> {
-    let items = service::list(&state.db_pool).await?;
+    let mut items = service::list(&state.db_pool).await?;
+    state.apply_cos_urls(&mut items);
     Ok(Json(items))
 }
 

@@ -36,12 +36,12 @@ pub async fn generate_upload_url(
         return Err(AppError::RateLimited("上传过于频繁，请 1 分钟后再试".into()));
     }
 
-    // 去重：命中则直接复用
+    // 去重：命中则直接复用（URL 由 cos_key + 当前配置推导，不信任库内历史域名）
     if let Some(existing) = service::find_by_hash(&state.db_pool, &req.content_hash).await {
         return Ok(Json(json!({
             "exists": true,
             "cos_key": existing.cos_key,
-            "cos_url": existing.cos_url,
+            "cos_url": state.cos_object_url(&existing.cos_key),
         })));
     }
 
@@ -88,7 +88,7 @@ pub async fn generate_upload_url(
 pub async fn confirm_upload(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(req): Json<ConfirmUploadReq>,
+    Json(mut req): Json<ConfirmUploadReq>,
 ) -> Result<Json<UploadedImage>, AppError> {
     // 限流：IP + 上传端点共用同一窗口
     let ip = client_ip(&headers);
@@ -104,6 +104,9 @@ pub async fn confirm_upload(
             MAX_IMAGE_BYTES / (1024 * 1024)
         )));
     }
+
+    // cos_url 由服务端按配置推导（SSOT），忽略客户端传入值
+    req.cos_url = state.cos_object_url(&req.cos_key);
 
     let img = service::upsert(&state.db_pool, req).await?;
     Ok(Json(img))

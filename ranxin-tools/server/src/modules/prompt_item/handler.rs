@@ -15,7 +15,11 @@ pub async fn create_prompt_item(State(state): State<AppState>, Json(req): Json<C
 }
 
 pub async fn get_prompt_item(State(state): State<AppState>, Path(id): Path<Uuid>) -> Result<Json<PromptItemDetail>, AppError> {
-    let detail = service::get_prompt_item_detail(&state.db_pool, id).await?;
+    let mut detail = service::get_prompt_item_detail(&state.db_pool, id).await?;
+    state.apply_cos_urls(&mut detail.images);
+    for child in &mut detail.children {
+        state.apply_cos_urls(&mut child.images);
+    }
     Ok(Json(detail))
 }
 
@@ -42,8 +46,13 @@ pub async fn fork_prompt_item(
 pub async fn create_result(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-    Json(req): Json<CreateResultReq>,
+    Json(mut req): Json<CreateResultReq>,
 ) -> Result<Json<PromptItem>, AppError> {
+    if let Some(images) = req.images.as_mut() {
+        for img in images {
+            img.cos_url = state.cos_object_url(&img.cos_key);
+        }
+    }
     let item = service::create_result(&state.db_pool, id, req).await?;
     Ok(Json(item))
 }
@@ -78,8 +87,11 @@ pub async fn delete_result(
 pub async fn add_images(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-    Json(images): Json<Vec<CreateImageReq>>,
+    Json(mut images): Json<Vec<CreateImageReq>>,
 ) -> Result<Json<Vec<PromptItemImage>>, AppError> {
+    for img in &mut images {
+        img.cos_url = state.cos_object_url(&img.cos_key);
+    }
     let inserted = service::add_images(&state.db_pool, id, images).await?;
     Ok(Json(inserted))
 }

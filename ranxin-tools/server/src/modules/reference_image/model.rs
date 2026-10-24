@@ -20,6 +20,15 @@ pub struct ReferenceImage {
     pub updated_at: DateTime<Utc>,
 }
 
+impl crate::cos::CosObjectUrl for ReferenceImage {
+    fn cos_key(&self) -> &str {
+        &self.cos_key
+    }
+    fn cos_url_mut(&mut self) -> &mut String {
+        &mut self.cos_url
+    }
+}
+
 /// 新增参考图请求
 ///
 /// 前端完成上传（走 /api/uploads 公共接口）后，用返回的 cos_key/cos_url

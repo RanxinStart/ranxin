@@ -17,7 +17,8 @@ pub async fn create_scene(State(state): State<AppState>, Json(req): Json<CreateS
 pub async fn get_scene(State(state): State<AppState>, Path(id): Path<Uuid>) -> Result<Json<Value>, AppError> {
     let scene = service::get_scene(&state.db_pool, id).await?;
     let images = service::list_images(&state.db_pool, id).await?;
-    let scene_images: Vec<_> = images.into_iter().filter(|i| i.result_id.is_none()).collect();
+    let mut scene_images: Vec<_> = images.into_iter().filter(|i| i.result_id.is_none()).collect();
+    state.apply_cos_urls(&mut scene_images);
     
     Ok(Json(json!({
         "scene": scene,
@@ -60,7 +61,8 @@ pub async fn generate_upload_url(State(state): State<AppState>, Path(id): Path<U
     })))
 }
 
-pub async fn register_image(State(state): State<AppState>, Path(id): Path<Uuid>, Json(req): Json<RegisterImageReq>) -> Result<Json<SceneImage>, AppError> {
+pub async fn register_image(State(state): State<AppState>, Path(id): Path<Uuid>, Json(mut req): Json<RegisterImageReq>) -> Result<Json<SceneImage>, AppError> {
+    req.cos_url = state.cos_object_url(&req.cos_key);
     let img = service::register_image(&state.db_pool, id, None, req).await?;
     Ok(Json(img))
 }
@@ -83,7 +85,8 @@ pub async fn create_result(State(state): State<AppState>, Path(id): Path<Uuid>, 
 pub async fn get_result(State(state): State<AppState>, Path((scene_id, result_id)): Path<(Uuid, Uuid)>) -> Result<Json<Value>, AppError> {
     let result = service::get_result(&state.db_pool, result_id).await?;
     let images = service::list_images(&state.db_pool, scene_id).await?;
-    let result_images: Vec<_> = images.into_iter().filter(|i| i.result_id == Some(result_id)).collect();
+    let mut result_images: Vec<_> = images.into_iter().filter(|i| i.result_id == Some(result_id)).collect();
+    state.apply_cos_urls(&mut result_images);
     
     Ok(Json(json!({
         "result": result,
@@ -116,7 +119,8 @@ pub async fn generate_result_upload_url(State(state): State<AppState>, Path((sce
     })))
 }
 
-pub async fn register_result_image(State(state): State<AppState>, Path((scene_id, result_id)): Path<(Uuid, Uuid)>, Json(req): Json<RegisterImageReq>) -> Result<Json<SceneImage>, AppError> {
+pub async fn register_result_image(State(state): State<AppState>, Path((scene_id, result_id)): Path<(Uuid, Uuid)>, Json(mut req): Json<RegisterImageReq>) -> Result<Json<SceneImage>, AppError> {
+    req.cos_url = state.cos_object_url(&req.cos_key);
     let img = service::register_image(&state.db_pool, scene_id, Some(result_id), req).await?;
     Ok(Json(img))
 }

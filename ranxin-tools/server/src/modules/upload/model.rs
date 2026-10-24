@@ -21,6 +21,15 @@ pub struct UploadedImage {
     pub created_at: DateTime<Utc>,
 }
 
+impl crate::cos::CosObjectUrl for UploadedImage {
+    fn cos_key(&self) -> &str {
+        &self.cos_key
+    }
+    fn cos_url_mut(&mut self) -> &mut String {
+        &mut self.cos_url
+    }
+}
+
 /// 生成上传预签名 URL 请求
 ///
 /// - `app` / `tool`：COS 路径层级，决定 object_key 为 `{app}/{tool}/{hash}.webp`
