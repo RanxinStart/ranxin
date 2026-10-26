@@ -67,11 +67,17 @@ function createRenderer() {
     const data={...values,CSS:css,JS:js,EXPLORATION_ENTRY:exploration,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
     return template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>data[key]===undefined?'':data[key]);
   }
+  function relatedTopics(doc,ctx,out) {
+    const row=ctx.rows.find(row=>row.id===doc.id);
+    if(ctx.associationPolicy!==1||!row||!row.topics.length)return '';
+    const guide='docs/rules/html/'+ctx.explorationDocument+'.html';
+    return '<section class="visual-section" id="related-topics" data-visual-type="relations"><div class="section-heading"><h2>相关探索方向</h2><a href="#related-topics">#related-topics</a></div><p class="section-note">文档关联自动同步到探索指引与调研提示词；关联表示值得核对，不代表主题已被完整约定。</p><div class="related-topic-links">'+ctx.explorationTopics.filter(topic=>row.topics.includes(topic.id)).map(topic=>'<a href="'+esc(link(out,guide))+'#explore-'+esc(topic.id)+'">'+esc(topic.title)+' ↗</a>').join('')+'</div></section>';
+  }
   function render(doc,visual,source,record,ctx,out,archived=false) {
     const history=(ctx.states[doc.id]&&ctx.states[doc.id].history)||[];
     const versions='<details class="version-menu"><summary>v'+esc(record.version)+(archived?' · 历史':' · 最新')+'</summary><div><a href="'+esc(link(out,'docs/rules/html/'+doc.id+'.html'))+'">查看最新</a>'+history.slice().reverse().map(v=>'<a href="'+esc(link(out,v.html))+'">v'+esc(v.version)+'</a>').join('')+'</div></details>';
     const heading='<header class="document-heading"><p class="eyebrow">'+esc(doc.category)+' / '+esc(visual.kind==='design'?'设计理念的实际样张':visual.kind==='exploration'?'还可以和 AI 约定什么':'规则如何起作用')+'</p><h1>'+esc(doc.title)+'</h1><p class="lede">'+esc(visual.intro)+'</p><div class="doc-meta"><span class="pill">v'+esc(record.version)+'</span><span>'+esc(archived?'历史 / 备用，不自动执行':doc.enabled===false?'停用':doc.status)+'</span><span>'+esc(doc.source)+'</span></div></header>';
-    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):visual.kind==='exploration'?renderExploration(doc,visual,ctx,out):'')+visual.sections.map(renderSection).join('')+sourceContent(source);
+    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):visual.kind==='exploration'?renderExploration(doc,visual,ctx,out):'')+visual.sections.map(renderSection).join('')+relatedTopics(doc,ctx,out)+sourceContent(source);
     return page({TITLE:esc(doc.title+' · v'+record.version),KIND:visual.kind,FLAVOR:visual.flavor||'',SOURCE_HASH:record.sourceHash,VISUAL_HASH:record.visualHash,ID:doc.id,VERSION:record.version,CONTENT:content,VERSIONS:versions,FOOTER:esc('源文件：'+doc.source+' · 文档 ID：'+doc.id+' · '+(archived?'归档快照':'最新展示')+' · 源哈希 '+record.sourceHash.slice(0,12))},ctx,out);
   }
   function index(ctx) {

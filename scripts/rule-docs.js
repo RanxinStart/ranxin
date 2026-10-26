@@ -7,6 +7,8 @@ const {execFileSync}=require('node:child_process');
 const {createRenderer}=require('./rule-docs/render');
 const {classify}=require('./rule-docs/catalog');
 const {validateExploration}=require('./rule-docs/exploration');
+const {validateAssociations}=require('./rule-docs/associations');
+const {validateNavigation}=require('./rule-docs/navigation');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const json=value=>JSON.stringify(value,null,2)+'\n';
 function nextVersion(current,major=false){const [a,b]=current.split('.').map(Number);return major?(a+1)+'.0':a+'.'+(b+1);}
@@ -37,6 +39,7 @@ function readInputs(root) {
   const stateFile=safePath(root,'docs/rules/state.json');
   const knownState=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):null;
   if(catalog.schemaVersion!==1||!Array.isArray(catalog.documents)||!catalog.documents.length)throw new Error('Invalid rule catalog');
+  if(knownState&&knownState.associationPolicy===1&&catalog.associationPolicy!==1)throw new Error('Cannot silently disable established document association checks');
   classify(catalog);
   const ids=new Set(),sources=new Set();
   function visualFor(key,source) {
@@ -51,7 +54,7 @@ function readInputs(root) {
       sourceHash=v.reviewedSourceHash;
     }
     if(!['rule','design','reference','preference','local','workflow','exploration'].includes(v.kind)||!v.intro||!Array.isArray(v.sections)||v.sections.length<2)throw new Error(key+': visual needs a kind, an introduction and at least two semantic sections');
-    const anchors=new Set(['source']);
+    const anchors=new Set(['source','related-topics']);
     if(v.kind==='design'){
       if(v.flavor&&!['legacy','current'].includes(v.flavor))throw new Error(key+': invalid design flavor');
       if(!v.design||!Array.isArray(v.design.palette)||v.design.palette.length<3||!Array.isArray(v.design.typography)||!v.design.typography.length)throw new Error(key+': design needs palette and typography');
@@ -76,7 +79,8 @@ function readInputs(root) {
   }
   if(catalog.explorationDocument&&(!inputs.has(catalog.explorationDocument)||inputs.get(catalog.explorationDocument).visual.kind!=='exploration'))throw new Error('Exploration entry must reference an exploration document');
   for(const f of discover(root))if(!sources.has(f))throw new Error('Markdown has no registered visual/HTML: '+f);
-  return {catalog,inputs,catalogHash:hash(catalogText)};
+  const associations=validateAssociations(catalog,inputs);
+  return {catalog,inputs,associations,catalogHash:hash(catalogText)};
 }
 function readState(root,required) {
   const p=safePath(root,'docs/rules/state.json');
@@ -101,13 +105,13 @@ function assignPaths(id,r) {
   const base='docs/rules/history/'+id+'/'+r.version;
   return {...r,md:base+'.md',html:base+'.html',visual:base+'.visual.json'};
 }
-function context(catalog,state) {
+function context(catalog,state,inputs) {
   const rows=[],classification=classify(catalog);
   for(const doc of catalog.documents){
     const d=state.documents[doc.id],current=d.history.find(r=>r.version===d.currentVersion);
     const category=classification.byDocument.get(doc.id);
-    rows.push({id:doc.id,...category,title:doc.title,source:doc.source,purpose:doc.purpose,status:doc.enabled?doc.status:'停用',version:current.version,output:'docs/rules/html/'+doc.id+'.html',history:d.history.filter(r=>r.version!==d.currentVersion).slice().reverse()});
-  }return {rows,categories:classification.tree,states:state.documents,explorationDocument:catalog.explorationDocument};
+    rows.push({id:doc.id,...category,title:doc.title,source:doc.source,purpose:doc.purpose,status:doc.enabled?doc.status:'停用',version:current.version,topics:doc.associations&&doc.associations.topics,output:'docs/rules/html/'+doc.id+'.html',history:d.history.filter(r=>r.version!==d.currentVersion).slice().reverse()});
+  }return {rows,categories:classification.tree,states:state.documents,associationPolicy:catalog.associationPolicy,explorationDocument:catalog.explorationDocument,explorationTopics:catalog.explorationDocument?inputs.get(catalog.explorationDocument).visual.exploration.topics:[]};
 }
 function atomicWrite(root,relative,content,immutable=false) {
   const p=safePath(root,relative);
@@ -146,7 +150,8 @@ function syncInternal(root,majorIds=[]) {
     }
   }
   state.catalogHash=catalogHash;
-  const renderer=createRenderer(),ctx=context(catalog,state),writes=[];
+  if(catalog.associationPolicy!==undefined)state.associationPolicy=catalog.associationPolicy;
+  const renderer=createRenderer(),ctx=context(catalog,state,inputs),writes=[];
   for(const {doc,input,r} of pending){
     const html=renderer.render(doc,input.visual,input.text,r,ctx,r.html,true);
     const visual=json(input.visual);r.htmlHash=hash(html);r.snapshotVisualHash=hash(visual);
@@ -173,10 +178,10 @@ function sync(root,majorIds=[]) {
   finally{fs.closeSync(handle);fs.unlinkSync(lock);}
 }
 function check(root) {
-  const {catalog,inputs,catalogHash}=readInputs(root),state=readState(root,true);
+  const {catalog,inputs,associations,catalogHash}=readInputs(root),state=readState(root,true);
   verifyHistory(root,state);
   if(state.catalogHash!==catalogHash)throw new Error('Rule catalog changed without regenerating HTML');
-  const renderer=createRenderer(),ctx=context(catalog,state);
+  const renderer=createRenderer(),ctx=context(catalog,state,inputs),pages=new Map();
   for(const doc of catalog.documents){
     const d=state.documents[doc.id];if(!d)throw new Error('No version for '+doc.id);
     const r=d.history.find(v=>v.version===d.currentVersion),input=inputs.get(doc.id);
@@ -184,12 +189,16 @@ function check(root) {
     for(const old of input.imports)if(!d.history.some(v=>v.source===old.source&&v.sourceHash===old.sourceHash))throw new Error('Legacy source differs from archive: '+old.source);
     const output='docs/rules/html/'+doc.id+'.html',expected=renderer.render(doc,input.visual,input.text,r,ctx,output),p=safePath(root,output);
     if(!fs.existsSync(p)||fs.readFileSync(p,'utf8')!==expected)throw new Error('Missing/stale latest HTML: '+output);
-    const ids=[...expected.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
-    if(new Set(ids).size!==ids.length)throw new Error('Duplicate HTML anchor in '+output);
-    for(const m of expected.matchAll(/href="#([^"]+)"/g))if(!ids.includes(m[1]))throw new Error('Missing HTML anchor '+m[1]);
+    pages.set(output,expected);
   }
   const index=safePath(root,'docs/rules/html/index.html');
   if(!fs.existsSync(index)||fs.readFileSync(index,'utf8')!==renderer.index(ctx))throw new Error('Missing/stale searchable catalog HTML');
+  pages.set('docs/rules/html/index.html',fs.readFileSync(index,'utf8'));
+  for(const file of fs.readdirSync(safePath(root,'docs/rules/html')))if(file.endsWith('.html')&&!pages.has('docs/rules/html/'+file))throw new Error('Orphan latest HTML has no registered document: '+file);
+  const categories=classify(catalog);
+  const historyTargets=Object.values(state.documents).flatMap(doc=>doc.history.map(r=>r.html));
+  const links=validateNavigation(pages,{documentIds:catalog.documents.map(doc=>doc.id),historyTargets,explorationDocument:catalog.explorationDocument,categoryIds:[...categories.nodes.keys()]},file=>fs.readFileSync(safePath(root,file),'utf8'));
+  if(associations.enabled)console.log('Rule associations OK: '+associations.documents+' reviewed documents, '+associations.edges+' topic links, '+associations.excluded+' explicit exclusions; '+links+' local HTML links/anchors verified.');
   console.log('Rule visuals OK: '+catalog.documents.length+' current documents, source/visual hashes, latest HTML and immutable history verified.');
 }
 function serve(root,port) {
@@ -217,4 +226,4 @@ if(require.main===module){
     if(command==='sync')sync(root,major);else if(command==='check')check(root);else if(command==='serve')serve(root,port);else throw new Error('Expected sync, check or serve');
   }catch(error){console.error('Rule documents: '+error.message);process.exitCode=1;}
 }
-module.exports={sync,check,nextVersion,safePath,serve};
+module.exports={sync,check,nextVersion,safePath,serve,discover};

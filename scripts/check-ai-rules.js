@@ -5,7 +5,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { discover, check } = require('./rule-docs');
 
 const repoRoot = path.resolve(__dirname, '..');
 const rootBudget = 12 * 1024;
@@ -14,11 +14,7 @@ const chainBudget = 32 * 1024;
 const failures = [];
 
 try {
-  const files = [...new Set(execFileSync('git', [
-    'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
-    'AGENTS.md', 'AGENTS.override.md', '**/AGENTS.md', '**/AGENTS.override.md',
-    'docs/**/*.md',
-  ], { cwd: repoRoot, encoding: 'utf8' }).split('\0').filter(file => file && !file.startsWith('docs/rules/history/')))].sort();
+  const files = [...new Set(discover(repoRoot))].sort();
 
   if (!files.includes('AGENTS.md')) failures.push('Missing root AGENTS.md');
   const instructions = new Map();
@@ -92,10 +88,9 @@ try {
     for (const failure of failures) console.error('ERROR: ' + failure);
     process.exitCode = 1;
   } else {
-    const { check } = require('./rule-docs');
     check(repoRoot);
     console.log('AI rules OK: ' + files.length + ' files, ' + linkCount + ' local link targets, max project chain ' + maxChain + '/' + chainBudget + ' bytes.');
-    console.log('Budgets: root ' + rootBudget + ', local ' + localBudget + ' bytes. Link fragments, external URLs and semantic consistency require separate review.');
+    console.log('Budgets: root ' + rootBudget + ', local ' + localBudget + ' bytes. External URLs, Markdown fragments and semantic relevance require separate review.');
   }
 } catch (error) {
   console.error('AI rules check failed: ' + error.message);

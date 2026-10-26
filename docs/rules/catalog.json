@@ -10,7 +10,20 @@
       "purpose": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "architecture-modules"
+      "categoryId": "architecture-modules",
+      "associations": {
+        "topics": [
+          "decision-reasoning",
+          "technology-priorities",
+          "architecture-boundaries",
+          "interaction-states",
+          "delivery-rollback",
+          "debug-observability",
+          "data-lifecycle",
+          "product-constraints"
+        ],
+        "reviewedSourceHash": "b8120e2f3bc925687ed3b56c6b931822c475dfda251d464b680e3d75fabd2393"
+      }
     },
     {
       "id": "database-migrations",
@@ -20,7 +33,13 @@
       "purpose": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "data-secrets"
+      "categoryId": "data-secrets",
+      "associations": {
+        "topics": [
+          "data-lifecycle"
+        ],
+        "reviewedSourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236"
+      }
     },
     {
       "id": "docker-standard",
@@ -30,7 +49,14 @@
       "purpose": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "build-protocols"
+      "categoryId": "build-protocols",
+      "associations": {
+        "topics": [
+          "cross-platform-tooling",
+          "delivery-rollback"
+        ],
+        "reviewedSourceHash": "5f5dde86926629de1a517cd4f711cbde4d1624bb1ce172ee005972eb6bf53116"
+      }
     },
     {
       "id": "secrets",
@@ -40,7 +66,15 @@
       "purpose": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "data-secrets"
+      "categoryId": "data-secrets",
+      "associations": {
+        "topics": [
+          "credentials-access",
+          "privacy-retention",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "64f3bef62d42d27f470938b14cad8051446107d8124d8468f9cfef2e2322253c"
+      }
     },
     {
       "id": "project-structure",
@@ -50,7 +84,19 @@
       "purpose": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "architecture-modules"
+      "categoryId": "architecture-modules",
+      "associations": {
+        "topics": [
+          "decision-reasoning",
+          "technology-priorities",
+          "dependencies-upgrades",
+          "architecture-boundaries",
+          "api-compatibility",
+          "code-conventions",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "f083d332486f5b4abe2b15f12c92fb66df5eabe9c46735bf609c5d4595430432"
+      }
     },
     {
       "id": "auth",
@@ -60,7 +106,15 @@
       "purpose": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "identity-access"
+      "categoryId": "identity-access",
+      "associations": {
+        "topics": [
+          "api-compatibility",
+          "credentials-access",
+          "privacy-retention"
+        ],
+        "reviewedSourceHash": "f7e713c5a15fb66872771d57e3a3d8afee0e04bf73f346097ff3aa2b004506ab"
+      }
     },
     {
       "id": "mcp",
@@ -70,7 +124,15 @@
       "purpose": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "build-protocols"
+      "categoryId": "build-protocols",
+      "associations": {
+        "topics": [
+          "api-compatibility",
+          "credentials-access",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "a579aadd5a9b8c98c2b81a0541346e3709efa3cb3194c1bc159105fd1d518844"
+      }
     },
     {
       "id": "root-agents",
@@ -80,7 +142,22 @@
       "purpose": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "global-entry"
+      "categoryId": "global-entry",
+      "associations": {
+        "topics": [
+          "conversation-style",
+          "autonomy-clarification",
+          "progress-delivery",
+          "collaboration-roles",
+          "context-memory",
+          "testing-evidence",
+          "review-refactoring",
+          "git-releases",
+          "external-tools",
+          "rule-conflicts"
+        ],
+        "reviewedSourceHash": "52da8792ed41789867c055e6f563062279e40e6dd7fac24000191be42d437f54"
+      }
     },
     {
       "id": "rule-writing",
@@ -90,7 +167,19 @@
       "purpose": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "rule-maintenance"
+      "categoryId": "rule-maintenance",
+      "associations": {
+        "topics": [
+          "conversation-style",
+          "context-memory",
+          "review-refactoring",
+          "debug-observability",
+          "document-roles",
+          "rule-conflicts",
+          "rule-experiments"
+        ],
+        "reviewedSourceHash": "a5413a31b1dbd4fa4cba9549b7e4edc6a6a3a5242b88bccbd83f99e3b4acb464"
+      }
     },
     {
       "id": "rule-visualization",
@@ -100,7 +189,16 @@
       "purpose": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "rule-maintenance"
+      "categoryId": "rule-maintenance",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "document-roles",
+          "rule-conflicts",
+          "rule-experiments"
+        ],
+        "reviewedSourceHash": "05522f4d921568c97faa136b48c229ce064e95030cb9385bbb17c7c9d2e3c038"
+      }
     },
     {
       "id": "rule-exploration",
@@ -110,7 +208,12 @@
       "categoryId": "rule-maintenance",
       "purpose": "从六个领域、三十个候选方向出发，复制带项目上下文的提示词，调研比较后再决定新增或修订。",
       "enabled": true,
-      "status": "启用，作为探索入口；候选不自动执行"
+      "status": "启用，作为探索入口；候选不自动执行",
+      "associations": {
+        "topics": [],
+        "reviewedSourceHash": "c9c56a6fa76d76456a6ecf632b34069d161953957c1b0fd81448fddf5658658b",
+        "notApplicableReason": "这是探索方向的导航与调研方法，不是某一候选主题的具体约定；通过头部入口和规则目录进入。"
+      }
     },
     {
       "id": "workflows",
@@ -120,7 +223,19 @@
       "purpose": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "task-workflows"
+      "categoryId": "task-workflows",
+      "associations": {
+        "topics": [
+          "autonomy-clarification",
+          "progress-delivery",
+          "collaboration-roles",
+          "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
+          "delivery-rollback"
+        ],
+        "reviewedSourceHash": "4a59077fb8169d293706520e44cc348891e2a920f980b78a736b182ff32db062"
+      }
     },
     {
       "id": "frontend-preferences",
@@ -130,7 +245,20 @@
       "purpose": "以 Vue 3、TypeScript 与现有组件生态作为新工作的默认方向，具体项目保留适用边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "technology"
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "bf7fad4dff79eb7ea6a731d890075674740949a42ea979884e87e924339b857d"
+      }
     },
     {
       "id": "galgame-design",
@@ -150,7 +278,16 @@
         }
       ],
       "relation": "1.0 是早期参考稿，2.0 为当前设计指导；历史不自动执行。",
-      "categoryId": "visual-design"
+      "categoryId": "visual-design",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "39a2cf79795bf63b50250609db7d5f617d486e1bbff99e3ee2bc46301904e903"
+      }
     },
     {
       "id": "view-local",
@@ -160,7 +297,16 @@
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "subsystem-contexts"
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "api-compatibility",
+          "code-conventions",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "cddb10e4576b581d7b8acf6d6f3492b007a296da7b4318c253b14299e00bbc23"
+      }
     },
     {
       "id": "memory-local",
@@ -170,7 +316,13 @@
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "subsystem-contexts"
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "context-memory"
+        ],
+        "reviewedSourceHash": "760bbe3f128fa4563cea113d57a1e387b9100998c41b2b9b1876efd49ec0bbed"
+      }
     },
     {
       "id": "tools-local",
@@ -180,7 +332,15 @@
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "subsystem-contexts"
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "code-conventions",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "4b0da6edacd2456db291c4d3098d40b724f826f2f5ec957ffe29071fcb9a6828"
+      }
     },
     {
       "id": "data-local",
@@ -190,7 +350,13 @@
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "subsystem-contexts"
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "data-lifecycle"
+        ],
+        "reviewedSourceHash": "17d401ee6b030bdc4912578b363c7bdcdf3a3c82a4be542083980fcc5a537acd"
+      }
     },
     {
       "id": "control-local",
@@ -200,7 +366,15 @@
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "subsystem-contexts"
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "architecture-boundaries",
+          "credentials-access",
+          "delivery-rollback"
+        ],
+        "reviewedSourceHash": "668142c8d8b1aa407c031ac774128b4c0f8d35e3158bc22713b3f1a50249e543"
+      }
     },
     {
       "id": "tools-plan",
@@ -210,7 +384,14 @@
       "purpose": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
       "enabled": true,
       "status": "参考，不直接执行",
-      "categoryId": "product-plans"
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "document-roles",
+          "product-constraints"
+        ],
+        "reviewedSourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89"
+      }
     },
     {
       "id": "control-plan",
@@ -220,7 +401,14 @@
       "purpose": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
       "enabled": true,
       "status": "参考，不直接执行",
-      "categoryId": "product-plans"
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "document-roles",
+          "product-constraints"
+        ],
+        "reviewedSourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f"
+      }
     },
     {
       "id": "control-review",
@@ -230,7 +418,15 @@
       "purpose": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
       "enabled": true,
       "status": "参考，不直接执行",
-      "categoryId": "reviews-lessons"
+      "categoryId": "reviews-lessons",
+      "associations": {
+        "topics": [
+          "delivery-rollback",
+          "debug-observability",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74"
+      }
     },
     {
       "id": "lessons",
@@ -240,7 +436,17 @@
       "purpose": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
       "enabled": true,
       "status": "参考，不直接执行",
-      "categoryId": "reviews-lessons"
+      "categoryId": "reviews-lessons",
+      "associations": {
+        "topics": [
+          "cross-platform-tooling",
+          "review-refactoring",
+          "debug-observability",
+          "privacy-retention",
+          "rule-experiments"
+        ],
+        "reviewedSourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677"
+      }
     }
   ],
   "categories": [
@@ -347,5 +553,6 @@
       ]
     }
   ],
-  "explorationDocument": "rule-exploration"
+  "explorationDocument": "rule-exploration",
+  "associationPolicy": 1
 }
