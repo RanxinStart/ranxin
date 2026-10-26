@@ -9,7 +9,7 @@ function validateExploration(value,documentIds) {
   }
   for(const topic of value.topics){
     const anchor='explore-'+topic.id;
-    if(!/^[a-z][a-z0-9-]*$/.test(topic.id)||topics.has(topic.id)||anchors.has(anchor)||!groups.has(topic.group)||!nonempty(topic.title)||!nonempty(topic.intro)||!list(topic.angles)||!list(topic.questions)||!nonempty(topic.research)||!Array.isArray(topic.references)||topic.references.some(id=>!documentIds.has(id))||!/^docs\/(?!.*(?:\.\.|\\))[^\0]+\.md$/.test(topic.suggestedSource))throw new Error('Invalid exploration topic or related document: '+topic.id);
+    if(!/^[a-z][a-z0-9-]*$/.test(topic.id)||topics.has(topic.id)||anchors.has(anchor)||!groups.has(topic.group)||!nonempty(topic.title)||!nonempty(topic.intro)||!list(topic.angles)||!list(topic.questions)||!nonempty(topic.research)||(topic.references!==undefined&&(!Array.isArray(topic.references)||topic.references.some(id=>!documentIds.has(id))))||!/^docs\/(?!.*(?:\.\.|\\))[^\0]+\.md$/.test(topic.suggestedSource))throw new Error('Invalid exploration topic or related document: '+topic.id);
     topics.add(topic.id);anchors.add(anchor);anchors.add('prompt-'+topic.id);
   }
   return anchors;
@@ -45,7 +45,7 @@ function buildPrompt(topic,group,related,guideSource) {
     '',
     '【选定后如何落地】',
     '可讨论的归属位置：'+topic.suggestedSource+'；先检查是否应合并已有文档。',
-    '等我选定方案或明确要求写入后，维护完整 Markdown、分类与启用/备用关系，同步语义可视化和独立 HTML，按项目规则自动归档版本，运行检查并交付最新链接与相关锚点。'
+    '等我选定方案或明确要求写入后，维护完整 Markdown、分类与启用/备用关系，在目录登记中复核所有相关探索主题；没有适用主题时记录具体原因。关联入口从同一登记生成，同步语义可视化和独立 HTML，按项目规则自动归档版本，运行 rules:check，并交付最新链接与相关锚点。'
   ].join('\n');
 }
 

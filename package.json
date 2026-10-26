@@ -5,6 +5,8 @@
   "description": "Ranxin Dimension 微服务生态 - 根目录工具脚本（凭证管理）",
   "scripts": {
     "rules:check": "node scripts/check-ai-rules.js",
+    "rules:check:staged": "node scripts/check-staged-ai-rules.js",
+    "rules:hook": "node scripts/install-ai-rules-hook.js",
     "rules:render": "node scripts/rule-docs.js sync",
     "rules:serve": "node scripts/rule-docs.js serve",
     "rules:test": "node --test scripts/tests/rule-docs.test.js",

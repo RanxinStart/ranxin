@@ -7,6 +7,10 @@ const crypto=require('node:crypto');
 const {sync,check,nextVersion,safePath,serve}=require('../rule-docs');
 const {classify}=require('../rule-docs/catalog');
 const {validateExploration,buildPrompt}=require('../rule-docs/exploration');
+const {validateNavigation}=require('../rule-docs/navigation');
+const {checkStaged}=require('../check-staged-ai-rules');
+const {installHook}=require('../install-ai-rules-hook');
+const {execFileSync}=require('node:child_process');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'ranxin-rule-docs-'));
@@ -131,6 +135,88 @@ test('exploration entry and prompt content are versioned with their complete doc
 test('a missing exploration entry cannot produce broken navigation',t=>{
   const f=fixture(t);f.catalog.explorationDocument='unknown';f.write('docs/rules/catalog.json',f.catalog);
   assert.throws(()=>sync(f.root),/Exploration entry/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
+});
+function strictFixture(t){
+  const f=fixture(t);f.catalog.associationPolicy=1;f.catalog.explorationDocument='fixture';
+  f.visuals.fixture.kind='exploration';f.visuals.fixture.exploration=explorationFixture();delete f.visuals.fixture.exploration.topics[0].references;
+  f.catalog.documents[0].associations={topics:[],reviewedSourceHash:hash(f.source),notApplicableReason:'This document describes exploration itself.'};
+  f.write('docs/rules/catalog.json',f.catalog);f.review();return f;
+}
+test('new documents require an association decision and automatically appear in both directions',t=>{
+  const f=strictFixture(t);sync(f.root);const old=fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8');
+  const text='# New rule\n\nA complete related rule.\n';f.write('docs/new.md',text);
+  const doc={id:'new-rule',source:'docs/new.md',title:'New rule',category:'Tests',purpose:'A related context',enabled:true,status:'启用'};
+  f.catalog.documents.push(doc);f.visuals['new-rule']={kind:'rule',intro:'Related rule',reviewedSourceHash:hash(text),sections:structuredClone(f.visuals.fixture.sections)};
+  f.write('docs/rules/catalog.json',f.catalog);f.write('docs/rules/visuals.json',f.visuals);
+  assert.throws(()=>sync(f.root),/association review missing/);
+  doc.associations={topics:['conversation'],reviewedSourceHash:hash(text)};f.write('docs/rules/catalog.json',f.catalog);sync(f.root);check(f.root);
+  const guide=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8'),rule=fs.readFileSync(path.join(f.root,'docs/rules/html/new-rule.html'),'utf8');
+  assert.match(guide,/href="new-rule.html"/);assert.match(guide,/docs\/new.md（v1.0/);
+  assert.match(rule,/id="related-topics"/);assert.match(rule,/href="fixture.html#explore-conversation"/);
+  assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),old);
+});
+test('reviewing the visual alone cannot conceal stale document associations',t=>{
+  const f=strictFixture(t);sync(f.root);f.write('docs/rule.md',f.source+'\nA new scope.\n');f.review();
+  assert.throws(()=>sync(f.root),/associations need review/);
+  f.catalog.documents[0].associations.reviewedSourceHash=f.visuals.fixture.reviewedSourceHash;f.write('docs/rules/catalog.json',f.catalog);sync(f.root);check(f.root);
+  assert.equal(f.state().documents.fixture.currentVersion,'1.1');
+});
+test('an established association policy cannot disappear during a catalog edit',t=>{
+  const f=strictFixture(t);sync(f.root);delete f.catalog.associationPolicy;f.write('docs/rules/catalog.json',f.catalog);
+  assert.throws(()=>sync(f.root),/Cannot silently disable/);assert.throws(()=>check(f.root),/Cannot silently disable/);
+});
+test('association exclusions need reasons and unknown or duplicated relations fail before writing',t=>{
+  for(const [change,error] of [
+    [f=>delete f.catalog.documents[0].associations.notApplicableReason,/explicit reason/],
+    [f=>f.catalog.documents[0].associations.topics.push('missing'),/Unknown\/duplicate/],
+    [f=>{f.catalog.documents[0].associations.topics=['conversation','conversation'];},/Unknown\/duplicate/],
+    [f=>f.catalog.documents[0].associations.topics.push('conversation'),/cannot also claim/],
+    [f=>f.visuals.fixture.exploration.topics[0].references=['fixture'],/second list/]
+  ]){
+    const f=strictFixture(t);change(f);f.write('docs/rules/catalog.json',f.catalog);f.write('docs/rules/visuals.json',f.visuals);
+    assert.throws(()=>sync(f.root),error);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
+  }
+});
+test('orphan latest output is reported instead of silently left out of the directory',t=>{
+  const f=fixture(t);sync(f.root);f.write('docs/rules/html/unregistered.html','<h1>Orphan</h1>');assert.throws(()=>check(f.root),/Orphan latest HTML/);
+});
+test('cross-page navigation rejects missing outputs, missing anchors and directory omissions',()=>{
+  const file='docs/rules/html/one.html',index='docs/rules/html/index.html';
+  const page=extra=>'<article data-document="one"></article><h1 id="valid">One</h1>'+extra;
+  const config={documentIds:['one']};
+  const verify=pages=>validateNavigation(pages,config,()=>{throw new Error('Unexpected read');});
+  assert.equal(verify(new Map([[index,page('<a href="one.html#valid">One</a>')],[file,page('<a href="index.html">Index</a>')]])),2);
+  assert.throws(()=>verify(new Map([[index,page('<a href="missing.html">Missing</a>')],[file,page('')]])),/no registered output/);
+  assert.throws(()=>verify(new Map([[index,page('<a href="one.html#missing">Missing</a>')],[file,page('')]])),/cross-page HTML anchor/);
+  assert.throws(()=>verify(new Map([[index,'<h1>Missing directory card</h1>'],[file,page('')]])),/omits or duplicates/);
+  assert.throws(()=>verify(new Map([[index,page('')],[file,page('<h2 id="valid">Duplicate</h2>')]])),/Duplicate HTML anchor/);
+});
+function gitFixture(t){
+  const f=fixture(t);const git=args=>execFileSync('git',args,{cwd:f.root,encoding:'utf8',stdio:['ignore','pipe','pipe']});git(['init','-q']);
+  return {...f,git};
+}
+test('the staged snapshot catches partial staging even when the working tree passes',t=>{
+  const f=gitFixture(t),scripts=path.resolve(__dirname,'..');
+  f.write('.gitattributes','* -text\n');f.write('AGENTS.md',f.source);fs.unlinkSync(path.join(f.root,'docs/rule.md'));f.catalog.documents[0].source='AGENTS.md';f.write('docs/rules/catalog.json',f.catalog);
+  for(const file of ['check-ai-rules.js','check-staged-ai-rules.js','rule-docs.js',...fs.readdirSync(path.join(scripts,'rule-docs')).map(name=>'rule-docs/'+name)]){
+    const target=path.join(f.root,'scripts',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(scripts,file),target);
+  }
+  const commit=message=>f.git(['-c','user.name=Rule checker test','-c','user.email=rules-test@example.invalid','-c','commit.gpgsign=false','commit','-m',message]);
+  sync(f.root);f.git(['add','--all']);installHook(f.root);commit('Valid baseline');
+  f.write('AGENTS.md',f.source+'\nNew content.\n');f.visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(f.root,'AGENTS.md')));f.write('docs/rules/visuals.json',f.visuals);sync(f.root);check(f.root);
+  f.git(['add','--','AGENTS.md']);assert.throws(()=>checkStaged(f.root),/Staged rule snapshot failed:[\s\S]*stale/);
+  assert.throws(()=>commit('Must be blocked'),/Staged rule snapshot failed/);assert.equal(f.git(['rev-list','--count','HEAD']).trim(),'1');
+  f.git(['add','--all']);commit('Complete source and view');assert.equal(f.git(['rev-list','--count','HEAD']).trim(),'2');
+  f.write('docs/not-in-index.md','# An uncommitted draft\n');
+  const previous=process.env.GIT_DIR;process.env.GIT_DIR=path.join(f.root,'.git');
+  try{checkStaged(f.root,{force:true});}finally{if(previous===undefined)delete process.env.GIT_DIR;else process.env.GIT_DIR=previous;}
+});
+test('hook installation is repeatable and preserves custom hooks and hook managers',t=>{
+  const f=gitFixture(t);installHook(f.root);installHook(f.root);
+  const hook=path.join(f.root,'.git/hooks/pre-commit');assert.match(fs.readFileSync(hook,'utf8'),/check-staged-ai-rules.js/);
+  const customized=fs.readFileSync(hook,'utf8')+'echo custom-step\n';fs.writeFileSync(hook,customized);assert.throws(()=>installHook(f.root),/existing pre-commit/);assert.equal(fs.readFileSync(hook,'utf8'),customized);
+  fs.writeFileSync(hook,'#!/bin/sh\nexit 0\n');assert.throws(()=>installHook(f.root),/existing pre-commit/);assert.equal(fs.readFileSync(hook,'utf8'),'#!/bin/sh\nexit 0\n');
+  f.git(['config','core.hooksPath','.custom-hooks']);assert.throws(()=>installHook(f.root),/core.hooksPath is preserved/);assert.equal(fs.existsSync(path.join(f.root,'.custom-hooks')),false);
 });
 test('existing old/current sources become 1.0 and 2.0 of one document family',t=>{
   const f=fixture(t),old='# Earlier rule\n\nHistorical context.\n';
