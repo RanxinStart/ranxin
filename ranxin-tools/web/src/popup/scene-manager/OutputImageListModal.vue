@@ -7,6 +7,7 @@ import { useImageUpload } from '@/composables/useImageUpload'
 import { extractImagesFromDrop } from '@/composables/useImageDrop'
 import { useConfirm } from '@/composables/useConfirm'
 import ImagePreview from './ImagePreview.vue'
+import ImageCopyButton from '@/components/ImageCopyButton.vue'
 
 const props = defineProps<{
   child: any
@@ -250,7 +251,8 @@ function handleClose() {
               ? 'opacity-50 border-2 border-dashed border-blue-400 scale-95 z-10'
               : 'border border-gray-200/50 dark:border-white/10 hover:ring-2 hover:ring-blue-500'"
           >
-            <img :src="img.cos_url" class="w-full h-full object-cover pointer-events-none" draggable="false" />
+            <img :src="img.cos_url" class="w-full h-full object-cover" draggable="false" />
+            <ImageCopyButton :src="img.cos_url" compact class="absolute bottom-1 right-1" />
             <!-- 第一张标记：详情页背景 -->
             <span
               v-if="idx === 0"
