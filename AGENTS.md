@@ -16,6 +16,7 @@
 | 跨系统设计、Host/Gateway/Entry 路由、生命周期 | [架构规范](docs/standards/architecture.md) |
 | Schema、迁移、数据库角色与权限 | [迁移规范](docs/standards/database-migrations.md) |
 | Dockerfile、Compose、网络、健康检查 | [Docker 规范](docs/standards/docker架构标准.md) |
+| 构建、发布、SSH 部署与回退 | [构建与发布规则](docs/guides/build-release.md) |
 | 凭证、环境变量、`.env`、`.env.enc`、`env_file` | [凭证规范](docs/standards/secrets-management.md) |
 | 登录、账号、JWT、鉴权策略、用户管理 | [统一鉴权](docs/standards/unified-auth.md) |
 | 新建或重构前后端、API 模块 | [结构规范](docs/standards/backend-frontend-structure.md) |
@@ -45,9 +46,9 @@
 - **[ALWAYS]** 迁移幂等且非破坏性；当前启动逻辑会重放已注册脚本，不得假定版本号意味着只执行一次。结构迁移与一次性数据修复按迁移规范区分。
 - **[NEVER]** 业务服务跨库 JOIN；跨项目数据交互走所属服务 API 或 MQ。业务数据库账号仅持有所属库所需的 DML 权限。
 - **[ALWAYS]** DB-Admin SQL 终端与导入按各自 SqlGuard 策略拦截危险语句；导入事务化、失败全量回滚，导出流式处理，导入导出走异步 Job Queue。
-- **[NEVER]** 明文凭证、`.env` 或加密口令进入 Git、文档、命令输出或日志。本仓库禁止 `.env.example`；只有加密的 `.env.enc` 可作为入库凭证参照。
+- **[NEVER]** 明文凭证、`.env` 或明文加密口令进入 Git、文档、命令输出或日志。本仓库禁止 `.env.example`；只有加密的 `.env.enc` 可作为入库凭证参照。
 - **[ALWAYS]** `.env` 位于子系统根目录，通过 `env_file: - .env` 加载；共享 PG 凭证以 `ranxin-data/.env` 为定义源，同步消费方连接串。缺少加密口令时报告未完成的加密步骤，不编造密钥。
-- `.env.enc` 的加密口令由部署人离线保管；`DB_ADMIN_AES_KEY` 是 DB-Admin 字段加密的独立运行时凭证，按凭证规范管理。使用默认端口时删除对应变量行，禁止写 `PORT=`。
+- `.env.enc` 口令按凭证规范保存在根 `.env`，仅发布或明确授权的凭证维护时读取；根 `.env` 可加密为根 `.env.enc` 入库，明文不进 Git 或构建上下文。`DB_ADMIN_AES_KEY` 是独立运行时凭证。使用默认端口时删除变量行，禁止写 `PORT=`。
 
 ### 鉴权与关键操作
 
@@ -64,7 +65,7 @@
 - 开始修改前检查 `git status`，保留用户已有改动；仅修正本次任务引入的问题。发现历史违规时报告影响，不自动撤销用户代码或执行全仓重构。
 - 阅读、编辑、可逆的本地验证可直接进行。提交、推送、远程部署/重启、执行真实数据库变更，须在当前任务已授权的范围内；已有明确授权时无需重复确认。SOP 是执行方法，不是额外授权。
 - 删除数据卷、重置数据库、破坏性 SQL、覆盖远程历史只在用户明确授权该破坏性操作及目标后执行；修改密码不允许顺带清空数据卷。
-- 远程部署沿用 SSH 别名 `ranxin`、目录 `~/project/ranxin`：在本地准备变更，远程仅拉取和执行，禁止直接编辑远程源码。
+- 远程发布使用本机 SSH 别名 `ranxin`（常规）与 `ranxinroot`（必要的系统管理），仓库统一为 `/home/ranxin/project/ranxin`；别名缺失时询问用户配置。按构建发布规则先加密再同步，远程仅拉取和执行，禁止直接编辑远程源码。
 - 不读取、修改或解密与任务无关的凭证；需要凭证时只确认必需变量及缺失项，不回显内容。
 
 ## 5. 子系统导航
