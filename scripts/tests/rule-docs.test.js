@@ -6,6 +6,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {sync,check,nextVersion,safePath,serve}=require('../rule-docs');
 const {classify}=require('../rule-docs/catalog');
+const {validateExploration,buildPrompt}=require('../rule-docs/exploration');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'ranxin-rule-docs-'));
@@ -101,6 +102,35 @@ test('category outlines reject duplicate IDs and orphaned documents',t=>{
   f.write('docs/rules/catalog.json',f.catalog);
   assert.throws(()=>sync(f.root),/no known rule category/);
   assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
+});
+function explorationFixture(){return {schemaVersion:1,groups:[{id:'collaboration',title:'Collaboration',description:'Choose how to work together.'}],topics:[{id:'conversation',group:'collaboration',title:'Conversation style',intro:'Make the answer useful for the reader.',angles:['Detail','Vocabulary'],questions:['Which decisions need explanation?'],research:'Compare concrete writing examples before proposing tools.',references:['fixture'],suggestedSource:'docs/preferences/conversation.md'}]};}
+test('exploration prompts preserve context, existing rules and research boundaries',()=>{
+  const guide=explorationFixture(),topic=guide.topics[0];
+  validateExploration(guide,new Set(['fixture']));
+  const prompt=buildPrompt(topic,guide.groups[0],[{source:'docs/rule.md',version:'1.2',status:'启用'}],'docs/guide.md');
+  for(const text of [topic.title,topic.intro,...topic.angles,...topic.questions,topic.research,'docs/rule.md','v1.2','docs/guide.md',topic.suggestedSource,'本轮不修改规则','实际调研日期','无法联网','选定方案'])assert.ok(prompt.includes(text),text);
+});
+test('exploration outlines reject broken relations, collisions and escaped destinations',()=>{
+  const original=explorationFixture();
+  for(const change of [g=>g.topics.push(structuredClone(g.topics[0])),g=>g.topics[0].references.push('missing'),g=>g.topics[0].group='missing',g=>g.topics[0].id='custom',g=>g.topics[0].suggestedSource='docs/../../outside.md']){
+    const guide=structuredClone(original);change(guide);assert.throws(()=>validateExploration(guide,new Set(['fixture'])),/Invalid exploration topic/);
+  }
+});
+test('exploration entry and prompt content are versioned with their complete document',t=>{
+  const f=fixture(t);f.catalog.explorationDocument='fixture';f.visuals.fixture.kind='exploration';f.visuals.fixture.exploration=explorationFixture();
+  f.write('docs/rules/catalog.json',f.catalog);f.review();sync(f.root);check(f.root);
+  const before=fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8');
+  const latest=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
+  assert.match(latest,/href="fixture.html#explore"/);assert.match(latest,/data-copy-prompt="prompt-conversation"/);assert.match(latest,/prompt-custom/);
+  assert.match(before,/href="\.\.\/\.\.\/html\/fixture.html#explore"/);
+  f.visuals.fixture.exploration.topics[0].research='A more specific research question.';f.review();sync(f.root);check(f.root);
+  assert.equal(f.state().documents.fixture.currentVersion,'1.1');
+  assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),before);
+  assert.match(fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8'),/A more specific research question/);
+});
+test('a missing exploration entry cannot produce broken navigation',t=>{
+  const f=fixture(t);f.catalog.explorationDocument='unknown';f.write('docs/rules/catalog.json',f.catalog);
+  assert.throws(()=>sync(f.root),/Exploration entry/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
 });
 test('existing old/current sources become 1.0 and 2.0 of one document family',t=>{
   const f=fixture(t),old='# Earlier rule\n\nHistorical context.\n';
