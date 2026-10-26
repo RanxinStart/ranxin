@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { X, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
+import ImageCopyButton from '@/components/ImageCopyButton.vue'
 
 const props = withDefaults(defineProps<{
   urls: string[]
@@ -119,6 +120,7 @@ function handleKeyDown(event: KeyboardEvent) {
     @wheel="handleWheel"
     @click="handleBackdropClick"
   >
+    <ImageCopyButton :src="currentUrl" class="absolute top-5 right-16 z-10" />
     <button
       @click.stop="close"
       class="absolute top-5 right-5 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-md transition-colors z-10"
@@ -158,7 +160,7 @@ function handleKeyDown(event: KeyboardEvent) {
       @pointerup="handlePointerUp"
       @dblclick.stop="handleDoubleClick"
     >
-      <img :key="currentUrl" :src="currentUrl" alt="预览图片" class="max-w-[80vw] max-h-[80vh] object-contain block pointer-events-none" />
+      <img :key="currentUrl" :src="currentUrl" alt="预览图片" draggable="false" class="max-w-[80vw] max-h-[80vh] object-contain block" />
     </div>
 
     <div class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-lg text-sm pointer-events-none backdrop-blur-sm flex items-center gap-2">
