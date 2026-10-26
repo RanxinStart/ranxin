@@ -1,6 +1,6 @@
 # Ranxin Dimension 微服务 Docker 架构标准规范
 
-为了确保整个 Ranxin Dimension 体系的容器编排具备极高的**稳定性**、**可维护性**以及**无脑化的一键部署体验**，所有接入次元体系的微服务子项目（如 ranxin-view、ranxin-agent-memory 等）在编写 Docker 架构相关配置（Dockerfile、docker-compose.yaml）时，必须严格遵守以下标准规范。
+适用于本仓库的 Dockerfile、Compose、容器网络与健康检查。目标是独立构建、可重复部署和明确依赖；执行真实构建部署仍遵循 [根规则](../../AGENTS.md)的任务授权范围。
 
 ## 1. 核心准则：完全解耦与无状态编排
 
@@ -19,6 +19,8 @@ COPY --from=my-web-app:latest /usr/share/nginx/html /usr/share/nginx/html
 **纯粹的代理与独立的服务端**：
 * **前端/静态服务容器**：应当自己在其 `Dockerfile` 中将产物打包进轻量级 Web 服务器（如 `nginx:alpine`）并独立运行，暴露 80 端口。
 * **网关/反向代理容器**：只负责将流量按照路由规则分发。在配置文件中直接使用 `proxy_pass http://<前端容器名>;` 即可。网关内部**绝对不要**塞入静态页面文件。
+
+同一 Dockerfile 内从已声明阶段执行 `COPY --from=builder` 正常允许；禁止的是依赖另一个由 Compose 并发构建的服务镜像产物。
 
 ---
 
@@ -46,21 +48,22 @@ networks:
   ranxin-network:
     external: true
 ```
-* **作用**：确保主网关可以通过容器名（或指定的主机名）直接打通局域网请求，避免暴露多余的物理机端口，提升安全性。
+* **作用**：确保主网关能访问 Project Entry，避免暴露多余的宿主机端口。全局网络由基础设施预先创建，各子系统引用 `external: true`。
+* **共享网络寻址**：容器间互调使用唯一 `container_name` 或显式唯一网络别名；禁止用多个项目重名的裸 `server` 等服务别名，以免请求轮询到错误后端。无需互访的服务不必为了统一网络而增加公网映射。
 
 ---
 
 ## 3. 构建参数与环境变量管理
 
 * **禁用硬编码的构建参数依赖**：不要在 `docker-compose.yaml` 中利用 `args` 向 `Dockerfile` 传递外部镜像名，除非该外部镜像是公网拉取的官方基础镜像（如 `node:22`、`python:3.12`）。
-* **私密信息分离**：凡是涉及 API Keys、数据库密码的操作，必须通过 `.env` 注入，`docker-compose.yaml` 中严禁硬编码敏感信息。如果项目开源，必须提供 `.env.example` 模板文件。
+* **私密信息分离**：凭证通过子系统根目录的 `.env` 与 `env_file` 注入，禁止在 Compose 或 Dockerfile 硬编码；本仓库禁止创建 `.env.example`，仅将 `.env.enc` 作为入库凭证参照，详见 [凭证规范](secrets-management.md)。
 * **默认端口陷阱**：对于端口等有代码默认值（如 80）的变量，如果希望使用默认值，请直接**删除** `.env` 中的该行。**绝对禁止写成 `PORT=`（留空）**，因为这会被不同语言的底层环境变量读取库解析为空字符串 `""`，从而导致类型转换（如转为 `int`）时引发应用崩溃（Panic）。
 
 ---
 
 ## 4. 健壮性与健康检查 (Health Check)
 
-在相互依赖的服务（如 Server 依赖 Postgres）中，务必正确使用 `depends_on` 并且绑定健康检查状态，而不是单纯依赖“容器已启动（started）”状态。
+同一 Compose 项目内，后端依赖 Postgres 等状态服务时，使用 `depends_on` 并绑定 `service_healthy`，被依赖服务必须定义实际反映就绪状态的健康检查。
 
 ```yaml
 services:
@@ -69,15 +72,15 @@ services:
       postgres:
         condition: service_healthy
 ```
-这能避免后端服务在数据库引擎还没有彻底初始化完毕时就去疯狂请求导致的反复崩溃。
+跨 Compose 项目的共享 PG 不能写成外部服务的 `depends_on`。消费方必须采用有界连接重试、退避与就绪检查，并确认所需 Schema 已可用；超时输出脱敏错误并保持未就绪。健康检查不能代替运行期断线恢复逻辑。
 
 ## 5. 内部服务暴露端口统一标准
 
-为了降低架构理解成本并防止宿主机端口冲突，所有项目内部的网关/服务必须**标准出 80 端口**。如果需要对外暴露到宿主机的其他端口，只能在最终的 `docker-compose.yaml` 的 `ports` 映射中进行配置。
+项目内部的 HTTP 网关、前端和 API/MCP 服务统一监听 **80**。PostgreSQL 等非 HTTP 状态服务使用原生协议端口（如 5432），不适用 HTTP 端口统一规则。
 
 ### 规范要求
-* **容器内部 (Dockerfile/Nginx Config)**：必须监听 `80` 端口。绝对不要在微服务内部配置 HTTPS（如 `listen 443 ssl`），因为 HTTPS 的 SSL 证书统一由最外层的总网关负责终结（SSL Termination）。
-* **宿主机映射 (docker-compose)**：如果服务需要临时对外或者由于特定原因暴露给物理机，必须采用 `<特殊端口>:80` 的格式。
+* **HTTP 容器内部 (Dockerfile/Nginx Config)**：监听 `80`，不配置 HTTPS（如 `listen 443 ssl`），TLS 由最外层 Host Nginx 终结。
+* **宿主机映射 (docker-compose)**：Gateway 的 HTTP 映射采用 `<宿主机端口>:80`；内部业务容器不发布公网端口。临时调试映射须属于任务范围并限制到所需本机/内网接口。
 
 **正确配置示例**：
 `nginx/Dockerfile`:
@@ -103,7 +106,7 @@ services:
 ### 规范要求 (多阶段构建防坑指南)
 如果使用 **多阶段构建 (Multi-stage build)** 且基础镜像是 `debian` / `ubuntu` 等：
 * **必须在所有需要执行 `apt-get` 的阶段（包括 builder 和 runtime 阶段），都显式进行镜像源的替换！** 
-* **不能想当然地以为第一阶段换了源，第二阶段就继承了**。每个 `FROM` 指令都会启动一个全新的纯净镜像层，必须重新配置。
+* 不同基础镜像阶段不会自动继承前一阶段的源配置；复用已命名阶段时也须核对实际继承关系。Alpine 使用 apk，scratch 及不执行 apt 的阶段不适用此规则。
 
 **必须加入的规范代码：**
 ```dockerfile
@@ -122,4 +125,8 @@ RUN \
 
 ---
 
-> 遵循以上标准，Ranxin Dimension 下的任何子模块都能够通过简单的 `docker compose up -d --build` 在任意新机器上实现 **100% 可靠** 的一键构建与部署，无需任何人工介入或特殊先后启动顺序。
+## 7. 验证与部署前提
+
+- 在对应子系统目录运行 `docker compose -f docker-compose.yaml config --quiet`；它校验配置，不启动服务。引用的环境文件缺失时报告条件，不输出展开后的敏感值。
+- 实际构建/部署前确认 Docker/Buildx、全局网络、已有数据卷、离线凭证解密和共享数据库就绪。Buildx 属于构建环境依赖，不要求每个业务运行镜像安装它。
+- 部署仅在任务已授权时执行；成功标准包含独立构建、健康检查、依赖延迟启动及必要的断线恢复验证，不承诺任意机器上无前提成功。

@@ -3,3 +3,16 @@
 
 # Force shell scripts to always use lf line endings
 *.sh text eol=lf
+.gitattributes text eol=lf
+
+# Preserve immutable generated payloads byte-for-byte across Git checkouts.
+docs/rules/** -text
+docs/rules/html/** linguist-generated=true -whitespace
+docs/rules/history/** linguist-generated=true -whitespace
+docs/rules/state.json linguist-generated=true
+
+# Shared renderer assets must not change generated HTML through checkout EOLs.
+scripts/rule-docs/** text eol=lf
+scripts/rule-docs.js text eol=lf
+scripts/check-ai-rules.js text eol=lf
+scripts/tests/rule-docs.test.js text eol=lf

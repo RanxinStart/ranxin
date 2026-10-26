@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "project": "Ranxin Dimension",
+  "documents": [
+    {
+      "id": "architecture",
+      "source": "docs/standards/architecture.md",
+      "title": "架构边界：复杂度在哪里停住",
+      "category": "工程约束",
+      "purpose": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "architecture-modules"
+    },
+    {
+      "id": "database-migrations",
+      "source": "docs/standards/database-migrations.md",
+      "title": "迁移：安全重放，而非只执行一次",
+      "category": "工程约束",
+      "purpose": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "data-secrets"
+    },
+    {
+      "id": "docker-standard",
+      "source": "docs/standards/docker架构标准.md",
+      "title": "容器：独立构建与明确就绪",
+      "category": "工程约束",
+      "purpose": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "build-protocols"
+    },
+    {
+      "id": "secrets",
+      "source": "docs/standards/secrets-management.md",
+      "title": "凭证：定义、消费与加密各归其位",
+      "category": "工程约束",
+      "purpose": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "data-secrets"
+    },
+    {
+      "id": "project-structure",
+      "source": "docs/standards/backend-frontend-structure.md",
+      "title": "模块：请求、业务与模型的职责分离",
+      "category": "工程约束",
+      "purpose": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "architecture-modules"
+    },
+    {
+      "id": "auth",
+      "source": "docs/standards/unified-auth.md",
+      "title": "统一鉴权：身份从哪里来",
+      "category": "工程约束",
+      "purpose": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "identity-access"
+    },
+    {
+      "id": "mcp",
+      "source": "docs/standards/mcp-service.md",
+      "title": "MCP：调用者身份与服务身份分开",
+      "category": "工程约束",
+      "purpose": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "build-protocols"
+    },
+    {
+      "id": "root-agents",
+      "source": "AGENTS.md",
+      "title": "全局入口：本次任务先读什么",
+      "category": "AI 规则入口",
+      "purpose": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "global-entry"
+    },
+    {
+      "id": "rule-writing",
+      "source": "docs/guides/how-to-write-ai-rules.md",
+      "title": "规则维护：内容应该放在哪里",
+      "category": "AI 规则维护",
+      "purpose": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "rule-maintenance"
+    },
+    {
+      "id": "rule-visualization",
+      "source": "docs/guides/rule-visualization.md",
+      "title": "规则写入，即更新它的可视化",
+      "category": "AI 规则维护",
+      "purpose": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "rule-maintenance"
+    },
+    {
+      "id": "workflows",
+      "source": "docs/guides/ai-workflows.md",
+      "title": "任务流程：先完成什么，再发布什么",
+      "category": "AI 规则维护",
+      "purpose": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "task-workflows"
+    },
+    {
+      "id": "frontend-preferences",
+      "source": "docs/preferences/frontend.md",
+      "title": "前端偏好：默认选择与历史实现",
+      "category": "技术偏好",
+      "purpose": "以 Vue 3、TypeScript 与现有组件生态作为新工作的默认方向，具体项目保留适用边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology"
+    },
+    {
+      "id": "galgame-design",
+      "source": "docs/preferences/galgame-style.md",
+      "title": "Galgame：让规则成为一个可感受的世界",
+      "category": "设计理念",
+      "purpose": "暗色剧场、文学感排版与角色叙事，转成可以直接观看的设计样张。",
+      "enabled": true,
+      "status": "启用，按本次选定理念使用",
+      "initialVersion": "2.0",
+      "selectionGroup": "visual-design",
+      "imports": [
+        {
+          "source": "docs/preferences/galgame-style-v1.md",
+          "visual": "galgame-design-legacy",
+          "version": "1.0"
+        }
+      ],
+      "relation": "1.0 是早期参考稿，2.0 为当前设计指导；历史不自动执行。",
+      "categoryId": "visual-design"
+    },
+    {
+      "id": "view-local",
+      "source": "ranxin-view/AGENTS.md",
+      "title": "view：Actix、React 与文档 MCP",
+      "category": "子系统规则",
+      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts"
+    },
+    {
+      "id": "memory-local",
+      "source": "ranxin-agent-memory/AGENTS.md",
+      "title": "memory：归档、项目隔离与上下文",
+      "category": "子系统规则",
+      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts"
+    },
+    {
+      "id": "tools-local",
+      "source": "ranxin-tools/AGENTS.md",
+      "title": "tools：公开工具与内部交互",
+      "category": "子系统规则",
+      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts"
+    },
+    {
+      "id": "data-local",
+      "source": "ranxin-data/AGENTS.md",
+      "title": "data：共享数据的边界与恢复",
+      "category": "子系统规则",
+      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts"
+    },
+    {
+      "id": "control-local",
+      "source": "ranxin-control/AGENTS.md",
+      "title": "control：身份、配置与生命周期",
+      "category": "子系统规则",
+      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts"
+    },
+    {
+      "id": "tools-plan",
+      "source": "docs/plans/ranxin-tools.md",
+      "title": "tools 产品计划：历史定位与工具生态",
+      "category": "历史背景",
+      "purpose": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "product-plans"
+    },
+    {
+      "id": "control-plan",
+      "source": "docs/plans/todo-control-app.md",
+      "title": "Control 蓝图：注册到流量生效",
+      "category": "历史背景",
+      "purpose": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "product-plans"
+    },
+    {
+      "id": "control-review",
+      "source": "docs/spac/control-review-fix-spec.md",
+      "title": "control 历史审查：问题如何影响链路",
+      "category": "历史背景",
+      "purpose": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "reviews-lessons"
+    },
+    {
+      "id": "lessons",
+      "source": "docs/troubleshooting/lessons-learned.md",
+      "title": "经验归档：按根因回到证据",
+      "category": "历史背景",
+      "purpose": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "reviews-lessons"
+    }
+  ],
+  "categories": [
+    {
+      "id": "ai-collaboration",
+      "title": "AI 协作",
+      "description": "AI 从哪里读规则，以及如何共同维护规则。",
+      "children": [
+        {
+          "id": "global-entry",
+          "title": "全局入口",
+          "description": "每次工作需要知道的范围、边界和完成要求。"
+        },
+        {
+          "id": "rule-maintenance",
+          "title": "规则维护",
+          "description": "完整规则的编写、版本与可视化约定。"
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "title": "工程规范",
+      "description": "系统边界、数据、安全与交付的工程契约。",
+      "children": [
+        {
+          "id": "architecture-modules",
+          "title": "架构与模块",
+          "description": "分层职责、服务结构与模块组织。"
+        },
+        {
+          "id": "data-secrets",
+          "title": "数据与凭证",
+          "description": "迁移、权限、配置与凭证的事实来源。"
+        },
+        {
+          "id": "identity-access",
+          "title": "身份与权限",
+          "description": "统一身份、访问策略和资源权限。"
+        },
+        {
+          "id": "build-protocols",
+          "title": "构建与协议",
+          "description": "容器就绪、服务交互与 MCP 接入。"
+        }
+      ]
+    },
+    {
+      "id": "design-preferences",
+      "title": "设计与偏好",
+      "description": "可选设计理念与技术选型的依据。",
+      "children": [
+        {
+          "id": "visual-design",
+          "title": "视觉理念",
+          "description": "可观看的设计样张、Token 与选择依据。"
+        },
+        {
+          "id": "technology",
+          "title": "技术选型",
+          "description": "技术栈、依赖与实现方式的偏好。"
+        }
+      ]
+    },
+    {
+      "id": "development-workflows",
+      "title": "开发流程",
+      "description": "把任务从触发条件推进到完成证据。",
+      "children": [
+        {
+          "id": "task-workflows",
+          "title": "任务执行",
+          "description": "新增、变更、验证与交付的执行路径。"
+        }
+      ]
+    },
+    {
+      "id": "project-contexts",
+      "title": "项目上下文",
+      "description": "进入具体项目时需要读取的局部规则。",
+      "children": [
+        {
+          "id": "subsystem-contexts",
+          "title": "子系统约定",
+          "description": "各子系统的目录、技术栈与验证入口。"
+        }
+      ]
+    },
+    {
+      "id": "plans-experience",
+      "title": "计划与经验",
+      "description": "保留演进背景、问题根因和历史决策。",
+      "children": [
+        {
+          "id": "product-plans",
+          "title": "产品与演进",
+          "description": "产品定位、工程蓝图和历史计划。"
+        },
+        {
+          "id": "reviews-lessons",
+          "title": "复盘与排障",
+          "description": "复核历史问题、可验证根因与规避方式。"
+        }
+      ]
+    }
+  ]
+}

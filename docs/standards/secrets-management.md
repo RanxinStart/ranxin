@@ -18,7 +18,7 @@
 |------|------|----------|------|
 | `.env` | 子系统根目录 | ❌ 否（`.gitignore` 排除） | 运行时明文凭证，由 `.env.enc` 解密生成 |
 | `.env.enc` | 子系统根目录 | ✅ 是 | `.env` 的 AES-256-GCM 加密产物 |
-| `.env.example` | 子系统根目录 | ✅ 是（可选） | 模板，开源项目须提供 |
+| `.env.example` | 不创建 | ❌ 否 | 本仓库只使用 `.env.enc` 作为入库凭证参照 |
 
 ### `.gitignore` 强制规则
 
@@ -54,7 +54,7 @@
 PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG 容器首次启动时创建。因此：
 
 - **凭证定义在 `ranxin-data/.env`**：如 `VIEW_DB_USER=view_app` / `VIEW_DB_PASSWORD=xxx`。
-- **业务子系统通过 `DATABASE_URL` 内嵌消费**：如 `ranxin-view/.env` 里写 `DATABASE_URL=postgres://view_app:xxx@postgres-data:5432/db_ranxin_view`，密码以连接串形式传递，不重复声明 `VIEW_DB_USER/PASSWORD`。
+- **业务子系统通过 `DATABASE_URL` 内嵌消费**：连接串使用 PG 唯一容器名 `ranxin-postgres-data:5432`，密码从定义源同步，不重复声明另一套 `VIEW_DB_USER/PASSWORD`。文档示例只使用占位，不写真实凭证。
 - **两边密码必须一致**：修改密码时必须同步更新 `ranxin-data/.env.enc` 与业务子系统的 `.env.enc`。
 
 ### 3.2 加密密钥本身
@@ -72,15 +72,24 @@ PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG �
 2. 在 `.env` 中追加新变量。
 3. 重新加密为 `.env.enc`（覆盖入库版本）。
 4. 若该变量需被 `init-databases.sh` 消费（如新增 PG 业务账号），同步在 `ranxin-data/.env` 里追加，并修改 `init-databases.sh`。
-5. 若该变量需被 `docker-compose.yaml` 引用，确认 `env_file: - .env` 已加载（默认全量加载）。
+5. 若该变量需被容器消费，确认 `env_file: - .env` 已加载。`env_file` 是容器环境注入，不等于 Compose 文件插值；涉及 `${VAR}` 时还须核对 Compose 实际读取的环境来源及优先级。
+6. 新增业务角色时，同时核对 DB-Admin 启动自愈的角色映射及授权；旧数据卷不会重新执行 PG 首次初始化脚本。
 
 ### 4.2 修改 PG 业务账号密码
 
-1. 修改 `ranxin-data/.env` 里的 `XXX_DB_PASSWORD`。
-2. 修改业务子系统 `.env` 里 `DATABASE_URL` 中内嵌的密码。
-3. 重新加密两个 `.env.enc`。
-4. **清空 `pgdata-data` 卷重新初始化**（或手动 `ALTER ROLE` 修改密码）。
-5. 重启业务子系统容器。
+本节仅在当前任务已授权凭证轮换及目标环境时执行；普通配置编辑不自动授权数据库变更和服务重启。
+
+1. 明确目标角色、消费服务和切换窗口，保留可恢复的旧配置并验证备份；禁止在输出或版本库记录密码。
+2. 同步准备 `ranxin-data/.env` 的角色密码与消费方 `DATABASE_URL`；保留数据库数据。
+3. 在授权环境使用管理连接执行目标角色的 `ALTER ROLE` 密码轮换；避免把明文密码放到命令行参数或日志。修改 PG 初始化变量本身不会更新已有角色。
+4. 使用部署人持有的离线口令重新加密所有受影响的 `.env.enc`，确认明文仍被 Git 忽略。
+5. 在授权窗口重建/更新消费容器使新环境变量生效，验证新连接和服务健康；失败按轮换方案恢复角色与消费配置的一致性。仅 `restart` 通常不会重新读取 Compose 的环境注入。
+
+**禁止把清空 `pgdata-data` 卷作为密码轮换步骤。** 仅在用户明确要求重置可丢弃环境、确认具体目标与数据处置后，才可另行执行数据重置流程。
+
+### 4.3 加密工具与操作范围
+
+根目录 `scripts/env-vault.js` 的 lock/unlock/rm 会扫描多个目录，使用方式见 [任务流程](../guides/ai-workflows.md)。执行前核对扫描范围、已有明文和加密备份，执行后检查变更清单。缺少离线口令时报告尚未加密，不能编造口令或把明文入库。
 
 ---
 
@@ -117,9 +126,7 @@ services:
 
 ## 6. 与 AGENTS.md 的关系
 
-本规范是 [AGENTS.md Prime Directive #17](../../AGENTS.md) 的实施细则：
-
-> **[NEVER]** 凭证（`.env`、密码）严禁入库或提交 Git；DB-Admin 的 `db_password` 必须 AES-256-GCM 加密存储。
+本规范是 [根规则](../../AGENTS.md)“数据与凭证”条款的详细正文。DB-Admin 的 `db_password` 使用 AES-256-GCM 加密；密钥长度必须经解码验证为 32 字节。加密口令、运行时密钥和业务账号密码是不同凭证，不互相替代。
 
 涉及以下场景时**必须先读本规范**：
 
