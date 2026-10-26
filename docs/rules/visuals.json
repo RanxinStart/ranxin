@@ -707,7 +707,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
-    "reviewedSourceHash": "8bfcead1aaaa31054ac683e0d4125916606c9a2f1468953dd93d97430ae53217",
+    "reviewedSourceHash": "de16df61b9ac519f189718aaf2bd146f83f8c323c08116a66e8158ee94644bfa",
     "sections": [
       {
         "id": "write-to-view",
@@ -825,6 +825,29 @@
             "title": "稳定定位",
             "body": "#directory 打开全部；#catalog-分类ID 直达相应集合。",
             "boundary": "不依赖列表序号"
+          }
+        ]
+      },
+      {
+        "id": "exploration-entry",
+        "title": "新规则从讨论开始",
+        "type": "flow",
+        "items": [
+          {
+            "title": "浏览探索指引",
+            "body": "按领域看基础上下文、讨论问题与相关文档"
+          },
+          {
+            "title": "复制给 AI 调研",
+            "body": "核对现有约定，按实际日期查证变化信息"
+          },
+          {
+            "title": "比较并决定",
+            "body": "候选保留取舍，也可以维持现状"
+          },
+          {
+            "title": "选定后写入",
+            "body": "完整 MD、语义 HTML、分类和版本同步更新"
           }
         ]
       }
@@ -1785,6 +1808,748 @@
             "when": "#35 换行与快照",
             "action": "只接受与已验证历史等价的换行转换",
             "evidence": "归档保留字节；真实内容变化仍须复核展示"
+          }
+        ]
+      }
+    ]
+  },
+  "rule-exploration": {
+    "kind": "exploration",
+    "intro": "先发现可能的约定，再结合现有规则调研和比较。三十个方向供讨论，选定后才形成新的完整规则。",
+    "reviewedSourceHash": "af288894c6fbe44c46237b1804dd266128b1d5289ba098b2e313cd02e2bf98a8",
+    "exploration": {
+      "schemaVersion": 1,
+      "groups": [
+        {
+          "id": "collaboration",
+          "title": "协作与表达",
+          "description": "约定 AI 怎样沟通、判断、推进工作，并延续上下文。"
+        },
+        {
+          "id": "engineering",
+          "title": "工程与选型",
+          "description": "把技术选择的依据、优先级和演进边界说清楚。"
+        },
+        {
+          "id": "experience",
+          "title": "设计与体验",
+          "description": "从设计理念延伸到交互状态、可访问性与内容表达。"
+        },
+        {
+          "id": "quality",
+          "title": "质量与交付",
+          "description": "明确什么算完成，以及如何评审、发布、验证和排错。"
+        },
+        {
+          "id": "trust",
+          "title": "数据与安全",
+          "description": "约定数据、凭证、隐私和外部工具的使用边界。"
+        },
+        {
+          "id": "evolution",
+          "title": "文档与演进",
+          "description": "让规则与项目目标一起成长，保留来由并允许修订。"
+        }
+      ],
+      "topics": [
+        {
+          "id": "conversation-style",
+          "group": "collaboration",
+          "title": "对话风格与表达习惯",
+          "intro": "让 AI 的语言、详略和解释方式贴近你的阅读习惯，减少反复要求重写。",
+          "angles": [
+            "语言与语气",
+            "先结论还是先推导",
+            "解释详略与术语密度"
+          ],
+          "questions": [
+            "哪些回答方式会让你需要再追问一次？",
+            "技术讨论、排错和交付时是否需要不同的表达粒度？"
+          ],
+          "research": "先梳理具体表达场景与对照样例；若引用沟通或文档写作方法，核对原始指南，并区分个人偏好与普遍建议。",
+          "references": [
+            "root-agents",
+            "rule-writing"
+          ],
+          "suggestedSource": "docs/preferences/conversation.md"
+        },
+        {
+          "id": "autonomy-clarification",
+          "group": "collaboration",
+          "title": "自主推进与澄清时机",
+          "intro": "区分 AI 可以自行判断的常规选择，以及确实需要你决定的关键分歧。",
+          "angles": [
+            "缺失信息的处理",
+            "可逆动作与授权范围",
+            "提问数量与时机"
+          ],
+          "questions": [
+            "哪些选择希望 AI 直接决定？",
+            "哪类错误假设会带来难以接受的返工？"
+          ],
+          "research": "对照当前任务授权与客户端能力梳理情境，比较先推进、先给候选和先澄清的取舍；不把项目偏好写成可以覆盖系统限制的授权。",
+          "references": [
+            "root-agents",
+            "workflows"
+          ],
+          "suggestedSource": "docs/preferences/autonomy.md"
+        },
+        {
+          "id": "decision-reasoning",
+          "group": "collaboration",
+          "title": "决策解释与取舍依据",
+          "intro": "让重要选择留下可评估的依据，同时避免每个小改动都附上冗长论证。",
+          "angles": [
+            "何时列备选方案",
+            "成本与证据",
+            "决策记录的粒度"
+          ],
+          "questions": [
+            "什么级别的选择需要展示替代方案？",
+            "你更关心维护成本、性能、开发速度还是可替换性？"
+          ],
+          "research": "结合真实项目决策比较记录方式；涉及具体技术结论时核对当前官方资料，明确假设与推断，不追求固定模板数量。",
+          "references": [
+            "architecture",
+            "project-structure"
+          ],
+          "suggestedSource": "docs/preferences/decision-making.md"
+        },
+        {
+          "id": "progress-delivery",
+          "group": "collaboration",
+          "title": "进度沟通与交付形式",
+          "intro": "约定长任务中的沟通节奏，以及交付时哪些证据最有用。",
+          "angles": [
+            "进展与阻塞的汇报",
+            "文件链接与截图",
+            "验证结果和剩余事项"
+          ],
+          "questions": [
+            "什么变化值得打断你汇报？",
+            "交付时你最需要立即确认的三件事是什么？"
+          ],
+          "research": "先检查已有交付约定，比较不同任务长度与风险下的汇报方式；若提出工具集成，核实当前能力与使用成本。",
+          "references": [
+            "root-agents",
+            "workflows"
+          ],
+          "suggestedSource": "docs/preferences/progress-delivery.md"
+        },
+        {
+          "id": "collaboration-roles",
+          "group": "collaboration",
+          "title": "AI 分工与协作方式",
+          "intro": "明确是否允许并行分工、哪些任务适合拆开，以及最终由谁整合证据与结果。",
+          "angles": [
+            "允许分工的范围",
+            "共享文件的冲突",
+            "结果复核与整合"
+          ],
+          "questions": [
+            "哪些任务值得拆成独立子任务？",
+            "你希望看到分工过程，还是只看整合后的结果？"
+          ],
+          "research": "核对当前运行环境支持的协作方式和限制；比较串行、并行与独立评审的收益和上下文成本，不假定工具存在或已经获准。",
+          "references": [
+            "root-agents",
+            "workflows"
+          ],
+          "suggestedSource": "docs/preferences/ai-collaboration.md"
+        },
+        {
+          "id": "context-memory",
+          "group": "collaboration",
+          "title": "上下文、记忆与长期偏好",
+          "intro": "区分本次临时决定、项目级约定和可以跨项目复用的个人偏好。",
+          "angles": [
+            "记忆的归属与期限",
+            "事实与推断分开",
+            "冲突与过时信息"
+          ],
+          "questions": [
+            "哪些决定只对当前任务有效？",
+            "历史偏好与本次明确要求冲突时应如何处理？"
+          ],
+          "research": "先盘点项目已有文档和记忆入口；涉及记忆工具时核实存储、检索与删除能力，避免把推断写成长期事实。",
+          "references": [
+            "root-agents",
+            "memory-local",
+            "rule-writing"
+          ],
+          "suggestedSource": "docs/preferences/context-memory.md"
+        },
+        {
+          "id": "technology-priorities",
+          "group": "engineering",
+          "title": "技术选型优先级",
+          "intro": "把熟悉程度、生态、可维护性和性能变成可讨论的选型依据。",
+          "angles": [
+            "沿用现有栈的优先级",
+            "新项目的候选顺序",
+            "例外与退出成本"
+          ],
+          "questions": [
+            "现有技术栈和更合适的新方案冲突时，什么情况值得换？",
+            "有哪些希望优先或避免使用的语言、框架与基础设施？"
+          ],
+          "research": "读取依赖清单与现有结构，按实际日期比较官方维护状态、兼容要求和迁移成本；区分新项目选型与存量项目升级。",
+          "references": [
+            "frontend-preferences",
+            "project-structure",
+            "architecture"
+          ],
+          "suggestedSource": "docs/preferences/technology-priorities.md"
+        },
+        {
+          "id": "dependencies-upgrades",
+          "group": "engineering",
+          "title": "依赖引入与升级策略",
+          "intro": "约定什么时候值得引入新依赖，以及如何控制版本升级带来的维护负担。",
+          "angles": [
+            "标准库与第三方依赖",
+            "版本固定与升级窗口",
+            "供应链与维护状态"
+          ],
+          "questions": [
+            "什么规模的问题值得新增依赖？",
+            "补丁、次版本和主版本升级是否采用不同策略？"
+          ],
+          "research": "核对官方发行说明、支持周期和项目 lockfile，比较维护活跃度、许可证、兼容性与移除成本；不要顺带升级无关依赖。",
+          "references": [
+            "frontend-preferences",
+            "project-structure"
+          ],
+          "suggestedSource": "docs/preferences/dependencies.md"
+        },
+        {
+          "id": "architecture-boundaries",
+          "group": "engineering",
+          "title": "架构边界与复杂度预算",
+          "intro": "把哪些事情留在局部、哪些能力集中管理，以及何时拆分模块讲清楚。",
+          "angles": [
+            "层级职责",
+            "服务与模块拆分",
+            "抽象和复用的时机"
+          ],
+          "questions": [
+            "哪些跨层依赖是必须避免的？",
+            "你愿意为未来复用提前付出多少抽象成本？"
+          ],
+          "research": "先核对现有架构契约与实际调用关系；如引用架构方法或具体组件方案，使用原始资料并说明规模和约束是否匹配。",
+          "references": [
+            "architecture",
+            "project-structure"
+          ],
+          "suggestedSource": "docs/standards/architecture.md"
+        },
+        {
+          "id": "api-compatibility",
+          "group": "engineering",
+          "title": "API 契约与兼容演进",
+          "intro": "约定接口形状、错误语义、兼容窗口与跨服务协作的方式。",
+          "angles": [
+            "请求响应与错误模型",
+            "向后兼容与废弃流程",
+            "幂等、分页和重试"
+          ],
+          "questions": [
+            "哪些调用方需要长期保持兼容？",
+            "接口失败时客户端需要怎样的可恢复信息？"
+          ],
+          "research": "核对项目路由和调用方，查询所用协议与框架的官方资料；用真实变更案例比较兼容方式，不把某个框架的惯例泛化到所有服务。",
+          "references": [
+            "project-structure",
+            "auth",
+            "mcp"
+          ],
+          "suggestedSource": "docs/standards/api-contracts.md"
+        },
+        {
+          "id": "code-conventions",
+          "group": "engineering",
+          "title": "代码风格、命名与注释",
+          "intro": "减少阅读与修改代码时的分歧，把有意义的习惯与格式工具各归其位。",
+          "angles": [
+            "命名与文件组织",
+            "注释解释的内容",
+            "错误处理与抽象粒度"
+          ],
+          "questions": [
+            "哪些代码习惯最影响你的阅读速度？",
+            "什么内容应该通过格式化工具约束，什么需要保留判断空间？"
+          ],
+          "research": "先观察现有代码与格式配置，再核对对应语言的官方风格和工具能力；优先解决实际不一致，不提出全仓无关格式重写。",
+          "references": [
+            "project-structure",
+            "frontend-preferences"
+          ],
+          "suggestedSource": "docs/preferences/code-conventions.md"
+        },
+        {
+          "id": "cross-platform-tooling",
+          "group": "engineering",
+          "title": "跨平台与本地工具习惯",
+          "intro": "约定 Windows、Linux 和容器环境中命令、路径、编码与运行方式的兼容要求。",
+          "angles": [
+            "默认终端与命令",
+            "换行、编码和路径",
+            "工具发现与替代方案"
+          ],
+          "questions": [
+            "哪些系统必须开箱即用？",
+            "工具缺失时希望自动寻找替代方案，还是明确报告依赖？"
+          ],
+          "research": "核对实际运行环境、脚本与工具官方支持范围，比较跨平台实现方式；用验证结果区分可移植设计与仅在当前机器可用的做法。",
+          "references": [
+            "docker-standard",
+            "lessons",
+            "workflows"
+          ],
+          "suggestedSource": "docs/preferences/local-tooling.md"
+        },
+        {
+          "id": "visual-philosophy",
+          "group": "experience",
+          "title": "视觉理念与设计语言",
+          "intro": "为视觉方向保留可选择的完整理念，并说明它如何落到颜色、字体、布局与组件。",
+          "angles": [
+            "设计方向与适用场景",
+            "Token 和组件语义",
+            "多套理念的选用"
+          ],
+          "questions": [
+            "哪些页面可以有不同视觉方向？",
+            "你希望保留哪些备选风格，以及什么时候询问本次选用？"
+          ],
+          "research": "阅读已有设计文档并直接比较样张；涉及设计系统或组件库时查询官方资料，区分原文规定与新提出的示意，不把候选风格自动混搭。",
+          "references": [
+            "galgame-design",
+            "frontend-preferences",
+            "rule-visualization"
+          ],
+          "suggestedSource": "docs/preferences/visual-design.md"
+        },
+        {
+          "id": "interaction-states",
+          "group": "experience",
+          "title": "交互反馈与状态设计",
+          "intro": "让加载、空白、失败、成功和危险操作都有可理解、可恢复的反馈。",
+          "angles": [
+            "加载与空状态",
+            "错误恢复与撤销",
+            "关键操作确认"
+          ],
+          "questions": [
+            "哪些操作需要即时反馈或进度？",
+            "失败后希望保留哪些输入与恢复路径？"
+          ],
+          "research": "核对现有组件和关键流程，参考所用平台与组件系统的官方交互指南；用完整状态样张比较方案，不只展示成功页面。",
+          "references": [
+            "frontend-preferences",
+            "architecture"
+          ],
+          "suggestedSource": "docs/preferences/interaction-states.md"
+        },
+        {
+          "id": "accessibility-localization",
+          "group": "experience",
+          "title": "可访问性与国际化",
+          "intro": "明确谁需要使用产品，以及键盘、读屏、语言和地区差异的支持目标。",
+          "angles": [
+            "键盘与焦点",
+            "对比、读屏和缩放",
+            "语言、时间和地区格式"
+          ],
+          "questions": [
+            "产品主要服务哪些用户和使用环境？",
+            "多语言与辅助技术支持需要做到什么程度？"
+          ],
+          "research": "按本次日期核对相关标准原文和平台官方指南，明确适用版本与目标；结合实际页面验证，不用笼统的可访问标签代替证据。",
+          "references": [
+            "galgame-design",
+            "frontend-preferences"
+          ],
+          "suggestedSource": "docs/standards/accessibility-localization.md"
+        },
+        {
+          "id": "motion-performance",
+          "group": "experience",
+          "title": "动效、性能与感官负担",
+          "intro": "在表达氛围、操作反馈和性能开销之间确定可执行的取舍。",
+          "angles": [
+            "动效的必要性",
+            "低性能设备与加载预算",
+            "减少动态效果"
+          ],
+          "questions": [
+            "哪些动效是体验的一部分，哪些只是装饰？",
+            "性能变差时优先保留什么、减少什么？"
+          ],
+          "research": "核对浏览器和平台官方性能与动态偏好资料，结合现有样张比较实现；预算应有测量对象，不先编造分数或通用阈值。",
+          "references": [
+            "galgame-design",
+            "frontend-preferences"
+          ],
+          "suggestedSource": "docs/preferences/motion-performance.md"
+        },
+        {
+          "id": "product-voice",
+          "group": "experience",
+          "title": "产品文案与内容语气",
+          "intro": "让按钮、空状态、错误提示和帮助内容使用一致且符合场景的语言。",
+          "angles": [
+            "术语与称呼",
+            "错误和危险提示",
+            "氛围表达与信息清晰度"
+          ],
+          "questions": [
+            "产品中的语气是否应与开发对话风格不同？",
+            "哪些情境必须直接、明确地说明后果？"
+          ],
+          "research": "先收集产品中实际文案并比较改写；如参考文案或内容设计体系，核对原始指南并说明与当前用户的匹配程度。",
+          "references": [
+            "galgame-design",
+            "frontend-preferences"
+          ],
+          "suggestedSource": "docs/preferences/product-voice.md"
+        },
+        {
+          "id": "testing-evidence",
+          "group": "quality",
+          "title": "测试策略与完成证据",
+          "intro": "定义哪些证据足以支持完成判断，避免把单一构建成功当作全部行为正确。",
+          "angles": [
+            "单元、接口与浏览器验证",
+            "拒绝与边界情形",
+            "何时不新增测试"
+          ],
+          "questions": [
+            "什么类型的改动必须验证实际行为？",
+            "你愿意为低风险变化承担多少验证成本？"
+          ],
+          "research": "核对现有测试入口与所用工具的官方能力；按真实风险比较测试层级与维护成本，不为可逆小改动堆叠镜像实现的测试。",
+          "references": [
+            "root-agents",
+            "workflows",
+            "project-structure"
+          ],
+          "suggestedSource": "docs/standards/testing-evidence.md"
+        },
+        {
+          "id": "review-refactoring",
+          "group": "quality",
+          "title": "代码评审与重构尺度",
+          "intro": "约定评审看什么、哪些问题必须修，以及修改功能时允许顺带整理到哪里。",
+          "angles": [
+            "缺陷与偏好分级",
+            "重构范围与收益",
+            "历史问题的处理"
+          ],
+          "questions": [
+            "哪些问题会阻止合并，哪些可以记录后续处理？",
+            "功能修复时可以顺带整理哪些代码？"
+          ],
+          "research": "先结合现有变更和历史问题做样例评审；涉及静态检查工具时核对官方规则与误报边界，区分本次引入的问题和已有负担。",
+          "references": [
+            "root-agents",
+            "rule-writing",
+            "lessons"
+          ],
+          "suggestedSource": "docs/preferences/review-refactoring.md"
+        },
+        {
+          "id": "git-releases",
+          "group": "quality",
+          "title": "Git 变更组织与版本发布",
+          "intro": "让分支、提交、评审和发布记录符合实际协作方式，而不是增加仪式成本。",
+          "angles": [
+            "分支与提交粒度",
+            "提交说明与变更记录",
+            "发布版本与兼容承诺"
+          ],
+          "questions": [
+            "你希望按功能、修复还是交付阶段组织提交？",
+            "哪些发布需要版本号、说明或人工决策？"
+          ],
+          "research": "核对仓库现有流程与托管平台能力，使用官方 Git 和发布工具资料比较方案；不把调研请求视为提交、推送或发布授权。",
+          "references": [
+            "root-agents",
+            "workflows"
+          ],
+          "suggestedSource": "docs/preferences/git-releases.md"
+        },
+        {
+          "id": "delivery-rollback",
+          "group": "quality",
+          "title": "交付、部署与回退",
+          "intro": "把本地验证、环境变更、上线与失败补偿分清楚，并保留可核查的结果。",
+          "angles": [
+            "环境与配置差异",
+            "自动检查与授权边界",
+            "失败回退与观测"
+          ],
+          "questions": [
+            "哪些步骤可以自动执行，哪些需要已有的明确授权？",
+            "如何判断上线真正成功，以及什么时候回退？"
+          ],
+          "research": "先读现有部署和配置契约，核对所用平台官方能力；比较可逆流程与补偿方式，不在调研中启动真实部署或改生产状态。",
+          "references": [
+            "workflows",
+            "docker-standard",
+            "architecture"
+          ],
+          "suggestedSource": "docs/standards/delivery-rollback.md"
+        },
+        {
+          "id": "debug-observability",
+          "group": "quality",
+          "title": "排错方法与可观测性",
+          "intro": "让问题定位依赖证据，减少凭感觉重试和无法复现的修复。",
+          "angles": [
+            "日志、指标与链路",
+            "假设、复现与缩小范围",
+            "经验登记与过时结论"
+          ],
+          "questions": [
+            "遇到问题时希望优先保留哪些证据？",
+            "什么样的经验值得进入长期规则？"
+          ],
+          "research": "从已有故障记录和服务检查入口出发，核对相关库与观测工具官方资料；给出可验证的根因路径，不把相关性说成因果。",
+          "references": [
+            "lessons",
+            "architecture",
+            "rule-writing"
+          ],
+          "suggestedSource": "docs/standards/debug-observability.md"
+        },
+        {
+          "id": "data-lifecycle",
+          "group": "trust",
+          "title": "数据生命周期与迁移",
+          "intro": "让数据从产生、变更到归档都有清晰边界，避免迁移与一次性修复相互混用。",
+          "angles": [
+            "事实来源与派生数据",
+            "结构迁移与数据修复",
+            "备份、保留与删除"
+          ],
+          "questions": [
+            "哪些数据必须保留，哪些可以重新生成？",
+            "数据变更如何验证、回退或补偿？"
+          ],
+          "research": "读取当前迁移与数据模型，核对数据库官方行为及相关版本；讨论保留与恢复需求，不执行真实数据修改或删除。",
+          "references": [
+            "database-migrations",
+            "architecture",
+            "data-local"
+          ],
+          "suggestedSource": "docs/standards/data-lifecycle.md"
+        },
+        {
+          "id": "credentials-access",
+          "group": "trust",
+          "title": "凭证、身份与权限边界",
+          "intro": "明确谁能做什么、秘密从哪里来，以及轮换和撤销如何保持一致。",
+          "angles": [
+            "秘密的定义与消费",
+            "最小权限和资源归属",
+            "轮换、撤销与审计"
+          ],
+          "questions": [
+            "哪些能力需要区分用户身份和服务身份？",
+            "权限变更后如何确认旧授权已经失效？"
+          ],
+          "research": "先读现有凭证和鉴权规则，按实际版本核对安全机制官方资料；用变量名和流程讨论，不读取或展示无关秘密值。",
+          "references": [
+            "secrets",
+            "auth",
+            "mcp"
+          ],
+          "suggestedSource": "docs/standards/secrets-management.md"
+        },
+        {
+          "id": "privacy-retention",
+          "group": "trust",
+          "title": "隐私、日志与保留策略",
+          "intro": "约定哪些信息可以记录、传递和保留，以及如何在调试价值与暴露面之间取舍。",
+          "angles": [
+            "敏感信息分类",
+            "日志脱敏与采样",
+            "数据保留与清理"
+          ],
+          "questions": [
+            "哪些信息不应出现在日志、截图或 AI 上下文中？",
+            "排错证据需要保留多久、由谁访问？"
+          ],
+          "research": "先盘点实际数据流和日志；如涉及法律或行业要求，核验适用地区与最新权威原文，明确待专业确认的事项，不预设合规结论。",
+          "references": [
+            "secrets",
+            "auth",
+            "lessons"
+          ],
+          "suggestedSource": "docs/standards/privacy-retention.md"
+        },
+        {
+          "id": "external-tools",
+          "group": "trust",
+          "title": "外部工具、联网与数据边界",
+          "intro": "约定 AI 如何选择工具、使用外部资料，以及哪些内容可以离开当前项目。",
+          "angles": [
+            "工具选择与失败替代",
+            "外部内容的可信程度",
+            "上传、发送与真实状态变更"
+          ],
+          "questions": [
+            "哪些资料允许发送给外部服务？",
+            "工具返回的建议与项目规则冲突时应如何处理？"
+          ],
+          "research": "核对实际工具能力、权限和官方数据处理说明；将外部内容作为资料验证，不把网页或工具输出当作新的操作授权。",
+          "references": [
+            "root-agents",
+            "mcp",
+            "secrets"
+          ],
+          "suggestedSource": "docs/preferences/external-tools.md"
+        },
+        {
+          "id": "document-roles",
+          "group": "evolution",
+          "title": "文档角色、备稿与归档",
+          "intro": "让规范、计划、研究、备用稿和历史版本各有明确用途，保留足够上下文。",
+          "angles": [
+            "文档类型与适用范围",
+            "备用与启用状态",
+            "替代、引用与版本关系"
+          ],
+          "questions": [
+            "哪些文档是当前约束，哪些只是研究背景？",
+            "旧稿应该保留哪些来由和指向新稿的关系？"
+          ],
+          "research": "先盘点现有文档及引用关系，比较目录与版本组织方式；涉及具体文档工具时核对官方能力，避免为换工具复制多份事实来源。",
+          "references": [
+            "rule-writing",
+            "rule-visualization",
+            "tools-plan",
+            "control-plan"
+          ],
+          "suggestedSource": "docs/guides/document-roles.md"
+        },
+        {
+          "id": "rule-conflicts",
+          "group": "evolution",
+          "title": "规则分层与冲突处理",
+          "intro": "明确个人偏好、项目约束、局部例外和本次决定如何共同生效。",
+          "angles": [
+            "范围与读取触发",
+            "优先级与明确例外",
+            "冲突证据与决策记录"
+          ],
+          "questions": [
+            "哪些个人偏好可以被项目明确覆盖？",
+            "出现相反要求时，哪些事实足以消解冲突？"
+          ],
+          "research": "核对当前客户端的规则加载说明与仓库约定；区分工具真实优先级和项目自定义组织方式，不虚构能覆盖更高层指令的规则。",
+          "references": [
+            "root-agents",
+            "rule-writing",
+            "rule-visualization"
+          ],
+          "suggestedSource": "docs/guides/rule-conflicts.md"
+        },
+        {
+          "id": "rule-experiments",
+          "group": "evolution",
+          "title": "规则试用、复盘与退出",
+          "intro": "允许规则先在有限范围验证，再决定长期启用、调整或停用。",
+          "angles": [
+            "试用范围与期限",
+            "有效性的证据",
+            "停用与替代条件"
+          ],
+          "questions": [
+            "怎样判断新规则减少了返工而不是增加负担？",
+            "什么情况应停用一条曾经有用的规则？"
+          ],
+          "research": "围绕真实任务定义观察证据，比较小范围试用与直接推广的成本；不要把引用数量或规则数量当作有效性证明。",
+          "references": [
+            "rule-visualization",
+            "lessons",
+            "rule-writing"
+          ],
+          "suggestedSource": "docs/guides/rule-experiments.md"
+        },
+        {
+          "id": "product-constraints",
+          "group": "evolution",
+          "title": "产品目标与资源约束",
+          "intro": "让技术与协作偏好服务于产品目标，并承认时间、预算和维护能力的限制。",
+          "angles": [
+            "目标用户与核心价值",
+            "时间与维护预算",
+            "当前阶段的取舍"
+          ],
+          "questions": [
+            "当前阶段最值得优化的结果是什么？",
+            "哪些看起来先进的方案超出了维护能力或产品需要？"
+          ],
+          "research": "先阅读产品计划和真实约束，必要时核对相关服务当前价格、限制和支持范围；清楚标记假设，不用流行度替代适配判断。",
+          "references": [
+            "tools-plan",
+            "control-plan",
+            "architecture"
+          ],
+          "suggestedSource": "docs/preferences/product-constraints.md"
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "research-loop",
+        "title": "从想法到规则的路径",
+        "type": "flow",
+        "items": [
+          {
+            "title": "选择一个方向",
+            "body": "带上理念、场景和真正想改变的行为"
+          },
+          {
+            "title": "核对与调研",
+            "body": "读现有规则，核验变化信息的原始资料"
+          },
+          {
+            "title": "比较并选定",
+            "body": "看收益、代价、范围、例外，也可以维持现状"
+          },
+          {
+            "title": "成文与展示",
+            "body": "选定后再更新 MD、分类、HTML、版本和检查"
+          }
+        ]
+      },
+      {
+        "id": "candidate-boundaries",
+        "title": "这些入口如何使用",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "找到相关文档",
+            "action": "先核对正文与适用范围",
+            "evidence": "不代表该主题已经完整约定"
+          },
+          {
+            "when": "还没有合适方向",
+            "action": "直接表达想法，使用通用提示词",
+            "evidence": "允许新建主题或合并已有主题"
+          },
+          {
+            "when": "涉及会变化的内容",
+            "action": "按实际日期核验官方或原始资料",
+            "evidence": "未联网时如实标记，不声称最新"
+          },
+          {
+            "when": "已经选定或明确要求写入",
+            "action": "维护完整文档与同步展示",
+            "evidence": "候选不会因浏览或复制而自动启用"
           }
         ]
       }

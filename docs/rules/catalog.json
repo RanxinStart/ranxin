@@ -103,6 +103,16 @@
       "categoryId": "rule-maintenance"
     },
     {
+      "id": "rule-exploration",
+      "source": "docs/guides/rule-exploration.md",
+      "title": "规则拓展：还能和 AI 约定什么",
+      "category": "AI 规则维护",
+      "categoryId": "rule-maintenance",
+      "purpose": "从六个领域、三十个候选方向出发，复制带项目上下文的提示词，调研比较后再决定新增或修订。",
+      "enabled": true,
+      "status": "启用，作为探索入口；候选不自动执行"
+    },
+    {
       "id": "workflows",
       "source": "docs/guides/ai-workflows.md",
       "title": "任务流程：先完成什么，再发布什么",
@@ -336,5 +346,6 @@
         }
       ]
     }
-  ]
+  ],
+  "explorationDocument": "rule-exploration"
 }

@@ -6,6 +6,7 @@ const http=require('node:http');
 const {execFileSync}=require('node:child_process');
 const {createRenderer}=require('./rule-docs/render');
 const {classify}=require('./rule-docs/catalog');
+const {validateExploration}=require('./rule-docs/exploration');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const json=value=>JSON.stringify(value,null,2)+'\n';
 function nextVersion(current,major=false){const [a,b]=current.split('.').map(Number);return major?(a+1)+'.0':a+'.'+(b+1);}
@@ -49,7 +50,7 @@ function readInputs(root) {
       if(!previous||hash(prior)!==(previous.mdHash||previous.sourceHash)||normalize(prior)!==normalize(text))throw new Error(source+': semantic visualization is missing or stale; review the full Markdown and update its visual, not only the hash');
       sourceHash=v.reviewedSourceHash;
     }
-    if(!['rule','design','reference','preference','local','workflow'].includes(v.kind)||!v.intro||!Array.isArray(v.sections)||v.sections.length<2)throw new Error(key+': visual needs a kind, an introduction and at least two semantic sections');
+    if(!['rule','design','reference','preference','local','workflow','exploration'].includes(v.kind)||!v.intro||!Array.isArray(v.sections)||v.sections.length<2)throw new Error(key+': visual needs a kind, an introduction and at least two semantic sections');
     const anchors=new Set(['source']);
     if(v.kind==='design'){
       if(v.flavor&&!['legacy','current'].includes(v.flavor))throw new Error(key+': invalid design flavor');
@@ -57,6 +58,7 @@ function readInputs(root) {
       for(const c of v.design.palette)if(!/^#[0-9a-f]{6}$/i.test(c.value))throw new Error(key+': invalid palette value');
       for(const a of ['design-preview','palette','typography'])anchors.add(a);
     }
+    if(v.kind==='exploration')for(const anchor of validateExploration(v.exploration,new Set(catalog.documents.map(d=>d.id))))anchors.add(anchor);
     for(const s of v.sections){if(!/^[a-z][a-z0-9-]*$/.test(s.id)||anchors.has(s.id)||!s.title||!Array.isArray(s.items)||!s.items.length||!['flow','layers','compare','conditions','commands','principles'].includes(s.type))throw new Error(key+': invalid visual section '+s.id);anchors.add(s.id);}
     return {text,visual:v,sourceHash,visualHash:hash(JSON.stringify(v))};
   }
@@ -72,6 +74,7 @@ function readInputs(root) {
     if(d.initialVersion&&!/^[1-9]\d*\.\d+$/.test(d.initialVersion))throw new Error('Invalid initial version');
     inputs.set(d.id,input);
   }
+  if(catalog.explorationDocument&&(!inputs.has(catalog.explorationDocument)||inputs.get(catalog.explorationDocument).visual.kind!=='exploration'))throw new Error('Exploration entry must reference an exploration document');
   for(const f of discover(root))if(!sources.has(f))throw new Error('Markdown has no registered visual/HTML: '+f);
   return {catalog,inputs,catalogHash:hash(catalogText)};
 }
@@ -104,7 +107,7 @@ function context(catalog,state) {
     const d=state.documents[doc.id],current=d.history.find(r=>r.version===d.currentVersion);
     const category=classification.byDocument.get(doc.id);
     rows.push({id:doc.id,...category,title:doc.title,source:doc.source,purpose:doc.purpose,status:doc.enabled?doc.status:'停用',version:current.version,output:'docs/rules/html/'+doc.id+'.html',history:d.history.filter(r=>r.version!==d.currentVersion).slice().reverse()});
-  }return {rows,categories:classification.tree,states:state.documents};
+  }return {rows,categories:classification.tree,states:state.documents,explorationDocument:catalog.explorationDocument};
 }
 function atomicWrite(root,relative,content,immutable=false) {
   const p=safePath(root,relative);

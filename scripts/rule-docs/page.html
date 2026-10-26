@@ -11,14 +11,14 @@
 <body>
   <header class="page-nav">
     <a class="brand" href="{{HOME}}">R / RULES</a>
-    <div class="nav-actions">{{VERSIONS}}<button id="open-directory" type="button" aria-haspopup="dialog">规则目录 <kbd>Ctrl K</kbd></button></div>
+    <div class="nav-actions">{{VERSIONS}}{{EXPLORATION_ENTRY}}<button id="open-directory" type="button" aria-haspopup="dialog">规则目录 <kbd>Ctrl K</kbd></button></div>
   </header>
   <main id="document" data-document-id="{{ID}}" data-version="{{VERSION}}">
     {{CONTENT}}
   </main>
   <footer class="page-footer">{{FOOTER}}</footer>
   <dialog id="rule-directory" aria-labelledby="directory-title">
-    <div class="directory-top"><div><p class="eyebrow">与你的 AI 一起维护</p><h2 id="directory-title">规则目录 <span>{{DIRECTORY_TOTAL}}</span></h2></div><button id="close-directory" type="button" aria-label="关闭规则目录">关闭 <kbd>Esc</kbd></button></div>
+    <div class="directory-top"><div><p class="eyebrow">与你的 AI 一起维护</p><h2 id="directory-title">规则目录 <span>{{DIRECTORY_TOTAL}}</span></h2></div><div class="directory-top-actions">{{EXPLORATION_ENTRY}}<button id="close-directory" type="button" aria-label="关闭规则目录">关闭 <kbd>Esc</kbd></button></div></div>
     <div class="directory-search-bar"><label class="search-label" for="directory-search">查找文档</label><input id="directory-search" type="search" autocomplete="off" placeholder="搜索分类、文档、用途或路径，例如：鉴权、备用、AGENTS"><button id="directory-all" type="button" aria-pressed="true">全部分类</button></div>
     <nav class="directory-categories" aria-label="规则大类">{{CATEGORIES}}</nav>
     <nav class="directory-subcategories" aria-label="分类细分">{{SUBCATEGORIES}}</nav>

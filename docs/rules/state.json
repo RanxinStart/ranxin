@@ -155,7 +155,7 @@
       ]
     },
     "rule-visualization": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "history": [
         {
           "version": "1.0",
@@ -181,6 +181,19 @@
           "visual": "docs/rules/history/rule-visualization/1.1.visual.json",
           "htmlHash": "4a8637909ffca1891d3eaeab4f8aae395ea5792c0d268cede831454d2eed3f54",
           "snapshotVisualHash": "a64fe9aea857f71a2c6dedb3cdbd4a7b310287005a0d3c7b78d22af5deb96f78"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/guides/rule-visualization.md",
+          "sourceHash": "de16df61b9ac519f189718aaf2bd146f83f8c323c08116a66e8158ee94644bfa",
+          "mdHash": "de16df61b9ac519f189718aaf2bd146f83f8c323c08116a66e8158ee94644bfa",
+          "visualHash": "a535998693492c1f79c8d09d3d65a8df16813239f358ee384a42a94926f833fa",
+          "createdAt": "2026-10-26T16:04:24.999Z",
+          "md": "docs/rules/history/rule-visualization/1.2.md",
+          "html": "docs/rules/history/rule-visualization/1.2.html",
+          "visual": "docs/rules/history/rule-visualization/1.2.visual.json",
+          "htmlHash": "908bf084992c4e8829c5600881bdf98c329494b6f9468215d74e7b3b4e4025d6",
+          "snapshotVisualHash": "8d1800ed12968cb085dece4de3fd735fad7cf6ec9c62196de37ec5201632b98c"
         }
       ]
     },
@@ -424,7 +437,25 @@
           "snapshotVisualHash": "40de49ca34f77040b608eab4d084b1b9122fd845255f7c143e3780b1219f1039"
         }
       ]
+    },
+    "rule-exploration": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/guides/rule-exploration.md",
+          "sourceHash": "af288894c6fbe44c46237b1804dd266128b1d5289ba098b2e313cd02e2bf98a8",
+          "mdHash": "af288894c6fbe44c46237b1804dd266128b1d5289ba098b2e313cd02e2bf98a8",
+          "visualHash": "8291618551ccb2f294863f903f1aad55b11f788032671a2646e4049679ba5225",
+          "createdAt": "2026-10-26T16:04:25.001Z",
+          "md": "docs/rules/history/rule-exploration/1.0.md",
+          "html": "docs/rules/history/rule-exploration/1.0.html",
+          "visual": "docs/rules/history/rule-exploration/1.0.visual.json",
+          "htmlHash": "6cea44393f08db263d791eee33b643b17e59c49dacd705fe856d4902968559f2",
+          "snapshotVisualHash": "3e482d2af5ab2383335fae482b632e551493a06481d162d1616d011f8f4dff99"
+        }
+      ]
     }
   },
-  "catalogHash": "cc80aede53f5e40019b887aea86a78d135ef7c6d1c98a83ee00fc1d0962b2130"
+  "catalogHash": "b665bb44f00367146d2a486ade03eeb43e1e4ce9eabfb1a115b70e1ed0b46c08"
 }

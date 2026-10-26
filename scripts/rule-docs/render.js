@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {renderExploration}=require('./exploration-render');
 const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(from,to)=>path.posix.relative(path.posix.dirname(from.replace(/\\/g,'/')),to.replace(/\\/g,'/'));
 const asItems=items=>items.map(item=>typeof item==='string'?{title:item,body:''}:item);
@@ -37,7 +38,7 @@ function sourceContent(source) {
 function createRenderer() {
   const template=fs.readFileSync(path.join(__dirname,'page.html'),'utf8');
   const css=fs.readFileSync(path.join(__dirname,'theme.css'),'utf8');
-  const js=fs.readFileSync(path.join(__dirname,'browser.js'),'utf8');
+  const js=fs.readFileSync(path.join(__dirname,'browser.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'exploration-browser.js'),'utf8');
   function directory(ctx,out) {
     function card(r) {
       const old=r.history||[],status=r.status==='停用'?'停用':r.status.includes('参考')?'参考':'启用';
@@ -62,14 +63,15 @@ function createRenderer() {
   }
   function page(values,ctx,out) {
     const categories=categoryNavigation(ctx);
-    const data={...values,CSS:css,JS:js,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
+    const exploration=ctx.explorationDocument?'<a class="exploration-entry" href="'+esc(link(out,'docs/rules/html/'+ctx.explorationDocument+'.html'))+'#explore">拓展指引 <span aria-hidden="true">↗</span></a>':'';
+    const data={...values,CSS:css,JS:js,EXPLORATION_ENTRY:exploration,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
     return template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>data[key]===undefined?'':data[key]);
   }
   function render(doc,visual,source,record,ctx,out,archived=false) {
     const history=(ctx.states[doc.id]&&ctx.states[doc.id].history)||[];
     const versions='<details class="version-menu"><summary>v'+esc(record.version)+(archived?' · 历史':' · 最新')+'</summary><div><a href="'+esc(link(out,'docs/rules/html/'+doc.id+'.html'))+'">查看最新</a>'+history.slice().reverse().map(v=>'<a href="'+esc(link(out,v.html))+'">v'+esc(v.version)+'</a>').join('')+'</div></details>';
-    const heading='<header class="document-heading"><p class="eyebrow">'+esc(doc.category)+' / '+esc(visual.kind==='design'?'设计理念的实际样张':'规则如何起作用')+'</p><h1>'+esc(doc.title)+'</h1><p class="lede">'+esc(visual.intro)+'</p><div class="doc-meta"><span class="pill">v'+esc(record.version)+'</span><span>'+esc(archived?'历史 / 备用，不自动执行':doc.enabled===false?'停用':doc.status)+'</span><span>'+esc(doc.source)+'</span></div></header>';
-    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):'')+visual.sections.map(renderSection).join('')+sourceContent(source);
+    const heading='<header class="document-heading"><p class="eyebrow">'+esc(doc.category)+' / '+esc(visual.kind==='design'?'设计理念的实际样张':visual.kind==='exploration'?'还可以和 AI 约定什么':'规则如何起作用')+'</p><h1>'+esc(doc.title)+'</h1><p class="lede">'+esc(visual.intro)+'</p><div class="doc-meta"><span class="pill">v'+esc(record.version)+'</span><span>'+esc(archived?'历史 / 备用，不自动执行':doc.enabled===false?'停用':doc.status)+'</span><span>'+esc(doc.source)+'</span></div></header>';
+    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):visual.kind==='exploration'?renderExploration(doc,visual,ctx,out):'')+visual.sections.map(renderSection).join('')+sourceContent(source);
     return page({TITLE:esc(doc.title+' · v'+record.version),KIND:visual.kind,FLAVOR:visual.flavor||'',SOURCE_HASH:record.sourceHash,VISUAL_HASH:record.visualHash,ID:doc.id,VERSION:record.version,CONTENT:content,VERSIONS:versions,FOOTER:esc('源文件：'+doc.source+' · 文档 ID：'+doc.id+' · '+(archived?'归档快照':'最新展示')+' · 源哈希 '+record.sourceHash.slice(0,12))},ctx,out);
   }
   function index(ctx) {
