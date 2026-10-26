@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "documents": {
+    "architecture": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/architecture.md",
+          "sourceHash": "b8120e2f3bc925687ed3b56c6b931822c475dfda251d464b680e3d75fabd2393",
+          "visualHash": "243bf6b77adb0a9ffbfe42cb31e3f52dfe797795f626aa8125532128d186f86e",
+          "createdAt": "2026-10-26T15:12:23.580Z",
+          "md": "docs/rules/history/architecture/1.0.md",
+          "html": "docs/rules/history/architecture/1.0.html",
+          "visual": "docs/rules/history/architecture/1.0.visual.json",
+          "htmlHash": "a07438be72a3bb552b951147a5dd572fddc3deffb9235ee3796cdc0a2f4286ad",
+          "snapshotVisualHash": "19226d22daba00b28f2afabc027cf5db3afc2e3be0ce50fda9587d81dd039874"
+        }
+      ]
+    },
+    "database-migrations": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/database-migrations.md",
+          "sourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236",
+          "visualHash": "e8f38ef27a137297a406132a193ce852b7decdd92203ba0abcc4e23deb673f57",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/database-migrations/1.0.md",
+          "html": "docs/rules/history/database-migrations/1.0.html",
+          "visual": "docs/rules/history/database-migrations/1.0.visual.json",
+          "htmlHash": "20f9463be135abcc797e8518f3176917dd6a85c8abc58db6ad200adc2ac09e5d",
+          "snapshotVisualHash": "8c5e12709bf7bacbc4b78e144557b5a0e5fd248ed4bd42d0a4da9e779d9621ef"
+        }
+      ]
+    },
+    "docker-standard": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/docker架构标准.md",
+          "sourceHash": "5f5dde86926629de1a517cd4f711cbde4d1624bb1ce172ee005972eb6bf53116",
+          "visualHash": "59fb04be2b075066b9d0e35434f3a21bf79d460258e777583093f9414c167905",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/docker-standard/1.0.md",
+          "html": "docs/rules/history/docker-standard/1.0.html",
+          "visual": "docs/rules/history/docker-standard/1.0.visual.json",
+          "htmlHash": "9ba9746f6ec146e3c6c5eabde26e2744bc7dd9cc59e5b5334d7a851d619a995d",
+          "snapshotVisualHash": "a6c07d1b482e140494ce6f1785478f7530bbabcd3da90af4635bcab45723401b"
+        }
+      ]
+    },
+    "secrets": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/secrets-management.md",
+          "sourceHash": "64f3bef62d42d27f470938b14cad8051446107d8124d8468f9cfef2e2322253c",
+          "visualHash": "4768aa2c79725328fc642c561233cefa46193011956872d4c301851d00d336d5",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/secrets/1.0.md",
+          "html": "docs/rules/history/secrets/1.0.html",
+          "visual": "docs/rules/history/secrets/1.0.visual.json",
+          "htmlHash": "6bec890aeb72a77c6003d1329df75e6404bb5e2432b83077cabaccc52d4c78b1",
+          "snapshotVisualHash": "7f58c7b9b43a04c62734f690e9985b16b78377b5e3d12811b5c3868d5a2eccfa"
+        }
+      ]
+    },
+    "project-structure": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/backend-frontend-structure.md",
+          "sourceHash": "f083d332486f5b4abe2b15f12c92fb66df5eabe9c46735bf609c5d4595430432",
+          "visualHash": "28e0963af8e322a26d39f4047f166323643ee8f157960a412c85236cb77603d8",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/project-structure/1.0.md",
+          "html": "docs/rules/history/project-structure/1.0.html",
+          "visual": "docs/rules/history/project-structure/1.0.visual.json",
+          "htmlHash": "f1a5f363d4c33624134b8dac5e285ec137b84cde6cee4793b8f0d895f6bf049e",
+          "snapshotVisualHash": "0c0a0f841953978df5a6d7b53611ece5674cda4a8fb0db37140f1fc207e3ea1b"
+        }
+      ]
+    },
+    "auth": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/unified-auth.md",
+          "sourceHash": "f7e713c5a15fb66872771d57e3a3d8afee0e04bf73f346097ff3aa2b004506ab",
+          "visualHash": "c406b74800f440faac2c7a7d1bffbdfda920da1f93aeb145d30981e61ec3d344",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/auth/1.0.md",
+          "html": "docs/rules/history/auth/1.0.html",
+          "visual": "docs/rules/history/auth/1.0.visual.json",
+          "htmlHash": "f2f78840df52c9adbf9d65e648b235595f1c7458b81952be8d8ce201fad78e4d",
+          "snapshotVisualHash": "2d8679807a0c553a9418d46ac8c2df621233aab11ef3c5b375ea3d2a1f42dc0b"
+        }
+      ]
+    },
+    "mcp": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/mcp-service.md",
+          "sourceHash": "a579aadd5a9b8c98c2b81a0541346e3709efa3cb3194c1bc159105fd1d518844",
+          "visualHash": "5105cfb111ab81d64f302d34c85eb1d300794064ffb61c7e8aa08a951825b20a",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/mcp/1.0.md",
+          "html": "docs/rules/history/mcp/1.0.html",
+          "visual": "docs/rules/history/mcp/1.0.visual.json",
+          "htmlHash": "716ca8a083f5f19feebcb3691196a042a1899986944fee58cdf0890b1daed0fc",
+          "snapshotVisualHash": "016a215b47a11418c0497bfc92d2e5faf69a4c90fbeaef78ad2570a190589f3d"
+        }
+      ]
+    },
+    "root-agents": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "AGENTS.md",
+          "sourceHash": "5222caaa019e01fb2ee88e5e920633bd64b4761a92b1970c637f98f6f8e74682",
+          "visualHash": "26a4997602091d4b7f2c7ffebb95218213bff466fbe1f272f46db57831928b3e",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/root-agents/1.0.md",
+          "html": "docs/rules/history/root-agents/1.0.html",
+          "visual": "docs/rules/history/root-agents/1.0.visual.json",
+          "htmlHash": "57044117d89af0c941447a83568dc2a0f9298fe85cdccebf8128049843890f46",
+          "snapshotVisualHash": "beeda70f25857639600c79c16ac6281216758475d155c7c6660c20d35d7452bf"
+        }
+      ]
+    },
+    "rule-writing": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/guides/how-to-write-ai-rules.md",
+          "sourceHash": "a5413a31b1dbd4fa4cba9549b7e4edc6a6a3a5242b88bccbd83f99e3b4acb464",
+          "visualHash": "f0f6cddd319387fbfc80327a5141052b332933b3cee01286ff68146761501b3a",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/rule-writing/1.0.md",
+          "html": "docs/rules/history/rule-writing/1.0.html",
+          "visual": "docs/rules/history/rule-writing/1.0.visual.json",
+          "htmlHash": "44680b25bd67fcdea1df20d2d4e655956a7eaa8951d37bb315821b93dcc8d2a1",
+          "snapshotVisualHash": "53fc970b63774f9b4a5c028ee4029a04acb1018eedd38895ea9853e471ebf197"
+        }
+      ]
+    },
+    "rule-visualization": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/guides/rule-visualization.md",
+          "sourceHash": "f7a6ce0196c0a50964be57b01a883396053b29a639d0a8936a0dd0075b3b71b3",
+          "visualHash": "0fc78b3141b81dc5c0f50538a2ffb5041d5689adcd821300f9cbcc938beecee1",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/rule-visualization/1.0.md",
+          "html": "docs/rules/history/rule-visualization/1.0.html",
+          "visual": "docs/rules/history/rule-visualization/1.0.visual.json",
+          "htmlHash": "9254922df4c80a5339037107ed5cf1e17d6d37bd8fbfa9b404fceaa456461b52",
+          "snapshotVisualHash": "4a7ab41c7d004a4a94982a41e5c15a7a4a056621a8258bafe8ff5de8da2fff3f"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/guides/rule-visualization.md",
+          "sourceHash": "8bfcead1aaaa31054ac683e0d4125916606c9a2f1468953dd93d97430ae53217",
+          "mdHash": "8bfcead1aaaa31054ac683e0d4125916606c9a2f1468953dd93d97430ae53217",
+          "visualHash": "99939ee98cac927fece3e7e9100b60ba1132eb2f2984bebd8d38d21d0bc91a8a",
+          "createdAt": "2026-10-26T15:39:22.126Z",
+          "md": "docs/rules/history/rule-visualization/1.1.md",
+          "html": "docs/rules/history/rule-visualization/1.1.html",
+          "visual": "docs/rules/history/rule-visualization/1.1.visual.json",
+          "htmlHash": "4a8637909ffca1891d3eaeab4f8aae395ea5792c0d268cede831454d2eed3f54",
+          "snapshotVisualHash": "a64fe9aea857f71a2c6dedb3cdbd4a7b310287005a0d3c7b78d22af5deb96f78"
+        }
+      ]
+    },
+    "workflows": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "4a59077fb8169d293706520e44cc348891e2a920f980b78a736b182ff32db062",
+          "visualHash": "5abe909c03afb67977e718d65b4b6dc00e96cade3a0b46c39d89f9141880c414",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/workflows/1.0.md",
+          "html": "docs/rules/history/workflows/1.0.html",
+          "visual": "docs/rules/history/workflows/1.0.visual.json",
+          "htmlHash": "0fbabd51934b6c6e52e407308201279709715ff37da4eb8270535a4096fa10df",
+          "snapshotVisualHash": "2b7b87b855271942333f7575c26f0e6cd23e24808f0b7f7a4d518f83a14e3b54"
+        }
+      ]
+    },
+    "frontend-preferences": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/frontend.md",
+          "sourceHash": "8336260067529b2138e373cb0db50f8082f06a7ed265b9b3b844f16630eaeb5a",
+          "visualHash": "c68be40c8ebda586298901a34d44f93a68a70a3906317ef4856f4b2e42f286d2",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/frontend-preferences/1.0.md",
+          "html": "docs/rules/history/frontend-preferences/1.0.html",
+          "visual": "docs/rules/history/frontend-preferences/1.0.visual.json",
+          "htmlHash": "0d81d99aff2b991c22c9d772d3beeb5ebe23967cef5fd5f49a4673afadd50144",
+          "snapshotVisualHash": "2bca2ad525578072fa378dfc45b6cb9e6e84fa4f026f176e53eaf48bf0f79424"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/preferences/frontend.md",
+          "sourceHash": "bf7fad4dff79eb7ea6a731d890075674740949a42ea979884e87e924339b857d",
+          "visualHash": "90a20b026e2a73c598e8549ff7a5c45a2e6f1ca8daba56164ec1869feecec072",
+          "createdAt": "2026-10-26T15:16:44.134Z",
+          "md": "docs/rules/history/frontend-preferences/1.1.md",
+          "html": "docs/rules/history/frontend-preferences/1.1.html",
+          "visual": "docs/rules/history/frontend-preferences/1.1.visual.json",
+          "htmlHash": "f5ee2bc3dd1145b659a9c9c1db7b4777afa5231a1fbde5e809a9ea085f0a54f9",
+          "snapshotVisualHash": "567f8206f97882f728e0f794c5a820434100010c02b37bb48a0042ad7532ddc8"
+        }
+      ]
+    },
+    "galgame-design": {
+      "currentVersion": "2.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/galgame-style-v1.md",
+          "sourceHash": "da2633cba58abfe1b9249445fb1b81aa258ed580990dc1e37f8ca75acb6b5065",
+          "visualHash": "23a931f1acff9d69b0056b49f42df1855978504f907f2808a3bce69542f85e19",
+          "createdAt": "2026-10-26T15:12:23.581Z",
+          "md": "docs/rules/history/galgame-design/1.0.md",
+          "html": "docs/rules/history/galgame-design/1.0.html",
+          "visual": "docs/rules/history/galgame-design/1.0.visual.json",
+          "htmlHash": "299b043d183e001e3ac0274f059818f34381261db9ad4588bf3366b44d26d8db",
+          "snapshotVisualHash": "a5921d441318c7d0ad39f82a606b7fc16b4e35e3495094e945707b07d4c0ecc9"
+        },
+        {
+          "version": "2.0",
+          "source": "docs/preferences/galgame-style.md",
+          "sourceHash": "39a2cf79795bf63b50250609db7d5f617d486e1bbff99e3ee2bc46301904e903",
+          "visualHash": "5622db0d634dae8b3172a4f21718fcb1c233501cf99311768bfbecd0fe9ce6dc",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/galgame-design/2.0.md",
+          "html": "docs/rules/history/galgame-design/2.0.html",
+          "visual": "docs/rules/history/galgame-design/2.0.visual.json",
+          "htmlHash": "fcfc923819400820f59afe5d0d3d1fee19fe93a20e04371d97bd2c84f8ae8348",
+          "snapshotVisualHash": "fcc473f938ca59806f79223d24be81dba7881fae1e8952064b09c756e2f61bb6"
+        }
+      ]
+    },
+    "view-local": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-view/AGENTS.md",
+          "sourceHash": "cddb10e4576b581d7b8acf6d6f3492b007a296da7b4318c253b14299e00bbc23",
+          "visualHash": "560b7b4060b84d2f34f7190e304e8de9204f4df66f3613e764d1846216fe8d40",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/view-local/1.0.md",
+          "html": "docs/rules/history/view-local/1.0.html",
+          "visual": "docs/rules/history/view-local/1.0.visual.json",
+          "htmlHash": "a6f5afcaa56a72c372d761884fe80e6d261457f7ce2b7c367a34c4b2684093d5",
+          "snapshotVisualHash": "0f53e26615017b935aa8e5fff39d57242f8e25eece16c7e93cbb81275cce2932"
+        }
+      ]
+    },
+    "memory-local": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-agent-memory/AGENTS.md",
+          "sourceHash": "760bbe3f128fa4563cea113d57a1e387b9100998c41b2b9b1876efd49ec0bbed",
+          "visualHash": "c1da13ac1dd1bbbe42b75cf045aaf20aef0a6528a0ae19debf873be1a6b555d9",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/memory-local/1.0.md",
+          "html": "docs/rules/history/memory-local/1.0.html",
+          "visual": "docs/rules/history/memory-local/1.0.visual.json",
+          "htmlHash": "b2b9caefa31452d7d2b58e33621ab54d61ef5ee99adbe638aa1ad584105734f6",
+          "snapshotVisualHash": "ba89c636ee6cd823cde1fe3c07ee29662cebc8a3968a22a2b9783479cb5f9e8b"
+        }
+      ]
+    },
+    "tools-local": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-tools/AGENTS.md",
+          "sourceHash": "4b0da6edacd2456db291c4d3098d40b724f826f2f5ec957ffe29071fcb9a6828",
+          "visualHash": "5041d44dd64b2c26d2caec205a1199223646ce012840a77d2485d5772ca7020d",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/tools-local/1.0.md",
+          "html": "docs/rules/history/tools-local/1.0.html",
+          "visual": "docs/rules/history/tools-local/1.0.visual.json",
+          "htmlHash": "6be8d0a84b80e38ad37d57229a16e75f5c4ba53a7a031a3f0c7cd31f5f8705d6",
+          "snapshotVisualHash": "55f3317ac5d0ead07276157edc797037e2c84104847d2b70d1a38f8bb619d178"
+        }
+      ]
+    },
+    "data-local": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-data/AGENTS.md",
+          "sourceHash": "17d401ee6b030bdc4912578b363c7bdcdf3a3c82a4be542083980fcc5a537acd",
+          "visualHash": "67a0b86fc93af72e56a98fad233bfe47a2fa37a90ccbbf31ff8cb8160604231f",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/data-local/1.0.md",
+          "html": "docs/rules/history/data-local/1.0.html",
+          "visual": "docs/rules/history/data-local/1.0.visual.json",
+          "htmlHash": "6e637e10b2ff0e080089728fbcc87fb4e3f71db177f28d68ff1a9aaddcb8a2f2",
+          "snapshotVisualHash": "2f056281d43d916299b77fd50abd465e4ab745060207037ee2e0d306b503e791"
+        }
+      ]
+    },
+    "control-local": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "668142c8d8b1aa407c031ac774128b4c0f8d35e3158bc22713b3f1a50249e543",
+          "visualHash": "249ea162cc062ead3718168f1307efb56a11d6a9f50317a455e146eb548fa68b",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/control-local/1.0.md",
+          "html": "docs/rules/history/control-local/1.0.html",
+          "visual": "docs/rules/history/control-local/1.0.visual.json",
+          "htmlHash": "6021748795c100b6089ef5d2a5601b587b9299df7d18ceaf1657112d132dd89c",
+          "snapshotVisualHash": "c6940d2570fa36595dd153eefbae94d62b27589a52f0d3f95b10beef44aaac13"
+        }
+      ]
+    },
+    "tools-plan": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/plans/ranxin-tools.md",
+          "sourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89",
+          "visualHash": "14d7bed9a323b302e6ef4a28fabf97ecbc387ec476c725832f8abb0919f451d8",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/tools-plan/1.0.md",
+          "html": "docs/rules/history/tools-plan/1.0.html",
+          "visual": "docs/rules/history/tools-plan/1.0.visual.json",
+          "htmlHash": "9373761256a11ec665ea9d8fddf49521f7fd984349f5e152ee380d959f256b61",
+          "snapshotVisualHash": "6120d213781158ae2b9dd1ac94736ba53062e92383d784894832280e1a992415"
+        }
+      ]
+    },
+    "control-plan": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/plans/todo-control-app.md",
+          "sourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f",
+          "visualHash": "a0cdd836bdd69b2fe6272949f7c83733b03d2227d1a9fa469eb8e839385b4f11",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/control-plan/1.0.md",
+          "html": "docs/rules/history/control-plan/1.0.html",
+          "visual": "docs/rules/history/control-plan/1.0.visual.json",
+          "htmlHash": "e68c5ce3f38f40c9e71d65a9f641653582c2967cfe8f8ff4b5ca80b048c72a25",
+          "snapshotVisualHash": "6c29fa1276e63834e05f3f93b13534dd773130797ec7ac82f6df67115b7f8063"
+        }
+      ]
+    },
+    "control-review": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/spac/control-review-fix-spec.md",
+          "sourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74",
+          "visualHash": "2417ee1f873ef857f88a1cdc0408adf7079293a12dfa28912724286e4004fbde",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/control-review/1.0.md",
+          "html": "docs/rules/history/control-review/1.0.html",
+          "visual": "docs/rules/history/control-review/1.0.visual.json",
+          "htmlHash": "bb4df7ac2dd1458c93c62eda5f2cb91c209b4e4772a1f4cd2455d0c8d9ef9c81",
+          "snapshotVisualHash": "54d1f2ee2aced6e4d26437083a1a8d007f216c15dedc8439d7af038be7fc40c8"
+        }
+      ]
+    },
+    "lessons": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/troubleshooting/lessons-learned.md",
+          "sourceHash": "8021459fd68888079ed3925c858ceb171fd8accfb2660bb68828745d51da6cc5",
+          "visualHash": "78f6defb50dc12a7cbc785c72c005b2766ab05b0e6822f5c5c62c28e91a0a40d",
+          "createdAt": "2026-10-26T15:12:23.582Z",
+          "md": "docs/rules/history/lessons/1.0.md",
+          "html": "docs/rules/history/lessons/1.0.html",
+          "visual": "docs/rules/history/lessons/1.0.visual.json",
+          "htmlHash": "c0e5703adb94e2595231d01914925dfd50ceb3cb5539dccb1c79335526d614ce",
+          "snapshotVisualHash": "2c44d62c8a0b2c2f498b3fbe2b4f75c96ea23f22281e469b86942787af924214"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/troubleshooting/lessons-learned.md",
+          "sourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677",
+          "mdHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677",
+          "visualHash": "9756f4974a6f79c4c63cb2379c1c706ffd41329bec9de49e49c8af2af5583a3c",
+          "createdAt": "2026-10-26T15:28:20.292Z",
+          "md": "docs/rules/history/lessons/1.1.md",
+          "html": "docs/rules/history/lessons/1.1.html",
+          "visual": "docs/rules/history/lessons/1.1.visual.json",
+          "htmlHash": "2dd3a5ebc9676fc7c1d8cb09483439899b5809fb4f7d2f11a77ad35fdb39cb6d",
+          "snapshotVisualHash": "40de49ca34f77040b608eab4d084b1b9122fd845255f7c143e3780b1219f1039"
+        }
+      ]
+    }
+  },
+  "catalogHash": "cc80aede53f5e40019b887aea86a78d135ef7c6d1c98a83ee00fc1d0962b2130"
+}

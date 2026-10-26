@@ -34,7 +34,9 @@
 2. **子系统不维护独立用户表** — login 请求代理转发给 control，不查本地 DB
 3. **共享 JWT_SECRET** — 所有子系统 `.env` 中 `JWT_SECRET` 必须与 control 一致
 4. **本地校验签名** — 子系统用共享密钥本地校验 JWT，无需每次回调 control
-5. **control 不可达降级** — 子系统可保留本地账号作为降级方案（可选）
+5. **control 不可达时默认拒绝新登录** — 新建或重构流程返回明确的认证服务不可用响应，不新增本地账号回退。既有有效 JWT 按既定本地验证策略处理。
+
+**历史兼容例外（待迁移）**：agent-memory 的 `server/src/api/auth.py` 当前保留网络异常时的本地账号回退；这是现存实现差距，不是可选接入模板。其范围仅限该既有流程，control 返回拒绝或限流时不得回退。移除回退需在专项任务中同步迁移部署配置与测试，本次文档整理不改变运行时行为。
 
 ---
 
@@ -44,9 +46,9 @@
 |--------|----------|----------|------------|----------|
 | **ranxin-control** | ✅ 认证中心本身 | — | Cookie `auth_token` | — |
 | **ranxin-view** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 无降级 |
-| **ranxin-agent-memory** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 本地账号降级 |
+| **ranxin-agent-memory** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 历史本地账号回退待迁移，禁止扩散 |
 | **ranxin-data** | ✅ 已接入 | 代理 login + 设置本地 Cookie | Cookie `auth_token` | 无降级 |
-| **ranxin-tools** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer + Cookie | 公共用户降级（默认公开） |
+| **ranxin-tools** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer + Cookie | 公开访问由 auth-policy 配置，不是密码登录回退 |
 | **ranxin-vault** | 🗓️ Planning | — | — | — |
 
 ---
@@ -59,7 +61,7 @@
 
 ```bash
 # JWT 签名密钥（必须与 ranxin-control 完全一致）
-JWT_SECRET=REDACTED_REMOVED_CREDENTIAL
+JWT_SECRET=<从部署配置注入与 control 一致的密钥，非可执行示例>
 
 # ranxin-control 统一鉴权中心 URL（容器间通信，走 ranxin-network）
 CONTROL_URL=http://ranxin-control-server:80
@@ -104,15 +106,19 @@ async fn login(
 
 **关键代码模式（Python）：**
 
+以下是新建/重构 FastAPI 登录流程的错误处理示例；历史 agent-memory 回退不作为模板。
+
 ```python
+from fastapi import HTTPException
+
 def admin_login(username: str, password: str) -> Optional[str]:
     try:
         token = _login_via_control(username, password)  # 优先 control
         if token:
             return token
         return None  # control 拒绝，不回退
-    except requests.RequestException:
-        return _login_local_fallback(username, password)  # control 不可达才降级
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=503, detail="统一认证服务暂不可用") from exc
 ```
 
 ### 3.3 JWT Claims 格式
@@ -150,6 +156,9 @@ pub struct AuthClaims {
 - `/api/health` — 健康检查
 - `/api/auth/*` — 登录/登出/验证端点（否则循环鉴权）
 
+豁免仅跳过通用中间件，不表示端点匿名授予身份。`/api/auth/me`、登出、token 验证等处理器仍自行校验必要身份；不得把其他敏感业务挂到豁免前缀下。新增服务可按实际端点缩小豁免范围，必须保证健康检查和登录可达。
+路径以中间件实际看到的 URI 为准；在 Axum `nest("/api", ...)` 内部可能是 `/health`，挂在外层则可能是 `/api/health`，应核对挂载位置并用测试确认，不直接套用其他框架的路径写法。
+
 ```rust
 if path == "/api/health" || path.starts_with("/api/auth/") {
     return Ok(next.run(req).await);
@@ -180,14 +189,14 @@ let token = req.headers().get("authorization")
 | 优先级 | 规则 | 行为 |
 |--------|------|------|
 | 1 | **豁免路径**：命中 `exempt_paths` | 放行，不注入身份 |
-| 2 | **单独接口鉴权**：路径命中 `secured_paths` | 强制 JWT，无有效 token → 401（**最高**） |
+| 2 | **单独接口鉴权**：路径命中 `secured_paths` | 强制 JWT，无有效 token → 401（高于应用白名单） |
 | 3 | **应用鉴权白名单**：`app_name` ∈ `public_apps` | 放行，身份降级为 Public 或带 User（较低） |
 | 4 | 默认 | 强制 JWT，无有效 token → 401 |
 
 **核心原则**：
 - **默认全部 401**：任何未命中豁免/白名单的接口都要求有效 JWT。
 - **豁免路径不硬编码**：通过 `auth-policy.toml` 配置，代码默认值 `/api/health,/api/auth/`
-  （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
+  （现有默认值保证健康检查和登录可达；豁免处理器的身份验证要求见 §3.4）。
 - 单独接口鉴权 **优先级大于** 应用鉴权：即便应用在白名单内，命中的接口仍强制鉴权。
 - 应用白名单 **优先级较小**：只放行应用层面的访问，接口级规则仍可单独收紧。
 
@@ -208,7 +217,7 @@ exempt_paths = ["/api/health", "/api/auth/"]
 # tools 在列 ⇒ 工具子系统默认公开，数据归公共用户
 public_apps = ["tools"]
 
-# 单独接口鉴权路径（优先级最高，即使命中应用白名单也强制 JWT）
+# 单独接口鉴权路径（高于应用白名单；不要与豁免路径重叠）
 # 留空数组表示暂无需单独鉴权的接口
 # secured_paths = ["/api/players/", "/api/uploads/"]
 secured_paths = []
@@ -236,7 +245,7 @@ if path_matches(path, &config.exempt_paths) {
 
 let current_user = resolve_current_user(&state, &req); // Option<CurrentUser>
 
-// 2. 单独接口鉴权（优先级最高）
+// 2. 单独接口鉴权（优先于应用白名单）
 if path_matches(path, &config.secured_paths) && current_user.is_none() {
     return Err(StatusCode::UNAUTHORIZED);
 }
@@ -352,6 +361,8 @@ GET /api/auth/verify?token=<JWT>
 | 审计日志 | control `login_logs` 表 | 每次登录尝试（成功/失败） |
 | Token 校验 | 各子系统中间件 | 本地共享密钥校验签名 + exp |
 
+密码校验调用密码哈希库的验证接口，不使用普通 `==`，也不强行替换为直接比较密码字节。只有需要直接比较秘密字节（如固定密钥摘要）时才使用对应语言的恒定时间 API，例如 Rust `subtle::ConstantTimeEq`、Python `hmac.compare_digest`。
+
 ---
 
 ## 7. 新子系统接入 SOP
@@ -361,9 +372,9 @@ GET /api/auth/verify?token=<JWT>
 3. **实现 login handler：** 代理调用 control `/api/auth/login`，从 Set-Cookie 提取 token，本地校验签名后返回
 4. **实现鉴权中间件：** 豁免 `/api/health` 和 `/api/auth/*`，从 Bearer 或 Cookie 提取 token，本地校验 JWT
 5. **Claims 兼容：** AuthClaims 结构体业务字段用 `#[serde(default)]` 容错
-6. **加密 .env：** `npm run env:lock -- ranxin0000` 加密到 `.env.enc`
+6. **加密 .env：** 按 [凭证规范](secrets-management.md)使用部署人持有的离线口令加密为 `.env.enc`；不在文档提供真实或通用默认口令
 7. **接入 ranxin-network：** `docker-compose.yaml` 声明 `ranxin-network` (external: true)
-8. **测试验证：** 用 control super_admin 账号登录子系统，确认返回 JWT
+8. **测试验证：** 在隔离环境验证合法登录、错误密码、限流、control 不可达、无效/过期 token 和权限不足；不要仅验证 super_admin 成功路径
 
 ---
 
@@ -372,7 +383,8 @@ GET /api/auth/verify?token=<JWT>
 1. **黑名单不同步：** 子系统本地校验不查 `token_blacklist`，用户 logout 后 token 仍可用直到 exp。如需精确同步，调用 control `/api/auth/verify`。
 2. **密钥轮换手动：** `JWT_SECRET` 变更需同步所有子系统 `.env` + `.env.enc`，无自动化机制。
 3. **ranxin-tools 前端未做登录注入：** 后端 login 端点已就绪，但前端无登录页和 token 注入逻辑。已通过「鉴权策略」（§3.6）将 `tools` 加入 `PUBLIC_APPS` 应用白名单，使工具默认公开、数据归公共用户；若某接口需登录，将前缀加入 `SECURED_PATHS`。
-4. **跨域 Cookie：** 子系统与 control 不同域名时，Cookie 模式不跨域。前端 SPA 需手动管理 token（localStorage + Bearer header）。
+4. **Cookie 与 Bearer：** control 当前的 host-only Cookie 不会自动发给兄弟子域；子系统可设置本地 Cookie，部分 SPA 当前采用 Bearer。不能从“不同子域”推导所有场景必须使用 localStorage；新增或调整存储方式时明确 HttpOnly Cookie/Bearer 的选择、XSS 防护与过期清理。
+5. **历史登录回退：** agent-memory 仍有本地账号兼容路径，范围与迁移要求见 §1，不能作为统一鉴权已完全收敛的证明。
 
 ---
 

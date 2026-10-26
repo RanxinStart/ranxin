@@ -1,0 +1,1793 @@
+{
+  "architecture": {
+    "kind": "rule",
+    "intro": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
+    "reviewedSourceHash": "b8120e2f3bc925687ed3b56c6b931822c475dfda251d464b680e3d75fabd2393",
+    "sections": [
+      {
+        "id": "boundaries",
+        "title": "四层契约与不能跨越的边界",
+        "type": "layers",
+        "items": [
+          {
+            "title": "Host Nginx",
+            "body": "SSL 终结；域名 → Gateway",
+            "boundary": "不承载 /api、/ws 等业务路径"
+          },
+          {
+            "title": "Gateway",
+            "body": "域名 → Project Entry；项目上线与下线",
+            "boundary": "不直接连接具体业务容器"
+          },
+          {
+            "title": "Project Entry",
+            "body": "/、/api、/ws、/mcp → 内部服务",
+            "boundary": "唯一了解项目内部服务结构的代理层"
+          },
+          {
+            "title": "Internal Services",
+            "body": "业务 API、静态服务、MCP；内部访问所属数据库",
+            "boundary": "不直接发布公网端口"
+          }
+        ]
+      },
+      {
+        "id": "apply",
+        "title": "配置如何安全生效",
+        "type": "flow",
+        "items": [
+          {
+            "title": "候选配置",
+            "body": "写临时文件，DB 更新处于事务中"
+          },
+          {
+            "title": "校验与替换",
+            "body": "nginx -t 验证候选，再原子替换"
+          },
+          {
+            "title": "应用与补偿",
+            "body": "应用成功才落上线状态；失败回退并审计"
+          },
+          {
+            "title": "中断恢复",
+            "body": "启动后延迟协调 pending 事件"
+          }
+        ],
+        "note": "DB、文件与 Nginx 并非同一个原子事务，失败补偿不可省略。"
+      },
+      {
+        "id": "data-boundary",
+        "title": "数据库也有边界",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "业务服务仅访问所属库，账号持有必要 DML",
+              "DDL 集中迁移；导入事务化，导出流式且异步"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "跨项目数据不能靠跨库 JOIN",
+              "管理端不持有越权写权限，不向公网暴露"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "database-migrations": {
+    "kind": "rule",
+    "intro": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
+    "reviewedSourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236",
+    "sections": [
+      {
+        "id": "migration-flow",
+        "title": "从结构变更到可用 Schema",
+        "type": "flow",
+        "items": [
+          {
+            "title": "集中脚本",
+            "body": "migrations/<domain>/V__版本__描述.sql"
+          },
+          {
+            "title": "显式注册",
+            "body": "加入 BUSINESS_MIGRATIONS"
+          },
+          {
+            "title": "隔离验证",
+            "body": "新库、已有库升级、重复执行、权限与数据保留"
+          },
+          {
+            "title": "授权部署",
+            "body": "DB-Admin 启动时应用；核对错误及真实 Schema"
+          }
+        ]
+      },
+      {
+        "id": "replay",
+        "title": "重复执行时会发生什么",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "CREATE / ALTER 结构变更",
+            "action": "加存在性检查，保持幂等",
+            "evidence": "不能仅凭最后一条 completed 日志认定所有语句成功"
+          },
+          {
+            "when": "一次性数据修复",
+            "action": "单独准备条件、事务和执行记录",
+            "evidence": "不能让重启覆盖后续业务修改"
+          },
+          {
+            "when": "角色与权限",
+            "action": "业务 DML、管理元数据写入、迁移超管分开",
+            "evidence": "不授予业务服务 DDL 权限"
+          }
+        ]
+      },
+      {
+        "id": "preserve-data",
+        "title": "迁移保持现有数据",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "新增列/表，安排数据迁移，审阅后下架旧对象",
+              "在独立 PG 验证重复执行与权限"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "直接 DROP TABLE / COLUMN",
+              "清空真实数据卷来证明迁移可用"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "docker-standard": {
+    "kind": "rule",
+    "intro": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
+    "reviewedSourceHash": "5f5dde86926629de1a517cd4f711cbde4d1624bb1ce172ee005972eb6bf53116",
+    "sections": [
+      {
+        "id": "build",
+        "title": "产物能从哪里复制",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "同一 Dockerfile：COPY --from=builder",
+              "前端自带轻量 Web Server；Entry 只代理"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "从另一个 Compose 并发构建的服务镜像提取产物",
+              "把前端构建结果塞进 Gateway"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dependencies",
+        "title": "依赖类型决定等待方式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "同一 Compose 内的状态服务",
+            "action": "depends_on + service_healthy",
+            "evidence": "被依赖服务定义真实健康检查"
+          },
+          {
+            "when": "另一个 Compose 项目的 PG",
+            "action": "有界重试、退避、Schema 就绪检查",
+            "evidence": "不能伪造跨项目 depends_on"
+          },
+          {
+            "when": "共享 ranxin-network",
+            "action": "使用唯一容器名或显式唯一别名",
+            "evidence": "避免 server 等重名别名轮询到错误后端"
+          }
+        ]
+      },
+      {
+        "id": "ports-and-build",
+        "title": "端口与构建环境",
+        "type": "principles",
+        "items": [
+          {
+            "title": "HTTP → 80",
+            "body": "TLS 在 Host 终结；不发布内部业务端口。"
+          },
+          {
+            "title": "状态服务 → 原生协议",
+            "body": "PostgreSQL 保留 5432 等协议端口。"
+          },
+          {
+            "title": "每个 apt 阶段配源",
+            "body": "Debian/Ubuntu 按阶段核对；Alpine/scratch 不套用 apt。"
+          },
+          {
+            "title": "预览与部署分开",
+            "body": "config --quiet 只校验；实际部署遵循当前任务授权。"
+          }
+        ]
+      }
+    ]
+  },
+  "secrets": {
+    "kind": "rule",
+    "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
+    "reviewedSourceHash": "64f3bef62d42d27f470938b14cad8051446107d8124d8468f9cfef2e2322253c",
+    "sections": [
+      {
+        "id": "vault-flow",
+        "title": "从定义源到运行时",
+        "type": "flow",
+        "items": [
+          {
+            "title": "定义源",
+            "body": "PG 业务凭证以 ranxin-data/.env 为准"
+          },
+          {
+            "title": "消费方",
+            "body": "同步 DATABASE_URL，env_file 注入容器"
+          },
+          {
+            "title": "入库参照",
+            "body": "离线口令加密生成 .env.enc"
+          },
+          {
+            "title": "部署消费",
+            "body": "部署人解密；凭证不进入文档和日志"
+          }
+        ]
+      },
+      {
+        "id": "rotation",
+        "title": "轮换密码的正确路径",
+        "type": "flow",
+        "items": [
+          {
+            "title": "确认切换范围",
+            "body": "目标角色、消费服务和可恢复配置"
+          },
+          {
+            "title": "更换角色密码",
+            "body": "授权环境 ALTER ROLE，保留数据"
+          },
+          {
+            "title": "同步加密配置",
+            "body": "所有消费方与 .env.enc 保持一致"
+          },
+          {
+            "title": "重建并验证",
+            "body": "重新注入环境，检查连接和健康"
+          }
+        ]
+      },
+      {
+        "id": "red-lines",
+        "title": "这些文件的角色不能混淆",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              ".env.enc 口令离线保管",
+              "DB_ADMIN_AES_KEY 是独立的运行时字段加密密钥",
+              "端口使用默认值时删除该变量行"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "创建 .env.example 或提交明文 .env",
+              "修改密码顺带清空 pgdata-data",
+              "把 env_file 当作 Compose 插值来源"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "project-structure": {
+    "kind": "rule",
+    "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
+    "reviewedSourceHash": "f083d332486f5b4abe2b15f12c92fb66df5eabe9c46735bf609c5d4595430432",
+    "sections": [
+      {
+        "id": "module",
+        "title": "一个请求如何穿过模块",
+        "type": "flow",
+        "items": [
+          {
+            "title": "mod / routes",
+            "body": "显式聚合并注册路由"
+          },
+          {
+            "title": "handler",
+            "body": "请求解析、权限入口、响应封装"
+          },
+          {
+            "title": "service",
+            "body": "业务决策、事务和数据查询"
+          },
+          {
+            "title": "model",
+            "body": "实体、输入输出与契约"
+          }
+        ]
+      },
+      {
+        "id": "frameworks",
+        "title": "框架边界",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "新建 Rust / Axum",
+            "action": "modules/<domain>/ 四件套",
+            "evidence": "使用 Axum Router，不复制 Actix 的路由语法"
+          },
+          {
+            "when": "既有 ranxin-view",
+            "action": "保留 Actix + React",
+            "evidence": "做等效职责分层，避免无关框架迁移"
+          },
+          {
+            "when": "Python / FastAPI",
+            "action": "api → services → models",
+            "evidence": "逐步分层；不顺带重构整个系统"
+          }
+        ]
+      },
+      {
+        "id": "frontend",
+        "title": "前端与 API 的约定",
+        "type": "principles",
+        "items": [
+          {
+            "title": "业务 API /api/",
+            "body": "挂载层决定中间件看到的真实路径，需验证健康检查和登录。"
+          },
+          {
+            "title": "组件 → API 封装",
+            "body": "Vue 使用 script setup；业务数据不以 localStorage 为事实来源。"
+          },
+          {
+            "title": "静态资源边界",
+            "body": "业务路由避开 Vite 的 /assets/ 输出目录。"
+          },
+          {
+            "title": "鉴权的职责",
+            "body": "只有 control 校验密码/签发；子系统代理登录并验证 token。"
+          }
+        ]
+      }
+    ]
+  },
+  "auth": {
+    "kind": "rule",
+    "intro": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
+    "reviewedSourceHash": "f7e713c5a15fb66872771d57e3a3d8afee0e04bf73f346097ff3aa2b004506ab",
+    "sections": [
+      {
+        "id": "login",
+        "title": "一次登录的身份流",
+        "type": "flow",
+        "items": [
+          {
+            "title": "客户端",
+            "body": "凭证交给子系统登录端点"
+          },
+          {
+            "title": "子系统代理",
+            "body": "限流后转发给 control"
+          },
+          {
+            "title": "control",
+            "body": "bcrypt 验证，签发 JWT"
+          },
+          {
+            "title": "子系统",
+            "body": "共享密钥验证，返回 Cookie 或 Bearer"
+          }
+        ]
+      },
+      {
+        "id": "policy",
+        "title": "策略按顺序判断",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "豁免路径命中",
+            "action": "跳过通用中间件",
+            "evidence": "me、登出、token 验证处理器仍校验必要身份"
+          },
+          {
+            "when": "secured_paths 命中",
+            "action": "要求有效 JWT",
+            "evidence": "优先于应用公开白名单"
+          },
+          {
+            "when": "public_apps 命中",
+            "action": "允许公开访问",
+            "evidence": "敏感资源仍需各自权限判定"
+          },
+          {
+            "when": "其余情况",
+            "action": "默认要求身份",
+            "evidence": "无有效 token 返回 401"
+          }
+        ]
+      },
+      {
+        "id": "known-gaps",
+        "title": "现状限制需如实呈现",
+        "type": "principles",
+        "items": [
+          {
+            "title": "memory 的历史回退",
+            "body": "既有网络异常回退待迁移，禁止扩散为新模板。"
+          },
+          {
+            "title": "登出黑名单",
+            "body": "子系统本地签名校验默认不同步黑名单，可能持续到过期。"
+          },
+          {
+            "title": "Cookie 与 Bearer",
+            "body": "host-only Cookie 不跨兄弟子域；不能据此强制所有 SPA 使用 localStorage。"
+          }
+        ]
+      }
+    ]
+  },
+  "mcp": {
+    "kind": "rule",
+    "intro": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
+    "reviewedSourceHash": "a579aadd5a9b8c98c2b81a0541346e3709efa3cb3194c1bc159105fd1d518844",
+    "sections": [
+      {
+        "id": "call",
+        "title": "一次工具调用",
+        "type": "flow",
+        "items": [
+          {
+            "title": "AI 客户端",
+            "body": "携带 control 签发的调用者 Key"
+          },
+          {
+            "title": "Project Entry",
+            "body": "项目 /mcp/ 路径进入内部服务"
+          },
+          {
+            "title": "MCP 工具",
+            "body": "显式持有服务客户端与调用上下文"
+          },
+          {
+            "title": "所属后端",
+            "body": "执行权限验证、业务逻辑与审计"
+          }
+        ]
+      },
+      {
+        "id": "identity",
+        "title": "两种身份不能互相冒充",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "服务密钥作为不可变 BackendClient 字段",
+              "逐调用者身份显式传递并验证并发隔离"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "后端接受服务密钥 ≠ 客户端通过认证",
+              "依靠 task-local 自动穿过 tokio::spawn"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "protocol",
+        "title": "独立检查各层",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "Host / Origin",
+            "action": "核对实际域名及目标客户端请求",
+            "evidence": "Origin/CORS 不能替代身份校验"
+          },
+          {
+            "when": "工具文本结果",
+            "action": "现有工具使用 String，确认客户端 text 可见",
+            "evidence": "初始化成功不代表结果可渲染"
+          },
+          {
+            "when": "大文件",
+            "action": "预签名直传 → 注册对象 key",
+            "evidence": "不通过 LLM 参数传 base64"
+          }
+        ]
+      },
+      {
+        "id": "runtime-gap",
+        "title": "不能用规范掩盖实现差距",
+        "type": "principles",
+        "items": [
+          {
+            "title": "入口留痕不等于拒绝",
+            "body": "当前 view/memory 的 touch_key_middleware 校验失败也继续请求。"
+          },
+          {
+            "title": "兼容性有版本边界",
+            "body": "TRAE 0.1.51 的无状态 JSON 方案不能推广为所有 MCP 的协议限制。"
+          }
+        ]
+      }
+    ]
+  },
+  "root-agents": {
+    "kind": "rule",
+    "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
+    "reviewedSourceHash": "5222caaa019e01fb2ee88e5e920633bd64b4761a92b1970c637f98f6f8e74682",
+    "sections": [
+      {
+        "id": "read",
+        "title": "AI 如何进入任务",
+        "type": "flow",
+        "items": [
+          {
+            "title": "读根规则",
+            "body": "确认全局边界及当前用户要求"
+          },
+          {
+            "title": "识别任务",
+            "body": "路由到领域标准和局部 AGENTS"
+          },
+          {
+            "title": "读取正文",
+            "body": "理解相关文档、例外和历史关系"
+          },
+          {
+            "title": "完成并交付",
+            "body": "验证行为，更新展示并打开定位"
+          }
+        ]
+      },
+      {
+        "id": "selection",
+        "title": "需要选择时才问",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "多套适用设计已启用且尚未选定",
+            "action": "展示差异，询问本次采用哪套",
+            "evidence": "不默默混搭"
+          },
+          {
+            "when": "项目或本次任务已明确选择",
+            "action": "继续沿用",
+            "evidence": "不在每次改组件时重复询问"
+          },
+          {
+            "when": "兼容的工程约束",
+            "action": "按任务组合遵守",
+            "evidence": "个人偏好不隐式解除架构和安全边界"
+          }
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "操作边界",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "保留已有工作，完成授权范围内的必要改动",
+              "文档写入后同步语义 HTML，自动归档版本"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "SOP 不会自动授权推送、部署或删除数据",
+              "只改 Markdown 却交付陈旧展示"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rule-writing": {
+    "kind": "workflow",
+    "intro": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
+    "reviewedSourceHash": "a5413a31b1dbd4fa4cba9549b7e4edc6a6a3a5242b88bccbd83f99e3b4acb464",
+    "sections": [
+      {
+        "id": "ownership",
+        "title": "内容的归属",
+        "type": "layers",
+        "items": [
+          {
+            "title": "根 AGENTS",
+            "body": "全局边界、读取入口、操作范围、完成标准",
+            "boundary": "12 KiB 预算"
+          },
+          {
+            "title": "局部 AGENTS",
+            "body": "框架差异、工作目录、验证命令",
+            "boundary": "每份 8 KiB 预算"
+          },
+          {
+            "title": "领域 Markdown",
+            "body": "理念、推理、范例、适用条件与例外",
+            "boundary": "唯一详细正文"
+          },
+          {
+            "title": "历史 / 经验",
+            "body": "版本差异、证据及排障时间线",
+            "boundary": "按问题检索，不自动执行"
+          }
+        ]
+      },
+      {
+        "id": "evolve",
+        "title": "重复错误如何形成改进",
+        "type": "flow",
+        "items": [
+          {
+            "title": "核实根因",
+            "body": "信息缺失、冲突、范围或实现缺陷"
+          },
+          {
+            "title": "选择归属",
+            "body": "去重，补全适用条件"
+          },
+          {
+            "title": "修改与呈现",
+            "body": "更新完整正文及语义 HTML"
+          },
+          {
+            "title": "验证与定位",
+            "body": "检查版本、链接、页面与预算"
+          }
+        ]
+      },
+      {
+        "id": "writing",
+        "title": "规则应该清楚而可执行",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "触发条件 → 行动 → 验证，必要时补理由与例外",
+              "自动检查能稳定验证的条件"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "把单次预期拒绝升级为永久全局禁令",
+              "只靠强硬措辞、头衔或冗长重复提高约束"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rule-visualization": {
+    "kind": "workflow",
+    "intro": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
+    "reviewedSourceHash": "8bfcead1aaaa31054ac683e0d4125916606c9a2f1468953dd93d97430ae53217",
+    "sections": [
+      {
+        "id": "write-to-view",
+        "title": "同一任务必须走完",
+        "type": "flow",
+        "items": [
+          {
+            "title": "修改完整 MD",
+            "body": "保留理念、推理、范例和边界"
+          },
+          {
+            "title": "复核语义展示",
+            "body": "更新流程、条件或实际设计样张"
+          },
+          {
+            "title": "自动归档",
+            "body": "正文 / 视觉描述 / HTML 成对保留"
+          },
+          {
+            "title": "检查并打开",
+            "body": "给出最新链接，定位改动区"
+          }
+        ]
+      },
+      {
+        "id": "versions",
+        "title": "自动版本如何递增",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "首次登记",
+            "action": "1.0",
+            "evidence": "无需手工给文件加版本号"
+          },
+          {
+            "when": "一般修订",
+            "action": "1.0 → 1.1 → 1.2",
+            "evidence": "正文或该文档语义展示改变时递增；无变化不增版"
+          },
+          {
+            "when": "核心理念重塑",
+            "action": "1.x → 2.0",
+            "evidence": "由 AI 判断并调用 --major <ID>"
+          },
+          {
+            "when": "历史版本",
+            "action": "保留，不覆盖",
+            "evidence": "MD、视觉描述、HTML 都可验证完整性"
+          }
+        ]
+      },
+      {
+        "id": "types",
+        "title": "不同内容使用不同呈现",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "工程规则：层级、流向、条件分支和失败补偿",
+              "设计规则：真实样张、色板、字体与理念列表"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "所有 MD 都只换成排版文章",
+              "只更新哈希，不复核展示语义"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deliver",
+        "title": "用户只负责表达意图",
+        "type": "principles",
+        "items": [
+          {
+            "title": "分类优先的整页弹窗",
+            "body": "按大类与细类浏览；文档多列呈现，旧版本归入所属文档。"
+          },
+          {
+            "title": "稳定链接与锚点",
+            "body": "最新地址固定，AI 打开并定位相关章节。"
+          },
+          {
+            "title": "启用与选用分开",
+            "body": "同组多套适用设计未选定时先询问，确定后不重复问。"
+          }
+        ]
+      },
+      {
+        "id": "catalog",
+        "title": "大量规则如何保持可查阅",
+        "type": "layers",
+        "items": [
+          {
+            "title": "分类大纲",
+            "body": "六个大类可继续细分；每一类都保留用途说明。",
+            "boundary": "分类不改变规则优先级"
+          },
+          {
+            "title": "完整文档",
+            "body": "每份文档一个位置，可搜索分类、用途、状态和路径。",
+            "boundary": "启停与修改通过 AI 对话"
+          },
+          {
+            "title": "历史与备用",
+            "body": "版本保留在所属文档内，可搜索、展开并单独打开。",
+            "boundary": "不挤占当前文档的目录位置"
+          },
+          {
+            "title": "稳定定位",
+            "body": "#directory 打开全部；#catalog-分类ID 直达相应集合。",
+            "boundary": "不依赖列表序号"
+          }
+        ]
+      }
+    ]
+  },
+  "workflows": {
+    "kind": "workflow",
+    "intro": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
+    "reviewedSourceHash": "4a59077fb8169d293706520e44cc348891e2a920f980b78a736b182ff32db062",
+    "sections": [
+      {
+        "id": "common",
+        "title": "通用任务链",
+        "type": "flow",
+        "items": [
+          {
+            "title": "确认范围",
+            "body": "检查工作区，读取局部规则与标准"
+          },
+          {
+            "title": "最小必要实现",
+            "body": "沿用现有栈，保留用户已有工作"
+          },
+          {
+            "title": "局部验证",
+            "body": "记录检查和未运行条件"
+          },
+          {
+            "title": "交付 / 授权发布",
+            "body": "可审阅结果先就绪，再执行已有授权动作"
+          }
+        ]
+      },
+      {
+        "id": "routes",
+        "title": "任务决定需要的上下文",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "新增子系统",
+            "action": "架构 + Docker + 结构 + 涉及的数据/鉴权规范",
+            "evidence": "同步入口导航和局部规则"
+          },
+          {
+            "when": "Schema / 容器 / Gateway",
+            "action": "读取对应领域正文",
+            "evidence": "隔离验证重放、依赖和失败补偿"
+          },
+          {
+            "when": "API / 前端 / MCP",
+            "action": "结构与协议、权限和客户端语义",
+            "evidence": "不能只依赖编译成功"
+          },
+          {
+            "when": "文档 / AI 规则",
+            "action": "正文 + 语义 HTML + 版本",
+            "evidence": "render → check → 打开定位"
+          }
+        ]
+      },
+      {
+        "id": "operation",
+        "title": "执行步骤与授权边界",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "本地可逆验证可以直接进行",
+              "全仓凭证工具执行前核对扫描影响"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "文档编辑不需要启动业务服务",
+              "流程描述不是生产变更、推送或清空卷的授权"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "frontend-preferences": {
+    "kind": "preference",
+    "intro": "以 Vue 3、TypeScript 与现有组件生态作为新工作的默认方向，具体项目保留适用边界。",
+    "reviewedSourceHash": "bf7fad4dff79eb7ea6a731d890075674740949a42ea979884e87e924339b857d",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "新建前端的默认组合",
+        "type": "flow",
+        "items": [
+          {
+            "title": "Vue 3 + TS",
+            "body": "script setup / Composition API"
+          },
+          {
+            "title": "Vite",
+            "body": "新项目采用稳定版；既有项目遵循 lockfile，不随局部任务升级。"
+          },
+          {
+            "title": "Tailwind",
+            "body": "工具类优先，复用设计约定"
+          },
+          {
+            "title": "VueUse",
+            "body": "优先复用已有 composable"
+          }
+        ]
+      },
+      {
+        "id": "existing",
+        "title": "已有实现的处理",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "ranxin-view",
+            "action": "沿用 React + Vite",
+            "evidence": "不是 Vue 模板的迁移任务"
+          },
+          {
+            "when": "memory / tools",
+            "action": "Vue 及既有 UI 生态",
+            "evidence": "先检查清单与已安装依赖"
+          },
+          {
+            "when": "UI 组件库",
+            "action": "按具体任务选择",
+            "evidence": "原文暂无固定单一库偏好"
+          }
+        ]
+      },
+      {
+        "id": "organization",
+        "title": "组织代码的偏好",
+        "type": "principles",
+        "items": [
+          {
+            "title": "业务逻辑 → composables",
+            "body": "命名遵循 useXxx，先查 VueUse 是否已有。"
+          },
+          {
+            "title": "样式 → 工具类优先",
+            "body": "重复组合再抽取，不单独堆叠另一套样式系统。"
+          },
+          {
+            "title": "配置以项目为准",
+            "body": "技术默认值与现有版本锁定分开；多套适用设计未选定时先询问，不因同一技术栈混搭风格。"
+          }
+        ]
+      }
+    ]
+  },
+  "galgame-design": {
+    "kind": "design",
+    "intro": "暗色剧场、文学感排版与角色叙事，转成可以直接观看的设计样张。",
+    "reviewedSourceHash": "39a2cf79795bf63b50250609db7d5f617d486e1bbff99e3ee2bc46301904e903",
+    "sections": [
+      {
+        "id": "principles",
+        "title": "设计理念",
+        "type": "principles",
+        "items": [
+          {
+            "title": "叙事与情绪优先",
+            "body": "留白、光影与文字共同建立阅读氛围。"
+          },
+          {
+            "title": "焦点留给角色和内容",
+            "body": "立绘式 Hero 与对话框形成可感知层次。"
+          },
+          {
+            "title": "强调色保持克制",
+            "body": "樱粉、天青和金色用于关键交互与情感锚点。"
+          },
+          {
+            "title": "反馈照顾无障碍",
+            "body": "动效支持 reduced-motion，文字保持清楚对比。"
+          }
+        ]
+      },
+      {
+        "id": "motion",
+        "title": "动效如何服务阅读",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "立绘与主视觉",
+            "action": "轻微呼吸，幅度约 2%",
+            "evidence": "样张以月光构图代替未提供的角色立绘"
+          },
+          {
+            "when": "对话与文字",
+            "action": "滑入 / 逐字节奏，避免打断阅读",
+            "evidence": "不自动播放音频"
+          },
+          {
+            "when": "用户要求减少动效",
+            "action": "关闭动画与平滑滚动",
+            "evidence": "浏览器 prefers-reduced-motion 生效"
+          }
+        ]
+      },
+      {
+        "id": "components",
+        "title": "从理念到组件",
+        "type": "flow",
+        "items": [
+          {
+            "title": "Hero",
+            "body": "角色 / 主视觉与叙事入口"
+          },
+          {
+            "title": "对话框",
+            "body": "人物名、台词和背景层次"
+          },
+          {
+            "title": "选项导航",
+            "body": "明确可见的选择反馈"
+          },
+          {
+            "title": "页面细节",
+            "body": "色板、字体和动作共同一致"
+          }
+        ]
+      }
+    ],
+    "design": {
+      "title": "星の庭",
+      "subtitle": "让信息有层次，让阅读保留情绪。",
+      "dialogue": "「每一次约定，都让这个世界更清楚一点。」",
+      "caption": "依照当前 Markdown 制作的设计样张。无现成角色素材时使用月光构图，文字与布局仅为示范。",
+      "palette": [
+        {
+          "label": "暗夜墨蓝",
+          "value": "#1A1A2E",
+          "token": "galgame-ink"
+        },
+        {
+          "label": "暖白纸感",
+          "value": "#FFFDF7",
+          "token": "galgame-paper"
+        },
+        {
+          "label": "樱粉",
+          "value": "#FFB7C5",
+          "token": "galgame-sakura"
+        },
+        {
+          "label": "天空蓝",
+          "value": "#A8D8FF",
+          "token": "galgame-sky"
+        },
+        {
+          "label": "金箔",
+          "value": "#D4AF37",
+          "token": "galgame-gold"
+        },
+        {
+          "label": "月白",
+          "value": "#E8E6F0",
+          "token": "galgame-moon"
+        },
+        {
+          "label": "警示红",
+          "value": "#E63946",
+          "token": "galgame-alert"
+        }
+      ],
+      "typography": [
+        {
+          "role": "serif",
+          "label": "标题 / 文学感",
+          "sample": "星光落在字里行间",
+          "reason": "Noto Serif SC / 宋体候选，承载章节与叙事。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 长文阅读",
+          "sample": "把规则读清楚，再一起改写。",
+          "reason": "无衬线候选，保持较长台词和说明的清晰度。"
+        },
+        {
+          "role": "hand",
+          "label": "装饰 / 少量点题",
+          "sample": "序章 · 相遇",
+          "reason": "手写或楷体候选，仅用于章节装饰。"
+        }
+      ]
+    }
+  },
+  "galgame-design-legacy": {
+    "kind": "design",
+    "intro": "保留早期的厂商风格研究与组件探索，作为可比较的完整历史稿。",
+    "reviewedSourceHash": "da2633cba58abfe1b9249445fb1b81aa258ed580990dc1e37f8ca75acb6b5065",
+    "sections": [
+      {
+        "id": "principles",
+        "title": "早期稿的三种参考方向",
+        "type": "principles",
+        "items": [
+          {
+            "title": "柚子社方向",
+            "body": "马卡龙色调、轻松活泼、圆润细节与小幅反馈。"
+          },
+          {
+            "title": "Key 方向",
+            "body": "天空、光影、衬线文字和留白，围绕情绪铺垫。"
+          },
+          {
+            "title": "TYPE-MOON 方向",
+            "body": "高对比、电影感转场与沉浸式全屏构图。"
+          }
+        ]
+      },
+      {
+        "id": "components",
+        "title": "早期组件探索",
+        "type": "flow",
+        "items": [
+          {
+            "title": "经典对话框",
+            "body": "半透明背景、人物名与台词"
+          },
+          {
+            "title": "剧情选项",
+            "body": "明确的选择状态与反馈"
+          },
+          {
+            "title": "主菜单",
+            "body": "主视觉与少量导航并置"
+          }
+        ],
+        "note": "原稿含音频和较强动效设想；历史研究不是自动播放的授权。"
+      }
+    ],
+    "design": {
+      "title": "星の庭",
+      "subtitle": "让信息有层次，让阅读保留情绪。",
+      "dialogue": "「每一次约定，都让这个世界更清楚一点。」",
+      "caption": "依照当前 Markdown 制作的设计样张。无现成角色素材时使用月光构图，文字与布局仅为示范。",
+      "palette": [
+        {
+          "label": "粉色取样",
+          "value": "#F472B6",
+          "token": "工具类示意取样"
+        },
+        {
+          "label": "玫瑰色取样",
+          "value": "#F43F5E",
+          "token": "工具类示意取样"
+        },
+        {
+          "label": "天空蓝取样",
+          "value": "#38BDF8",
+          "token": "工具类示意取样"
+        },
+        {
+          "label": "深色对话底",
+          "value": "#0F172A",
+          "token": "工具类示意取样"
+        }
+      ],
+      "typography": [
+        {
+          "role": "serif",
+          "label": "标题 / 文学感",
+          "sample": "星光落在字里行间",
+          "reason": "Noto Serif SC / 宋体候选，承载章节与叙事。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 长文阅读",
+          "sample": "把规则读清楚，再一起改写。",
+          "reason": "无衬线候选，保持较长台词和说明的清晰度。"
+        },
+        {
+          "role": "hand",
+          "label": "装饰 / 少量点题",
+          "sample": "序章 · 相遇",
+          "reason": "手写或楷体候选，仅用于章节装饰。"
+        }
+      ],
+      "paletteNote": "早期稿没有当前稿的统一 Token 表；上述仅用于呈现原文的视觉方向。"
+    },
+    "flavor": "legacy",
+    "warning": "1.0 是早期参考稿；颜色为按文中工具类制作的示意取样，不冒充当时已定义的设计 Token。"
+  },
+  "view-local": {
+    "kind": "local",
+    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+    "reviewedSourceHash": "cddb10e4576b581d7b8acf6d6f3492b007a296da7b4318c253b14299e00bbc23",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "模块与职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "业务后端",
+            "body": "server/ · Rust + Actix；保持 handler/service/model 分层。"
+          },
+          {
+            "title": "展示前端",
+            "body": "web/ · React + Vite；不套用 Vue 专属写法。"
+          },
+          {
+            "title": "MCP",
+            "body": "mcp-doc/ · rmcp + Axum，通过后端 API 操作数据。"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "在哪个目录验证什么",
+        "type": "commands",
+        "items": [
+          {
+            "title": "web/",
+            "command": "npm run build && npm run lint",
+            "note": "TypeScript + Vite、相关 ESLint"
+          },
+          {
+            "title": "server/",
+            "command": "cargo check; cargo test",
+            "note": "相关路由及行为测试使用隔离依赖"
+          },
+          {
+            "title": "mcp-doc/",
+            "command": "cargo check; cargo test",
+            "note": "协议与权限行为也需验证"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "局部边界与限制",
+        "type": "principles",
+        "items": [
+          {
+            "title": "路由边界",
+            "body": "避免空前缀 scope 吞掉后续 Actix 路由。"
+          },
+          {
+            "title": "媒体上传",
+            "body": "预签名直传；对象 key 推导 URL，不经 LLM 传大文件。"
+          }
+        ]
+      }
+    ]
+  },
+  "memory-local": {
+    "kind": "local",
+    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+    "reviewedSourceHash": "760bbe3f128fa4563cea113d57a1e387b9100998c41b2b9b1876efd49ec0bbed",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "模块与职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "后端",
+            "body": "server/ · Python + FastAPI"
+          },
+          {
+            "title": "前端",
+            "body": "web/ · Vue + Vite"
+          },
+          {
+            "title": "工具层",
+            "body": "mcp-rust/ · rmcp + Axum"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "在哪个目录验证什么",
+        "type": "commands",
+        "items": [
+          {
+            "title": "web/",
+            "command": "npm run build",
+            "note": "未声明可用前端 test 脚本"
+          },
+          {
+            "title": "server/",
+            "command": "python -m pytest tests/",
+            "note": "隔离数据库、control 和模型；先检查历史断言"
+          },
+          {
+            "title": "mcp-rust/",
+            "command": "cargo check; cargo test",
+            "note": "使用相关 Rust 测试"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "局部边界与限制",
+        "type": "principles",
+        "items": [
+          {
+            "title": "历史回退",
+            "body": "本地账号回退待迁移，不复制成新服务方案。"
+          },
+          {
+            "title": "项目隔离",
+            "body": "实际项目 ID 为准，冗余名字显式传真实值。"
+          },
+          {
+            "title": "测试限制",
+            "body": "前端旧测试引用 Vitest，但清单未安装运行器。"
+          }
+        ]
+      }
+    ]
+  },
+  "tools-local": {
+    "kind": "local",
+    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+    "reviewedSourceHash": "4b0da6edacd2456db291c4d3098d40b724f826f2f5ec957ffe29071fcb9a6828",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "模块与职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "后端",
+            "body": "server/ · Rust + Axum"
+          },
+          {
+            "title": "前端",
+            "body": "web/ · Vue 3 + TypeScript + Vite"
+          },
+          {
+            "title": "数据",
+            "body": "共享 ranxin-data，业务服务不创建 Schema。"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "在哪个目录验证什么",
+        "type": "commands",
+        "items": [
+          {
+            "title": "web/",
+            "command": "npm run build",
+            "note": "Vite 构建不代表独立类型检查或测试已执行"
+          },
+          {
+            "title": "server/",
+            "command": "cargo check; cargo test",
+            "note": "API/鉴权变更验证实际行为"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "局部边界与限制",
+        "type": "principles",
+        "items": [
+          {
+            "title": "公开策略",
+            "body": "public_apps 不覆盖 secured_paths 和资源权限。"
+          },
+          {
+            "title": "拖放来源",
+            "body": "支持 Files 与内部自定义 MIME，复用提取器。"
+          },
+          {
+            "title": "格式兼容",
+            "body": "用独立参考样例验证，不能只做自编码自解码。"
+          }
+        ]
+      }
+    ]
+  },
+  "data-local": {
+    "kind": "local",
+    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+    "reviewedSourceHash": "17d401ee6b030bdc4912578b363c7bdcdf3a3c82a4be542083980fcc5a537acd",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "模块与职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "数据库",
+            "body": "PostgreSQL / pgvector，保留原生协议端口。"
+          },
+          {
+            "title": "管理后端",
+            "body": "server/ · Rust + Axum DB-Admin"
+          },
+          {
+            "title": "管理前端",
+            "body": "web/ · Vue 3 + Vite"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "在哪个目录验证什么",
+        "type": "commands",
+        "items": [
+          {
+            "title": "web/",
+            "command": "npm run build",
+            "note": "当前未声明独立 test/lint 脚本"
+          },
+          {
+            "title": "server/",
+            "command": "cargo check; cargo test",
+            "note": "迁移、权限和任务在独立 PG 验证"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "局部边界与限制",
+        "type": "principles",
+        "items": [
+          {
+            "title": "重放",
+            "body": "BUSINESS_MIGRATIONS 每次启动重放，不混入一次性修复。"
+          },
+          {
+            "title": "权限",
+            "body": "业务 DML、管理元数据和迁移超管分别处理。"
+          },
+          {
+            "title": "轮换",
+            "body": "保留已有卷，不回显连接串或密钥。"
+          }
+        ]
+      }
+    ]
+  },
+  "control-local": {
+    "kind": "local",
+    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+    "reviewedSourceHash": "668142c8d8b1aa407c031ac774128b4c0f8d35e3158bc22713b3f1a50249e543",
+    "sections": [
+      {
+        "id": "stack",
+        "title": "模块与职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "认证中心",
+            "body": "账号、bcrypt 密码验证、JWT 与统一 API Key。"
+          },
+          {
+            "title": "控制后端",
+            "body": "server/ · Rust + Axum"
+          },
+          {
+            "title": "控制前端",
+            "body": "web/ · Vue 3 + TypeScript + Vite"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "在哪个目录验证什么",
+        "type": "commands",
+        "items": [
+          {
+            "title": "web/",
+            "command": "npm run build",
+            "note": "包含 vue-tsc 与 Vite 构建"
+          },
+          {
+            "title": "server/",
+            "command": "cargo check; cargo test",
+            "note": "隔离 DB、Docker 与 Nginx"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "局部边界与限制",
+        "type": "principles",
+        "items": [
+          {
+            "title": "配置与状态",
+            "body": "apply 成功后更新上线，失败补偿，重启协调 pending。"
+          },
+          {
+            "title": "MCP 接入",
+            "body": "同步 ApiKeys.vue 的 MCP_TARGETS 示例。"
+          }
+        ]
+      }
+    ]
+  },
+  "tools-plan": {
+    "kind": "reference",
+    "intro": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
+    "reviewedSourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89",
+    "sections": [
+      {
+        "id": "concept",
+        "title": "产品概念的依赖关系",
+        "type": "flow",
+        "items": [
+          {
+            "title": "用户需求",
+            "body": "效率工具与可组合的使用方式"
+          },
+          {
+            "title": "工具平台",
+            "body": "公共入口和独立工具模块"
+          },
+          {
+            "title": "技术方案",
+            "body": "按现行前后端标准实现"
+          },
+          {
+            "title": "演进",
+            "body": "依据实际需求逐步扩展"
+          }
+        ]
+      },
+      {
+        "id": "reference",
+        "title": "计划与现状的边界",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "阅读原文追溯设计理由",
+              "实施时核对当前目录、依赖和运行行为"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "把历史方案当作已上线能力的证明",
+              "因旧计划而撤销现行架构边界"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "control-plan": {
+    "kind": "reference",
+    "intro": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
+    "reviewedSourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f",
+    "sections": [
+      {
+        "id": "blueprint",
+        "title": "蓝图中的控制链",
+        "type": "flow",
+        "items": [
+          {
+            "title": "注册表",
+            "body": "项目、域名、Entry 和健康检查"
+          },
+          {
+            "title": "配置生成",
+            "body": "从 online 项目生成域名映射"
+          },
+          {
+            "title": "Gateway 应用",
+            "body": "校验、替换与 reload"
+          },
+          {
+            "title": "生命周期",
+            "body": "事件、状态和中断后的协调"
+          }
+        ]
+      },
+      {
+        "id": "states",
+        "title": "蓝图中的状态语义",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "draft / registered",
+            "action": "填写和校验注册信息",
+            "evidence": "不等于已有流量"
+          },
+          {
+            "when": "online",
+            "action": "已加载路由且 Entry 运行",
+            "evidence": "实际状态需观察与协调"
+          },
+          {
+            "when": "offline / deprecated",
+            "action": "停止提供或标记待清理",
+            "evidence": "不是删除数据的授权"
+          }
+        ]
+      },
+      {
+        "id": "boundaries",
+        "title": "与现有系统的关系",
+        "type": "principles",
+        "items": [
+          {
+            "title": "Gateway",
+            "body": "只加载生成配置，不承载管理逻辑。"
+          },
+          {
+            "title": "ranxin-data",
+            "body": "控制面 Schema 同样集中迁移。"
+          },
+          {
+            "title": "项目 Entry",
+            "body": "控制与观察其生命周期，保持服务结构局部化。"
+          }
+        ]
+      }
+    ]
+  },
+  "control-review": {
+    "kind": "reference",
+    "intro": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
+    "reviewedSourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74",
+    "sections": [
+      {
+        "id": "impact",
+        "title": "故障如何传到用户面",
+        "type": "flow",
+        "items": [
+          {
+            "title": "配置 / 依赖问题",
+            "body": "代理端口、libssl、Buildx、环境"
+          },
+          {
+            "title": "后端链路",
+            "body": "鉴权、原子应用、重启与 pending"
+          },
+          {
+            "title": "控制台状态",
+            "body": "审计映射、刷新、轮询与状态同步"
+          },
+          {
+            "title": "验证",
+            "body": "构建、路由、生命周期与配置一致性"
+          }
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "历史修复记录的使用",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "查看原文的修复文件和当时方案",
+              "复查当前实现后再决定是否仍需工作"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "把“历史已完成”当作本轮验证结果",
+              "重复执行旧待办或套用过时密码验证方式"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "lessons": {
+    "kind": "reference",
+    "intro": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
+    "reviewedSourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677",
+    "sections": [
+      {
+        "id": "causes",
+        "title": "从现象追到哪类根因",
+        "type": "principles",
+        "items": [
+          {
+            "title": "容器与网络",
+            "body": "共享别名、跨 Compose 依赖、初始化旧卷和运行库。"
+          },
+          {
+            "title": "数据库与完整性",
+            "body": "SQL 拆分、NULL 默认值、冗余字段、迁移重放。"
+          },
+          {
+            "title": "协议与客户端",
+            "body": "Host/Origin、schema、text content、会话与上下文。"
+          },
+          {
+            "title": "界面与媒体",
+            "body": "拖放 MIME、静态路由、算法格式和持久化域名。"
+          }
+        ]
+      },
+      {
+        "id": "register",
+        "title": "什么经验值得留下",
+        "type": "flow",
+        "items": [
+          {
+            "title": "明确根因",
+            "body": "有可核查证据，不只是一次失败"
+          },
+          {
+            "title": "核对范围",
+            "body": "模块、依赖和客户端版本"
+          },
+          {
+            "title": "去重与归属",
+            "body": "补充已有记录或领域正文"
+          },
+          {
+            "title": "可执行规避",
+            "body": "说明动作与验证方式"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "title": "历史结论的复核边界",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "#7 Buildx",
+            "action": "属于实际执行构建的环境",
+            "evidence": "不要求每个应用镜像安装"
+          },
+          {
+            "when": "#23 task-local",
+            "action": "spawn 不自动继承",
+            "evidence": "服务密钥与调用者身份分开"
+          },
+          {
+            "when": "#25 / #29",
+            "action": "客户端与仓库交互有范围",
+            "evidence": "不推广为所有协议或拖放目标的规则"
+          },
+          {
+            "when": "#34 文件长度",
+            "action": "根入口和指令链控制预算",
+            "evidence": "完整文档与展示可以更丰富"
+          },
+          {
+            "when": "#35 换行与快照",
+            "action": "只接受与已验证历史等价的换行转换",
+            "evidence": "归档保留字节；真实内容变化仍须复核展示"
+          }
+        ]
+      }
+    ]
+  }
+}

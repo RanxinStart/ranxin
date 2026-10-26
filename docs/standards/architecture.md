@@ -121,6 +121,8 @@ domain → project-entry
 * 不直接暴露公网
 * 只通过 Entry 层访问
 
+以上约束针对对外流量。经授权的内部服务间 API 调用及业务服务访问所属数据库走内部网络，不要求数据库协议经过 HTTP Entry。
+
 ---
 
 ## 4. 核心设计原则（Invariants）
@@ -212,7 +214,7 @@ ranxin-data/
 ├── management/               # DB-Admin 自定义配置（预留）
 ├── migrations/               # 版本化 SQL 变更脚本（SSOT）
 │   ├── common/               # 公共配置共享库
-│   ├── view/                 # ranxin-view 专属库（SQLite）
+│   ├── view/                 # ranxin-view 专属业务库（PG）
 │   ├── tools/                # ranxin-tools 专属库（PG）
 │   ├── memory/               # ranxin-agent-memory 专属库（PG+pgvector）
 │   ├── control/              # ranxin-control 专属库（PG）
@@ -249,14 +251,14 @@ ranxin-data/
 * **业务隔离**：每个业务子系统一个独立 database（`db_ranxin_<subsystem>`）
 * **公共共享**：`db_ranxin_common` 存放跨项目字典与审计元数据，业务服务不直接读写
 * **管理面板元数据**：`db_admin`（DB-Admin 自身元数据库）独立于业务库
-* **SQLite 特例**：`ranxin-view` 因嵌入式特性保留 SQLite，migrations 仅作 SSOT 留档，不接入 PG 实例
+* **历史 SQLite 说明**：view 的早期 SQLite 方案仅作历史背景；当前数据库接入以子系统配置结构和集中迁移注册为准，不据此新增第二套数据库。
 
 ### 8.5 迁移脚本规范
 
 * 命名规则：`V__<版本号>__<蛇形描述>.sql`（如 `V__1.0.1__add_user_status.sql`）
 * 脚本必须幂等（使用 `CREATE TABLE IF NOT EXISTS` / `ON CONFLICT DO NOTHING`）
 * 严禁在生产手动执行 DDL，一律经 DB-Admin 审计后发布
-* 流水线集成：合并至 main 后由 CI/CD 自动应用未执行迁移
+* 当前机制：按 [迁移规范](database-migrations.md)由 DB-Admin 启动时重放已注册脚本；尚无“CI/CD 仅应用未执行版本”的保证。部署必须在任务已授权时执行。
 
 ### 8.6 管理面板边界
 
@@ -271,3 +273,11 @@ ranxin-data/
   * 导入 SQL 全程事务保护，失败全量回滚
   * 导出文件流式写入（Anti-OOM），容器内存占用稳定 ≤200MB
   * 凭证（admin_db_assets.db_password）AES-256-GCM 加密存储，密钥由 .env 注入
+
+## 9. Gateway 配置与生命周期操作
+
+- 路由由 ranxin-control 生成到 `nginx-generated/00-generated.conf`；修改生成逻辑与数据源，不将生成文件作为人工维护的规则来源。
+- apply/rollback 将数据库更新置于事务中，候选配置先写临时文件并用 `nginx -t` 验证，再原子替换和应用；覆盖每个失败阶段的补偿。DB、文件与 Nginx 并非同一个原子事务，不能省略文件恢复或 reload 失败处理。
+- 项目上线状态只在 Gateway apply 成功后更新；失败按现有契约回退 offline，并记录审计和事件结果。
+- control 启动后延迟 10 秒执行 `reconcile_pending_events`，协调中断后遗留的 pending 生命周期事件；保留幂等恢复能力。
+- 本地验证使用隔离配置与替身服务覆盖候选校验失败、文件替换失败、应用失败和重启恢复；真实 apply、reload、重启遵循当前任务授权范围。

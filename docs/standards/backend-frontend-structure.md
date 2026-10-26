@@ -21,14 +21,13 @@ server/src/
 ├── router.rs               # 顶层路由注册（/api/health + nest /api/auth + nest /api）
 ├── db/
 │   ├── mod.rs              # 数据库模块入口
-│   ├── pool.rs             # 连接池初始化（带重试）
-│   └── migrate.rs          # 启动时迁移扩展点
+│   └── pool.rs             # 连接池初始化（带重试）；Schema 由 ranxin-data 维护
 └── modules/
     ├── mod.rs              # 聚合 api_routes()，施加鉴权 middleware
     ├── auth/               # 鉴权模块（每个后端必备）
     │   ├── mod.rs          # 模块入口 + routes() 注册
     │   ├── handler.rs      # HTTP handler（请求解析、响应封装）
-    │   ├── service.rs      # 业务逻辑（密码验证、token 签发/校验）
+    │   ├── service.rs      # control 才做密码验证/签发；子系统代理登录并校验 token
     │   ├── model.rs        # 数据模型（Request/Response/Claims 结构体）
     │   ├── middleware.rs   # axum middleware（auth_middleware）
     │   └── rate_limiter.rs # 登录限流器
@@ -44,9 +43,13 @@ server/src/
 
 1. **[MANDATORY]** 每个业务域**必须**是一个独立目录 `modules/<domain>/`，内含 `mod.rs` + `handler.rs` + `service.rs` + `model.rs`（至少四件套）。
 2. **[MANDATORY]** 路由注册在 `mod.rs` 的 `routes()` 函数中，用 `axum::Router` 显式声明。
-3. **[MANDATORY]** 鉴权 middleware 使用内部路径（如 `/health` 而非 `/api/health`），通过 `nest("/api", ...)` 挂载到 `/api` 前缀下（详见 AGENTS.md SOP 6 第 3 条 + Lesson #9）。
+3. **[MANDATORY]** 鉴权 middleware 的路径匹配必须与实际挂载层一致；嵌套内部可见 `/health`，外部可能可见 `/api/health`，用路由测试验证健康检查和登录不会循环鉴权，详见 [统一鉴权 §3.4](unified-auth.md)。
 4. **[MANDATORY]** `handler.rs` 只做请求解析与响应封装，业务逻辑在 `service.rs` 中。
 5. **[MANDATORY]** 数据库查询用 `sqlx`，禁止 ORM（保持 SSOT 与编译时 SQL 校验）。
+
+本节的 Axum API 写法只适用于 Axum。现有 ranxin-view/server 使用 Actix Web，沿用 Actix 注册方式并保持等效分层；不要在局部功能任务中迁移框架。业务服务不存放或执行业务初始化 DDL。
+
+业务 API 统一使用 `/api/` 前缀；健康检查沿用各项目明确的端点。关键写操作、SQL 查询和导出记录审计日志；新增路由验证实际路径、处理器和预期响应。
 
 ### §1.2 Python 后端 — 对应结构
 
@@ -110,9 +113,10 @@ web/src/
 
 1. **[MANDATORY]** 始终使用 `<script setup lang="ts">`，**禁止** Options API。
 2. **[MANDATORY]** API 调用统一封装在 `api.ts` 中，组件**禁止**直接 `axios.get(...)`。
-3. **[MANDATORY]** 所有数据通过 API 获取，**禁止**使用 localStorage 存储业务数据（详见 AGENTS.md SOP 6 第 4 条）。
+3. **[MANDATORY]** 业务数据通过 API 获取，不用 localStorage 作为业务数据事实来源；纯界面偏好可本地保存，token 存储与身份策略遵循 [统一鉴权](unified-auth.md)，不能由此推导必须把 token 放进 localStorage。
 4. **[PREFERRED]** 业务逻辑封装为 `composables/useXxx.ts`，优先复用 `@vueuse/core` 已有 composable。
 5. **[PREFERRED]** 优先使用 Tailwind 工具类，复杂重复样式可用 `@apply`。
+6. **[MANDATORY]** 业务路由前缀不得与 Vite 静态输出目录 `/assets/` 冲突；修改路由时同时验证静态资源与直接访问页面。
 
 ### §2.2 React 前端（ranxin-view/web 特例）
 
@@ -157,7 +161,7 @@ web/src/
 
 ## §4 与 AGENTS.md 的关系
 
-- 本文档是 AGENTS.md SOP 5（新建 Vue 3 前端项目）与 SOP 6（新增 API 端点）的结构细化。
-- AGENTS.md Standards Compliance Matrix 将本文档标记为 `[MANDATORY]`。
+- 本文档是前后端结构的唯一详细正文，由 [根规则](../../AGENTS.md)按任务触发读取，执行步骤见 [任务流程](../guides/ai-workflows.md)。
+- 新建项目遵守适用框架的强制结构；现有项目重构在任务范围内对齐，框架差异见子系统局部规则。
 - 新建子系统时，**必须先读**本文档确认模块结构。
 - 现有子系统重构时，**必须对齐**本文档的模块结构标准。

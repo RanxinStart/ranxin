@@ -7,7 +7,7 @@
 | 维度 | 偏好 | 备注 |
 |---|---|---|
 | **框架** | Vue 3 | 偏好 Vue 3 的写法（Composition API） |
-| **构建工具** | Vite（最新版本） | 始终跟进最新稳定版 |
+| **构建工具** | Vite（新项目采用稳定版） | 既有项目遵循 lockfile，局部任务不顺带升级工具链 |
 | **CSS 方案** | Tailwind CSS | — |
 | **工具库** | VueUse | 优先使用 VueUse 提供的 composable |
 | **语言** | TypeScript | 所有 Vue 3 项目使用 `<script setup lang="ts">` |
@@ -59,10 +59,12 @@ npm install -D tailwindcss @tailwindcss/vite
 
 暂无固定偏好，可按项目需求选择（如 Naive UI、Element Plus、Headless UI 等）。
 
+技术偏好与视觉理念分别选用。一个项目存在多套已启用且适用的设计理念、尚无明确选择时，先通过对话确定本次采用哪套；不能仅因技术栈相同而混搭风格。已有明确设计约定则沿用。
+
 ## 现有子系统前端栈参考
 
 | 子系统 | 前端栈 | 说明 |
 |---|---|---|
 | ranxin-view | React 19 + Vite | 历史选型，非偏好 |
 | ranxin-agent-memory | Vue 3 + Naive UI + Tailwind + Vite | 符合偏好 |
-| ranxin-tools (规划中) | Vue 3 + Tailwind + VueUse + Vite | 完全符合偏好 |
+| ranxin-tools | Vue 3 + Tailwind + VueUse + Vite | 已有项目，按清单与锁文件维护 |

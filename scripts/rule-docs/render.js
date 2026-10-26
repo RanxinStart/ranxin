@@ -1,0 +1,79 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=(from,to)=>path.posix.relative(path.posix.dirname(from.replace(/\\/g,'/')),to.replace(/\\/g,'/'));
+const asItems=items=>items.map(item=>typeof item==='string'?{title:item,body:''}:item);
+function renderSection(s) {
+  const items=asItems(s.items||[]);let content='';
+  if(s.type==='flow')content='<div class="flow">'+items.map((x,i)=>(i?'<span class="flow-arrow" aria-hidden="true">→</span>':'')+'<div class="flow-node"><span class="step">'+String(i+1).padStart(2,'0')+'</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p></div>').join('')+'</div>';
+  else if(s.type==='layers')content='<div class="layer-grid">'+items.map(x=>'<div class="layer"><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p><div class="boundary">'+esc(x.boundary)+'</div></div>').join('')+'</div>';
+  else if(s.type==='compare')content='<div class="compare">'+items.map(x=>'<div class="compare-col '+(x.kind==='bad'?'bad':'good')+'"><h3>'+esc(x.title)+'</h3><ul>'+(x.points||[]).map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>').join('')+'</div>';
+  else if(s.type==='conditions')content='<div class="conditions">'+items.map(x=>'<div class="condition-row"><span class="when">'+esc(x.when||x.title)+'</span><span aria-hidden="true">→</span><span class="outcome">'+esc(x.action||x.body)+'<span class="evidence">'+esc(x.evidence||'')+'</span></span></div>').join('')+'</div>';
+  else if(s.type==='commands')content='<div class="command-list">'+items.map(x=>'<div class="command"><span>'+esc(x.title)+'</span><div><code>'+esc(x.command||x.body)+'</code><p>'+esc(x.note)+'</p></div></div>').join('')+'</div>';
+  else content='<div class="principles">'+items.map(x=>'<div class="principle"><h3>'+esc(x.title)+'</h3><p>'+esc(x.body)+'</p></div>').join('')+'</div>';
+  return '<section class="visual-section" id="'+esc(s.id)+'" data-visual-type="'+esc(s.type)+'"><div class="section-heading"><h2>'+esc(s.title)+'</h2><a href="#'+esc(s.id)+'">#'+esc(s.id)+'</a></div>'+content+(s.note?'<p class="section-note">'+esc(s.note)+'</p>':'')+'</section>';
+}
+function designContent(v) {
+  const d=v.design;
+  const hero='<section class="visual-section" id="design-preview" data-visual-type="design"><div class="design-hero"><div class="hero-copy"><p class="eyebrow">DESIGN IN PRACTICE / 设计样张</p><h2>'+esc(d.title)+'</h2><p>'+esc(d.subtitle)+'</p><div class="sample-dialog"><div class="speaker">RANXIN · 设计约定</div><p>'+esc(d.dialogue)+'</p></div><div class="sample-options"><span class="sample-option">阅读这个世界</span><span class="sample-option">留下新的约定</span></div></div></div><p class="design-caption">'+esc(d.caption)+'</p></section>';
+  const palette='<section class="visual-section" id="palette" data-visual-type="palette"><div class="section-heading"><h2>配色表 · 看见设计变量</h2><a href="#palette">#palette</a></div><div class="palette">'+d.palette.map(c=>'<div class="swatch"><div class="swatch-color" style="background:'+esc(c.value)+'"></div><div class="swatch-label">'+esc(c.label)+'<code>'+esc(c.value)+'</code><code>'+esc(c.token||'示意取样')+'</code></div></div>').join('')+'</div><p class="section-note">'+esc(d.paletteNote||'色值对应当前 Markdown 中的设计 Token。')+'</p></section>';
+  const type='<section class="visual-section" id="typography" data-visual-type="typography"><div class="section-heading"><h2>字体层次 · 同一段文字的角色</h2><a href="#typography">#typography</a></div><div class="type-samples">'+d.typography.map(t=>'<div class="type-sample '+esc(t.role)+'"><p class="eyebrow">'+esc(t.label)+'</p><p class="sample">'+esc(t.sample)+'</p><p class="muted">'+esc(t.reason)+'</p></div>').join('')+'</div><p class="section-note">字体使用系统已安装的候选；不下载外部字体或素材。</p></section>';
+  return hero+palette+type;
+}
+function sourceContent(source) {
+  let fenced=false;const seen=new Set();
+  const body=source.split(/\r?\n/).map((line,i)=>{
+    if(/^\s*(\x60{3,}|~{3,})/.test(line)){fenced=!fenced;return esc(line);}
+    if(!fenced&&/^#{1,6}\s/.test(line)){
+      const text=line.replace(/^#{1,6}\s+/,'').replace(/^[§\d.\s]+/,'');
+      let id='source-'+crypto.createHash('sha1').update(text).digest('hex').slice(0,8);
+      const base=id;let n=2;while(seen.has(id))id=base+'-'+n++;seen.add(id);
+      return '<span class="source-line" id="'+id+'" data-source-line="'+(i+1)+'">'+esc(line)+'</span>';
+    }return esc(line);
+  }).join('\n');
+  return '<details class="source" id="source"><summary>完整 Markdown 原文与源章节</summary><pre>'+body+'</pre></details>';
+}
+function createRenderer() {
+  const template=fs.readFileSync(path.join(__dirname,'page.html'),'utf8');
+  const css=fs.readFileSync(path.join(__dirname,'theme.css'),'utf8');
+  const js=fs.readFileSync(path.join(__dirname,'browser.js'),'utf8');
+  function directory(ctx,out) {
+    function card(r) {
+      const old=r.history||[],status=r.status==='停用'?'停用':r.status.includes('参考')?'参考':'启用';
+      const search=[r.title,r.source,r.purpose,r.status,r.version,...r.categoryPath,...old.map(h=>h.source+' '+h.version),old.length?'历史 备用':''].join(' ').toLocaleLowerCase();
+      const versions=old.length?'<details class="directory-versions"><summary>'+(old.length+1)+' 个版本</summary><div><span>历史 / 备用，不自动执行</span>'+old.map(h=>'<a href="'+esc(link(out,h.html))+'">v'+esc(h.version)+'<span>'+esc(h.source)+'</span></a>').join('')+'</div></details>':'<span class="directory-version-count">1 个版本</span>';
+      return '<article class="directory-card directory-row" data-search="'+esc(search)+'" data-document="'+esc(r.id)+'" data-category-ids="'+esc(r.categoryIds.join(' '))+'" data-version-count="'+(old.length+1)+'"><div class="directory-card-top"><span class="directory-topic">'+esc(r.categoryPath.slice(1).join(' / ')||r.categoryPath[0])+'</span><span class="directory-status" data-status="'+esc(status)+'">'+esc(status)+'</span></div><h4><a href="'+esc(link(out,r.output))+'" data-document-link>'+esc(r.title)+'</a></h4><p class="directory-purpose" title="'+esc(r.purpose)+'">'+esc(r.purpose)+'</p><div class="directory-card-bottom"><span class="directory-current-version">v'+esc(r.version)+'</span>'+versions+'</div><p class="directory-path" title="'+esc(r.source)+'">'+esc(r.source)+'</p></article>';
+    }
+    return ctx.categories.map(c=>{
+      const rows=ctx.rows.filter(r=>r.rootId===c.id).sort((a,b)=>a.categoryOrder-b.categoryOrder);
+      return '<section class="directory-group" id="catalog-'+esc(c.id)+'" data-category-group="'+esc(c.id)+'"><header class="directory-group-heading"><div><h3>'+esc(c.title)+' <span class="directory-group-count">'+rows.length+'</span></h3><p>'+esc(c.description)+'</p></div><a href="#catalog-'+esc(c.id)+'" data-category="'+esc(c.id)+'" data-root-category="'+esc(c.id)+'">进入分类 ↗</a></header><div class="directory-grid">'+rows.map(card).join('')+'</div></section>';
+    }).join('');
+  }
+  function categoryNavigation(ctx) {
+    const count=id=>ctx.rows.filter(r=>r.categoryIds.includes(id)).length;
+    const cards=ctx.categories.map((c,i)=>'<button type="button" class="directory-category" data-category="'+esc(c.id)+'" data-root-category="'+esc(c.id)+'" data-category-title="'+esc(c.title)+'" aria-pressed="false"><span class="directory-category-index">'+String(i+1).padStart(2,'0')+'</span><span class="directory-category-label">'+esc(c.title)+'</span><span class="directory-category-count">'+count(c.id)+'</span><span class="directory-category-description">'+esc(c.description)+'</span></button>').join('');
+    function topics(nodes,root,trail){return nodes.map(c=>{
+      const labels=[...trail,c.title];
+      return '<button type="button" data-category="'+esc(c.id)+'" data-root-category="'+esc(root)+'" data-category-title="'+esc(c.title)+'" data-category-path="'+esc(labels.join(' / '))+'" data-category-description="'+esc(c.description)+'" title="'+esc(c.description)+'" aria-pressed="false">'+esc('　'.repeat(trail.length-1)+c.title)+' <span>'+count(c.id)+'</span></button>'+topics(c.children,root,labels);
+    }).join('');}
+    const subcategories=ctx.categories.map(c=>'<div class="directory-subcategory-group" data-subcategory-root="'+esc(c.id)+'" hidden>'+topics(c.children,c.id,[c.title])+'</div>').join('');
+    return {cards,subcategories};
+  }
+  function page(values,ctx,out) {
+    const categories=categoryNavigation(ctx);
+    const data={...values,CSS:css,JS:js,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
+    return template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>data[key]===undefined?'':data[key]);
+  }
+  function render(doc,visual,source,record,ctx,out,archived=false) {
+    const history=(ctx.states[doc.id]&&ctx.states[doc.id].history)||[];
+    const versions='<details class="version-menu"><summary>v'+esc(record.version)+(archived?' · 历史':' · 最新')+'</summary><div><a href="'+esc(link(out,'docs/rules/html/'+doc.id+'.html'))+'">查看最新</a>'+history.slice().reverse().map(v=>'<a href="'+esc(link(out,v.html))+'">v'+esc(v.version)+'</a>').join('')+'</div></details>';
+    const heading='<header class="document-heading"><p class="eyebrow">'+esc(doc.category)+' / '+esc(visual.kind==='design'?'设计理念的实际样张':'规则如何起作用')+'</p><h1>'+esc(doc.title)+'</h1><p class="lede">'+esc(visual.intro)+'</p><div class="doc-meta"><span class="pill">v'+esc(record.version)+'</span><span>'+esc(archived?'历史 / 备用，不自动执行':doc.enabled===false?'停用':doc.status)+'</span><span>'+esc(doc.source)+'</span></div></header>';
+    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):'')+visual.sections.map(renderSection).join('')+sourceContent(source);
+    return page({TITLE:esc(doc.title+' · v'+record.version),KIND:visual.kind,FLAVOR:visual.flavor||'',SOURCE_HASH:record.sourceHash,VISUAL_HASH:record.visualHash,ID:doc.id,VERSION:record.version,CONTENT:content,VERSIONS:versions,FOOTER:esc('源文件：'+doc.source+' · 文档 ID：'+doc.id+' · '+(archived?'归档快照':'最新展示')+' · 源哈希 '+record.sourceHash.slice(0,12))},ctx,out);
+  }
+  function index(ctx) {
+    return page({TITLE:'规则目录',KIND:'index',FLAVOR:'',SOURCE_HASH:'',VISUAL_HASH:'',ID:'index',VERSION:'',VERSIONS:'',CONTENT:'<section class="index-intro"><p class="eyebrow">AI MAINTAINS / YOU DECIDE</p><h1>规则有自己的样子。</h1><p>搜索目录，进入每份独立文档。工程规则展示边界与执行路径，设计规则直接呈现视觉理念。</p></section>',FOOTER:'规则维护通过对话完成 · 每份 Markdown 都有独立展示'},ctx,'docs/rules/html/index.html');
+  }return {render,index};
+}
+module.exports={createRenderer};

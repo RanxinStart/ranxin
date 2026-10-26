@@ -1,307 +1,123 @@
-# Ranxin MCP 服务开发规范（MCP Service Standard）
+# Ranxin MCP 服务开发规范
 
-> 适用范围：为子系统新增 MCP（Model Context Protocol）服务，供 AI 客户端（TRAE / Claude Code / Cursor 等）通过工具调用方式读写子系统能力。
-> 本文档沉淀了本仓库 MCP 服务的**标准开发流程**与**踩坑清单**（含 403 Host 校验、400 outputSchema、鉴权等实战问题）。
+适用于新建或修改本仓库的 Rust MCP 服务。框架行为以 `Cargo.lock` 实际解析版本为准，客户端兼容限制须标明版本；历史排障见 [经验归档](../troubleshooting/lessons-learned.md)。
 
-***
+## 1. 定位与边界
 
-## 1. 定位与架构
+MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project Entry 的 `/mcp/` → MCP 容器。HTTP 内部监听 80，不直接发布公网端口。
 
-MCP 服务是子系统的 **Internal Service**，不直接暴露公网，通过该子系统的 Entry 层（Nginx）以 `/mcp/` 路径对外提供服务。
+- 遵循 [架构规范](architecture.md)：Host/Gateway 只做域名分发；项目内部路径由 Entry 管理。
+- 数据读写通过所属后端 API，MCP 不直连数据库、不维护独立用户表。
+- 身份统一由 control 管理，API Key 与入站请求的校验要求见 §4；Host/Origin 检查不能替代鉴权。
 
-```text
-[ AI 客户端 ]
-    ↓  https://<domain>/mcp/   (携带 X-API-Key)
-[ Host Nginx ] → [ Gateway ] → [ 子系统 Entry Nginx ] → [ mcp-<name> 容器 :80 ]
-```
+## 2. 技术栈与目录
 
-架构约束（遵循 [`architecture.md`](architecture.md)）：
+现有服务使用 rmcp + Axum，独立 crate 与容器，例如 `mcp-doc/`、`mcp-rust/`。新增服务沿用既有依赖与 lockfile，不因文档示例升级版本。
 
-* MCP 服务**不直接监听公网端口**，只暴露内部 `80`，由 Entry Nginx 反代到 `/mcp/`。
+| 文件 | 职责 |
+| --- | --- |
+| `Cargo.toml` / `Cargo.lock` | 声明及锁定依赖 |
+| `src/main.rs` | Router、Streamable HTTP、入口校验与服务组装 |
+| `src/config.rs` | 环境配置和启动校验 |
+| `src/tools.rs` | 工具定义及输入模型 |
+| `src/client.rs` | 后端 API 客户端与显式身份上下文 |
 
-* 鉴权使用**统一 API Key**（由 ranxin-control 发放/校验），不维护独立用户表（遵循 [`unified-auth.md`](unified-auth.md)）。
+不再采用 `context.rs` 的隐式 task-local 凭证方案。请求身份可以由显式对象携带，不能因旧方案失败就把所有请求都转换为同一个调用者。
 
-* 需要操作数据库时，通过**所属子系统的后端 server** 转调，MCP 服务自身不直连数据库（保持业务边界）。
+## 3. Docker 与配置
 
-***
+- 按 [Docker 规范](docker架构标准.md)独立构建，HTTP 监听 80，接入 `ranxin-network`。
+- 按 [凭证规范](secrets-management.md)从子系统根目录 `.env` 注入配置；后端地址用唯一容器名或显式唯一别名，禁止裸 `server`。
+- 同 Compose 后端依赖绑定 `service_healthy`；跨项目依赖采用有界重试与就绪检查。
+- Entry 配置 `/mcp/` 反代，SSE 场景使用 `proxy_buffering off` 和 `proxy_read_timeout 300s`；不将此路径写到 Gateway。
+- 配置字段按现有服务维护：`MCP_SERVER_URL`、`MCP_PORT`、`MCP_ALLOWED_HOSTS`、`MCP_ALLOWED_ORIGINS`、`MCP_API_KEY` 及必要的 `CONTROL_URL`。不使用默认端口变量时删除其行；Origin 空列表不属于端口留空禁令。
+- 公网入口的 `MCP_ALLOWED_HOSTS` 必须明确包含实际访问域名，不能因默认只接受本机地址而遗漏，也不能随意关闭 Host 校验。
 
-## 2. 技术栈与目录结构
+## 4. 身份与凭证传递
 
-* 技术栈：`rmcp`（MCP 官方 Rust SDK）+ `axum`。
+先明确两种不同身份：
 
-* 目录：`<subsystem>/mcp-<name>/`，独立 crate、独立 Docker 容器。
+1. **调用者身份**：客户端请求携带的 `X-API-Key`（由 control 签发）。入口/后端必须按选定模式验证调用者权限，缺失、无效和撤销凭证的拒绝应有测试证据。
+2. **服务身份**：部署配置中的 `MCP_API_KEY`。现有 `BackendClient` 启动时持有该值，对后端发送 `X-API-Key`。这属于服务调用凭证，不是客户端头的透传，也不能证明客户端已鉴权。
 
-* 核心文件：
+新建或修改工具时，不得把“后端接受了服务密钥”写成“入站用户已通过认证”。若需要逐调用者鉴权与审计，应显式携带经过校验的请求/会话身份，并验证并发隔离；禁止把请求凭证写入全局可变字段。
 
-  * `Cargo.toml` — 依赖声明
+**已核实的实现差距（2026-10-26，仅静态核查）**：[view](../../ranxin-view/mcp-doc/src/main.rs) 与 [memory](../../ranxin-agent-memory/mcp-rust/src/main.rs) 的 `touch_key_middleware` 异步留痕后继续执行请求，缺少 key 或校验失败也不在该中间件拒绝；它不能作为入口访问控制的证据。本轮文档整理不修改部署或该运行时行为，相关鉴权修复需在对应任务验证完整调用链。
 
-  * `src/main.rs` — axum Router + rmcp `StreamableHttpService` 挂载 + 无状态中间件
+## 5. 开发流程
 
-  * `src/config.rs` — 环境变量配置（SSOT，含 `MCP_API_KEY`）
+1. 阅读本规范、子系统规则及涉及的领域标准，明确工具权限、后端边界与支持的客户端。
+2. 创建独立 crate，配置显式客户端身份和环境变量；工具输入模型派生现有 rmcp 所需类型。
+3. 工具调用后端 API，遵循 §6 的返回格式、Host/Origin、上下文与传输限制。
+4. Entry 配置服务路径；更新 [control ApiKeys.vue](../../ranxin-control/web/src/views/ApiKeys.vue) 的 `MCP_TARGETS`，包括 endpoint、serverName 和必要的 `target` 等请求头。
+5. 新增子系统时更新根导航；新增工具时更新所属服务的接入说明，无需复制全部规则到根文件。
+6. 在 crate 目录执行 `cargo check`、相关 `cargo test`，用隔离环境完成 §9 协议和权限验证。
+7. 按凭证规范更新需要的 `.env.enc`；缺少离线口令时报告待办。提交、推送、服务器 pull 和重建仅在当前任务已经授权发布时执行。
 
-  * `src/tools.rs` — `#[tool]` 工具实现 + 输入结构体
+## 6. SDK 与客户端兼容
 
-  * `src/client.rs` — 调用后端 server 的 HTTP 客户端，**持有** **`api_key`** **字段**（从 `MCP_API_KEY` 读取，所有请求自动附带 `X-API-Key` 头）
+### 6.1 Origin
 
-  * **不再需要** **`src/context.rs`**（task\_local 方案已废弃，详见 §4）
+Origin 白名单独立于 Host 和身份校验。历史 CLI 客户端曾发送白名单外的 Origin，配置前应检查实际请求，不能假定所有非浏览器客户端均不带此头。
 
-依赖声明参考：
+现有 CLI 场景允许配置空 Origin 列表；这只关闭这一层白名单，不提供鉴权保障。浏览器接入需设置合适的 Origin/CORS 策略；CORS 也不能代替服务端身份验证。
 
-```toml
-rmcp = { version = "1.7.0", features = ["server", "macros", "transport-streamable-http-server"] }
-axum = "0.8"
-schemars = "1.2"
-```
+### 6.2 Host
 
-> ⚠️ **版本注意**：`Cargo.toml` 写 `1.7.0`（caret）实际可能解析为 `1.8.0`。排错时**以** **`Cargo.lock`** **实际解析版本为准**，不要只看 Cargo.toml。
+现有 rmcp Streamable HTTP 的默认 Host 白名单可能只含本机地址；经 Nginx 透传公网 `Host` 时须通过 `with_allowed_hosts(config.allowed_hosts.clone())` 放行明确域名。升级依赖后重新核对默认值与无效 Host 的拒绝行为。
 
-***
+### 6.3 返回类型与 text content
 
-## 3. Docker 部署要点
+本仓库现有工具返回普通 `String` / `Result<String, String>`，不直接返回 `Json<String>`：
 
-遵循 [`docker架构标准.md`](docker架构标准.md)：
+- 历史 rmcp 对 outputSchema 要求 object 根，`Json<String>` 会生成 string 根并导致初始化失败。
+- `Json<TextResult>` 在历史客户端组合中只产生 structuredContent，Trae 未渲染结果；普通 String 产生可见 text content。
+- 保持现有文本工具格式。若未来引入结构化结果，须验证锁定 SDK、目标客户端、合法 schema 与可渲染 text content，不能仅以初始化成功为依据。
 
-* 独立服务 `mcp-<name>`，容器监听 `80`，`restart: unless-stopped`。
+### 6.4 task-local 与显式上下文
 
-* `env_file: - .env` 加载配置；`MCP_SERVER_URL` 指向同 compose 后端，**必须用 container\_name**（如 `http://ranxinview-server:80`）。共享 `ranxin-network` 上多个子系统的服务别名都叫 `server`，裸服务名会被 Docker DNS 轮询到错误后端（详见 Lessons Learned #26）。
+`tokio::spawn` 不自动继承调用任务的 task-local。禁止依赖 middleware 设置的 task-local 向 rmcp 异步工具隐式传递请求凭证。
 
-* 依赖后端时 `depends_on` + `condition: service_healthy`。
+进程固定的**服务密钥**可作为不可变 `BackendClient` 字段克隆；请求或会话级的**调用者身份**须显式传递并保持隔离，不从进程环境重建成另一个调用者。没有请求身份时按权限要求拒绝，不能静默升为服务身份。
 
-* 挂载全局网桥 `ranxin-network`（`external: true`）。
+### 6.5 无状态 JSON 与会话
 
-* Entry Nginx 增加 `/mcp/` location 反代到 mcp 容器（`proxy_buffering off`，`proxy_read_timeout 300s`，SSE 场景禁缓冲）。
+历史 TRAE 0.1.51 存在旧 session ID 不重新 initialize、以及 SSE 首帧解析兼容问题。现有简单请求响应工具使用 `with_stateful_mode(false).with_json_response(true)`，适用于不需要服务器推送或断线恢复的服务。
 
-```yaml
-mcp-doc:
-  container_name: ranxinview-mcp-doc
-  build:
-    context: ./mcp-doc
-    dockerfile: Dockerfile
-  restart: unless-stopped
-  depends_on:
-    server:
-      condition: service_healthy
-  env_file:
-    - .env
-  environment:
-    - MCP_SERVER_URL=http://ranxinview-server:80
-```
+需要 SSE、推送或有状态会话时，另行验证会话生命周期、重连与客户端兼容；不把特定客户端的兼容模式推广成所有 MCP 服务的协议限制。
 
-***
+### 6.6 大文件上传
 
-## 4. 鉴权
+不经 LLM 上下文传大文件/base64。上传工具采用创建预签名 PUT URL → 客户端/本地文件直传 → 注册对象 key 的流程；不要把大文件 base64 工具继续暴露后只靠描述引导绕开。图片展示 URL 从对象 key 与配置推导，禁止把固定域名作为持久化事实来源。
 
-* 客户端在 HTTP Header 携带 `X-API-Key`（由 ranxin-control 发放）。
+## 7. 变更与问题归属
 
-* MCP 服务把 `X-API-Key` 透传给后端 server，由后端向 control 校验；或将校验逻辑收敛到后端 server。
+可重复的行为约束维护在本规范；精确版本、错误日志和排障过程记录到 [经验归档](../troubleshooting/lessons-learned.md)。正常的未授权拒绝不作为新故障登记；SDK 升级时复核本文中的历史限制，不能照搬未经验证的客户端结论。
 
-* **API Key 必须存入** **`BackendClient`** **字段**（启动时从环境变量 `MCP_API_KEY` 一次性读取），所有请求自动附带 `X-API-Key` 头。**禁止用** **`task_local`** **透传**（详见 §6.4）。
+## 8. 客户端接入
 
-```rust
-// config.rs
-pub struct Config {
-    pub api_key: String,
-    // ...
-}
-impl Config {
-    pub fn from_env() -> Self {
-        Self {
-            api_key: env::var("MCP_API_KEY").unwrap_or_default(),
-            // ...
-        }
-    }
-}
-
-// client.rs：BackendClient 持有 api_key 字段
-#[derive(Clone)]
-pub struct BackendClient {
-    client: Client,
-    pub base_url: String,
-    api_key: String,
-}
-
-impl BackendClient {
-    pub fn new(base_url: String, api_key: String) -> Self { /* ... */ }
-
-    async fn request(&self, /* ... */) -> Result<Value, String> {
-        let mut builder = /* ... */;
-        if !self.api_key.is_empty() {
-            builder = builder.header("X-API-Key", &self.api_key);
-        }
-        // ...
-    }
-}
-
-// main.rs：构造 client 时传入 api_key
-let client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
-let mcp_service = StreamableHttpService::new(
-    move || Ok(DocServer::new(client.clone())),
-    /* ... */
-);
-```
-
-> ⚠️ **axum middleware 不再注入** **`task_local`**。rmcp `StreamableHttpService` 执行工具时会 spawn 新 task，task\_local 在新 task 中 `try_with` 返回 `Err`，导致写操作取不到 key → 401（详见 §6.4）。axum middleware 只保留**无状态校验**（如 Origin 白名单）。
-
-***
-
-## 5. 开发 SOP
-
-1. 创建 `<subsystem>/mcp-<name>/` crate，声明依赖（见 §2）。
-2. 定义 `config.rs`，从环境变量读取配置（`MCP_SERVER_URL`、`MCP_ALLOWED_ORIGINS`、`MCP_ALLOWED_HOSTS`、`MCP_PORT`、`MCP_API_KEY`）。
-3. 在 `tools.rs` 用 `#[tool]` 定义各工具，输入结构体派生 `Deserialize + JsonSchema`。工具内调用 `self.client.post/get/put/delete(...)` 时**无需传 api\_key**（已存入 BackendClient）。
-4. 在 `main.rs` 组装 axum Router，`nest_service("/mcp", mcp_service)`，仅挂载**无状态中间件**（如 Origin 白名单）。**禁止**挂载 task\_local 注入中间件。
-5. **按 §6 配置三层校验 + §6.4 task\_local 坑**（Origin / Host / outputSchema / 鉴权上下文）。
-6. 在 Gde guide 页/文档补充客户端接入说明（常驻 `mcpServers` 或按需 SKILL）。
-7. **同步 ranxin-control 接入示例**：在 [`ranxin-control/web/src/views/ApiKeys.vue`](../../ranxin-control/web/src/views/ApiKeys.vue) 的 `MCP_TARGETS` 数组中追加本 MCP 条目（`value` / `label` / `desc` / `endpoint`（完整公网端点）/ `serverName` / `headers`（含 `X-API-Key` 及 `target` 等额外头））。漏掉此项会导致管理端「API Key 管理 → MCP 接入示例」无法生成该服务的接入配置。
-8. 更新 `AGENTS.md` 的 System Topology 表与 Standards Compliance Matrix。
-9. 本地 `cargo check` 通过后，用 `npm run env:lock` 更新 `.env.enc`，提交推送，服务器 pull + `docker compose up -d --build mcp-<name>`。
-
-***
-
-## 6. 四大校验坑（必读，本次实战「一波三折」的根因）
-
-MCP 服务在公网暴露时会经过 **四层独立校验**，任一层不满足都会拒请求。这四层**彼此独立**，只修一层不够。
-
-### 6.1 Origin 校验（自己写的中间件）
-
-* 作用：防 DNS rebinding，校验浏览器 `Origin` 头。
-
-* 坑：**CLI 客户端（Claude Code / Cursor / TRAE）连接时会携带** **`Origin`**，若配置了白名单而客户端 Origin 不在其中，返回 `403 "Origin not allowed"`。
-
-* 规避：非浏览器直连场景**默认留空关闭**（`allowed.is_empty()` 跳过校验），依赖 API Key 鉴权 + CORS 保护。
-
-```rust
-// config.rs
-allowed_origins: env::var("MCP_ALLOWED_ORIGINS").unwrap_or_default()
-    .split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
-```
-
-### 6.2 Host 白名单校验（rmcp 内置，⭐本次 403 根因）
-
-* 作用：rmcp `StreamableHttpServerConfig::default()` 的 `allowed_hosts` **默认仅** **`["localhost","127.0.0.1","::1"]`**。
-
-* 坑：Nginx 以 `Host $host` 透传原始 Host（如 `ranxin.cc`），不在白名单 → tower 中间件返回 `403 Forbidden: Host header is not allowed`（日志：`rejected request with disallowed Host header (possible DNS rebinding attempt)`）。
-
-* 规避：用 `with_allowed_hosts()` **显式放行公网域名**（经 `MCP_ALLOWED_HOSTS` 注入）；留空会关闭该校验，**不推荐公网部署留空**。
-
-```rust
-let mcp_config = StreamableHttpServerConfig::default()
-    .with_allowed_hosts(config.allowed_hosts.clone());
-```
-
-```env
-# .env
-# 必须包含访问 MCP 时的实际 Host（nginx 以 Host $host 透传公网域名）
-MCP_ALLOWED_HOSTS=ranxin.cc,blog.ranxin.cc
-# Origin 白名单，非浏览器直连默认留空关闭
-MCP_ALLOWED_ORIGINS=
-```
-
-### 6.3 工具返回类型：统一用普通 `String`（⭐本次 400/空 `[]` 根因）
-
-* 作用：MCP 工具结果需能被客户端渲染。
-
-* 坑一：工具返回 `Result<Json<String>, String>` 会生成 `{"type":"string"}` 的非法 outputSchema，rmcp 初始化时**直接 panic**，客户端收到 400。
-
-* 坑二：工具返回 `Result<Json<TextResult>, String>`（object 根类型，outputSchema 合法）时，rmcp 把结果放进 `structuredContent` 而 `content` 为空；Trae 等客户端只渲染 text `content`，导致工具调用成功但**显示空** **`[]`**。
-
-* 规避：**统一返回普通** **`String`** **/** **`Result<String, String>`**（不带 `Json` 包装）。此时 rmcp 不生成 outputSchema（无 panic），且走 `IntoContents` 生成 text `content`，客户端正常渲染。outputSchema 留空即可（MCP 规范不强制要求）。
-
-```rust
-// 工具签名（统一返回普通 String，不带 Json 包装）
-fn text_result(content: impl Into<String>) -> String {
-    content.into()
-}
-
-async fn create_document(&self, Parameters(input): Parameters<CreateDocumentInput>)
-    -> Result<String, String>
+常驻 `mcpServers` 或按需调用按客户端能力选择。文档只提供占位凭证，例如：
+
+~~~json
 {
-    Ok(text_result(format!("文档创建成功。\n- slug: {}", slug)))
-}
-```
-
-### 6.4 鉴权上下文：禁止 task\_local，存入 BackendClient 字段（⭐本次写操作 401 根因）
-
-* 作用：让 rmcp 工具内的请求自动携带 `X-API-Key` 头。
-
-* 坑：早期方案在 axum middleware 用 `tokio::task_local!`（`API_KEY`）注入请求级上下文，工具内 `API_KEY.try_with(|k| k.clone()).unwrap_or_default()` 取出。**读操作偶发正常**，但**写操作（POST/PUT/DELETE）间歇性 401**。
-
-  * 根因：rmcp `StreamableHttpService` 执行工具时会 `tokio::spawn` 新 task。task\_local 只在设置它的 task 及其**子 task** 中可见；rmcp spawn 的 task **不是** middleware task 的子 task，`try_with` 返回 `Err` → `unwrap_or_default()` 得到空串 → 请求未带 `X-API-Key` 头 → 后端 401。
-
-  * 读操作偶发正常是因为 rmcp 某些路径在原 task 内同步执行；写操作走异步 spawn，必然丢失上下文。
-
-* 规避：**API Key 存入** **`BackendClient`** **字段**，启动时从环境变量 `MCP_API_KEY` 一次性读取，所有请求自动附带 `X-API-Key` 头。axum middleware **不再注入 task\_local**，只保留无状态校验（如 Origin 白名单）。
-
-```rust
-// .env
-MCP_API_KEY=<ranxin-control 签发的统一 API Key>
-
-// client.rs：BackendClient 持有 api_key 字段
-pub struct BackendClient {
-    client: Client,
-    pub base_url: String,
-    api_key: String,  // 从 MCP_API_KEY 启动时一次性读取
-}
-
-async fn request(&self, /* ... */) -> Result<Value, String> {
-    let mut builder = /* ... */;
-    if !self.api_key.is_empty() {
-        builder = builder.header("X-API-Key", &self.api_key);
-    }
-    // ...
-}
-```
-
-> ✅ 这样无论 rmcp 在哪个 task 执行工具，都能通过 `self.client` 访问到 API Key，所有请求都带 `X-API-Key` 头。
-
-***
-
-## 7. 其他避坑清单
-
-| #  | 坑                                         | 规避                                                                                                          |
-| -- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1  | 以为禁了 Origin 校验就够，漏掉 rmcp 的 Host 校验        | Origin 与 Host 是两层独立校验，都要处理（见 §6.1/6.2）                                                                      |
-| 2  | 工具返回 `Json<String>` 触发 outputSchema panic | 统一返回普通 `String`（不带 `Json` 包装，见 §6.3）                                                                        |
-| 2b | 工具返回 `Json<TextResult>`，客户端显示空 `[]`       | 统一返回普通 `String`（走 `IntoContents` 生成 text content，见 §6.3）                                                    |
-| 3  | 看 Cargo.toml 版本号排错，实际解析版本不同               | 以 `Cargo.lock` 为准                                                                                           |
-| 4  | SSE 被 Nginx 缓冲导致连接挂起                      | `/mcp/` location 必须 `proxy_buffering off` + `proxy_read_timeout 300s`                                       |
-| 5  | MCP 服务直连数据库，打破业务边界                        | MCP 通过子系统后端 server 转调数据                                                                                     |
-| 6  | 用 localStorage / 前端直连 MCP                 | 一律走 `/api/` + API Key，禁止前端直连                                                                                |
-| 7  | 新增环境变量不入库                                 | 在 `.env` 维护后 `npm run env:lock` 生成 `.env.enc`（遵循 [`secrets-management.md`](secrets-management.md)）          |
-| 8  | 工具内部无鉴权，任意 API Key 可调用                    | API Key 存入 `BackendClient` 字段（从 `MCP_API_KEY` 读取），所有请求自动附带 `X-API-Key` 头，后端统一校验。**禁止用 task\_local**（见 §6.4） |
-
-***
-
-## 8. 客户端接入方式
-
-两种方式，按需选用：
-
-* **常驻** **`mcpServers`**：在客户端配置固定 MCP Server，适合持续使用。
-
-  ```json
-  {
-    "mcpServers": {
-      "ranxin-blog-doc": {
-        "url": "https://ranxin.cc/mcp/",
-        "type": "http",
-        "headers": { "X-API-Key": "<key>" },
-        "transport": "streamable"
-      }
+  "mcpServers": {
+    "ranxin-blog-doc": {
+      "url": "https://ranxin.cc/mcp/",
+      "type": "http",
+      "headers": { "X-API-Key": "<control 签发的调用者 key>" },
+      "transport": "streamable"
     }
   }
-  ```
+}
+~~~
 
-* **按需 SKILL**：把 MCP 调用封装成可复用的 SKILL，仅在需要时激活，避免每次请求都命中 MCP。适合低频、按需触发的能力。
+如使用 `target: photo` 等分流头，同时在 control 接入示例和服务文档说明；它只选择工具集，不构成授权。
 
-***
+## 9. 验证与交付
 
-## 9. 验证清单
-
-* `cargo check` 通过。
-
-* 本地/服务器部署后，用客户端（或 `curl` 携带 `X-API-Key`）POST `/mcp/` 触发 `initialize` 与 `tools/list`，确认无 400/403。
-
-* 检查 mcp 容器日志，确认无 `rejected request with disallowed Host`、无 `outputSchema` panic。
-
-* 确认 `.env.enc` 已更新并入库。
+- 编译和相关测试通过；协议验证必须实际覆盖 `initialize`、`tools/list` 和至少一个相关 `tools/call`，检查 text content 能渲染。
+- 在隔离环境验证无 key、无效/已撤销 key、权限不足和合法调用；不能把后台异步“校验留痕”视为拒绝访问。
+- 验证合法/非法 Host、配置要求下的 Origin、应用重启和客户端重连；需要 SSE 时验证未被代理缓冲。
+- 检查日志无 schema panic、意外 Host 拒绝或身份丢失；不输出秘密与预签名 URL。
+- 凭证变动核对加密产物；清楚报告环境、客户端版本、未运行项和运行时差距。实际部署和发布遵循已有任务授权。
 
