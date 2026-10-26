@@ -73,7 +73,7 @@
           "privacy-retention",
           "external-tools"
         ],
-        "reviewedSourceHash": "64f3bef62d42d27f470938b14cad8051446107d8124d8468f9cfef2e2322253c"
+        "reviewedSourceHash": "c241d5c9b73214ed950bc7abad27d7a62810562385204ce67214cb484aec1f0c"
       }
     },
     {
@@ -156,7 +156,7 @@
           "external-tools",
           "rule-conflicts"
         ],
-        "reviewedSourceHash": "52da8792ed41789867c055e6f563062279e40e6dd7fac24000191be42d437f54"
+        "reviewedSourceHash": "dc9be77c386d77554ea4c5d5fabc9c789620b02e38620d7ab5653ddb24829457"
       }
     },
     {
@@ -232,9 +232,37 @@
           "cross-platform-tooling",
           "testing-evidence",
           "git-releases",
-          "delivery-rollback"
+          "delivery-rollback",
+          "data-lifecycle"
         ],
-        "reviewedSourceHash": "4a59077fb8169d293706520e44cc348891e2a920f980b78a736b182ff32db062"
+        "reviewedSourceHash": "10e9c2c595d53b624fa623eef2be81dcc12e1503b60f9b6d752b7a995fea0af0"
+      }
+    },
+    {
+      "id": "build-release",
+      "source": "docs/guides/build-release.md",
+      "title": "构建与发布：加密、权限与可验证上线",
+      "category": "工程流程",
+      "categoryId": "task-workflows",
+      "purpose": "未指定应用时，先查 Docker 镜像时间、实际运行 ID 与代码差异，推导服务范围，再决定迁移、依赖顺序与验证。",
+      "enabled": true,
+      "status": "启用，构建或发布时读取",
+      "associations": {
+        "topics": [
+          "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
+          "delivery-rollback",
+          "credentials-access",
+          "privacy-retention",
+          "external-tools",
+          "data-lifecycle",
+          "architecture-boundaries",
+          "dependencies-upgrades",
+          "api-compatibility",
+          "debug-observability"
+        ],
+        "reviewedSourceHash": "4facd10f1d9c770de16eef6cddf36149945f336266bcb2ea8fd606546299df60"
       }
     },
     {

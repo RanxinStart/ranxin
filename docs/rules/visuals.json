@@ -233,7 +233,7 @@
   "secrets": {
     "kind": "rule",
     "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-    "reviewedSourceHash": "64f3bef62d42d27f470938b14cad8051446107d8124d8468f9cfef2e2322253c",
+    "reviewedSourceHash": "c241d5c9b73214ed950bc7abad27d7a62810562385204ce67214cb484aec1f0c",
     "sections": [
       {
         "id": "vault-flow",
@@ -250,7 +250,7 @@
           },
           {
             "title": "入库参照",
-            "body": "离线口令加密生成 .env.enc"
+            "body": "本地根 .env 提供口令，工具加密目标 .env.enc"
           },
           {
             "title": "部署消费",
@@ -290,7 +290,7 @@
             "title": "允许 / 应当",
             "kind": "good",
             "points": [
-              ".env.enc 口令离线保管",
+              "根 .env 保存口令，可用同一口令加密为根 .env.enc 入库",
               "DB_ADMIN_AES_KEY 是独立的运行时字段加密密钥",
               "端口使用默认值时删除该变量行"
             ]
@@ -303,6 +303,33 @@
               "修改密码顺带清空 pgdata-data",
               "把 env_file 当作 Compose 插值来源"
             ]
+          }
+        ]
+      },
+      {
+        "id": "deployment-key",
+        "title": "部署口令的消费边界",
+        "type": "flow",
+        "items": [
+          {
+            "title": "根明文配置",
+            "body": "ENV_VAULT_PASSWORD，仅发布或明确授权的维护时读取；明文不入库"
+          },
+          {
+            "title": "根加密备份",
+            "body": "--root-only 加密根 .env；根 .env.enc 可随 Git 同步"
+          },
+          {
+            "title": "首次恢复",
+            "body": "由部署人提供已知口令，经 --password-stdin 恢复根配置；密文不能自行提供首次口令"
+          },
+          {
+            "title": "范围与清理",
+            "body": "全仓 lock/unlock 包含根配置；--dir 不处理根；rm 保留根明文"
+          },
+          {
+            "title": "轮换验证",
+            "body": "根口令变量、根备份与业务密文一致更新，解密比对通过后替换；保留业务数据"
           }
         ]
       }
@@ -552,7 +579,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "52da8792ed41789867c055e6f563062279e40e6dd7fac24000191be42d437f54",
+    "reviewedSourceHash": "dc9be77c386d77554ea4c5d5fabc9c789620b02e38620d7ab5653ddb24829457",
     "sections": [
       {
         "id": "read",
@@ -643,6 +670,28 @@
           {
             "title": "校验实际提交",
             "body": "本地钩子检查暂存快照，拦截漏提交的关联与展示"
+          }
+        ]
+      },
+      {
+        "id": "build-release",
+        "title": "构建与发布的入口",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "用户要求构建或发布",
+            "action": "读取构建发布规则与目标局部约定",
+            "evidence": "仅构建不读取部署口令"
+          },
+          {
+            "when": "授权远程发布",
+            "action": "ranxin 默认，必要时 ranxinroot",
+            "evidence": "统一目录 /home/ranxin/project/ranxin；缺别名询问用户"
+          },
+          {
+            "when": "发布前处理凭证",
+            "action": "先加密再同步，根 .env.enc 可入库",
+            "evidence": "仅发布或授权维护读取根明文；明文不进入 Git 和构建上下文"
           }
         ]
       }
@@ -907,7 +956,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
-    "reviewedSourceHash": "4a59077fb8169d293706520e44cc348891e2a920f980b78a736b182ff32db062",
+    "reviewedSourceHash": "10e9c2c595d53b624fa623eef2be81dcc12e1503b60f9b6d752b7a995fea0af0",
     "sections": [
       {
         "id": "common",
@@ -956,6 +1005,11 @@
             "when": "文档 / AI 规则",
             "action": "正文 + 语义 HTML + 版本",
             "evidence": "render → check → 打开定位"
+          },
+          {
+            "when": "构建 / 发布",
+            "action": "读取构建与发布规则",
+            "evidence": "未指定应用时先查 Docker 与 Git；按差异决定数据库与依赖范围"
           }
         ]
       },
@@ -969,7 +1023,8 @@
             "kind": "good",
             "points": [
               "本地可逆验证可以直接进行",
-              "全仓凭证工具执行前核对扫描影响"
+              "全仓凭证工具执行前核对扫描影响",
+              "凭证工具 --dir 定向处理；--root-only 备份或恢复根配置；密码不放命令参数"
             ]
           },
           {
@@ -979,6 +1034,29 @@
               "文档编辑不需要启动业务服务",
               "流程描述不是生产变更、推送或清空卷的授权"
             ]
+          }
+        ]
+      },
+      {
+        "id": "release-scope",
+        "title": "发布范围由证据推导",
+        "type": "flow",
+        "items": [
+          {
+            "title": "查运行镜像",
+            "body": "记录真实镜像 ID 与创建时间，区分构建时间和启动时间"
+          },
+          {
+            "title": "比较代码与配置",
+            "body": "逐服务已部署版本到目标版本，追踪挂载、共享文件和迁移"
+          },
+          {
+            "title": "决定数据库动作",
+            "body": "普通更新不重启数据库；迁移变化先更新 DB-Admin 并核验 Schema"
+          },
+          {
+            "title": "按授权发布并留证",
+            "body": "范围明确直接推进，仅询问残留疑点；保留服务级版本和验证记录"
           }
         ]
       }
@@ -2490,5 +2568,293 @@
         ]
       }
     ]
+  },
+  "build-release": {
+    "kind": "workflow",
+    "intro": "未指定应用时，先查 Docker 镜像时间、实际运行 ID 与代码差异，推导服务范围，再决定迁移、依赖顺序与验证。",
+    "sections": [
+      {
+        "id": "release-flow",
+        "title": "从本地变更到可验证上线",
+        "type": "flow",
+        "items": [
+          {
+            "title": "调查待发布范围",
+            "body": "未指定应用时主动查 Docker 与 Git；证据足够直接按授权推进"
+          },
+          {
+            "title": "先加密并验证",
+            "body": "目标 .env → .env.enc，内存解密比对；失败即停止"
+          },
+          {
+            "title": "SSH 拉取与解密",
+            "body": "普通账号进入固定目录，口令经标准输入且不落盘"
+          },
+          {
+            "title": "按依赖顺序上线",
+            "body": "目标构建通过；必要的迁移后端先更新并核验 Schema，再切换业务"
+          },
+          {
+            "title": "验证或恢复",
+            "body": "容器健康 + Entry 请求，失败恢复匹配的版本与配置"
+          }
+        ]
+      },
+      {
+        "id": "discover-scope",
+        "title": "没有指定应用，如何找到待发布服务",
+        "type": "flow",
+        "items": [
+          {
+            "title": "列本仓库服务",
+            "body": "核对五个应用与根 Gateway 的 Compose 文件、项目/服务标签，排除其他仓库容器"
+          },
+          {
+            "title": "查镜像构建线索",
+            "body": "读取容器实际镜像 ID 及其 Created，同时比对标签当前 ID；启动时间不代表构建时间"
+          },
+          {
+            "title": "确定逐服务基线",
+            "body": "部署记录/可信 revision 与运行镜像对应；服务器 HEAD 不等于全部应用已上线版本"
+          },
+          {
+            "title": "比较真实输入",
+            "body": "对比源提交、COPY/ADD、lockfile、共享配置、挂载内容及迁移；仅以时间筛候选"
+          },
+          {
+            "title": "生成执行清单",
+            "body": "列服务、镜像时间、变化路径、数据库与依赖动作；有证据就继续，仅询问剩余疑点"
+          }
+        ]
+      },
+      {
+        "id": "release-decisions",
+        "title": "证据对应哪一种发布动作",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "镜像输入发生变化",
+            "action": "重建并更新对应服务",
+            "evidence": "按服务比较，不因同属应用而全部重建"
+          },
+          {
+            "when": "目标镜像已存在但容器 ID 仍旧",
+            "action": "验证来源后更新容器",
+            "evidence": "不重复构建已验证产物"
+          },
+          {
+            "when": "只有运行配置变化",
+            "action": "重建受影响容器",
+            "evidence": "普通 restart 不重新注入 Compose 环境"
+          },
+          {
+            "when": "只有挂载内容变化",
+            "action": "按加载机制热加载、reload 或 restart",
+            "evidence": "与镜像内 COPY 的文件分开判断"
+          },
+          {
+            "when": "仅规则文档、等价密文或无运行输入差异",
+            "action": "同步授权的仓库变更或跳过",
+            "evidence": "口令轮换不等于业务凭证变化"
+          },
+          {
+            "when": "容器缺失或版本证据不足",
+            "action": "核实是否为本次目标，必要时仅询问该项",
+            "evidence": "不全仓拉起，不伪造已上线证据"
+          }
+        ]
+      },
+      {
+        "id": "database-plan",
+        "title": "哪些发布需要处理数据库",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "普通前后端/MCP 变更，无 Schema 或连接变化",
+            "action": "数据库仅检查就绪",
+            "evidence": "不执行 SQL，不重启 PG/DB-Admin"
+          },
+          {
+            "when": "迁移 SQL 或注册/执行逻辑变化",
+            "action": "纳入 db-admin-server 重建、启动和 Schema 核验",
+            "evidence": "SQL 编译在后端二进制；只重启 PG 无效"
+          },
+          {
+            "when": "仅 data 管理前端/Entry 变化",
+            "action": "只更新实际变化的服务",
+            "evidence": "不因 data 项目变更而更新 PG"
+          },
+          {
+            "when": "初始化、角色权限或业务凭证变化",
+            "action": "按授权准备定向存量库变更与消费方切换",
+            "evidence": "旧卷不重跑首次初始化；保留卷与恢复依据"
+          },
+          {
+            "when": "仅密文包装或加密口令变化",
+            "action": "同步加密备份，无业务数据库动作",
+            "evidence": "不更改数据库账号"
+          },
+          {
+            "when": "PG 版本/扩展/存储变化或一次性数据修复",
+            "action": "单独准备升级或修复、备份和验证方案",
+            "evidence": "不能按普通应用更新顺带执行"
+          },
+          {
+            "when": "Gateway/Host 配置变化",
+            "action": "按基础设施范围与 control apply/rollback 处理",
+            "evidence": "业务应用发布不默认重启上层入口"
+          }
+        ]
+      },
+      {
+        "id": "migration-order",
+        "title": "需要迁移时，先验证什么再切换应用",
+        "type": "flow",
+        "items": [
+          {
+            "title": "检查 SQL 与注册",
+            "body": "核对 admin/business 列表、目标库、幂等性与隔离 PG 验证"
+          },
+          {
+            "title": "确认恢复与授权",
+            "body": "验证备份、旧应用兼容性与迁移配置；缺少必要授权只询问具体数据库动作"
+          },
+          {
+            "title": "构建迁移后端",
+            "body": "SQL include_str! 编译入 db-admin-server；保留健康且未变化的 PG"
+          },
+          {
+            "title": "启动并核验 Schema",
+            "body": "启动会重放全部注册项；检查具体错误与实际表/列/索引/权限，completed 和健康不充分"
+          },
+          {
+            "title": "切换依赖应用",
+            "body": "迁移通过后依次更新认证/后端、消费方/MCP/前端与必要 Entry"
+          },
+          {
+            "title": "失败保留数据",
+            "body": "停止后续切换、保留兼容旧应用；不清卷，不机械删除新增结构"
+          }
+        ]
+      },
+      {
+        "id": "ssh-access",
+        "title": "身份决定权限，不改变仓库位置",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "常规发布",
+            "action": "ssh ranxin",
+            "evidence": "ranxin 用户；/home/ranxin/project/ranxin"
+          },
+          {
+            "when": "必要的系统管理",
+            "action": "ssh ranxinroot",
+            "evidence": "root 的家目录为 /root；仍使用同一仓库绝对路径，避免 root 写工作文件"
+          },
+          {
+            "when": "别名缺失",
+            "action": "询问用户配置",
+            "evidence": "本机维护 SSH 配置；保留主机密钥验证"
+          },
+          {
+            "when": "身份、连通或远程工作区异常",
+            "action": "定位并报告后停止相关操作",
+            "evidence": "不猜地址、不强制覆盖，不把所有操作升级为 root"
+          }
+        ]
+      },
+      {
+        "id": "secret-boundary",
+        "title": "口令从哪里来，哪些内容不能同步",
+        "type": "compare",
+        "items": [
+          {
+            "title": "只在必要阶段消费",
+            "kind": "good",
+            "points": [
+              "发布或明确授权的凭证维护才读取根 .env 的 ENV_VAULT_PASSWORD",
+              "根明文被 Git 忽略并限制访问，根 .env.enc 可用同一口令加密后入库",
+              "同步目标密文和根备份；常规远程发布仍用 SSH 标准输入送入口令",
+              "首次克隆从外部提供已知口令恢复根配置，普通开发不自动解密"
+            ]
+          },
+          {
+            "title": "禁止泄漏与误覆盖",
+            "kind": "bad",
+            "points": [
+              "文档、日志、命令参数中出现密码或密文",
+              "同步明文 .env 或把明文口令文件装进镜像",
+              "口令不一致仍覆盖，或解密失败继续上线"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "release-evidence",
+        "title": "什么才算完成",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "本地构建通过",
+            "action": "报告检查结果与未验证条件",
+            "evidence": "不读取部署口令；不等于已上线"
+          },
+          {
+            "when": "目标服务上线且健康与必要请求通过",
+            "action": "报告环境、提交、服务与验证证据",
+            "evidence": "running 和构建成功各自都不充分"
+          },
+          {
+            "when": "构建或解密失败",
+            "action": "保留运行服务并报告阻塞",
+            "evidence": "上线失败按匹配版本与配置恢复；不清数据卷"
+          }
+        ]
+      },
+      {
+        "id": "root-backup",
+        "title": "根口令配置的备份与恢复",
+        "type": "flow",
+        "items": [
+          {
+            "title": "本地根 .env",
+            "body": "保存工具口令，明文保持 Git 忽略"
+          },
+          {
+            "title": "定向备份",
+            "body": "env:lock -- --root-only → 根 .env.enc，可入库与同步"
+          },
+          {
+            "title": "新克隆取得口令",
+            "body": "由部署人提供已知口令，不能只依靠密文取得首次口令"
+          },
+          {
+            "title": "定向恢复",
+            "body": "env:unlock -- --root-only --password-stdin → 根 .env，限制权限"
+          }
+        ]
+      },
+      {
+        "id": "release-record",
+        "title": "为下一次判断保留哪些证据",
+        "type": "principles",
+        "items": [
+          {
+            "title": "服务级版本与时间",
+            "body": "源提交、构建完成时间、镜像 ID/Created 和容器实际 ID；时间带时区"
+          },
+          {
+            "title": "变更与数据库结果",
+            "body": "构建/重建/跳过原因、配置是否变化、迁移范围、Schema 核验与请求验证"
+          },
+          {
+            "title": "可恢复的旧版本",
+            "body": "保留旧镜像的稳定引用、匹配配置与数据卷；构建成功与上线成功分开记录"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "4facd10f1d9c770de16eef6cddf36149945f336266bcb2ea8fd606546299df60"
   }
 }
