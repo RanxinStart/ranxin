@@ -1,52 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Menu } from 'lucide-vue-next'
-
-interface PageMeta {
-  title: string
-  group: string
-}
-
+import { Menu, Sun, Moon, ChevronRight } from 'lucide-vue-next'
+import { useTheme } from '../composables/useTheme'
+import { pageFor } from '../navigation'
+defineEmits<{ menu: [] }>()
 const route = useRoute()
-
-const pageMeta = computed<PageMeta>(() => {
-  const map: Record<string, PageMeta> = {
-    '/dashboard': { title: '仪表盘', group: '总览' },
-    '/projects': { title: '项目管理', group: '资产' },
-    '/config': { title: '配置中心', group: '基础设施' },
-    '/lifecycle': { title: '生命周期', group: '数据中心' },
-    '/discovery': { title: '服务发现', group: '数据中心' },
-    '/audit': { title: '审计日志', group: '治理' },
-    '/git': { title: '分支管理', group: '版本控制' },
-    '/users': { title: '用户管理', group: '治理' },
-    '/login-logs': { title: '登录日志', group: '治理' },
-  }
-  return map[route.path] || { title: route.name?.toString() || '控制台', group: '控制台' }
-})
+const page = computed(() => pageFor(route.path))
+const { theme, toggleTheme } = useTheme()
 </script>
-
 <template>
-  <header
-    class="flex items-center justify-between px-6 py-3 border-b border-rx-border shrink-0"
-    style="background: var(--rx-panel);"
-  >
+  <header class="app-header">
     <div class="flex items-center gap-3 min-w-0">
-      <!-- 移动端菜单占位按钮 -->
-      <button class="lg:hidden p-1.5 rounded-md text-rx-text-secondary" aria-label="菜单">
-        <Menu class="w-5 h-5" />
-      </button>
-      <h1 class="text-lg font-semibold truncate text-rx-text">{{ pageMeta.title }}</h1>
-      <span
-        class="text-xs px-2 py-0.5 rounded-sm shrink-0"
-        style="background: var(--rx-panel-elevated); color: var(--rx-text-tertiary);"
-      >
-        {{ pageMeta.group }}
-      </span>
+      <button class="icon-button lg:hidden" aria-label="打开导航菜单" @click="$emit('menu')"><Menu :size="20" /></button>
+      <span class="text-rx-muted text-sm hidden sm:inline">{{ page.group }}</span><ChevronRight :size="14" class="text-rx-muted hidden sm:block" />
+      <span class="text-sm font-medium truncate">{{ page.title }}</span>
     </div>
-    <div class="flex items-center gap-3 shrink-0">
-      <span class="text-xs text-rx-text-tertiary">control.ranxin.cc</span>
-      <span class="w-2 h-2 rounded-full bg-rx-success" />
+    <div class="flex items-center gap-4">
+      <span class="text-xs text-rx-muted hidden sm:inline font-mono">control.ranxin.cc</span>
+      <button class="icon-button" :aria-label="theme === 'light' ? '切换深色主题' : '切换浅色主题'" @click="toggleTheme"><Moon v-if="theme === 'light'" :size="18" /><Sun v-else :size="18" /></button>
     </div>
   </header>
 </template>

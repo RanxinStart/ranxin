@@ -12,6 +12,8 @@ import Login from './views/Login.vue'
 import UserManagement from './views/UserManagement.vue'
 import LoginLogs from './views/LoginLogs.vue'
 import ApiKeys from './views/ApiKeys.vue'
+import OAuth from './views/OAuth.vue'
+import OAuthConsent from './views/OAuthConsent.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -19,6 +21,8 @@ const router = createRouter({
     { path: '/', redirect: '/dashboard' },
     { path: '/login', component: Login, meta: { public: true } },
     { path: '/dashboard', component: Dashboard },
+    { path: '/oauth', component: OAuth },
+    { path: '/oauth/approve', component: OAuthConsent },
     { path: '/projects', component: ProjectList },
     { path: '/projects/new', component: ProjectForm },
     { path: '/projects/:id/edit', component: ProjectForm, props: true },
@@ -36,7 +40,9 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   const isPublic = to.meta?.public === true
   if (isPublic) {
-    if (to.path === '/login' && (await checkAuth())) {
+    if (to.path === '/login' && to.query.reauth !== '1' && (await checkAuth())) {
+      const destination = typeof to.query.next === 'string' ? to.query.next : ''
+      if (destination.startsWith('/oauth/authorize?') || destination.startsWith('/oauth/approve?')) { window.location.assign(destination); return }
       return next('/dashboard')
     }
     return next()
@@ -50,7 +56,7 @@ router.beforeEach(async (to, _from, next) => {
     return next()
   }
 
-  return next('/login')
+  return next({ path: '/login', query: to.path === '/oauth/approve' ? { next: to.fullPath } : {} })
 })
 
 export default router

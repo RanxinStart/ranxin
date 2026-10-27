@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Plus, Pencil, Trash2, Power } from 'lucide-vue-next'
@@ -84,7 +85,7 @@ onMounted(loadProjects)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">项目管理</h2>
+      <PageHeading />
       <button
         class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
         @click="router.push('/projects/new')"
@@ -98,7 +99,7 @@ onMounted(loadProjects)
       {{ error }}
     </div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -111,7 +112,7 @@ onMounted(loadProjects)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="project in projects" :key="project.id" class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]">
+          <tr v-for="project in projects" :key="project.id" class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50">
             <td class="px-4 py-3">
               <div class="font-medium">{{ project.display_name }}</div>
               <div class="text-xs text-rx-muted">{{ project.name }}</div>
@@ -127,21 +128,21 @@ onMounted(loadProjects)
             <td class="px-4 py-3 text-right">
               <div class="flex items-center justify-end gap-2">
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-primary"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-primary"
                   title="编辑"
                   @click="router.push(`/projects/${project.id}/edit`)"
                 >
                   <Pencil class="w-4 h-4" />
                 </button>
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-warning"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-warning"
                   title="生命周期"
                   @click="router.push(`/lifecycle?project=${project.id}`)"
                 >
                   <Power class="w-4 h-4" />
                 </button>
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-danger"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-danger"
                   title="注销"
                   @click="askUnregister(project.id)"
                 >

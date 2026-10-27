@@ -3,6 +3,8 @@ use std::env;
 /// 应用运行时配置
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub oauth_issuer: String,
+    pub oauth_resources: Vec<crate::modules::oauth::model::Resource>,
     /// 元数据库连接 URL
     pub database_url: String,
     /// Gateway 生成配置输出目录
@@ -37,13 +39,27 @@ impl Config {
         dotenvy::dotenv().ok();
 
         Self {
+            oauth_issuer: env::var("OAUTH_ISSUER")
+                .unwrap_or_else(|_| "https://control.ranxin.cc".into())
+                .trim_end_matches('/')
+                .to_string(),
+            oauth_resources: serde_json::from_str(
+                &env::var("OAUTH_RESOURCES_JSON")
+                    .unwrap_or_else(|_| include_str!("modules/oauth/resources.json").to_string()),
+            )
+            .expect("Invalid OAUTH_RESOURCES_JSON"),
             database_url: env::var("DATABASE_URL").expect("DATABASE_URL must be set"),
-            gateway_config_dir: env::var("GATEWAY_CONFIG_DIR").unwrap_or_else(|_| "/data/nginx-generated".to_string()),
-            nginx_container_name: env::var("NGINX_CONTAINER_NAME").unwrap_or_else(|_| "ranxin-nginx-gateway".to_string()),
-            docker_socket_path: env::var("DOCKER_SOCKET_PATH").unwrap_or_else(|_| "/var/run/docker.sock".to_string()),
-            projects_host_root: env::var("PROJECTS_HOST_ROOT").unwrap_or_else(|_| "/home/ranxin/project/ranxin".to_string()),
+            gateway_config_dir: env::var("GATEWAY_CONFIG_DIR")
+                .unwrap_or_else(|_| "/data/nginx-generated".to_string()),
+            nginx_container_name: env::var("NGINX_CONTAINER_NAME")
+                .unwrap_or_else(|_| "ranxin-nginx-gateway".to_string()),
+            docker_socket_path: env::var("DOCKER_SOCKET_PATH")
+                .unwrap_or_else(|_| "/var/run/docker.sock".to_string()),
+            projects_host_root: env::var("PROJECTS_HOST_ROOT")
+                .unwrap_or_else(|_| "/home/ranxin/project/ranxin".to_string()),
             admin_user: env::var("CONTROL_ADMIN_USER").unwrap_or_else(|_| "ranxin".to_string()),
-            admin_password: env::var("CONTROL_ADMIN_PASSWORD").unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".to_string()),
+            admin_password: env::var("CONTROL_ADMIN_PASSWORD")
+                .unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".to_string()),
             jwt_secret: env::var("JWT_SECRET")
                 .or_else(|_| env::var("CONTROL_JWT_SECRET"))
                 .expect("JWT_SECRET (or CONTROL_JWT_SECRET) must be set"),
@@ -51,7 +67,8 @@ impl Config {
                 .ok()
                 .and_then(|v| v.parse::<i64>().ok())
                 .unwrap_or(24),
-            jwt_issuer: env::var("CONTROL_JWT_ISSUER").unwrap_or_else(|_| "ranxin-control".to_string()),
+            jwt_issuer: env::var("CONTROL_JWT_ISSUER")
+                .unwrap_or_else(|_| "ranxin-control".to_string()),
             // 启动时一次性解析 AES 密钥（fail-fast：配置非法直接启动失败，
             // 避免运行时每个请求懒解析/panic）
             aes_key: crate::crypto::parse_aes_key(env::var("CONTROL_AES_KEY").ok())

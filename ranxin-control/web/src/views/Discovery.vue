@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref } from 'vue'
 import { ScanLine, Import, RefreshCw, Activity } from 'lucide-vue-next'
 import api from '../api'
@@ -78,17 +79,17 @@ onMounted(loadServices)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">服务发现</h2>
+      <PageHeading />
       <div class="flex items-center gap-2">
         <button
-          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           @click="loadServices"
         >
           <RefreshCw class="w-4 h-4" />
           刷新
         </button>
         <button
-          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           :disabled="importing"
           @click="toggleAll"
         >
@@ -121,7 +122,7 @@ onMounted(loadServices)
       {{ success }}
     </div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -133,7 +134,7 @@ onMounted(loadServices)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="svc in services" :key="svc.entry_service" class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]">
+          <tr v-for="svc in services" :key="svc.entry_service" class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50">
             <td class="px-4 py-3">
               <input
                 type="checkbox"

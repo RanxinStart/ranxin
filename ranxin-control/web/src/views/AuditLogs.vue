@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref } from 'vue'
 import { ClipboardList, CheckCircle2, XCircle } from 'lucide-vue-next'
 import api from '../api'
@@ -60,9 +61,9 @@ onMounted(loadLogs)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">审计日志</h2>
+      <PageHeading />
       <button
-        class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+        class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
         @click="loadLogs"
       >
         <ClipboardList class="w-4 h-4" />
@@ -74,7 +75,7 @@ onMounted(loadLogs)
       {{ error }}
     </div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -87,7 +88,7 @@ onMounted(loadLogs)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="log in logs" :key="log.id" class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]">
+          <tr v-for="log in logs" :key="log.id" class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50">
             <td class="px-4 py-3 text-rx-muted">
               {{ new Date(log.created_at).toLocaleString() }}
             </td>

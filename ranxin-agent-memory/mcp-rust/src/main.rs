@@ -1,5 +1,6 @@
-mod config;
+mod auth;
 mod client;
+mod config;
 mod tools;
 
 use std::collections::HashSet;
@@ -39,67 +40,6 @@ async fn origin_middleware(
     next.run(req).await
 }
 
-#[derive(Clone)]
-struct TouchConfig {
-    control_url: String,
-}
-
-async fn touch_key_middleware(
-    axum::extract::State(touch): axum::extract::State<TouchConfig>,
-    req: Request,
-    next: Next,
-) -> Response {
-    if !touch.control_url.is_empty() {
-        if let Some(api_key) = req
-            .headers()
-            .get("X-API-Key")
-            .and_then(|v| v.to_str().ok())
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_string())
-        {
-            let control_url = touch.control_url.clone();
-            let forwarded = req
-                .headers()
-                .get("x-forwarded-for")
-                .and_then(|v| v.to_str().ok())
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty());
-            tokio::spawn(async move {
-                if let Err(e) = touch_api_key(&control_url, &api_key, forwarded).await {
-                    tracing::warn!("api key touch verify failed (ignored): {}", e);
-                }
-            });
-        }
-    }
-    next.run(req).await
-}
-
-async fn touch_api_key(
-    control_url: &str,
-    api_key: &str,
-    forwarded: Option<String>,
-) -> anyhow::Result<()> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()?;
-    let mut request = client
-        .post(format!(
-            "{}/api/api-keys/verify",
-            control_url.trim_end_matches('/')
-        ))
-        .json(&serde_json::json!({ "api_key": api_key }));
-    if let Some(ip) = forwarded {
-        request = request.header("x-forwarded-for", ip);
-    }
-    let resp = request.send().await?;
-    let status = resp.status();
-    if !status.is_success() {
-        let body = resp.text().await.unwrap_or_default();
-        anyhow::bail!("verify rejected ({}): {}", status, body);
-    }
-    Ok(())
-}
-
 // ─── 路由 ─────────────────────────────────────────────────────────────────────
 
 async fn version_handler() -> axum::Json<serde_json::Value> {
@@ -117,8 +57,7 @@ async fn main() -> anyhow::Result<()> {
 
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
 
@@ -140,14 +79,13 @@ async fn main() -> anyhow::Result<()> {
     let allowed_origins: Arc<HashSet<String>> =
         Arc::new(config.allowed_origins.into_iter().collect());
 
-    let touch_config = TouchConfig {
-        control_url: config.control_url.clone(),
-    };
-    if touch_config.control_url.is_empty() {
-        tracing::info!("CONTROL_URL 未配置，入站 X-API-Key 不做校验留痕");
-    } else {
-        tracing::info!("Incoming key touch enabled: {}", touch_config.control_url);
-    }
+    let auth_gate = auth::AuthGate::new(
+        config.control_url.clone(),
+        config.oauth_issuer.clone(),
+        config.resource_url.clone(),
+        config.api_key.clone(),
+        true,
+    );
 
     // MCP Streamable HTTP Service（无状态模式：每请求临时会话，POST 直接返回 JSON）
     // - allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
@@ -166,6 +104,14 @@ async fn main() -> anyhow::Result<()> {
     );
 
     let app = Router::new()
+        .route(
+            "/.well-known/oauth-protected-resource",
+            get(auth::metadata).with_state(auth_gate.clone()),
+        )
+        .route(
+            "/.well-known/oauth-protected-resource/mcp",
+            get(auth::metadata).with_state(auth_gate.clone()),
+        )
         .route("/mcp/version", get(version_handler))
         .nest_service("/mcp", mcp_service)
         .layer(axum::middleware::from_fn_with_state(
@@ -173,8 +119,8 @@ async fn main() -> anyhow::Result<()> {
             origin_middleware,
         ))
         .layer(axum::middleware::from_fn_with_state(
-            touch_config,
-            touch_key_middleware,
+            auth_gate,
+            auth::authorize,
         ));
 
     let addr = format!("0.0.0.0:{}", config.port);

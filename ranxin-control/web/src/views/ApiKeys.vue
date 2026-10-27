@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { KeyRound, Plus, RefreshCw, Ban, Copy, Check, X, Braces, Eye, Server } from 'lucide-vue-next'
 import { getApiKeys, createApiKey, revokeApiKey, revealApiKey, getRootApiKey, rotateRootApiKey } from '../api'
@@ -355,10 +356,10 @@ onMounted(() => {
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">API Key 管理</h2>
+      <PageHeading />
       <div class="flex items-center gap-2">
         <button
-          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           @click="refreshAll"
         >
           <RefreshCw class="w-4 h-4" />
@@ -374,6 +375,10 @@ onMounted(() => {
       </div>
     </div>
 
+    <div class="panel flex flex-wrap items-center justify-between gap-4 p-5 mb-6">
+      <div><h3 class="text-sm font-medium">连接 ChatGPT</h3><p class="page-description !mt-1">选择 OAuth 登录并授权，无需填写 API Key。支持自定义请求头的客户端仍可使用下方密钥。</p></div>
+      <RouterLink to="/oauth" class="button">管理 MCP 授权</RouterLink>
+    </div>
     <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
       {{ error }}
     </div>
@@ -449,7 +454,7 @@ onMounted(() => {
 
     <div class="mb-2 text-sm text-rx-muted">客户端 Keys（发给外部客户端使用）</div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -466,7 +471,7 @@ onMounted(() => {
           <tr
             v-for="k in keys"
             :key="k.id"
-            class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]"
+            class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
           >
             <td class="px-4 py-3 font-mono text-rx-muted">{{ k.id }}</td>
             <td class="px-4 py-3 font-medium">{{ k.client_name }}</td>
@@ -499,7 +504,7 @@ onMounted(() => {
             </td>
             <td class="px-4 py-3 text-right">
               <button
-                class="p-1.5 rounded hover:bg-white/5 text-rx-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
+                class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"
                 title="查看 Key"
                 :disabled="k.is_revoked"
                 @click="openReveal(k)"
@@ -507,7 +512,7 @@ onMounted(() => {
                 <Eye class="w-4 h-4" />
               </button>
               <button
-                class="p-1.5 rounded hover:bg-white/5 text-rx-primary disabled:opacity-30 disabled:cursor-not-allowed"
+                class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-primary disabled:opacity-30 disabled:cursor-not-allowed"
                 title="MCP 接入示例"
                 :disabled="k.is_revoked"
                 @click="openMcpModal({ clientName: k.client_name, keyPrefix: k.key_prefix })"
@@ -515,7 +520,7 @@ onMounted(() => {
                 <Braces class="w-4 h-4" />
               </button>
               <button
-                class="ml-1 p-1.5 rounded hover:bg-white/5 text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
+                class="ml-1 p-1.5 rounded hover:bg-rx-panel-elevated text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
                 title="吊销"
                 :disabled="k.is_revoked"
                 @click="openRevoke(k)"
@@ -543,7 +548,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">新建 API Key</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeCreate"
           >
@@ -590,7 +595,7 @@ onMounted(() => {
                 生成 MCP 配置
               </button>
               <button
-                class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+                class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
                 @click="closeCreate"
               >
                 完成
@@ -614,7 +619,7 @@ onMounted(() => {
             </div>
             <div class="flex justify-end gap-3">
               <button
-                class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+                class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
                 @click="closeCreate"
               >
                 取消
@@ -642,7 +647,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">查看 API Key</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeReveal"
           >
@@ -692,7 +697,7 @@ onMounted(() => {
 
         <div class="flex justify-end px-5 py-4 border-t border-rx-border">
           <button
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeReveal"
           >
             关闭
@@ -711,7 +716,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">MCP 接入示例</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeMcpModal"
           >
@@ -748,7 +753,7 @@ onMounted(() => {
                 :class="
                   selectedMcpTarget === t.value
                     ? 'border-rx-primary bg-rx-primary/10'
-                    : 'border-rx-border hover:bg-white/5'
+                    : 'border-rx-border hover:bg-rx-panel-elevated'
                 "
               >
                 <input
@@ -796,7 +801,7 @@ onMounted(() => {
 
         <div class="flex justify-end px-5 py-4 border-t border-rx-border">
           <button
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeMcpModal"
           >
             关闭
@@ -815,7 +820,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">吊销 API Key</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeRevoke"
           >
@@ -829,7 +834,7 @@ onMounted(() => {
         </div>
         <div class="flex justify-end gap-3 px-5 py-4 border-t border-rx-border">
           <button
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeRevoke"
           >
             取消
@@ -866,7 +871,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">Root Key 已轮换</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeRotated"
           >
@@ -905,7 +910,7 @@ onMounted(() => {
 
         <div class="flex justify-end px-5 py-4 border-t border-rx-border">
           <button
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeRotated"
           >
             完成

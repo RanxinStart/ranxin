@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RefreshCw, Play, RotateCcw, Eye, Clock, X } from 'lucide-vue-next'
 import api, { getConfigVersion } from '../api'
@@ -165,9 +166,9 @@ onMounted(() => {
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">配置中心</h2>
+      <PageHeading />
       <div class="flex items-center gap-2">
-        <button class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5" @click="loadPreview">
+        <button class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated" @click="loadPreview">
           <RefreshCw class="w-4 h-4" />
           刷新
         </button>
@@ -186,7 +187,7 @@ onMounted(() => {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+      <div class="lg:col-span-2 bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
         <div class="px-4 py-3 border-b border-rx-border flex items-center gap-2 text-rx-muted text-sm">
           <Eye class="w-4 h-4" />
           配置预览
@@ -195,7 +196,7 @@ onMounted(() => {
         <pre class="p-4 text-xs font-mono text-rx-text overflow-auto max-h-[600px] whitespace-pre-wrap">{{ preview || '加载中...' }}</pre>
       </div>
 
-      <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+      <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
         <div class="px-4 py-3 border-b border-rx-border flex items-center gap-2 text-rx-muted text-sm">
           <Clock class="w-4 h-4" />
           历史版本
@@ -204,7 +205,7 @@ onMounted(() => {
           <div
             v-for="version in versions"
             :key="version.id"
-            class="px-4 py-3 hover:bg-white/[0.02]"
+            class="px-4 py-3 hover:bg-rx-panel-elevated/50"
           >
             <div class="flex items-center justify-between">
               <span class="font-mono text-xs text-rx-muted">{{ version.version_hash.slice(0, 12) }}</span>
@@ -250,7 +251,7 @@ onMounted(() => {
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">版本详情</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeVersion"
           >
@@ -287,14 +288,14 @@ onMounted(() => {
             <div class="flex items-center gap-2">
               <button
                 class="px-3 py-1.5 rounded-lg text-xs transition-colors"
-                :class="versionModal.tab === 'content' ? 'bg-rx-primary-muted text-rx-primary' : 'border border-rx-border text-rx-muted hover:bg-white/5'"
+                :class="versionModal.tab === 'content' ? 'bg-rx-primary-muted text-rx-primary' : 'border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'"
                 @click="versionModal.tab = 'content'"
               >
                 配置全文
               </button>
               <button
                 class="px-3 py-1.5 rounded-lg text-xs transition-colors"
-                :class="versionModal.tab === 'diff' ? 'bg-rx-primary-muted text-rx-primary' : 'border border-rx-border text-rx-muted hover:bg-white/5'"
+                :class="versionModal.tab === 'diff' ? 'bg-rx-primary-muted text-rx-primary' : 'border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'"
                 @click="versionModal.tab = 'diff'"
               >
                 与当前预览对比
@@ -335,7 +336,7 @@ onMounted(() => {
 
         <div class="flex justify-end px-5 py-4 border-t border-rx-border">
           <button
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeVersion"
           >
             关闭

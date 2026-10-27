@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref } from 'vue'
 import { GitBranch, Download, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-vue-next'
 import api, { getGitStatus, pullGitRepo } from '../api'
@@ -60,14 +61,14 @@ onMounted(loadStatus)
   <div>
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h2 class="text-2xl font-semibold">分支管理</h2>
+        <PageHeading />
         <p v-if="lastUpdated" class="text-xs text-rx-muted mt-1">上次同步：{{ lastUpdated }}</p>
       </div>
       <div class="flex items-center gap-2">
         <button
           @click="loadStatus"
           :disabled="loading"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-panel border border-rx-border text-rx-text font-medium hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-panel border border-rx-border text-rx-text font-medium hover:bg-rx-panel-elevated disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': loading }" />
           刷新
