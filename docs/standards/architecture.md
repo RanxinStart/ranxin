@@ -281,3 +281,9 @@ ranxin-data/
 - 项目上线状态只在 Gateway apply 成功后更新；失败按现有契约回退 offline，并记录审计和事件结果。
 - control 启动后延迟 10 秒执行 `reconcile_pending_events`，协调中断后遗留的 pending 生命周期事件；保留幂等恢复能力。
 - 本地验证使用隔离配置与替身服务覆盖候选校验失败、文件替换失败、应用失败和重启恢复；真实 apply、reload、重启遵循当前任务授权范围。
+
+## 10. 相关视觉设计
+
+可复用的视觉语言见[高可视化极简设计风格](../preferences/high-visualization-style.md)，配套[设计样张](../rules/html/visual-workbench.html#design-preview)展示色彩、排版、空间与关系表达。它只约定呈现方式，业务内容、关系和功能由实际需求确定。
+
+视觉理念与本文件的系统架构契约分别维护。其他项目先核对既有风格选择；多套理念均适用且尚未选定时，按[设计选用规则](../guides/rule-visualization.md)比较后确定。

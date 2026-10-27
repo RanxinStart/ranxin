@@ -10,6 +10,7 @@ const {validateExploration,buildPrompt}=require('../rule-docs/exploration');
 const {validateNavigation}=require('../rule-docs/navigation');
 const {checkStaged}=require('../check-staged-ai-rules');
 const {installHook}=require('../install-ai-rules-hook');
+const {validateGallery}=require('../rule-docs/design-gallery');
 const {execFileSync}=require('node:child_process');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function fixture(t){
@@ -235,6 +236,78 @@ test('paths and concurrent writes have explicit boundaries',t=>{
 test('invalid design specifications cannot masquerade as a rendered design',t=>{
   const f=fixture(t);f.visuals.fixture.kind='design';f.review();
   assert.throws(()=>sync(f.root),/design needs palette/);
+});
+test('workbench samples use their own visual language and keep linked previews portable',t=>{
+  const f=fixture(t);
+  f.visuals.fixture.kind='design';
+  f.visuals.fixture.design={layout:'workbench',title:'See relationships',subtitle:'Follow the structure',caption:'Example only',
+    palette:[{label:'Background',value:'#F7F8FA'},{label:'Surface',value:'#FFFFFF'},{label:'Accent',value:'#225D74'}],
+    typography:[{role:'sans',label:'Body',sample:'Readable text',reason:'System font'}],
+    workflow:[{title:'Read',body:'See the context'},{title:'Decide',body:'Choose explicitly'}],
+    views:[{label:'Navigation',title:'Directory',body:'Find rules',detail:'Show versions',href:'docs/rules/html/index.html#directory',action:'Open'},
+      {label:'Visual form',title:'Element A',body:'Parallel alignment',detail:'A neutral sample with no required action'}]};
+  f.review();sync(f.root);check(f.root);
+  const latest=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
+  assert.match(latest,/class="workbench-sample"/);
+  assert.match(latest,/class="workbench-path"/);
+  assert.match(latest,/<details><summary>查看呈现方式/);
+  assert.match(latest,/href="index.html#directory"/);
+  assert.match(latest,/A neutral sample with no required action<\/p><\/details><\/article>/);
+  assert.doesNotMatch(latest,/href="(?:undefined|null)"/);
+  assert.doesNotMatch(latest,/<div class="design-hero">/);
+  const archived=fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8');
+  assert.match(archived,/href="\.\.\/\.\.\/html\/index.html#directory"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(f.root,'docs/rules/html/index.html'),'utf8'),/Included only in workbench|\.workbench-sample\{/);
+  delete f.visuals.fixture.design.layout;f.visuals.fixture.design.title='Narrative sample';f.review();sync(f.root);check(f.root);
+  const narrative=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
+  assert.match(narrative,/<div class="design-hero">/);
+  assert.doesNotMatch(narrative,/class="workbench-sample"/);
+  assert.doesNotMatch(narrative,/\.workbench-sample\{/);
+});
+function galleryFixture(t,layout){
+  const f=fixture(t);f.catalog.designPresentationPolicy=1;f.visuals.fixture.kind='design';
+  const kinds=layout==='workbench'?['overview','relations','comparison','reading','states']:['opening','dialogue','collection','reading','states'];
+  f.visuals.fixture.design={title:'Design sample',usage:{mode:'reference',summary:'Choose relevant forms for the actual task.'},dialogue:'A readable complete sentence.',palette:[{label:'Background',value:'#1A1A2E'},{label:'Foreground',value:'#E8E6F0'},{label:'Accent',value:'#FFB7C5'}],typography:[{role:'sans',label:'Body',sample:'Readable',reason:'System font'}],gallery:{schemaVersion:1,samples:kinds.map(kind=>({id:kind,kind,title:kind,description:'A distinct '+kind+' sample',basis:'Section 1'})),motion:layout==='workbench'?{description:'Short transitions',transitionMs:180}:{description:'Narrative motion',fadeMs:400,breatheMs:4000,textMs:40}}};
+  if(layout)f.visuals.fixture.design.layout=layout;
+  f.source+='\n[Latest design samples](rules/html/fixture.html#design-preview)\n';f.write('docs/rule.md',f.source);
+  f.write('docs/rules/catalog.json',f.catalog);f.review();return f;
+}
+test('current design galleries render five linked scenes with motion controls and isolated assets',t=>{
+  for(const layout of [undefined,'workbench']){
+    const f=galleryFixture(t,layout);sync(f.root);check(f.root);
+    const html=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
+    assert.equal([...html.matchAll(/data-design-sample="/g)].length,5);
+    assert.match(html,/data-demo-pause/);assert.match(html,/id="design-motion"/);assert.match(html,/data-demo-replay/);
+    assert.match(html,/id="design-reference"/);assert.match(html,/Choose relevant forms for the actual task/);
+    if(layout)assert.match(html,/data-demo-theme="dark"/);else assert.match(html,/data-demo-typewriter/);
+    assert.doesNotMatch(fs.readFileSync(path.join(f.root,'docs/rules/html/index.html'),'utf8'),/gal-demo-breathe|\.minimal-window\{/);
+    const before=fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8');
+    f.visuals.fixture.design.gallery.samples[0].description+=' More context.';f.review();sync(f.root);check(f.root);
+    assert.equal(f.state().documents.fixture.currentVersion,'1.1');assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),before);
+  }
+});
+test('design coverage rejects missing, repeated or motionless samples and cannot silently downgrade',t=>{
+  for(const change of [d=>delete d.gallery,d=>d.gallery.samples.pop(),d=>d.gallery.samples[1].kind='opening',d=>d.gallery.motion.textMs=0,d=>delete d.gallery.motion.description]){
+    const f=galleryFixture(t);change(f.visuals.fixture.design);f.review();assert.throws(()=>sync(f.root),/design needs|Design gallery needs|Invalid\/duplicate design sample|Invalid design motion/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
+  }
+  const f=galleryFixture(t);sync(f.root);delete f.catalog.designPresentationPolicy;f.write('docs/rules/catalog.json',f.catalog);assert.throws(()=>sync(f.root),/design presentation checks/);
+});
+test('historical design imports stay intact when current designs require five scenes',t=>{
+  const f=galleryFixture(t),old='# Earlier design\n';f.write('docs/old.md',old);f.visuals.legacy=structuredClone(f.visuals.fixture);delete f.visuals.legacy.design.gallery;f.visuals.legacy.flavor='legacy';f.visuals.legacy.reviewedSourceHash=hash(old);
+  f.catalog.documents[0].initialVersion='2.0';f.catalog.documents[0].imports=[{source:'docs/old.md',visual:'legacy',version:'1.0'}];f.write('docs/rules/catalog.json',f.catalog);f.write('docs/rules/visuals.json',f.visuals);sync(f.root);check(f.root);
+  assert.match(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),/class="design-hero"/);
+  assert.equal([...fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8').matchAll(/data-design-sample="/g)].length,5);
+});
+test('design Markdown must expose its own latest samples and valid specific anchors',t=>{
+  const entry='[Samples](rules/html/fixture.html#design-preview)';
+  for(const text of ['# No reference entry\n','# Old entry\n[Samples](rules/history/fixture/1.0.html#design-preview)\n','# Another design\n[Samples](rules/html/another.html#design-preview)\n','# Inline example\n\x60'+entry+'\x60\n','# Code example\n\x60\x60\x60md\n'+entry+'\n\x60\x60\x60\n',entry+'\n[Missing sample](rules/html/fixture.html#design-sample-unknown)\n']){
+    const f=galleryFixture(t);f.write('docs/rule.md',text);f.review();assert.throws(()=>sync(f.root),/Design Markdown must link|Invalid design Markdown preview link/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
+  }
+});
+test('current design usage is explicitly a reference rather than mandatory feature adoption',t=>{
+  for(const change of [d=>delete d.usage,d=>d.usage.mode='mandatory-features']){
+    const f=galleryFixture(t);change(f.visuals.fixture.design);f.review();assert.throws(()=>sync(f.root),/explicit reference usage|Invalid design reference usage/);
+  }
 });
 test('preview is loopback-only, read-only and refuses unrelated files',async t=>{
   const f=fixture(t);sync(f.root);const server=serve(f.root,0);

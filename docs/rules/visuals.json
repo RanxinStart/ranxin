@@ -2,7 +2,7 @@
   "architecture": {
     "kind": "rule",
     "intro": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
-    "reviewedSourceHash": "b8120e2f3bc925687ed3b56c6b931822c475dfda251d464b680e3d75fabd2393",
+    "reviewedSourceHash": "9c98681c11cc31200097ea4abec59b5b8bc79ca1d0e633ae43cbecbd5447876a",
     "sections": [
       {
         "id": "boundaries",
@@ -75,6 +75,21 @@
               "跨项目数据不能靠跨库 JOIN",
               "管理端不持有越权写权限，不向公网暴露"
             ]
+          }
+        ]
+      },
+      {
+        "id": "visual-design",
+        "title": "相关视觉设计：高可视化极简",
+        "type": "principles",
+        "items": [
+          {
+            "title": "可复用的视觉语言",
+            "body": "色彩、排版、空间与关系表达见 docs/preferences/high-visualization-style.md。"
+          },
+          {
+            "title": "独立维护",
+            "body": "风格只约定呈现方式；业务内容、关系与功能由实际需求确定。"
           }
         ]
       }
@@ -579,7 +594,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "dc9be77c386d77554ea4c5d5fabc9c789620b02e38620d7ab5653ddb24829457",
+    "reviewedSourceHash": "733d63c7456758dd604a3af46375f5b77da500c6a9566ebe2472b74f3fe08551",
     "sections": [
       {
         "id": "read",
@@ -623,6 +638,16 @@
             "when": "兼容的工程约束",
             "action": "按任务组合遵守",
             "evidence": "个人偏好不隐式解除架构和安全边界"
+          },
+          {
+            "when": "已经选定某套设计理念",
+            "action": "仍按页面需要选择组件与动效",
+            "evidence": "五份样张是参考库覆盖，不要求业务全量采用"
+          },
+          {
+            "when": "涉及视觉判断",
+            "action": "读取设计 Markdown 的 HTML 入口并查看相关样张",
+            "evidence": "预览不可用时说明未完成的视觉核验"
           }
         ]
       },
@@ -780,7 +805,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
-    "reviewedSourceHash": "05522f4d921568c97faa136b48c229ce064e95030cb9385bbb17c7c9d2e3c038",
+    "reviewedSourceHash": "43232f729cad6c4215e0f73d7634638b67d25f615f6bd30732a686cd2b4fba36",
     "sections": [
       {
         "id": "write-to-view",
@@ -948,6 +973,52 @@
             "title": "实际提交",
             "body": "本地链接与跨页锚点校验；提交前使用暂存快照中的工具。",
             "boundary": "工作区正确不能掩盖漏暂存；语义仍由 AI 核对"
+          }
+        ]
+      },
+      {
+        "id": "design-coverage",
+        "title": "设计理念如何成为可比较的样张",
+        "type": "flow",
+        "items": [
+          {
+            "title": "五个不同场景",
+            "body": "参考库覆盖五个不同场景，不作为业务功能清单"
+          },
+          {
+            "title": "原文对应",
+            "body": "每个样张注明依据与示意范围，不新增业务含义"
+          },
+          {
+            "title": "动效实际演示",
+            "body": "遵循各自文档，可重播、暂停和跳过"
+          },
+          {
+            "title": "完整静态与适配",
+            "body": "减少动态效果时仍完整可读，保留色板和理念"
+          }
+        ]
+      },
+      {
+        "id": "design-adoption",
+        "title": "设计参考怎样进入 AI 的工作",
+        "type": "flow",
+        "items": [
+          {
+            "title": "读取 Markdown",
+            "body": "先确认参考性质、适用条件和 HTML 入口"
+          },
+          {
+            "title": "查看相关样张",
+            "body": "有视觉判断时，只预览本任务需要的场景"
+          },
+          {
+            "title": "按内容选用",
+            "body": "布局、组件与动效逐项按需，不补齐示例功能"
+          },
+          {
+            "title": "核对与交付",
+            "body": "工程约束和业务需求决定范围，说明实际完成的视觉核验"
           }
         ]
       }
@@ -1135,9 +1206,28 @@
   },
   "galgame-design": {
     "kind": "design",
-    "intro": "暗色剧场、文学感排版与角色叙事，转成可以直接观看的设计样张。",
-    "reviewedSourceHash": "39a2cf79795bf63b50250609db7d5f617d486e1bbff99e3ee2bc46301904e903",
+    "intro": "文学叙事、安静的沉浸感与少量情绪色。按内容选用配色、排版、构图和动效，技术实现由项目约定决定。",
+    "reviewedSourceHash": "b4a3caee972db92e252ea058314573577e7ce1c501ddbe4ab071d6919564e0c6",
     "sections": [
+      {
+        "id": "design-scope",
+        "title": "这份参考的设计职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "视觉语言",
+            "body": "定义气质、配色角色、字体层次、空间与组件外观。"
+          },
+          {
+            "title": "按需选用",
+            "body": "叙事、阅读、作品展示各选适用形式，保持采用部分一致。"
+          },
+          {
+            "title": "实现归属",
+            "body": "技术选型、框架代码与工程接入由对应项目约定决定。"
+          }
+        ]
+      },
       {
         "id": "principles",
         "title": "设计理念",
@@ -1148,8 +1238,8 @@
             "body": "留白、光影与文字共同建立阅读氛围。"
           },
           {
-            "title": "焦点留给角色和内容",
-            "body": "立绘式 Hero 与对话框形成可感知层次。"
+            "title": "焦点留给当前内容",
+            "body": "有角色时突出主视觉，有长文时保留连续阅读空间。"
           },
           {
             "title": "强调色保持克制",
@@ -1167,42 +1257,69 @@
         "type": "conditions",
         "items": [
           {
-            "when": "立绘与主视觉",
+            "when": "已有角色或主视觉，需要轻微生命感时",
             "action": "轻微呼吸，幅度约 2%",
-            "evidence": "样张以月光构图代替未提供的角色立绘"
+            "evidence": "代码绘制的角色与月光构图，4s / 1 → 1.02 可重播与暂停"
           },
           {
-            "when": "对话与文字",
+            "when": "需要叙事节奏的对话",
             "action": "滑入 / 逐字节奏，避免打断阅读",
-            "evidence": "不自动播放音频"
+            "evidence": "约 400ms 滑入、40ms/字是可选参考；普通正文完整呈现"
           },
           {
             "when": "用户要求减少动效",
             "action": "关闭动画与平滑滚动",
             "evidence": "浏览器 prefers-reduced-motion 生效"
+          },
+          {
+            "when": "已有场景或 CG 切换",
+            "action": "可选约 400ms 淡入淡出",
+            "evidence": "与其他动效分别按需采用"
           }
         ]
       },
       {
         "id": "components",
-        "title": "从理念到组件",
-        "type": "flow",
+        "title": "按场景选用的表现形式",
+        "type": "principles",
         "items": [
           {
-            "title": "Hero",
-            "body": "角色 / 主视觉与叙事入口"
+            "title": "角色主视觉",
+            "body": "需要角色焦点的叙事首页可参考 Hero。"
           },
           {
-            "title": "对话框",
-            "body": "人物名、台词和背景层次"
+            "title": "叙事对话",
+            "body": "有对话内容时可参考对话框与可跳过节奏。"
           },
           {
             "title": "选项导航",
-            "body": "明确可见的选择反馈"
+            "body": "实际需要选项式交互时参考强调反馈。"
           },
           {
-            "title": "页面细节",
-            "body": "色板、字体和动作共同一致"
+            "title": "阅读排版",
+            "body": "普通长文完整呈现，保留字体与空间的一致性。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "按需求选择参考形式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务需要视觉判断",
+            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "evidence": "样张是派生的视觉参考，保留原文适用条件"
+          },
+          {
+            "when": "已有叙事对话或角色主视觉",
+            "action": "选择当前任务需要的形式",
+            "evidence": "采用部分保持一致；不按五个样张补齐业务功能"
+          },
+          {
+            "when": "当前内容不需要某种形式",
+            "action": "保留现有功能范围",
+            "evidence": "未使用的参考项不算待补功能"
           }
         ]
       }
@@ -1211,7 +1328,7 @@
       "title": "星の庭",
       "subtitle": "让信息有层次，让阅读保留情绪。",
       "dialogue": "「每一次约定，都让这个世界更清楚一点。」",
-      "caption": "依照当前 Markdown 制作的设计样张。无现成角色素材时使用月光构图，文字与布局仅为示范。",
+      "caption": "五份不同场景的设计样张；文案、作品和代码插画均为示意。",
       "palette": [
         {
           "label": "暗夜墨蓝",
@@ -1268,7 +1385,57 @@
           "sample": "序章 · 相遇",
           "reason": "手写或楷体候选，仅用于章节装饰。"
         }
-      ]
+      ],
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "fadeMs": 400,
+          "breatheMs": 4000,
+          "textMs": 40,
+          "description": "4s、约 2% 的主视觉呼吸；400ms 场景淡入与对话框滑入；40ms/字的台词可直接跳过。CG 与选项可操作，暂停和减少动态效果时保留完整文字。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "标题画面 · 把情绪留给主视觉",
+            "description": "暗色剧场、角色构图与文学感标题；插画和文案均为代码绘制的形式示意。",
+            "basis": "§1–4 / §4.1"
+          },
+          {
+            "id": "dialogue",
+            "kind": "dialogue",
+            "title": "对话与选项 · 看见文字的节奏",
+            "description": "进入样张后逐字呈现；可显示全文、切换台词，使用鼠标或方向键浏览选项。",
+            "basis": "§4.2 / §5–6"
+          },
+          {
+            "id": "collection",
+            "kind": "collection",
+            "title": "作品与 CG · 同一语言里的不同光线",
+            "description": "点击作品切换三份代码场景，观察透明度过渡与卡片选中反馈。作品名均为虚构示意。",
+            "basis": "§4.3 / §6"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "章节阅读 · 让长文也保留叙事感",
+            "description": "以暖白纸感、衬线标题与无衬线正文比较阅读层次；章节切换仅改变本页样张。",
+            "basis": "§3 / §4.4"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "菜单与浮层 · 让选择获得清楚反馈",
+            "description": "选项微移、键盘焦点、静态不可用状态和可关闭浮层；均不保存数据。",
+            "basis": "§5–6"
+          }
+        ]
+      },
+      "usage": {
+        "mode": "reference",
+        "summary": "参考配色、排版与构图，按内容选择组件外观和动效；实现技术由项目约定决定。"
+      }
     }
   },
   "galgame-design-legacy": {
@@ -2856,5 +3023,388 @@
       }
     ],
     "reviewedSourceHash": "4facd10f1d9c770de16eef6cddf36149945f336266bcb2ea8fd606546299df60"
+  },
+  "visual-workbench": {
+    "kind": "design",
+    "reviewedSourceHash": "84254c1b846a13b505c552c98bec01b8d8e13bd94c0638389c443d3381e895d7",
+    "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
+    "design": {
+      "layout": "workbench",
+      "title": "高可视化极简",
+      "subtitle": "低饱和蓝灰、清晰排版、轻量表面。用位置与图形表达内容中已有的关系。",
+      "pathTitle": "有序关系示意 / 仅在内容确有顺序时采用",
+      "workflow": [
+        {
+          "title": "元素 A",
+          "body": "编号、边界与短说明保持一致"
+        },
+        {
+          "title": "元素 B",
+          "body": "方向线表达已确认的顺序"
+        },
+        {
+          "title": "元素 C",
+          "body": "辅助信息保持较低视觉权重"
+        }
+      ],
+      "views": [
+        {
+          "label": "并列示意",
+          "title": "同级元素",
+          "body": "相近尺寸、统一对齐和稳定间距，让并列内容便于比较。",
+          "detail": "同级的视觉权重保持相近。示例只展示布局关系，不要求存在特定字段、功能或操作。"
+        },
+        {
+          "label": "主次示意",
+          "title": "强调元素",
+          "body": "以浅强调背景、字重或边框建立焦点，减少多处同时强调。",
+          "detail": "视觉强调突出内容重点；其业务含义由需求定义。分组、颜色和位置不能凭空增加状态或权限。"
+        }
+      ],
+      "caption": "纯形式样张：元素 A / B / C、并列和主次仅用于展示视觉语法，不构成功能清单或业务流程。",
+      "paletteNote": "基础 Token 的浅色与深色取值。色彩承担视觉角色；状态色仅映射业务已经定义的含义。",
+      "palette": [
+        {
+          "label": "背景 · 浅色",
+          "value": "#F7F8FA",
+          "token": "--bg"
+        },
+        {
+          "label": "背景 · 深色",
+          "value": "#11161E",
+          "token": "--bg"
+        },
+        {
+          "label": "内容表面 · 浅色",
+          "value": "#FFFFFF",
+          "token": "--surface"
+        },
+        {
+          "label": "内容表面 · 深色",
+          "value": "#19212C",
+          "token": "--surface"
+        },
+        {
+          "label": "次级表面 · 浅色",
+          "value": "#EDF1F5",
+          "token": "--soft"
+        },
+        {
+          "label": "次级表面 · 深色",
+          "value": "#232E3C",
+          "token": "--soft"
+        },
+        {
+          "label": "正文 · 浅色",
+          "value": "#1F2C3B",
+          "token": "--ink"
+        },
+        {
+          "label": "正文 · 深色",
+          "value": "#E7EEF7",
+          "token": "--ink"
+        },
+        {
+          "label": "辅助文字 · 浅色",
+          "value": "#586B7F",
+          "token": "--muted"
+        },
+        {
+          "label": "辅助文字 · 深色",
+          "value": "#A4B6CA",
+          "token": "--muted"
+        },
+        {
+          "label": "边框 · 浅色",
+          "value": "#D8E1E9",
+          "token": "--line"
+        },
+        {
+          "label": "边框 · 深色",
+          "value": "#38485A",
+          "token": "--line"
+        },
+        {
+          "label": "强调 · 浅色",
+          "value": "#225D74",
+          "token": "--accent"
+        },
+        {
+          "label": "强调 · 深色",
+          "value": "#8ED1E8",
+          "token": "--accent"
+        },
+        {
+          "label": "选中背景 · 浅色",
+          "value": "#E0F0F5",
+          "token": "--accent-soft"
+        },
+        {
+          "label": "选中背景 · 深色",
+          "value": "#233F4C",
+          "token": "--accent-soft"
+        },
+        {
+          "label": "正向反馈 · 浅色",
+          "value": "#246049",
+          "token": "--good"
+        },
+        {
+          "label": "正向反馈 · 深色",
+          "value": "#9DDAB9",
+          "token": "--good"
+        },
+        {
+          "label": "警示反馈 · 浅色",
+          "value": "#815817",
+          "token": "--warn"
+        },
+        {
+          "label": "警示反馈 · 深色",
+          "value": "#E6C18A",
+          "token": "--warn"
+        },
+        {
+          "label": "负向反馈 · 浅色",
+          "value": "#A72E42",
+          "token": "--bad"
+        },
+        {
+          "label": "负向反馈 · 深色",
+          "value": "#FFABBA",
+          "token": "--bad"
+        }
+      ],
+      "typography": [
+        {
+          "role": "sans",
+          "label": "标题 / 建立主次",
+          "sample": "清晰的层次与关系",
+          "reason": "无衬线字体，以字号、字重与留白建立视觉层级。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 连续阅读",
+          "sample": "主体清晰，辅助说明靠近对应内容。",
+          "reason": "正文约 15px / 1.7；字体不可用时使用系统回退。"
+        },
+        {
+          "role": "mono",
+          "label": "标识 / 精确对齐",
+          "sample": "A / B / C",
+          "reason": "等宽字体适合数字、编号和技术标识，按内容选用。"
+        }
+      ],
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 180,
+          "description": "180ms 的颜色、透明度、边框与轻微位置过渡。可操作选中反馈、渐进展开与浮层；原文未要求持续装饰动画，减少动态效果时直接显示终态。"
+        },
+        "samples": [
+          {
+            "id": "overview",
+            "kind": "overview",
+            "title": "总览与分组 · 先看见信息的层次",
+            "description": "用距离、对齐和轻量容器呈现并列与包含；点击元素只切换示意焦点。",
+            "basis": "§1–2 / §4–5"
+          },
+          {
+            "id": "relations",
+            "kind": "relations",
+            "title": "关系与条件 · 让连接有明确含义",
+            "description": "明确声明 A → B 及 X / Y 分支作为示例前提，不从图形推导真实流程。",
+            "basis": "§2.1 / §5"
+          },
+          {
+            "id": "comparison",
+            "kind": "comparison",
+            "title": "并排比较 · 在同一维度观察取舍",
+            "description": "比较两种构图，点击后查看 180ms 选中反馈；没有虚构统计或业务优先级。",
+            "basis": "§2.1–2.2 / §6"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "连续阅读 · 完整内容与渐进展开",
+            "description": "无衬线正文、稳定行长与空间节奏，辅助说明可以展开，窄屏顺序不变。",
+            "basis": "§2.2 / §4、6"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "交互与浮层 · 反馈清楚而克制",
+            "description": "实际查看悬停、焦点、选中、不可用与浮层状态，切换深浅主题比较视觉角色。",
+            "basis": "§3 / §6–7"
+          }
+        ]
+      },
+      "usage": {
+        "mode": "reference",
+        "summary": "选定高可视化极简后，按已有内容选择分组、关系图、比较或交互状态；图形不新增条件与业务流程。"
+      }
+    },
+    "sections": [
+      {
+        "id": "visual-relationships",
+        "title": "视觉语法：按已有关系选择表达",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "并列关系",
+            "action": "等宽排列与稳定对齐",
+            "evidence": "同级元素具有相近视觉权重。"
+          },
+          {
+            "when": "包含关系",
+            "action": "分组容器与适量嵌套",
+            "evidence": "通过包围、间距和表面变化辨认层次。"
+          },
+          {
+            "when": "顺序或条件",
+            "action": "编号、方向线或带标签的分支",
+            "evidence": "只呈现已确认的方向和条件，不从图形推导流程。"
+          },
+          {
+            "when": "比较、数量或变化",
+            "action": "同维度对照或适配的数据图形",
+            "evidence": "保留真实数据、单位与标注；简单事实可直接写文字。"
+          }
+        ]
+      },
+      {
+        "id": "boundaries",
+        "title": "复用边界：形式忠实于内容",
+        "type": "principles",
+        "items": [
+          {
+            "title": "业务提供含义",
+            "body": "实体、字段、关系、状态、权限和流程由实际需求确定。"
+          },
+          {
+            "title": "设计提供表达",
+            "body": "选择色彩、字体、空间、形状、连线与反馈样式。"
+          },
+          {
+            "title": "示意保持中性",
+            "body": "占位文字与布局用于说明视觉语法，不转成新增功能。"
+          }
+        ]
+      },
+      {
+        "id": "page-structure",
+        "title": "构图方式：按内容组合，不固定页面模板",
+        "type": "principles",
+        "items": [
+          {
+            "title": "横向",
+            "body": "便于并列与比较，按容器宽度确定列数。"
+          },
+          {
+            "title": "纵向",
+            "body": "适合连续阅读，用间距和标题划分段落。"
+          },
+          {
+            "title": "分组与嵌套",
+            "body": "表达已有的包含关系，保持层次适量和边界清楚。"
+          }
+        ]
+      },
+      {
+        "id": "visual-language",
+        "title": "视觉语言：低饱和、清晰层级、克制装饰",
+        "type": "principles",
+        "items": [
+          {
+            "title": "蓝灰与蓝青",
+            "body": "背景低饱和，强调色少量使用；深浅主题保留一致视觉角色。"
+          },
+          {
+            "title": "无衬线与留白",
+            "body": "标题约 27～45px，正文约 15px / 1.7，4px 间距步长建立节奏。"
+          },
+          {
+            "title": "轻量表面",
+            "body": "1px 细边框，内容区域约 10～15px 圆角，阴影用于必要的浮起层级。"
+          },
+          {
+            "title": "图形与文字协同",
+            "body": "连线有明确含义，图标保持一致，必要文字和完整说明可阅读。"
+          }
+        ]
+      },
+      {
+        "id": "states-responsive",
+        "title": "已有交互的视觉表现与适配",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "已有控件与状态",
+            "action": "默认、悬停、选中、焦点等可区分",
+            "evidence": "交互是否存在由功能需求决定，不按样张增补操作。"
+          },
+          {
+            "when": "已有浮层",
+            "action": "以表面、边界与适度背景弱化区分层级",
+            "evidence": "尺寸、内容、触发方式取决于实际任务。"
+          },
+          {
+            "when": "窄屏或缩放",
+            "action": "保留内容关系，按阅读顺序重排",
+            "evidence": "必要时横向改纵向，保留标注、字号与完整说明。"
+          },
+          {
+            "when": "动态反馈与辅助使用",
+            "action": "过渡轻微、焦点清晰、含义多通道表达",
+            "evidence": "推荐 150～200ms 过渡，尊重减少动态效果偏好。"
+          }
+        ]
+      },
+      {
+        "id": "acceptance",
+        "title": "验收：表达更清楚，业务含义准确",
+        "type": "principles",
+        "items": [
+          {
+            "title": "语义准确",
+            "body": "实体、关系和流程保持原意，新增功能有独立需求依据。"
+          },
+          {
+            "title": "结构清晰",
+            "body": "主次、分组和关系可以辨认，简单内容保持简单。"
+          },
+          {
+            "title": "视觉一致",
+            "body": "颜色、排版、间距、圆角和图标协调，装饰克制。"
+          },
+          {
+            "title": "适配完整",
+            "body": "在深浅主题、窄屏、缩放和辅助使用方式下保持可读。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "按需求选择参考形式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务需要视觉判断",
+            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "evidence": "样张是派生的视觉参考，保留原文适用条件"
+          },
+          {
+            "when": "已有分组、关系、比较或交互需求",
+            "action": "选择当前任务需要的形式",
+            "evidence": "采用部分保持一致；不按五个样张补齐业务功能"
+          },
+          {
+            "when": "当前内容不需要某种形式",
+            "action": "保留现有功能范围",
+            "evidence": "未使用的参考项不算待补功能"
+          }
+        ]
+      }
+    ]
   }
 }
