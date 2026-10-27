@@ -20,9 +20,10 @@
           "delivery-rollback",
           "debug-observability",
           "data-lifecycle",
-          "product-constraints"
+          "product-constraints",
+          "visual-philosophy"
         ],
-        "reviewedSourceHash": "b8120e2f3bc925687ed3b56c6b931822c475dfda251d464b680e3d75fabd2393"
+        "reviewedSourceHash": "9c98681c11cc31200097ea4abec59b5b8bc79ca1d0e633ae43cbecbd5447876a"
       }
     },
     {
@@ -156,7 +157,7 @@
           "external-tools",
           "rule-conflicts"
         ],
-        "reviewedSourceHash": "dc9be77c386d77554ea4c5d5fabc9c789620b02e38620d7ab5653ddb24829457"
+        "reviewedSourceHash": "733d63c7456758dd604a3af46375f5b77da500c6a9566ebe2472b74f3fe08551"
       }
     },
     {
@@ -197,7 +198,7 @@
           "rule-conflicts",
           "rule-experiments"
         ],
-        "reviewedSourceHash": "05522f4d921568c97faa136b48c229ce064e95030cb9385bbb17c7c9d2e3c038"
+        "reviewedSourceHash": "43232f729cad6c4215e0f73d7634638b67d25f615f6bd30732a686cd2b4fba36"
       }
     },
     {
@@ -291,11 +292,11 @@
     {
       "id": "galgame-design",
       "source": "docs/preferences/galgame-style.md",
-      "title": "Galgame：让规则成为一个可感受的世界",
+      "title": "Galgame：视觉设计参考",
       "category": "设计理念",
-      "purpose": "暗色剧场、文学感排版与角色叙事，转成可以直接观看的设计样张。",
+      "purpose": "以配色、排版、构图、组件外观和按需动效表达叙事气质，技术选型与实现遵循项目自身约定。",
       "enabled": true,
-      "status": "启用，按本次选定理念使用",
+      "status": "可选设计参考，选定后按需采用",
       "initialVersion": "2.0",
       "selectionGroup": "visual-design",
       "imports": [
@@ -305,7 +306,7 @@
           "version": "1.0"
         }
       ],
-      "relation": "1.0 是早期参考稿，2.0 为当前设计指导；历史不自动执行。",
+      "relation": "1.0 为早期参考，2.x 保留历史实现示例，3.0 收敛为视觉设计参考；历史不自动执行。",
       "categoryId": "visual-design",
       "associations": {
         "topics": [
@@ -314,7 +315,27 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "39a2cf79795bf63b50250609db7d5f617d486e1bbff99e3ee2bc46301904e903"
+        "reviewedSourceHash": "b4a3caee972db92e252ea058314573577e7ce1c501ddbe4ab071d6919564e0c6"
+      }
+    },
+    {
+      "id": "visual-workbench",
+      "source": "docs/preferences/high-visualization-style.md",
+      "title": "高可视化极简：清晰的层次与关系",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "可跨业务复用的视觉语言：低饱和配色、清晰排版、空间分组与关系表达；功能和业务含义由实际需求确定。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "84254c1b846a13b505c552c98bec01b8d8e13bd94c0638389c443d3381e895d7"
       }
     },
     {
@@ -582,5 +603,6 @@
     }
   ],
   "explorationDocument": "rule-exploration",
-  "associationPolicy": 1
+  "associationPolicy": 1,
+  "designPresentationPolicy": 1
 }

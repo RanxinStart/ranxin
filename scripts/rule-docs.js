@@ -9,6 +9,7 @@ const {classify}=require('./rule-docs/catalog');
 const {validateExploration}=require('./rule-docs/exploration');
 const {validateAssociations}=require('./rule-docs/associations');
 const {validateNavigation}=require('./rule-docs/navigation');
+const {validateGallery,validateDesignReference}=require('./rule-docs/design-gallery');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const json=value=>JSON.stringify(value,null,2)+'\n';
 function nextVersion(current,major=false){const [a,b]=current.split('.').map(Number);return major?(a+1)+'.0':a+'.'+(b+1);}
@@ -40,6 +41,8 @@ function readInputs(root) {
   const knownState=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):null;
   if(catalog.schemaVersion!==1||!Array.isArray(catalog.documents)||!catalog.documents.length)throw new Error('Invalid rule catalog');
   if(knownState&&knownState.associationPolicy===1&&catalog.associationPolicy!==1)throw new Error('Cannot silently disable established document association checks');
+  if(knownState&&knownState.designPresentationPolicy===1&&catalog.designPresentationPolicy!==1)throw new Error('Cannot silently disable established design presentation checks');
+  if(catalog.designPresentationPolicy!==undefined&&catalog.designPresentationPolicy!==1)throw new Error('Unknown design presentation policy');
   classify(catalog);
   const ids=new Set(),sources=new Set();
   function visualFor(key,source) {
@@ -58,8 +61,11 @@ function readInputs(root) {
     if(v.kind==='design'){
       if(v.flavor&&!['legacy','current'].includes(v.flavor))throw new Error(key+': invalid design flavor');
       if(!v.design||!Array.isArray(v.design.palette)||v.design.palette.length<3||!Array.isArray(v.design.typography)||!v.design.typography.length)throw new Error(key+': design needs palette and typography');
+      if(v.design.layout!==undefined&&v.design.layout!=='workbench')throw new Error(key+': invalid design layout');
+      if(v.design.layout==='workbench'&&!v.design.gallery&&(!Array.isArray(v.design.workflow)||v.design.workflow.length<2||!Array.isArray(v.design.views)||!v.design.views.length))throw new Error(key+': workbench design needs workflow and views');
       for(const c of v.design.palette)if(!/^#[0-9a-f]{6}$/i.test(c.value))throw new Error(key+': invalid palette value');
       for(const a of ['design-preview','palette','typography'])anchors.add(a);
+      for(const a of validateGallery(v.design))anchors.add(a);
     }
     if(v.kind==='exploration')for(const anchor of validateExploration(v.exploration,new Set(catalog.documents.map(d=>d.id))))anchors.add(anchor);
     for(const s of v.sections){if(!/^[a-z][a-z0-9-]*$/.test(s.id)||anchors.has(s.id)||!s.title||!Array.isArray(s.items)||!s.items.length||!['flow','layers','compare','conditions','commands','principles'].includes(s.type))throw new Error(key+': invalid visual section '+s.id);anchors.add(s.id);}
@@ -70,6 +76,7 @@ function readInputs(root) {
     if(!/^[a-z][a-z0-9-]*$/.test(d.id)||ids.has(d.id)||!d.title||!d.category||!d.status||typeof d.enabled!=='boolean'||sources.has(d.source))throw new Error('Invalid/duplicate document: '+d.id);
     ids.add(d.id);sources.add(d.source);
     const input=visualFor(d.id,d.source);input.imports=[];
+    if(input.visual.kind==='design'&&catalog.designPresentationPolicy===1){validateGallery(input.visual.design,true);validateDesignReference(d,input.text,input.visual);}
     for(const old of d.imports||[]){
       if(sources.has(old.source)||!/^[1-9]\d*\.\d+$/.test(old.version))throw new Error('Invalid legacy import for '+d.id);
       sources.add(old.source);input.imports.push({...old,...visualFor(old.visual,old.source)});
@@ -151,6 +158,7 @@ function syncInternal(root,majorIds=[]) {
   }
   state.catalogHash=catalogHash;
   if(catalog.associationPolicy!==undefined)state.associationPolicy=catalog.associationPolicy;
+  if(catalog.designPresentationPolicy!==undefined)state.designPresentationPolicy=catalog.designPresentationPolicy;
   const renderer=createRenderer(),ctx=context(catalog,state,inputs),writes=[];
   for(const {doc,input,r} of pending){
     const html=renderer.render(doc,input.visual,input.text,r,ctx,r.html,true);

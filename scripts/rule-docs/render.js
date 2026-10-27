@@ -2,6 +2,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const {renderExploration}=require('./exploration-render');
+const workbenchDesign=require('./workbench-design');
+const designGallery=require('./design-gallery');
 const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(from,to)=>path.posix.relative(path.posix.dirname(from.replace(/\\/g,'/')),to.replace(/\\/g,'/'));
 const asItems=items=>items.map(item=>typeof item==='string'?{title:item,body:''}:item);
@@ -15,12 +17,12 @@ function renderSection(s) {
   else content='<div class="principles">'+items.map(x=>'<div class="principle"><h3>'+esc(x.title)+'</h3><p>'+esc(x.body)+'</p></div>').join('')+'</div>';
   return '<section class="visual-section" id="'+esc(s.id)+'" data-visual-type="'+esc(s.type)+'"><div class="section-heading"><h2>'+esc(s.title)+'</h2><a href="#'+esc(s.id)+'">#'+esc(s.id)+'</a></div>'+content+(s.note?'<p class="section-note">'+esc(s.note)+'</p>':'')+'</section>';
 }
-function designContent(v) {
+function designContent(v,out) {
   const d=v.design;
   const hero='<section class="visual-section" id="design-preview" data-visual-type="design"><div class="design-hero"><div class="hero-copy"><p class="eyebrow">DESIGN IN PRACTICE / 设计样张</p><h2>'+esc(d.title)+'</h2><p>'+esc(d.subtitle)+'</p><div class="sample-dialog"><div class="speaker">RANXIN · 设计约定</div><p>'+esc(d.dialogue)+'</p></div><div class="sample-options"><span class="sample-option">阅读这个世界</span><span class="sample-option">留下新的约定</span></div></div></div><p class="design-caption">'+esc(d.caption)+'</p></section>';
   const palette='<section class="visual-section" id="palette" data-visual-type="palette"><div class="section-heading"><h2>配色表 · 看见设计变量</h2><a href="#palette">#palette</a></div><div class="palette">'+d.palette.map(c=>'<div class="swatch"><div class="swatch-color" style="background:'+esc(c.value)+'"></div><div class="swatch-label">'+esc(c.label)+'<code>'+esc(c.value)+'</code><code>'+esc(c.token||'示意取样')+'</code></div></div>').join('')+'</div><p class="section-note">'+esc(d.paletteNote||'色值对应当前 Markdown 中的设计 Token。')+'</p></section>';
   const type='<section class="visual-section" id="typography" data-visual-type="typography"><div class="section-heading"><h2>字体层次 · 同一段文字的角色</h2><a href="#typography">#typography</a></div><div class="type-samples">'+d.typography.map(t=>'<div class="type-sample '+esc(t.role)+'"><p class="eyebrow">'+esc(t.label)+'</p><p class="sample">'+esc(t.sample)+'</p><p class="muted">'+esc(t.reason)+'</p></div>').join('')+'</div><p class="section-note">字体使用系统已安装的候选；不下载外部字体或素材。</p></section>';
-  return hero+palette+type;
+  return (d.gallery?designGallery.render(d,esc):d.layout==='workbench'?workbenchDesign.preview({...d,views:d.views.map(item=>({...item,href:item.href?link(out,item.href):undefined}))},esc):hero)+palette+type;
 }
 function sourceContent(source) {
   let fenced=false;const seen=new Set();
@@ -39,6 +41,7 @@ function createRenderer() {
   const template=fs.readFileSync(path.join(__dirname,'page.html'),'utf8');
   const css=fs.readFileSync(path.join(__dirname,'theme.css'),'utf8');
   const js=fs.readFileSync(path.join(__dirname,'browser.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'exploration-browser.js'),'utf8');
+  const designJs=fs.readFileSync(path.join(__dirname,'design-gallery-browser.js'),'utf8');
   function directory(ctx,out) {
     function card(r) {
       const old=r.history||[],status=r.status==='停用'?'停用':r.status.includes('参考')?'参考':'启用';
@@ -64,7 +67,7 @@ function createRenderer() {
   function page(values,ctx,out) {
     const categories=categoryNavigation(ctx);
     const exploration=ctx.explorationDocument?'<a class="exploration-entry" href="'+esc(link(out,'docs/rules/html/'+ctx.explorationDocument+'.html'))+'#explore">拓展指引 <span aria-hidden="true">↗</span></a>':'';
-    const data={...values,CSS:css,JS:js,EXPLORATION_ENTRY:exploration,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
+    const data={...values,CSS:css+(values.DESIGN_CSS||''),JS:js+(values.DESIGN_JS||''),EXPLORATION_ENTRY:exploration,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
     return template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>data[key]===undefined?'':data[key]);
   }
   function relatedTopics(doc,ctx,out) {
@@ -77,8 +80,9 @@ function createRenderer() {
     const history=(ctx.states[doc.id]&&ctx.states[doc.id].history)||[];
     const versions='<details class="version-menu"><summary>v'+esc(record.version)+(archived?' · 历史':' · 最新')+'</summary><div><a href="'+esc(link(out,'docs/rules/html/'+doc.id+'.html'))+'">查看最新</a>'+history.slice().reverse().map(v=>'<a href="'+esc(link(out,v.html))+'">v'+esc(v.version)+'</a>').join('')+'</div></details>';
     const heading='<header class="document-heading"><p class="eyebrow">'+esc(doc.category)+' / '+esc(visual.kind==='design'?'设计理念的实际样张':visual.kind==='exploration'?'还可以和 AI 约定什么':'规则如何起作用')+'</p><h1>'+esc(doc.title)+'</h1><p class="lede">'+esc(visual.intro)+'</p><div class="doc-meta"><span class="pill">v'+esc(record.version)+'</span><span>'+esc(archived?'历史 / 备用，不自动执行':doc.enabled===false?'停用':doc.status)+'</span><span>'+esc(doc.source)+'</span></div></header>';
-    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual):visual.kind==='exploration'?renderExploration(doc,visual,ctx,out):'')+visual.sections.map(renderSection).join('')+relatedTopics(doc,ctx,out)+sourceContent(source);
-    return page({TITLE:esc(doc.title+' · v'+record.version),KIND:visual.kind,FLAVOR:visual.flavor||'',SOURCE_HASH:record.sourceHash,VISUAL_HASH:record.visualHash,ID:doc.id,VERSION:record.version,CONTENT:content,VERSIONS:versions,FOOTER:esc('源文件：'+doc.source+' · 文档 ID：'+doc.id+' · '+(archived?'归档快照':'最新展示')+' · 源哈希 '+record.sourceHash.slice(0,12))},ctx,out);
+    const content=heading+(visual.warning?'<aside class="warning">'+esc(visual.warning)+'</aside>':'')+(visual.kind==='design'?designContent(visual,out):visual.kind==='exploration'?renderExploration(doc,visual,ctx,out):'')+visual.sections.map(renderSection).join('')+relatedTopics(doc,ctx,out)+sourceContent(source);
+    const designCss=visual.kind==='design'?(visual.design.layout==='workbench'?workbenchDesign.css:'')+(visual.design.gallery?designGallery.style(visual.design):''):'';
+    return page({TITLE:esc(doc.title+' · v'+record.version),KIND:visual.kind,FLAVOR:visual.flavor||'',DESIGN_CSS:designCss,DESIGN_JS:visual.kind==='design'&&visual.design.gallery?designJs:'',SOURCE_HASH:record.sourceHash,VISUAL_HASH:record.visualHash,ID:doc.id,VERSION:record.version,CONTENT:content,VERSIONS:versions,FOOTER:esc('源文件：'+doc.source+' · 文档 ID：'+doc.id+' · '+(archived?'归档快照':'最新展示')+' · 源哈希 '+record.sourceHash.slice(0,12))},ctx,out);
   }
   function index(ctx) {
     return page({TITLE:'规则目录',KIND:'index',FLAVOR:'',SOURCE_HASH:'',VISUAL_HASH:'',ID:'index',VERSION:'',VERSIONS:'',CONTENT:'<section class="index-intro"><p class="eyebrow">AI MAINTAINS / YOU DECIDE</p><h1>规则有自己的样子。</h1><p>搜索目录，进入每份独立文档。工程规则展示边界与执行路径，设计规则直接呈现视觉理念。</p></section>',FOOTER:'规则维护通过对话完成 · 每份 Markdown 都有独立展示'},ctx,'docs/rules/html/index.html');

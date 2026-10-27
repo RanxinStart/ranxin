@@ -1,455 +1,118 @@
-# Galgame 风格前端开发指导
-
-> 本文档为 Ranxin Dimension 项目在 Galgame 美学场景下的前端实现规范。
-> 与 [frontend.md](./frontend.md) 同级，作为其风格延伸。技术栈保持一致：Vue 3 + Vite + Tailwind CSS + VueUse + TypeScript。
-
-## 1. 官网调研与设计 Token 提炼
-
-基于对 3 个代表性 Galgame 厂商官网的视觉分析提炼：
-
-| 厂商 | 官网 | 配色特征 | 字体特征 | 布局特征 | 动效特征 |
-|---|---|---|---|---|---|
-| **TYPE-MOON** | typemoon.com | 暗夜墨蓝底 `#0B1020` + 月白点缀 `#E8E6F0` + 金箔强调 `#D4AF37` | 衬线标题（明朝体感）+ 无衬线正文 | 全屏 KV 大图 → Pickup 横向卡片 → News 表格列表 | 大图静置、hover 微缩放、表格行渐显 |
-| **柚子社 (YUZU SOFT)** | yuzu-soft.com | 樱粉 `#FFB7C5` + 天空蓝 `#A8D8FF` + 奶白 `#FFF8F0` | 圆润无衬线 + 手写感装饰字 | 立绘式 Hero（角色立绘居中）→ 圆角产品卡 → Topics 时间线 | 立绘呼吸感、樱花飘落、卡片淡入上移 |
-| **Key / VisualArts** | key.visualarts.gr.jp | 治愈淡蓝 `#BFE3F0` + 暖白 `#FFFDF7` + 落日金 `#F2C14E` | 衬线标题（宋体感）+ 细体正文 | 顶部横向 KV 轮播 → 双栏内容区 → 底部作品网格 | 淡入淡出过渡、文字逐字浮现、滚动视差 |
-
-### 1.1 统一设计 Token 表
-
-可直接复用到 Web 项目的「设计变量」提炼表：
-
-| Token 类别 | 名称 | 值 | 来源灵感 |
-|---|---|---|---|
-| 主色-暗 | `galgame-ink` | `#1A1A2E` | TYPE-MOON 暗夜墨蓝 |
-| 主色-亮 | `galgame-paper` | `#FFFDF7` | Key 暖白纸感 |
-| 强调-樱 | `galgame-sakura` | `#FFB7C5` | 柚子社樱粉 |
-| 强调-青 | `galgame-sky` | `#A8D8FF` | 柚子社天空蓝 |
-| 强调-金 | `galgame-gold` | `#D4AF37` | TYPE-MOON 金箔 |
-| 强调-月 | `galgame-moon` | `#E8E6F0` | TYPE-MOON 月白 |
-| 警示-红 | `galgame-alert` | `#E63946` | Galgame 选项错误反馈 |
-| 字体-标题 | `galgame-serif` | `"Noto Serif SC", "Source Han Serif", serif` | 衬线标题感 |
-| 字体-正文 | `galgame-sans` | `"Noto Sans SC", "PingFang SC", sans-serif` | 无衬线易读 |
-| 字体-手写 | `galgame-hand` | `"Ma Shan Zheng", cursive` | 装饰性手写体 |
-| 圆角-对话框 | `galgame-dialog` | `12px` | 经典对话框圆角 |
-| 阴影-立绘 | `galgame-standee` | `0 8px 32px rgba(0,0,0,0.35)` | 立绘浮起感 |
-| 动效-淡入 | `galgame-fade` | `400ms ease-out` | 标准淡入 |
-
-## 2. Galgame 设计风格拆解
-
-每一维度给出「设计原则 + Tailwind 实现」。
-
-### 2.1 配色：暗色基底 + 高饱和点缀
-
-**设计原则**：暗色基底营造剧场沉浸感，高饱和点缀色（樱粉/天青/金）用于关键交互与情感锚点，遵循 60-30-10 法则（基底 60% / 次级色 30% / 强调色 10%）。
-
-**Tailwind 实现**：
-```html
-<!-- 基底：墨色全屏 -->
-<div class="min-h-screen bg-[#1A1A2E] text-[#E8E6F0]">
-  <!-- 次级色：半透明对话框 -->
-  <div class="bg-black/40 backdrop-blur-md rounded-xl p-6 border border-white/10">
-    <!-- 强调色：樱粉 CTA -->
-    <button class="bg-[#FFB7C5] text-[#1A1A2E] hover:bg-[#FFC9D4] transition-colors">
-      进入故事
-    </button>
-  </div>
-</div>
-```
-
-### 2.2 字体：标题衬线 + 正文无衬线 + 装饰手写
-
-**设计原则**：衬线标题传达文学叙事感，无衬线正文保证长文可读性，手写体仅用于章节装饰，三套字体职责分明。
-
-**Tailwind 实现**：
-```html
-<h1 class="font-serif tracking-wide">星の夢</h1>           <!-- 衬线标题 -->
-<p class="font-sans leading-relaxed">正文段落使用无衬线…</p> <!-- 无衬线正文 -->
-<span class="font-[Ma_Shan_Zheng] text-[#FFB7C5]">第一章</span> <!-- 手写装饰 -->
-```
-
-### 2.3 布局：对话框卡片 + 立绘 Hero + 选项菜单导航
-
-**设计原则**：Hero 区采用立绘居中构图（角色占据视觉焦点），内容卡使用对话框形态（底部半透明黑框 + 圆角 + 边框光晕），导航采用垂直选项菜单（致敬 Galgame 选项界面）。
-
-**Tailwind 实现**：
-```html
-<!-- 立绘式 Hero -->
-<section class="relative h-screen overflow-hidden bg-gradient-to-b from-[#0B1020] to-[#1A1A2E]">
-  <img src="/standee.png" class="absolute inset-0 m-auto h-full object-contain" />
-  <!-- 底部对话框 -->
-  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[80%] max-w-3xl
-              bg-black/50 backdrop-blur-md border border-white/20 rounded-xl p-6">
-    <p class="font-serif text-lg">「欢迎来到 Ranxin Dimension。」</p>
-  </div>
-</section>
-
-<!-- 选项菜单导航 -->
-<nav class="flex flex-col gap-2">
-  <a class="px-6 py-3 hover:bg-[#FFB7C5]/20 hover:text-[#FFB7C5]
-            transition-all border-l-2 border-transparent hover:border-[#FFB7C5]">
-    ▶ 开始游戏
-  </a>
-</nav>
-```
-
-### 2.4 动效：淡入 + 打字机 + 立绘呼吸 + 对话框滑入
-
-**设计原则**：淡入淡出用于场景切换，打字机用于对话框文字，立绘呼吸（轻微 scale 1.0→1.02）增强生命感，对话框从底部滑入强化空间层次。所有动效遵循 `prefers-reduced-motion` 无障碍偏好。
-
-**Tailwind 实现**（配合 keyframes，见下文配置）：
-```html
-<div class="animate-[galgame-breathe_4s_ease-in-out_infinite]">立绘呼吸</div>
-<div class="animate-[galgame-slide-up_400ms_ease-out]">对话框滑入</div>
-```
-
-### 2.5 交互：选项 hover 高亮 + CG 切换 + 逐字显示
-
-**设计原则**：选项 hover 用强调色描边 + 背景渐变，CG 切换用 opacity 过渡避免闪烁，逐字显示用 VueUse 的 `useIntervalFn` 控制节奏。
-
-**Tailwind 实现**：
-```html
-<button class="group px-6 py-3 border-2 border-white/20 rounded-lg
-               hover:border-[#FFB7C5] hover:bg-gradient-to-r
-               hover:from-[#FFB7C5]/10 hover:to-transparent transition-all">
-  <span class="group-hover:translate-x-1 inline-block transition-transform">选项 A</span>
-</button>
-```
-
-## 3. Tailwind CSS 主题扩展
-
-完整 `tailwind.config.ts` 配置，覆盖 colors、fontFamily、keyframes、animation：
-
-```ts
-// tailwind.config.ts
-import type { Config } from 'tailwindcss'
-
-export default {
-  content: ['./index.html', './src/**/*.{vue,ts,tsx}'],
-  theme: {
-    extend: {
-      // Galgame 配色 token
-      colors: {
-        'galgame-ink': '#1A1A2E',     // 墨黑基底
-        'galgame-paper': '#FFFDF7',   // 暖白纸感
-        'galgame-sakura': '#FFB7C5',  // 樱粉强调
-        'galgame-sky': '#A8D8FF',     // 天青强调
-        'galgame-gold': '#D4AF37',    // 金箔强调
-        'galgame-moon': '#E8E6F0',    // 月白
-        'galgame-alert': '#E63946',   // 警示红
-      },
-      // 字体族
-      fontFamily: {
-        serif: ['"Noto Serif SC"', '"Source Han Serif"', 'serif'],
-        sans: ['"Noto Sans SC"', '"PingFang SC"', 'sans-serif'],
-        hand: ['"Ma Shan Zheng"', 'cursive'],
-      },
-      // 圆角与阴影
-      borderRadius: {
-        dialog: '12px', // 对话框圆角
-      },
-      boxShadow: {
-        standee: '0 8px 32px rgba(0,0,0,0.35)', // 立绘阴影
-        glow: '0 0 20px rgba(255,183,197,0.4)',  // 樱粉光晕
-      },
-      // 关键帧动画
-      keyframes: {
-        'galgame-breathe': {
-          '0%, 100%': { transform: 'scale(1)' },
-          '50%': { transform: 'scale(1.02)' }, // 立绘呼吸
-        },
-        'galgame-slide-up': {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' }, // 对话框滑入
-        },
-        'galgame-fade-in': {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' }, // 淡入
-        },
-        'galgame-flicker': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.7' }, // 文字光标闪烁
-        },
-      },
-      animation: {
-        'breathe': 'galgame-breathe 4s ease-in-out infinite',
-        'slide-up': 'galgame-slide-up 400ms ease-out',
-        'fade-in': 'galgame-fade-in 400ms ease-out',
-        'flicker': 'galgame-flicker 1s step-end infinite',
-      },
-    },
-  },
-  plugins: [],
-} satisfies Config
-```
-
-## 4. 可复用组件示例
-
-### 4.1 Galgame 对话框组件（含打字机效果）
-
-使用 VueUse 的 `useIntervalFn` 控制逐字显示，遵循 `<script setup lang="ts">` 规范。
-
-```vue
-<!-- src/components/GalgameDialog.vue -->
-<script setup lang="ts">
-/**
- * Galgame 对话框组件
- * - 支持打字机逐字显示
- * - 点击跳过到全文
- * - 显示完毕后闪烁光标提示
- */
-import { ref, computed, watch } from 'vue'
-import { useIntervalFn } from '@vueuse/core'
-
-interface Props {
-  /** 完整台词文本 */
-  text: string
-  /** 说话者名称 */
-  speaker?: string
-  /** 逐字速度（毫秒） */
-  speed?: number
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  speaker: '',
-  speed: 40,
-})
-
-const displayed = ref('')         // 当前已显示的文本
-const isTyping = computed(() => displayed.value.length < props.text.length)
-
-// 打字机定时器，仅在有未显示字符时推进
-const { pause, resume } = useIntervalFn(() => {
-  if (displayed.value.length < props.text.length) {
-    displayed.value = props.text.slice(0, displayed.value.length + 1)
-  } else {
-    pause()
-  }
-}, props.speed, { immediateCallback: true })
-
-// 文本变化时重置
-watch(() => props.text, () => {
-  displayed.value = ''
-  resume()
-})
-
-// 点击跳过：直接显示全文
-function skip() {
-  if (isTyping.value) {
-    displayed.value = props.text
-    pause()
-  }
-}
-</script>
-
-<template>
-  <!-- 对话框容器：半透明黑底 + 模糊 + 圆角 + 边框光晕 -->
-  <div
-    class="relative w-full max-w-3xl mx-auto bg-black/50 backdrop-blur-md
-           border border-white/20 rounded-dialog p-6 shadow-standee
-           animate-slide-up cursor-pointer"
-    @click="skip"
-  >
-    <!-- 说话者标签 -->
-    <div
-      v-if="speaker"
-      class="absolute -top-4 left-6 px-4 py-1 bg-galgame-sakura text-galgame-ink
-             rounded-full text-sm font-serif font-bold"
-    >
-      {{ speaker }}
-    </div>
-
-    <!-- 台词内容 -->
-    <p class="font-serif text-lg leading-relaxed text-galgame-moon min-h-[1.5em]">
-      {{ displayed }}
-      <!-- 打字中显示闪烁光标 -->
-      <span
-        v-if="isTyping"
-        class="inline-block w-2 h-5 ml-0.5 bg-galgame-sakura animate-flicker align-middle"
-      />
-    </p>
-  </div>
-</template>
-```
-
-### 4.2 立绘式 Hero 区（带呼吸动效）
-
-```vue
-<!-- src/components/GalgameHero.vue -->
-<script setup lang="ts">
-/**
- * Galgame 立绘式 Hero 区
- * - 立绘居中构图 + 渐变背景
- * - 立绘呼吸动效增强生命感
- * - 底部副标题逐字淡入
- */
-interface Props {
-  /** 立绘图片 URL */
-  standee: string
-  /** 背景渐变起始色 */
-  fromColor?: string
-  /** 背景渐变结束色 */
-  toColor?: string
-  /** 主标题 */
-  title: string
-  /** 副标题 */
-  subtitle?: string
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  fromColor: '#0B1020',
-  toColor: '#1A1A2E',
-  subtitle: '',
-})
-</script>
-
-<template>
-  <section
-    class="relative h-screen overflow-hidden flex items-center justify-center"
-    :style="{ background: `linear-gradient(to bottom, ${fromColor}, ${toColor})` }"
-  >
-    <!-- 立绘：居中 + 呼吸动效 -->
-    <img
-      :src="standee"
-      :alt="title"
-      class="relative z-10 h-full w-auto object-contain animate-breathe
-             drop-shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
-    />
-
-    <!-- 文字层：绝对定位左下角 -->
-    <div class="absolute bottom-12 left-12 z-20">
-      <h1 class="font-serif text-5xl text-galgame-moon mb-3 animate-fade-in drop-shadow-lg">
-        {{ title }}
-      </h1>
-      <p
-        v-if="subtitle"
-        class="font-sans text-lg text-galgame-sakura animate-fade-in"
-      >
-        {{ subtitle }}
-      </p>
-    </div>
-
-    <!-- 底部装饰渐变遮罩，增强文字可读性 -->
-    <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-black/60 to-transparent" />
-  </section>
-</template>
-```
-
-### 4.3 选项菜单导航（hover 高亮 + 音效占位）
-
-```vue
-<!-- src/components/GalgameMenu.vue -->
-<script setup lang="ts">
-/**
- * Galgame 选项菜单导航
- * - 垂直列表致敬选项界面
- * - hover 时强调色描边 + 左移 + 音效占位
- * - 支持键盘上下方向键导航（无障碍）
- */
-import { ref, onMounted, onUnmounted } from 'vue'
-
-interface MenuItem {
-  label: string
-  to: string
-}
-
-interface Props {
-  items: MenuItem[]
-}
-
-const props = defineProps<Props>()
-
-const activeIndex = ref(0)
-
-// 键盘导航：上下方向键切换选项
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'ArrowDown') {
-    activeIndex.value = (activeIndex.value + 1) % props.items.length
-  } else if (e.key === 'ArrowUp') {
-    activeIndex.value = (activeIndex.value - 1 + props.items.length) % props.items.length
-  }
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
-
-// 音效占位：hover 时调用（实际项目接入音频资源）
-function playHoverSound() {
-  // TODO: 接入 Howler.js 或原生 Audio 播放点击音效
-  console.log('[SFX] hover')
-}
-</script>
-
-<template>
-  <nav class="flex flex-col gap-2 max-w-md mx-auto py-8">
-    <a
-      v-for="(item, i) in items"
-      :key="item.to"
-      :href="item.to"
-      class="group flex items-center gap-3 px-6 py-4 border-l-2 rounded-r-lg
-             transition-all duration-200 cursor-pointer"
-      :class="activeIndex === i
-        ? 'border-galgame-sakura bg-galgame-sakura/10 text-galgame-sakura'
-        : 'border-white/10 text-galgame-moon hover:border-galgame-sakura/50 hover:bg-white/5'"
-      @mouseenter="activeIndex = i; playHoverSound()"
-    >
-      <!-- 选项前缀指示符 -->
-      <span class="font-serif text-sm opacity-70">▶</span>
-      <span class="font-serif text-lg transition-transform group-hover:translate-x-1">
-        {{ item.label }}
-      </span>
-    </a>
-  </nav>
-</template>
-```
-
-## 5. 快速应用 Checklist
-
-新建 Galgame 风格子系统时一键套用：
-
-### 5.1 与 frontend.md 偏好的对齐
-
-| 项目 | 状态 | 说明 |
-|---|---|---|
-| Vue 3 + `<script setup lang="ts">` | ✅ 沿用 | 所有组件示例均遵循 |
-| Vite 最新版 | ✅ 沿用 | 无需调整 |
-| Tailwind CSS | ✅ 沿用 | 仅扩展 theme，不替换方案 |
-| VueUse | ✅ 沿用 | 打字机用 `useIntervalFn` |
-| Composition API | ✅ 沿用 | 不使用 Options API |
-
-### 5.2 本文档新增约定
-
-- [ ] 引入 `tailwind.config.ts` 中的 galgame 主题扩展
-- [ ] 引入中文字体：Noto Serif SC（标题）+ Noto Sans SC（正文）+ Ma Shan Zheng（装饰）
-- [ ] 全站基底使用 `bg-galgame-ink` 暗色基调
-- [ ] 关键交互使用樱粉 `galgame-sakura` 作为强调色
-- [ ] 对话框组件统一使用 `GalgameDialog` 组件
-- [ ] Hero 区统一使用 `GalgameHero` 组件
-- [ ] 导航统一使用 `GalgameMenu` 组件
-- [ ] 所有动效需包裹 `@media (prefers-reduced-motion: reduce)` 降级处理
-- [ ] 文字对比度满足 WCAG 2.1 AA 标准（4.5:1 以上）
-
-### 5.3 引用资源清单
-
-```bash
-# Google Fonts 中文字体（按需引入，避免全量加载）
-# 在 index.html 中加入：
-# <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@400;500&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
-```
-
-## 6. 设计决策理由速查
-
-每个核心决策附「为什么」一句话理由：
-
-| 决策 | 理由 |
-|---|---|
-| 暗色基底而非亮色 | Galgame 强调沉浸叙事，暗色降低环境干扰，让立绘与文字成为焦点 |
-| 樱粉作为主强调色 | 樱花粉是 Galgame 视觉记忆点最强的高频色，承载情感锚定 |
-| 衬线标题 + 无衬线正文 | 衬线传达文学叙事的庄重感，无衬线保证长台词可读性 |
-| 对话框底部滑入 | 模拟真实 Galgame 对话框出现方式，建立空间层次预期 |
-| 立绘呼吸动效幅度仅 2% | 过大显得摇晃，2% 刚好传递「活着」的感觉而不分散注意 |
-| 打字机默认 40ms/字 | 接近人类阅读节奏，过快失去氛围，过慢拖累信息密度 |
-| 选项 hover 左移 4px | 微位移提供触觉反馈，强化「可点击」认知 |
-| 遵守 prefers-reduced-motion | 无障碍底线，前庭功能敏感用户需关闭动效 |
-
----
-
-> 参考官网：[TYPE-MOON](http://typemoon.com/index.html) · [YUZU SOFT](https://www.yuzu-soft.com/) · [Visual Arts / Key](https://key.visualarts.gr.jp/)
+# Galgame 视觉设计参考
+
+以文学叙事、安静的沉浸感和少量情绪色建立视觉语言。本文提供配色、排版、构图、组件外观与动效的参考，选定理念后仍按实际内容选择需要的形式。
+
+**视觉参考入口：** [最新 HTML 样张总览](../rules/html/galgame-design.html#design-preview) · [参考范围](../rules/html/galgame-design.html#design-reference)。各场景入口见文末样张索引。
+
+**使用方式：** 先理解本页的设计意图，再按任务需要查看相关样张。技术选型见[前端技术偏好](frontend.md)，工程组织遵循对应项目约定；视觉理念可在不同技术实现中复用。
+
+## 1. 视觉定位与参考范围
+
+整体气质是文学感、轻情绪、层次分明。深色像舞台，暖白像书页，樱粉、天青与金色承担少量强调，让角色、画面或文字成为焦点。
+
+- **氛围服务内容**：颜色、光影与留白帮助进入场景，装饰保持较低视觉权重。
+- **阅读保持清楚**：标题、正文与装饰文字各有角色，重要信息可以直接读到。
+- **形式按需选择**：角色主视觉、对话框、选项菜单、作品展示与纸感阅读分别适用于不同内容。
+- **采用部分保持一致**：选中的配色角色、字体层次、边界与反馈形成同一视觉语言。
+
+五份样张用于展示可选表现形式，不作为业务页面必须逐项实现的功能清单。有叙事对话才考虑文字节奏，有角色展示才考虑立绘构图；普通说明和长文保持完整、连续可读。
+
+## 2. 配色与视觉角色
+
+以暗夜墨蓝或暖白纸感组织大面积背景，月白承载暗色页面的文字，情绪色用于局部焦点。深色叙事画面与暖白阅读区域可以分别采用，不要求每页同时出现全部颜色。
+
+| 视觉角色 | 参考标识 | 色值 | 适用方式 |
+| --- | --- | --- | --- |
+| 暗夜基底 | `galgame-ink` | `#1A1A2E` | 叙事背景、深色内容表面 |
+| 暖白纸感 | `galgame-paper` | `#FFFDF7` | 阅读区域、明亮画面中的内容承载 |
+| 樱粉强调 | `galgame-sakura` | `#FFB7C5` | 当前选项、章节点题、情绪锚点 |
+| 天青辅助 | `galgame-sky` | `#A8D8FF` | 冷色光线、次级强调与焦点提示 |
+| 金箔点缀 | `galgame-gold` | `#D4AF37` | 少量装饰、栏目标识与层次点题 |
+| 月白文字 | `galgame-moon` | `#E8E6F0` | 暗色背景上的主要文字与柔光 |
+| 警示强调 | `galgame-alert` | `#E63946` | 仅用于内容中已经定义的警示含义 |
+
+大面积保持稳定，少量强调色建立焦点。60–30–10 可作为构图起点，按画面与可读性调整；不机械分配颜色面积。背景需要更深层次时，可参考 `#0B1020` 的暗夜过渡。
+
+半透明表面与柔和光晕适合建立叙事层次，但文字所在区域须有足够稳定的底色，避免背景细节穿过正文。
+
+## 3. 字体、排版与阅读节奏
+
+| 文字角色 | 视觉方向 | 字体候选 | 使用边界 |
+| --- | --- | --- | --- |
+| 主视觉与章节标题 | 衬线、文学感、适当留白 | Noto Serif SC、Source Han Serif、宋体类 | 标题简短，层级清楚，不承担大段说明 |
+| 正文与较长台词 | 清楚的无衬线、稳定行距 | Noto Sans SC、PingFang SC、系统无衬线 | 连续阅读优先，控制行长与段落节奏 |
+| 章节装饰 | 少量手写感或书写感 | Ma Shan Zheng、楷体类 | 用于短标签或点题，避免大面积铺满 |
+
+字体候选表达角色而非固定依赖；不可用时选择气质接近、清晰可读的系统回退。字体层次同时依靠字号、字重、颜色与间距建立，不靠每段都使用装饰字体。
+
+长文即时完整呈现。需要叙事停顿时，用段落、留白或短引文表达；逐字动画只作为特定对话场景的可选手段。
+
+## 4. 构图与空间
+
+### 4.1 角色或画面主视觉
+
+内容确有角色、作品或氛围画面时，可将其设为视觉焦点。角色居中、画面偏置配合侧边标题，或文字置于底部，均按素材留白选择。
+
+前景内容、主视觉与远景形成可辨层次，文字区可借助渐变遮罩或稳定表面获得清晰对比。无现成角色素材时，可用抽象光影或明确标注的示意插画表达构图。
+
+### 4.2 叙事对话
+
+已有叙事对话时，可用人物名标签、独立台词区域与适量留白建立说话关系。底部对话框、半透明墨色表面、约 12px 圆角与细边框可作为参考。
+
+人物名和台词保持明确层级；对话较长时优先保证阅读，选择项与正文分组，避免背景画面争夺注意力。
+
+### 4.3 作品与画面展示
+
+已有多份作品或 CG 需要浏览时，可采用主画面配缩略入口、并列封面或作品网格。封面、标题与简短说明保持一致的视觉位置，当前选择可用描边与浅强调背景标识。
+
+切换入口与当前画面有明确对应。作品名、封面与示例文案只承担展示角色，不据此补出真实内容或业务实体。
+
+### 4.4 连续阅读
+
+文章、说明和较长文本可参考暖白纸感、清楚的正文与克制章节装饰。标题建立文学感，正文保留稳定行距和适度行长，辅助说明靠近所解释的段落。
+
+空间用于区分章节和层次，窄屏沿阅读顺序重排。视觉氛围不依赖逐字显示、角色插画或游戏式菜单才能成立。
+
+## 5. 组件外观与交互反馈
+
+### 5.1 内容表面
+
+一般内容卡可使用轻量表面、细边框与适度圆角。对话类面板再按需要采用半透明、背景弱化与柔和边缘光；浮起阴影用于表达层次，不在每个分区重复叠加。
+
+### 5.2 选项与焦点
+
+已有选项式交互时，可用樱粉描边、轻量渐变背景和约 4px 微位移表达反馈。默认、悬停、选中、焦点与不可用状态保持可辨，文字与图形共同说明状态。
+
+交互反馈与当前内容的重要程度匹配。键盘焦点清楚可见，不能只靠悬停或颜色表达关键含义。
+
+### 5.3 浮层
+
+需求中已有浮层时，可延续相同的字体、圆角和色彩角色，以背景弱化与前景表面表达遮挡关系。说明与按钮层次清楚，关闭方式可发现，内容在窄屏仍可完整阅读。
+
+浮层样张展示视觉层级；是否需要确认、具备什么操作与权限，仍由具体需求决定。
+
+## 6. 动效与节奏
+
+动效用于已有内容的衔接、叙事情绪与交互反馈。以下均为按场景选用的参考参数，可以保持静态呈现。
+
+| 适用场景 | 可选表现 | 参考节奏 | 设计目的 |
+| --- | --- | --- | --- |
+| 角色或主视觉 | 轻微呼吸 | 约 4s，比例 1 → 1.02 | 增加生命感，保持画面安定 |
+| 场景或 CG 切换 | 淡入淡出 | 约 400ms | 衔接画面，减少突兀感 |
+| 对话面板出现 | 轻微底部滑入与渐显 | 约 400ms | 建立前后层次 |
+| 需要叙事节奏的短台词 | 逐字呈现，可跳过 | 约 40ms/字作为起点 | 表达说话节奏，保留阅读自主性 |
+| 选项反馈 | 颜色、描边与微位移 | 约 200ms，位移约 4px | 让选择可感知，反馈保持轻量 |
+
+普通正文、说明与重要反馈直接显示完整信息。减少动态效果时采用静态终态，保留完整文字；启用动效时也能暂停或跳过。避免大量对象同时呼吸、闪烁或位移，让运动集中在当前焦点。
+
+## 7. 样张索引与使用
+
+| 需要观察的内容 | 对应样张 | 参考重点 |
+| --- | --- | --- |
+| 主视觉与叙事氛围 | [标题画面](../rules/html/galgame-design.html#design-sample-opening) | 角色、光影、标题与留白 |
+| 已有叙事对话 | [对话与选项](../rules/html/galgame-design.html#design-sample-dialogue) | 台词层次、可跳过节奏与选择反馈 |
+| 已有作品或 CG 浏览 | [作品与 CG](../rules/html/galgame-design.html#design-sample-collection) | 画面切换、封面关系与当前选择 |
+| 文章与长文本 | [章节阅读](../rules/html/galgame-design.html#design-sample-reading) | 字体职责、纸感表面与连续阅读 |
+| 已有菜单或浮层 | [菜单与浮层](../rules/html/galgame-design.html#design-sample-states) | 控件外观、焦点、遮挡与动效层次 |
+
+涉及视觉判断时，先读对应设计说明，再查看相关 HTML 样张。样张是对本页理念的派生呈现；示意角色、文案、组件与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
