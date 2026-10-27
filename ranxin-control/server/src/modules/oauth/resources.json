@@ -1,0 +1,4 @@
+[
+  {"name":"博客与照片日记","resource":"https://ranxin.cc/mcp/","scopes":["blog:read","blog:write","photo:read","photo:write"]},
+  {"name":"记忆中枢","resource":"https://memory.ranxin.cc/mcp/","scopes":["memory:read","memory:write"]}
+]

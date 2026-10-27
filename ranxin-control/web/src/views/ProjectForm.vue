@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ArrowLeft, Save } from 'lucide-vue-next'
@@ -93,10 +94,10 @@ onMounted(loadProject)
 <template>
   <div>
     <div class="flex items-center gap-4 mb-6">
-      <button class="p-2 rounded-lg hover:bg-white/5" @click="router.back()">
+      <button class="p-2 rounded-lg hover:bg-rx-panel-elevated" @click="router.back()">
         <ArrowLeft class="w-5 h-5" />
       </button>
-      <h2 class="text-2xl font-semibold">{{ isEdit ? '编辑项目' : '注册项目' }}</h2>
+      <PageHeading />
     </div>
 
     <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
@@ -170,7 +171,7 @@ onMounted(loadProject)
       </div>
 
       <div class="flex justify-end gap-3 pt-2">
-        <button type="button" class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5" @click="router.back()">
+        <button type="button" class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated" @click="router.back()">
           取消
         </button>
         <button type="submit" class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors" :disabled="saving">

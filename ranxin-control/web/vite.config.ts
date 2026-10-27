@@ -17,10 +17,16 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        // 与 ranxin-tools 保持一致：通过本地域名访问后端
-        target: 'https://control.ranxin.cc',
+        target: process.env.CONTROL_DEV_API_URL || 'http://127.0.0.1:4181',
         changeOrigin: true,
-        secure: false,
+      },
+      '^/oauth/(authorize|token|register|revoke|introspect|consent)$': {
+        target: process.env.CONTROL_DEV_API_URL || 'http://127.0.0.1:4181',
+        changeOrigin: true,
+      },
+      '/.well-known/oauth-authorization-server': {
+        target: process.env.CONTROL_DEV_API_URL || 'http://127.0.0.1:4181',
+        changeOrigin: true,
       },
     },
   }

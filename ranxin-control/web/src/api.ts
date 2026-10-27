@@ -25,6 +25,14 @@ export const pullGitRepo = () => api.post('/git/pull', {})
 export const login = (username: string, password: string) =>
   api.post('/auth/login', { username, password })
 export const logout = () => api.post('/auth/logout', {})
+
+export const getOAuthGrants = () => api.get('/oauth/grants')
+export const getOAuthResources = () => api.get('/oauth/grants/resources')
+export const revokeOAuthGrant = (id: string) => api.post(`/oauth/grants/${id}/revoke`, {})
+export const getOAuthConsent = (requestId: string) => api.get('/oauth/consent', { baseURL: '/', params: { request_id: requestId } })
+export const decideOAuthConsent = (requestId: string, csrfToken: string, approve: boolean) =>
+  api.post('/oauth/consent', { request_id: requestId, csrf_token: csrfToken, approve }, { baseURL: '/' })
+export const getDashboard = () => api.get('/dashboard')
 export const getMe = () => api.get('/auth/me')
 
 // 用户管理

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -271,6 +272,7 @@ onUnmounted(stopPolling)
 
 <template>
   <div>
+    <PageHeading />
     <!-- 全局提示 -->
     <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger-muted text-rx-danger border border-rx-danger/30">
       {{ error }}

@@ -15,6 +15,8 @@ pub struct Config {
     /// axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作取不到 key 返回 401。
     pub api_key: String,
     pub control_url: String,
+    pub oauth_issuer: String,
+    pub resource_url: String,
 }
 
 impl Config {
@@ -39,7 +41,12 @@ impl Config {
                 .filter(|s| !s.is_empty())
                 .collect(),
             api_key: env::var("MCP_API_KEY").unwrap_or_default(),
-            control_url: env::var("CONTROL_URL").unwrap_or_default(),
+            control_url: env::var("CONTROL_URL")
+                .unwrap_or_else(|_| "http://ranxin-control-server:80".into()),
+            oauth_issuer: env::var("OAUTH_ISSUER")
+                .unwrap_or_else(|_| "https://control.ranxin.cc".into()),
+            resource_url: env::var("MCP_RESOURCE_URL")
+                .unwrap_or_else(|_| "https://memory.ranxin.cc/mcp/".into()),
         }
     }
 }

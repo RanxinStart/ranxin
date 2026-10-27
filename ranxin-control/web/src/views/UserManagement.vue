@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   UserPlus,
@@ -191,10 +192,10 @@ onMounted(loadUsers)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">用户管理</h2>
+      <PageHeading />
       <div class="flex items-center gap-2">
         <button
-          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+          class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           @click="loadUsers"
         >
           <RefreshCw class="w-4 h-4" />
@@ -214,7 +215,7 @@ onMounted(loadUsers)
       {{ error }}
     </div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -231,7 +232,7 @@ onMounted(loadUsers)
           <tr
             v-for="u in users"
             :key="u.id"
-            class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]"
+            class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
           >
             <td class="px-4 py-3 font-mono text-rx-muted">{{ u.id }}</td>
             <td class="px-4 py-3 font-medium">
@@ -265,21 +266,21 @@ onMounted(loadUsers)
             <td class="px-4 py-3 text-right">
               <div class="flex items-center justify-end gap-2">
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-primary"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-primary"
                   title="编辑"
                   @click="openEdit(u)"
                 >
                   <Pencil class="w-4 h-4" />
                 </button>
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-warning"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-warning"
                   title="修改密码"
                   @click="openPassword(u)"
                 >
                   <KeyRound class="w-4 h-4" />
                 </button>
                 <button
-                  class="p-1.5 rounded hover:bg-white/5 text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
+                  class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-danger disabled:opacity-30 disabled:cursor-not-allowed"
                   title="删除"
                   :disabled="isSelf(u)"
                   @click="openDelete(u)"
@@ -309,7 +310,7 @@ onMounted(loadUsers)
         <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">{{ dialogTitle }}</h3>
           <button
-            class="p-1 rounded-md text-rx-text-tertiary hover:bg-white/5"
+            class="p-1 rounded-md text-rx-text-tertiary hover:bg-rx-panel-elevated"
             aria-label="关闭"
             @click="closeDialog"
           >
@@ -395,7 +396,7 @@ onMounted(loadUsers)
         <div class="flex justify-end gap-3 px-5 py-4 border-t border-rx-border">
           <button
             type="button"
-            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+            class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
             @click="closeDialog"
           >
             取消

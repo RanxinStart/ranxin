@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AppSidebar from './components/AppSidebar.vue'
 
 const route = useRoute()
-const isLoginPage = computed(() => route.path === '/login')
+const isLoginPage = computed(() => route.path === '/login' || route.path === '/oauth/approve')
+const menuOpen = ref(false)
 </script>
 
 <template>
@@ -15,10 +16,10 @@ const isLoginPage = computed(() => route.path === '/login')
     </template>
     <template v-else>
       <div class="flex min-h-screen">
-        <AppSidebar />
+        <AppSidebar v-model:open="menuOpen" />
         <div class="flex-1 flex flex-col min-w-0">
-          <AppHeader />
-          <main class="flex-1 overflow-auto p-6 bg-rx-bg">
+          <AppHeader @menu="menuOpen = !menuOpen" />
+          <main id="main-content" class="workspace-main">
             <RouterView />
           </main>
         </div>

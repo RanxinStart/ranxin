@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
+const dialog = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
 
 const open = defineModel<boolean>({ default: false })
 
@@ -42,7 +44,22 @@ function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && open.value) {
     handleCancel()
   }
+  if (event.key === 'Tab' && open.value && dialog.value) {
+    const elements = [...dialog.value.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), [tabindex="0"]')]
+    const first = elements[0], last = elements[elements.length - 1]
+    if (!first || !last) { event.preventDefault(); dialog.value.focus(); return }
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  }
 }
+
+watch(open, async value => {
+  if (value) {
+    previousFocus = document.activeElement as HTMLElement | null
+    await nextTick()
+    dialog.value?.querySelector<HTMLElement>('button')?.focus()
+  } else previousFocus?.focus()
+})
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
@@ -60,7 +77,7 @@ onUnmounted(() => {
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
       @click.self="handleCancel"
     >
-      <div class="w-full max-w-md bg-rx-panel border border-rx-border rounded-xl shadow-2xl">
+      <div ref="dialog" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" class="w-full max-w-md bg-rx-panel border border-rx-border rounded-xl shadow-2xl">
         <div class="px-5 py-4 border-b border-rx-border">
           <h3 class="text-base font-semibold text-rx-text">{{ title }}</h3>
         </div>

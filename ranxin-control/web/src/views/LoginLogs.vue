@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeading from '../components/PageHeading.vue'
 import { onMounted, ref, watch } from 'vue'
 import {
   ScrollText,
@@ -100,9 +101,9 @@ onMounted(loadLogs)
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-semibold">登录日志</h2>
+      <PageHeading />
       <button
-        class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-white/5"
+        class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
         @click="loadLogs"
       >
         <RefreshCw class="w-4 h-4" />
@@ -122,7 +123,7 @@ onMounted(loadLogs)
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
         :class="filter === 'all'
           ? 'bg-rx-primary/10 text-rx-primary border-rx-primary/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
         @click="setFilter('all')"
       >
         全部
@@ -131,7 +132,7 @@ onMounted(loadLogs)
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
         :class="filter === 'success'
           ? 'bg-rx-success/10 text-rx-success border-rx-success/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
         @click="setFilter('success')"
       >
         仅成功
@@ -140,14 +141,14 @@ onMounted(loadLogs)
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
         :class="filter === 'failed'
           ? 'bg-rx-danger/10 text-rx-danger border-rx-danger/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-white/5'"
+          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
         @click="setFilter('failed')"
       >
         仅失败
       </button>
     </div>
 
-    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-hidden">
+    <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
           <tr>
@@ -165,7 +166,7 @@ onMounted(loadLogs)
           <tr
             v-for="log in logs"
             :key="log.id"
-            class="border-b border-rx-border last:border-0 hover:bg-white/[0.02]"
+            class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
           >
             <td class="px-4 py-3 font-mono text-rx-muted">{{ log.id }}</td>
             <td class="px-4 py-3 font-mono text-rx-muted">{{ log.user_id ?? '-' }}</td>
@@ -213,7 +214,7 @@ onMounted(loadLogs)
       </span>
       <div class="flex items-center gap-2">
         <button
-          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
+          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-rx-panel-elevated disabled:opacity-30 disabled:cursor-not-allowed"
           :disabled="page <= 1"
           @click="prevPage"
         >
@@ -221,7 +222,7 @@ onMounted(loadLogs)
           上一页
         </button>
         <button
-          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
+          class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-rx-panel-elevated disabled:opacity-30 disabled:cursor-not-allowed"
           :disabled="page >= totalPages()"
           @click="nextPage"
         >

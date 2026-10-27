@@ -8,6 +8,7 @@ use crate::state::AppState;
 /// `/api/health` 与 `/api/auth/*` 公开访问，其余接口需要登录。
 pub fn app_routes(state: AppState) -> Router<AppState> {
     Router::new()
+        .merge(crate::modules::oauth::public_routes())
         .route("/api/health", get(health))
         .nest("/api/auth", crate::modules::auth::routes())
         .nest(
