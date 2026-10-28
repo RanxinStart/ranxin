@@ -870,9 +870,58 @@
           "snapshotVisualHash": "cb8b8bebfdf6c09f46c4e4fcd220bf790bcaf3df5f93ea85d4211fbce1878a0f"
         }
       ]
+    },
+    "anime-jirai-comic-design": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "43d44f56bbaddbb40129bce174bc8c4ca2750f88d639892a3759ed7bea30f550",
+          "mdHash": "43d44f56bbaddbb40129bce174bc8c4ca2750f88d639892a3759ed7bea30f550",
+          "visualHash": "310b677cca795dde7ebd64a3a91899cfba77142f034d43871073a69d68fa556c",
+          "createdAt": "2026-10-28T08:09:43.880Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/1.0.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/1.0.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/1.0.visual.json",
+          "htmlHash": "8fac5ad53d5dcb74c569d472c387ea1c1ce2546a61235fa829e0d8723d4c3bea",
+          "snapshotVisualHash": "bae1a1ba928f63a8a65ad455aa32504fa8c94f24e5c5d4aedef0d05c2321ca1b"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5",
+          "mdHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5",
+          "visualHash": "639b877c302c408a28207fa7053b36876114e92b85ff1a2933cbfa8658b24ae6",
+          "createdAt": "2026-10-28T09:22:17.366Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/1.1.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/1.1.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/1.1.visual.json",
+          "htmlHash": "024b1355b9e25738a4642604e662a83c52777b2d902723be6de7048959163e63",
+          "snapshotVisualHash": "bdc1d50d56074554991a9317d3397f3d4417b0402b36f87e8a239c72fe53c685"
+        }
+      ]
+    },
+    "anime-choten-y2k-design": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/anime-choten-y2k-style.md",
+          "sourceHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3",
+          "mdHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3",
+          "visualHash": "5cd053f3f0064fe2b31288c0c52abaec06399dcd80df91bca62d0630e7cd9836",
+          "createdAt": "2026-10-28T09:22:17.366Z",
+          "md": "docs/rules/history/anime-choten-y2k-design/1.0.md",
+          "html": "docs/rules/history/anime-choten-y2k-design/1.0.html",
+          "visual": "docs/rules/history/anime-choten-y2k-design/1.0.visual.json",
+          "htmlHash": "f59d845aecdf673a5a6ccfcea7aee3426f6a61679e520a46741391369e31ac67",
+          "snapshotVisualHash": "30a83d23835e97ec07f544d8181fe7b19819dd55a21b2f342b12687e1af31025"
+        }
+      ]
     }
   },
-  "catalogHash": "c601cf21bb6cb70ab45fbb1f628552da7c02a63a51e6d5a2c2c7334b93fb32db",
+  "catalogHash": "e593eb3bcc5607b625526d252ecc706fdaa9295f7d47164bc032a06f849ea804",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

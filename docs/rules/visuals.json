@@ -4045,5 +4045,579 @@
         ]
       }
     ]
+  },
+  "anime-jirai-comic-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "地雷系的黑、灰粉与纸白，遇上漫画分镜的粗墨线、网点、拟声词与分格。酒红与暗紫负责危险重音，Q 版吉祥物和 HUD 只作少量点缀；浓烈用于封面，正文保持可读。",
+    "reviewedSourceHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5",
+    "design": {
+      "layout": "anime-jirai-comic",
+      "title": "危险地可爱",
+      "subtitle": "地雷系 × 漫画分镜 / 浓烈但不失控",
+      "dialogue": "「别靠太近。会被记住的。」",
+      "caption": "五份不同场景的设计样张；角色、分格、文案与拟声词均为原创示意。",
+      "palette": [
+        {
+          "label": "墨黑基底",
+          "value": "#111014",
+          "token": "aj-ink"
+        },
+        {
+          "label": "纸白阅读",
+          "value": "#F7F1EC",
+          "token": "aj-paper"
+        },
+        {
+          "label": "灰粉甜味",
+          "value": "#D8A3B4",
+          "token": "aj-grey-pink"
+        },
+        {
+          "label": "酒红危险",
+          "value": "#7B1E3A",
+          "token": "aj-wine"
+        },
+        {
+          "label": "暗紫阴影",
+          "value": "#3A2440",
+          "token": "aj-purple"
+        },
+        {
+          "label": "荧光粉重音",
+          "value": "#FF3D7F",
+          "token": "aj-hot-pink"
+        },
+        {
+          "label": "网点灰",
+          "value": "#8E8791",
+          "token": "aj-screentone"
+        }
+      ],
+      "paletteNote": "近黑与暗紫压住大面积，纸白承载阅读；灰粉提供甜味，酒红与荧光粉只承担小面积焦点。正文区不使用荧光粉铺底。",
+      "typography": [
+        {
+          "role": "sans",
+          "label": "封面 / 极粗压缩标题",
+          "sample": "危险地可爱。",
+          "reason": "Arial Black、Impact、思源黑体 Heavy 候选；允许描边、错位与倾斜，只用于短标题。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 稳定阅读",
+          "sample": "把刺收好，再把话说完。",
+          "reason": "Noto Sans SC、PingFang SC 候选；正文正常字重、稳定行距，不铺网点。"
+        },
+        {
+          "role": "mono",
+          "label": "拟声词 / 贴纸标记",
+          "sample": "ドンッ / 第 01 格",
+          "reason": "Impact 与等宽字体候选；只作节奏和编号，不承载关键信息。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定后可按内容采用墨黑与灰粉、漫画分格、拟声词、Q 版吉祥物或 HUD 点缀。样张中的角色、分支与控件不授权新增业务功能；长文优先保证可读。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 220,
+          "description": "Q 版吉祥物以 3.6s 周期轻微浮动与放大，拟声词以 3.2s 周期短促抖动，分格切换 220ms 淡入。可重播、暂停；减少动态效果时保留完整静态文字与分格，无全屏闪烁与自动音频。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "封面主视觉 · 危险地可爱",
+            "description": "网点、速度线、粗墨框与错位标题组成封面；原创 Q 版吉祥物和贴纸只作前景点缀。",
+            "basis": "§1–3 / §5.1"
+          },
+          {
+            "id": "dialogue",
+            "kind": "dialogue",
+            "title": "漫画对话 · 气泡与拟声词",
+            "description": "分格、旁白、人物名与气泡建立说话关系；点击编号切换台词，完整文字始终可读。",
+            "basis": "§4 / §5.2"
+          },
+          {
+            "id": "collection",
+            "kind": "collection",
+            "title": "分格叙事 · 三格一条路",
+            "description": "夜路、便利店与天台三组原创 SVG 分格，用编号与缩略入口表达顺序，不自动轮播。",
+            "basis": "§5.3 / §7"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "纸白阅读 · 让长文安静下来",
+            "description": "纸白面板、正常字重与稳定行距；酒红只标记要点，页边批注不干扰正文。",
+            "basis": "§4 / §5.4"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "控件与浮层 · 可爱也要按得下去",
+            "description": "硬边阴影、选中、焦点、不可用状态和可关闭浮层；浓烈重音开关只影响本样张。",
+            "basis": "§6–7"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "design-scope",
+        "title": "这份参考的设计职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "视觉语言",
+            "body": "定义地雷系配色、漫画分镜语法、字体层次与组件外观。"
+          },
+          {
+            "title": "浓烈有边界",
+            "body": "封面和分格可以密集，正文与说明必须清楚可读。"
+          },
+          {
+            "title": "实现归属",
+            "body": "技术选型、框架代码与工程接入由对应项目约定决定。"
+          }
+        ]
+      },
+      {
+        "id": "palette-roles",
+        "title": "颜色如何分工",
+        "type": "layers",
+        "items": [
+          {
+            "title": "底色 / 黑与暗紫",
+            "body": "承担封面、分格和深色表面的重量。",
+            "boundary": "正文区域换成纸白或稳定深底，不让纹理穿过文字。"
+          },
+          {
+            "title": "甜味 / 灰粉",
+            "body": "气泡、贴纸和次级表面使用灰粉，建立地雷系的柔软面。",
+            "boundary": "灰粉不作为长文正文颜色。"
+          },
+          {
+            "title": "危险 / 酒红与荧光粉",
+            "body": "酒红负责边框、斜切条与重点；荧光粉只用于拟声词和当前选择。",
+            "boundary": "两种重音不同时覆盖大面积，避免视觉疲劳。"
+          }
+        ]
+      },
+      {
+        "id": "composition",
+        "title": "漫画语法服务内容",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "封面与主视觉",
+            "action": "网点、速度线、粗墨框与错位标题",
+            "evidence": "标题仍是第一焦点，装饰不遮挡文字。"
+          },
+          {
+            "when": "已有对话内容",
+            "action": "用气泡、旁白框与人物名建立说话关系",
+            "evidence": "台词完整可读，切换不依赖逐字动画。"
+          },
+          {
+            "when": "有多段画面或步骤",
+            "action": "用分格编号与缩略入口表达顺序",
+            "evidence": "当前分格描边明确，不自动轮播。"
+          },
+          {
+            "when": "长文与说明",
+            "action": "纸白面板、正常字重与稳定行距",
+            "evidence": "网点、描边和拟声词退出正文区域。"
+          }
+        ]
+      },
+      {
+        "id": "components",
+        "title": "按场景选用的组件",
+        "type": "principles",
+        "items": [
+          {
+            "title": "主视觉",
+            "body": "需要封面冲击力时采用粗墨线与错位标题。"
+          },
+          {
+            "title": "对话",
+            "body": "有台词关系时采用气泡与旁白，没有对话不强行添加。"
+          },
+          {
+            "title": "分格",
+            "body": "有多段画面时采用编号和缩略切换。"
+          },
+          {
+            "title": "控件",
+            "body": "保留硬边阴影、焦点和文字状态说明。"
+          }
+        ]
+      },
+      {
+        "id": "motion",
+        "title": "动效与无障碍",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "吉祥物或主视觉需要生命感",
+            "action": "约 3.6s、2%–3% 的轻微浮动",
+            "evidence": "轮廓稳定，可暂停与重播。"
+          },
+          {
+            "when": "拟声词需要节奏",
+            "action": "短促单次抖动或缩放",
+            "evidence": "不做持续闪烁，不覆盖正文。"
+          },
+          {
+            "when": "用户要求减少动态效果",
+            "action": "关闭动画与过渡，呈现静态终态",
+            "evidence": "完整文字与分格顺序仍可读。"
+          },
+          {
+            "when": "对话需要逐字节奏",
+            "action": "约 40ms/字作为起点，可跳过",
+            "evidence": "普通正文直接完整显示。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "按需求选择参考形式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务需要浓烈的二次元视觉",
+            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "evidence": "样张是派生的视觉参考，保留原文适用条件。"
+          },
+          {
+            "when": "内容只是普通说明或长文",
+            "action": "只采用配色、字体与纸白阅读",
+            "evidence": "不为凑风格新增分格、角色或拟声词。"
+          },
+          {
+            "when": "当前内容不需要某种形式",
+            "action": "保留现有功能范围",
+            "evidence": "未使用的参考项不算待补功能。"
+          }
+        ]
+      },
+      {
+        "id": "provenance",
+        "title": "调研范围与来源",
+        "type": "principles",
+        "items": [
+          {
+            "title": "第一组已实现",
+            "body": "依据 2026-10-28 的「二次元、要浓烈」需求，先落地地雷系 × 漫画分镜。"
+          },
+          {
+            "title": "其余方向待办",
+            "body": "超天酱 Y2K、漫画分镜主导、Q 萌游戏 UI 仅记录调研要点，本页不实现。"
+          },
+          {
+            "title": "原创边界",
+            "body": "角色、分格、拟声词与文案均由 CSS/SVG 原创绘制并标注虚构示意；不加载远程素材。"
+          }
+        ]
+      }
+    ]
+  },
+  "anime-choten-y2k-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "深空紫黑与彩虹独角兽色搭起 2000 年的桌面：Win95/98 窗口、像素天使、闪烁光标与直播弹幕。糖衣很甜，病娇只在文案和小面积红心里出现；正文留在浅色窗口面上，始终可读。",
+    "reviewedSourceHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3",
+    "design": {
+      "layout": "anime-choten-y2k",
+      "title": "糖衣桌面",
+      "subtitle": "超天酱 × Y2K 桌面系统 / 甜到过载",
+      "dialogue": "「喜欢就要一直在线哦。真的，一直。」",
+      "caption": "五份不同场景的设计样张；角色、窗口、图标与文案均为原创示意。",
+      "palette": [
+        {
+          "label": "深空底",
+          "value": "#0A0618",
+          "token": "y2-void"
+        },
+        {
+          "label": "像素墨",
+          "value": "#1A0F2E",
+          "token": "y2-ink"
+        },
+        {
+          "label": "窗口面",
+          "value": "#E9E4F7",
+          "token": "y2-face"
+        },
+        {
+          "label": "荧光粉",
+          "value": "#FF2E9A",
+          "token": "y2-pink"
+        },
+        {
+          "label": "电光青",
+          "value": "#00F0FF",
+          "token": "y2-cyan"
+        },
+        {
+          "label": "薰衣草",
+          "value": "#B48CFF",
+          "token": "y2-lavender"
+        },
+        {
+          "label": "薄荷",
+          "value": "#7CFFCB",
+          "token": "y2-mint"
+        },
+        {
+          "label": "柠檬黄",
+          "value": "#FFE44D",
+          "token": "y2-lemon"
+        },
+        {
+          "label": "白紫",
+          "value": "#F6F2FF",
+          "token": "y2-white"
+        }
+      ],
+      "paletteNote": "深空紫黑压住桌面与舞台，浅紫灰窗口面承载阅读；荧光粉与电光青是主对比，薰衣草、薄荷与柠檬黄补足彩虹层次。彩虹渐变只用于标题栏和主标题。",
+      "typography": [
+        {
+          "role": "sans",
+          "label": "主标题 / 极粗压缩",
+          "sample": "超天酱 已上线 ♡",
+          "reason": "Arial Black、Impact、思源黑体 Heavy 候选；允许彩虹渐变与硬阴影，只用于短标题。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 稳定阅读",
+          "sample": "把糖衣剥开，里面还是糖。",
+          "reason": "Noto Sans SC、PingFang SC 候选；正文正常字重、稳定行距，不做像素化。"
+        },
+        {
+          "role": "mono",
+          "label": "窗口标题 / 状态栏",
+          "sample": "KANGEL.EXE — 03:33",
+          "reason": "Consolas、MS Gothic 候选；只用于窗口标题、编号与状态信息。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定后可按内容采用深空底与彩虹独角兽色、窗口三段、桌面图标、像素天使或直播弹幕。样张中的窗口、角色与控件不授权新增业务功能；长文优先保证可读。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 200,
+          "description": "像素光标与 LIVE 指示灯以 1.6s 周期闪烁，主标题彩虹色带 9s 循环流动，像素天使以 3.4s 周期轻微浮动，窗口与分栏切换 200ms 淡入。可重播、暂停；减少动态效果时保留完整静态文字与窗口结构，无全屏闪烁与自动音频。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "封面主视觉 · 已上线",
+            "description": "桌面、启动窗口、彩虹标题栏、像素天使、光标与任务栏共同建立 Y2K 系统语境；主标题仍是第一焦点。",
+            "basis": "§1–3 / §5.1"
+          },
+          {
+            "id": "dialogue",
+            "kind": "dialogue",
+            "title": "直播对话 · 字幕与弹幕",
+            "description": "直播间窗口把字幕、弹幕与在线状态分层；点击编号切换台词，完整文字始终可读。",
+            "basis": "§4 / §5.2"
+          },
+          {
+            "id": "collection",
+            "kind": "collection",
+            "title": "桌面图标 · 媒体库",
+            "description": "三个桌面图标对应三张原创预览，文件名、路径与预览联动；点击图标切换，当前项有电光青描边。",
+            "basis": "§5.3 / §7"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "记事本阅读 · 浅色窗口",
+            "description": "浅色窗口面与稳定行距承载长文，扫描线退出正文，彩虹只留在标题栏。",
+            "basis": "§4 / §5.4"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "控制面板 · 按钮与对话框",
+            "description": "凸起与按下的浮雕、选中、焦点、不可用状态和系统对话框；病娇模式开关只影响本样张。",
+            "basis": "§6–7"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "design-scope",
+        "title": "这份参考的设计职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "视觉语言",
+            "body": "定义 Y2K 桌面、彩虹独角兽色、像素角色与直播界面的样式。"
+          },
+          {
+            "title": "界面即舞台",
+            "body": "用窗口、任务栏与桌面图标承载内容，让浏览关系一眼可读。"
+          },
+          {
+            "title": "实现归属",
+            "body": "技术选型、框架代码与工程接入由对应项目约定决定。"
+          }
+        ]
+      },
+      {
+        "id": "palette-roles",
+        "title": "颜色如何分工",
+        "type": "layers",
+        "items": [
+          {
+            "title": "底色 / 深空紫黑",
+            "body": "承担桌面、舞台与深色窗口的视觉重量。",
+            "boundary": "长文与说明换到浅紫灰窗口面，保证对比。"
+          },
+          {
+            "title": "主对比 / 荧光粉与电光青",
+            "body": "用于标题栏、主按钮、选中态与心跳重音。",
+            "boundary": "同一画面不超过两处彩虹渐变与大面积高饱和。"
+          },
+          {
+            "title": "补充 / 薰衣草、薄荷、柠檬黄",
+            "body": "补足独角兽式的彩虹层次与状态提示。",
+            "boundary": "不作为正文文字颜色，不覆盖阅读区域。"
+          }
+        ]
+      },
+      {
+        "id": "composition",
+        "title": "系统语法服务内容",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "封面与主视觉",
+            "action": "桌面、启动窗口、像素天使与任务栏",
+            "evidence": "标题是第一焦点，窗口装饰不遮挡文字。"
+          },
+          {
+            "when": "已有对话内容",
+            "action": "直播间窗口、字幕与弹幕列表",
+            "evidence": "台词完整可读，切换不依赖逐字动画。"
+          },
+          {
+            "when": "有多段画面或条目",
+            "action": "桌面图标、文件路径与预览窗口",
+            "evidence": "图标与预览一一对应，当前项有明确描边。"
+          },
+          {
+            "when": "长文与说明",
+            "action": "记事本式浅色窗口与稳定行距",
+            "evidence": "扫描线、彩虹与像素装饰退出正文区域。"
+          }
+        ]
+      },
+      {
+        "id": "components",
+        "title": "按场景选用的组件",
+        "type": "principles",
+        "items": [
+          {
+            "title": "窗口",
+            "body": "需要系统语境时采用彩虹标题栏、浅色主体与状态栏三段结构。"
+          },
+          {
+            "title": "图标与预览",
+            "body": "有多条目时采用桌面图标配合预览与路径信息。"
+          },
+          {
+            "title": "直播层",
+            "body": "有实时或对话内容时采用字幕、弹幕与在线状态。"
+          },
+          {
+            "title": "控件",
+            "body": "保留凸起 / 按下的浮雕、焦点与文字状态说明。"
+          }
+        ]
+      },
+      {
+        "id": "motion",
+        "title": "动效与无障碍",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "系统语境需要运行感",
+            "action": "光标与 LIVE 指示灯 1.6s 周期闪烁",
+            "evidence": "只闪烁小面积指示，不做全屏闪烁。"
+          },
+          {
+            "when": "主标题需要糖衣感",
+            "action": "彩虹色带 9s 缓慢流动",
+            "evidence": "文字位置不变，关闭动效后仍清晰可读。"
+          },
+          {
+            "when": "用户要求减少动态效果",
+            "action": "关闭动画与过渡，呈现静态终态",
+            "evidence": "完整文字、窗口结构与图标顺序仍可读。"
+          },
+          {
+            "when": "角色需要生命感",
+            "action": "3.4s、约 6px 的轻微浮动",
+            "evidence": "轮廓稳定，可暂停与重播。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "按需求选择参考形式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务需要浓烈的 Y2K 或网络天使视觉",
+            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "evidence": "样张是派生的视觉参考，保留原文适用条件。"
+          },
+          {
+            "when": "内容只是普通说明或长文",
+            "action": "只采用配色、窗口边框与阅读排版",
+            "evidence": "不为凑风格新增弹幕、图标或病娇文案。"
+          },
+          {
+            "when": "当前内容不需要某种形式",
+            "action": "保留现有功能范围",
+            "evidence": "未使用的参考项不算待补功能。"
+          }
+        ]
+      },
+      {
+        "id": "provenance",
+        "title": "调研范围与来源",
+        "type": "principles",
+        "items": [
+          {
+            "title": "第二组已实现",
+            "body": "依据 2026-10-28 的「二次元、要浓烈」需求，实现超天酱式 Y2K 桌面路线。"
+          },
+          {
+            "title": "与第一组的分工",
+            "body": "地雷漫画用纸张分格讲危险感，Y2K 用屏幕窗口讲表演感。"
+          },
+          {
+            "title": "其余方向待办",
+            "body": "漫画分镜主导与 Q 萌游戏 UI 仅记录调研要点，本页不实现。"
+          },
+          {
+            "title": "原创边界",
+            "body": "角色、窗口、图标与文案均由 CSS/SVG 原创绘制并标注虚构示意；不加载远程素材。"
+          }
+        ]
+      }
+    ]
   }
 }
