@@ -111,6 +111,39 @@
     for(const button of gallery.querySelectorAll('[data-cyber-toggle]'))button.addEventListener('click',()=>{
       const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));gallery.querySelector('[data-cyber-result]').textContent=active?'当前呈现：强调状态':'当前呈现：默认状态';
     });
+    for(const button of gallery.querySelectorAll('[data-aj-line]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-aj-line]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-aj-line-name]').textContent=button.dataset.ajSpeaker;
+      gallery.querySelector('[data-aj-line-text]').textContent=button.dataset.ajCopy;
+    });
+    for(const button of gallery.querySelectorAll('[data-aj-panel]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-aj-panel]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-aj-art]').dataset.ajArt=button.dataset.ajPanel;
+      gallery.querySelector('[data-aj-caption]').textContent=button.dataset.ajCaption;
+      gallery.querySelector('[data-aj-caption-note]').textContent=button.dataset.ajNote;
+    });
+    for(const button of gallery.querySelectorAll('[data-aj-toggle]'))button.addEventListener('click',()=>{
+      const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));
+      gallery.dataset.ajTone=active?'hot':'soft';
+      gallery.querySelector('[data-aj-tone-result]').textContent=active?'当前：荧光粉重音 · 高刺激':'当前：灰粉基底 · 酒红重音';
+    });
+    for(const button of gallery.querySelectorAll('[data-y2-line]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-y2-line]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-y2-line-name]').textContent=button.dataset.y2Speaker;
+      gallery.querySelector('[data-y2-line-text]').textContent=button.dataset.y2Copy;
+    });
+    for(const button of gallery.querySelectorAll('[data-y2-icon]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-y2-icon]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-y2-preview]').dataset.y2Preview=button.dataset.y2Icon;
+      gallery.querySelector('[data-y2-file-title]').textContent=button.dataset.y2Title;
+      gallery.querySelector('[data-y2-file-note]').textContent=button.dataset.y2Note;
+      gallery.querySelector('[data-y2-file-path]').textContent=button.dataset.y2Path;
+    });
+    for(const button of gallery.querySelectorAll('[data-y2-toggle]'))button.addEventListener('click',()=>{
+      const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));
+      gallery.dataset.y2Mode=active?'yandere':'sugar';
+      gallery.querySelector('[data-y2-mode-result]').textContent=active?'当前：病娇模式 · 心跳过热':'当前：糖衣模式 · 甜度正常';
+    });
     for(const button of gallery.querySelectorAll('[data-demo-open]'))button.addEventListener('click',()=>{const dialog=document.getElementById(button.dataset.demoOpen);if(!dialog.open)dialog.showModal();});
     for(const button of gallery.querySelectorAll('[data-demo-close]'))button.addEventListener('click',()=>button.closest('dialog').close());
     window.addEventListener('pagehide',()=>{if(ghost)ghost.finish();for(const writer of writers.values())finish(writer);});

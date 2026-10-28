@@ -3,10 +3,12 @@ const minimal=require('./minimal-gallery');
 const cyberpunk=require('./cyberpunk-gallery');
 const hacker=require('./hacker-gallery');
 const qzone=require('./qzone-gallery');
+const jirai=require('./anime-jirai-comic-gallery');
+const y2k=require('./anime-choten-y2k-gallery');
 const path=require('node:path');
-const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states']};
-const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='workbench'?'minimal':'galgame';
-const renderers={galgame,minimal,cyberpunk,hacker,qzone};
+const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states'],jirai:['opening','dialogue','collection','reading','states'],y2k:['opening','dialogue','collection','reading','states']};
+const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='anime-jirai-comic'?'jirai':design.layout==='anime-choten-y2k'?'y2k':design.layout==='workbench'?'minimal':'galgame';
+const renderers={galgame,minimal,cyberpunk,hacker,qzone,jirai,y2k};
 
 function validateGallery(design,required=false) {
   if(!design.gallery){if(required)throw new Error('Current design needs five distinct samples and a motion demonstration');return new Set();}

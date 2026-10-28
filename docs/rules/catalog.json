@@ -562,6 +562,50 @@
         ],
         "reviewedSourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d"
       }
+    },
+    {
+      "id": "anime-jirai-comic-design",
+      "source": "docs/preferences/anime-jirai-comic-style.md",
+      "title": "二次元·地雷漫画：危险地可爱",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "黑、灰粉、纸白配酒红与暗紫重音；粗墨线、网点、拟声词与分格构成浓烈的二次元漫画语言，长文仍保持可读。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "二次元设计族的第一组；超天酱 Y2K、漫画分镜主导、Q 萌游戏 UI 保留为后续调研方向，未实现。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5"
+      }
+    },
+    {
+      "id": "anime-choten-y2k-design",
+      "source": "docs/preferences/anime-choten-y2k-style.md",
+      "title": "二次元·超天酱 Y2K：糖衣桌面",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "深空紫黑配荧光粉、电光青与薰衣草；Win95/98 窗口、像素图标与彩虹标题栏构成千禧桌面语言，直播弹幕与病娇文案提供糖衣反差，正文保持可读。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "二次元设计族的第二组；以超天酱式网络天使人设叠加 Y2K 桌面系统与直播界面，与地雷漫画的纸张分格路线区分。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3"
+      }
     }
   ],
   "categories": [
