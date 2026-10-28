@@ -339,6 +339,28 @@
       }
     },
     {
+      "id": "cyberpunk-design",
+      "source": "docs/preferences/cyberpunk-style.md",
+      "title": "赛博朋克：霓虹与磨损的视觉设计参考",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "深色、少量霓虹、斜切与 HUD 表达高科技与低生活的张力；保留博客原稿及 CSS，实现按需采用的五场景样张。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "来源为 RanxinBlogDocs《Cyberpunk Web Design》版本 1；与 Galgame、高可视化极简并列选用。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c"
+      }
+    },
+    {
       "id": "view-local",
       "source": "ranxin-view/AGENTS.md",
       "title": "view：Actix、React 与文档 MCP",
@@ -495,6 +517,50 @@
           "rule-experiments"
         ],
         "reviewedSourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677"
+      }
+    },
+    {
+      "id": "hacker-design",
+      "source": "docs/preferences/hacker-style.md",
+      "title": "黑客视觉风格：幽灵线路 1984",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "老 CRT、单色磷光、BASIC 与 ASCII 构成电影游戏式黑客氛围；五场景按需采用，提供换肤、动效控制与完整阅读。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "来源为用户设计说明及完整 HTML 附件；与其他视觉设计理念并列选用。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2"
+      }
+    },
+    {
+      "id": "qzone-2008-design",
+      "source": "docs/preferences/qzone-2008-style.md",
+      "title": "2008 年 QQ 空间杀马特风格：青春不打烊",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "近黑、爆粉、冰蓝、银链羽翼、斜刘海原创剪影与火星文叠字构成高密度个人空间；保留清楚阅读与受控动效。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "按用户要求查阅旧空间图像并强化为极繁拼贴风；参考来源见正文，图形为原创 SVG/CSS。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d"
       }
     }
   ],

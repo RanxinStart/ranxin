@@ -17,6 +17,18 @@ api.interceptors.response.use(
 
 export default api
 
+interface NavigationProject {
+  display_name: string
+  domain: string
+  extra_domains?: string[]
+  status: string
+}
+
+export async function getNavigationProjects(): Promise<NavigationProject[]> {
+  const res = await api.get('/projects') as { data: NavigationProject[] }
+  return res.data
+}
+
 // Git 分支管理
 export const getGitStatus = () => api.get('/git/status')
 export const pullGitRepo = () => api.post('/git/pull', {})

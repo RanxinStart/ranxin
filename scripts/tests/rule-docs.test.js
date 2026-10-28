@@ -11,6 +11,7 @@ const {validateNavigation}=require('../rule-docs/navigation');
 const {checkStaged}=require('../check-staged-ai-rules');
 const {installHook}=require('../install-ai-rules-hook');
 const {validateGallery}=require('../rule-docs/design-gallery');
+const designGallery=require('../rule-docs/design-gallery');
 const {execFileSync}=require('node:child_process');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function fixture(t){
@@ -319,4 +320,27 @@ test('preview is loopback-only, read-only and refuses unrelated files',async t=>
   assert.equal((await fetch(base+'/html/fixture.html',{method:'POST'})).status,405);
   assert.equal((await fetch(base+'/catalog.json')).status,404);
   assert.equal((await fetch(base+'/html/missing.html')).status,404);
+});
+
+test('cyberpunk gallery validates its own scenes and motion, and renders without another design language',()=>{
+  const design=JSON.parse(fs.readFileSync(path.join(__dirname,'../../docs/rules/visuals.json'),'utf8'))['cyberpunk-design'].design;
+  const anchors=validateGallery(design,true);
+  assert.ok(anchors.has('design-sample-hud'));
+  const html=designGallery.render(design,s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'));
+  assert.equal((html.match(/data-design-sample=/g)||[]).length,5);
+  assert.match(html,/data-gallery-style="cyberpunk"/);
+  assert.match(html,/data-demo-pause/);
+  assert.match(html,/data-demo-replay/);
+  assert.match(html,/data-cyber-toggle aria-pressed="false"/);
+  assert.match(html,/虚构示意/);
+  assert.doesNotMatch(html,/gal-stage|minimal-stage|data-demo-theme="dark"/);
+  const css=designGallery.style(design);
+  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(css,/data-motion=paused/);
+  assert.match(css,/@keyframes cy-glitch/);
+  assert.doesNotMatch(css,/\.gal-stage|\.minimal-stage/);
+  const invalid=structuredClone(design);invalid.gallery.samples[1].kind='dialogue';
+  assert.throws(()=>validateGallery(invalid,true),/Invalid\/duplicate design sample/);
+  const noPulse=structuredClone(design);delete noPulse.gallery.motion.pulseMs;
+  assert.throws(()=>validateGallery(noPulse,true),/Invalid design motion duration: pulseMs/);
 });

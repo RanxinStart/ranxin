@@ -3406,5 +3406,644 @@
         ]
       }
     ]
+  },
+  "cyberpunk-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "High Tech, Low Life：精密全息与破旧表面同处一个画面。暗色承托少量霓虹，读数和纹理只在内容需要时采用。",
+    "reviewedSourceHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c",
+    "design": {
+      "layout": "cyberpunk",
+      "title": "霓虹之下",
+      "subtitle": "高科技 / 低生活",
+      "palette": [
+        {
+          "label": "深色基底",
+          "value": "#0A0A0F",
+          "token": "--bg-deep"
+        },
+        {
+          "label": "内容表面",
+          "value": "#111118",
+          "token": "--bg-surface"
+        },
+        {
+          "label": "抬升表面",
+          "value": "#1A1A24",
+          "token": "--bg-elevated"
+        },
+        {
+          "label": "青蓝主色",
+          "value": "#00F0FF",
+          "token": "--neon-cyan"
+        },
+        {
+          "label": "品红主色",
+          "value": "#FF2D95",
+          "token": "--neon-magenta"
+        },
+        {
+          "label": "正文",
+          "value": "#E0E0E0",
+          "token": "--text-primary"
+        },
+        {
+          "label": "原稿装饰小字",
+          "value": "#5A5A6E",
+          "token": "--text-muted"
+        },
+        {
+          "label": "样张必要说明 · 补充示意",
+          "value": "#A3A3B8",
+          "token": "样张补充取值"
+        }
+      ],
+      "paletteNote": "青蓝与品红为样张主霓虹色。其余原稿候选色见正文，不能同时堆成彩虹。#A3A3B8 为必要说明补充示意，原稿暗灰只作装饰。",
+      "typography": [
+        {
+          "role": "mono",
+          "label": "展示标题 / 技术感",
+          "sample": "HIGH TECH / LOW LIFE",
+          "reason": "Orbitron、Rajdhani 为候选；本页回退到本地 Consolas 与无衬线字体。"
+        },
+        {
+          "role": "sans",
+          "label": "中文正文 / 完整阅读",
+          "sample": "精密的光，穿过破旧的城市。",
+          "reason": "Noto Sans SC、思源黑体为候选；本页使用系统中文无衬线回退。"
+        },
+        {
+          "role": "mono",
+          "label": "数据标识 / 等宽对齐",
+          "sample": "NX-7742 / 87 BPM / 示例",
+          "reason": "Share Tech Mono、JetBrains Mono 为候选，本页采用本地等宽回退；数字仅为形式示意。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定赛博朋克后，按已有内容采用深色、霓虹、纹理或 HUD。原稿信息过载与角色读数为氛围参考，不授权新增字段、采集、告警或业务功能。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 180,
+          "glitchMs": 3000,
+          "pulseMs": 3000,
+          "description": "装饰标题以原稿 3s 节奏演示局部色差故障，HUD 状态灯使用补充示意 3s 脉冲，控件补充 180ms 过渡。可暂停、重播；减少动态效果时保留完整静态文字，无声音、无全屏闪烁。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "霓虹雨夜主视觉",
+            "description": "CSS 城市轮廓、错位标题与低权重光带；雨夜是构图意象，未加载外部素材。",
+            "basis": "核心美学公式 / 色彩体系"
+          },
+          {
+            "id": "hud",
+            "kind": "hud",
+            "title": "人物 HUD 档案",
+            "description": "抽象头像与虚构读数，观察切角、等宽对齐、状态灯和条形码。",
+            "basis": "人物数据框 / HUD 卡片"
+          },
+          {
+            "id": "terminal",
+            "kind": "terminal",
+            "title": "地下频段列表",
+            "description": "静态虚构频段，以固定对齐建立密集信息层次，不运行真实终端。",
+            "basis": "关键原则 / 字体推荐"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "数据废墟长文",
+            "description": "完整短文、稳定底色与可展开说明；纹理不干扰阅读。",
+            "basis": "字体推荐 / 霓虹使用规则"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "控件状态",
+            "description": "观察悬停、按下、焦点、选中与不可用；切换仅影响样张。",
+            "basis": "霓虹边框卡片 / 反模式"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "aesthetic",
+        "title": "精密与衰败：同一画面的张力",
+        "type": "layers",
+        "items": [
+          {
+            "title": "背景 / 城市与暗面",
+            "body": "近黑、暗蓝或深紫承托画面；纹理和磨损降低权重。",
+            "boundary": "背景维持稳定，纹理不覆盖必要内容。"
+          },
+          {
+            "title": "中景 / 表面与信息",
+            "body": "切角容器、等宽标识和必要数据形成界面。",
+            "boundary": "HUD 只在已有档案内容时采用，示例读数不是真实指标。"
+          },
+          {
+            "title": "前景 / 光与焦点",
+            "body": "选 1～2 种霓虹色，照亮标题、边框与关键元素。",
+            "boundary": "避免大面积霓虹填充与所有元素同时发光。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "内容决定形式，风格决定表现",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "需要选择视觉理念",
+            "action": "与 Galgame、高可视化极简并列比较",
+            "evidence": "已有选择沿用；本次收录不自动改变任何业务页面。"
+          },
+          {
+            "when": "已有角色或对象档案",
+            "action": "可参考 HUD、头像与等宽读数",
+            "evidence": "不为样张补采心率、威胁值或其他字段。"
+          },
+          {
+            "when": "连续正文与必要说明",
+            "action": "完整显示文字，保持清晰对比",
+            "evidence": "原稿暗灰仅作装饰；样张说明色为补充示意。"
+          },
+          {
+            "when": "使用故障、扫描线与噪点",
+            "action": "作用域限定，保留暂停与静态终态",
+            "evidence": "遵循减少动态效果，原稿纹理占位代码须补全。"
+          }
+        ]
+      },
+      {
+        "id": "source-provenance",
+        "title": "来源与此次整理边界",
+        "type": "principles",
+        "items": [
+          {
+            "title": "博客原稿",
+            "body": "Cyberpunk Web Design，ai-docs/cyberpunk-web-design，版本 1 / 2026-04-27；完整正文和 CSS 示例保留。"
+          },
+          {
+            "title": "仓库补充",
+            "body": "2026-10-27 收录，增加采用边界、五场景索引、可读性补充色与动效控制；独立附件未读取。"
+          },
+          {
+            "title": "交付范围",
+            "body": "仅维护设计参考、目录关联和本地派生样张；业务功能及生产状态不在本次变更范围。"
+          }
+        ]
+      }
+    ]
+  },
+  "hacker-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "深夜里一台老 CRT，屏幕上跑着一段永远没人读懂的 BASIC。屏幕、程序感与单色磷光建立氛围，所有进度和授权状态均为虚构示意。",
+    "reviewedSourceHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2",
+    "design": {
+      "layout": "hacker",
+      "title": "幽灵线路 1984",
+      "subtitle": "GHOST LINE / READY.",
+      "palette": [
+        {
+          "label": "屏幕黑",
+          "value": "#050805",
+          "token": "--bg"
+        },
+        {
+          "label": "面板黑",
+          "value": "#0A120A",
+          "token": "--panel"
+        },
+        {
+          "label": "磷光绿",
+          "value": "#33FF66",
+          "token": "--fg"
+        },
+        {
+          "label": "暗绿 · 装饰",
+          "value": "#1C7A3A",
+          "token": "--dim"
+        },
+        {
+          "label": "幽暗绿 · 装饰",
+          "value": "#0F3D1D",
+          "token": "--faint"
+        },
+        {
+          "label": "琥珀 · 整套换肤",
+          "value": "#FFB000",
+          "token": "--fg / amber"
+        },
+        {
+          "label": "选中高亮",
+          "value": "#5CF2FF",
+          "token": "--cyan"
+        },
+        {
+          "label": "拒绝边框",
+          "value": "#FF4040",
+          "token": "--alert"
+        },
+        {
+          "label": "必要说明 · 补充色",
+          "value": "#8AC99A",
+          "token": "样张说明 / green"
+        },
+        {
+          "label": "必要说明 · 补充色",
+          "value": "#D6B776",
+          "token": "样张说明 / amber"
+        }
+      ],
+      "paletteNote": "绿与琥珀不同时出现。原稿暗色只作装饰，说明使用已注明的补充色。原稿红色不足 7:1，拒绝文字用高对比主色，红色限于边框。",
+      "typography": [
+        {
+          "role": "mono",
+          "label": "ASCII 展示标题",
+          "sample": "████ GHOST / 1984 ████",
+          "reason": "块状字符形成标题，保留文字名称；ASCII 局部滚动。"
+        },
+        {
+          "role": "mono",
+          "label": "BASIC 清单 / 等宽",
+          "sample": "10 PRINT \"READY.\"",
+          "reason": "Fira Code、IBM Plex Mono、Courier New 与系统等宽回退。"
+        },
+        {
+          "role": "mono",
+          "label": "完整中文阅读",
+          "sample": "有些线路，只在夜里才会接通。",
+          "reason": "13–16px / 行高 1.7+ / 约 64ch；中文使用 Noto Sans Mono CJK SC 或系统黑体回退。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定幽灵线路后按已有内容采用 CRT、BASIC、ASCII 或静态阅读。数字菜单、虚构解码与授权浮层只是形式示意，不自动成为业务功能。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 180,
+          "description": "手动触发开机 240ms/行，解码 1.6s、40ms/帧，ASCII 40ms/行。光标 1s，屏幕 4s、最多 2% 亮度变化；运行序列时停止背景与光标。可重播、暂停、跳过；减少动态效果时直接给终态。长文无动画。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "开机画面",
+            "description": "ASCII 大字与逐行开机，字符进度条明确为虚构示意。",
+            "basis": "四条硬规则 / 构图与组件 / 动效"
+          },
+          {
+            "id": "dialogue",
+            "kind": "dialogue",
+            "title": "程序与选项",
+            "description": "BASIC 行号、PRINT 与数字按钮；选择后给出完整的虚构回应。",
+            "basis": "构图与组件"
+          },
+          {
+            "id": "collection",
+            "kind": "collection",
+            "title": "ASCII 档案",
+            "description": "三幅字符图形，LOAD 标识与逐行刷新；不加载真实数据。",
+            "basis": "构图与组件 / 动效"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "章节阅读",
+            "description": "连续完整正文、约 64ch 行长、REM 说明与青色 PRINT 强调。",
+            "basis": "字体 / 长文静态规则"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "界面与浮层",
+            "description": "整套换肤、焦点、禁用、解码与允许/拒绝 Dialog；均为示意。",
+            "basis": "配色 / 构图与组件 / 动效"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "screen-language",
+        "title": "从 CRT 到内容：四条硬规则",
+        "type": "layers",
+        "items": [
+          {
+            "title": "屏幕 / 低权重氛围",
+            "body": "黑底、极淡扫描线、暗角和辉光。",
+            "boundary": "效果仅覆盖样张，不遮挡导航或妨碍操作。"
+          },
+          {
+            "title": "程序 / 内容组织",
+            "body": "10、REM、PRINT、LOAD 与 READY. 形成复古语感。",
+            "boundary": "假终端是氛围；技术正文与真实状态必须准确。"
+          },
+          {
+            "title": "单色 / 焦点与结果",
+            "body": "绿或琥珀整套替换，青色表达选中，红边框表达拒绝。",
+            "boundary": "一次一个主色，文字至少 7:1，不依赖颜色传达结果。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "场景决定采用方式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "开机、解码或档案切换",
+            "action": "手动运行一个短序列",
+            "evidence": "保留重播、暂停、跳过，切换时取消旧任务。"
+          },
+          {
+            "when": "说明、长文与必要 REM",
+            "action": "完整显示，使用高对比说明色",
+            "evidence": "暗绿与幽暗绿不承载唯一信息，辉光不能替代对比度。"
+          },
+          {
+            "when": "系统要求减少动态效果",
+            "action": "直接呈现完整终态",
+            "evidence": "关闭光标闪烁、屏幕变化与逐行解码。"
+          },
+          {
+            "when": "权限或进度示意",
+            "action": "明确标注虚构，使用可访问 Dialog",
+            "evidence": "不改变真实鉴权；不将示例结果视为产品功能。"
+          }
+        ]
+      },
+      {
+        "id": "provenance",
+        "title": "附件来源与整理修正",
+        "type": "principles",
+        "items": [
+          {
+            "title": "完整参考",
+            "body": "依据用户于 2026-10-27 提供的七节设计说明与完整 HTML，覆盖开机、选项、档案、阅读、浮层。"
+          },
+          {
+            "title": "阅读与动效修正",
+            "body": "保留原色板，补充说明色；屏幕闪烁由附件 2.5% 调至不超过 2%；限制同屏运动数量。"
+          },
+          {
+            "title": "采用范围",
+            "body": "样张不是业务验收清单；同组设计已有选择时沿用，未选择时先比较并讨论。"
+          }
+        ]
+      }
+    ]
+  },
+  "qzone-2008-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "黑底、爆粉、银链和羽翼：把整个空间装成一句不肯小声说的宣言。原创斜刘海剪影、错位银框、火星文贴纸和棋盘格，保留张扬、粗粝的个人装修感。",
+    "reviewedSourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d",
+    "design": {
+      "layout": "qzone",
+      "title": "青春不打烊",
+      "subtitle": "NO RULES / JUST ME / 极繁怀旧再创作",
+      "palette": [
+        {
+          "label": "空间黑",
+          "value": "#080609",
+          "token": "--q-bg"
+        },
+        {
+          "label": "面板紫黑",
+          "value": "#180D1C",
+          "token": "--q-panel"
+        },
+        {
+          "label": "爆粉",
+          "value": "#FF64D8",
+          "token": "--q-pink"
+        },
+        {
+          "label": "电紫",
+          "value": "#D39AFF",
+          "token": "--q-purple"
+        },
+        {
+          "label": "银白正文",
+          "value": "#FFF1FA",
+          "token": "--q-text"
+        },
+        {
+          "label": "灰粉说明",
+          "value": "#C5AFC7",
+          "token": "--q-muted"
+        },
+        {
+          "label": "银紫装饰线",
+          "value": "#9677A0",
+          "token": "--q-line"
+        },
+        {
+          "label": "冰蓝撞色",
+          "value": "#91EDFF",
+          "token": "--q-ice"
+        },
+        {
+          "label": "银链与羽翼",
+          "value": "#D8D1DD",
+          "token": "--q-silver"
+        }
+      ],
+      "paletteNote": "爆粉主导，电紫与冰蓝局部碰撞；银色羽翼、链条与棋盘格提高装饰密度。色值为创作选择，不是历史取样；正文区保持稳定深底。",
+      "typography": [
+        {
+          "role": "sans",
+          "label": "火星文粗描边标题 / 硬阴影",
+          "sample": "莪の青春、卟落幕!!",
+          "reason": "32–72px，粗黑体、倾斜、硬描边和亮色叠字；旁边保留普通中文含义。"
+        },
+        {
+          "role": "sans",
+          "label": "贴纸昵称 / 符号签名",
+          "sample": "ゞ夜未央、星卟眠﹏",
+          "reason": "16–22px，可组合多层符号花体；导航、错误和正文保持普通中文。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 稳定阅读",
+          "sample": "把今天收好，明天再勇敢一点。",
+          "reason": "14–16px，行高 1.8–2；系统无衬线回退，正文不用火星文。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定后可采用近黑爆粉、羽翼碎心、银框、错位人物剪影、贴纸叠字与密集装饰。原始截图仅用于观察；样张图形原创，长文和实际操作保持清楚。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 160,
+          "description": "横幅一组星芒以 3.6s 周期缓慢呼吸，透明度 0.55–0.9。重播时模块 420ms 淡入并上移 8px，同时停止星芒；控件 160ms 过渡。暂停与减少动态效果给完整静态终态，长文无动画；无自动音频、滚动字幕或鼠标尾巴。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "空间首页",
+            "description": "原创斜刘海大幅剪影、羽翼碎心、银链、棋盘格与火星文叠字；构图比上一版更张扬、密集。",
+            "basis": "核心气质 / 构图与组件"
+          },
+          {
+            "id": "diary",
+            "kind": "diary",
+            "title": "情绪剪贴墙",
+            "description": "撕纸日志、磁带贴和叠放便签形成不同材质的情绪墙，角落日期票据与底部心情索引建立阅读顺序。",
+            "basis": "构图与组件 / 各场景验收"
+          },
+          {
+            "id": "album",
+            "kind": "album",
+            "title": "胶片接触印样",
+            "description": "底片主视窗、上下边孔与三格选片条，展示天台电线、球鞋和磁带三组不同主题原创 SVG；切换画面与说明同步。",
+            "basis": "相册 / 各场景验收"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "未寄出的私人信件",
+            "description": "齿边信封头、邮票、侧边私印、称呼、引句与落款组成完整信件，手机私印转横条，正文完整静态显示。",
+            "basis": "阅读约束 / 各场景验收"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "签名楼与音乐控制台",
+            "description": "横向双喇叭控制台置于楼层签名上方，结合字符边框、主人回帖纸条及复古留言预览；不使用通用卡片和气泡骨架。",
+            "basis": "播放器 / 留言 / 各场景验收"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "personal-stage",
+        "title": "用极繁拼贴装修宣言",
+        "type": "layers",
+        "items": [
+          {
+            "title": "第一眼 / 个人舞台",
+            "body": "大幅斜刘海剪影、羽翼碎心、火星文描边标题和银链争夺第一眼；普通中文译文紧邻装饰字。",
+            "boundary": "装饰字符只点题，不影响普通中文功能标签。"
+          },
+          {
+            "title": "第二眼 / 拼贴模块",
+            "body": "错位银框、爆粉贴纸、棋盘格与冰蓝标签构成密集拼贴，保留粗粝感。",
+            "boundary": "按已有内容采用，手机按阅读顺序变成单栏。"
+          },
+          {
+            "title": "读下去 / 稳定正文",
+            "body": "长文缩回稳定深底银框，银白正文与足够行距保持可读。",
+            "boundary": "星芒、纹理和渐变不穿过连续阅读内容。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "风格表达与功能边界",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "昵称与签名",
+            "action": "强化符号叠字并提供普通中文含义",
+            "evidence": "正文、导航、错误与权限提示使用普通中文。"
+          },
+          {
+            "when": "相册缺少授权素材",
+            "action": "使用明确标注的抽象图形占位",
+            "evidence": "不伪装真实照片，不使用真实访客资料。"
+          },
+          {
+            "when": "播放器和留言样张",
+            "action": "只演示外观与本地预览",
+            "evidence": "无音频，无假进度，不发送、不保存。"
+          },
+          {
+            "when": "动画与无障碍偏好",
+            "action": "限制持续运动，提供暂停与静态终态",
+            "evidence": "减少动态效果时关闭动画；焦点和状态不只靠颜色。"
+          }
+        ]
+      },
+      {
+        "id": "tone-and-provenance",
+        "title": "认真对待那份青春",
+        "type": "principles",
+        "items": [
+          {
+            "title": "怀旧再创作",
+            "body": "2026-10-28 按用户反馈强化极繁风，检索并查看旧空间截图；参考出处及本次转译在正文登记。"
+          },
+          {
+            "title": "情绪而非嘲弄",
+            "body": "用浪漫、倔强与个人表达建立气氛，不羞辱群体，也不复制真实昵称、头像或歌曲。"
+          },
+          {
+            "title": "按需采用",
+            "body": "五场景只覆盖设计参考形式；不要求业务新增留言、等级、充值、音乐或社交功能。"
+          }
+        ]
+      },
+      {
+        "id": "visual-references",
+        "title": "看过的参考，以及做出的转译",
+        "type": "principles",
+        "items": [
+          {
+            "title": "黑底银框截图",
+            "body": "查看回顾文章中的旧空间图像：提取大幅黑白人像、卷草框、错位排布与覆图文字，不复制人物和原句。"
+          },
+          {
+            "title": "同期装扮部件",
+            "body": "2008 年教程列出皮肤、挂件、漂浮物、横幅、公告栏与播放器；参考这些装扮的组合关系。"
+          },
+          {
+            "title": "原创设计取舍",
+            "body": "斜刘海、羽翼碎心与银链由 SVG/CSS 绘制；爆粉加冰蓝是本套创作选择，不宣称所有历史页面均如此。"
+          }
+        ]
+      },
+      {
+        "id": "scene-compositions",
+        "title": "四个内页，四种内容组织",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "表达当天的心情",
+            "action": "用撕纸、磁带与叠放便签组织情绪墙",
+            "evidence": "文字在纸片内可读，窄屏按阅读顺序堆叠。"
+          },
+          {
+            "when": "选择和查看相片",
+            "action": "用底片窗口与三格接触条展示选片关系",
+            "evidence": "三个画面主题不同，选中、说明与主图同步。"
+          },
+          {
+            "when": "阅读一段私人叙事",
+            "action": "用收信场景进入完整信纸正文",
+            "evidence": "邮票、私印、称呼、引句与落款建立信件结构。"
+          },
+          {
+            "when": "展示音乐外观与来访留言",
+            "action": "整台双喇叭控制台叠放在楼层签名上方",
+            "evidence": "保留实物构图与签名楼层，预览和焦点有效；无声音、无数据写入。"
+          }
+        ]
+      }
+    ]
   }
 }

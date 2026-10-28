@@ -41,7 +41,7 @@ function createRenderer() {
   const template=fs.readFileSync(path.join(__dirname,'page.html'),'utf8');
   const css=fs.readFileSync(path.join(__dirname,'theme.css'),'utf8');
   const js=fs.readFileSync(path.join(__dirname,'browser.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'exploration-browser.js'),'utf8');
-  const designJs=fs.readFileSync(path.join(__dirname,'design-gallery-browser.js'),'utf8');
+  const designJs=fs.readFileSync(path.join(__dirname,'hacker-gallery-browser.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'design-gallery-browser.js'),'utf8');
   function directory(ctx,out) {
     function card(r) {
       const old=r.history||[],status=r.status==='停用'?'停用':r.status.includes('参考')?'参考':'启用';
