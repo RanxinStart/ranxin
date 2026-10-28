@@ -61,7 +61,7 @@ function readInputs(root) {
     if(v.kind==='design'){
       if(v.flavor&&!['legacy','current'].includes(v.flavor))throw new Error(key+': invalid design flavor');
       if(!v.design||!Array.isArray(v.design.palette)||v.design.palette.length<3||!Array.isArray(v.design.typography)||!v.design.typography.length)throw new Error(key+': design needs palette and typography');
-      if(v.design.layout!==undefined&&v.design.layout!=='workbench')throw new Error(key+': invalid design layout');
+      if(v.design.layout!==undefined&&!['workbench','cyberpunk','hacker','qzone'].includes(v.design.layout))throw new Error(key+': invalid design layout');
       if(v.design.layout==='workbench'&&!v.design.gallery&&(!Array.isArray(v.design.workflow)||v.design.workflow.length<2||!Array.isArray(v.design.views)||!v.design.views.length))throw new Error(key+': workbench design needs workflow and views');
       for(const c of v.design.palette)if(!/^#[0-9a-f]{6}$/i.test(c.value))throw new Error(key+': invalid palette value');
       for(const a of ['design-preview','palette','typography'])anchors.add(a);

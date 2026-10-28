@@ -790,9 +790,89 @@
           "snapshotVisualHash": "a75b344e620938b6c2e39a895314f8ab9571a50481726107ba062b3811e1a405"
         }
       ]
+    },
+    "cyberpunk-design": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/cyberpunk-style.md",
+          "sourceHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c",
+          "mdHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c",
+          "visualHash": "e3a2bffe0d248b61319e6229e4f48046d904850238c388719d90ba619a601939",
+          "createdAt": "2026-10-27T13:13:57.846Z",
+          "md": "docs/rules/history/cyberpunk-design/1.0.md",
+          "html": "docs/rules/history/cyberpunk-design/1.0.html",
+          "visual": "docs/rules/history/cyberpunk-design/1.0.visual.json",
+          "htmlHash": "131fbf9033544c962f080318213ae01a6522793c43dd740a15a45ee753d4951c",
+          "snapshotVisualHash": "af5bab4cc7a7eb7ded6ac70d146789b775a73214676fab9d1fbee256e6dc98cb"
+        }
+      ]
+    },
+    "hacker-design": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/hacker-style.md",
+          "sourceHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2",
+          "mdHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2",
+          "visualHash": "bf150f738998b8293f576905614f118d4776b25b4937c4615cb085a070a7ea0e",
+          "createdAt": "2026-10-27T15:13:57.748Z",
+          "md": "docs/rules/history/hacker-design/1.0.md",
+          "html": "docs/rules/history/hacker-design/1.0.html",
+          "visual": "docs/rules/history/hacker-design/1.0.visual.json",
+          "htmlHash": "21bfc0c27ea66a8e714c2df5ec6400fb52a3a3f37c5e8b1b8e64aeedd91f7c00",
+          "snapshotVisualHash": "1eb1c4b430c6f9bef37c14c12678c994a6cce8d2b9ef4cb63fc892e8d7fffc6d"
+        }
+      ]
+    },
+    "qzone-2008-design": {
+      "currentVersion": "2.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/qzone-2008-style.md",
+          "sourceHash": "d67aad3bbedaf261211c96599506e35d5e0200afccd7330ef5739fef306c2447",
+          "mdHash": "d67aad3bbedaf261211c96599506e35d5e0200afccd7330ef5739fef306c2447",
+          "visualHash": "7bdf7ed56fff6694c7ddce777f08890dcf638151a692993202d6a8e55c38ec51",
+          "createdAt": "2026-10-28T04:19:11.761Z",
+          "md": "docs/rules/history/qzone-2008-design/1.0.md",
+          "html": "docs/rules/history/qzone-2008-design/1.0.html",
+          "visual": "docs/rules/history/qzone-2008-design/1.0.visual.json",
+          "htmlHash": "02a62756897e70310fe5ed79dbdb0adbc2ffb71391a5446f916ab27d546ff55c",
+          "snapshotVisualHash": "e754640a68fd8e7c748b2c243ecc5967d826395ff558ed76515ba70a9eea20e8"
+        },
+        {
+          "version": "2.0",
+          "source": "docs/preferences/qzone-2008-style.md",
+          "sourceHash": "70e4e4b92c2f2a954ef4ea530e38383c5951e98a17671679620d41a678f51372",
+          "mdHash": "70e4e4b92c2f2a954ef4ea530e38383c5951e98a17671679620d41a678f51372",
+          "visualHash": "596982038b715b0f483431aa4dd4e3e52e14c1affc4375b0625859b5c42461c4",
+          "createdAt": "2026-10-28T05:18:54.256Z",
+          "md": "docs/rules/history/qzone-2008-design/2.0.md",
+          "html": "docs/rules/history/qzone-2008-design/2.0.html",
+          "visual": "docs/rules/history/qzone-2008-design/2.0.visual.json",
+          "htmlHash": "7a78d11db69fe9ef25b710554584c9419b01f26b44b101f61ec27e874f7bf001",
+          "snapshotVisualHash": "f1e0cb7f14f56536fc3eeabdaf65b7b25718f844cca0fcf9a2e4664eef61d57b"
+        },
+        {
+          "version": "2.1",
+          "source": "docs/preferences/qzone-2008-style.md",
+          "sourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d",
+          "mdHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d",
+          "visualHash": "e6ad065ecd4abb143d05dd9f1f54063d8ee227bf42c1b0ba2e8f630fa0525191",
+          "createdAt": "2026-10-28T05:25:45.770Z",
+          "md": "docs/rules/history/qzone-2008-design/2.1.md",
+          "html": "docs/rules/history/qzone-2008-design/2.1.html",
+          "visual": "docs/rules/history/qzone-2008-design/2.1.visual.json",
+          "htmlHash": "2d88752125d60e64fee062d72e11a811a29942fdf33ee56275108712c9816ec0",
+          "snapshotVisualHash": "cb8b8bebfdf6c09f46c4e4fcd220bf790bcaf3df5f93ea85d4211fbce1878a0f"
+        }
+      ]
     }
   },
-  "catalogHash": "fe09396867ca742c898fb43b520e31850b9fffd2d92bc384af20da5cdb3badf8",
+  "catalogHash": "c601cf21bb6cb70ab45fbb1f628552da7c02a63a51e6d5a2c2c7334b93fb32db",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

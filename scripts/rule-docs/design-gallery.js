@@ -1,11 +1,16 @@
 const galgame=require('./galgame-gallery');
 const minimal=require('./minimal-gallery');
+const cyberpunk=require('./cyberpunk-gallery');
+const hacker=require('./hacker-gallery');
+const qzone=require('./qzone-gallery');
 const path=require('node:path');
-const kinds={galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states']};
+const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states']};
+const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='workbench'?'minimal':'galgame';
+const renderers={galgame,minimal,cyberpunk,hacker,qzone};
 
 function validateGallery(design,required=false) {
   if(!design.gallery){if(required)throw new Error('Current design needs five distinct samples and a motion demonstration');return new Set();}
-  const g=design.gallery,style=design.layout==='workbench'?'minimal':'galgame';
+  const g=design.gallery,style=galleryStyle(design);
   if(g.schemaVersion!==1||!Array.isArray(g.samples)||g.samples.length<5||!g.motion||!g.motion.description)throw new Error('Design gallery needs five samples and motion context');
   if(required&&!design.usage)throw new Error('Current design needs explicit reference usage');
   if(design.usage&&(design.usage.mode!=='reference'||typeof design.usage.summary!=='string'||!design.usage.summary.trim()))throw new Error('Invalid design reference usage');
@@ -15,7 +20,7 @@ function validateGallery(design,required=false) {
     if(!/^[a-z][a-z0-9-]*$/.test(sample.id)||ids.has(anchor)||used.has(sample.kind)||!kinds[style].includes(sample.kind)||!sample.title||!sample.description||!sample.basis)throw new Error('Invalid/duplicate design sample: '+sample.id);
     ids.add(anchor);used.add(sample.kind);
   }
-  const fields=style==='galgame'?['fadeMs','breatheMs','textMs']:['transitionMs'];
+  const fields=style==='galgame'?['fadeMs','breatheMs','textMs']:style==='cyberpunk'?['transitionMs','glitchMs','pulseMs']:['transitionMs'];
   for(const field of fields)if(!Number.isInteger(g.motion[field])||g.motion[field]<1||g.motion[field]>20000)throw new Error('Invalid design motion duration: '+field);
   return ids;
 }
@@ -60,12 +65,12 @@ const css=`
 @media(max-width:650px){.design-gallery-bar{padding:17px}.design-gallery-actions{width:100%}.design-gallery-nav{flex-wrap:nowrap;overflow:auto;padding-bottom:6px}.design-gallery-nav a{white-space:nowrap}.design-example-heading{align-items:flex-start}.design-example-heading h3{font-size:17px}.design-example-heading a{display:none}.design-example-note{display:block}.design-example-note span{display:block;margin-top:5px}.design-demo-dialog{padding:22px}}
 `;
 function render(design,esc) {
-  const style=design.layout==='workbench'?'minimal':'galgame',g=design.gallery;
+  const style=galleryStyle(design),g=design.gallery;
   const theme=style==='minimal'?'<div class="design-theme-controls" aria-label="样张配色"><button type="button" data-demo-theme="light" aria-pressed="true">浅色</button><button type="button" data-demo-theme="dark" aria-pressed="false">深色</button></div>':'';
-  const variables=style==='galgame'?'--demo-fade:'+g.motion.fadeMs+'ms;--demo-breathe:'+g.motion.breatheMs+'ms;--demo-text:'+g.motion.textMs+'ms':'--demo-fade:'+g.motion.transitionMs+'ms';
-  const samples=g.samples.map((sample,index)=>'<section class="design-example" id="design-sample-'+esc(sample.id)+'" data-design-sample="'+esc(sample.kind)+'"><header class="design-example-heading"><h3><span>'+String(index+1).padStart(2,'0')+'</span>'+esc(sample.title)+'</h3><a href="#design-sample-'+esc(sample.id)+'">#design-sample-'+esc(sample.id)+'</a></header>'+(style==='galgame'?galgame.sample(sample.kind,design,esc):minimal.sample(sample.kind,design,esc))+'<p class="design-example-note"><span>'+esc(sample.description)+'</span><span>依据：'+esc(sample.basis)+'</span></p></section>').join('');
+  const variables=style==='galgame'?'--demo-fade:'+g.motion.fadeMs+'ms;--demo-breathe:'+g.motion.breatheMs+'ms;--demo-text:'+g.motion.textMs+'ms':'--demo-fade:'+g.motion.transitionMs+'ms'+(style==='cyberpunk'?';--cyber-glitch:'+g.motion.glitchMs+'ms;--cyber-pulse:'+g.motion.pulseMs+'ms':'');
+  const samples=g.samples.map((sample,index)=>'<section class="design-example" id="design-sample-'+esc(sample.id)+'" data-design-sample="'+esc(sample.kind)+'"><header class="design-example-heading"><h3><span>'+String(index+1).padStart(2,'0')+'</span>'+esc(sample.title)+'</h3><a href="#design-sample-'+esc(sample.id)+'">#design-sample-'+esc(sample.id)+'</a></header>'+renderers[style].sample(sample.kind,design,esc)+'<p class="design-example-note"><span>'+esc(sample.description)+'</span><span>依据：'+esc(sample.basis)+'</span></p></section>').join('');
   const usage='<aside class="design-reference-notice" id="design-reference"><h2>可选设计参考 · 按需采用</h2><p>'+esc(design.usage&&design.usage.summary||'按实际页面内容选择适用的构图、组件与动效。')+'</p><p>五个场景用于展示参考范围；实际任务只采用需要的形式。样张中的角色、关系、控件与动画不自动成为业务需求。</p><a href="#source">阅读 Markdown 使用条件 ↗</a></aside>';
-  return '<section class="visual-section design-gallery '+(style==='minimal'?'minimal-gallery':'galgame-gallery')+'" id="design-preview" data-visual-type="design" data-gallery-style="'+style+'" data-motion="live" data-demo-theme="light" data-text-ms="'+(g.motion.textMs||0)+'" style="'+variables+'">'+usage+'<div class="design-gallery-bar"><div><p class="eyebrow">DESIGN IN FIVE SCENES / 五个场景的设计样张</p><h2>把理念放进不同的画面里</h2><p data-demo-motion-status>仅在本页演示，不改变规则与业务数据。</p></div>'+theme+'<div class="design-gallery-actions"><button type="button" data-demo-replay>重播演示</button><button type="button" data-demo-pause aria-pressed="false">暂停动效</button></div></div><nav class="design-gallery-nav" aria-label="设计样张">'+g.samples.map((s,i)=>'<a href="#design-sample-'+esc(s.id)+'">'+String(i+1).padStart(2,'0')+' '+esc(s.title)+'</a>').join('')+'</nav>'+samples+'<aside class="design-motion-note" id="design-motion"><h3>动效也属于设计本身</h3><p>'+esc(g.motion.description)+'</p><p>可重播或暂停；系统启用减少动态效果时直接呈现完整内容。所有文字、元素与插画均为形式示意。</p></aside></section>';
+  return '<section class="visual-section design-gallery '+(style+'-gallery')+'" id="design-preview" data-visual-type="design" data-gallery-style="'+style+'" data-motion="live" data-demo-theme="light" data-text-ms="'+(g.motion.textMs||0)+'" style="'+variables+'">'+usage+'<div class="design-gallery-bar"><div><p class="eyebrow">DESIGN IN FIVE SCENES / 五个场景的设计样张</p><h2>把理念放进不同的画面里</h2><p data-demo-motion-status>仅在本页演示，不改变规则与业务数据。</p></div>'+theme+'<div class="design-gallery-actions"><button type="button" data-demo-replay>重播演示</button>'+(style==='hacker'?'<button type="button" data-gh-skip>跳过 / 显示终态</button>':'')+'<button type="button" data-demo-pause aria-pressed="false">暂停动效</button></div></div><nav class="design-gallery-nav" aria-label="设计样张">'+g.samples.map((s,i)=>'<a href="#design-sample-'+esc(s.id)+'">'+String(i+1).padStart(2,'0')+' '+esc(s.title)+'</a>').join('')+'</nav>'+samples+'<aside class="design-motion-note" id="design-motion"><h3>动效也属于设计本身</h3><p>'+esc(g.motion.description)+'</p><p>可重播或暂停；系统启用减少动态效果时直接呈现完整内容。所有文字、元素与插画均为形式示意。</p></aside></section>';
 }
-function style(design){return css+(design.layout==='workbench'?minimal.css:galgame.css);}
+function style(design){return css+renderers[galleryStyle(design)].css;}
 module.exports={validateGallery,validateDesignReference,render,style};

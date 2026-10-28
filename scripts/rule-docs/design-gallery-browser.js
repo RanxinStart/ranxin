@@ -5,6 +5,7 @@
     const status=gallery.querySelector('[data-demo-motion-status]');
     const writers=new Map();let paused=false;
     const moving=()=>!paused&&!reduced.matches;
+    const ghost=initGhostGallery(gallery,moving);
     function finish(writer){clearTimeout(writer.timer);writer.el.textContent=writer.text;writer.el.closest('.gal-dialogue-box').dataset.typing='false';}
     function type(writer){
       clearTimeout(writer.timer);
@@ -23,15 +24,19 @@
     }
     function syncMotion(){
       gallery.dataset.motion=reduced.matches?'reduced':paused?'paused':'live';
+      if(!moving())gallery.classList.remove('qq-replaying');
       pause.disabled=reduced.matches;pause.setAttribute('aria-pressed',String(paused));
       pause.textContent=reduced.matches?'系统已减少动效':paused?'启用动效':'暂停动效';
       status.textContent=reduced.matches?'已遵循系统的减少动态效果偏好，文字完整显示。':paused?'动效已暂停，文字完整显示。':'样张动效已启用；重播、选择和浮层均只影响本页示意。';
+      if(!moving()&&ghost)ghost.finish();
       if(!moving())for(const writer of writers.values())finish(writer);
     }
     for(const el of gallery.querySelectorAll('[data-demo-typewriter]'))writers.set(el,{el,text:el.dataset.fullText,initial:el.dataset.fullText,timer:null});
     pause.addEventListener('click',()=>{paused=!paused;syncMotion();});
     reduced.addEventListener('change',syncMotion);syncMotion();
     function replayAll(){
+      if(ghost)ghost.replay();
+      if(gallery.dataset.galleryStyle==='qzone'&&moving()){gallery.classList.remove('qq-replaying');void gallery.offsetWidth;gallery.classList.add('qq-replaying');}
       if(moving())for(const animation of gallery.getAnimations({subtree:true}))if(typeof animation.animationName==='string')animation.currentTime=0;
       for(const el of gallery.querySelectorAll('.demo-enter,.gal-paper'))replay(el);
       for(const writer of writers.values())type(writer);
@@ -89,8 +94,25 @@
       const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));gallery.querySelector('[data-minimal-motion]').classList.toggle('is-highlighted',active);gallery.querySelector('[data-minimal-motion-label]').textContent=active?'强调呈现':'默认呈现';
     });
     for(const button of gallery.querySelectorAll('[data-demo-replay-transition]'))button.addEventListener('click',()=>replay(gallery.querySelector('[data-minimal-motion]')));
+    const qqHome=gallery.querySelector('.qq-home');
+    if(qqHome)qqHome.addEventListener('animationend',()=>gallery.classList.remove('qq-replaying'));
+    for(const button of gallery.querySelectorAll('[data-qq-photo]'))button.addEventListener('click',()=>{
+      const label=button.lastElementChild?button.lastElementChild.textContent:button.textContent;
+      const art=gallery.querySelector('[data-qq-art]');art.dataset.qqArt=button.dataset.qqPhoto;art.setAttribute('aria-label',label+' / 原创图形');
+      gallery.querySelector('[data-qq-caption]').textContent=label+' · 原创 SVG 图形';
+      for(const other of gallery.querySelectorAll('[data-qq-photo]'))other.setAttribute('aria-pressed',String(other===button));
+    });
+    for(const button of gallery.querySelectorAll('[data-qq-player]'))button.addEventListener('click',()=>{
+      const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));
+      const console=button.closest('.qx-boombox');if(console)console.dataset.display=active?'active':'idle';
+      button.textContent=active?'Ⅱ 返回静止展示态':'▷ 切换播放展示态';
+      gallery.querySelector('[data-qq-player-status]').textContent=active?'当前：播放外观展示 · 无音频':'当前：静止展示 · 无音频';
+    });
+    for(const button of gallery.querySelectorAll('[data-cyber-toggle]'))button.addEventListener('click',()=>{
+      const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));gallery.querySelector('[data-cyber-result]').textContent=active?'当前呈现：强调状态':'当前呈现：默认状态';
+    });
     for(const button of gallery.querySelectorAll('[data-demo-open]'))button.addEventListener('click',()=>{const dialog=document.getElementById(button.dataset.demoOpen);if(!dialog.open)dialog.showModal();});
     for(const button of gallery.querySelectorAll('[data-demo-close]'))button.addEventListener('click',()=>button.closest('dialog').close());
-    window.addEventListener('pagehide',()=>{for(const writer of writers.values())finish(writer);});
+    window.addEventListener('pagehide',()=>{if(ghost)ghost.finish();for(const writer of writers.values())finish(writer);});
   }
 })();
