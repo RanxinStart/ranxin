@@ -1,0 +1,107 @@
+/* ─────────────────────────────────────────────────────────────
+   Design tokens · 记忆宫殿（夜间阅览室）
+   深墨蓝是舞台，暖白是书页，樱粉只做焦点。
+   所有组件与页面只消费语义变量，不再直接写色值。
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  /* 表面：由深到浅的五个层次 */
+  --surface-rail: #070a14;
+  --surface-canvas: #0a0e1b;
+  --surface-raised: #11162a;
+  --surface-card: #151a2e;
+  --surface-inset: #0b1020;
+  --surface-hover: #1a2038;
+
+  /* 前景文字：四级 */
+  --fg-1: #edeaf4;
+  --fg-2: #b3aec6;
+  --fg-3: #7c7893;
+  --fg-4: #55516a;
+
+  /* 分隔线：三级 */
+  --line-1: rgba(237, 234, 244, 0.07);
+  --line-2: rgba(237, 234, 244, 0.12);
+  --line-3: rgba(237, 234, 244, 0.2);
+
+  /* 情绪色 */
+  --sakura: #ffb7c5;
+  --sakura-deep: #f292a8;
+  --sakura-rgb: 255 183 197;
+  --sky: #a8d8ff;
+  --sky-rgb: 168 216 255;
+  --gold: #d4af37;
+  --gold-rgb: 212 175 55;
+  --alert: #e4575f;
+  --alert-rgb: 228 87 95;
+  --ok: #7fbf9a;
+  --ok-rgb: 127 191 154;
+  --warn: #d9a441;
+  --warn-rgb: 217 164 65;
+
+  /* 纸面（阅读层） */
+  --paper: #fbf7ee;
+  --paper-2: #f4eee1;
+  --paper-fg-1: #221c2e;
+  --paper-fg-2: #4c4459;
+  --paper-fg-3: #7b7288;
+  --paper-line: rgba(34, 28, 46, 0.14);
+  --paper-line-soft: rgba(34, 28, 46, 0.08);
+
+  /* 字体 */
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+
+  /* 圆角 */
+  --r-xs: 5px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* 阴影与光晕 */
+  --shadow-1: 0 1px 2px rgba(3, 6, 14, 0.4);
+  --shadow-2: 0 12px 32px -12px rgba(3, 6, 14, 0.7);
+  --shadow-3: 0 28px 70px -24px rgba(3, 6, 14, 0.85);
+  --glow-sakura: 0 0 0 1px rgba(var(--sakura-rgb) / 0.28), 0 8px 30px -14px rgba(var(--sakura-rgb) / 0.5);
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-1: 140ms;
+  --dur-2: 220ms;
+  --dur-3: 400ms;
+
+  /* 版式 */
+  --rail-w: 236px;
+  --content-max: 1480px;
+}
+
+/* 纸面作用域：同一套变量名，换成墨色前景与更深的强调色，组件无需感知 */
+.paper-scope {
+  --fg-1: var(--paper-fg-1);
+  --fg-2: var(--paper-fg-2);
+  --fg-3: var(--paper-fg-3);
+  --fg-4: rgba(34, 28, 46, 0.38);
+  --line-1: var(--paper-line-soft);
+  --line-2: var(--paper-line);
+  --line-3: rgba(34, 28, 46, 0.26);
+  --surface-inset: #efe7d6;
+  --surface-hover: #fffdf7;
+
+  /* 浅底上的强调色需要压深，否则粉/天蓝会糊成一片 */
+  --sakura: #b8435f;
+  --sakura-rgb: 184 67 95;
+  --sky: #2f6f9e;
+  --sky-rgb: 47 111 158;
+  --gold: #9a7a24;
+  --gold-rgb: 154 122 36;
+  --alert: #b04a51;
+  --alert-rgb: 176 74 81;
+  --ok: #3f7a58;
+  --ok-rgb: 63 122 88;
+  --warn: #96681f;
+  --warn-rgb: 150 104 31;
+}

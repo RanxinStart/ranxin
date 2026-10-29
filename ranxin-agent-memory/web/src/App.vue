@@ -1,40 +1,35 @@
 <template>
   <AppLayout v-if="isLoggedIn">
     <template #content>
-      <n-config-provider :theme="darkTheme" :theme-overrides="themeOverrides">
-        <n-message-provider>
-          <router-view v-slot="{ Component }">
-            <transition name="page-fade" mode="out-in">
-              <component :is="Component" />
-            </transition>
-          </router-view>
-          <FunctionGenView />
-        </n-message-provider>
-      </n-config-provider>
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
+      <FunctionGenView />
     </template>
   </AppLayout>
+
   <router-view v-else />
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { NMessageProvider, NConfigProvider, darkTheme } from 'naive-ui'
 import { FunctionGenView } from '@stardev/fn-component-gen'
-import { isAuthenticated, removeToken } from '@/utils/auth'
-import { authApi } from '@/api'
 import AppLayout from '@/layout/AppLayout.vue'
-import { themeOverrides } from '@/layout/theme'
+import { authApi } from '@/api'
+import { isAuthenticated, removeToken } from '@/utils/auth'
 
 const route = useRoute()
 const isLoggedIn = ref(isAuthenticated())
-let verificationInterval: number | null = null
+let verificationTimer: number | null = null
 
 watch(
   () => route.fullPath,
   () => {
     isLoggedIn.value = isAuthenticated()
-  }
+  },
 )
 
 const verifyToken = async () => {
@@ -53,12 +48,12 @@ const verifyToken = async () => {
 
 onMounted(() => {
   verifyToken()
-  verificationInterval = window.setInterval(verifyToken, 300000)
+  verificationTimer = window.setInterval(verifyToken, 300000)
 })
 
 onUnmounted(() => {
-  if (verificationInterval) {
-    clearInterval(verificationInterval)
+  if (verificationTimer) {
+    window.clearInterval(verificationTimer)
   }
 })
 </script>

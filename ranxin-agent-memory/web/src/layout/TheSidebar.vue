@@ -1,118 +1,60 @@
 <template>
-  <button
-    class="block md:hidden fixed top-4 left-4 z-[100] rounded-lg px-3 py-2 cursor-pointer text-lg border bg-[var(--color-bg-deepest)]/90 border-[var(--color-border-pink)] text-[var(--color-primary)]"
-    @click="toggleMobileMenu"
-  >
-    <RIcon v-if="mobileMenuOpen" :icon="CloseOutline" :size="18" />
-    <RIcon v-else :icon="MenuOutline" :size="18" />
-  </button>
+  <!-- 移动端遮罩 -->
+  <Transition name="veil">
+    <div v-if="mobileNavOpen" class="nav-veil" @click="closeNav" />
+  </Transition>
 
-  <div
-    class="fixed inset-0 bg-black/50 z-40"
-    :class="mobileMenuOpen ? 'block' : 'hidden'"
-    @click="closeMobileMenu"
-  ></div>
+  <aside class="rail" :class="{ 'is-open': mobileNavOpen }">
+    <router-link to="/overview" class="rail__brand" @click="closeNav">
+      <span class="rail__mark" aria-hidden="true" />
+      <span class="rail__title">记忆宫殿</span>
+      <span class="rail__sub">Memory Palace</span>
+    </router-link>
 
-  <div class="vn-particles" ref="particlesRef">
-    <div
-      v-for="i in 30"
-      :key="i"
-      class="particle"
-      :style="particleStyle(i)"
-    ></div>
-  </div>
-
-  <aside
-    class="sidebar min-h-screen flex flex-col fixed left-0 top-0 z-50 backdrop-blur-[10px] transition-transform duration-300 ease-in-out max-md:-translate-x-full"
-    :class="{ 'max-md:translate-x-0': mobileMenuOpen }"
-  >
-    <div :class="tailwindStyle.sidebarHeader">
-      <h1 class="vn-title mb-1" :class="tailwindStyle.sidebarTitle" :style="{ filter: 'drop-shadow(0 0 10px var(--color-shadow-pink))' }">记忆宫殿</h1>
-      <p :class="tailwindStyle.sidebarSubtitle">Memory Palace</p>
-    </div>
-
-    <nav class="flex-1 py-4 max-lg:py-3">
-      <router-link to="/memories" :class="[tailwindStyle.navItem, { active: $route.path === '/memories' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="BulbOutline" :size="16" />
-        <span>记忆</span>
-      </router-link>
-      <router-link to="/project-knowledge" :class="[tailwindStyle.navItem, { active: $route.path === '/project-knowledge' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="BookOutline" :size="16" />
-        <span>项目知识库</span>
-      </router-link>
-      <router-link to="/status" :class="[tailwindStyle.navItem, { active: $route.path === '/status' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="PulseOutline" :size="16" />
-        <span>状态</span>
-      </router-link>
-      <router-link to="/settings" :class="[tailwindStyle.navItem, { active: $route.path === '/settings' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="SettingsOutline" :size="16" />
-        <span>设置</span>
-      </router-link>
-      <router-link to="/guide" :class="[tailwindStyle.navItem, { active: $route.path === '/guide' }]" @click="closeMobileMenu">
-        <RIcon class="nav-icon" :class="tailwindStyle.navIcon" :icon="HelpCircleOutline" :size="16" />
-        <span>指南</span>
+    <nav class="rail__nav" aria-label="主导航">
+      <span class="label-caps rail__label">目录</span>
+      <router-link
+        v-for="item in navigation"
+        :key="item.path"
+        :to="item.path"
+        class="rail__item"
+        :class="{ 'is-active': route.path === item.path }"
+        @click="closeNav"
+      >
+        <RIcon :icon="item.icon" :size="15" class="rail__icon" />
+        <span class="rail__text">{{ item.label }}</span>
+        <span class="rail__en">{{ item.en }}</span>
       </router-link>
     </nav>
 
-    <div :class="tailwindStyle.sidebarFooter">
-      <div class="text-center mb-3">
-        <span class="text-xs text-[var(--color-text-muted)]"><RIcon :icon="PersonOutline" :size="12" /> 管理员</span>
+    <div class="rail__foot">
+      <div class="rail__account">
+        <span class="rail__avatar" aria-hidden="true">燃</span>
+        <div class="rail__who">
+          <span class="rail__name">管理员</span>
+          <span class="rail__role">Administrator</span>
+        </div>
       </div>
-      <button @click="logout" :class="tailwindStyle.logoutBtn">
-        <span class="flex items-center gap-2"><RIcon :icon="LogOutOutline" :size="14" /> 退出</span>
+      <button type="button" class="rail__logout" @click="logout">
+        <RIcon :icon="LogOutOutline" :size="13" />
+        退出登录
       </button>
     </div>
   </aside>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { removeToken } from '@/utils/auth'
+import { useRoute, useRouter } from 'vue-router'
 import RIcon from '@/components/RIcon.vue'
-import {
-  MenuOutline, CloseOutline, BulbOutline, BookOutline,
-  PulseOutline, SettingsOutline, HelpCircleOutline,
-  LogOutOutline, PersonOutline
-} from '@vicons/ionicons5'
+import { LogOutOutline } from '@vicons/ionicons5'
+import { navigation, mobileNavOpen } from './navigation'
+import { removeToken } from '@/utils/auth'
 
-const tailwindStyle = {
-  navItem: 'nav-item flex items-center gap-3 px-5 py-3 text-[var(--color-text-muted)] no-underline transition-all duration-300 ease-in-out relative text-sm hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-pink-subtle)] max-lg:px-4 max-lg:py-3 max-lg:text-[13px] min-[1920px]:px-6 min-[1920px]:py-4 min-[1920px]:text-[15px] min-[3840px]:px-8 min-[3840px]:py-4 min-[3840px]:text-base',
-  navIcon: 'opacity-70',
-  sidebarHeader: 'py-6 px-5 pb-5 text-center border-b border-[var(--color-bg-pink-subtle)] max-lg:py-5 max-lg:px-4 max-lg:pb-3 min-[1920px]:py-8 min-[1920px]:px-6 min-[1920px]:pb-6 min-[3840px]:py-10 min-[3840px]:px-8 min-[3840px]:pb-8',
-  sidebarTitle: 'text-xl max-lg:text-base min-[1920px]:text-[22px] min-[3840px]:text-[26px]',
-  sidebarSubtitle: 'text-[11px] text-[var(--color-text-muted)] tracking-[2px] uppercase min-[1920px]:text-xs',
-  sidebarFooter: 'py-4 px-5 border-t border-[var(--color-bg-pink-subtle)]',
-  logoutBtn: 'w-full bg-transparent border border-[var(--color-border-pink)] rounded-lg text-[var(--color-primary)] py-2 text-xs tracking-[2px] cursor-pointer transition-all duration-300 ease-in-out hover:bg-[var(--color-bg-pink-subtle)] hover:border-[var(--color-primary)] hover:shadow-[0_0_15px_var(--color-shadow-pink)]',
-}
-
-const router = useRouter()
 const route = useRoute()
-const particlesRef = ref<HTMLElement | null>(null)
-const mobileMenuOpen = ref(false)
+const router = useRouter()
 
-const toggleMobileMenu = () => {
-  mobileMenuOpen.value = !mobileMenuOpen.value
-}
-
-const closeMobileMenu = () => {
-  mobileMenuOpen.value = false
-}
-
-const particleStyle = (i: number) => {
-  const seed = i * 137.508
-  const x = (seed * 7) % 100
-  const delay = (seed * 3) % 20
-  const duration = 15 + (seed % 10)
-  const size = 4 + (i % 6)
-  return {
-    left: `${x}%`,
-    animationDelay: `${delay}s`,
-    animationDuration: `${duration}s`,
-    width: `${size}px`,
-    height: `${size}px`,
-    opacity: 0.2 + (i % 3) * 0.15,
-  }
+const closeNav = () => {
+  mobileNavOpen.value = false
 }
 
 const logout = () => {
@@ -122,76 +64,256 @@ const logout = () => {
 </script>
 
 <style scoped>
-.sidebar {
-  width: var(--sidebar-width, 220px);
-  background: var(--color-bg-input-dark);
-  border-right: 1px solid var(--color-bg-pink);
+.rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: var(--rail-w);
+  background: var(--surface-rail);
+  border-right: 1px solid var(--line-1);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 
-.nav-item::before {
+/* 顶部的暖光，让暗色侧栏不至于死板 */
+.rail::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(180deg, var(--color-primary), var(--color-secondary));
+  inset: 0 0 auto;
+  height: 220px;
+  background: radial-gradient(240px 160px at 24% 0%, rgba(var(--sakura-rgb) / 0.09), transparent 70%);
+  pointer-events: none;
+}
+
+/* ── 品牌区 ── */
+.rail__brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 22px 22px;
+  border-bottom: 1px solid var(--line-1);
+  text-decoration: none;
+}
+
+.rail__mark {
+  width: 22px;
+  height: 1px;
+  margin-bottom: 14px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.rail__title {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--fg-1);
+}
+
+.rail__sub {
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+/* ── 导航 ── */
+.rail__nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 12px;
+  overflow-y: auto;
+}
+
+.rail__label {
+  padding: 0 10px;
+  margin-bottom: 10px;
+  font-size: 9.5px;
+  color: var(--fg-4);
+}
+
+.rail__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--r-sm);
+  color: var(--fg-3);
+  text-decoration: none;
+  transition:
+    color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+
+.rail__item::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 2px;
+  height: 0;
+  transform: translateY(-50%);
+  border-radius: var(--r-pill);
+  background: var(--sakura);
+  transition: height var(--dur-2) var(--ease-out);
+}
+
+.rail__item:hover {
+  color: var(--fg-1);
+  background: rgba(237, 234, 244, 0.035);
+}
+
+.rail__item.is-active {
+  color: var(--sakura);
+  background: linear-gradient(90deg, rgba(var(--sakura-rgb) / 0.1), rgba(var(--sakura-rgb) / 0.015));
+}
+
+.rail__item.is-active::before {
+  height: 16px;
+}
+
+.rail__icon {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.rail__item.is-active .rail__icon {
+  opacity: 1;
+}
+
+.rail__text {
+  flex: 1;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.rail__en {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-4);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transform: translateX(-3px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
 }
 
-.nav-item.active::before {
-  opacity: 1;
+.rail__item:hover .rail__en,
+.rail__item.is-active .rail__en {
+  opacity: 0.85;
+  transform: translateX(0);
 }
 
-.nav-item.active {
-  color: var(--color-primary);
-  background: var(--color-bg-pink-subtle);
+/* ── 底部 ── */
+.rail__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 20px;
+  border-top: 1px solid var(--line-1);
 }
 
-.nav-item.active .nav-icon {
-  opacity: 1;
-  animation: icon-pulse 2s ease-in-out infinite;
+.rail__account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-@keyframes icon-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.2); }
+.rail__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-3);
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  color: var(--fg-2);
 }
 
-@media (min-width: 1920px) {
-  :root {
-    --sidebar-width: 260px;
+.rail__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rail__name {
+  font-size: 12px;
+  color: var(--fg-2);
+}
+
+.rail__role {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+.rail__logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg-3);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition:
+    color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+
+.rail__logout:hover {
+  color: var(--sakura);
+  border-color: rgba(var(--sakura-rgb) / 0.4);
+  background: rgba(var(--sakura-rgb) / 0.06);
+}
+
+/* ── 移动端 ── */
+.nav-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(4, 7, 14, 0.66);
+  backdrop-filter: blur(3px);
+}
+
+.veil-enter-active,
+.veil-leave-active {
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+.veil-enter-from,
+.veil-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 1023px) {
+  .rail {
+    width: 268px;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-3);
   }
-}
 
-@media (min-width: 2560px) {
-  :root {
-    --sidebar-width: 280px;
-  }
-}
-
-@media (min-width: 3840px) {
-  :root {
-    --sidebar-width: 320px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .sidebar {
-    width: 180px;
-  }
-}
-
-@media (max-width: 768px) {
-  .sidebar {
-    width: 260px;
-  }
-}
-
-@media (max-width: 480px) {
-  .sidebar {
-    width: 80vw;
+  .rail.is-open {
+    transform: translateX(0);
   }
 }
 </style>

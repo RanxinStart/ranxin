@@ -1,36 +1,123 @@
 <template>
-  <n-modal v-model:show="visible" preset="card" :style="{ maxWidth: '600px', transformOrigin: 'center' }" :bordered="false" :closable="false">
+  <GDialog v-model:show="visible" size="sm" :closable="false" :close-on-veil="false">
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-full bg-[rgba(255,80,80,0.15)] flex items-center justify-center flex-shrink-0">
-          <RIcon :icon="AlertCircleOutline" :size="18" class="text-[#ff6b6b]" />
-        </div>
-        <span class="text-xl font-semibold text-[var(--color-text-primary)]">确认删除</span>
+      <div class="del-head">
+        <span class="del-head__mark">
+          <RIcon :icon="AlertCircleOutline" :size="18" />
+        </span>
+        <span class="del-head__text">
+          <span class="label-caps del-head__eyebrow">Irreversible</span>
+          <span class="del-head__title">删除这条记忆？</span>
+        </span>
       </div>
     </template>
-    <div class="py-2">
-      <p class="text-sm leading-relaxed text-[var(--color-text-muted-2)] mb-5">确定要删除这条记忆吗？此操作不可撤销。</p>
-      <div v-if="memoryContent" class="bg-[var(--color-bg-input-dark)] border border-[var(--color-border-purple)] rounded-lg p-4 mb-2">
-        <p class="text-xs text-[var(--color-text-muted)] mb-2">记忆内容</p>
-        <p class="text-sm text-[var(--color-text-primary)] leading-relaxed line-clamp-3">{{ memoryContent }}</p>
+
+    <div class="del">
+      <p class="del__desc">删除后无法恢复，也不会进入任何回收站。</p>
+      <div v-if="memoryContent" class="del__preview">
+        <span class="del__preview-label">记忆内容</span>
+        <p class="del__preview-text">{{ memoryContent }}</p>
       </div>
     </div>
-    <template #action>
-      <div class="flex gap-3 justify-end pt-2">
-        <button @click="close(false)" class="px-5 py-2.5 rounded-lg bg-transparent border border-[var(--color-border-pink)] text-[var(--color-primary)] text-sm cursor-pointer transition-all duration-300 hover:bg-[var(--color-bg-pink-subtle)] hover:border-[var(--color-primary)]">取消</button>
-        <button @click="confirm(true)" class="px-5 py-2.5 rounded-lg bg-gradient-to-br from-[#ff6b6b] to-[#c0392b] text-white text-sm font-medium cursor-pointer transition-all duration-300 shadow-[0_4px_15px_rgba(255,80,80,0.3)] hover:shadow-[0_6px_25px_rgba(255,80,80,0.4)]">删除记忆</button>
-      </div>
+
+    <template #footer>
+      <GButton variant="ghost" @click="close(false)">取消</GButton>
+      <GButton variant="danger-solid" @click="confirm(true)">确认删除</GButton>
     </template>
-  </n-modal>
+  </GDialog>
 </template>
 
 <script setup lang="ts">
-import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
+import { usePopupMethods, usePopupVisible } from '@stardev/fn-component-gen'
+import GDialog from '@/components/ui/GDialog.vue'
+import GButton from '@/components/ui/GButton.vue'
 import RIcon from '@/components/RIcon.vue'
 import { AlertCircleOutline } from '@vicons/ionicons5'
 
 defineProps<{ memoryContent?: string }>()
+
 const visible = usePopupVisible()
 const { close, confirm } = usePopupMethods()
 </script>
 
+<style scoped>
+.del-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.del-head__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid rgba(var(--alert-rgb) / 0.32);
+  border-radius: 50%;
+  background: rgba(var(--alert-rgb) / 0.1);
+  color: var(--alert);
+}
+
+.del-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.del-head__eyebrow {
+  color: var(--alert);
+}
+
+.del-head__title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.del {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 2px;
+}
+
+.del__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--fg-3);
+}
+
+.del__preview {
+  padding: 13px 15px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface-inset);
+}
+
+.del__preview-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+.del__preview-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--fg-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+</style>

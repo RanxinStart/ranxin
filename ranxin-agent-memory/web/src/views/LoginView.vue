@@ -1,59 +1,62 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center relative p-5 login-root">
-    <div class="vn-particles">
-      <div v-for="i in 25" :key="i" class="particle" :style="particleStyle(i)"></div>
-    </div>
+  <div class="login">
+    <!-- 舞台侧光 -->
+    <div class="login__beam login__beam--left" aria-hidden="true" />
+    <div class="login__beam login__beam--right" aria-hidden="true" />
 
-    <div :class="[tailwindStyle.card, 'login-card-anim']">
-      <div class="text-center mb-5">
-        <h2 :class="tailwindStyle.title">记忆宫殿</h2>
-        <p class="text-[var(--color-text-muted)] text-xs tracking-[2px] uppercase">Memory Palace · Access Terminal</p>
+    <div class="login__card">
+      <span class="login__corner login__corner--tl" aria-hidden="true" />
+      <span class="login__corner login__corner--tr" aria-hidden="true" />
+      <span class="login__corner login__corner--bl" aria-hidden="true" />
+      <span class="login__corner login__corner--br" aria-hidden="true" />
+
+      <div class="login__meta">
+        <span class="label-caps">Access Terminal</span>
+        <span class="login__index">No. 01</span>
       </div>
 
-      <div class="h-px bg-gradient-to-r from-transparent via-[var(--color-primary)] to-transparent my-4"></div>
+      <div class="login__brand">
+        <span class="login__rule" aria-hidden="true" />
+        <h1 class="login__title">记忆宫殿</h1>
+        <p class="login__sub">Memory Palace</p>
+      </div>
 
-      <form @submit.prevent="handleLogin" class="flex flex-col gap-5">
-        <div class="flex flex-col gap-2">
-          <label class="text-xs text-[var(--color-primary)] tracking-[1px] uppercase"><RIcon :icon="PersonOutline" :size="12" /> 账户</label>
-          <input
+      <form class="login__form" @submit.prevent="handleLogin">
+        <GField label="账户">
+          <GInput
             v-model="username"
-            type="text"
-            class="px-3 py-2 bg-[var(--color-bg-input)] border border-[var(--color-border-pink)] rounded-md text-[var(--color-text-primary)] text-[13px] outline-none transition-colors duration-200 focus:border-[var(--color-primary)]"
-            placeholder="Enter username..."
+            :icon="PersonOutline"
+            placeholder="输入管理员账户"
             autocomplete="username"
+            :disabled="loading"
           />
-        </div>
+        </GField>
 
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--color-primary)] tracking-[1px] uppercase"><RIcon :icon="LockClosedOutline" :size="12" /> 密码</label>
-          <input
+        <GField label="密码">
+          <GInput
             v-model="password"
             type="password"
-            class="px-3 py-2 bg-[var(--color-bg-input)] border border-[var(--color-border-pink)] rounded-md text-[var(--color-text-primary)] text-[13px] outline-none transition-colors duration-200 focus:border-[var(--color-primary)]"
-            placeholder="Enter password..."
+            :icon="LockClosedOutline"
+            placeholder="输入密码"
             autocomplete="current-password"
+            :disabled="loading"
           />
-        </div>
+        </GField>
 
-        <div v-if="errorMsg" class="bg-[rgba(255,80,80,0.1)] border border-[rgba(255,80,80,0.3)] rounded-lg px-4 py-3 text-[#ff8080] text-[13px] flex items-center gap-2">
-          <RIcon :icon="AlertCircleOutline" :size="16" class="error-icon" />
+        <p v-if="errorMsg" class="login__error">
+          <RIcon :icon="AlertCircleOutline" :size="13" />
           {{ errorMsg }}
-        </div>
+        </p>
 
-        <button
-          type="submit"
-          :class="tailwindStyle.btnPrimary"
-          :disabled="loading"
-        >
-          <span v-if="loading" class="loading-dots">登录中<span>.</span><span>.</span><span>.</span></span>
-          <span v-else class="flex items-center justify-center gap-2"><RIcon :icon="LogInOutline" :size="16" /> 登 录</span>
-        </button>
+        <GButton type="submit" variant="primary" size="lg" block :loading="loading">
+          {{ loading ? '正在验证…' : '进 入' }}
+        </GButton>
       </form>
 
-      <div class="flex items-center justify-center gap-3 mt-6 text-[var(--color-text-muted)] text-[11px]">
-        <RIcon :icon="DiamondOutline" :size="10" class="opacity-50 text-[var(--color-primary)]" />
-        <span class="tracking-[1px]">Ranxin Memory System v1.0</span>
-        <RIcon :icon="DiamondOutline" :size="10" class="opacity-50 text-[var(--color-primary)]" />
+      <div class="login__foot">
+        <span>Ranxin Memory System</span>
+        <span class="login__dot" aria-hidden="true">·</span>
+        <span>v{{ version }}</span>
       </div>
     </div>
   </div>
@@ -62,42 +65,25 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import GButton from '@/components/ui/GButton.vue'
+import GField from '@/components/ui/GField.vue'
+import GInput from '@/components/ui/GInput.vue'
+import RIcon from '@/components/RIcon.vue'
+import { AlertCircleOutline, LockClosedOutline, PersonOutline } from '@vicons/ionicons5'
 import { authApi } from '@/api'
 import { setToken } from '@/utils/auth'
-import RIcon from '@/components/RIcon.vue'
-import { PersonOutline, LockClosedOutline, AlertCircleOutline, DiamondOutline, LogInOutline } from '@vicons/ionicons5'
-
-const tailwindStyle = {
-  card: 'w-full max-w-[420px] px-8 py-8 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-lg',
-  btnPrimary: 'w-full py-3 text-[15px] tracking-[4px] mt-1 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-secondary)] text-white rounded-lg cursor-pointer transition-all duration-300 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed border-none',
-  title: 'text-[32px] mb-2 font-bold bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-secondary)] bg-clip-text text-transparent',
-}
 
 const router = useRouter()
+const version = __APP_VERSION__
+
 const username = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMsg = ref('')
 
-const particleStyle = (i: number) => {
-  const seed = i * 137.508
-  const x = (seed * 7) % 100
-  const delay = (seed * 3) % 20
-  const duration = 15 + (seed % 10)
-  const size = 4 + (i % 6)
-  return {
-    left: `${x}%`,
-    animationDelay: `${delay}s`,
-    animationDuration: `${duration}s`,
-    width: `${size}px`,
-    height: `${size}px`,
-    opacity: 0.15 + (i % 3) * 0.1,
-  }
-}
-
 const handleLogin = async () => {
   if (!username.value || !password.value) {
-    errorMsg.value = '请输入账户和密码'
+    errorMsg.value = '请填写账户与密码'
     return
   }
 
@@ -107,9 +93,9 @@ const handleLogin = async () => {
   try {
     const response = await authApi.login(username.value, password.value)
     setToken(response.data.token)
-    router.push('/memories')
+    router.push('/overview')
   } catch (e: any) {
-    errorMsg.value = e?.response?.data?.detail || '登录失败，请检查账户密码'
+    errorMsg.value = e?.response?.data?.detail || '登录失败，请检查账户与密码'
   } finally {
     loading.value = false
   }
@@ -117,37 +103,198 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-.login-root {
-  background: linear-gradient(135deg, #0a0a12 0%, #12121f 50%, #0a0a18 100%);
+.login {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px 20px;
+  overflow: hidden;
 }
 
-.login-card-anim {
-  animation: fadeInUp 0.8s ease;
+/* 两束从画面外侧打进来的淡光 */
+.login__beam {
+  position: absolute;
+  pointer-events: none;
+  filter: blur(10px);
 }
 
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+.login__beam--left {
+  top: -18%;
+  left: -12%;
+  width: 46vw;
+  height: 86vh;
+  background: radial-gradient(closest-side, rgba(var(--sakura-rgb) / 0.1), transparent 72%);
+  transform: rotate(-12deg);
 }
 
-@keyframes loading-dot {
-  0%, 80%, 100% { opacity: 0; }
-  40% { opacity: 1; }
+.login__beam--right {
+  bottom: -22%;
+  right: -14%;
+  width: 50vw;
+  height: 80vh;
+  background: radial-gradient(closest-side, rgba(var(--sky-rgb) / 0.08), transparent 70%);
+  transform: rotate(10deg);
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+.login__card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 30px 34px 24px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-xl);
+  background: linear-gradient(180deg, rgba(21, 26, 46, 0.92), rgba(17, 22, 42, 0.96));
+  box-shadow: var(--shadow-3);
+  backdrop-filter: blur(8px);
+  animation: login-rise 620ms var(--ease-out) both;
 }
 
-.loading-dots span {
-  animation: loading-dot 1.4s infinite ease-in-out both;
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.loading-dots span:nth-child(1) { animation-delay: 0s; }
-.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
-.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
 
-.error-icon {
-  animation: blink 1.5s ease-in-out infinite;
+/* 四角裁切线：像一张待裁的校样 */
+.login__corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: rgba(var(--sakura-rgb) / 0.4);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.login__corner--tl {
+  top: 9px;
+  left: 9px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.login__corner--tr {
+  top: 9px;
+  right: 9px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.login__corner--bl {
+  bottom: 9px;
+  left: 9px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.login__corner--br {
+  bottom: 9px;
+  right: 9px;
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.login__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.login__index {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--fg-4);
+}
+
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+.login__rule {
+  width: 26px;
+  height: 1px;
+  margin-bottom: 16px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.login__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  color: var(--fg-1);
+  text-indent: 0.16em;
+}
+
+.login__sub {
+  margin: 9px 0 0;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(var(--alert-rgb) / 0.34);
+  border-radius: var(--r-sm);
+  background: rgba(var(--alert-rgb) / 0.08);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #f09aa0;
+}
+
+.login__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-1);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+}
+
+.login__dot {
+  opacity: 0.6;
+}
+
+@media (max-width: 480px) {
+  .login__card {
+    padding: 26px 22px 20px;
+  }
+
+  .login__title {
+    font-size: 28px;
+  }
 }
 </style>
