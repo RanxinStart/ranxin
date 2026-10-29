@@ -1,364 +1,324 @@
 <template>
-  <div class="flex flex-col lg:flex-row gap-6 items-start w-full">
-    <!-- 左侧：项目切换与操作面板 -->
-    <div class="w-full lg:w-80 shrink-0 lg:sticky lg:top-4 flex flex-col gap-5">
-      <!-- 知识库标题与信息 -->
-      <div class="p-5 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-baseline gap-2">
-            <h2 class="text-base font-semibold text-[var(--color-text-primary)] flex items-center gap-2 m-0">
-              <RIcon :icon="BookOutline" :size="18" class="text-[var(--color-primary)]" />
-              项目知识库
-            </h2>
-          </div>
-          <span class="text-xs text-[var(--color-text-muted)] bg-[var(--color-bg-pink)] px-2.5 py-0.5 rounded-full font-mono">{{ total }} 篇</span>
-        </div>
+  <div class="kn">
+    <GSectionHeading
+      eyebrow="Volume II"
+      title="项目知识库"
+      description="每个项目一个独立知识库，文档按语义分块后供 MCP 检索。项目名即 project_name，跨项目互不可见。"
+    >
+      <template #actions>
+        <GBadge tone="sky" dot>{{ projectName ? total : projects.length }} {{ projectName ? '篇' : '库' }}</GBadge>
+        <GButton variant="ghost" :icon="RefreshOutline" :loading="loading || loadingProjects" @click="refresh">
+          刷新
+        </GButton>
+      </template>
+    </GSectionHeading>
 
-        <!-- 当前选择项目指示 -->
-        <div v-if="projectName" class="flex flex-col gap-1.5 p-3.5 bg-[var(--color-bg-input-dark)] border border-[rgba(255,143,163,0.08)] rounded-xl">
-          <span class="text-[10px] text-[var(--color-text-muted)] font-medium">当前活动项目</span>
-          <span class="text-sm font-semibold text-[var(--color-secondary-light)] break-all">{{ projectName }}</span>
-        </div>
-
-        <div class="flex flex-col gap-2">
-          <!-- 刷新项目 -->
-          <button @click="refresh" :class="[tailwindStyle.btnOutline, 'w-full py-2 text-[13px] flex items-center justify-center gap-1.5']" :disabled="loading">
-            <RIcon :icon="RefreshOutline" :size="14" /> 刷新数据
-          </button>
-        </div>
-      </div>
-
-      <!-- 项目与筛选配置卡片 -->
-      <div class="p-5 bg-[var(--color-bg-card)] border border-[rgba(147,112,219,0.25)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] flex flex-col gap-4">
-        <div class="flex items-center gap-2 mb-1">
-          <RIcon :icon="SearchOutline" :size="16" class="text-[var(--color-secondary)]" />
-          <h4 class="text-sm font-semibold text-[var(--color-text-primary)] m-0">选择项目与检索</h4>
-        </div>
-
-        <div class="flex flex-col gap-4">
-          <!-- 项目选择下拉框 -->
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center justify-between">
-              <label class="text-xs text-[var(--color-text-muted)] font-medium">切换项目</label>
-              <button @click="loadProjects" class="bg-transparent border-none text-[var(--color-primary)] text-[11px] cursor-pointer hover:underline flex items-center gap-0.5" :disabled="loadingProjects">
-                <RIcon :icon="RefreshOutline" :size="10" /> 同步
-              </button>
-            </div>
-            <SelectOptions :model-value="projectName" @update:model-value="(val: string) => { projectName = val; onProjectChange(); }" :options="projectOptions" />
-          </div>
-
-          <!-- 文档检索输入框 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs text-[var(--color-text-muted)] font-medium">检索文档内容</label>
-            <div class="flex items-center gap-2 py-2 px-3 bg-[var(--color-bg-input)] border border-[var(--color-border-pink)] rounded-xl transition-[border-color] duration-300 focus-within:border-[var(--color-border-pink-hover)]">
-              <input
-                v-model="searchQuery"
-                type="text"
-                class="flex-1 bg-transparent border-none text-[var(--color-text-primary)] text-[13px] outline-none min-w-0 placeholder:text-[var(--color-text-muted)]"
-                placeholder="回车或点击搜索..."
-                @keyup.enter="handleSearch"
-              />
-              <button v-if="searchQuery" @click="clearSearch" class="bg-transparent border-none text-[var(--color-text-muted)] text-base cursor-pointer px-0.5 shrink-0 hover:text-[var(--color-primary)]">
-                <RIcon :icon="CloseOutline" :size="14" />
-              </button>
-            </div>
-            <button @click="handleSearch" :class="[tailwindStyle.btnPrimary, 'w-full py-2 text-[13px] mt-1']" :disabled="searching || !searchQuery">
-              {{ searching ? '搜索中...' : '开始检索' }}
+    <div class="kn__body">
+      <!-- 操作栏 -->
+      <aside class="kn__aside">
+        <GSurface padding="md" class="kn__panel">
+          <div class="kn__panel-head">
+            <span class="label-caps">当前项目</span>
+            <button
+              v-if="projectName"
+              type="button"
+              class="kn__link"
+              @click="backToProjects"
+            >
+              返回全部
             </button>
           </div>
 
-          <!-- 状态过滤 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs text-[var(--color-text-muted)] font-medium">文档状态</label>
-            <SelectOptions :model-value="filterStatus" @update:model-value="(val: string) => filterStatus = val" :options="docStatusOptions" />
+          <div class="kn__current" :class="{ 'is-empty': !projectName }">
+            <span class="kn__current-name">{{ projectName || '未选择项目库' }}</span>
+            <span class="kn__current-hint">
+              {{ projectName ? '正在浏览该项目下的文档' : '从右侧格子或下方下拉选择一个库' }}
+            </span>
           </div>
+
+          <GField label="切换项目库">
+            <GSelect
+              :model-value="projectName"
+              :options="projectOptions"
+              placeholder="选择项目库"
+              @update:model-value="selectProject"
+            />
+          </GField>
+        </GSurface>
+
+        <GFilterPanel label="检索与筛选">
+          <GField
+            label="检索文档"
+            :hint="projectName ? '' : '需要先选定一个项目库，检索范围为该库内的分块'"
+          >
+            <GInput
+              v-model="searchQuery"
+              :icon="SearchOutline"
+              :placeholder="projectName ? '描述要查找的内容' : '请先选择项目库'"
+              clearable
+              :disabled="!projectName"
+              @keyup.enter="handleSearch"
+            />
+            <GButton
+              variant="primary"
+              block
+              :loading="searching"
+              :disabled="!projectName || !searchQuery.trim()"
+              @click="handleSearch"
+            >
+              开始检索
+            </GButton>
+          </GField>
+
+          <GField label="文档状态">
+            <GSelect v-model="filterStatus" :options="DOC_STATUS_OPTIONS" :disabled="!projectName" />
+          </GField>
+        </GFilterPanel>
+
+        <GSurface padding="md" class="kn__panel">
+          <span class="label-caps">操作</span>
+          <div class="kn__actions">
+            <GButton variant="ghost" block :icon="AddCircleOutline" @click="openCreateDialog">
+              新建项目库
+            </GButton>
+            <GButton
+              variant="ghost"
+              block
+              :icon="CloudUploadOutline"
+              :disabled="!projectName"
+              @click="openUploadDialog"
+            >
+              上传知识文档
+            </GButton>
+            <GButton
+              v-if="projectName && projectName !== 'default'"
+              variant="danger"
+              block
+              :icon="TrashOutline"
+              @click="confirmDeleteProject"
+            >
+              删除当前项目库
+            </GButton>
+          </div>
+        </GSurface>
+      </aside>
+
+      <!-- 内容区 -->
+      <section class="kn__main">
+        <div v-if="searchQuery" class="kn__notice">
+          <span class="kn__notice-mark" aria-hidden="true" />
+          <span class="kn__notice-text">
+            检索「{{ searchQuery }}」命中 <b>{{ searchResults.length }}</b> 段
+          </span>
+          <button type="button" class="kn__notice-close" @click="clearSearch">清除</button>
         </div>
-      </div>
 
-      <!-- 操作面板卡片 -->
-      <div class="p-5 bg-[var(--color-bg-card)] border border-[rgba(80,200,120,0.25)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] flex flex-col gap-3">
-        <div class="flex items-center gap-2 mb-1">
-          <RIcon :icon="AddCircleOutline" :size="16" class="text-emerald-400" />
-          <h4 class="text-sm font-semibold text-[var(--color-text-primary)] m-0">快捷操作面板</h4>
-        </div>
+        <!-- 项目库总览 -->
+        <template v-if="!projectName && !searchQuery">
+          <div v-if="loadingProjects" class="kn__projects">
+            <GSkeleton v-for="i in 6" :key="i" :height="132" />
+          </div>
 
-        <button @click="toggleCreateProject" :class="[tailwindStyle.btnOutline, 'w-full py-2 text-[13px] flex items-center justify-center gap-1.5']">
-          <RIcon :icon="AddCircleOutline" :size="14" /> 新建项目库
-        </button>
+          <GEmpty
+            v-else-if="projects.length === 0"
+            :icon="BookOutline"
+            title="还没有项目库"
+            description="先新建一个项目库，再上传 Markdown 背景文档；AI 会在写作与规划时检索这些内容。"
+          >
+            <GButton variant="primary" :icon="AddCircleOutline" @click="openCreateDialog">
+              新建项目库
+            </GButton>
+          </GEmpty>
 
-        <button v-if="projectName" @click="toggleUpload" :class="[tailwindStyle.btnOutline, 'w-full py-2 text-[13px] flex items-center justify-center gap-1.5']">
-          <RIcon v-if="showUpload" :icon="ChevronUpOutline" :size="14" />
-          <RIcon v-else :icon="CloudUploadOutline" :size="14" />
-          {{ showUpload ? '收起上传表单' : '上传知识文档' }}
-        </button>
+          <div v-else class="kn__projects">
+            <button
+              v-for="(proj, index) in projects"
+              :key="proj.id"
+              type="button"
+              class="kn__project"
+              :style="{ animationDelay: `${Math.min(index, 8) * 26}ms` }"
+              @click="selectProject(proj.name)"
+            >
+              <span class="kn__project-top">
+                <span class="kn__project-name">{{ proj.name }}</span>
+                <RIcon :icon="ArrowForwardOutline" :size="13" class="kn__project-arrow" />
+              </span>
+              <span class="kn__project-desc">{{ proj.description || '暂无项目背景描述' }}</span>
+              <span class="kn__project-meta">{{ formatDate(proj.created_at || '') || '—' }}</span>
+            </button>
+          </div>
+        </template>
 
-        <button v-if="projectName && projectName !== 'default'" @click="confirmDeleteProject" :class="[tailwindStyle.btnDanger, 'w-full py-2 text-[13px] flex items-center justify-center gap-1.5']">
-          <RIcon :icon="TrashOutline" :size="14" /> 删除当前项目
-        </button>
-      </div>
+        <!-- 文档列表 -->
+        <template v-else>
+          <div v-if="loading" class="kn__docs">
+            <GSkeleton v-for="i in 3" :key="i" :height="92" />
+          </div>
 
-      <!-- 新建项目表单 (在左侧栏展开) -->
-      <div v-if="showCreateProject" class="p-5 bg-[var(--color-bg-card)] border border-[var(--color-primary)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.4)] flex flex-col gap-4 animate-fade-in">
-        <h4 class="text-sm font-semibold text-[var(--color-text-primary)] m-0 flex items-center gap-1.5">
-          <RIcon :icon="AddCircleOutline" :size="15" class="text-[var(--color-primary)]" />
-          新建项目
-        </h4>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--color-text-muted)] font-medium">项目库名称</label>
-          <input
-            v-model="newProjectName"
-            type="text"
-            class="w-full px-3 py-2 bg-[rgba(0,0,0,0.4)] border border-[var(--color-bg-pink)] rounded-xl text-[var(--color-text-primary)] text-[13px] font-mono outline-none transition-colors duration-200 focus:border-[var(--color-primary)] placeholder:text-[#555570]"
-            placeholder="如 my-web-project"
+          <GEmpty
+            v-else-if="displayDocuments.length === 0"
+            :icon="searchQuery ? SearchOutline : BookOutline"
+            :title="searchQuery ? '没有匹配的段落' : '这个项目库还没有文档'"
+            :description="
+              searchQuery
+                ? '换一种说法，或调整左侧的文档状态筛选。'
+                : '上传 Markdown 文档后，系统会自动分块并建立语义索引。'
+            "
           />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--color-text-muted)] font-medium">项目库描述</label>
-          <input
-            v-model="newProjectDesc"
-            type="text"
-            class="w-full px-3 py-2 bg-[rgba(0,0,0,0.4)] border border-[var(--color-bg-pink)] rounded-xl text-[var(--color-text-primary)] text-[13px] outline-none transition-colors duration-200 focus:border-[var(--color-primary)] placeholder:text-[#555570]"
-            placeholder="项目文档及知识背景描述"
-          />
-        </div>
-        <div class="flex justify-end gap-2.5 pt-1.5">
-          <button @click="showCreateProject = false" class="px-3.5 py-1.5 bg-transparent border border-[var(--color-border-pink)] rounded-lg text-xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] transition-colors">取消</button>
-          <button @click="handleCreateProject" :class="[tailwindStyle.btnPrimary, '!px-4.5 !py-1.5 !text-xs !rounded-lg']" :disabled="creatingProject || !newProjectName.trim()">
-            {{ creatingProject ? '创建中...' : '确认创建' }}
-          </button>
-        </div>
-      </div>
 
-      <!-- 上传文档表单 (在左侧栏展开) -->
-      <div v-if="showUpload" class="p-5 bg-[var(--color-bg-card)] border border-[var(--color-primary)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.4)] flex flex-col gap-4 animate-fade-in">
-        <h4 class="text-sm font-semibold text-[var(--color-text-primary)] m-0 flex items-center gap-1.5">
-          <RIcon :icon="CloudUploadOutline" :size="15" class="text-[var(--color-primary)]" />
-          上传文档
-        </h4>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--color-text-muted)] font-medium">文档标题</label>
-          <input
-            v-model="uploadTitle"
-            type="text"
-            class="w-full px-3 py-2 bg-[rgba(0,0,0,0.4)] border border-[var(--color-bg-pink)] rounded-xl text-[var(--color-text-primary)] text-[13px] outline-none transition-colors duration-200 focus:border-[var(--color-primary)] placeholder:text-[#555570]"
-            placeholder="请输入文档标题"
+          <div v-else class="kn__docs">
+            <article
+              v-for="doc in displayDocuments"
+              :key="doc.doc_id"
+              class="kn__doc"
+              role="button"
+              tabindex="0"
+              @click="openDetail(doc)"
+              @keydown.enter.prevent="openDetail(doc)"
+            >
+              <div class="kn__doc-head">
+                <h3 class="kn__doc-title">{{ doc.title || '未命名文档' }}</h3>
+                <div class="kn__doc-badges">
+                  <GBadge tone="violet">{{ doc.chunk_count }} 分块</GBadge>
+                  <GBadge v-if="doc.status" :tone="docStatusTone(doc.status)">
+                    {{ docStatusLabel(doc.status) }}
+                  </GBadge>
+                </div>
+              </div>
+
+              <div class="kn__doc-foot">
+                <span>创建 {{ formatDate(doc.created_at) }}</span>
+                <span v-if="doc.updated_at && doc.updated_at !== doc.created_at">
+                  更新 {{ formatDate(doc.updated_at) }}
+                </span>
+                <button type="button" class="kn__doc-delete" @click.stop="confirmDelete(doc)">
+                  <RIcon :icon="TrashOutline" :size="12" />
+                  删除文档
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <GPager
+            v-if="!searchQuery && projectName && totalPage > 1"
+            :page="page"
+            :total-page="totalPage"
+            :disabled="loading"
+            @prev="prev"
+            @next="next"
           />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs text-[var(--color-text-muted)] font-medium">文档内容 (Markdown格式)</label>
-          <textarea
+        </template>
+      </section>
+    </div>
+
+    <!-- 新建项目库 -->
+    <GDialog v-model:show="showCreate" title="新建项目库" size="sm">
+      <div class="kn__form">
+        <GField
+          label="项目库名称"
+          hint="建议用 git 仓库名 + 首个 commit 短哈希，例如 my-app-a1b2c3d；同一项目请保持一致。"
+        >
+          <GInput v-model="newProjectName" mono placeholder="my-app-a1b2c3d" />
+        </GField>
+        <GField label="项目库描述">
+          <GTextarea v-model="newProjectDesc" :rows="3" placeholder="一句话说明这个项目的知识背景" />
+        </GField>
+        <p v-if="createError" class="kn__error">{{ createError }}</p>
+      </div>
+      <template #footer>
+        <GButton variant="ghost" @click="showCreate = false">取消</GButton>
+        <GButton
+          variant="primary"
+          :loading="creatingProject"
+          :disabled="!newProjectName.trim()"
+          @click="handleCreateProject"
+        >
+          确认创建
+        </GButton>
+      </template>
+    </GDialog>
+
+    <!-- 上传文档 -->
+    <GDialog v-model:show="showUpload" :title="`上传到 ${projectName || '项目库'}`" size="lg">
+      <div class="kn__form">
+        <GField label="文档标题">
+          <GInput v-model="uploadTitle" placeholder="例如：架构决策记录 / 接口约定" />
+        </GField>
+        <GField label="文档内容" hint="支持 Markdown。提交后系统会自动分块并写入语义索引。">
+          <GTextarea
             v-model="uploadContent"
-            class="w-full px-3 py-2 bg-[rgba(0,0,0,0.5)] border border-[var(--color-bg-pink)] rounded-xl text-[var(--color-text-primary)] text-[13px] font-mono outline-none resize-y min-h-[160px] transition-colors duration-200 focus:border-[var(--color-primary)] placeholder:text-[#555570]"
-            rows="8"
-            placeholder="粘贴Markdown文档内容，系统将自动进行分块语义嵌入..."
-          ></textarea>
-        </div>
-        <div class="flex justify-end gap-2.5 pt-1.5">
-          <button @click="showUpload = false" class="px-3.5 py-1.5 bg-transparent border border-[var(--color-border-pink)] rounded-lg text-xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] transition-colors">取消</button>
-          <button @click="handleUpload" :class="[tailwindStyle.btnPrimary, '!px-4.5 !py-1.5 !text-xs !rounded-lg']" :disabled="uploading || !uploadContent">
-            {{ uploading ? '正在解析...' : '确认上传' }}
-          </button>
-        </div>
+            :rows="12"
+            mono
+            placeholder="粘贴 Markdown 文档内容…"
+          />
+        </GField>
+        <p v-if="uploadError" class="kn__error">{{ uploadError }}</p>
       </div>
-    </div>
-
-    <!-- 右侧：项目库网格 或 项目内部文档列表 -->
-    <div class="flex-1 min-w-0 space-y-6 w-full">
-      <!-- 搜索指示器 -->
-      <div v-if="searchResults.length > 0" class="flex items-center gap-3 px-4 py-2 bg-[var(--color-bg-pink-subtle)] border border-[var(--color-border-pink)] rounded-xl text-[13px]">
-        <span class="text-[var(--color-primary)] flex items-center gap-1.5 font-medium"><RIcon :icon="SearchOutline" :size="14" /> 检索结果</span>
-        <span class="text-[var(--color-text-primary)]">{{ searchResults.length }} 篇文档</span>
-        <button @click="clearSearch" class="bg-transparent border-none text-[var(--color-text-muted)] text-xs cursor-pointer ml-auto hover:text-[var(--color-primary)]">清除检索</button>
-      </div>
-
-      <!-- 全部项目大网格 (未选择具体项目且非检索状态) -->
-      <div v-if="!projectName && !searchQuery" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        <div
-          v-for="(proj, idx) in projectList"
-          :key="proj.id"
-          class="group relative overflow-hidden p-5 bg-[var(--color-bg-card)] border border-[rgba(147,112,219,0.25)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] transition-all duration-300 hover:border-[var(--color-secondary)] hover:shadow-[0_0_15px_rgba(147,112,219,0.15)] flex flex-col justify-between h-40 cursor-pointer"
-          @click="selectProject(proj.name)"
+      <template #footer>
+        <GButton variant="ghost" @click="showUpload = false">取消</GButton>
+        <GButton
+          variant="primary"
+          :loading="uploading"
+          :disabled="!uploadContent.trim()"
+          @click="handleUpload"
         >
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <h4 class="text-[15px] font-semibold text-[var(--color-text-primary)] m-0 group-hover:text-[var(--color-secondary-light)] transition-colors duration-200">{{ proj.name }}</h4>
-              <RIcon :icon="ArrowForwardOutline" :size="14" class="text-[var(--color-secondary-light)] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-300" />
-            </div>
-            <p v-if="proj.description" class="text-[13px] text-[var(--color-text-muted)] m-0 leading-relaxed overflow-hidden text-ellipsis whitespace-nowrap">{{ proj.description }}</p>
-            <p v-else class="text-[13px] italic text-[rgba(232,232,240,0.25)] m-0">暂无该项目库背景介绍</p>
-          </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[rgba(255,255,255,0.04)] mt-auto">
-            <span class="text-[10px] text-[var(--color-text-muted)] font-mono">{{ formatDate(proj.created_at || '') }}</span>
-            <span class="text-[10px] font-medium text-[var(--color-secondary-light)] bg-[rgba(147,112,219,0.1)] px-2 py-0.5 rounded-full border border-[rgba(147,112,219,0.15)]">浏览库</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 加载状态 -->
-      <div v-else-if="loading" class="space-y-4">
-        <div class="shimmer-card" v-for="i in 3" :key="i"></div>
-      </div>
-
-      <!-- 暂无文档 (空状态) -->
-      <div v-else-if="displayDocuments.length === 0 && !searchQuery" class="p-10 min-[1920px]:p-12 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] text-center">
-        <RIcon :icon="BookOutline" :size="48" class="text-[var(--color-primary)] opacity-30 mb-4 mx-auto" />
-        <h3 class="text-base font-semibold text-[var(--color-text-primary)] m-0 mb-2">项目库尚无文档</h3>
-        <p class="text-xs text-[var(--color-text-muted)] m-0 max-w-[320px] mx-auto leading-relaxed">
-          该项目库暂未上传任何参考背景文档。您可以点击左侧快捷栏「上传知识文档」进行 Markdown 上传。
-        </p>
-      </div>
-
-      <!-- 检索空状态 -->
-      <div v-else-if="displayDocuments.length === 0 && searchQuery" class="p-10 min-[1920px]:p-12 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] text-center">
-        <RIcon :icon="SearchOutline" :size="48" class="text-[var(--color-primary)] opacity-30 mb-4 mx-auto" />
-        <h3 class="text-base font-semibold text-[var(--color-text-primary)] m-0 mb-2">未检索到项目知识</h3>
-        <p class="text-xs text-[var(--color-text-muted)] m-0 max-w-[280px] mx-auto leading-relaxed">
-          未能在当前项目库中查找到匹配内容，请尝试精简检索关键词或检查所属项目。
-        </p>
-      </div>
-
-      <!-- 文档列表 -->
-      <div v-else class="flex flex-col gap-4">
-        <div
-          v-for="(doc, idx) in displayDocuments"
-          :key="doc.doc_id || idx"
-          class="group relative overflow-hidden p-5 bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)] hover:border-[var(--color-primary)] hover:shadow-[0_0_15px_rgba(255,143,163,0.15)] transition-all duration-300 flex flex-col gap-3.5 cursor-pointer"
-          @click="openDetail(doc)"
-        >
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <h4 class="text-[15px] font-semibold text-[var(--color-text-primary)] m-0 overflow-hidden text-ellipsis whitespace-nowrap max-w-[500px] group-hover:text-[var(--color-primary)] transition-colors duration-200">
-                {{ doc.title || '未命名文档' }}
-              </h4>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[10px] font-semibold text-[var(--color-secondary-light)] bg-[rgba(147,112,219,0.1)] border border-[rgba(147,112,219,0.15)] px-2.5 py-0.5 rounded-full">{{ doc.chunk_count }} 语义分块</span>
-              <span v-if="doc.status" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border" :class="{
-                'text-[#4ade80] bg-[rgba(74,222,128,0.1)] border-[rgba(74,222,128,0.15)]': doc.status === 'active',
-                'text-[#f87171] bg-[rgba(248,113,113,0.1)] border-[rgba(248,113,113,0.15)]': doc.status === 'deprecated',
-                'text-[#fbbf24] bg-[rgba(251,191,36,0.1)] border-[rgba(251,191,36,0.15)]': doc.status === 'draft',
-              }">
-                {{ doc.status.toUpperCase() }}
-              </span>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between flex-wrap gap-2 pt-2.5 border-t border-[rgba(255,255,255,0.05)] mt-1">
-            <div class="flex items-center gap-3 flex-wrap text-[11px] text-[var(--color-text-muted)]">
-              <span>创建：{{ formatDate(doc.created_at) }}</span>
-              <span v-if="doc.updated_at && doc.updated_at !== doc.created_at">
-                更新：{{ formatDate(doc.updated_at) }}
-              </span>
-            </div>
-            <div class="flex items-center gap-2">
-              <button @click.stop="confirmDelete(doc)" class="bg-transparent border-none text-[var(--color-primary)] opacity-60 hover:opacity-100 text-[11px] font-semibold cursor-pointer transition-opacity duration-200 px-2 py-0.5 flex items-center gap-1">
-                <RIcon :icon="TrashOutline" :size="12" /> 删除文档
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 分页组件 -->
-      <div v-if="totalPage > 1 && !searchQuery && projectName" class="flex items-center justify-center gap-4 pt-4">
-        <button @click="prev" :disabled="page <= 1" :class="[tailwindStyle.btnOutline, 'px-5 py-2 text-[13px] flex items-center gap-1']">
-          <RIcon :icon="ChevronBackOutline" :size="14" /> 上一页
-        </button>
-        <span class="text-[var(--color-text-muted)] text-[13px] font-mono">{{ page }} / {{ totalPage }}</span>
-        <button @click="next" :disabled="finished" :class="[tailwindStyle.btnOutline, 'px-5 py-2 text-[13px] flex items-center gap-1']">
-          下一页 <RIcon :icon="ChevronForwardOutline" :size="14" />
-        </button>
-      </div>
-    </div>
+          确认上传
+        </GButton>
+      </template>
+    </GDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useFunctionComponent } from '@stardev/fn-component-gen'
+import GSectionHeading from '@/components/ui/GSectionHeading.vue'
+import GSurface from '@/components/ui/GSurface.vue'
+import GButton from '@/components/ui/GButton.vue'
+import GBadge from '@/components/ui/GBadge.vue'
+import GField from '@/components/ui/GField.vue'
+import GInput from '@/components/ui/GInput.vue'
+import GTextarea from '@/components/ui/GTextarea.vue'
+import GSelect from '@/components/ui/GSelect.vue'
+import GFilterPanel from '@/components/ui/GFilterPanel.vue'
+import GDialog from '@/components/ui/GDialog.vue'
+import GEmpty from '@/components/ui/GEmpty.vue'
+import GSkeleton from '@/components/ui/GSkeleton.vue'
+import GPager from '@/components/ui/GPager.vue'
+import RIcon from '@/components/RIcon.vue'
+import {
+  AddCircleOutline,
+  ArrowForwardOutline,
+  BookOutline,
+  CloudUploadOutline,
+  RefreshOutline,
+  SearchOutline,
+  TrashOutline,
+} from '@vicons/ionicons5'
 import { projectApi } from '@/api'
 import { usePagination } from '@/hooks/useApiControl'
+import { useProjects } from '@/composables/useProjects'
 import { formatDateShort } from '@/utils/dayjs'
-import { useFunctionComponent } from '@stardev/fn-component-gen'
-import RIcon from '@/components/RIcon.vue'
-import SelectOptions from '@/components/SelectOptions.vue'
-import { 
-  BookOutline, 
-  AddCircleOutline, 
-  ChevronUpOutline, 
-  CloudUploadOutline, 
-  TrashOutline, 
-  RefreshOutline, 
-  SearchOutline, 
-  CloseOutline, 
-  ArrowForwardOutline, 
-  ChevronBackOutline, 
-  ChevronForwardOutline 
-} from '@vicons/ionicons5'
-
-interface ProjectDocument {
-  doc_id: string
-  title: string
-  status: string
-  chunk_count: number
-  created_at: string
-  updated_at: string
-}
-
-interface ProjectChunk {
-  id: string
-  content: string
-  metadata: any
-  memory_kind?: string
-  created_at: string
-}
-
-interface ProjectItem {
-  id: string
-  name: string
-  description?: string
-  created_at?: string
-}
-
-const tailwindStyle = {
-  card: 'bg-[var(--color-bg-card)] border border-[var(--color-border-pink)] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.3)]',
-  btnPrimary: 'bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-deep)] text-white rounded-xl px-4 py-2 text-sm font-medium cursor-pointer transition-all duration-300 hover:shadow-[0_4px_15px_var(--color-shadow-pink)] disabled:opacity-50 disabled:cursor-not-allowed',
-  btnOutline: 'bg-transparent border border-[var(--color-border-pink)] rounded-xl text-[var(--color-primary)] px-4 py-2 text-sm font-medium cursor-pointer transition-all duration-300 hover:bg-[var(--color-bg-pink-subtle)] hover:border-[var(--color-primary)] hover:shadow-[0_0_15px_var(--color-shadow-pink)] disabled:opacity-40 disabled:cursor-not-allowed',
-  btnDanger: 'bg-transparent border border-[rgba(248,113,113,0.3)] text-[#f87171] rounded-xl px-4 py-2 text-sm font-medium cursor-pointer transition-all duration-300 hover:bg-[rgba(248,113,113,0.1)] hover:border-[#f87171] disabled:opacity-50 disabled:cursor-not-allowed',
-  filterChip: 'flex items-center gap-1.5 px-2.5 py-1 bg-[var(--color-bg-input)] border border-[var(--color-bg-pink-subtle)] rounded-[20px] transition-all duration-200',
-}
+import { DOC_STATUS_OPTIONS, docStatusLabel, docStatusTone } from '@/utils/meta'
+import type { ProjectDocument } from '@/types'
 
 const searchResults = ref<ProjectDocument[]>([])
 const searching = ref(false)
 const searchQuery = ref('')
 const projectName = ref('')
-const projectList = ref<ProjectItem[]>([])
-const loadingProjects = ref(false)
-
 const filterStatus = ref('')
 
-const projectOptions = computed(() => [
-  { value: '', label: '全部项目库' },
-  ...projectList.value.map(p => ({ value: p.name, label: p.name })),
-])
-
-const docStatusOptions = [
-  { value: '', label: '默认' },
-  { value: 'all', label: '全部' },
-  { value: 'active', label: '活跃' },
-  { value: 'draft', label: '草稿' },
-  { value: 'deprecated', label: '已弃用' },
-]
-
-const buildFilterParams = () => ({
-  projectName: projectName.value || 'default',
-  status: filterStatus.value || undefined,
-})
+const {
+  projects,
+  loading: loadingProjects,
+  options: projectOptions,
+  load: loadProjects,
+} = useProjects('全部项目库')
 
 const {
   loading,
   run: runDocuments,
   page,
-  finished,
   list: documentList,
   total,
   totalPage,
@@ -367,68 +327,71 @@ const {
   reload: reloadDocuments,
   reset: resetPagination,
 } = usePagination(
-  (params: any) => projectApi.listDocuments(params).then(r => r.data),
+  (params: any) => projectApi.listDocuments(params).then(response => response.data),
   {
     defaultPageSize: 20,
     paramKeys: { page: 'pageNum', pageSize: 'pageSize' },
-  }
+  },
 )
 
 const showUpload = ref(false)
 const uploadTitle = ref('')
 const uploadContent = ref('')
 const uploading = ref(false)
+const uploadError = ref('')
 
-const showCreateProject = ref(false)
+const showCreate = ref(false)
 const newProjectName = ref('')
 const newProjectDesc = ref('')
 const creatingProject = ref(false)
+const createError = ref('')
 
-const displayDocuments = computed(() =>
-  searchQuery.value ? searchResults.value : documentList.value as ProjectDocument[]
+const displayDocuments = computed<ProjectDocument[]>(() =>
+  searchQuery.value ? searchResults.value : (documentList.value as ProjectDocument[]),
 )
 
-const loadProjects = async () => {
-  loadingProjects.value = true
-  try {
-    const response = await projectApi.listProjects()
-    projectList.value = response.data.list || []
-  } catch (e) {
-    console.error('Failed to load projects:', e)
-  } finally {
-    loadingProjects.value = false
-  }
-}
-
 const loadDocuments = () => {
-  runDocuments(buildFilterParams())
-}
-
-const onProjectChange = () => {
-  clearSearch()
-  if (projectName.value) {
-    loadDocuments()
-  }
+  if (!projectName.value) return
+  runDocuments({
+    projectName: projectName.value,
+    status: filterStatus.value || undefined,
+  })
 }
 
 const selectProject = (name: string) => {
   projectName.value = name
   clearSearch()
-  loadDocuments()
+  if (name) {
+    loadDocuments()
+  }
+}
+
+const backToProjects = () => {
+  projectName.value = ''
+  clearSearch()
+  resetPagination()
 }
 
 const handleSearch = async () => {
-  if (!searchQuery.value.trim()) return
+  const query = searchQuery.value.trim()
+  if (!query || !projectName.value) return
+
   searching.value = true
   try {
-    const status = filterStatus.value || undefined
     const response = await projectApi.searchDocuments(
-      projectName.value, searchQuery.value, 20,
-      undefined, undefined, undefined, undefined, status
+      projectName.value,
+      query,
+      20,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      filterStatus.value || undefined,
     )
     searchResults.value = response.data.results || []
-  } catch (e) {
-    console.error('Search failed:', e)
+  } catch (error) {
+    console.error('Search failed:', error)
+    searchResults.value = []
   } finally {
     searching.value = false
   }
@@ -439,41 +402,34 @@ const clearSearch = () => {
   searchResults.value = []
 }
 
-const toggleUpload = () => {
-  showUpload.value = !showUpload.value
-  if (showUpload.value) {
-    showCreateProject.value = false
-  } else {
-    uploadTitle.value = ''
-    uploadContent.value = ''
-  }
+const openCreateDialog = () => {
+  newProjectName.value = ''
+  newProjectDesc.value = ''
+  createError.value = ''
+  showCreate.value = true
 }
 
-const toggleCreateProject = () => {
-  showCreateProject.value = !showCreateProject.value
-  if (showCreateProject.value) {
-    showUpload.value = false
-  } else {
-    newProjectName.value = ''
-    newProjectDesc.value = ''
-  }
+const openUploadDialog = () => {
+  if (!projectName.value) return
+  uploadTitle.value = ''
+  uploadContent.value = ''
+  uploadError.value = ''
+  showUpload.value = true
 }
 
 const handleCreateProject = async () => {
-  if (!newProjectName.value.trim()) return
+  const name = newProjectName.value.trim()
+  if (!name) return
+
   creatingProject.value = true
-  const createdName = newProjectName.value.trim()
+  createError.value = ''
   try {
-    await projectApi.createProject(createdName, newProjectDesc.value.trim())
-    newProjectName.value = ''
-    newProjectDesc.value = ''
-    showCreateProject.value = false
+    await projectApi.createProject(name, newProjectDesc.value.trim())
+    showCreate.value = false
     await loadProjects()
-    projectName.value = createdName
-    loadDocuments()
-  } catch (e: any) {
-    const msg = e?.response?.data?.detail || '创建失败'
-    alert(msg)
+    selectProject(name)
+  } catch (error: any) {
+    createError.value = error?.response?.data?.detail || '创建失败，请稍后重试'
   } finally {
     creatingProject.value = false
   }
@@ -481,28 +437,29 @@ const handleCreateProject = async () => {
 
 const handleUpload = async () => {
   if (!uploadContent.value.trim()) return
+
   uploading.value = true
+  uploadError.value = ''
   try {
     await projectApi.uploadDocument(projectName.value, uploadContent.value, uploadTitle.value)
-    uploadTitle.value = ''
-    uploadContent.value = ''
     showUpload.value = false
     loadDocuments()
-  } catch (e) {
-    console.error('Upload failed:', e)
+  } catch (error: any) {
+    uploadError.value = error?.response?.data?.detail || '上传失败，请检查内容后重试'
   } finally {
     uploading.value = false
   }
 }
 
 const openDetail = async (doc: ProjectDocument) => {
-  let chunks: ProjectChunk[] = []
+  let chunks = []
   try {
     const response = await projectApi.getDocumentDetail(projectName.value, doc.doc_id)
     chunks = response.data.chunks || []
-  } catch (e) {
-    console.error('Failed to load document detail:', e)
+  } catch (error) {
+    console.error('Failed to load document detail:', error)
   }
+
   useFunctionComponent({
     component: (await import('@/components/popup/DocDetailPopup.vue')).default,
     props: {
@@ -523,7 +480,9 @@ const confirmDelete = async (doc: ProjectDocument) => {
     })
     await projectApi.deleteDocument(projectName.value, doc.doc_id, true)
     reloadDocuments()
-  } catch {}
+  } catch {
+    // 用户取消
+  }
 }
 
 const confirmDeleteProject = async () => {
@@ -534,66 +493,375 @@ const confirmDeleteProject = async () => {
     })
     await projectApi.deleteProject(projectName.value)
     projectName.value = ''
+    clearSearch()
     await loadProjects()
-  } catch {}
+  } catch {
+    // 用户取消
+  }
 }
 
 const refresh = () => {
   resetPagination()
   clearSearch()
+  loadProjects()
   if (projectName.value) {
     loadDocuments()
-  } else {
-    loadProjects()
   }
 }
 
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return ''
-  return formatDateShort(dateStr)
-}
+const formatDate = (value: string) => (value ? formatDateShort(value) : '')
 
 watch([filterStatus], () => {
-  if (!searchQuery.value) {
+  if (!searchQuery.value && projectName.value) {
     loadDocuments()
   }
 })
 
 onMounted(() => {
   loadProjects()
-  loadDocuments()
 })
 </script>
 
 <style scoped>
-.shimmer-card {
-  height: 96px;
-  border-radius: 16px;
-  background: linear-gradient(90deg,
-    rgba(20, 20, 40, 0.8) 25%,
-    rgba(255, 143, 163, 0.08) 50%,
-    rgba(20, 20, 40, 0.8) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+.kn {
+  display: flex;
+  flex-direction: column;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+.kn__body {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 24px;
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
+/* ── 左栏 ── */
+.kn__aside {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+.kn__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kn__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kn__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sakura);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.kn__link:hover {
+  text-decoration: underline;
+}
+
+.kn__current {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 13px;
+  border: 1px solid rgba(var(--sky-rgb) / 0.2);
+  border-radius: var(--r-md);
+  background: rgba(var(--sky-rgb) / 0.05);
+}
+
+.kn__current.is-empty {
+  border-color: var(--line-2);
+  background: var(--surface-inset);
+}
+
+.kn__current-name {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--fg-1);
+  word-break: break-all;
+}
+
+.kn__current.is-empty .kn__current-name {
+  color: var(--fg-3);
+}
+
+.kn__current-hint {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--fg-4);
+}
+
+.kn__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kn__error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--alert-rgb) / 0.3);
+  border-radius: var(--r-sm);
+  background: rgba(var(--alert-rgb) / 0.08);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #f09aa0;
+}
+
+/* ── 右栏 ── */
+.kn__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.kn__notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid rgba(var(--sky-rgb) / 0.22);
+  border-radius: var(--r-md);
+  background: rgba(var(--sky-rgb) / 0.05);
+}
+
+.kn__notice-mark {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--sky);
+}
+
+.kn__notice-text {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+
+.kn__notice-text b {
+  font-weight: 600;
+  color: var(--sky);
+}
+
+.kn__notice-close {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-3);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.kn__notice-close:hover {
+  color: var(--sky);
+}
+
+/* ── 项目格 ── */
+.kn__projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 14px;
+}
+
+.kn__project {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 132px;
+  padding: 17px 18px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  text-align: left;
+  cursor: pointer;
+  animation: fade-up 320ms var(--ease-out) both;
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.kn__project:hover {
+  border-color: rgba(var(--sky-rgb) / 0.4);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.kn__project-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kn__project-name {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--fg-1);
+  word-break: break-all;
+}
+
+.kn__project-arrow {
+  flex-shrink: 0;
+  color: var(--fg-4);
+  transition: color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+
+.kn__project:hover .kn__project-arrow {
+  color: var(--sky);
+  transform: translateX(2px);
+}
+
+.kn__project-desc {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--fg-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kn__project-meta {
+  padding-top: 9px;
+  border-top: 1px solid var(--line-1);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-4);
+}
+
+/* ── 文档卡 ── */
+.kn__docs {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.kn__doc {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 18px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.kn__doc:hover,
+.kn__doc:focus-visible {
+  border-color: rgba(var(--sakura-rgb) / 0.36);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.kn__doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.kn__doc-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--fg-1);
+  word-break: break-word;
+}
+
+.kn__doc-badges {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.kn__doc-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-1);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-4);
+}
+
+.kn__doc-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--fg-4);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+
+.kn__doc-delete:hover {
+  color: var(--alert);
+  background: rgba(var(--alert-rgb) / 0.1);
+}
+
+/* ── 弹层表单 ── */
+.kn__form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding-top: 4px;
+}
+
+@media (max-width: 1200px) {
+  .kn__body {
+    grid-template-columns: 260px minmax(0, 1fr);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+}
+
+@media (max-width: 980px) {
+  .kn__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kn__aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 </style>

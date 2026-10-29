@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
-import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join, resolve } from 'path'
@@ -13,11 +12,16 @@ const pkg = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf-8'))
 
 const dependencies = Object.keys(pkg.dependencies || {})
 
+const proxyTarget = {
+  target: 'https://memory.ranxin.cc',
+  changeOrigin: true,
+  secure: false,
+}
+
 export default defineConfig({
   plugins: [
     vue(),
     Components({
-      resolvers: [NaiveUiResolver()],
       dirs: ['src/components'],
       dts: true,
     }),
@@ -35,11 +39,9 @@ export default defineConfig({
   server: {
     port: 8888,
     proxy: {
-      '/api': {
-        target: 'https://memory.ranxin.cc',
-        changeOrigin: true,
-        secure: false,
-      },
+      '/api': proxyTarget,
+      '/mcp': proxyTarget,
+      '/health': proxyTarget,
     },
   },
   build: {
@@ -54,7 +56,7 @@ export default defineConfig({
             }
             return 'vendor'
           }
-          
+
           if (id.includes('src/views/')) {
             const match = id.match(/src\/views\/([^/]+)\.vue/)
             if (match) {
@@ -62,7 +64,7 @@ export default defineConfig({
               return `router-${name}`
             }
           }
-          
+
           if (id.includes('src/router')) {
             return 'router-main'
           }

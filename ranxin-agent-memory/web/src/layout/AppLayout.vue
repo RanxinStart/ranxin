@@ -1,43 +1,104 @@
 <template>
-  <div class="flex min-h-screen h-screen overflow-hidden relative app-root-bg">
+  <div class="shell">
     <TheSidebar />
 
-    <main class="main-content flex-1 flex flex-col min-h-screen transition-[margin-left] duration-300 ease-in-out">
+    <div class="shell__main">
       <TheTopbar />
 
-      <div class="flex-1 w-full h-screen overflow-y-auto pt-14 max-lg:pt-[76px] max-md:pt-[72px] max-[480px]:pt-[68px] min-[1920px]:pt-[104px] min-[2560px]:pt-16 min-[3840px]:pt-32">
-        <div id="sticky-area" class="sticky top-0 z-15"></div>
-        <div class="p-5 max-lg:p-4 max-md:p-3 max-[480px]:p-3 min-[1920px]:px-8 min-[1920px]:py-8 min-[2560px]:px-10 min-[2560px]:py-10 min-[3840px]:px-12 min-[3840px]:py-12">
+      <main class="shell__content">
+        <div class="shell__inner">
           <slot name="content" />
+
+          <footer class="shell__foot">
+            <span class="shell__foot-mark" aria-hidden="true" />
+            <span>ranxin-agent-memory</span>
+            <span class="shell__foot-dot">·</span>
+            <span>v{{ version }}</span>
+          </footer>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import TheSidebar from './TheSidebar.vue'
 import TheTopbar from './TheTopbar.vue'
+
+const version = __APP_VERSION__
 </script>
 
 <style scoped>
-.app-root-bg {
-  background: linear-gradient(135deg, var(--color-bg-deepest) 0%, var(--color-bg-dark) 50%, var(--color-bg-deep) 100%);
+.shell {
+  min-height: 100vh;
 }
 
-.main-content {
-  margin-left: var(--sidebar-width, 220px);
+.shell__main {
+  margin-left: var(--rail-w);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-@media (max-width: 1024px) {
-  .main-content {
-    margin-left: 180px;
+.shell__content {
+  flex: 1;
+  width: 100%;
+  padding: 30px 32px 0;
+}
+
+.shell__inner {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 54px - 30px);
+}
+
+.shell__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 40px 0 22px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-4);
+  opacity: 0.65;
+}
+
+.shell__foot-mark {
+  width: 24px;
+  height: 1px;
+  background: var(--line-3);
+}
+
+.shell__foot-dot {
+  opacity: 0.6;
+}
+
+@media (max-width: 1023px) {
+  .shell__main {
+    margin-left: 0;
+  }
+
+  .shell__content {
+    padding: 22px 18px 0;
   }
 }
 
-@media (max-width: 768px) {
-  .main-content {
-    margin-left: 0;
+@media (max-width: 520px) {
+  .shell__content {
+    padding: 18px 14px 0;
+  }
+}
+
+@media (min-width: 1920px) {
+  .shell__content {
+    padding: 40px 48px 0;
   }
 }
 </style>

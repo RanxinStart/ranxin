@@ -4,38 +4,81 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          DEFAULT: 'var(--color-primary)',
-          light: 'var(--color-primary-light)',
-          deep: 'var(--color-primary-deep)',
+        canvas: 'var(--surface-canvas)',
+        rail: 'var(--surface-rail)',
+        raised: 'var(--surface-raised)',
+        card: 'var(--surface-card)',
+        inset: 'var(--surface-inset)',
+        hover: 'var(--surface-hover)',
+        fg: {
+          1: 'var(--fg-1)',
+          2: 'var(--fg-2)',
+          3: 'var(--fg-3)',
+          4: 'var(--fg-4)',
         },
-        secondary: {
-          DEFAULT: 'var(--color-secondary)',
-          light: 'var(--color-secondary-light)',
-          deep: 'var(--color-secondary-deep)',
+        line: {
+          1: 'var(--line-1)',
+          2: 'var(--line-2)',
+          3: 'var(--line-3)',
         },
-        bg: {
-          deepest: 'var(--color-bg-deepest)',
-          deep: 'var(--color-bg-deep)',
-          dark: 'var(--color-bg-dark)',
-          panel: 'var(--color-bg-panel)',
-          card: 'var(--color-bg-card)',
+        sakura: {
+          DEFAULT: 'rgb(var(--sakura-rgb) / <alpha-value>)',
+          deep: 'var(--sakura-deep)',
         },
-        text: {
-          primary: 'var(--color-text-primary)',
-          white: 'var(--color-text-white)',
-          muted: 'var(--color-text-muted)',
-          'muted-2': 'var(--color-text-muted-2)',
-          'muted-3': 'var(--color-text-muted-3)',
+        sky: 'rgb(var(--sky-rgb) / <alpha-value>)',
+        gold: 'rgb(var(--gold-rgb) / <alpha-value>)',
+        alert: 'rgb(var(--alert-rgb) / <alpha-value>)',
+        ok: 'rgb(var(--ok-rgb) / <alpha-value>)',
+        warn: 'rgb(var(--warn-rgb) / <alpha-value>)',
+        paper: {
+          DEFAULT: 'var(--paper)',
+          soft: 'var(--paper-2)',
         },
-        border: {
-          purple: 'var(--color-border-purple)',
-          'purple-2': 'var(--color-border-purple-2)',
-          'purple-3': 'var(--color-border-purple-3)',
-          'purple-4': 'var(--color-border-purple-4)',
-          pink: 'var(--color-border-pink)',
-          'pink-hover': 'var(--color-border-pink-hover)',
+      },
+      fontFamily: {
+        serif: 'var(--font-serif)',
+        sans: 'var(--font-sans)',
+        mono: 'var(--font-mono)',
+      },
+      borderRadius: {
+        xs: 'var(--r-xs)',
+        sm: 'var(--r-sm)',
+        md: 'var(--r-md)',
+        lg: 'var(--r-lg)',
+        xl: 'var(--r-xl)',
+        pill: 'var(--r-pill)',
+      },
+      boxShadow: {
+        flat: 'var(--shadow-1)',
+        lift: 'var(--shadow-2)',
+        stage: 'var(--shadow-3)',
+        glow: 'var(--glow-sakura)',
+      },
+      maxWidth: {
+        content: 'var(--content-max)',
+      },
+      transitionTimingFunction: {
+        out: 'var(--ease-out)',
+        inout: 'var(--ease-in-out)',
+      },
+      keyframes: {
+        shimmer: {
+          '0%': { backgroundPosition: '200% 0' },
+          '100%': { backgroundPosition: '-200% 0' },
         },
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        breathe: {
+          '0%, 100%': { opacity: '0.55' },
+          '50%': { opacity: '1' },
+        },
+      },
+      animation: {
+        shimmer: 'shimmer 1.6s linear infinite',
+        'fade-up': 'fade-up 260ms var(--ease-out) both',
+        breathe: 'breathe 2.6s var(--ease-in-out) infinite',
       },
     },
   },

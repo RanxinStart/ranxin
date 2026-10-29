@@ -1,107 +1,45 @@
 <template>
-  <n-modal v-model:show="visible" preset="card" :style="{ maxWidth: '760px', maxHeight: '85vh', transformOrigin: 'center' }" :bordered="false" :closable="false">
+  <GDialog v-model:show="visible" size="lg" tone="paper" :closable="true">
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-[rgba(147,112,219,0.15)] flex items-center justify-center flex-shrink-0">
-          <RIcon :icon="DocumentTextOutline" :size="16" class="text-[#9370db]" />
-        </div>
-        <span class="text-xl font-semibold text-[var(--color-text-primary)]">记忆详情</span>
+      <div class="detail-head">
+        <span class="label-caps detail-head__eyebrow">Memory · 记忆详情</span>
+        <h2 class="detail-head__title clamp-2">{{ summary }}</h2>
       </div>
     </template>
-    <div class="overflow-y-auto" style="max-height: 65vh">
-      <div class="p-5 bg-[var(--color-bg-input-dark)] border border-[var(--color-border-purple)] rounded-lg mb-5">
-        <div class="text-[15px] leading-[1.8] text-[var(--color-text-primary)] whitespace-pre-wrap break-words">{{ content }}</div>
-      </div>
 
-      <div class="grid grid-cols-2 gap-x-8 gap-y-3 mb-5">
-        <div class="col-span-2">
-          <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">ID</span>
-          <p class="text-sm font-medium text-[#9370db] break-all font-['Courier_New',monospace] mt-1">{{ id }}</p>
-        </div>
-      </div>
+    <div class="detail">
+      <div class="detail__content">{{ content }}</div>
 
-      <div class="border-t border-[var(--color-border-purple)] pt-4 mt-4 mb-5">
-        <div class="grid grid-cols-2 gap-x-8 gap-y-3">
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">项目</span>
-            <p class="text-sm font-medium text-[var(--color-text-primary)] mt-1">{{ projectName || '-' }}</p>
-          </div>
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">客户端</span>
-            <p class="text-sm font-medium text-[var(--color-text-primary)] mt-1">{{ clientName || '-' }}</p>
-          </div>
-          <div class="col-span-2">
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">API Key</span>
-            <p class="text-sm font-medium text-[var(--color-text-primary)] mt-1">{{ apiKeyLabel || '-' }}</p>
-          </div>
-        </div>
-      </div>
+      <section class="detail__section">
+        <span class="detail__section-label">归属</span>
+        <GMetaList :items="ownerItems" />
+      </section>
 
-      <div class="border-t border-[var(--color-border-purple)] pt-4 mt-4 mb-5">
-        <div class="grid grid-cols-2 gap-x-8 gap-y-3">
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">可信度</span>
-            <div class="mt-1">
-              <span v-if="credibility !== undefined" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                :class="credibilityBadgeClass">
-                {{ (credibility * 100).toFixed(0) }}%
-              </span>
-              <span v-else class="text-sm font-medium text-[var(--color-text-primary)]">-</span>
-            </div>
-          </div>
-          <div v-if="score !== undefined">
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">相似度</span>
-            <div class="mt-1">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                :class="scoreBadgeClass">
-                {{ (score * 100).toFixed(1) }}%
-              </span>
-            </div>
-          </div>
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">使用次数</span>
-            <p class="text-sm font-medium text-[var(--color-text-primary)] mt-1">{{ useCount ?? '-' }}</p>
-          </div>
-        </div>
-      </div>
+      <section class="detail__section">
+        <span class="detail__section-label">信号</span>
+        <GMetaList :items="signalItems" />
+      </section>
 
-      <div class="border-t border-[var(--color-border-purple)] pt-4 mt-4 mb-5">
-        <div class="grid grid-cols-2 gap-x-8 gap-y-3">
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">正面反馈</span>
-            <p class="text-sm font-medium text-[#4ade80] mt-1">{{ successCount ?? '-' }}</p>
-          </div>
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">负面反馈</span>
-            <p class="text-sm font-medium text-[#f87171] mt-1">{{ failCount ?? '-' }}</p>
-          </div>
-          <div class="col-span-2">
-            <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">创建时间</span>
-            <p class="text-sm font-medium text-[var(--color-text-primary)] mt-1">{{ createdAt }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="metadata && Object.keys(metadata).length > 0" class="border-t border-[var(--color-border-purple)] pt-4 mt-4">
-        <span class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">元数据</span>
-        <div class="mt-2 bg-[var(--color-bg-input-dark)] border border-[var(--color-border-purple)] rounded-lg p-4 overflow-x-auto">
-          <pre class="text-xs text-[var(--color-text-muted-2)] m-0 whitespace-pre-wrap font-['Courier_New',monospace] break-all leading-relaxed">{{ JSON.stringify(metadata, null, 2) }}</pre>
-        </div>
-      </div>
+      <section v-if="metadata && Object.keys(metadata).length > 0" class="detail__section">
+        <span class="detail__section-label">元数据</span>
+        <pre class="detail__json">{{ metadataJson }}</pre>
+      </section>
     </div>
-    <template #action>
-      <div class="flex gap-3 justify-end pt-2">
-        <button @click="close(false)" class="px-5 py-2.5 rounded-lg bg-transparent border border-[var(--color-border-pink)] text-[var(--color-primary)] text-sm cursor-pointer transition-all duration-300 hover:bg-[var(--color-bg-pink-subtle)] hover:border-[var(--color-primary)]">关闭</button>
-      </div>
+
+    <template #footer>
+      <GButton variant="ghost" @click="close(false)">关闭</GButton>
     </template>
-  </n-modal>
+  </GDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
-import RIcon from '@/components/RIcon.vue'
-import { DocumentTextOutline } from '@vicons/ionicons5'
+import { usePopupMethods, usePopupVisible } from '@stardev/fn-component-gen'
+import GDialog from '@/components/ui/GDialog.vue'
+import GButton from '@/components/ui/GButton.vue'
+import GMetaList from '@/components/ui/GMetaList.vue'
+import { scoreTone } from '@/utils/meta'
+import type { MetaItem } from '@/types'
 
 const props = defineProps<{
   content: string
@@ -115,23 +53,121 @@ const props = defineProps<{
   failCount?: number
   createdAt: string
   score?: number
-  metadata?: any
+  metadata?: Record<string, unknown>
 }>()
+
 const visible = usePopupVisible()
 const { close } = usePopupMethods()
 
-const credibilityBadgeClass = computed(() => {
-  if (props.credibility === undefined) return ''
-  if (props.credibility >= 0.8) return 'bg-[rgba(74,222,128,0.15)] text-[#4ade80]'
-  if (props.credibility >= 0.5) return 'bg-[rgba(251,191,36,0.15)] text-[#fbbf24]'
-  return 'bg-[rgba(248,113,113,0.15)] text-[#f87171]'
+const summary = computed(() => {
+  const firstLine = (props.content || '').split('\n')[0].trim()
+  return firstLine || '记忆详情'
 })
 
-const scoreBadgeClass = computed(() => {
-  if (props.score === undefined) return ''
-  if (props.score >= 0.8) return 'bg-[rgba(74,222,128,0.15)] text-[#4ade80]'
-  if (props.score >= 0.5) return 'bg-[rgba(251,191,36,0.15)] text-[#fbbf24]'
-  return 'bg-[rgba(248,113,113,0.15)] text-[#f87171]'
+const ownerItems = computed<MetaItem[]>(() => [
+  { label: '项目', value: props.projectName || '—' },
+  { label: '客户端', value: props.clientName || '—' },
+  { label: '密钥标签', value: props.apiKeyLabel || '—' },
+  { label: '记忆 ID', value: props.id, mono: true },
+])
+
+const signalItems = computed<MetaItem[]>(() => {
+  const items: MetaItem[] = []
+
+  if (props.credibility !== undefined) {
+    items.push({
+      label: '可信度',
+      value: `${(props.credibility * 100).toFixed(0)}%`,
+      tone: scoreTone(props.credibility) as MetaItem['tone'],
+    })
+  }
+
+  if (props.score !== undefined) {
+    items.push({
+      label: '相似度',
+      value: `${(props.score * 100).toFixed(1)}%`,
+      tone: scoreTone(props.score) as MetaItem['tone'],
+    })
+  }
+
+  items.push({ label: '引用次数', value: props.useCount ?? '—' })
+  items.push({ label: '创建时间', value: props.createdAt, mono: true })
+  items.push({ label: '正面反馈', value: props.successCount ?? '—', tone: 'ok' })
+  items.push({ label: '负面反馈', value: props.failCount ?? '—', tone: 'alert' })
+
+  return items
 })
+
+const metadataJson = computed(() => JSON.stringify(props.metadata, null, 2))
 </script>
 
+<style scoped>
+.detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detail-head__eyebrow {
+  color: #a4812a;
+}
+
+.detail-head__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--paper-fg-1);
+  word-break: break-word;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 4px;
+}
+
+.detail__content {
+  padding: 18px 20px;
+  border-left: 2px solid rgba(var(--sakura-rgb) / 0.85);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: rgba(34, 28, 46, 0.04);
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: var(--paper-fg-1);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-1);
+}
+
+.detail__section-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a4812a;
+}
+
+.detail__json {
+  margin: 0;
+  padding: 13px 15px;
+  border-radius: var(--r-sm);
+  background: rgba(34, 28, 46, 0.055);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--paper-fg-2);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+</style>
