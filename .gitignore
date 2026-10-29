@@ -42,3 +42,14 @@ nginx-generated/
 
 # --- IDE Specific ---
 .trae/
+
+# --- Personal workbench: metadata and HTML are versioned; raw media need backup ---
+workbench/index.html
+workbench/inbox/*
+!workbench/inbox/.gitkeep
+workbench/projects/*/images/**
+!workbench/projects/*/images/.gitkeep
+workbench/projects/*/attachments/**
+!workbench/projects/*/attachments/.gitkeep
+workbench/library/**
+!workbench/library/.gitkeep

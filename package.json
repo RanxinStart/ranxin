@@ -4,6 +4,10 @@
   "private": true,
   "description": "Ranxin Dimension 微服务生态 - 根目录工具脚本（凭证管理）",
   "scripts": {
+    "workbench": "node scripts/workbench.js",
+    "workbench:render": "node scripts/workbench.js render",
+    "workbench:check": "node scripts/workbench.js check",
+    "workbench:test": "node --test scripts/tests/workbench.test.js",
     "rules:check": "node scripts/check-ai-rules.js",
     "rules:check:staged": "node scripts/check-staged-ai-rules.js",
     "rules:hook": "node scripts/install-ai-rules-hook.js",

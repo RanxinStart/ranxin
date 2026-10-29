@@ -1,142 +1,347 @@
-// 二次元·地雷漫画：原创 SVG/CSS 样张，不使用远程素材。
-const mascot=`<svg class="aj-mascot-art" viewBox="0 0 220 280" role="img" aria-label="原创 Q 版地雷系角色示意"><ellipse cx="110" cy="262" rx="62" ry="12" fill="#000" opacity=".35"/><path d="M70 246 56 270h30l10-20zM150 246l14 24h-30l-10-20z" fill="#111014"/><path d="M58 170q0-36 52-36t52 36l6 74q-30 18-58 18t-58-18z" fill="#1C151D" stroke="#111014" stroke-width="4"/><path d="M76 204l34 28 34-28" fill="none" stroke="#FF3D7F" stroke-width="7"/><circle cx="110" cy="102" r="64" fill="#F4E3DE" stroke="#111014" stroke-width="4"/><path d="M38 110q-8-74 72-80 80 6 72 80-8-40-28-52-10 18-28 18-8-16-18-22-4 22-22 28-22 4-32 14-12 12-16 14z" fill="#111014"/><path d="M38 100q-34-6-36 30 24 4 36-10zM182 100q34-6 36 30-24 4-36-10z" fill="#111014"/><path d="M40 122q-20 10-20 34l14 6q10-22 18-30zM180 122q20 10 20 34l-14 6q-10-22-18-30z" fill="#111014"/><g fill="#D8A3B4"><circle cx="-46" cy="104" r="9"/><circle cx="-46" cy="104" r="9" transform="translate(44 8)"/><circle cx="-46" cy="104" r="9" transform="translate(232 8)"/></g><path d="M96 30q16 20 4 36" fill="none" stroke="#D8A3B4" stroke-width="6" stroke-linecap="round"/><ellipse cx="86" cy="112" rx="13" ry="17" fill="#111014"/><ellipse cx="134" cy="112" rx="13" ry="17" fill="#111014"/><circle cx="90" cy="107" r="4" fill="#F7F1EC"/><circle cx="138" cy="107" r="4" fill="#F7F1EC"/><ellipse cx="72" cy="136" rx="12" ry="6" fill="#D8A3B4" opacity=".8"/><ellipse cx="148" cy="136" rx="12" ry="6" fill="#D8A3B4" opacity=".8"/><path d="M103 136q7 9 14 0" fill="none" stroke="#111014" stroke-width="3" stroke-linecap="round"/><g transform="rotate(18 58 76)" fill="#F7F1EC" stroke="#111014" stroke-width="2"><rect x="50" y="68" width="17" height="5"/><rect x="56" y="62" width="5" height="17"/></g><path d="M96 186q14 12 28 0" fill="none" stroke="#D8A3B4" stroke-width="4"/><path d="M124 168l10 10-10 10-10-10z" fill="#FF3D7F"/></svg>`;
-function scene(index){
-  const tone=['night','store','roof'][index%3];
-  const id='aj-scene-'+index;
-  if(tone==='night')return `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}-sky" x2="0" y2="1"><stop stop-color="#0B0910"/><stop offset="1" stop-color="#3A2440"/></linearGradient><pattern id="${id}-dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#F7F1EC" opacity=".16"/></pattern></defs><rect width="640" height="360" fill="url(#${id}-sky)"/><rect width="640" height="360" fill="url(#${id}-dots)"/><circle cx="492" cy="78" r="42" fill="#F7F1EC"/><path d="M0 258h82v-84h54v84h46v-56h62v56h70v-96h58v96h68v-44h64v44h90v102H0z" fill="#111014"/><path d="M150 174v-18m27 18v-18m212 0v-20m30 20v-20" stroke="#D8A3B4" stroke-width="3" opacity=".7"/><g fill="#FF3D7F" opacity=".75"><rect x="96" y="206" width="8" height="8"/><rect x="290" y="222" width="8" height="8"/><rect x="468" y="200" width="8" height="8"/></g><path d="M318 360V196m-26 0h52" stroke="#8E8791" stroke-width="7"/><circle cx="318" cy="190" r="13" fill="#D8A3B4"/><g stroke="#F7F1EC" stroke-width="2" opacity=".2"><path d="M0 320q160-40 320 0t320 0"/><path d="M0 338q160-30 320 0t320 0"/></g></svg>`;
-  if(tone==='store')return `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}-glow" x2="0" y2="1"><stop stop-color="#F7F1EC"/><stop offset="1" stop-color="#D8A3B4"/></linearGradient><pattern id="${id}-stripes" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="17" height="34" fill="#F7F1EC" opacity=".08"/></pattern></defs><rect width="640" height="360" fill="#111014"/><rect width="640" height="360" fill="url(#${id}-stripes)"/><rect x="58" y="82" width="524" height="214" fill="#1C151D" stroke="#F7F1EC" stroke-width="4"/><g fill="url(#${id}-glow)" opacity=".9"><rect x="86" y="112" width="146" height="76"/><rect x="248" y="112" width="118" height="76"/><rect x="382" y="112" width="168" height="76"/></g><g stroke="#111014" stroke-width="4" opacity=".8"><path d="M86 152h146M248 152h118M382 152h168"/></g><g fill="#7B1E3A"><rect x="86" y="206" width="200" height="52"/><rect x="302" y="206" width="120" height="52"/><rect x="438" y="206" width="112" height="52"/></g><g fill="#F7F1EC"><rect x="96" y="216" width="42" height="10"/><rect x="96" y="236" width="64" height="8"/><rect x="312" y="222" width="40" height="8"/><rect x="448" y="216" width="52" height="10"/></g><rect x="58" y="52" width="524" height="32" fill="#7B1E3A"/><text x="320" y="76" fill="#F7F1EC" font-family="Consolas,monospace" font-size="17" letter-spacing="4" text-anchor="middle">24H / 虚构便利店</text><g stroke="#F7F1EC" opacity=".25" stroke-width="2"><path d="M0 330h640M0 304h640"/></g></svg>`;
-  return `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}-sky" x2="0" y2="1"><stop stop-color="#3A2440"/><stop offset="1" stop-color="#D8A3B4"/></linearGradient><pattern id="${id}-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#111014" opacity=".18"/></pattern></defs><rect width="640" height="360" fill="url(#${id}-sky)"/><rect width="640" height="360" fill="url(#${id}-dots)"/><circle cx="128" cy="72" r="34" fill="#F7F1EC" opacity=".9"/><path d="M0 282h640v78H0z" fill="#111014"/><g stroke="#111014" stroke-width="6"><path d="M56 282V160h528v122"/><path d="M56 196h528M56 238h528"/><path d="M80 160v-22m144 22v-22m152 22v-22m128 22v-22"/></g><path d="M508 282V214h54v68" fill="#1C151D" stroke="#111014" stroke-width="6"/><path d="M508 232h54" stroke="#D8A3B4" stroke-width="4"/><g stroke="#111014" stroke-width="3" fill="none"><path d="M0 44q190 34 300 6t340-16"/><path d="M0 66q220 30 340 4t300-20"/></g><g fill="#FF3D7F"><circle cx="206" cy="50" r="5"/><circle cx="486" cy="40" r="4"/></g><path d="M272 230q18-42 44 0" fill="none" stroke="#F7F1EC" stroke-width="5" stroke-linecap="round"/></svg>`;
+// 二次元·地雷漫画：B5 漫画页 / 右起分格 / 网点 / 竖排拟声词。全部原创 SVG/CSS，不加载远程素材。
+const INK='#111014',PAPER='#F7F1EC',WINE='#7B1E3A',PINK='#FF3D7F',GREY='#8E8791',PURPLE='#3A2440';
+function defs(id){
+  return `<defs>
+<pattern id="${id}-dot" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2.4" cy="2.4" r="1.2" fill="${INK}" opacity=".42"/></pattern>
+<pattern id="${id}-dot2" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="3.4" cy="3.4" r="1.7" fill="${INK}" opacity=".2"/></pattern>
+<pattern id="${id}-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 4.5h9" stroke="${INK}" stroke-width="1.6" opacity=".5"/></pattern>
+</defs>`;
+}
+function girl(x,y,s,stroke){
+  const rim=stroke?` stroke="${stroke}" stroke-width="1.8"`:'';
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${INK}"${rim}>
+<circle cx="0" cy="-64" r="38"/>
+<path d="M-44 -16q8 -48 44 -48t44 48l8 68h-104z"/>
+<path d="M-56 52h112l-12 64h-88z"/>
+<path d="M-32 116h14l-4 88h-14zM18 116h14l4 88h-14z"/>
+<path d="M-42 -78q-42 18 -34 92 14 6 22 -4-2 -52 18 -74zM42 -78q42 18 34 92-14 6 -22 -4 2 -52 -18 -74z"/>
+</g>`;
+}
+function palm(x,y,s,stroke){
+  const rim=stroke?` stroke="${stroke}" stroke-width="1.8"`:'';
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${INK}"${rim}>
+<rect x="0" y="0" width="78" height="122" rx="14" transform="rotate(-8)"/>
+<path d="M8 0h62l-6 -30h-50z"/>
+<rect x="20" y="34" width="38" height="30" fill="${PAPER}"/>
+<rect x="26" y="72" width="26" height="6" fill="${PAPER}" opacity=".7"/>
+</g>`;
+}
+function coverArt(id){
+  return `<svg class="aj-art" viewBox="0 0 620 780" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="620" height="780" fill="${PAPER}"/>
+<rect width="620" height="600" fill="url(#${id}-dot2)"/>
+<rect y="350" width="620" height="250" fill="url(#${id}-dot)" opacity=".35"/>
+<circle cx="430" cy="152" r="92" fill="${PAPER}" stroke="${INK}" stroke-width="4"/>
+<circle cx="430" cy="152" r="92" fill="url(#${id}-dot)" opacity=".4"/>
+<path d="M0 540V436h58v104h44V376h66v164h40V452h58v88h46V340h74v200h52V418h60v122h44V366h60v174h36V446h54v94z" fill="${INK}"/>
+<g stroke="${INK}" stroke-width="1.4" opacity=".28"><path d="M0 570h620M0 584h620M0 598h620"/></g>
+<ellipse cx="268" cy="470" rx="150" ry="112" fill="url(#${id}-hatch)" opacity=".28"/>
+${girl(268,600,1)}
+<rect y="596" width="620" height="8" fill="${WINE}"/>
+<rect y="604" width="620" height="176" fill="${INK}"/>
+<rect y="604" width="620" height="176" fill="url(#${id}-dot)" opacity=".16"/>
+<g stroke="${PAPER}" stroke-width="2" opacity=".15"><path d="M64 110l-30 64M118 84l-30 64M560 260l-30 64M84 460l-30 64"/></g>
+<g fill="${PINK}"><rect x="80" y="506" width="10" height="10"/><rect x="536" y="470" width="8" height="8"/></g>
+</svg>`;
+}
+function nightScene(id){
+  return `<svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="640" height="420" fill="${PAPER}"/>
+<rect width="640" height="300" fill="url(#${id}-dot2)"/>
+<circle cx="492" cy="80" r="40" fill="none" stroke="${INK}" stroke-width="2" opacity=".5"/>
+<path d="M0 300h52v-96h58v96h40v-146h64v146h50v-70h56v70h44v-120h72v120h58v-54h60v54h44v-94h62v94h36v120H0z" fill="${INK}"/>
+<rect y="300" width="640" height="120" fill="${INK}"/>
+<rect y="300" width="640" height="120" fill="url(#${id}-dot)" opacity=".22"/>
+<rect x="120" y="170" width="7" height="140" fill="${INK}"/>
+<path d="M123 173h70" stroke="${INK}" stroke-width="6"/>
+<ellipse cx="194" cy="175" rx="19" ry="7" fill="${PAPER}"/>
+<path d="M194 181l82 120H112z" fill="${PAPER}" opacity=".12"/>
+${girl(452,318,.7,PAPER)}
+<g stroke="${PAPER}" stroke-width="2" opacity=".2"><path d="M60 60l-30 62M100 48l-30 62M600 120l-30 62M40 360l-30 62"/></g>
+<rect x="286" y="386" width="24" height="8" fill="${WINE}"/>
+</svg>`;
+}
+function storeScene(id){
+  return `<svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="640" height="420" fill="${PAPER}"/>
+<rect width="640" height="420" fill="url(#${id}-dot2)"/>
+<rect x="70" y="86" width="500" height="238" fill="${INK}"/>
+<rect x="86" y="102" width="468" height="122" fill="${PAPER}"/>
+<rect x="86" y="102" width="468" height="122" fill="url(#${id}-hatch)" opacity=".35"/>
+<g fill="${INK}" opacity=".55"><rect x="106" y="122" width="100" height="82"/><rect x="224" y="122" width="76" height="82"/><rect x="318" y="122" width="96" height="82"/><rect x="432" y="122" width="104" height="82"/></g>
+<rect x="70" y="240" width="500" height="46" fill="${WINE}"/>
+<text x="94" y="271" fill="${PAPER}" font-family="Consolas,monospace" font-size="17" letter-spacing="5">24H / 虚构便利店</text>
+<rect y="324" width="640" height="96" fill="${INK}"/>
+<rect y="324" width="640" height="96" fill="url(#${id}-hatch)" opacity=".25"/>
+<rect x="452" y="256" width="18" height="68" fill="${INK}"/>
+${palm(534,206,.72)}
+<g fill="${PAPER}" opacity=".5"><rect x="132" y="352" width="70" height="5"/><rect x="312" y="376" width="120" height="4"/></g>
+</svg>`;
+}
+function roofScene(id){
+  return `<svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="640" height="420" fill="${PAPER}"/>
+<rect width="640" height="300" fill="url(#${id}-dot2)"/>
+<circle cx="138" cy="86" r="34" fill="${PAPER}" stroke="${INK}" stroke-width="2"/>
+<path d="M0 296h640v124H0z" fill="${INK}"/>
+<g stroke="${INK}" stroke-width="7" fill="none"><path d="M56 296V158h528v138"/><path d="M56 202h528M56 248h528"/><path d="M92 158v-24m150 24v-24m156 24v-24m140 24v-24"/></g>
+<path d="M286 190q26 16 52 0" stroke="${PAPER}" stroke-width="5" fill="none" opacity=".8"/>
+${girl(436,266,.86,PAPER)}
+<g stroke="${INK}" stroke-width="2.4" opacity=".55" fill="none"><path d="M0 56q170 34 300 10t340-14"/><path d="M0 84q200 26 330 6t310-16"/></g>
+<rect x="0" y="0" width="640" height="10" fill="${WINE}"/>
+</svg>`;
+}
+function faceArt(id){
+  return `<svg viewBox="0 0 420 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="420" height="480" fill="${PAPER}"/>
+<rect width="420" height="480" fill="url(#${id}-dot2)"/>
+<path d="M0 300q120 -66 230 -76t190 28v228H0z" fill="url(#${id}-hatch)" opacity=".3"/>
+<path d="M88 300q-18 -206 122 -210 140 4 122 210l-18 112-36 -76q-34 24 -68 24t-68 -24l-36 76z" fill="${INK}"/>
+<path d="M104 214q-52 10 -56 108 22 8 34 -4-10 -58 22 -86zM316 214q52 10 56 108-22 8 -34 -4 10 -58 -22 -86z" fill="${INK}"/>
+<ellipse cx="210" cy="256" rx="82" ry="100" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>
+<path d="M126 226q6 -104 84 -108 78 4 84 108-18 -46 -52 -52-12 26 -32 34-6 -24 -24 -32-8 30 -60 50z" fill="${INK}"/>
+<path d="M154 150q40 -26 96 -14" stroke="${PAPER}" stroke-width="7" fill="none" opacity=".85"/>
+<path d="M140 262q26 -18 54 2-24 26 -54 -2z" fill="${INK}"/>
+<path d="M226 264q28 -20 54 -2-24 26 -54 2z" fill="${INK}"/>
+<path d="M156 264l12 3M248 264l12 2" stroke="${PAPER}" stroke-width="3"/>
+<path d="M210 288l-8 16 12 0z" fill="none" stroke="${INK}" stroke-width="3"/>
+<ellipse cx="128" cy="304" rx="18" ry="7" fill="#D8A3B4" opacity=".85"/>
+<ellipse cx="292" cy="304" rx="18" ry="7" fill="#D8A3B4" opacity=".85"/>
+<path d="M196 322q14 10 28 0" stroke="${INK}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+<path d="M118 348q92 42 184 0l24 132h-232z" fill="${INK}"/>
+<path d="M176 356l34 30 34 -30" stroke="${PAPER}" stroke-width="6" fill="none"/>
+<path d="M210 386l12 12-12 12-12 -12z" fill="${PINK}"/>
+<g transform="rotate(16 132 176)" fill="${PAPER}" stroke="${INK}" stroke-width="2"><rect x="124" y="168" width="18" height="6"/><rect x="130" y="162" width="6" height="18"/></g>
+<path d="M0 0h420v10H0z" fill="${WINE}"/>
+</svg>`;
+}
+function eyeArt(id){
+  return `<svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="420" height="300" fill="${PAPER}"/>
+<rect width="420" height="300" fill="url(#${id}-dot)"/>
+<path d="M0 0h420v26H0z" fill="${INK}" opacity=".12"/>
+<path d="M52 168q80 -92 192 -54 74 26 124 58-58 46 -136 62-104 20 -180 -66z" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>
+<path d="M70 158q82 -74 178 -40 54 18 92 42" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/>
+<path d="M70 158q82 -74 178 -40 54 18 92 42" fill="none" stroke="${PAPER}" stroke-width="4" opacity=".35"/>
+<circle cx="206" cy="188" r="58" fill="${INK}"/>
+<circle cx="206" cy="188" r="34" fill="${PAPER}" opacity=".9"/>
+<circle cx="206" cy="188" r="18" fill="${INK}"/>
+<circle cx="188" cy="170" r="13" fill="${PAPER}"/>
+<circle cx="228" cy="204" r="6" fill="${PAPER}" opacity=".8"/>
+<path d="M40 132q26 -26 62 -26M52 116l-16 -20M74 108l-8 -24M100 104l2 -24" stroke="${INK}" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path d="M84 236q66 34 148 12" stroke="${INK}" stroke-width="2.4" fill="none" opacity=".5"/>
+<g stroke="${INK}" stroke-width="1.6" opacity=".35"><path d="M0 268h420M0 284h420"/></g>
+<rect x="0" y="292" width="420" height="8" fill="${WINE}"/>
+</svg>`;
+}
+function backArt(id){
+  return `<svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(id)}
+<rect width="420" height="300" fill="${PAPER}"/>
+<rect width="420" height="300" fill="url(#${id}-hatch)" opacity=".25"/>
+<path d="M60 300q-14 -190 150 -194 164 4 150 194z" fill="${INK}"/>
+<path d="M92 300q-4 -60 18 -104-30 -26 -16 -66 22 30 44 34z" fill="${INK}"/>
+<path d="M328 300q4 -60 -18 -104 30 -26 16 -66-22 30 -44 34z" fill="${INK}"/>
+<path d="M150 126q34 -22 74 -22t74 22" stroke="${PAPER}" stroke-width="6" fill="none" opacity=".55"/>
+<path d="M150 168q60 24 120 0" stroke="${PAPER}" stroke-width="3" fill="none" opacity=".35"/>
+<path d="M198 224q12 10 24 0" stroke="${PAPER}" stroke-width="5" fill="none"/>
+<rect x="196" y="188" width="28" height="28" fill="${PINK}" transform="rotate(45 210 202)"/>
+<path d="M0 0h420v8H0z" fill="${WINE}"/>
+</svg>`;
 }
 function sample(kind,d,esc){
-  if(kind==='opening')return `<div class="aj-stage aj-opening"><div class="aj-halftone" aria-hidden="true"></div><div class="aj-speed" aria-hidden="true"></div><div class="aj-frame aj-frame-a" aria-hidden="true">01</div><div class="aj-frame aj-frame-b" aria-hidden="true">02</div><p class="aj-stamp">RANXIN / ANIME STUDY · 虚构分格示意</p><div class="aj-cover-copy"><span class="aj-sticker">地雷系 × 漫画分镜</span><h4><span>危险地</span><br><em>可爱。</em></h4><p class="aj-cover-sub">黑、灰粉与酒红重音，<br>把甜美画成带刺的分镜。</p><div class="aj-cover-actions"><a class="aj-primary" href="#design-sample-dialogue">翻开第一格 <span aria-hidden="true">→</span></a><span class="aj-count">05 / 05 场景参考</span></div></div><div class="aj-mascot-wrap"><div class="aj-mascot">${mascot}</div><p class="aj-mascot-bubble">今天也、<br>要可爱地活着。</p></div><span class="aj-sfx aj-sfx-a" aria-hidden="true">ドンッ</span><span class="aj-sfx aj-sfx-b" aria-hidden="true">♡</span><div class="aj-opening-foot"><span>粗墨线 · 网点 · 错位标题</span><span>原创 SVG / CSS</span></div></div>`;
-  if(kind==='dialogue')return `<div class="aj-comic"><div class="aj-comic-stage"><div class="aj-comic-art" aria-hidden="true"><div class="aj-speed aj-speed-soft"></div><div class="aj-comic-moon"></div><span class="aj-comic-sfx">ギャッ</span></div><div class="aj-caption">第 01 格 / 放學後的走廊 · 虚构场景</div><div class="aj-dialogue-page"><span class="aj-name" data-aj-line-name>黑羽</span><div class="aj-balloon aj-balloon-main"><p data-aj-line-text>别靠太近。会被记住的。</p><span class="aj-balloon-tail" aria-hidden="true"></span></div><div class="aj-balloon aj-balloon-small"><p>……只是提醒你一下。</p></div><div class="aj-line-tabs" aria-label="台词切换示意"><button type="button" data-aj-line data-aj-speaker="黑羽" data-aj-copy="别靠太近。会被记住的。" aria-pressed="true">01</button><button type="button" data-aj-line data-aj-speaker="黑羽" data-aj-copy="喜欢的东西，我会一直盯着。" aria-pressed="false">02</button><button type="button" data-aj-line data-aj-speaker="旁白" data-aj-copy="她把音量调小，也没有真的走开。" aria-pressed="false">03</button></div><p class="aj-line-note">点击编号切换台词；完整文字始终可读，不做逐字遮挡。</p></div></div><div class="aj-comic-side"><span class="aj-side-label">VOICE / 台词层次</span><p>气泡靠近说话者，旁白贴着格边；拟声词只作节奏标记。</p><span class="aj-side-sfx" aria-hidden="true">♥</span></div></div>`;
+  if(kind==='opening')return `<div class="aj-desk aj-desk-cover">
+<p class="aj-desk-mark" aria-hidden="true">B5 / 182 × 257 mm</p>
+<article class="aj-page aj-cover">
+<div class="aj-cover-art" aria-hidden="true">${coverArt('aj-cover')}</div>
+<span class="aj-cover-seal" aria-hidden="true">试阅</span>
+<span class="aj-cover-sfx" aria-hidden="true">ドン</span>
+<div class="aj-cover-title"><p class="aj-cover-tag">地雷系 × 漫画</p><h4>危险地<br><em>可爱。</em></h4><p class="aj-cover-romaji">DANGER / CUTE</p></div>
+<p class="aj-cover-foot"><span>RANXIN COMICS</span><span>2026 / 第 01 话</span></p>
+<div class="aj-cover-obi"><div class="aj-obi-copy"><b>放学后的走廊</b><span>别靠太近。会被记住的。</span></div><a class="aj-cta" href="#design-sample-dialogue">翻开第一格<span aria-hidden="true">▶</span></a></div>
+</article>
+<p class="aj-desk-caption">封面样张：纸白书页、墨线分格与网点；角色为原创剪影示意，虚构作品。</p>
+</div>`;
+  if(kind==='dialogue')return `<div class="aj-desk aj-desk-page">
+<article class="aj-page aj-manga">
+<header class="aj-page-head"><span>第 01 话 / 放学后的走廊</span><span>02</span></header>
+<div class="aj-manga-grid">
+<figure class="aj-panel aj-panel-a"><span class="aj-panel-no" aria-hidden="true">01</span>${faceArt('aj-d1')}<span class="aj-name" data-aj-line-name>黑羽</span><div class="aj-balloon aj-balloon-main"><p data-aj-line-text>别靠太近。会被记住的。</p><span class="aj-tail" aria-hidden="true"></span></div></figure>
+<figure class="aj-panel aj-panel-b"><span class="aj-panel-no" aria-hidden="true">02</span>${eyeArt('aj-d2')}<div class="aj-balloon aj-balloon-small"><p>……只是提醒你一下。</p><span class="aj-tail aj-tail-l" aria-hidden="true"></span></div></figure>
+<figure class="aj-panel aj-panel-c"><span class="aj-panel-no" aria-hidden="true">03</span>${nightScene('aj-d3')}<span class="aj-sfx-vert aj-sfx-vert-c" aria-hidden="true">ザワ</span><p class="aj-caption-box">她把手机收进口袋，走廊只剩冷气声。</p></figure>
+<figure class="aj-panel aj-panel-d"><span class="aj-panel-no" aria-hidden="true">04</span>${backArt('aj-d4')}<span class="aj-sfx-vert aj-sfx-vert-d" aria-hidden="true">ピシ</span></figure>
+</div>
+<div class="aj-page-tabs" aria-label="台词切换示意"><span class="aj-tabs-label">台词 / 页边切换</span>
+<button type="button" data-aj-line data-aj-speaker="黑羽" data-aj-copy="别靠太近。会被记住的。" aria-pressed="true"><b>01</b><span>黑羽</span></button>
+<button type="button" data-aj-line data-aj-speaker="黑羽" data-aj-copy="喜欢的东西，我会一直盯着。" aria-pressed="false"><b>02</b><span>黑羽</span></button>
+<button type="button" data-aj-line data-aj-speaker="旁白" data-aj-copy="她把音量调小，也没有真的走开。" aria-pressed="false"><b>03</b><span>旁白</span></button>
+<p class="aj-tabs-note">点击编号切换台词；气泡内完整文字始终可读，不做逐字遮挡。</p>
+</div>
+<footer class="aj-page-foot"><span>RANXIN COMICS</span><span>02</span></footer>
+</article>
+<p class="aj-desk-caption">分格样张：右起阅读 01 → 02 → 03 → 04；气泡尾巴指向说话者，拟声词竖排贴在格边。</p>
+</div>`;
   if(kind==='collection'){
     const scenes=[['night','夜路','路灯下的第一格，黑与酒红压住整页。'],['store','便利店','纸白与灰粉提供短暂的安全感。'],['roof','天台','晚风把速度线吹成斜向。']];
-    return `<div class="aj-strip"><header class="aj-strip-head"><span>PANEL SEQUENCE / 分格叙事</span><h4>三格，一段没说出口的路。</h4><p>点击右侧编号切换分格；画面均为原创 SVG 示意。</p></header><div class="aj-strip-body"><div class="aj-strip-view" data-aj-art="night">${scenes.map((entry,i)=>`<div class="aj-art-layer" data-aj-scene="${entry[0]}">${scene(i)}<span class="aj-art-number">0${i+1}</span></div>`).join('')}<div class="aj-art-caption"><strong data-aj-caption>夜路</strong><span data-aj-caption-note>路灯下的第一格，黑与酒红压住整页。</span></div></div><aside class="aj-strip-tabs" aria-label="分格选择示意">${scenes.map((entry,i)=>`<button type="button" data-aj-panel="${entry[0]}" data-aj-caption="${entry[1]}" data-aj-note="${entry[2]}" aria-pressed="${i===0}"><span class="aj-tab-index">0${i+1}</span><span class="aj-tab-copy"><strong>${entry[1]}</strong><small>${entry[2]}</small></span></button>`).join('')}</aside></div><footer class="aj-strip-foot"><span>分格编号帮助理解顺序，不自动轮播。</span><span>漫画感 ≠ 隐藏正文</span></footer></div>`;
+    const arts=[nightScene,storeScene,roofScene];
+    return `<div class="aj-desk aj-desk-sheet">
+<div class="aj-sheet">
+<div class="aj-sheet-head"><span class="aj-sheet-label">绘コンテ / 分镜稿 · 第 01 话</span><h4>三格，一段没说出口的路。</h4><p>右起阅读；点选右侧缩略分格，左侧展开当前格。画面为原创 SVG 示意。</p></div>
+<div class="aj-sheet-body">
+<div class="aj-sheet-view" data-aj-art="night">${scenes.map((e,i)=>`<div class="aj-art-layer" data-aj-scene="${e[0]}">${arts[i]('aj-sc'+i)}<span class="aj-art-number">0${i+1}</span></div>`).join('')}<div class="aj-art-caption"><strong data-aj-caption>夜路</strong><span data-aj-caption-note>路灯下的第一格，黑与酒红压住整页。</span></div></div>
+<aside class="aj-sheet-thumbs" aria-label="分格选择示意">${scenes.map((e,i)=>`<button type="button" data-aj-panel="${e[0]}" data-aj-caption="${e[1]}" data-aj-note="${e[2]}" aria-pressed="${i===0}"><span class="aj-thumb-img" aria-hidden="true">${arts[i]('aj-th'+i)}</span><span class="aj-thumb-copy"><b>0${i+1}</b><strong>${e[1]}</strong></span></button>`).join('')}</aside>
+</div>
+<footer class="aj-sheet-foot"><span>分格编号帮助理解顺序，不自动轮播。</span><span>漫画感 ≠ 隐藏正文</span></footer>
+</div>
+<p class="aj-desk-caption">分镜稿样张：缩略分格也是原创 SVG，选中格用朱色边线标出。</p>
+</div>`;
   }
-  if(kind==='reading')return `<div class="aj-reading"><aside class="aj-margin" aria-hidden="true"><span class="aj-margin-vertical">PRIVATE NOTES / 页边批注</span><div class="aj-margin-box"><b>注</b><p>正文不铺网点，<br>只保留粗线和小面积酒红。</p></div><div class="aj-margin-box"><b>♡</b><p>纸白承载阅读，<br>装饰退到页边。</p></div></aside><article class="aj-paper"><p class="aj-paper-kicker">CHAPTER 01 / 纸白阅读 · 原创短文</p><h4>把刺收好，<br>再把话说完。</h4><p class="aj-paper-lead">“有些可爱，不需要被所有人看懂。”</p><div class="aj-paper-body"><p>封面可以很吵：网点、速度线、错位标题和拟声词一起挤进第一格。可当内容变成一段较长的说明，画面就要安静下来，让字先被读完。</p><p>纸白面板承担连续的正文，行距保持稳定，段落之间留出呼吸。酒红只标记要点，灰粉退成页边和分隔线，黑色负责字，而不是负责压住字。</p><blockquote>浓烈是入口，清楚才是留下来的理由。</blockquote><p>漫画语法可以继续存在：一个短引文、一条粗线、一枚小小的十字贴纸。它们不抢正文的位置，也不要求读者先解码装饰，才能理解内容。</p></div><footer><span>01 / 地雷系配色与阅读</span><span>示意短文 · 非真实作品</span></footer></article></div>`;
-  return `<div class="aj-states"><div class="aj-state-copy"><p class="eyebrow">CONTROLS / 控件与浮层</p><h4>可爱，也要按得下去。</h4><p>硬边阴影与酒红描边表达反馈；焦点、选中与不可用状态同时用文字和图形说明。</p><div class="aj-state-buttons"><button type="button" class="aj-btn">默认状态</button><button type="button" class="aj-btn aj-btn-hover">悬停示意</button><button type="button" class="aj-btn" aria-pressed="true">当前选中</button><button type="button" disabled>不可用 · 示意</button></div><div class="aj-state-row"><button type="button" data-aj-toggle aria-pressed="false">切换浓烈重音</button><button type="button" data-demo-open="aj-sample-dialog">打开浮层</button><span data-aj-tone-result aria-live="polite">当前：灰粉基底 · 酒红重音</span></div><p class="aj-state-note">切换只改变本样张的强调色，不改变任何业务状态。</p></div><div class="aj-state-mascot"><div class="aj-mascot">${mascot}</div><p class="aj-mascot-bubble aj-bubble-flat">按钮要清楚，<br>不要只靠闪。</p><span class="aj-state-tag" aria-hidden="true">HOVER / FOCUS / DISABLED</span></div><dialog id="aj-sample-dialog" class="design-demo-dialog aj-dialog" aria-labelledby="aj-dialog-title"><p class="eyebrow">SAMPLE ONLY / 浮层示意</p><h3 id="aj-dialog-title">这一格，先留给你。</h3><p>这里演示粗描边、纸白表面与酒红标题。按钮只关闭样张浮层，不保存任何内容。</p><div class="demo-dialog-actions"><button type="button" data-demo-close>再看一会</button><button type="button" class="aj-primary" data-demo-close>合上分镜</button></div></dialog></div>`;
+  if(kind==='reading')return `<div class="aj-desk aj-desk-read">
+<article class="aj-page aj-essay">
+<aside class="aj-essay-margin" aria-hidden="true"><span class="aj-margin-vertical">あとがき / 卷末随笔</span><span class="aj-margin-sfx">ピシ</span><span class="aj-folio">12</span></aside>
+<p class="aj-essay-kicker">AFTERWORD / 原稿纸外的一页</p>
+<h4>把刺收好，<br>再把话说完。</h4>
+<p class="aj-essay-lead">「有些可爱，不需要被所有人看懂。」</p>
+<div class="aj-essay-body">
+<p><span class="aj-drop">漫</span>画页可以很吵：网点、集中线、粗墨框和竖排拟声词一起挤进第一格。但当内容变成一段较长的说明，页面就该退到卷末随笔的位置，让字先被读完。</p>
+<p>纸白承担正文，行距稳定，段落之间留出呼吸。酒红只做章节线与强调，灰粉退成极小的网点，黑色负责字，而不是压住字。</p>
+<blockquote>浓烈是入口，清楚才是留下来的理由。</blockquote>
+<p>漫画语法仍然可以在场：一条粗线、一个小十字、一枚页脚旁的拟声词。它们不抢正文的位置，也不要求读者先解码装饰，才能理解内容。</p>
+</div>
+<footer class="aj-essay-foot"><span>12 / 地雷系配色与阅读</span><span>示意短文 · 非真实作品</span></footer>
+</article>
+<p class="aj-desk-caption">阅读样张：正文不铺网点；漫画语法退到页边、页脚与版心之外。</p>
+</div>`;
+  return `<div class="aj-desk aj-desk-states">
+<div class="aj-test">
+<header class="aj-test-head"><span class="aj-test-label">CONTROL TEST / 状态见本</span><h4>可爱，也要按得下去。</h4><p>墨块按钮、硬边焦点与气泡式浮层；切换只改本样张的强调墨色。</p></header>
+<div class="aj-test-buttons"><button type="button" class="aj-ink-btn">默认状态</button><button type="button" class="aj-ink-btn aj-ink-btn-hover">悬停示意</button><button type="button" class="aj-ink-btn" aria-pressed="true">当前选中</button><button type="button" class="aj-ink-btn" disabled>不可用 · 示意</button></div>
+<div class="aj-test-row"><button type="button" class="aj-ink-btn" data-aj-toggle aria-pressed="false">切换荧光重音</button><button type="button" class="aj-ink-btn" data-demo-open="aj-sample-dialog">打开浮层</button><span class="aj-test-result" data-aj-tone-result aria-live="polite">当前：灰粉基底 · 酒红重音</span></div>
+<div class="aj-ink-chips" aria-hidden="true"><span class="aj-chip aj-chip-ink">墨</span><span class="aj-chip aj-chip-wine">朱</span><span class="aj-chip aj-chip-hot">荧光</span></div>
+<p class="aj-test-note">切换只改变本样张的强调色，不写入任何业务状态；浮层只演示遮挡与关闭。</p>
+</div>
+<dialog id="aj-sample-dialog" class="design-demo-dialog aj-dialog" aria-labelledby="aj-dialog-title"><p class="eyebrow">SAMPLE ONLY / 浮层示意</p><h3 id="aj-dialog-title">这一格，先留给你。</h3><p>这里演示粗墨框、纸白表面与酒红标题，形状像一格放大的对白气泡。按钮只关闭样张浮层，不保存任何内容。</p><div class="demo-dialog-actions"><button type="button" class="aj-ink-btn" data-demo-close>再看一会</button><button type="button" class="aj-ink-btn aj-ink-btn-primary" data-demo-close>合上分镜</button></div></dialog>
+<p class="aj-desk-caption">控件样张：墨块按钮与墨色试片；焦点、选中、不可用都同时用文字和边框说明。</p>
+</div>`;
 }
 const css=`
-.jirai-gallery{--aj-ink:#111014;--aj-paper:#F7F1EC;--aj-grey-pink:#D8A3B4;--aj-wine:#7B1E3A;--aj-purple:#3A2440;--aj-hot-pink:#FF3D7F;--aj-screentone:#8E8791;--aj-line:#2A2028}
-.jirai-gallery .aj-stage{position:relative;isolation:isolate;overflow:hidden;border:4px solid var(--aj-ink);box-shadow:9px 9px 0 var(--aj-wine),13px 13px 0 #11101426;background:var(--aj-ink);color:var(--aj-paper);font:14px/1.9 "Microsoft YaHei","PingFang SC",sans-serif}
-.jirai-gallery .aj-stage *,.aj-comic *,.aj-strip *,.aj-reading *,.aj-states *{box-sizing:border-box}
-.jirai-gallery .aj-stage p,.aj-comic p,.aj-strip p,.aj-reading p,.aj-states p{margin:10px 0}
-.jirai-gallery .aj-stage h4,.aj-comic h4,.aj-strip h4,.aj-reading h4,.aj-states h4{margin:10px 0}
-.jirai-gallery .aj-stage a{color:var(--aj-ink);text-decoration:none}
-.jirai-gallery :focus-visible{outline:3px solid var(--aj-hot-pink);outline-offset:3px}
-.jirai-gallery .aj-halftone{position:absolute;inset:0;background-image:radial-gradient(var(--aj-screentone) 1px,transparent 1.4px);background-size:7px 7px;opacity:.5;z-index:0}
-.jirai-gallery .aj-speed{position:absolute;inset:-20%;background:repeating-conic-gradient(from 210deg at 70% 45%,#F7F1EC0F 0deg 1.6deg,transparent 1.6deg 5deg);animation:aj-speed 9s linear infinite;z-index:0}
-.jirai-gallery .aj-speed-soft{inset:0;opacity:.6;animation-duration:12s}
-.aj-opening{min-height:560px;padding:30px 34px 26px;display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:end;gap:20px;background:radial-gradient(ellipse at 78% 22%,#7B1E3A55,transparent 58%),linear-gradient(155deg,#19131A,#111014 55%,#241823)}
-.aj-opening:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#111014E6 0 46%,transparent 72%);z-index:1;pointer-events:none}
-.aj-frame{position:absolute;border:3px solid var(--aj-paper);z-index:2;font:700 10px Consolas,monospace;padding:5px 7px;color:var(--aj-paper);opacity:.65}
-.aj-frame-a{top:68px;right:98px;width:170px;height:110px;transform:rotate(6deg);background:#3A244055}
-.aj-frame-b{bottom:96px;right:52px;width:120px;height:76px;transform:rotate(-7deg);border-color:var(--aj-grey-pink);background:#D8A3B41A}
-.aj-stamp{position:relative;z-index:3;grid-column:1/-1;align-self:start;margin:0!important;font:700 10px/1.7 Consolas,monospace;letter-spacing:.16em;color:var(--aj-grey-pink)}
-.aj-cover-copy{position:relative;z-index:3;padding-bottom:36px}
-.aj-sticker{display:inline-block;background:var(--aj-grey-pink);color:var(--aj-ink);font:900 12px/1.6 "Microsoft YaHei",sans-serif;padding:3px 10px;border:2px solid var(--aj-ink);box-shadow:4px 4px 0 var(--aj-wine);transform:rotate(-3deg)}
-.aj-cover-copy h4{font:900 clamp(52px,8.4vw,104px)/1.02 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.07em;color:var(--aj-paper);text-shadow:4px 4px 0 var(--aj-wine),8px 8px 0 #7B1E3A55;transform:skew(-7deg);margin:22px 0 16px!important}
-.aj-cover-copy h4 span{color:var(--aj-grey-pink)}
-.aj-cover-copy h4 em{font-style:normal;color:var(--aj-hot-pink);text-shadow:3px 3px 0 var(--aj-ink),7px 7px 0 var(--aj-wine)}
-.aj-cover-sub{font:16px/1.9 "Microsoft YaHei",sans-serif!important;color:#F7F1ECDD;max-width:25ch}
-.aj-cover-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:24px}
-.aj-primary{display:inline-flex;align-items:center;gap:12px;background:var(--aj-grey-pink);color:var(--aj-ink)!important;font:900 14px/1.4 "Microsoft YaHei",sans-serif;padding:11px 18px;border:3px solid var(--aj-ink);box-shadow:5px 5px 0 var(--aj-hot-pink);transform:translate(0,0);transition:transform 160ms ease,box-shadow 160ms ease}
-.aj-primary:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--aj-hot-pink)}
-.aj-count{font:700 10px/1.6 Consolas,monospace;color:var(--aj-grey-pink);letter-spacing:.12em}
-.aj-mascot-wrap{position:relative;z-index:3;align-self:end;justify-self:center;padding-bottom:18px}
-.aj-mascot{position:relative;width:min(230px,74%);filter:drop-shadow(6px 6px 0 #7B1E3A66);animation:aj-bob 3.6s ease-in-out infinite}
-.aj-mascot-art{display:block;width:100%;height:auto;transform:rotate(-3deg)}
-.aj-mascot-bubble{position:absolute;left:-24px;top:12px;background:var(--aj-paper);color:var(--aj-ink);border:3px solid var(--aj-ink);border-radius:16px 16px 4px 16px;padding:8px 12px;font:700 12px/1.6 "Microsoft YaHei",sans-serif!important;box-shadow:4px 4px 0 var(--aj-wine);transform:rotate(-2deg);z-index:2}
-.aj-sfx{position:absolute;z-index:4;font:900 clamp(30px,4.6vw,56px)/1 Impact,"Arial Black",sans-serif;color:var(--aj-hot-pink);text-shadow:3px 3px 0 var(--aj-ink),-2px -2px 0 var(--aj-paper);transform:rotate(-12deg);animation:aj-sfx 3.2s ease-in-out infinite;pointer-events:none}
-.aj-sfx-a{right:11%;top:22%}.aj-sfx-b{right:6%;bottom:24%;color:var(--aj-grey-pink);animation-delay:.6s}
-.aj-opening-foot{position:absolute;left:34px;right:34px;bottom:16px;z-index:3;display:flex;justify-content:space-between;gap:14px;font:700 9px/1.6 Consolas,monospace;color:#F7F1EC99;letter-spacing:.1em}
-.aj-comic{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:18px}
-.aj-comic-stage{position:relative;border:4px solid var(--aj-ink);background:var(--aj-paper);box-shadow:8px 8px 0 var(--aj-wine);min-height:430px;overflow:hidden}
-.aj-comic-art{position:absolute;inset:0;background:linear-gradient(150deg,#0D0B10,#3A2440 58%,#7B1E3A);overflow:hidden}
-.aj-comic-art:after{content:'';position:absolute;inset:0;background-image:radial-gradient(#F7F1EC 1px,transparent 1.5px);background-size:9px 9px;opacity:.16}
-.aj-comic-moon{position:absolute;right:40px;top:44px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F7F1EC,#D8A3B4);box-shadow:0 0 0 8px #F7F1EC14,0 0 52px #D8A3B466}
-.aj-comic-sfx{position:absolute;right:24px;top:52%;font:900 clamp(30px,4.6vw,60px)/1 Impact,sans-serif;color:var(--aj-hot-pink);text-shadow:3px 3px 0 var(--aj-ink);transform:rotate(-14deg);animation:aj-sfx 3.2s ease-in-out infinite}
-.aj-caption{position:absolute;left:0;top:0;z-index:2;background:var(--aj-ink);color:var(--aj-paper);border-right:3px solid var(--aj-paper);border-bottom:3px solid var(--aj-paper);padding:7px 13px;font:700 10px/1.6 Consolas,monospace;letter-spacing:.08em}
-.aj-dialogue-page{position:absolute;left:20px;right:20px;bottom:18px;z-index:3;display:grid;gap:9px}
-.aj-name{justify-self:start;background:var(--aj-wine);color:var(--aj-paper);font:900 13px/1.5 "Microsoft YaHei",sans-serif;padding:2px 16px;border:2px solid var(--aj-ink);transform:rotate(-2deg)}
-.aj-balloon{position:relative;background:var(--aj-paper);color:var(--aj-ink);border:3px solid var(--aj-ink);border-radius:18px;padding:16px 20px;box-shadow:5px 5px 0 #11101433}
-.aj-balloon p{font:700 17px/1.85 "Microsoft YaHei",sans-serif!important;margin:0!important;min-height:60px}
-.aj-balloon-main{border-radius:20px 20px 20px 4px}
-.aj-balloon-tail{position:absolute;left:38px;bottom:-16px;width:22px;height:22px;background:var(--aj-paper);border-right:3px solid var(--aj-ink);border-bottom:3px solid var(--aj-ink);transform:rotate(45deg)}
-.aj-balloon-small{width:66%;justify-self:end;border-radius:20px 20px 4px 20px;background:var(--aj-grey-pink)}
-.aj-balloon-small p{font-size:13px!important;min-height:0!important}
-.aj-line-tabs{display:flex;gap:7px}
-.aj-line-tabs button{width:42px;height:34px;border:3px solid var(--aj-ink);background:var(--aj-paper);color:var(--aj-ink);font:900 12px Consolas,monospace;cursor:pointer;box-shadow:3px 3px 0 var(--aj-wine)}
-.aj-line-tabs button[aria-pressed=true]{background:var(--aj-hot-pink);color:var(--aj-paper);box-shadow:3px 3px 0 var(--aj-ink)}
-.aj-line-note{font:700 10px/1.7 "Microsoft YaHei",sans-serif!important;color:#F7F1ECBB;margin:0!important}
-.aj-comic-side{position:relative;display:grid;align-content:start;gap:10px;padding:20px 16px;background:var(--aj-paper);border:4px solid var(--aj-ink);box-shadow:6px 6px 0 var(--aj-grey-pink);color:var(--aj-ink)}
-.aj-side-label{font:900 10px/1.6 Consolas,monospace;letter-spacing:.1em;color:var(--aj-wine)}
-.aj-comic-side p{font:13px/1.95 "Microsoft YaHei",sans-serif!important;margin:0!important}
-.aj-side-sfx{position:absolute;right:10px;bottom:-14px;font:900 74px/1 Georgia,serif;color:var(--aj-grey-pink);opacity:.7}
-.aj-strip{border:4px solid var(--aj-ink);background:var(--aj-paper);box-shadow:9px 9px 0 var(--aj-purple);padding:24px}
-.aj-strip-head{display:grid;gap:4px;margin-bottom:16px}
-.aj-strip-head>span{font:900 10px/1.6 Consolas,monospace;letter-spacing:.14em;color:var(--aj-wine)}
-.aj-strip-head h4{font:900 clamp(22px,3.2vw,34px)/1.32 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.04em;color:var(--aj-ink);transform:rotate(-1deg)}
-.aj-strip-head p{font:12px/1.8 "Microsoft YaHei",sans-serif!important;color:#4A4048;margin:0!important}
-.aj-strip-body{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px}
-.aj-strip-view{position:relative;border:4px solid var(--aj-ink);background:var(--aj-ink);min-height:344px;overflow:hidden}
-.aj-art-layer{position:absolute;inset:0;opacity:0;transition:opacity var(--demo-fade,220ms) ease}
-.aj-art-layer svg{display:block;width:100%;height:100%;object-fit:cover}
-.aj-strip-view[data-aj-art=night] [data-aj-scene=night],.aj-strip-view[data-aj-art=store] [data-aj-scene=store],.aj-strip-view[data-aj-art=roof] [data-aj-scene=roof]{opacity:1}
-.aj-art-number{position:absolute;top:12px;left:12px;font:900 18px/1.4 Impact,sans-serif;color:var(--aj-paper);background:var(--aj-wine);border:2px solid var(--aj-paper);padding:0 8px;transform:rotate(-4deg)}
-.aj-art-caption{position:absolute;left:0;right:0;bottom:0;display:grid;gap:3px;padding:46px 18px 14px;background:linear-gradient(transparent,#111014F2);color:var(--aj-paper);z-index:2}
-.aj-art-caption strong{font:900 24px/1.4 "Arial Black","Microsoft YaHei",sans-serif}
-.aj-art-caption span{font:12px/1.7 "Microsoft YaHei",sans-serif;color:#F7F1ECCC}
-.aj-strip-tabs{display:grid;gap:9px;align-content:start}
-.aj-strip-tabs button{display:flex;align-items:stretch;gap:10px;text-align:left;padding:0;background:var(--aj-paper);border:3px solid var(--aj-ink);color:var(--aj-ink);cursor:pointer;box-shadow:4px 4px 0 var(--aj-grey-pink);transition:transform 160ms ease,box-shadow 160ms ease}
-.aj-strip-tabs button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-wine)}
-.aj-strip-tabs button[aria-pressed=true]{background:var(--aj-ink);color:var(--aj-paper);box-shadow:4px 4px 0 var(--aj-hot-pink)}
-.aj-tab-index{display:grid;place-items:center;width:44px;flex:none;background:var(--aj-wine);color:var(--aj-paper);font:900 13px Consolas,monospace}
-.aj-tab-copy{padding:9px 10px 9px 0;min-width:0}
-.aj-tab-copy strong{display:block;font:900 15px/1.5 "Microsoft YaHei",sans-serif}
-.aj-tab-copy small{display:block;font:11px/1.7 "Microsoft YaHei",sans-serif;color:inherit;opacity:.75;margin-top:3px}
-.aj-strip-foot{display:flex;justify-content:space-between;gap:14px;margin-top:16px;padding-top:12px;border-top:3px dotted var(--aj-screentone);font:11px/1.7 "Microsoft YaHei",sans-serif;color:#4A4048}
-.aj-reading{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;align-items:start}
-.aj-margin{padding:16px 12px;background:var(--aj-ink);color:var(--aj-paper);border:4px solid var(--aj-ink);box-shadow:5px 5px 0 var(--aj-wine);display:grid;gap:14px}
-.aj-margin-vertical{writing-mode:vertical-rl;letter-spacing:.24em;font:900 10px/1.6 Consolas,monospace;color:var(--aj-grey-pink);justify-self:center}
-.aj-margin-box{border:2px dashed var(--aj-grey-pink);padding:8px;background:#F7F1EC0D}
-.aj-margin-box b{display:block;font:900 20px/1.4 "Arial Black",sans-serif;color:var(--aj-hot-pink)}
-.aj-margin-box p{font:10px/1.8 "Microsoft YaHei",sans-serif!important;margin:4px 0 0!important;color:#F7F1ECCC}
-.aj-paper{background:var(--aj-paper);color:var(--aj-ink);padding:36px 40px;border:4px solid var(--aj-ink);box-shadow:8px 8px 0 var(--aj-grey-pink)}
-.aj-paper-kicker{font:900 9px/1.6 Consolas,monospace!important;letter-spacing:.16em;color:var(--aj-wine);margin:0!important}
-.aj-paper h4{font:900 clamp(28px,4.4vw,44px)/1.4 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.04em;margin:12px 0 18px!important}
-.aj-paper-lead{font:700 18px/1.9 "KaiTi","STKaiti",serif!important;color:var(--aj-wine);border-left:5px solid var(--aj-hot-pink);padding-left:16px;margin:18px 0 24px!important}
-.aj-paper-body{font:13px/2.05 "Microsoft YaHei",sans-serif}
-.aj-paper-body p{font-size:13px;line-height:2.05;margin:0 0 14px}
-.aj-paper-body blockquote{margin:20px 0;padding:14px 18px;background:#D8A3B433;border:2px solid var(--aj-wine);font:900 17px/1.8 "Microsoft YaHei",sans-serif;color:var(--aj-wine);transform:rotate(-.6deg)}
-.aj-paper footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:26px;padding-top:14px;border-top:3px solid var(--aj-ink);font:700 10px/1.7 "Microsoft YaHei",sans-serif;color:#4A4048}
-.aj-states{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;padding:26px;background:var(--aj-ink);color:var(--aj-paper);border:4px solid var(--aj-ink);box-shadow:9px 9px 0 var(--aj-grey-pink)}
-.aj-state-copy h4{font:900 clamp(24px,3.4vw,36px)/1.4 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.04em;margin:10px 0!important}
-.aj-state-copy>p{font:13px/1.95 "Microsoft YaHei",sans-serif;color:#F7F1ECCC;max-width:44ch}
-.aj-state-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.aj-state-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:16px;border-top:2px dashed #D8A3B466}
-.aj-state-row>span{font:11px/1.7 "Microsoft YaHei",sans-serif;color:var(--aj-grey-pink)}
-.jirai-gallery button.aj-btn,.jirai-gallery .aj-state-row button{background:var(--aj-paper);color:var(--aj-ink);border:3px solid var(--aj-ink);font:900 13px/1.5 "Microsoft YaHei",sans-serif;padding:9px 14px;cursor:pointer;box-shadow:4px 4px 0 var(--aj-wine);transition:transform 160ms ease,box-shadow 160ms ease,background 160ms ease}
-.jirai-gallery button.aj-btn:hover,.jirai-gallery .aj-state-row button:hover{background:var(--aj-grey-pink);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-hot-pink)}
-.jirai-gallery button.aj-btn[aria-pressed=true],.jirai-gallery .aj-state-row button[aria-pressed=true]{background:var(--aj-hot-pink);color:var(--aj-paper);box-shadow:4px 4px 0 var(--aj-ink)}
-.jirai-gallery button.aj-btn:disabled,.jirai-gallery .aj-state-row button:disabled{background:transparent;color:#F7F1EC88;border:2px dashed var(--aj-grey-pink);box-shadow:none;cursor:default;transform:none}
-.aj-btn-hover{background:var(--aj-grey-pink)!important;transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-hot-pink)!important}
-.aj-state-note{font:11px/1.7 "Microsoft YaHei",sans-serif!important;color:#F7F1EC99;margin-top:14px!important}
-.aj-state-mascot{position:relative;display:grid;place-items:center;align-content:center;padding:18px;border:3px solid var(--aj-grey-pink);background:radial-gradient(circle at 70% 20%,#7B1E3A66,transparent 60%),#1A131B}
-.aj-state-mascot .aj-mascot{width:min(200px,78%)}
-.aj-bubble-flat{position:static;margin-top:16px!important;text-align:center;transform:rotate(1deg)}
-.aj-state-tag{position:absolute;right:8px;bottom:8px;font:900 8px/1.6 Consolas,monospace;color:var(--aj-grey-pink);letter-spacing:.12em;writing-mode:vertical-rl}
-.aj-dialog{background:var(--aj-paper);color:var(--aj-ink);border:4px solid var(--aj-ink);box-shadow:10px 10px 0 var(--aj-wine);border-radius:6px}
-.aj-dialog h3{font:900 24px/1.4 "Arial Black","Microsoft YaHei",sans-serif;color:var(--aj-wine)}
-.aj-dialog p{color:#4A4048;font-size:13px;line-height:1.9}
-.jirai-gallery[data-aj-tone=hot] .aj-stage{box-shadow:9px 9px 0 var(--aj-hot-pink),13px 13px 0 #11101426}
-.jirai-gallery[data-aj-tone=hot] .aj-btn-hover{background:var(--aj-hot-pink)!important;color:var(--aj-paper)}
-@keyframes aj-bob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.03)}}
-@keyframes aj-sfx{0%,100%{transform:rotate(-12deg) scale(1)}45%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(-14deg) scale(.97)}}
-@keyframes aj-speed{to{transform:rotate(4deg)}}
-@media(prefers-reduced-motion:reduce){.jirai-gallery .aj-stage *,.jirai-gallery .aj-stage *:before,.jirai-gallery .aj-stage *:after,.aj-comic *,.aj-strip *,.aj-reading *,.aj-states *{animation:none!important;transition:none!important}}
-@media(max-width:820px){.aj-opening{grid-template-columns:minmax(0,1fr);min-height:640px}.aj-opening:after{background:linear-gradient(0deg,#111014F5 0 38%,transparent 78%)}.aj-mascot-wrap{position:absolute;right:8px;top:74px;width:210px;padding:0}.aj-cover-copy{padding-bottom:40px}.aj-comic{grid-template-columns:minmax(0,1fr)}.aj-comic-side{display:none}.aj-strip-body{grid-template-columns:minmax(0,1fr)}.aj-strip-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.aj-strip-tabs button{display:block}.aj-tab-index{display:block;width:auto;padding:3px 8px}.aj-tab-copy{padding:7px 8px}.aj-tab-copy small{display:none}.aj-reading{grid-template-columns:minmax(0,1fr)}.aj-margin{grid-template-columns:auto 1fr 1fr;align-items:center}.aj-margin-vertical{writing-mode:horizontal-tb;letter-spacing:.08em}.aj-states{grid-template-columns:minmax(0,1fr)}.aj-state-mascot{display:none}}
-@media(max-width:520px){.aj-opening{padding:22px 18px 20px;min-height:600px}.aj-cover-copy h4{font-size:clamp(46px,13vw,68px)}.aj-cover-sub{font-size:14px!important}.aj-frame{display:none}.aj-mascot-wrap{width:170px;top:82px;right:-12px;opacity:.92}.aj-sfx-a{top:20%;right:6%}.aj-opening-foot{left:18px;right:18px;font-size:8px}.aj-opening-foot span:last-child{display:none}.aj-comic-stage{min-height:470px}.aj-dialogue-page{left:12px;right:12px;bottom:12px}.aj-balloon{padding:13px 14px}.aj-balloon p{font-size:15px!important}.aj-balloon-small{width:78%}.aj-strip{padding:16px}.aj-strip-view{min-height:250px}.aj-art-caption strong{font-size:20px}.aj-strip-tabs{gap:6px}.aj-tab-copy strong{font-size:11px}.aj-paper{padding:26px 20px}.aj-paper h4{font-size:27px}.aj-paper-body p{font-size:13px}.aj-states{padding:18px 15px}.aj-margin{grid-template-columns:minmax(0,1fr);padding:12px}.aj-margin-vertical{justify-self:start}.aj-state-row{gap:8px}.aj-state-row>span{flex-basis:100%}}
+.jirai-gallery{--aj-ink:#111014;--aj-paper:#F7F1EC;--aj-grey-pink:#D8A3B4;--aj-wine:#7B1E3A;--aj-purple:#3A2440;--aj-hot-pink:#FF3D7F;--aj-screentone:#8E8791;--aj-gutter:#0E0D10;--aj-note:#4A4048}
+.jirai-gallery .aj-desk{position:relative;padding:clamp(18px,3vw,38px);background:radial-gradient(ellipse at 24% 4%,#2C1D26,#141016 62%,#0B090D);border:3px solid var(--aj-ink);box-shadow:10px 10px 0 #1110141F;overflow:hidden}
+.jirai-gallery .aj-desk:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#F7F1EC 0.8px,transparent 1.2px);background-size:9px 9px;opacity:.07;pointer-events:none}
+.jirai-gallery .aj-desk:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(58deg,#F7F1EC08 0 1px,transparent 1px 9px);pointer-events:none}
+.jirai-gallery .aj-desk-mark{position:absolute;top:10px;right:14px;z-index:2;margin:0;font:700 9px/1.4 Consolas,monospace;letter-spacing:.18em;color:#F7F1EC59}
+.jirai-gallery .aj-desk-caption{position:relative;z-index:2;margin:14px 0 0!important;text-align:center;font:11px/1.7 "Microsoft YaHei",sans-serif!important;color:#F7F1EC99}
+.jirai-gallery .aj-page{position:relative;z-index:1;max-width:600px;margin:0 auto;background:var(--aj-paper);color:var(--aj-ink);border:1px solid #0F0D11;box-shadow:0 24px 46px -18px #000000B3;animation:aj-print 520ms ease-out both}
+.jirai-gallery .aj-page:before{content:'';position:absolute;inset:6px -7px -9px 7px;background:#EDE7E1;border:1px solid #CFC8C2;z-index:-1}
+.jirai-gallery .aj-page:after{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;background-image:radial-gradient(#111014 0.5px,transparent 0.9px);background-size:5px 5px;opacity:.05}
+.jirai-gallery .aj-cover{aspect-ratio:182/257;overflow:hidden;padding:0}
+.jirai-gallery .aj-cover-art{position:absolute;inset:0}
+.jirai-gallery .aj-cover-art svg{display:block;width:100%;height:100%}
+.jirai-gallery .aj-cover-seal{position:absolute;left:20px;top:20px;z-index:3;width:44px;height:44px;display:grid;place-items:center;border:3px solid var(--aj-paper);color:var(--aj-paper);font:900 13px/1.15 "Microsoft YaHei",sans-serif;writing-mode:vertical-rl;letter-spacing:.1em;transform:rotate(-7deg)}
+.jirai-gallery .aj-cover-sfx{position:absolute;left:14px;top:40%;z-index:2;writing-mode:vertical-rl;font:900 clamp(32px,4.6vw,48px)/1 "Yu Gothic","MS Gothic","Microsoft YaHei",sans-serif;letter-spacing:.06em;color:var(--aj-paper);text-shadow:3px 3px 0 var(--aj-ink),-3px 3px 0 var(--aj-ink),3px -3px 0 var(--aj-ink),-3px -3px 0 var(--aj-ink);animation:aj-punch 3.6s ease-in-out infinite}
+.jirai-gallery .aj-cover-title{position:absolute;right:16px;top:16px;z-index:3;width:min(45%,196px);padding:10px 10px 12px;background:var(--aj-paper);border:3px solid var(--aj-ink);box-shadow:6px 6px 0 var(--aj-wine);display:grid;justify-items:center;gap:7px}
+.jirai-gallery .aj-cover-tag{width:100%;margin:0!important;padding-bottom:6px;border-bottom:2px solid var(--aj-ink);text-align:center;font:900 9px/1.4 "Microsoft YaHei",sans-serif!important;letter-spacing:.16em;color:var(--aj-wine)}
+.jirai-gallery .aj-cover-title h4{margin:0!important;writing-mode:vertical-rl;text-align:center;font:900 clamp(32px,5vw,50px)/1.16 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:.02em;color:var(--aj-ink);text-shadow:3px 3px 0 var(--aj-grey-pink)}
+.jirai-gallery .aj-cover-title h4 em{font-style:normal;color:var(--aj-wine);text-shadow:3px 3px 0 var(--aj-grey-pink)}
+.jirai-gallery .aj-cover-romaji{margin:0!important;font:700 9px/1.2 Consolas,monospace;letter-spacing:.14em;color:var(--aj-note)}
+.jirai-gallery .aj-cover-foot{position:absolute;left:16px;bottom:104px;z-index:2;display:grid;gap:2px;margin:0!important;font:700 8px/1.5 Consolas,monospace;letter-spacing:.1em;color:#F7F1ECB3}
+.jirai-gallery .aj-cover-obi{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px 15px;background:var(--aj-ink);color:var(--aj-paper);border-top:4px solid var(--aj-wine)}
+.jirai-gallery .aj-obi-copy b{display:block;font:900 14px/1.4 "Microsoft YaHei",sans-serif}
+.jirai-gallery .aj-obi-copy span{display:block;margin-top:3px;font:11px/1.6 "Microsoft YaHei",sans-serif;color:#F7F1ECB3}
+.jirai-gallery .aj-cta{display:inline-flex;align-items:center;gap:6px;flex:none;background:var(--aj-paper);color:var(--aj-ink)!important;border:2px solid var(--aj-paper);box-shadow:4px 4px 0 var(--aj-hot-pink);padding:7px 11px;font:900 11px/1.4 "Microsoft YaHei",sans-serif;text-decoration:none;transition:transform 140ms ease,box-shadow 140ms ease}
+.jirai-gallery .aj-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-hot-pink)}
+.jirai-gallery .aj-manga{max-width:640px;padding:18px 18px 12px}
+.jirai-gallery .aj-page-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px;padding-bottom:6px;border-bottom:2px solid var(--aj-ink);font:700 9px/1.4 Consolas,monospace;letter-spacing:.12em;color:var(--aj-note)}
+.jirai-gallery .aj-manga-grid{direction:rtl;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.12fr .88fr;gap:8px;height:clamp(400px,50vw,500px);padding:8px;background:var(--aj-gutter);border:2px solid var(--aj-ink)}
+.jirai-gallery .aj-panel{position:relative;direction:ltr;margin:0;overflow:hidden;background:var(--aj-paper);min-width:0}
+.jirai-gallery .aj-panel svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+.jirai-gallery .aj-panel-no{position:absolute;top:6px;right:6px;z-index:4;padding:2px 4px;background:var(--aj-paper);border:1.5px solid var(--aj-ink);font:900 9px/1 Consolas,monospace;color:var(--aj-ink)}
+.jirai-gallery .aj-name{position:absolute;left:9px;top:9px;z-index:4;padding:2px 9px;background:var(--aj-wine);color:var(--aj-paper);border:2px solid var(--aj-ink);font:900 11px/1.3 "Microsoft YaHei",sans-serif;transform:rotate(-1.5deg)}
+.jirai-gallery .aj-balloon{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:8px 11px;background:var(--aj-paper);border:2.5px solid var(--aj-ink);border-radius:14px;box-shadow:3px 3px 0 #11101426}
+.jirai-gallery .aj-balloon p{margin:0!important;font:700 13px/1.7 "Microsoft YaHei",sans-serif!important;min-height:2.4em}
+.jirai-gallery .aj-tail{position:absolute;left:24px;bottom:-9px;width:13px;height:13px;background:var(--aj-paper);border-right:2.5px solid var(--aj-ink);border-bottom:2.5px solid var(--aj-ink);transform:rotate(45deg)}
+.jirai-gallery .aj-balloon-small{left:10px;right:auto;top:10px;bottom:auto;width:78%;background:var(--aj-grey-pink);border-radius:12px 12px 12px 3px}
+.jirai-gallery .aj-balloon-small p{font-size:11px!important;min-height:0!important}
+.jirai-gallery .aj-tail-l{left:auto;right:22px;top:-8px;bottom:auto;border-right:0;border-bottom:0;border-left:2.5px solid var(--aj-ink);border-top:2.5px solid var(--aj-ink)}
+.jirai-gallery .aj-caption-box{position:absolute;left:0;top:0;z-index:3;width:fit-content;max-width:88%;margin:0!important;padding:5px 8px;background:var(--aj-paper);border-right:2px solid var(--aj-ink);border-bottom:2px solid var(--aj-ink);font:10px/1.6 "Microsoft YaHei",sans-serif!important;color:var(--aj-ink)}
+.jirai-gallery .aj-sfx-vert{position:absolute;z-index:3;writing-mode:vertical-rl;font:900 24px/1 "Yu Gothic","MS Gothic","Microsoft YaHei",sans-serif;letter-spacing:.06em;animation:aj-punch 3.2s ease-in-out infinite}
+.jirai-gallery .aj-sfx-vert-c{right:6px;top:30px;color:var(--aj-paper);text-shadow:2px 2px 0 var(--aj-ink),-2px 2px 0 var(--aj-ink),2px -2px 0 var(--aj-ink),-2px -2px 0 var(--aj-ink)}
+.jirai-gallery .aj-sfx-vert-d{left:8px;top:18px;color:var(--aj-hot-pink);text-shadow:2px 2px 0 var(--aj-ink),-2px 2px 0 var(--aj-ink),2px -2px 0 var(--aj-ink),-2px -2px 0 var(--aj-ink)}
+.jirai-gallery .aj-page-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:9px;padding-top:8px;border-top:2px solid var(--aj-ink)}
+.jirai-gallery .aj-tabs-label{font:700 9px/1.4 Consolas,monospace;letter-spacing:.12em;color:var(--aj-note)}
+.jirai-gallery .aj-page-tabs button{display:inline-flex;align-items:center;gap:6px;margin:0;padding:4px 9px 4px 4px;background:var(--aj-paper);border:2px solid var(--aj-ink);border-radius:0;box-shadow:3px 3px 0 var(--aj-ink);cursor:pointer;font:700 11px/1.4 "Microsoft YaHei",sans-serif;color:var(--aj-ink);transition:transform 140ms ease,box-shadow 140ms ease}
+.jirai-gallery .aj-page-tabs button b{display:grid;place-items:center;width:19px;height:19px;background:var(--aj-ink);color:var(--aj-paper);font:900 10px Consolas,monospace}
+.jirai-gallery .aj-page-tabs button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--aj-wine)}
+.jirai-gallery .aj-page-tabs button[aria-pressed=true]{background:var(--aj-ink);color:var(--aj-paper);box-shadow:3px 3px 0 var(--aj-wine)}
+.jirai-gallery .aj-page-tabs button[aria-pressed=true] b{background:var(--aj-hot-pink);color:var(--aj-ink)}
+.jirai-gallery .aj-tabs-note{flex:1 1 100%;margin:1px 0 0!important;font:10px/1.6 "Microsoft YaHei",sans-serif!important;color:var(--aj-note)}
+.jirai-gallery .aj-page-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font:700 8px/1.4 Consolas,monospace;letter-spacing:.1em;color:#6E656B}
+.jirai-gallery .aj-sheet{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px;background:var(--aj-paper);color:var(--aj-ink);border:1px solid #0F0D11;box-shadow:0 22px 42px -18px #000000B3;animation:aj-print 520ms ease-out both}
+.jirai-gallery .aj-sheet-head{display:grid;gap:4px;padding-bottom:10px;border-bottom:3px solid var(--aj-ink)}
+.jirai-gallery .aj-sheet-label{margin:0!important;font:700 9px/1.5 Consolas,monospace;letter-spacing:.16em;color:var(--aj-wine)}
+.jirai-gallery .aj-sheet-head h4{margin:0!important;font:900 clamp(20px,3vw,30px)/1.28 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.02em}
+.jirai-gallery .aj-sheet-head p{margin:0!important;font:12px/1.8 "Microsoft YaHei",sans-serif!important;color:var(--aj-note)}
+.jirai-gallery .aj-sheet-body{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:12px;margin-top:14px}
+.jirai-gallery .aj-sheet-view{position:relative;overflow:hidden;aspect-ratio:4/3;background:var(--aj-ink);border:3px solid var(--aj-ink)}
+.jirai-gallery .aj-art-layer{position:absolute;inset:0;opacity:0;transition:opacity var(--demo-fade,220ms) linear}
+.jirai-gallery .aj-art-layer svg{display:block;width:100%;height:100%}
+.jirai-gallery .aj-sheet-view[data-aj-art=night] [data-aj-scene=night],.jirai-gallery .aj-sheet-view[data-aj-art=store] [data-aj-scene=store],.jirai-gallery .aj-sheet-view[data-aj-art=roof] [data-aj-scene=roof]{opacity:1}
+.jirai-gallery .aj-art-number{position:absolute;top:8px;left:8px;z-index:2;padding:2px 5px;background:var(--aj-wine);color:var(--aj-paper);border:1.5px solid var(--aj-paper);font:900 11px/1 Consolas,monospace}
+.jirai-gallery .aj-art-caption{position:absolute;left:0;right:0;bottom:0;z-index:2;display:grid;gap:2px;padding:34px 14px 10px;background:linear-gradient(transparent,#111014EE 42%);color:var(--aj-paper)}
+.jirai-gallery .aj-art-caption strong{font:900 19px/1.3 "Arial Black","Microsoft YaHei",sans-serif}
+.jirai-gallery .aj-art-caption span{font:11px/1.6 "Microsoft YaHei",sans-serif;color:#F7F1ECCC}
+.jirai-gallery .aj-sheet-thumbs{display:grid;gap:9px;align-content:start}
+.jirai-gallery .aj-sheet-thumbs button{display:grid;margin:0;padding:0;background:var(--aj-paper);border:2px solid var(--aj-ink);border-radius:0;box-shadow:3px 3px 0 var(--aj-grey-pink);cursor:pointer;text-align:left;color:var(--aj-ink);transition:transform 140ms ease,box-shadow 140ms ease}
+.jirai-gallery .aj-sheet-thumbs button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--aj-wine)}
+.jirai-gallery .aj-sheet-thumbs button[aria-pressed=true]{border-color:var(--aj-wine);box-shadow:3px 3px 0 var(--aj-hot-pink)}
+.jirai-gallery .aj-thumb-img{position:relative;display:block;height:56px;overflow:hidden;background:var(--aj-ink);border-bottom:2px solid var(--aj-ink)}
+.jirai-gallery .aj-thumb-img svg{display:block;width:100%;height:100%}
+.jirai-gallery .aj-thumb-copy{display:flex;align-items:center;gap:6px;padding:3px 6px}
+.jirai-gallery .aj-thumb-copy b{padding:1px 4px;background:var(--aj-ink);color:var(--aj-paper);font:900 10px/1.4 Consolas,monospace}
+.jirai-gallery .aj-thumb-copy strong{font:900 11px/1.4 "Microsoft YaHei",sans-serif}
+.jirai-gallery .aj-sheet-foot{display:flex;justify-content:space-between;gap:14px;margin-top:14px;padding-top:10px;border-top:2px dotted var(--aj-screentone);font:10px/1.7 "Microsoft YaHei",sans-serif;color:var(--aj-note)}
+.jirai-gallery .aj-essay{max-width:620px;padding:30px 32px 20px 46px}
+.jirai-gallery .aj-essay-margin{position:absolute;left:0;top:0;bottom:0;width:38px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px 0;border-right:2px solid var(--aj-ink);background:#1110140A}
+.jirai-gallery .aj-margin-vertical{writing-mode:vertical-rl;font:900 8px/1.5 Consolas,monospace;letter-spacing:.3em;color:var(--aj-wine)}
+.jirai-gallery .aj-margin-sfx{writing-mode:vertical-rl;font:900 15px/1 "Yu Gothic","MS Gothic","Microsoft YaHei",sans-serif;letter-spacing:.08em;color:var(--aj-screentone)}
+.jirai-gallery .aj-folio{font:900 12px Consolas,monospace;color:var(--aj-ink)}
+.jirai-gallery .aj-essay-kicker{margin:0!important;font:700 9px/1.5 Consolas,monospace;letter-spacing:.16em;color:var(--aj-wine)}
+.jirai-gallery .aj-essay h4{margin:10px 0 16px!important;font:900 clamp(26px,4.2vw,40px)/1.35 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.03em;color:var(--aj-ink)}
+.jirai-gallery .aj-essay-lead{margin:16px 0 20px!important;padding-left:14px;border-left:4px solid var(--aj-hot-pink);font:700 17px/1.9 "KaiTi","STKaiti","SimSun",serif!important;color:var(--aj-wine)}
+.jirai-gallery .aj-essay-body{font:13px/2.05 "Microsoft YaHei",sans-serif}
+.jirai-gallery .aj-essay-body p{margin:0 0 13px!important;font:13px/2.05 "Microsoft YaHei",sans-serif!important}
+.jirai-gallery .aj-drop{float:left;margin:4px 8px 0 0;font:900 40px/1 "Arial Black","Microsoft YaHei",sans-serif;color:var(--aj-wine);text-shadow:2px 2px 0 var(--aj-grey-pink)}
+.jirai-gallery .aj-essay-body blockquote{margin:18px 0!important;padding:12px 16px;background:#D8A3B42E;border-left:5px solid var(--aj-ink);font:900 15px/1.8 "Microsoft YaHei",sans-serif!important;color:var(--aj-ink)}
+.jirai-gallery .aj-essay-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:12px;border-top:3px solid var(--aj-ink);font:700 9px/1.7 "Microsoft YaHei",sans-serif;color:var(--aj-note)}
+.jirai-gallery .aj-test{position:relative;z-index:1;max-width:700px;margin:0 auto;padding:20px;background:var(--aj-paper);color:var(--aj-ink);border:3px solid var(--aj-ink);box-shadow:8px 8px 0 var(--aj-wine);animation:aj-print 520ms ease-out both}
+.jirai-gallery .aj-test-head{display:grid;gap:4px;padding-bottom:10px;border-bottom:3px solid var(--aj-ink)}
+.jirai-gallery .aj-test-label{margin:0!important;font:700 9px/1.5 Consolas,monospace;letter-spacing:.16em;color:var(--aj-wine)}
+.jirai-gallery .aj-test-head h4{margin:0!important;font:900 clamp(22px,3.4vw,32px)/1.3 "Arial Black","Microsoft YaHei",sans-serif;letter-spacing:-.03em}
+.jirai-gallery .aj-test-head p{margin:0!important;font:12px/1.8 "Microsoft YaHei",sans-serif!important;color:var(--aj-note)}
+.jirai-gallery .aj-test-buttons{display:flex;flex-wrap:wrap;gap:11px;margin-top:18px}
+.jirai-gallery .aj-ink-btn{margin:0;padding:8px 13px;background:var(--aj-paper);color:var(--aj-ink);border:2.5px solid var(--aj-ink);border-radius:0;box-shadow:4px 4px 0 var(--aj-ink);cursor:pointer;font:900 12px/1.45 "Microsoft YaHei",sans-serif;transition:transform 140ms ease,box-shadow 140ms ease,background 140ms ease}
+.jirai-gallery .aj-ink-btn:hover{background:var(--aj-grey-pink);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-hot-pink)}
+.jirai-gallery .aj-ink-btn[aria-pressed=true]{background:var(--aj-ink);color:var(--aj-paper);box-shadow:4px 4px 0 var(--aj-wine)}
+.jirai-gallery .aj-ink-btn:disabled{background:transparent;color:#6E656B;border:2px dashed var(--aj-screentone);box-shadow:none;cursor:default;transform:none}
+.jirai-gallery .aj-ink-btn-hover{background:var(--aj-grey-pink);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--aj-hot-pink)}
+.jirai-gallery .aj-ink-btn-primary{background:var(--aj-wine);color:var(--aj-paper);border-color:var(--aj-ink);box-shadow:4px 4px 0 var(--aj-ink)}
+.jirai-gallery .aj-test-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:2px dashed #8E879166}
+.jirai-gallery .aj-test-result{font:11px/1.7 "Microsoft YaHei",sans-serif;color:var(--aj-note)}
+.jirai-gallery .aj-ink-chips{display:flex;gap:7px;margin-top:16px}
+.jirai-gallery .aj-chip{display:grid;place-items:center;width:46px;height:34px;border:2px solid var(--aj-ink);font:900 11px/1 "Microsoft YaHei",sans-serif;color:var(--aj-paper)}
+.jirai-gallery .aj-chip-ink{background:var(--aj-ink)}
+.jirai-gallery .aj-chip-wine{background:var(--aj-wine)}
+.jirai-gallery .aj-chip-hot{background:var(--aj-hot-pink);color:var(--aj-ink)}
+.jirai-gallery .aj-test-note{margin:12px 0 0!important;font:10px/1.7 "Microsoft YaHei",sans-serif!important;color:var(--aj-note)}
+.jirai-gallery .aj-dialog{position:relative;background:var(--aj-paper);color:var(--aj-ink);border:3px solid var(--aj-ink);border-radius:2px;box-shadow:10px 10px 0 var(--aj-wine)}
+.jirai-gallery .aj-dialog h3{margin:6px 0 0;font:900 23px/1.35 "Arial Black","Microsoft YaHei",sans-serif;color:var(--aj-wine)}
+.jirai-gallery .aj-dialog p{color:#4A4048}
+.jirai-gallery[data-aj-tone=hot] .aj-test{box-shadow:8px 8px 0 var(--aj-hot-pink)}
+.jirai-gallery[data-aj-tone=hot] .aj-ink-btn-hover{background:var(--aj-hot-pink);color:var(--aj-ink);box-shadow:6px 6px 0 var(--aj-ink)}
+@keyframes aj-print{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes aj-punch{0%,72%,100%{transform:rotate(-3deg) scale(1)}36%{transform:rotate(2deg) scale(1.06)}}
+.jirai-gallery .is-demo-replaying.aj-page,.jirai-gallery .is-demo-replaying.aj-sheet,.jirai-gallery .is-demo-replaying.aj-test{animation:aj-print 520ms ease-out both}
+@media(prefers-reduced-motion:reduce){.jirai-gallery *,.jirai-gallery *:before,.jirai-gallery *:after{animation:none!important;transition:none!important}}
+@media(max-width:760px){.jirai-gallery .aj-sheet-body{grid-template-columns:minmax(0,1fr)}.jirai-gallery .aj-sheet-thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}.jirai-gallery .aj-thumb-img{height:48px}}
+@media(max-width:560px){.jirai-gallery .aj-desk{padding:14px}.jirai-gallery .aj-cover-title{width:44%;right:10px;top:10px;padding:8px}.jirai-gallery .aj-cover-title h4{font-size:clamp(26px,7vw,34px)}.jirai-gallery .aj-cover-sfx{font-size:28px;left:8px}.jirai-gallery .aj-cover-obi{padding:10px 12px 12px}.jirai-gallery .aj-obi-copy b{font-size:12px}.jirai-gallery .aj-obi-copy span{font-size:10px}.jirai-gallery .aj-cta{padding:6px 9px;font-size:10px}.jirai-gallery .aj-cover-foot{bottom:92px;left:12px}.jirai-gallery .aj-manga{padding:12px 12px 10px}.jirai-gallery .aj-manga-grid{height:400px;gap:6px;padding:6px}.jirai-gallery .aj-balloon{padding:6px 9px;border-width:2px}.jirai-gallery .aj-balloon p{font-size:11px!important;min-height:2.2em}.jirai-gallery .aj-name{font-size:9px;padding:1px 7px;left:6px;top:6px}.jirai-gallery .aj-caption-box{font-size:9px!important}.jirai-gallery .aj-sfx-vert{font-size:17px}.jirai-gallery .aj-page-tabs{gap:5px}.jirai-gallery .aj-page-tabs button{padding:3px 6px 3px 3px;font-size:10px}.jirai-gallery .aj-sheet{padding:12px}.jirai-gallery .aj-essay{padding:22px 18px 16px 36px}.jirai-gallery .aj-essay h4{font-size:26px}.jirai-gallery .aj-essay-body p{font-size:12.5px!important}.jirai-gallery .aj-test{padding:14px}.jirai-gallery .aj-desk-caption{text-align:left}}
 `;
 module.exports={sample,css};
