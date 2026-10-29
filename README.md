@@ -1,37 +1,35 @@
 # Ranxin Universe (关于我的一切)
 
-这是整个“关于我的一切”微服务架构的**全局总网关 (Grand Gateway)** 项目。
+这里同时承载 Ranxin 各业务子系统和本地个人创作工作台。
+
+## 个人工作台
+
+日常图片、独立 HTML 和附件按任务保存，支持草稿、选用、归档、废稿及待落盘登记。
+
+```powershell
+npm run workbench:render
+npm run workbench -- new personal-home --title "个人主页探索"
+```
+
+打开 [本地工作台](workbench/index.html)，或阅读 [使用与备份说明](workbench/README.md)。AI 创作前读取 [工作台规则](workbench/AGENTS.md)。浏览页为本地生成文件，新克隆后须先运行 render；原始素材默认不进 Git，需要单独备份。
 
 ## 架构说明
-本仓库不包含具体的业务代码，只负责以下核心功能：
-1. **统一入口代理**：作为所有子系统对外暴露的唯一出入口，通过 Nginx 将不同的二级域名分发到对应的内部子项目中。
-2. **全局网络管家**：定义了 Docker 外部网络 `ranxin-network`，让各子项目在物理分离开发的前提下，能够顺畅地进行内网通信。
+线上流量遵循 Host Nginx → Gateway → Project Entry → 内部服务。Host 和 Gateway 仅按域名转发，业务路径由各项目 Entry 管理。完整约定见 [架构规范](docs/standards/architecture.md)。
 
 ## 目录结构
 ```text
 .
-├── docker-compose.yml       # 全局管家，定义了网络结构和网关容器
-└── nginx-gateway            # Nginx 配置目录
-    ├── Dockerfile
-    └── conf.d               # 所有二级域名的反向代理规则
-        ├── ranxin.cc.conf
-        ├── memory.ranxin.cc.conf
-        └── ... (新加的子项目域名配置放这里)
+├── workbench/               # 本地创作任务、素材与浏览入口
+├── ranxin-view/             # 博客与文档
+├── ranxin-tools/            # 工具应用
+├── ranxin-agent-memory/     # 记忆服务
+├── ranxin-control/          # 统一认证与项目管理
+├── ranxin-data/             # 数据设施与集中迁移
+├── nginx-gateway/           # 域名级项目分发
+├── docs/                    # 正式规则、参考及派生展示
+└── scripts/                 # 工作台与工程工具
 ```
 
 ## 如何接入新的子项目？
 
-假设你要开发一个新的子项目（例如后台管理 `admin`）：
-
-1. **配置网关路由**：
-   在本项目 `nginx-gateway/conf.d/` 下新建一个 `admin.ranxin.cc.conf`，将流量 `proxy_pass` 指向新项目的容器名（如 `http://admin-nginx-1:80`）。
-2. **子项目接入全局网络**：
-   在新项目的 `docker-compose.yml` 底部加上以下配置，让其加入宇宙全局网络：
-   ```yaml
-   networks:
-     default:
-       name: ranxin-network
-       external: true
-   ```
-3. **启动应用**：
-   在当前网关项目执行 `docker compose up -d --build` 启动总网关，然后再去新项目的目录启动它即可。
+按 [任务流程](docs/guides/ai-workflows.md)执行：创建独立 Entry、接入 external ranxin-network，由 control 管理域名到 Entry 的映射。构建和发布分别遵循已有授权，不直接编辑生成的 Gateway 配置。

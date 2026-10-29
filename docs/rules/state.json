@@ -173,7 +173,7 @@
       ]
     },
     "root-agents": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.7",
       "history": [
         {
           "version": "1.0",
@@ -238,11 +238,50 @@
           "visual": "docs/rules/history/root-agents/1.4.visual.json",
           "htmlHash": "41a3c1712dd26aa36669e33d46d683c1cfe483ad44516b60173445acc5eb7c3e",
           "snapshotVisualHash": "45f6c76dd50356c4a70a39cba78ce5e86a4d63cec21ff73c4f944d3d20457302"
+        },
+        {
+          "version": "1.5",
+          "source": "AGENTS.md",
+          "sourceHash": "1916b346ea521e0cb5e2210634931655a71be1db5ee7582fcd2f04e775cd2947",
+          "mdHash": "1916b346ea521e0cb5e2210634931655a71be1db5ee7582fcd2f04e775cd2947",
+          "visualHash": "c6b1092fad3cbe60f019386785b6e283b95d5f55fc4ed5cfeda5ce1cfd5d1d1f",
+          "createdAt": "2026-10-28T13:31:36.730Z",
+          "md": "docs/rules/history/root-agents/1.5.md",
+          "html": "docs/rules/history/root-agents/1.5.html",
+          "visual": "docs/rules/history/root-agents/1.5.visual.json",
+          "htmlHash": "ffc92f097e57b8f0db5b611d068e092e8c674e1b0c013ebf9727df4cde18c3ce",
+          "snapshotVisualHash": "fff01b4756cab57542fb91339b46a778b4b0287ea7331c854a9b4de127fb8473"
+        },
+        {
+          "version": "1.6",
+          "source": "AGENTS.md",
+          "sourceHash": "c141918cf54295381a5e1e3f1011d15d70c3efc2481721aca36a905c71094bad",
+          "mdHash": "c141918cf54295381a5e1e3f1011d15d70c3efc2481721aca36a905c71094bad",
+          "visualHash": "362fa86290be466e1e3739155760b14dda5561642bed5593a3a191ca15e46141",
+          "createdAt": "2026-10-29T02:57:04.524Z",
+          "md": "docs/rules/history/root-agents/1.6.md",
+          "html": "docs/rules/history/root-agents/1.6.html",
+          "visual": "docs/rules/history/root-agents/1.6.visual.json",
+          "htmlHash": "5c8f0a744b9fbca83d9bed9aabfc5874b78fa8d1a62ba8ae1eeeeb22f13d6b46",
+          "snapshotVisualHash": "a5143cd07e43df390951dd64e3929504dbb5d7a9543cbbef577a24d7665d728e"
+        },
+        {
+          "version": "1.7",
+          "source": "AGENTS.md",
+          "sourceHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e",
+          "mdHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e",
+          "visualHash": "a6af9581acc99d8f8a56bde3e21ed0a44810d792d82bd6fa24a27d3183ffd77e",
+          "createdAt": "2026-10-29T03:00:43.249Z",
+          "md": "docs/rules/history/root-agents/1.7.md",
+          "html": "docs/rules/history/root-agents/1.7.html",
+          "visual": "docs/rules/history/root-agents/1.7.visual.json",
+          "htmlHash": "9fe13951643451a5ad524049d2e864f6f5da3b15b64da59473a1a7abb412d556",
+          "snapshotVisualHash": "272dba5dbd48ebe1bd63073a7206341d8cb6511f64516d2c4bf64f11b7a58d13"
         }
       ]
     },
     "rule-writing": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "history": [
         {
           "version": "1.0",
@@ -255,11 +294,24 @@
           "visual": "docs/rules/history/rule-writing/1.0.visual.json",
           "htmlHash": "44680b25bd67fcdea1df20d2d4e655956a7eaa8951d37bb315821b93dcc8d2a1",
           "snapshotVisualHash": "53fc970b63774f9b4a5c028ee4029a04acb1018eedd38895ea9853e471ebf197"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/guides/how-to-write-ai-rules.md",
+          "sourceHash": "2567477e3ee13f86954f9de51038141e90486bdaa2f0744c466cc85f2d6a7d2b",
+          "mdHash": "2567477e3ee13f86954f9de51038141e90486bdaa2f0744c466cc85f2d6a7d2b",
+          "visualHash": "e87b70fd2156b4f6044a565f3f24a5e8d45b548f43b823eb274ac4173da33d02",
+          "createdAt": "2026-10-28T13:31:36.731Z",
+          "md": "docs/rules/history/rule-writing/1.1.md",
+          "html": "docs/rules/history/rule-writing/1.1.html",
+          "visual": "docs/rules/history/rule-writing/1.1.visual.json",
+          "htmlHash": "456cdf9f7eca0ddf517ce2f74fd886eb414a25e2ec15d3bdd68b9f716f5e8a4b",
+          "snapshotVisualHash": "acc69250ba24fa64af5276c8b5df850cf923198a065cba8a80e92cffd65bd143"
         }
       ]
     },
     "rule-visualization": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "history": [
         {
           "version": "1.0",
@@ -337,6 +389,19 @@
           "visual": "docs/rules/history/rule-visualization/1.5.visual.json",
           "htmlHash": "af16d54cac33d551965e9043e714560d457474541f1700f10d0b458b12a72c0b",
           "snapshotVisualHash": "1bf86b1b70813b79273d00153d6e08657887ffe8f1025be29529a48f3e4445bb"
+        },
+        {
+          "version": "1.6",
+          "source": "docs/guides/rule-visualization.md",
+          "sourceHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900",
+          "mdHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900",
+          "visualHash": "59c03073fa0ec8eb0f700d0ad4d4e176877a5a0fc8fb6533dc6f7b91902b653d",
+          "createdAt": "2026-10-28T13:31:36.731Z",
+          "md": "docs/rules/history/rule-visualization/1.6.md",
+          "html": "docs/rules/history/rule-visualization/1.6.html",
+          "visual": "docs/rules/history/rule-visualization/1.6.visual.json",
+          "htmlHash": "d9db2f19c04c01b1452f118012322e25db1442faa0ae9ca3ce5c839fa3e5264d",
+          "snapshotVisualHash": "874dd603661e1f85f18492c81b069a6c6434d1bfdcc922367b00706927d14405"
         }
       ]
     },
@@ -872,7 +937,7 @@
       ]
     },
     "anime-jirai-comic-design": {
-      "currentVersion": "1.1",
+      "currentVersion": "3.3",
       "history": [
         {
           "version": "1.0",
@@ -899,11 +964,76 @@
           "visual": "docs/rules/history/anime-jirai-comic-design/1.1.visual.json",
           "htmlHash": "024b1355b9e25738a4642604e662a83c52777b2d902723be6de7048959163e63",
           "snapshotVisualHash": "bdc1d50d56074554991a9317d3397f3d4417b0402b36f87e8a239c72fe53c685"
+        },
+        {
+          "version": "2.0",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "62cd4fb14613c51d828109162328ba74ec6d406aa85db6135814dd10f9056e0d",
+          "mdHash": "62cd4fb14613c51d828109162328ba74ec6d406aa85db6135814dd10f9056e0d",
+          "visualHash": "a7429f584993d674c2ba1cead7eaa5e932ac7952b8d62c0cc90e7ab1340311a4",
+          "createdAt": "2026-10-28T13:47:54.817Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/2.0.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/2.0.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/2.0.visual.json",
+          "htmlHash": "073f66b1f17d9a6352f048a4a3c1b1b0a40e8865060acea4ffc5cc073db72421",
+          "snapshotVisualHash": "2ad184f585dcb7988ca950924598da12406e35a22da6289b720bce836ed40880"
+        },
+        {
+          "version": "3.0",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "7f280a2a146c5868943876f53cbe1c7a087c13dc2bbb3b1fa370d5259e824d91",
+          "mdHash": "7f280a2a146c5868943876f53cbe1c7a087c13dc2bbb3b1fa370d5259e824d91",
+          "visualHash": "4671d946ba999bf6ca981c6beb0d19175adb31ee09e7e0d9d84748fbc0027f52",
+          "createdAt": "2026-10-29T02:37:49.576Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/3.0.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/3.0.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/3.0.visual.json",
+          "htmlHash": "9897f0828a78d7d1b1e106b1f085290d6f9440151fdbc3d3a8f77c4c1fafbc21",
+          "snapshotVisualHash": "ea4469366d8d194f8fa708374ef280f7ba33ee1e7ecb90a7d7c6973a16de974c"
+        },
+        {
+          "version": "3.1",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
+          "mdHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
+          "visualHash": "56c5b57a1d8cebb91831a316f8f3402e78baaab1a6f748d61b280653d97ff0f8",
+          "createdAt": "2026-10-29T02:40:47.591Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/3.1.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/3.1.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/3.1.visual.json",
+          "htmlHash": "eca9ace4f29b42f219a1d405aa9cc436c6954ff0d10ded41f05e41612df8d055",
+          "snapshotVisualHash": "a0ef2feb52cc353f82401513fa8f057e2a0172d0cdcb9c06bd664863a77667f3"
+        },
+        {
+          "version": "3.2",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "62cd4fb14613c51d828109162328ba74ec6d406aa85db6135814dd10f9056e0d",
+          "mdHash": "62cd4fb14613c51d828109162328ba74ec6d406aa85db6135814dd10f9056e0d",
+          "visualHash": "a7429f584993d674c2ba1cead7eaa5e932ac7952b8d62c0cc90e7ab1340311a4",
+          "createdAt": "2026-10-29T06:28:53.914Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/3.2.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/3.2.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/3.2.visual.json",
+          "htmlHash": "edcd3e42568b5efc41a657dc0f1224f1060f8d425d712489355934c0dfa150b7",
+          "snapshotVisualHash": "2ad184f585dcb7988ca950924598da12406e35a22da6289b720bce836ed40880"
+        },
+        {
+          "version": "3.3",
+          "source": "docs/preferences/anime-jirai-comic-style.md",
+          "sourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
+          "mdHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
+          "visualHash": "56c5b57a1d8cebb91831a316f8f3402e78baaab1a6f748d61b280653d97ff0f8",
+          "createdAt": "2026-10-29T06:39:57.131Z",
+          "md": "docs/rules/history/anime-jirai-comic-design/3.3.md",
+          "html": "docs/rules/history/anime-jirai-comic-design/3.3.html",
+          "visual": "docs/rules/history/anime-jirai-comic-design/3.3.visual.json",
+          "htmlHash": "7365ff2e151ff2a674382ba7788958ca13983ebc656aef3deb79f15008ca9930",
+          "snapshotVisualHash": "a0ef2feb52cc353f82401513fa8f057e2a0172d0cdcb9c06bd664863a77667f3"
         }
       ]
     },
     "anime-choten-y2k-design": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "history": [
         {
           "version": "1.0",
@@ -917,11 +1047,86 @@
           "visual": "docs/rules/history/anime-choten-y2k-design/1.0.visual.json",
           "htmlHash": "f59d845aecdf673a5a6ccfcea7aee3426f6a61679e520a46741391369e31ac67",
           "snapshotVisualHash": "30a83d23835e97ec07f544d8181fe7b19819dd55a21b2f342b12687e1af31025"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/preferences/anime-choten-y2k-style.md",
+          "sourceHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df",
+          "mdHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df",
+          "visualHash": "41b3a3095e3ebd20621543cbd6be65e3156fa10746b59cbf2ccf04f045ac482d",
+          "createdAt": "2026-10-29T02:37:49.577Z",
+          "md": "docs/rules/history/anime-choten-y2k-design/1.1.md",
+          "html": "docs/rules/history/anime-choten-y2k-design/1.1.html",
+          "visual": "docs/rules/history/anime-choten-y2k-design/1.1.visual.json",
+          "htmlHash": "29682c2abafb89cd1a4c56e47aa5d7eefbef9697f289554454bf657cf0c16aa0",
+          "snapshotVisualHash": "572114038d3d16c1125dabc3ba4b9db872bd8aa21919b8f4c6c8ca684a62da69"
+        }
+      ]
+    },
+    "anime-qmo-game-ui-design": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/preferences/anime-qmo-game-ui-style.md",
+          "sourceHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399",
+          "mdHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399",
+          "visualHash": "6d3dc96f6455c887dd00313f95163687b722451c0ba760339331d9d016bd0c83",
+          "createdAt": "2026-10-29T02:29:20.542Z",
+          "md": "docs/rules/history/anime-qmo-game-ui-design/1.0.md",
+          "html": "docs/rules/history/anime-qmo-game-ui-design/1.0.html",
+          "visual": "docs/rules/history/anime-qmo-game-ui-design/1.0.visual.json",
+          "htmlHash": "836b14694d48e67dccbcb573942ad03ff78c26c9ea5b75b6cf0b9fd061e0661d",
+          "snapshotVisualHash": "de64e12dca321f84f4aa1a1987d4aebeedb0e6372fd597311a7705ba33ccb8eb"
+        }
+      ]
+    },
+    "workbench-local": {
+      "currentVersion": "1.2",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "83ed9bb13c27535b6d5bf11080e1f9b8d604222df50d720fe34847b5be94dd18",
+          "mdHash": "83ed9bb13c27535b6d5bf11080e1f9b8d604222df50d720fe34847b5be94dd18",
+          "visualHash": "fa92fb4167c0b4c7a773746675225cab838668a699e58b5e3254c5c0ecfc2a69",
+          "createdAt": "2026-10-29T02:57:04.524Z",
+          "md": "docs/rules/history/workbench-local/1.0.md",
+          "html": "docs/rules/history/workbench-local/1.0.html",
+          "visual": "docs/rules/history/workbench-local/1.0.visual.json",
+          "htmlHash": "12ea954f0d333bfe8ab0297901fd3980c918c3b83329f4493cf8dae8cd3b539d",
+          "snapshotVisualHash": "b2aa6a08f6c33dd4f033d07e30162d425c43d8dbe98004b491596428c04a3680"
+        },
+        {
+          "version": "1.1",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "83ed9bb13c27535b6d5bf11080e1f9b8d604222df50d720fe34847b5be94dd18",
+          "mdHash": "83ed9bb13c27535b6d5bf11080e1f9b8d604222df50d720fe34847b5be94dd18",
+          "visualHash": "d3e7f503b768e136d685c82fecb4ef54b1b309f9fcdb45b915a24c0492b712e7",
+          "createdAt": "2026-10-29T02:58:13.460Z",
+          "md": "docs/rules/history/workbench-local/1.1.md",
+          "html": "docs/rules/history/workbench-local/1.1.html",
+          "visual": "docs/rules/history/workbench-local/1.1.visual.json",
+          "htmlHash": "5dcaf6aa61a9068647a08d5fd1e64c6b2714cd1b2907628e882f966df9ad5427",
+          "snapshotVisualHash": "300a881c7af7aa1cd672121fe48eaf48d9885ad825799975bdbb1755f494777d"
+        },
+        {
+          "version": "1.2",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022",
+          "mdHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022",
+          "visualHash": "8ca9aa782bf7cb75a49e3b741ae497c0f30c41ffdfda22e9f6fb7342b15f70d4",
+          "createdAt": "2026-10-29T03:00:43.250Z",
+          "md": "docs/rules/history/workbench-local/1.2.md",
+          "html": "docs/rules/history/workbench-local/1.2.html",
+          "visual": "docs/rules/history/workbench-local/1.2.visual.json",
+          "htmlHash": "4051869633a552d4561f2d33cbb94bccd70a99564891d67203415f6b43d2c2a4",
+          "snapshotVisualHash": "7ffd8f503a883c2ee68bc309619f17fd4e5674d760f5584ccdd9804e7ad32e8b"
         }
       ]
     }
   },
-  "catalogHash": "e593eb3bcc5607b625526d252ecc706fdaa9295f7d47164bc032a06f849ea804",
+  "catalogHash": "a8babd96b7f4e9449f3913dd5bf844078cb5d9bcd437a9a9243cfd60af026e4d",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

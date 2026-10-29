@@ -61,14 +61,14 @@ function readInputs(root) {
     if(v.kind==='design'){
       if(v.flavor&&!['legacy','current'].includes(v.flavor))throw new Error(key+': invalid design flavor');
       if(!v.design||!Array.isArray(v.design.palette)||v.design.palette.length<3||!Array.isArray(v.design.typography)||!v.design.typography.length)throw new Error(key+': design needs palette and typography');
-      if(v.design.layout!==undefined&&!['workbench','cyberpunk','hacker','qzone','anime-jirai-comic','anime-choten-y2k'].includes(v.design.layout))throw new Error(key+': invalid design layout');
+      if(v.design.layout!==undefined&&!['workbench','cyberpunk','hacker','qzone','anime-jirai-comic','anime-choten-y2k','anime-qmo-game-ui'].includes(v.design.layout))throw new Error(key+': invalid design layout');
       if(v.design.layout==='workbench'&&!v.design.gallery&&(!Array.isArray(v.design.workflow)||v.design.workflow.length<2||!Array.isArray(v.design.views)||!v.design.views.length))throw new Error(key+': workbench design needs workflow and views');
       for(const c of v.design.palette)if(!/^#[0-9a-f]{6}$/i.test(c.value))throw new Error(key+': invalid palette value');
       for(const a of ['design-preview','palette','typography'])anchors.add(a);
       for(const a of validateGallery(v.design))anchors.add(a);
     }
     if(v.kind==='exploration')for(const anchor of validateExploration(v.exploration,new Set(catalog.documents.map(d=>d.id))))anchors.add(anchor);
-    for(const s of v.sections){if(!/^[a-z][a-z0-9-]*$/.test(s.id)||anchors.has(s.id)||!s.title||!Array.isArray(s.items)||!s.items.length||!['flow','layers','compare','conditions','commands','principles'].includes(s.type))throw new Error(key+': invalid visual section '+s.id);anchors.add(s.id);}
+    for(const s of v.sections){if(!/^[a-z][a-z0-9-]*$/.test(s.id)||anchors.has(s.id)||!s.title||!Array.isArray(s.items)||!s.items.length||!['flow','layers','compare','conditions','commands','principles','studio'].includes(s.type))throw new Error(key+': invalid visual section '+s.id);anchors.add(s.id);}
     return {text,visual:v,sourceHash,visualHash:hash(JSON.stringify(v))};
   }
   const inputs=new Map();
@@ -218,7 +218,7 @@ function serve(root,port) {
       if(!rel.startsWith('html/')&&!rel.startsWith('history/')){res.writeHead(404);res.end();return;}
       const p=safePath(base,rel);if(!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);res.end();return;}
       res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
-      res.setHeader('Content-Type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.json')?'application/json; charset=utf-8':'text/plain; charset=utf-8');
+      res.setHeader('Content-Type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.json')?'application/json; charset=utf-8':p.endsWith('.png')?'image/png':p.endsWith('.jpg')||p.endsWith('.jpeg')?'image/jpeg':p.endsWith('.webp')?'image/webp':p.endsWith('.svg')?'image/svg+xml':'text/plain; charset=utf-8');
       if(req.method==='HEAD')res.end();else {const stream=fs.createReadStream(p);stream.on('error',()=>{if(!res.headersSent)res.writeHead(500);res.end();});stream.pipe(res);}
     }catch{res.writeHead(400);res.end();}
   });

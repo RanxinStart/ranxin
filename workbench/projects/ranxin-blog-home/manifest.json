@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "ranxin-blog-home",
+  "title": "燃芯博客首页",
+  "status": "draft",
+  "createdAt": "2026-10-29T03:13:41.895Z",
+  "updatedAt": "2026-10-29T03:17:09.173Z",
+  "artifacts": [
+    {
+      "id": "a-6827969f-f41b-4a95-9213-fea8967db078",
+      "path": "html/v1/index.html",
+      "title": "私人小志 · 地雷漫画博客首页 V1",
+      "note": "单文件离线 HTML；一份内嵌原创插画由封面与头像复用；筛选、搜索、阅读与来信；示例文案。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-29T03:17:09.167Z",
+      "sha256": "8bbadc6619e824f95f3eba6224d393b81adae44325bec3bf9c59c2f52cae17dd",
+      "bytes": 5172227
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-10-29T03:13:41.895Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-10-29T03:16:20.699Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6827969f-f41b-4a95-9213-fea8967db078",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "eeb90e5086f27b5868075a4038321649353bda1a24ce3b482f182e3a0e40a63d"
+    },
+    {
+      "at": "2026-10-29T03:17:09.173Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6827969f-f41b-4a95-9213-fea8967db078",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "8bbadc6619e824f95f3eba6224d393b81adae44325bec3bf9c59c2f52cae17dd"
+    }
+  ]
+}

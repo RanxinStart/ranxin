@@ -111,6 +111,17 @@
     for(const button of gallery.querySelectorAll('[data-cyber-toggle]'))button.addEventListener('click',()=>{
       const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));gallery.querySelector('[data-cyber-result]').textContent=active?'当前呈现：强调状态':'当前呈现：默认状态';
     });
+    for(const button of gallery.querySelectorAll('[data-j3-object]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-j3-object]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-j3-object-name]').textContent=button.dataset.j3Name;
+      gallery.querySelector('[data-j3-object-copy]').textContent=button.dataset.j3Copy;
+      gallery.querySelector('[data-j3-object-note]').textContent=button.dataset.j3Note;
+    });
+    for(const button of gallery.querySelectorAll('[data-j3-letter-note]'))button.addEventListener('click',()=>{
+      for(const other of gallery.querySelectorAll('[data-j3-letter-note]'))other.setAttribute('aria-pressed',String(other===button));
+      gallery.querySelector('[data-j3-note-status]').textContent='当前纸条：'+button.dataset.j3LetterNote;
+      gallery.querySelector('[data-j3-note-preview]').textContent=button.dataset.j3LetterNote;
+    });
     for(const button of gallery.querySelectorAll('[data-aj-line]'))button.addEventListener('click',()=>{
       for(const other of gallery.querySelectorAll('[data-aj-line]'))other.setAttribute('aria-pressed',String(other===button));
       gallery.querySelector('[data-aj-line-name]').textContent=button.dataset.ajSpeaker;

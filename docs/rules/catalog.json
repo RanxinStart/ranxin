@@ -155,9 +155,11 @@
           "review-refactoring",
           "git-releases",
           "external-tools",
-          "rule-conflicts"
+          "rule-conflicts",
+          "visual-philosophy",
+          "data-lifecycle"
         ],
-        "reviewedSourceHash": "733d63c7456758dd604a3af46375f5b77da500c6a9566ebe2472b74f3fe08551"
+        "reviewedSourceHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e"
       }
     },
     {
@@ -177,9 +179,10 @@
           "debug-observability",
           "document-roles",
           "rule-conflicts",
-          "rule-experiments"
+          "rule-experiments",
+          "visual-philosophy"
         ],
-        "reviewedSourceHash": "a5413a31b1dbd4fa4cba9549b7e4edc6a6a3a5242b88bccbd83f99e3b4acb464"
+        "reviewedSourceHash": "2567477e3ee13f86954f9de51038141e90486bdaa2f0744c466cc85f2d6a7d2b"
       }
     },
     {
@@ -196,9 +199,11 @@
           "visual-philosophy",
           "document-roles",
           "rule-conflicts",
-          "rule-experiments"
+          "rule-experiments",
+          "interaction-states",
+          "motion-performance"
         ],
-        "reviewedSourceHash": "43232f729cad6c4215e0f73d7634638b67d25f615f6bd30732a686cd2b4fba36"
+        "reviewedSourceHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900"
       }
     },
     {
@@ -569,11 +574,11 @@
       "title": "二次元·地雷漫画：危险地可爱",
       "category": "设计理念",
       "categoryId": "visual-design",
-      "purpose": "黑、灰粉、纸白配酒红与暗紫重音；粗墨线、网点、拟声词与分格构成浓烈的二次元漫画语言，长文仍保持可读。",
+      "purpose": "缎带警戒线：原创漫画角色、酒红套印、斜切分镜、私人证物、跨页信件与封缄纸物；五场景独立构图。",
       "enabled": true,
       "status": "可选设计参考，选定后按需采用",
       "selectionGroup": "visual-design",
-      "relation": "二次元设计族的第一组；超天酱 Y2K、漫画分镜主导、Q 萌游戏 UI 保留为后续调研方向，未实现。",
+      "relation": "在已选地雷漫画方向内重构表达；使用原创生成插画和 SVG 物件，不再把 B5、黑白比例与四格设为全局配方。",
       "associations": {
         "topics": [
           "visual-philosophy",
@@ -582,7 +587,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5"
+        "reviewedSourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425"
       }
     },
     {
@@ -595,7 +600,7 @@
       "enabled": true,
       "status": "可选设计参考，选定后按需采用",
       "selectionGroup": "visual-design",
-      "relation": "二次元设计族的第二组；以超天酱式网络天使人设叠加 Y2K 桌面系统与直播界面，与地雷漫画的纸张分格路线区分。",
+      "relation": "二次元设计族的第二组；以超天酱式网络天使人设叠加 Y2K 桌面系统与直播界面，与地雷漫画的纸张分格、Q 萌的圆角计量条路线区分。",
       "associations": {
         "topics": [
           "visual-philosophy",
@@ -604,7 +609,51 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3"
+        "reviewedSourceHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df"
+      }
+    },
+    {
+      "id": "anime-qmo-game-ui-design",
+      "source": "docs/preferences/anime-qmo-game-ui-style.md",
+      "title": "二次元·Q 萌游戏 UI：软糖界面",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "奶油白与糖果色配可可紫厚描边；圆角卡片、胶囊按钮、星级卡面与成长计量条构成养成与抽卡界面，长文回到白纸阅读。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "二次元设计族的第四组；以可操作的软糖玩具界面语言区分地雷漫画的纸页分格与 Y2K 的千禧桌面。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399"
+      }
+    },
+    {
+      "id": "workbench-local",
+      "source": "workbench/AGENTS.md",
+      "title": "本地工作台：让每次创作都有去处",
+      "category": "局部工作约定",
+      "categoryId": "task-workflows",
+      "purpose": "任务组织图片与 HTML；登记文件或待落盘，按状态管理并独立备份原始素材。",
+      "enabled": true,
+      "status": "启用，创作与产物管理时读取",
+      "associations": {
+        "topics": [
+          "data-lifecycle",
+          "external-tools",
+          "privacy-retention",
+          "testing-evidence",
+          "progress-delivery",
+          "autonomy-clarification",
+          "conversation-style"
+        ],
+        "reviewedSourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022"
       }
     }
   ],

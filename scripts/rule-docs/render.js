@@ -4,12 +4,14 @@ const crypto=require('node:crypto');
 const {renderExploration}=require('./exploration-render');
 const workbenchDesign=require('./workbench-design');
 const designGallery=require('./design-gallery');
+const creativeStudio=require('./creative-studio');
 const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(from,to)=>path.posix.relative(path.posix.dirname(from.replace(/\\/g,'/')),to.replace(/\\/g,'/'));
 const asItems=items=>items.map(item=>typeof item==='string'?{title:item,body:''}:item);
 function renderSection(s) {
   const items=asItems(s.items||[]);let content='';
-  if(s.type==='flow')content='<div class="flow">'+items.map((x,i)=>(i?'<span class="flow-arrow" aria-hidden="true">→</span>':'')+'<div class="flow-node"><span class="step">'+String(i+1).padStart(2,'0')+'</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p></div>').join('')+'</div>';
+  if(s.type==='studio')content=creativeStudio.render(items,esc);
+  else if(s.type==='flow')content='<div class="flow">'+items.map((x,i)=>(i?'<span class="flow-arrow" aria-hidden="true">→</span>':'')+'<div class="flow-node"><span class="step">'+String(i+1).padStart(2,'0')+'</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p></div>').join('')+'</div>';
   else if(s.type==='layers')content='<div class="layer-grid">'+items.map(x=>'<div class="layer"><strong>'+esc(x.title)+'</strong><p>'+esc(x.body)+'</p><div class="boundary">'+esc(x.boundary)+'</div></div>').join('')+'</div>';
   else if(s.type==='compare')content='<div class="compare">'+items.map(x=>'<div class="compare-col '+(x.kind==='bad'?'bad':'good')+'"><h3>'+esc(x.title)+'</h3><ul>'+(x.points||[]).map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>').join('')+'</div>';
   else if(s.type==='conditions')content='<div class="conditions">'+items.map(x=>'<div class="condition-row"><span class="when">'+esc(x.when||x.title)+'</span><span aria-hidden="true">→</span><span class="outcome">'+esc(x.action||x.body)+'<span class="evidence">'+esc(x.evidence||'')+'</span></span></div>').join('')+'</div>';
@@ -18,7 +20,8 @@ function renderSection(s) {
   return '<section class="visual-section" id="'+esc(s.id)+'" data-visual-type="'+esc(s.type)+'"><div class="section-heading"><h2>'+esc(s.title)+'</h2><a href="#'+esc(s.id)+'">#'+esc(s.id)+'</a></div>'+content+(s.note?'<p class="section-note">'+esc(s.note)+'</p>':'')+'</section>';
 }
 function designContent(v,out) {
-  const d=v.design;
+  const d={...v.design};
+  if(d.illustration)d.illustration=link(out,d.illustration);
   const hero='<section class="visual-section" id="design-preview" data-visual-type="design"><div class="design-hero"><div class="hero-copy"><p class="eyebrow">DESIGN IN PRACTICE / 设计样张</p><h2>'+esc(d.title)+'</h2><p>'+esc(d.subtitle)+'</p><div class="sample-dialog"><div class="speaker">RANXIN · 设计约定</div><p>'+esc(d.dialogue)+'</p></div><div class="sample-options"><span class="sample-option">阅读这个世界</span><span class="sample-option">留下新的约定</span></div></div></div><p class="design-caption">'+esc(d.caption)+'</p></section>';
   const palette='<section class="visual-section" id="palette" data-visual-type="palette"><div class="section-heading"><h2>配色表 · 看见设计变量</h2><a href="#palette">#palette</a></div><div class="palette">'+d.palette.map(c=>'<div class="swatch"><div class="swatch-color" style="background:'+esc(c.value)+'"></div><div class="swatch-label">'+esc(c.label)+'<code>'+esc(c.value)+'</code><code>'+esc(c.token||'示意取样')+'</code></div></div>').join('')+'</div><p class="section-note">'+esc(d.paletteNote||'色值对应当前 Markdown 中的设计 Token。')+'</p></section>';
   const type='<section class="visual-section" id="typography" data-visual-type="typography"><div class="section-heading"><h2>字体层次 · 同一段文字的角色</h2><a href="#typography">#typography</a></div><div class="type-samples">'+d.typography.map(t=>'<div class="type-sample '+esc(t.role)+'"><p class="eyebrow">'+esc(t.label)+'</p><p class="sample">'+esc(t.sample)+'</p><p class="muted">'+esc(t.reason)+'</p></div>').join('')+'</div><p class="section-note">字体使用系统已安装的候选；不下载外部字体或素材。</p></section>';

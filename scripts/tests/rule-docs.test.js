@@ -14,6 +14,35 @@ const {validateGallery}=require('../rule-docs/design-gallery');
 const designGallery=require('../rule-docs/design-gallery');
 const {execFileSync}=require('node:child_process');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
+
+test('illustrated design assets resolve in latest and historical pages and serve as images',async t=>{
+  const f=galleryFixture(t,'anime-jirai-comic');
+  const dir=path.join(f.root,'docs/rules/html/assets');fs.mkdirSync(dir,{recursive:true});
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5xkAAAAASUVORK5CYII=','base64');
+  fs.writeFileSync(path.join(dir,'hero.png'),png);
+  f.visuals.fixture.design.illustration='docs/rules/html/assets/hero.png';
+  f.visuals.fixture.design.gallery.motion={description:'Single print reveal',transitionMs:180};
+  f.review();sync(f.root);check(f.root);
+  assert.match(fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8'),/src="assets\/hero.png"/);
+  assert.match(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),/src="\.\.\/\.\.\/html\/assets\/hero.png"/);
+  const server=serve(f.root,0);await new Promise(resolve=>server.listening?resolve():server.once('listening',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const res=await fetch('http://127.0.0.1:'+server.address().port+'/html/assets/hero.png');
+  assert.equal(res.headers.get('content-type'),'image/png');
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()),png);
+});
+
+test('composition studio participates in document generation and escapes supplied prose',t=>{
+  const f=fixture(t);
+  f.visuals.fixture.sections.push({id:'creative-freedom',title:'Composition freedom',type:'studio',items:[{title:'<img src=x onerror=alert(1)>',body:'An editorial interpretation & its reading path.'},{title:'Broadcast',body:'A different spatial metaphor.'},{title:'Wall',body:'Fragments connected through material.'}]});
+  f.review();sync(f.root);check(f.root);
+  const html=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
+  assert.match(html,/data-visual-type="studio"/);
+  assert.match(html,/&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html,/<img src=x onerror=/);
+  const before=fs.readFileSync(path.join(f.root,'docs/rules/state.json'),'utf8');
+  sync(f.root);assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/state.json'),'utf8'),before);
+});
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'ranxin-rule-docs-'));
   t.after(()=>{const resolved=path.resolve(root),base=path.resolve(os.tmpdir());assert.equal(path.dirname(resolved),base);assert.ok(path.basename(resolved).startsWith('ranxin-rule-docs-'));fs.rmSync(resolved,{recursive:true,force:true});});

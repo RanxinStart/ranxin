@@ -594,7 +594,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "733d63c7456758dd604a3af46375f5b77da500c6a9566ebe2472b74f3fe08551",
+    "reviewedSourceHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e",
     "sections": [
       {
         "id": "read",
@@ -648,6 +648,11 @@
             "when": "涉及视觉判断",
             "action": "读取设计 Markdown 的 HTML 入口并查看相关样张",
             "evidence": "预览不可用时说明未完成的视觉核验"
+          },
+          {
+            "when": "设计文档或样张创作",
+            "action": "优先鲜明表达与探索空间",
+            "evidence": "MD 和 HTML 可重构；稳定的是操作、数据与定位，不是画面模板。"
           }
         ]
       },
@@ -719,13 +724,32 @@
             "evidence": "仅发布或授权维护读取根明文；明文不进入 Git 和构建上下文"
           }
         ]
+      },
+      {
+        "id": "personal-workbench",
+        "title": "本地创作任务的入口",
+        "type": "flow",
+        "items": [
+          {
+            "title": "说“保存到工作台”",
+            "body": "直接保存当前对话指向的作品；AI 判断任务、类型与文件位置，不要求用户提供目录或运行命令。"
+          },
+          {
+            "title": "读取工作台局部规则",
+            "body": "明确任务、保存路径和待落盘条件。"
+          },
+          {
+            "title": "保存、登记并回报",
+            "body": "自动更新浏览入口，简短提供任务和文件链接；只有预览则说明待落盘。"
+          }
+        ]
       }
     ]
   },
   "rule-writing": {
     "kind": "workflow",
     "intro": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
-    "reviewedSourceHash": "a5413a31b1dbd4fa4cba9549b7e4edc6a6a3a5242b88bccbd83f99e3b4acb464",
+    "reviewedSourceHash": "2567477e3ee13f86954f9de51038141e90486bdaa2f0744c466cc85f2d6a7d2b",
     "sections": [
       {
         "id": "ownership",
@@ -799,14 +823,59 @@
             ]
           }
         ]
+      },
+      {
+        "id": "creative-writing",
+        "title": "创作指导要留出生长空间",
+        "type": "compare",
+        "items": [
+          {
+            "title": "用意图打开创作",
+            "kind": "good",
+            "points": [
+              "从情绪、反差、材质与体验传达设计理念",
+              "区分事实边界、艺术方向和可变建议",
+              "同质化时重审内容组织与视觉隐喻"
+            ]
+          },
+          {
+            "title": "避免把灵感写成禁令",
+            "kind": "bad",
+            "points": [
+              "每份设计都用同一章节目录与组件名单",
+              "把示例尺寸、色值和样张变成永久处方",
+              "用更多必须规定一种新的统一创意模板"
+            ]
+          }
+        ]
       }
     ]
   },
   "rule-visualization": {
     "kind": "workflow",
-    "intro": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
-    "reviewedSourceHash": "43232f729cad6c4215e0f73d7634638b67d25f615f6bd30732a686cd2b4fba36",
+    "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
+    "reviewedSourceHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900",
     "sections": [
+      {
+        "id": "creative-freedom",
+        "title": "让同一个主题长出不同的画面",
+        "type": "studio",
+        "items": [
+          {
+            "title": "杂志式编辑",
+            "body": "用文字尺度、页码与栏间关系，把私人内容组织成一期刊物。"
+          },
+          {
+            "title": "夜间广播台",
+            "body": "从声音和时间联想出频段、唱片与话语的空间，重排阅读重心。"
+          },
+          {
+            "title": "情绪剪贴墙",
+            "body": "让片段、物件和手记以材质与叠放关系连接，形成另一种阅读路径。"
+          }
+        ],
+        "note": "构图都是原创示意。它们说明可以改变到什么程度，不是要求后续设计从三种模板中选择。"
+      },
       {
         "id": "write-to-view",
         "title": "同一任务必须走完",
@@ -1019,6 +1088,38 @@
           {
             "title": "核对与交付",
             "body": "工程约束和业务需求决定范围，说明实际完成的视觉核验"
+          }
+        ]
+      },
+      {
+        "id": "creative-method",
+        "title": "MD 与 HTML 都允许重新发明",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "编写设计 Markdown",
+            "action": "先传达场景、情绪张力与设计意图",
+            "evidence": "章节可以是宣言、札记、材质词典或构图实验；示例只提供线索。"
+          },
+          {
+            "when": "实现 HTML 与多版样张",
+            "action": "从内容、阅读路径和动作发明构图",
+            "evidence": "改变空间组织、图像策略或交互隐喻；不要只替换 Token。"
+          },
+          {
+            "when": "现有组件压平表达",
+            "action": "按范围扩展场景、布局和渲染器",
+            "evidence": "实现注册不是未来创意白名单；查阅容器不决定样张风格。"
+          },
+          {
+            "when": "艺术方向尚有细节空白",
+            "action": "合理补足、大胆试验，并说明意图",
+            "evidence": "常规创作选择由 AI 推进；用户已确认部分按范围保留。"
+          },
+          {
+            "when": "判断作品是否完成",
+            "action": "比较真实画面的表达差异与使用体验",
+            "evidence": "标题与颜色之外观察构图，但不机械打分或要求每页加特效。"
           }
         ]
       }
@@ -4049,14 +4150,14 @@
   "anime-jirai-comic-design": {
     "kind": "design",
     "flavor": "current",
-    "intro": "地雷系的黑、灰粉与纸白，遇上漫画分镜的粗墨线、网点、拟声词与分格。酒红与暗紫负责危险重音，Q 版吉祥物和 HUD 只作少量点缀；浓烈用于封面，正文保持可读。",
-    "reviewedSourceHash": "c705235242c1009576f087eb7a9728b6a8049eafd432ba0378027239321608a5",
+    "intro": "缎带系得很紧，想说的话却快要散开。以原创漫画角色、酒红套印与五种不同的纸物空间，表达甜美包装下的锋利边界；不再让全部场景服从同一 B5 比例与固定黑白配比。",
+    "reviewedSourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
     "design": {
       "layout": "anime-jirai-comic",
       "title": "危险地可爱",
-      "subtitle": "地雷系 × 漫画分镜 / 浓烈但不失控",
+      "subtitle": "缎带警戒线 / INK, LACE, UNSAID WORDS",
       "dialogue": "「别靠太近。会被记住的。」",
-      "caption": "五份不同场景的设计样张；角色、分格、文案与拟声词均为原创示意。",
+      "caption": "原创漫画角色由内置 imagegen 生成，物件由 SVG 绘制，人物、信件与证物均为虚构示意。",
       "palette": [
         {
           "label": "墨黑基底",
@@ -4094,233 +4195,167 @@
           "token": "aj-screentone"
         }
       ],
-      "paletteNote": "近黑与暗紫压住大面积，纸白承载阅读；灰粉提供甜味，酒红与荧光粉只承担小面积焦点。正文区不使用荧光粉铺底。",
+      "paletteNote": "墨黑、纸白、酒红和粉墨随场景分工；不规定固定百分比和重音数量。纹理退出必要正文，粉色小字按实际背景调整可读性。",
       "typography": [
         {
           "role": "sans",
-          "label": "封面 / 极粗压缩标题",
-          "sample": "危险地可爱。",
-          "reason": "Arial Black、Impact、思源黑体 Heavy 候选；允许描边、错位与倾斜，只用于短标题。"
+          "label": "书封 / 粗墨与错位套印",
+          "sample": "危险地，可爱。",
+          "reason": "粗黑体、紧缩英文、横竖混排与错位阴影随构图组合；标题不固定竖排。"
         },
         {
           "role": "sans",
-          "label": "正文 / 稳定阅读",
-          "sample": "把刺收好，再把话说完。",
-          "reason": "Noto Sans SC、PingFang SC 候选；正文正常字重、稳定行距，不铺网点。"
+          "label": "台词 / 一口气说完整",
+          "sample": "我不是不想说，是还没想好怎么说。",
+          "reason": "清楚黑体承托短句，气泡完整显示；字号与格高随台词调整。"
         },
         {
-          "role": "mono",
-          "label": "拟声词 / 贴纸标记",
-          "sample": "ドンッ / 第 01 格",
-          "reason": "Impact 与等宽字体候选；只作节奏和编号，不承载关键信息。"
+          "role": "serif",
+          "label": "信纸 / 小声但完整",
+          "sample": "有些边界，是为了让靠近变得认真。",
+          "reason": "宋体或系统正文，约 14–16px、行高 1.9；文字按屏幕自然延伸。"
         }
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定后可按内容采用墨黑与灰粉、漫画分格、拟声词、Q 版吉祥物或 HUD 点缀。样张中的角色、分支与控件不授权新增业务功能；长文优先保证可读。"
+        "summary": "按内容采用角色特写、漫画斜切、证物台、跨页独白或封缄纸物。五个场景有独立的空间关系；色彩面积与画面比例可变，示意人物与物件不形成业务功能清单。"
       },
       "gallery": {
         "schemaVersion": 1,
         "motion": {
-          "transitionMs": 220,
-          "description": "Q 版吉祥物以 3.6s 周期轻微浮动与放大，拟声词以 3.2s 周期短促抖动，分格切换 220ms 淡入。可重播、暂停；减少动态效果时保留完整静态文字与分格，无全屏闪烁与自动音频。"
+          "transitionMs": 180,
+          "description": "约 600ms 的一次性印刷显影用于样张进入与重播，选择反馈约 180ms。无循环晃动、持续闪字与自动音频；暂停和减少动态效果直接给完整终态，台词与档案即时更新。"
         },
         "samples": [
           {
             "id": "opening",
             "kind": "opening",
-            "title": "封面主视觉 · 危险地可爱",
-            "description": "网点、速度线、粗墨框与错位标题组成封面；原创 Q 版吉祥物和贴纸只作前景点缀。",
-            "basis": "§1–3 / §5.1"
+            "title": "角色书封 · 缎带警戒线",
+            "description": "原创漫画角色占据视觉重心，粗标题、紧缩英文与酒红腰封形成两种温度。",
+            "basis": "书封 / 材料表"
           },
           {
             "id": "dialogue",
             "kind": "dialogue",
-            "title": "漫画对话 · 气泡与拟声词",
-            "description": "分格、旁白、人物名与气泡建立说话关系；点击编号切换台词，完整文字始终可读。",
-            "basis": "§4 / §5.2"
+            "title": "斜切分镜 · 一句话两种距离",
+            "description": "人物大特写、局部眼神和旁白用不同尺寸组织，校样签即时切换完整台词。",
+            "basis": "对白 / 动作节奏"
           },
           {
             "id": "collection",
             "kind": "collection",
-            "title": "分格叙事 · 三格一条路",
-            "description": "夜路、便利店与天台三组原创 SVG 分格，用编号与缩略入口表达顺序，不自动轮播。",
-            "basis": "§5.3 / §7"
+            "title": "私人证物 · 可爱是线索",
+            "description": "缎带、心锁与厚底靴分别由原创 SVG 绘制；点击物件同步选中印记与档案条。",
+            "basis": "证物室 / 材料表"
           },
           {
             "id": "reading",
             "kind": "reading",
-            "title": "纸白阅读 · 让长文安静下来",
-            "description": "纸白面板、正常字重与稳定行距；酒红只标记要点，页边批注不干扰正文。",
-            "basis": "§4 / §5.4"
+            "title": "跨页独白 · 想靠近但不说",
+            "description": "酒红短句页与纸白信件跨页相对；窄屏顺序重排，正文保留完整称呼、段落和落款。",
+            "basis": "独白 / 继续创作"
           },
           {
             "id": "states",
             "kind": "states",
-            "title": "控件与浮层 · 可爱也要按得下去",
-            "description": "硬边阴影、选中、焦点、不可用状态和可关闭浮层；浓烈重音开关只影响本样张。",
-            "basis": "§6–7"
+            "title": "心门封缄 · 留张纸条",
+            "description": "可选纸条、交叉缎带与心形封印组成信封；拆封预览当前内容，操作不发送、不保存。",
+            "basis": "封缄 / 动作节奏"
           }
         ]
-      }
+      },
+      "illustration": "docs/rules/html/assets/jirai-character-v3.png"
     },
     "sections": [
       {
         "id": "design-scope",
-        "title": "这份参考的设计职责",
-        "type": "principles",
-        "items": [
-          {
-            "title": "视觉语言",
-            "body": "定义地雷系配色、漫画分镜语法、字体层次与组件外观。"
-          },
-          {
-            "title": "浓烈有边界",
-            "body": "封面和分格可以密集，正文与说明必须清楚可读。"
-          },
-          {
-            "title": "实现归属",
-            "body": "技术选型、框架代码与工程接入由对应项目约定决定。"
-          }
-        ]
-      },
-      {
-        "id": "palette-roles",
-        "title": "颜色如何分工",
+        "title": "本次创作的情绪锚点",
         "type": "layers",
         "items": [
           {
-            "title": "底色 / 黑与暗紫",
-            "body": "承担封面、分格和深色表面的重量。",
-            "boundary": "正文区域换成纸白或稳定深底，不让纹理穿过文字。"
+            "title": "柔软 / 蕾丝、缎带与纸张",
+            "body": "细密笔触和真实角色表情提供可接近的温度。",
+            "boundary": "虚构角色不代表现实群体的心理标签。"
           },
           {
-            "title": "甜味 / 灰粉",
-            "body": "气泡、贴纸和次级表面使用灰粉，建立地雷系的柔软面。",
-            "boundary": "灰粉不作为长文正文颜色。"
+            "title": "锋利 / 墨块、裁切与套印",
+            "body": "大标题与斜切格线表达边界，酒红可以成为整块画面。",
+            "boundary": "艺术选择不被固定尺寸、配比和重音数量束缚。"
           },
           {
-            "title": "危险 / 酒红与荧光粉",
-            "body": "酒红负责边框、斜切条与重点；荧光粉只用于拟声词和当前选择。",
-            "boundary": "两种重音不同时覆盖大面积，避免视觉疲劳。"
+            "title": "安静 / 完整台词与信件",
+            "body": "把想说的话保留在完整句子中，正文按屏幕延伸。",
+            "boundary": "纹理与装饰不挡住必要文字和动作。"
           }
         ]
       },
       {
         "id": "composition",
-        "title": "漫画语法服务内容",
+        "title": "五种距离，各自发明空间",
         "type": "conditions",
         "items": [
           {
-            "when": "封面与主视觉",
-            "action": "网点、速度线、粗墨框与错位标题",
-            "evidence": "标题仍是第一焦点，装饰不遮挡文字。"
+            "when": "角色书封 · 缎带警戒线",
+            "action": "原创漫画角色占据视觉重心，粗标题、紧缩英文与酒红腰封形成两种温度。",
+            "evidence": "按实际内容采用，未使用的场景不成为待补功能。"
           },
           {
-            "when": "已有对话内容",
-            "action": "用气泡、旁白框与人物名建立说话关系",
-            "evidence": "台词完整可读，切换不依赖逐字动画。"
+            "when": "斜切分镜 · 一句话两种距离",
+            "action": "人物大特写、局部眼神和旁白用不同尺寸组织，校样签即时切换完整台词。",
+            "evidence": "按实际内容采用，未使用的场景不成为待补功能。"
           },
           {
-            "when": "有多段画面或步骤",
-            "action": "用分格编号与缩略入口表达顺序",
-            "evidence": "当前分格描边明确，不自动轮播。"
+            "when": "私人证物 · 可爱是线索",
+            "action": "缎带、心锁与厚底靴分别由原创 SVG 绘制；点击物件同步选中印记与档案条。",
+            "evidence": "按实际内容采用，未使用的场景不成为待补功能。"
           },
           {
-            "when": "长文与说明",
-            "action": "纸白面板、正常字重与稳定行距",
-            "evidence": "网点、描边和拟声词退出正文区域。"
-          }
-        ]
-      },
-      {
-        "id": "components",
-        "title": "按场景选用的组件",
-        "type": "principles",
-        "items": [
-          {
-            "title": "主视觉",
-            "body": "需要封面冲击力时采用粗墨线与错位标题。"
+            "when": "跨页独白 · 想靠近但不说",
+            "action": "酒红短句页与纸白信件跨页相对；窄屏顺序重排，正文保留完整称呼、段落和落款。",
+            "evidence": "按实际内容采用，未使用的场景不成为待补功能。"
           },
           {
-            "title": "对话",
-            "body": "有台词关系时采用气泡与旁白，没有对话不强行添加。"
-          },
-          {
-            "title": "分格",
-            "body": "有多段画面时采用编号和缩略切换。"
-          },
-          {
-            "title": "控件",
-            "body": "保留硬边阴影、焦点和文字状态说明。"
+            "when": "心门封缄 · 留张纸条",
+            "action": "可选纸条、交叉缎带与心形封印组成信封；拆封预览当前内容，操作不发送、不保存。",
+            "evidence": "按实际内容采用，未使用的场景不成为待补功能。"
           }
         ]
       },
       {
         "id": "motion",
-        "title": "动效与无障碍",
-        "type": "conditions",
+        "title": "动作来自阅读，不来自持续抖动",
+        "type": "principles",
         "items": [
           {
-            "when": "吉祥物或主视觉需要生命感",
-            "action": "约 3.6s、2%–3% 的轻微浮动",
-            "evidence": "轮廓稳定，可暂停与重播。"
+            "title": "一次性印刷显影",
+            "body": "进入或重播时约 600ms，选择反馈约 180ms；没有晃动的角色和循环闪字。"
           },
           {
-            "when": "拟声词需要节奏",
-            "action": "短促单次抖动或缩放",
-            "evidence": "不做持续闪烁，不覆盖正文。"
+            "title": "完整终态",
+            "body": "暂停和减少动态效果保持完整内容；台词与档案即时更新。"
           },
           {
-            "when": "用户要求减少动态效果",
-            "action": "关闭动画与过渡，呈现静态终态",
-            "evidence": "完整文字与分格顺序仍可读。"
-          },
-          {
-            "when": "对话需要逐字节奏",
-            "action": "约 40ms/字作为起点，可跳过",
-            "evidence": "普通正文直接完整显示。"
-          }
-        ]
-      },
-      {
-        "id": "adoption",
-        "title": "按需求选择参考形式",
-        "type": "conditions",
-        "items": [
-          {
-            "when": "当前任务需要浓烈的二次元视觉",
-            "action": "先读 Markdown，再查看相关 HTML 样张",
-            "evidence": "样张是派生的视觉参考，保留原文适用条件。"
-          },
-          {
-            "when": "内容只是普通说明或长文",
-            "action": "只采用配色、字体与纸白阅读",
-            "evidence": "不为凑风格新增分格、角色或拟声词。"
-          },
-          {
-            "when": "当前内容不需要某种形式",
-            "action": "保留现有功能范围",
-            "evidence": "未使用的参考项不算待补功能。"
+            "title": "本地纸物交互",
+            "body": "选择纸条后封缄预览同步，支持键盘关闭与焦点恢复；不发送和保存。"
           }
         ]
       },
       {
         "id": "provenance",
-        "title": "调研范围与来源",
+        "title": "素材与创作来源",
         "type": "principles",
         "items": [
           {
-            "title": "第一组已实现",
-            "body": "依据 2026-10-28 的「二次元、要浓烈」需求，先落地地雷系 × 漫画分镜。"
+            "title": "2026-10-29 重新改造",
+            "body": "根据用户要求，将 B5 统一印刷模板展开为角色书封、斜切对白、证物台、跨页信件与封缄五种空间。"
           },
           {
-            "title": "其余方向待办",
-            "body": "超天酱 Y2K、漫画分镜主导、Q 萌游戏 UI 仅记录调研要点，本页不实现。"
+            "title": "原创漫画人物",
+            "body": "内置 imagegen 生成黑发双马尾、蕾丝与酒红缎带角色，项目内保存 PNG 及完整提示词。"
           },
           {
-            "title": "原创边界",
-            "body": "角色、分格、拟声词与文案均由 CSS/SVG 原创绘制并标注虚构示意；不加载远程素材。"
+            "title": "原创物件与事实边界",
+            "body": "缎带、心锁与厚底靴使用 SVG；人物、证物、信件均为虚构示意，不改变业务与其他设计理念。"
           }
         ]
       }
@@ -4330,7 +4365,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深空紫黑与彩虹独角兽色搭起 2000 年的桌面：Win95/98 窗口、像素天使、闪烁光标与直播弹幕。糖衣很甜，病娇只在文案和小面积红心里出现；正文留在浅色窗口面上，始终可读。",
-    "reviewedSourceHash": "cf26937c3fa8e6a6a300a526c3bf3ceb0e3df59c6fdf233768bc516e3f3056e3",
+    "reviewedSourceHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df",
     "design": {
       "layout": "anime-choten-y2k",
       "title": "糖衣桌面",
@@ -4610,11 +4645,503 @@
           },
           {
             "title": "其余方向待办",
-            "body": "漫画分镜主导与 Q 萌游戏 UI 仅记录调研要点，本页不实现。"
+            "body": "Q 萌游戏 UI 已作为第四组独立实现；漫画分镜主导仅记录调研要点，本页不实现。"
           },
           {
             "title": "原创边界",
             "body": "角色、窗口、图标与文案均由 CSS/SVG 原创绘制并标注虚构示意；不加载远程素材。"
+          }
+        ]
+      }
+    ]
+  },
+  "anime-qmo-game-ui-design": {
+    "kind": "design",
+    "flavor": "current",
+    "intro": "奶油白与浅蜜色打底，草莓粉、天空蓝、薄荷绿与柠檬黄各管一件事；超厚圆角描边、会下陷的胶囊按钮、星级卡面与成长计量条，把养成手游的操作语法搬进网页。正文回到白纸与稳定行距，糖果只停在页边。",
+    "reviewedSourceHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399",
+    "design": {
+      "layout": "anime-qmo-game-ui",
+      "title": "软糖界面",
+      "subtitle": "Q 萌游戏 UI / 奶油糖果与成长计量",
+      "dialogue": "「今天的委托…可以陪我去买草莓吗？」",
+      "caption": "五份不同场景的设计样张；角色、卡池、控件与文案均为原创示意。",
+      "palette": [
+        {
+          "label": "奶油底",
+          "value": "#FFF6E5",
+          "token": "qm-cream"
+        },
+        {
+          "label": "蜜色深",
+          "value": "#F3E3C8",
+          "token": "qm-soft"
+        },
+        {
+          "label": "可可描边",
+          "value": "#3A2B45",
+          "token": "qm-ink"
+        },
+        {
+          "label": "草莓粉",
+          "value": "#FF7EA8",
+          "token": "qm-straw"
+        },
+        {
+          "label": "天空蓝",
+          "value": "#6FD3FF",
+          "token": "qm-sky"
+        },
+        {
+          "label": "薄荷绿",
+          "value": "#7FE3B0",
+          "token": "qm-mint"
+        },
+        {
+          "label": "柠檬黄",
+          "value": "#FFD75E",
+          "token": "qm-lemon"
+        },
+        {
+          "label": "葡萄紫",
+          "value": "#A98CFF",
+          "token": "qm-grape"
+        },
+        {
+          "label": "蜜桃橙",
+          "value": "#FFB27D",
+          "token": "qm-peach"
+        }
+      ],
+      "paletteNote": "奶油与白色占六成，一种糖果色占三成，另一种只做点缀；所有描边统一使用可可紫，不随面板换色。高饱和色由奶油底隔开，正文落在白纸上。",
+      "typography": [
+        {
+          "role": "sans",
+          "label": "主标题 / 极粗圆润",
+          "sample": "糖果小镇 今日营业中",
+          "reason": "Arial Rounded MT Bold、Hiragino Maru Gothic ProN、思源黑体 Heavy 候选；只用于短标题与按钮大字。"
+        },
+        {
+          "role": "sans",
+          "label": "正文 / 稳定阅读",
+          "sample": "把今天，装进一颗糖里。",
+          "reason": "Noto Sans SC、PingFang SC 候选；正常字重与稳定行距，不使用描边字或手写体。"
+        },
+        {
+          "role": "mono",
+          "label": "数值 / 等级与进度",
+          "sample": "Lv.12 · 68 / 100",
+          "reason": "Consolas、系统等宽候选；只用于货币、等级、进度与消耗。"
+        }
+      ],
+      "usage": {
+        "mode": "reference",
+        "summary": "选定后可按内容采用奶油糖果色、厚描边圆角卡片、胶囊按钮、成长计量条与等距卡面。样张中的角色、卡池、数值与控件不授权新增业务功能；长文优先保证可读。"
+      },
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 200,
+          "description": "角色待机以 3.2s 周期上下浮动约 8px，奖励星标以 2.6s 周期轻微缩放旋转，好感标记约 2.2s 弹跳一次，场景与卡片以 200ms 淡入；计量条随状态在 260ms 内过渡。可重播、暂停，减少动态效果时保留完整文字、按钮与数值。"
+        },
+        "samples": [
+          {
+            "id": "opening",
+            "kind": "opening",
+            "title": "糖果小镇 · 主界面",
+            "description": "顶部货币与等级条、左侧主标题与主行动、右侧 Q 版角色与底部四个入口，共同建立养成游戏的大厅语境。",
+            "basis": "§1 / §5.1"
+          },
+          {
+            "id": "dialogue",
+            "kind": "dialogue",
+            "title": "好感对话 · 角色与选项",
+            "description": "角色卡、圆角气泡、整行选项与好感计量条分层；点击选项立即显示示意回应，完整台词始终可读。",
+            "basis": "§4 / §5.2"
+          },
+          {
+            "id": "collection",
+            "kind": "collection",
+            "title": "卡池与图鉴 · 星级卡面",
+            "description": "三张原创卡面加一张锁定卡，稀有度星级与限定标签一一对应；十连分布用原生展开控件查看。",
+            "basis": "§5.3 / §7"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "旅行手账 · 长文阅读",
+            "description": "白纸面板、稳定行距与进度标签承载长文，贴纸与涂鸦停在页边，糖果色不进入正文行内。",
+            "basis": "§4 / §5.4"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "控件台 · 状态与浮层",
+            "description": "默认、悬停、选中、焦点与不可用状态，配合原生分段控件、开关与确认浮层；所有演示只影响本样张。",
+            "basis": "§6–7 / §5.5"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "scope",
+        "title": "这份参考的设计职责",
+        "type": "principles",
+        "items": [
+          {
+            "title": "视觉语言",
+            "body": "定义奶油糖果色、厚描边圆角、胶囊控件、星级卡面与成长计量条的样式。"
+          },
+          {
+            "title": "界面是玩具",
+            "body": "用可捏的卡片、按钮与贴纸承载内容，让可点区域和状态一眼可读。"
+          },
+          {
+            "title": "实现归属",
+            "body": "技术选型、框架代码与工程接入由对应项目约定决定。"
+          }
+        ]
+      },
+      {
+        "id": "family",
+        "title": "四组二次元方向的分工",
+        "type": "principles",
+        "items": [
+          {
+            "title": "地雷漫画",
+            "body": "纸张、分格与网点讲危险感；酒红与荧光粉只作重音。"
+          },
+          {
+            "title": "超天酱 Y2K",
+            "body": "桌面窗口、像素与彩虹讲表演感；糖衣下面藏病娇。"
+          },
+          {
+            "title": "漫画分镜主导",
+            "body": "黑白网点配爆炸色，整页分格叙事；保留为后续方向。"
+          },
+          {
+            "title": "Q 萌游戏 UI（本页）",
+            "body": "圆角与计量条讲陪伴感；不借用纸纹、扫描线、像素或彩虹渐变。"
+          }
+        ]
+      },
+      {
+        "id": "palette-roles",
+        "title": "糖果柜的配色分工",
+        "type": "principles",
+        "items": [
+          {
+            "title": "奶油与白",
+            "body": "承担大面积底色与阅读面板，隔开所有高饱和色。"
+          },
+          {
+            "title": "可可紫描边",
+            "body": "所有描边、正文与硬投影统一使用同一深色，不随面板换色。"
+          },
+          {
+            "title": "草莓 / 天空 / 薄荷",
+            "body": "分别负责主要动作、选中切换与已完成状态，同一屏不超过三种高饱和色。"
+          },
+          {
+            "title": "柠檬 / 葡萄 / 蜜桃",
+            "body": "奖励、收集与暖点，只做小面积点缀。"
+          }
+        ]
+      },
+      {
+        "id": "type-roles",
+        "title": "字体层次与阅读边界",
+        "type": "principles",
+        "items": [
+          {
+            "title": "圆润主标题",
+            "body": "极粗圆体加硬投影，只用于短标题与按钮大字。"
+          },
+          {
+            "title": "清晰正文",
+            "body": "无衬线、正常字重与稳定行距，不做描边或手写替代。"
+          },
+          {
+            "title": "数值标签",
+            "body": "等宽字体承担货币、等级、进度与消耗，便于对齐。"
+          }
+        ]
+      },
+      {
+        "id": "composition",
+        "title": "五个屏幕的构图职责",
+        "type": "flow",
+        "items": [
+          {
+            "title": "主界面",
+            "body": "货币条、主标题、Q 版角色与底部入口。"
+          },
+          {
+            "title": "对话",
+            "body": "角色卡、圆角气泡、整行选项与好感条。"
+          },
+          {
+            "title": "卡池",
+            "body": "星级卡面、限定标签、锁定卡与十连展开。"
+          },
+          {
+            "title": "长文",
+            "body": "白纸面板、稳定行距，贴纸停在页边。"
+          },
+          {
+            "title": "控件",
+            "body": "五种按钮状态、分段控件、开关与浮层。"
+          }
+        ]
+      },
+      {
+        "id": "components",
+        "title": "按场景选用的组件外观",
+        "type": "principles",
+        "items": [
+          {
+            "title": "圆角卡片",
+            "body": "4–5px 描边、22–30px 圆角、内白线与同色系硬投影；悬停上浮 4px。"
+          },
+          {
+            "title": "胶囊按钮",
+            "body": "白底默认、草莓主按钮、柠檬或天空蓝悬停；按下位移 3px 并缩短阴影。"
+          },
+          {
+            "title": "计量条",
+            "body": "胶囊槽配渐变填充，同时提供文字数值，颜色不是唯一信息。"
+          },
+          {
+            "title": "贴纸与标签",
+            "body": "短词、粗描边、旋转不超过 8°，同一卡片最多两枚。"
+          }
+        ]
+      },
+      {
+        "id": "motion",
+        "title": "动效与无障碍",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "角色需要待机生命感",
+            "action": "约 3.2s 上下浮动约 8px",
+            "evidence": "轮廓不位移，重要按钮不被遮挡。"
+          },
+          {
+            "when": "奖励或好感发生变化",
+            "action": "星标缩放旋转、好感标记弹跳",
+            "evidence": "幅度小、可暂停，不用持续抖动。"
+          },
+          {
+            "when": "场景或卡片切换",
+            "action": "约 200ms 淡入与 2% 放大",
+            "evidence": "计量条在 260ms 内过渡，数值同步可读。"
+          },
+          {
+            "when": "用户要求减少动态效果",
+            "action": "关闭动画与过渡，保留完整静态内容",
+            "evidence": "文字、按钮状态与进度数值仍完整。"
+          }
+        ]
+      },
+      {
+        "id": "adoption",
+        "title": "按需求选择参考形式",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务需要浓烈的二次元游戏感",
+            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "evidence": "样张是视觉参考，保留原文适用条件。"
+          },
+          {
+            "when": "内容只是普通说明或长文",
+            "action": "只采用配色、圆角与白纸阅读",
+            "evidence": "不为凑风格新增角色、卡池或抽卡。"
+          },
+          {
+            "when": "当前内容不需要某种形式",
+            "action": "保留现有功能范围",
+            "evidence": "未使用的参考项不算待补功能。"
+          }
+        ]
+      },
+      {
+        "id": "provenance",
+        "title": "调研范围与来源",
+        "type": "principles",
+        "items": [
+          {
+            "title": "第四组已实现",
+            "body": "依据 2026-10-28 的「二次元、要浓烈」需求，按养成与抽卡界面整理。"
+          },
+          {
+            "title": "剩余方向",
+            "body": "漫画分镜主导保留为后续可选调研，本页不实现。"
+          },
+          {
+            "title": "原创边界",
+            "body": "角色、卡面、计量条与文案均由 CSS/SVG 原创绘制并标注虚构示意；不加载远程素材。"
+          }
+        ]
+      }
+    ]
+  },
+  "workbench-local": {
+    "kind": "local",
+    "intro": "从一个任务开始，把文件、说明与选择保留在一起。状态变化不搬动文件；工具没有返回实际文件时如实保留待落盘。",
+    "reviewedSourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022",
+    "sections": [
+      {
+        "id": "save-by-conversation",
+        "title": "你说“保存到工作台”，AI 负责放好",
+        "type": "flow",
+        "items": [
+          {
+            "title": "识别当前作品",
+            "body": "当前对话指向的图片、HTML、附件或文本；仅在对象缺失或含糊时询问。"
+          },
+          {
+            "title": "自动判断归属",
+            "body": "同一任务沿用目录，独立作品新建描述性任务；确实无法归类则暂存 inbox 并附来源说明。"
+          },
+          {
+            "title": "按内容保存",
+            "body": "独立图片 → images；完整 HTML 和资源 → html；其他文件与对话文本 → attachments。同版避免重复，新版另存。"
+          },
+          {
+            "title": "登记并简短回报",
+            "body": "更新清单和浏览页，提供任务名与文件链接。保存默认草稿或保留原状态；明确说归档、废稿或选用才更改状态。"
+          }
+        ]
+      },
+      {
+        "id": "creation-flow",
+        "title": "一次创作怎样进入工作台",
+        "type": "flow",
+        "items": [
+          {
+            "title": "确定任务",
+            "body": "独立目标 new；同一迭代沿用任务。在 brief 中写需求与当前方向。"
+          },
+          {
+            "title": "保存文件",
+            "body": "图片进入 images，HTML 和配套资源进入 html，附件进入 attachments。"
+          },
+          {
+            "title": "登记产物",
+            "body": "add 保存路径、用途、文件指纹与事件；工具只有预览则登记 pending。"
+          },
+          {
+            "title": "检查与交付",
+            "body": "check 检测缺失、变更与漏登记；生成浏览页并打开预览。"
+          }
+        ]
+      },
+      {
+        "id": "storage-branches",
+        "title": "实际文件决定保存状态",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "工具返回普通本地文件",
+            "action": "add --source 复制到任务目录并登记",
+            "evidence": "不删除源文件；同名目标拒绝覆盖。"
+          },
+          {
+            "when": "已经在任务中创建文件",
+            "action": "逐个 add 登记 HTML 及配套资源",
+            "evidence": "已确认内容修订另存新版本；草稿有意修改后重新登记。"
+          },
+          {
+            "when": "只有预览或无法落盘的 URL",
+            "action": "以预期路径 add --pending 并说明原因",
+            "evidence": "待落盘不生成文件链接、不能选用；后续同路径取得文件后更新。"
+          },
+          {
+            "when": "暂时无法明确所属任务",
+            "action": "暂存 inbox 并说明待归类",
+            "evidence": "不自动批量搬动历史文件。"
+          }
+        ]
+      },
+      {
+        "id": "lifecycle",
+        "title": "状态是选择记录，文件保留原位",
+        "type": "compare",
+        "items": [
+          {
+            "title": "任务与产物分别管理",
+            "kind": "good",
+            "points": [
+              "draft 草稿 → selected 已选用",
+              "archived 归档、discarded 废稿均可恢复 draft",
+              "任务状态不级联改变产物；操作写入事件"
+            ]
+          },
+          {
+            "title": "实际保留与复用",
+            "kind": "good",
+            "points": [
+              "归档和废稿不移动、不删除文件",
+              "library 复制已确认素材包及来源，保留任务原件",
+              "素材库和 inbox 第一阶段通过目录访问，无自动索引或清理"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "backup-boundary",
+        "title": "Git 与素材备份承担不同职责",
+        "type": "layers",
+        "items": [
+          {
+            "title": "Git",
+            "body": "任务说明、清单与精选 HTML，可包含页面小型配套资源。",
+            "boundary": "原始 images、attachments、inbox、library 默认被忽略；不代表已经备份。"
+          },
+          {
+            "title": "工作台备份",
+            "body": "指定外部新目录，完整复制 workbench，包含被忽略素材。",
+            "boundary": "不包含业务仓库和凭证；拒绝覆盖、符号链接与 .env 类文件。"
+          },
+          {
+            "title": "恢复核验",
+            "body": "恢复到完整仓库，再 check、render 并实际打开代表性 HTML。",
+            "boundary": "复制成功不等于已经验证恢复；备份位置未配置时如实说明。"
+          }
+        ]
+      },
+      {
+        "id": "commands",
+        "title": "在仓库根目录执行",
+        "type": "commands",
+        "items": [
+          {
+            "command": "npm run workbench -- new <任务ID> --title \"名称\"",
+            "title": "创建任务",
+            "note": "创建任务目录、说明和清单。"
+          },
+          {
+            "command": "npm run workbench -- add <任务ID> images/cover-v1.png --source \"本地文件路径\"",
+            "title": "保存与登记",
+            "note": "复制并登记；仅预览时改用 --pending。"
+          },
+          {
+            "command": "npm run workbench -- status <任务ID> <产物ID或project> archived",
+            "title": "归档状态",
+            "note": "更新状态、记录事件并生成浏览页。"
+          },
+          {
+            "command": "npm run workbench:check && npm run workbench:render",
+            "title": "完整性与入口",
+            "note": "交付前检查完整性并生成入口；浏览页为本地只读。"
+          },
+          {
+            "command": "npm run workbench:test",
+            "title": "管理工具测试",
+            "note": "管理工具变更时验证路径、落盘、生命周期与备份。"
           }
         ]
       }
