@@ -3,7 +3,7 @@
     <GSectionHeading
       eyebrow="Volume III"
       title="服务状态"
-      description="三处端点各自独立探测：API 走 /api/test，MCP 走 Streamable HTTP 握手，数据库走 /health 返回的记忆计数。"
+      description="三处端点各自独立探测：API 走 /api/test，MCP 检查版本与匿名握手（需要认证时单独提示），数据库走 /health 返回的记忆计数。"
     >
       <template #actions>
         <GButton variant="ghost" :icon="PulseOutline" @click="probeAll">重新探测</GButton>
@@ -132,6 +132,7 @@ const statusTone = (status: string): BadgeTone => {
   switch (status) {
     case 'online':
       return 'ok'
+    case 'auth_required':
     case 'slow':
       return 'warn'
     case 'offline':
@@ -170,7 +171,7 @@ const services = computed(() => [
     test: testMcp,
     rows: [
       { label: '连接端点', value: 'memory.ranxin.cc/mcp' },
-      { label: '连通状态', value: mcpStatus.value.detail, tone: 'sky' },
+      { label: '连通状态', value: mcpStatus.value.detail, tone: statusTone(mcpStatus.value.status) },
     ],
   },
   {
@@ -233,13 +234,14 @@ const testMcp = async () => {
   mcpStatus.value.status = 'testing'
   mcpStatus.value.label = '探测中'
 
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), 5000)
+
   try {
-    const versionResponse = await fetch('/mcp/version')
-    if (!versionResponse.ok) throw new Error(`HTTP ${versionResponse.status}`)
+    const versionResponse = await fetch('/mcp/version', { signal: controller.signal })
+    if (!versionResponse.ok) throw new Error(`版本检查：HTTP ${versionResponse.status}`)
 
-    const controller = new AbortController()
-    const timeoutId = window.setTimeout(() => controller.abort(), 5000)
-
+    // 匿名探测只确认端点响应，不在浏览器中注入服务密钥。
     const initResponse = await fetch('/mcp', {
       method: 'POST',
       headers: {
@@ -259,22 +261,27 @@ const testMcp = async () => {
       signal: controller.signal,
     })
 
-    window.clearTimeout(timeoutId)
-
-    if (initResponse.ok) {
+    if (initResponse.status === 401) {
+      mcpStatus.value.status = 'auth_required'
+      mcpStatus.value.label = '需认证'
+      mcpStatus.value.detail = '服务可达，需有效凭证验证握手（HTTP 401）'
+    } else if (initResponse.ok) {
+      const data = await initResponse.json()
+      if (data.error || !data.result?.protocolVersion || !data.result?.serverInfo) {
+        throw new Error('握手响应无效')
+      }
       mcpStatus.value.status = 'online'
       mcpStatus.value.label = '正常'
-      mcpStatus.value.detail = '端点响应正常'
+      mcpStatus.value.detail = '匿名握手成功'
     } else {
-      mcpStatus.value.status = 'offline'
-      mcpStatus.value.label = '异常'
-      mcpStatus.value.detail = `HTTP ${initResponse.status}`
+      throw new Error(`HTTP ${initResponse.status}`)
     }
   } catch (error: any) {
     mcpStatus.value.status = 'offline'
     mcpStatus.value.label = '异常'
-    mcpStatus.value.detail = error?.name === 'AbortError' ? '连接超时' : '连接失败'
+    mcpStatus.value.detail = error?.name === 'AbortError' ? '连接超时' : error?.message || '连接失败'
   } finally {
+    window.clearTimeout(timeoutId)
     mcpStatus.value.loading = false
   }
 }
@@ -337,46 +344,12 @@ const runConsoleTest = async () => {
   }
   await scrollConsole()
 
-  addLine('检查 MCP 服务（POST /mcp）…', 'info')
-  try {
-    const controller = new AbortController()
-    const timeoutId = window.setTimeout(() => controller.abort(), 5000)
-
-    const response = await fetch('/mcp', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json, text/event-stream',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        method: 'initialize',
-        params: {
-          protocolVersion: '2024-11-05',
-          capabilities: {},
-          clientInfo: { name: 'status-test', version: '1.0' },
-        },
-        id: 1,
-      }),
-      signal: controller.signal,
-    })
-
-    window.clearTimeout(timeoutId)
-    if (response.ok) {
-      addLine('MCP 正常 · POST /mcp 握手成功', 'success')
-      mcpStatus.value.status = 'online'
-      mcpStatus.value.label = '正常'
-      mcpStatus.value.detail = '端点响应正常'
-    } else {
-      addLine(`MCP 异常：HTTP ${response.status}`, 'error')
-      mcpStatus.value.status = 'offline'
-      mcpStatus.value.label = '异常'
-    }
-  } catch (error: any) {
-    addLine(`MCP 连接失败：${error?.name === 'AbortError' ? '连接超时' : error.message}`, 'error')
-    mcpStatus.value.status = 'offline'
-    mcpStatus.value.label = '异常'
-  }
+  addLine('检查 MCP 服务（版本与匿名握手）…', 'info')
+  await testMcp()
+  addLine(
+    `MCP · ${mcpStatus.value.detail}`,
+    mcpStatus.value.status === 'online' ? 'success' : mcpStatus.value.status === 'auth_required' ? 'info' : 'error',
+  )
   await scrollConsole()
 
   addLine('检查数据库…', 'info')
