@@ -1,0 +1,909 @@
+{
+  "schemaVersion": 1,
+  "id": "elysia-chibi-stickers-20261101",
+  "title": "爱莉希雅 · 16格Q版表情包",
+  "status": "draft",
+  "createdAt": "2026-10-31T17:27:17.199Z",
+  "updatedAt": "2026-10-31T18:47:31.833Z",
+  "artifacts": [
+    {
+      "id": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
+      "path": "images/elysia-sheet-4x4-v1.png",
+      "title": "16格总图 v1",
+      "note": "内置 imagegen 一次生成；角色参考图1和图2，画风参考图3；完整提示词见附件。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:29:14.349Z",
+      "sha256": "4365d74f687c53b71ed895950a1d074dc25c3126a587ff8643869faa64d8863a",
+      "bytes": 2388594
+    },
+    {
+      "id": "a-1add0bb7-279e-46a7-ac76-7a68e640a146",
+      "path": "images/stickers-v1/01-hi-v1.png",
+      "title": "01 · 嗨♪",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:29.528Z",
+      "sha256": "25a046c8bb1ced9522a071fdf6de8faa1f4502c9da67cfb06d022f23a1b1a502",
+      "bytes": 196392
+    },
+    {
+      "id": "a-fe58e3dd-12bd-4cba-9764-c955bb92dff4",
+      "path": "images/stickers-v1/02-love-you-v1.png",
+      "title": "02 · 爱你哟",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:29.696Z",
+      "sha256": "eef82a0a8b0107944f18e566efe9c5f71bfc98ee21eb8196e776e2a5be090e10",
+      "bytes": 191372
+    },
+    {
+      "id": "a-44dafa4c-8a19-4cd6-a64e-9ee0fc0902a3",
+      "path": "images/stickers-v1/03-super-cute-v1.png",
+      "title": "03 · 我超可爱",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:29.867Z",
+      "sha256": "ef7b9e83de3f646439c5fd9ea65ba0e09c04235e73e713b268a2618f5327c9ec",
+      "bytes": 195055
+    },
+    {
+      "id": "a-4288637b-a4e4-4591-aac6-31ca569d2566",
+      "path": "images/stickers-v1/04-blushing-v1.png",
+      "title": "04 · 被夸啦",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.008Z",
+      "sha256": "0464e46930e74ae2318844718882c3244aecf102754ba3d8c52c82d54b517b52",
+      "bytes": 187743
+    },
+    {
+      "id": "a-8d56ca27-84fa-4520-9eab-e75e543d51b3",
+      "path": "images/stickers-v1/05-surprised-v1.png",
+      "title": "05 · 诶？！",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.153Z",
+      "sha256": "91e2da78d128b601630992012a54d22d80d61e651ebbe123cc66a6ce8791ca28",
+      "bytes": 202158
+    },
+    {
+      "id": "a-3cb70ac9-f343-40d3-91b7-e4b0a9b25a63",
+      "path": "images/stickers-v1/06-teary-v1.png",
+      "title": "06 · 委屈",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.279Z",
+      "sha256": "d117a45d9bc11541827150cbe934acbe8128b5a7cc7da9b7b44c7d3d988cbeb5",
+      "bytes": 188014
+    },
+    {
+      "id": "a-5911e848-7efd-47ec-a61b-41c20585f7f6",
+      "path": "images/stickers-v1/07-pouting-v1.png",
+      "title": "07 · 哼",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.440Z",
+      "sha256": "7434e8c94ed5f0b19972d147e70d082b2d6da58dd696ad8cecb9a40145311441",
+      "bytes": 185644
+    },
+    {
+      "id": "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
+      "path": "images/stickers-v1/08-cheering-v1.png",
+      "title": "08 · 加油呀",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.564Z",
+      "sha256": "b4f60fd257f78767cc74dbcc296af41bed2f3e78b7f25a9c20128ef527f29f15",
+      "bytes": 203954
+    },
+    {
+      "id": "a-564a4a7e-8e40-4af4-bd46-214eab3ab68d",
+      "path": "images/stickers-v1/09-thinking-v1.png",
+      "title": "09 · 让我想想",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.713Z",
+      "sha256": "9336757c6144c1c38370a52bbd2d2d21f1137814e2583321fe9ad1aaa5dd29ec",
+      "bytes": 195689
+    },
+    {
+      "id": "a-85b06ce3-5f55-414e-9e1f-23dc41e616b8",
+      "path": "images/stickers-v1/10-sleepy-v1.png",
+      "title": "10 · 困困",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.845Z",
+      "sha256": "2771681d64ff8eade695122115adaefae9931f6201916787043a8e4c9b621be0",
+      "bytes": 176411
+    },
+    {
+      "id": "a-c2326d32-f86b-45d7-b157-a54e2161c292",
+      "path": "images/stickers-v1/11-yummy-v1.png",
+      "title": "11 · 好吃",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:30.979Z",
+      "sha256": "45e0fcbf1cb8421042c39d79d4d12dac91a5a0ab428bc8594a3962b6902dd921",
+      "bytes": 184166
+    },
+    {
+      "id": "a-7e088a33-efa3-4c43-b76b-fc25c288c87e",
+      "path": "images/stickers-v1/12-flop-v1.png",
+      "title": "12 · 躺平",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.116Z",
+      "sha256": "579116c2a0ec5158d71062e440a53aa4b482494b88e9e2078f5b598f37da513b",
+      "bytes": 148498
+    },
+    {
+      "id": "a-aa64b593-c65d-44b9-b37c-eda34834e54b",
+      "path": "images/stickers-v1/13-peeking-v1.png",
+      "title": "13 · 偷偷看",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.268Z",
+      "sha256": "709f2a37ddb03cf6814d76074a7622d6e3acc254c7274e1881ad5eb0740da1c8",
+      "bytes": 169755
+    },
+    {
+      "id": "a-06694dce-c715-42ea-8239-f8e3b7573c5d",
+      "path": "images/stickers-v1/14-hug-v1.png",
+      "title": "14 · 抱抱",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.398Z",
+      "sha256": "b274374c157127b4799e974a424e4b287381860a419a8c4a9fced3e8cfa51f06",
+      "bytes": 215244
+    },
+    {
+      "id": "a-73aa1cbe-1dae-4827-af58-aa46002f3123",
+      "path": "images/stickers-v1/15-shush-v1.png",
+      "title": "15 · 嘘～",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.521Z",
+      "sha256": "05458979fd2d7bf5f65553d968b52a9728b0ed1b92f7b16a4c503d0c45fabf6b",
+      "bytes": 201979
+    },
+    {
+      "id": "a-79558ede-febb-428e-98de-86b73f15df10",
+      "path": "images/stickers-v1/16-hooray-v1.png",
+      "title": "16 · 好耶",
+      "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.646Z",
+      "sha256": "0dfaa5f9f0d259057cc0a30629df2167eaf774d0ab56b718a35d2fd967df7d0c",
+      "bytes": 216069
+    },
+    {
+      "id": "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
+      "path": "images/elysia-cropped-preview-v1.png",
+      "title": "16张裁后预览",
+      "note": "逐张裁切后的实际成品总览，1536×1536。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:31.776Z",
+      "sha256": "50d52cadf08de24247a864d8a9101c1555d67fe0fb41bac4f4ebb7150dc66f89",
+      "bytes": 3083767
+    },
+    {
+      "id": "a-06a0a6b2-07e3-48b9-8c8f-2b493a5ef3f5",
+      "path": "attachments/crop-metadata-v1.json",
+      "title": "crop-metadata-v1.json",
+      "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:32.046Z",
+      "sha256": "646bbe09cb430aaf914d84223318d3c6668113dcf3ee3b34a2eea744cad7b1b5",
+      "bytes": 4444
+    },
+    {
+      "id": "a-71ab7560-eb55-4432-9b25-98bd4452e70c",
+      "path": "attachments/crop-sheet-v1.ps1",
+      "title": "crop-sheet-v1.ps1",
+      "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:32.179Z",
+      "sha256": "8d22e476ff7d72285f5d871ddc00f06176e3e9b0f777a759c1b0d3e67db629e0",
+      "bytes": 3300
+    },
+    {
+      "id": "a-d375d238-2bae-4dcb-8fe9-4ed60ceec33c",
+      "path": "attachments/elysia-16-stickers-v1.zip",
+      "title": "elysia-16-stickers-v1.zip",
+      "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:32.345Z",
+      "sha256": "f905d91f0e3809abe73b81f1e0e2460bc78d57462f437b1b140e5a27d1a9712e",
+      "bytes": 3051941
+    },
+    {
+      "id": "a-95e8407c-1147-4b4d-a24f-590f8f655446",
+      "path": "attachments/generation-prompt-v1.txt",
+      "title": "generation-prompt-v1.txt",
+      "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:32.495Z",
+      "sha256": "8cfc7183187ff3d857080543db7f83f1d25fe3d4fa0a818083cf8a47651736fc",
+      "bytes": 4984
+    },
+    {
+      "id": "a-ec60d075-1d8f-4753-ba97-91f7cc09f7b7",
+      "path": "attachments/README-v1.md",
+      "title": "README-v1.md",
+      "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T17:31:32.633Z",
+      "sha256": "e6c8eb35747c894eda6f755ef4bed96702435e40dbf395614841ccb28616215a",
+      "bytes": 1524
+    },
+    {
+      "id": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+      "path": "images/elysia-sheet-4x4-v2-transparent.png",
+      "title": "第二组16格透明总图",
+      "note": "内置 imagegen 一次生成，申请真实透明背景；沿用第一组画风，16种新动作与配文。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:43:17.957Z",
+      "sha256": "45fc00e8c4b3aba80d1d52bdd68eea284c6d03f72dce949cc7132c70d231b5a8",
+      "bytes": 2694226
+    },
+    {
+      "id": "a-3ae5b2fd-10d8-440d-9dea-79f2b0adcee2",
+      "path": "images/stickers-v2-transparent/01-roger-v2.png",
+      "title": "第二组 · 收到",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.277Z",
+      "sha256": "c9781274f47f4d7b71d55ed9a3a1acf679914d40fda9501f170b61143853965f",
+      "bytes": 186843
+    },
+    {
+      "id": "a-eec6dc0a-ba5b-4ef0-adb6-c6ff37e72fe2",
+      "path": "images/stickers-v2-transparent/02-busy-v2.png",
+      "title": "第二组 · 忙着呢",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.417Z",
+      "sha256": "778ef15212fed2fdd51e6834c492aa7dc07d087de767b8fa294273d1d4662a03",
+      "bytes": 185520
+    },
+    {
+      "id": "a-ca400ce9-a000-4266-aac3-1c0e3e12edbe",
+      "path": "images/stickers-v2-transparent/03-tea-v2.png",
+      "title": "第二组 · 喝口茶",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.559Z",
+      "sha256": "6b1539044c1d448917456d810387aa74dc61010883247765876494d405464f4d",
+      "bytes": 184735
+    },
+    {
+      "id": "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
+      "path": "images/stickers-v2-transparent/04-flowers-v2.png",
+      "title": "第二组 · 送你花",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.700Z",
+      "sha256": "f4d717d6244308b2917e498f2e614da0662d5d2d7f0a7f6ea015247134cd599a",
+      "bytes": 186235
+    },
+    {
+      "id": "a-18377889-7216-471d-9a50-84ca1c2b1334",
+      "path": "images/stickers-v2-transparent/05-lets-go-v2.png",
+      "title": "第二组 · 出发",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.845Z",
+      "sha256": "0049809bb1587f0d3d47b137faa44f782b0714608d51b9da56f329713578d512",
+      "bytes": 200466
+    },
+    {
+      "id": "a-91c71e3d-757b-4c2c-aa6d-4bc5c123b2c0",
+      "path": "images/stickers-v2-transparent/06-leaving-v2.png",
+      "title": "第二组 · 撤啦",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:28.991Z",
+      "sha256": "ba178c0396ef18e7dcde9eb92a0d1428090a43acf5d28c8efb85a1f103bf88d1",
+      "bytes": 172462
+    },
+    {
+      "id": "a-4a68299a-d139-4c7c-b056-ac042b6ae999",
+      "path": "images/stickers-v2-transparent/07-listening-v2.png",
+      "title": "第二组 · 听你说",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:29.137Z",
+      "sha256": "724834b50e872e1505181825110e47d2a85ec951ecd22541f8bb10142f1e9522",
+      "bytes": 200638
+    },
+    {
+      "id": "a-9e00c463-1f18-4d7a-9224-00d8c5f50fa3",
+      "path": "images/stickers-v2-transparent/08-waiting-v2.png",
+      "title": "第二组 · 等你",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:29.283Z",
+      "sha256": "e1342f7216449dfc8f4f97a2b5e7b16017cbe10fa582f1a3c494d451fcd1d86d",
+      "bytes": 173471
+    },
+    {
+      "id": "a-24cfaae6-0df6-43ce-bd71-05846963c596",
+      "path": "images/stickers-v2-transparent/09-selfie-v2.png",
+      "title": "第二组 · 拍一张",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:29.446Z",
+      "sha256": "5985c72aa06a393da46bb2b18fd1a79841afb0fca4fe8e181c7a0514ea37c7ee",
+      "bytes": 188002
+    },
+    {
+      "id": "a-4de5d9a3-985b-45df-9a67-79d6c5e42374",
+      "path": "images/stickers-v2-transparent/10-empty-wallet-v2.png",
+      "title": "第二组 · 钱包空了",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:29.612Z",
+      "sha256": "93aeeb364c25d24d4d2da815ee0d4489a836073bd4401a4761c97bcb2fc7a633",
+      "bytes": 187493
+    },
+    {
+      "id": "a-574fd4c0-f493-4d1d-84cd-4bd60a85dd94",
+      "path": "images/stickers-v2-transparent/11-no-v2.png",
+      "title": "第二组 · 拒绝",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:29.780Z",
+      "sha256": "dabd5f35a5dee6d9534a45990ba17c4e2a7a14ff6878fb97448549242ddc66d6",
+      "bytes": 181442
+    },
+    {
+      "id": "a-7cbb143e-1220-4e88-a34f-0cdd32c549dc",
+      "path": "images/stickers-v2-transparent/12-awkward-v2.png",
+      "title": "第二组 · 尴尬",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.007Z",
+      "sha256": "836ce4bd07fd4bec24a29a076a783c6c305b1444f81571da29631fde15e8b300",
+      "bytes": 183157
+    },
+    {
+      "id": "a-7344e4d1-0d3a-4127-9999-7692f90184ab",
+      "path": "images/stickers-v2-transparent/13-thank-you-v2.png",
+      "title": "第二组 · 谢谢",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.160Z",
+      "sha256": "57000b148731879ecbeea11d664f9bb93523182f4a91e131356400fec1861a48",
+      "bytes": 172647
+    },
+    {
+      "id": "a-ee7012a0-0900-46f5-926c-3f141cfa61b9",
+      "path": "images/stickers-v2-transparent/14-compliment-v2.png",
+      "title": "第二组 · 夸夸你",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.324Z",
+      "sha256": "a05e81fd697c5d1c2f44f394663774fc0e80881a43da0ae42b4bcb05e5114960",
+      "bytes": 199189
+    },
+    {
+      "id": "a-7c113877-e84b-4c04-99b4-8276d96175e2",
+      "path": "images/stickers-v2-transparent/15-count-on-me-v2.png",
+      "title": "第二组 · 交给我",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.499Z",
+      "sha256": "90ea12c25594906d6cc8e27e5cf0481e8cdbaed261a505bc70013d46506276b7",
+      "bytes": 185221
+    },
+    {
+      "id": "a-68ce7bfb-4da3-43be-817e-d2c98c0f4e26",
+      "path": "images/stickers-v2-transparent/16-magic-v2.png",
+      "title": "第二组 · 变个魔术",
+      "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.659Z",
+      "sha256": "7cd77a19dd6ff3a02893ec1ae2cfc23e39dc507c4daaf502cda455c367efcc4f",
+      "bytes": 192761
+    },
+    {
+      "id": "a-e699ac73-2bab-40f4-af86-3f686fe47835",
+      "path": "images/elysia-cropped-preview-v2.png",
+      "title": "第二组裁后预览",
+      "note": "棋盘格仅用于展示透明效果；实际16张PNG是透明底。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.820Z",
+      "sha256": "31f73baea346ff217e329f9bf7778cfcfdb6fdb503bcbeea593f87adc10b7580",
+      "bytes": 2967436
+    },
+    {
+      "id": "a-b8969303-8eec-401e-92d2-e4f377140059",
+      "path": "attachments/generation-prompt-v2.txt",
+      "title": "generation-prompt-v2.txt",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:30.994Z",
+      "sha256": "4453bc12f75aa614e5ffa8949995b4f829d3803703d87eb7c192d2b217403a7a",
+      "bytes": 6247
+    },
+    {
+      "id": "a-e3ae35b0-af3a-4ab5-ad91-56a5dc792578",
+      "path": "attachments/crop-sheet-v2.ps1",
+      "title": "crop-sheet-v2.ps1",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:31.167Z",
+      "sha256": "6f4542f7e9e910b3670e228ad9462891214af369d8dd0a5e53fb44b333eb6876",
+      "bytes": 5142
+    },
+    {
+      "id": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
+      "path": "attachments/TransparentGridV2.cs",
+      "title": "TransparentGridV2.cs",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:31.332Z",
+      "sha256": "3fe98d2ada16a307c6591a7e3094369d5f0c7e357a2355082978af38e35fd8d4",
+      "bytes": 3445
+    },
+    {
+      "id": "a-e6186a5c-f6ec-4506-8bf5-a679c7d69b85",
+      "path": "attachments/crop-metadata-v2.json",
+      "title": "crop-metadata-v2.json",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:31.494Z",
+      "sha256": "39c85eab9f575d7f3f44409bc7b1d78c672a2b8a75fccf7d8bbdd06be4fc9e8c",
+      "bytes": 95284
+    },
+    {
+      "id": "a-3edc1abf-7629-441c-922f-2fff001d752e",
+      "path": "attachments/README-v2.md",
+      "title": "README-v2.md",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:31.673Z",
+      "sha256": "d21d5d6bd2200033573f8f04d0164cbca4976a0808395bdda006918119304510",
+      "bytes": 1659
+    },
+    {
+      "id": "a-5a10c4d7-ad0b-462d-baaf-a8ee272990c0",
+      "path": "attachments/elysia-16-stickers-v2-transparent.zip",
+      "title": "elysia-16-stickers-v2-transparent.zip",
+      "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-10-31T18:47:31.829Z",
+      "sha256": "59d771bdc85103e9c77ac5dc9fa9e59c2b0347d1b3a120c7921fb0fe3258b56c",
+      "bytes": 2974576
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-10-31T17:27:17.200Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-10-31T17:29:14.354Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
+      "path": "images/elysia-sheet-4x4-v1.png",
+      "storage": "saved",
+      "sha256": "4365d74f687c53b71ed895950a1d074dc25c3126a587ff8643869faa64d8863a"
+    },
+    {
+      "at": "2026-10-31T17:31:29.530Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1add0bb7-279e-46a7-ac76-7a68e640a146",
+      "path": "images/stickers-v1/01-hi-v1.png",
+      "storage": "saved",
+      "sha256": "25a046c8bb1ced9522a071fdf6de8faa1f4502c9da67cfb06d022f23a1b1a502"
+    },
+    {
+      "at": "2026-10-31T17:31:29.700Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fe58e3dd-12bd-4cba-9764-c955bb92dff4",
+      "path": "images/stickers-v1/02-love-you-v1.png",
+      "storage": "saved",
+      "sha256": "eef82a0a8b0107944f18e566efe9c5f71bfc98ee21eb8196e776e2a5be090e10"
+    },
+    {
+      "at": "2026-10-31T17:31:29.869Z",
+      "action": "artifact-registered",
+      "artifactId": "a-44dafa4c-8a19-4cd6-a64e-9ee0fc0902a3",
+      "path": "images/stickers-v1/03-super-cute-v1.png",
+      "storage": "saved",
+      "sha256": "ef7b9e83de3f646439c5fd9ea65ba0e09c04235e73e713b268a2618f5327c9ec"
+    },
+    {
+      "at": "2026-10-31T17:31:30.009Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4288637b-a4e4-4591-aac6-31ca569d2566",
+      "path": "images/stickers-v1/04-blushing-v1.png",
+      "storage": "saved",
+      "sha256": "0464e46930e74ae2318844718882c3244aecf102754ba3d8c52c82d54b517b52"
+    },
+    {
+      "at": "2026-10-31T17:31:30.155Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8d56ca27-84fa-4520-9eab-e75e543d51b3",
+      "path": "images/stickers-v1/05-surprised-v1.png",
+      "storage": "saved",
+      "sha256": "91e2da78d128b601630992012a54d22d80d61e651ebbe123cc66a6ce8791ca28"
+    },
+    {
+      "at": "2026-10-31T17:31:30.282Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3cb70ac9-f343-40d3-91b7-e4b0a9b25a63",
+      "path": "images/stickers-v1/06-teary-v1.png",
+      "storage": "saved",
+      "sha256": "d117a45d9bc11541827150cbe934acbe8128b5a7cc7da9b7b44c7d3d988cbeb5"
+    },
+    {
+      "at": "2026-10-31T17:31:30.442Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5911e848-7efd-47ec-a61b-41c20585f7f6",
+      "path": "images/stickers-v1/07-pouting-v1.png",
+      "storage": "saved",
+      "sha256": "7434e8c94ed5f0b19972d147e70d082b2d6da58dd696ad8cecb9a40145311441"
+    },
+    {
+      "at": "2026-10-31T17:31:30.566Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
+      "path": "images/stickers-v1/08-cheering-v1.png",
+      "storage": "saved",
+      "sha256": "b4f60fd257f78767cc74dbcc296af41bed2f3e78b7f25a9c20128ef527f29f15"
+    },
+    {
+      "at": "2026-10-31T17:31:30.715Z",
+      "action": "artifact-registered",
+      "artifactId": "a-564a4a7e-8e40-4af4-bd46-214eab3ab68d",
+      "path": "images/stickers-v1/09-thinking-v1.png",
+      "storage": "saved",
+      "sha256": "9336757c6144c1c38370a52bbd2d2d21f1137814e2583321fe9ad1aaa5dd29ec"
+    },
+    {
+      "at": "2026-10-31T17:31:30.847Z",
+      "action": "artifact-registered",
+      "artifactId": "a-85b06ce3-5f55-414e-9e1f-23dc41e616b8",
+      "path": "images/stickers-v1/10-sleepy-v1.png",
+      "storage": "saved",
+      "sha256": "2771681d64ff8eade695122115adaefae9931f6201916787043a8e4c9b621be0"
+    },
+    {
+      "at": "2026-10-31T17:31:30.982Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c2326d32-f86b-45d7-b157-a54e2161c292",
+      "path": "images/stickers-v1/11-yummy-v1.png",
+      "storage": "saved",
+      "sha256": "45e0fcbf1cb8421042c39d79d4d12dac91a5a0ab428bc8594a3962b6902dd921"
+    },
+    {
+      "at": "2026-10-31T17:31:31.118Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7e088a33-efa3-4c43-b76b-fc25c288c87e",
+      "path": "images/stickers-v1/12-flop-v1.png",
+      "storage": "saved",
+      "sha256": "579116c2a0ec5158d71062e440a53aa4b482494b88e9e2078f5b598f37da513b"
+    },
+    {
+      "at": "2026-10-31T17:31:31.270Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aa64b593-c65d-44b9-b37c-eda34834e54b",
+      "path": "images/stickers-v1/13-peeking-v1.png",
+      "storage": "saved",
+      "sha256": "709f2a37ddb03cf6814d76074a7622d6e3acc254c7274e1881ad5eb0740da1c8"
+    },
+    {
+      "at": "2026-10-31T17:31:31.400Z",
+      "action": "artifact-registered",
+      "artifactId": "a-06694dce-c715-42ea-8239-f8e3b7573c5d",
+      "path": "images/stickers-v1/14-hug-v1.png",
+      "storage": "saved",
+      "sha256": "b274374c157127b4799e974a424e4b287381860a419a8c4a9fced3e8cfa51f06"
+    },
+    {
+      "at": "2026-10-31T17:31:31.522Z",
+      "action": "artifact-registered",
+      "artifactId": "a-73aa1cbe-1dae-4827-af58-aa46002f3123",
+      "path": "images/stickers-v1/15-shush-v1.png",
+      "storage": "saved",
+      "sha256": "05458979fd2d7bf5f65553d968b52a9728b0ed1b92f7b16a4c503d0c45fabf6b"
+    },
+    {
+      "at": "2026-10-31T17:31:31.647Z",
+      "action": "artifact-registered",
+      "artifactId": "a-79558ede-febb-428e-98de-86b73f15df10",
+      "path": "images/stickers-v1/16-hooray-v1.png",
+      "storage": "saved",
+      "sha256": "0dfaa5f9f0d259057cc0a30629df2167eaf774d0ab56b718a35d2fd967df7d0c"
+    },
+    {
+      "at": "2026-10-31T17:31:31.780Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
+      "path": "images/elysia-cropped-preview-v1.png",
+      "storage": "saved",
+      "sha256": "50d52cadf08de24247a864d8a9101c1555d67fe0fb41bac4f4ebb7150dc66f89"
+    },
+    {
+      "at": "2026-10-31T17:31:32.048Z",
+      "action": "artifact-registered",
+      "artifactId": "a-06a0a6b2-07e3-48b9-8c8f-2b493a5ef3f5",
+      "path": "attachments/crop-metadata-v1.json",
+      "storage": "saved",
+      "sha256": "646bbe09cb430aaf914d84223318d3c6668113dcf3ee3b34a2eea744cad7b1b5"
+    },
+    {
+      "at": "2026-10-31T17:31:32.181Z",
+      "action": "artifact-registered",
+      "artifactId": "a-71ab7560-eb55-4432-9b25-98bd4452e70c",
+      "path": "attachments/crop-sheet-v1.ps1",
+      "storage": "saved",
+      "sha256": "8d22e476ff7d72285f5d871ddc00f06176e3e9b0f777a759c1b0d3e67db629e0"
+    },
+    {
+      "at": "2026-10-31T17:31:32.350Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d375d238-2bae-4dcb-8fe9-4ed60ceec33c",
+      "path": "attachments/elysia-16-stickers-v1.zip",
+      "storage": "saved",
+      "sha256": "f905d91f0e3809abe73b81f1e0e2460bc78d57462f437b1b140e5a27d1a9712e"
+    },
+    {
+      "at": "2026-10-31T17:31:32.497Z",
+      "action": "artifact-registered",
+      "artifactId": "a-95e8407c-1147-4b4d-a24f-590f8f655446",
+      "path": "attachments/generation-prompt-v1.txt",
+      "storage": "saved",
+      "sha256": "8cfc7183187ff3d857080543db7f83f1d25fe3d4fa0a818083cf8a47651736fc"
+    },
+    {
+      "at": "2026-10-31T17:31:32.635Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ec60d075-1d8f-4753-ba97-91f7cc09f7b7",
+      "path": "attachments/README-v1.md",
+      "storage": "saved",
+      "sha256": "e6c8eb35747c894eda6f755ef4bed96702435e40dbf395614841ccb28616215a"
+    },
+    {
+      "at": "2026-10-31T18:43:17.960Z",
+      "action": "artifact-registered",
+      "artifactId": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+      "path": "images/elysia-sheet-4x4-v2-transparent.png",
+      "storage": "saved",
+      "sha256": "45fc00e8c4b3aba80d1d52bdd68eea284c6d03f72dce949cc7132c70d231b5a8"
+    },
+    {
+      "at": "2026-10-31T18:47:28.278Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3ae5b2fd-10d8-440d-9dea-79f2b0adcee2",
+      "path": "images/stickers-v2-transparent/01-roger-v2.png",
+      "storage": "saved",
+      "sha256": "c9781274f47f4d7b71d55ed9a3a1acf679914d40fda9501f170b61143853965f"
+    },
+    {
+      "at": "2026-10-31T18:47:28.419Z",
+      "action": "artifact-registered",
+      "artifactId": "a-eec6dc0a-ba5b-4ef0-adb6-c6ff37e72fe2",
+      "path": "images/stickers-v2-transparent/02-busy-v2.png",
+      "storage": "saved",
+      "sha256": "778ef15212fed2fdd51e6834c492aa7dc07d087de767b8fa294273d1d4662a03"
+    },
+    {
+      "at": "2026-10-31T18:47:28.561Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ca400ce9-a000-4266-aac3-1c0e3e12edbe",
+      "path": "images/stickers-v2-transparent/03-tea-v2.png",
+      "storage": "saved",
+      "sha256": "6b1539044c1d448917456d810387aa74dc61010883247765876494d405464f4d"
+    },
+    {
+      "at": "2026-10-31T18:47:28.702Z",
+      "action": "artifact-registered",
+      "artifactId": "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
+      "path": "images/stickers-v2-transparent/04-flowers-v2.png",
+      "storage": "saved",
+      "sha256": "f4d717d6244308b2917e498f2e614da0662d5d2d7f0a7f6ea015247134cd599a"
+    },
+    {
+      "at": "2026-10-31T18:47:28.847Z",
+      "action": "artifact-registered",
+      "artifactId": "a-18377889-7216-471d-9a50-84ca1c2b1334",
+      "path": "images/stickers-v2-transparent/05-lets-go-v2.png",
+      "storage": "saved",
+      "sha256": "0049809bb1587f0d3d47b137faa44f782b0714608d51b9da56f329713578d512"
+    },
+    {
+      "at": "2026-10-31T18:47:28.993Z",
+      "action": "artifact-registered",
+      "artifactId": "a-91c71e3d-757b-4c2c-aa6d-4bc5c123b2c0",
+      "path": "images/stickers-v2-transparent/06-leaving-v2.png",
+      "storage": "saved",
+      "sha256": "ba178c0396ef18e7dcde9eb92a0d1428090a43acf5d28c8efb85a1f103bf88d1"
+    },
+    {
+      "at": "2026-10-31T18:47:29.139Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4a68299a-d139-4c7c-b056-ac042b6ae999",
+      "path": "images/stickers-v2-transparent/07-listening-v2.png",
+      "storage": "saved",
+      "sha256": "724834b50e872e1505181825110e47d2a85ec951ecd22541f8bb10142f1e9522"
+    },
+    {
+      "at": "2026-10-31T18:47:29.285Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9e00c463-1f18-4d7a-9224-00d8c5f50fa3",
+      "path": "images/stickers-v2-transparent/08-waiting-v2.png",
+      "storage": "saved",
+      "sha256": "e1342f7216449dfc8f4f97a2b5e7b16017cbe10fa582f1a3c494d451fcd1d86d"
+    },
+    {
+      "at": "2026-10-31T18:47:29.448Z",
+      "action": "artifact-registered",
+      "artifactId": "a-24cfaae6-0df6-43ce-bd71-05846963c596",
+      "path": "images/stickers-v2-transparent/09-selfie-v2.png",
+      "storage": "saved",
+      "sha256": "5985c72aa06a393da46bb2b18fd1a79841afb0fca4fe8e181c7a0514ea37c7ee"
+    },
+    {
+      "at": "2026-10-31T18:47:29.614Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4de5d9a3-985b-45df-9a67-79d6c5e42374",
+      "path": "images/stickers-v2-transparent/10-empty-wallet-v2.png",
+      "storage": "saved",
+      "sha256": "93aeeb364c25d24d4d2da815ee0d4489a836073bd4401a4761c97bcb2fc7a633"
+    },
+    {
+      "at": "2026-10-31T18:47:29.782Z",
+      "action": "artifact-registered",
+      "artifactId": "a-574fd4c0-f493-4d1d-84cd-4bd60a85dd94",
+      "path": "images/stickers-v2-transparent/11-no-v2.png",
+      "storage": "saved",
+      "sha256": "dabd5f35a5dee6d9534a45990ba17c4e2a7a14ff6878fb97448549242ddc66d6"
+    },
+    {
+      "at": "2026-10-31T18:47:30.010Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7cbb143e-1220-4e88-a34f-0cdd32c549dc",
+      "path": "images/stickers-v2-transparent/12-awkward-v2.png",
+      "storage": "saved",
+      "sha256": "836ce4bd07fd4bec24a29a076a783c6c305b1444f81571da29631fde15e8b300"
+    },
+    {
+      "at": "2026-10-31T18:47:30.162Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7344e4d1-0d3a-4127-9999-7692f90184ab",
+      "path": "images/stickers-v2-transparent/13-thank-you-v2.png",
+      "storage": "saved",
+      "sha256": "57000b148731879ecbeea11d664f9bb93523182f4a91e131356400fec1861a48"
+    },
+    {
+      "at": "2026-10-31T18:47:30.326Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ee7012a0-0900-46f5-926c-3f141cfa61b9",
+      "path": "images/stickers-v2-transparent/14-compliment-v2.png",
+      "storage": "saved",
+      "sha256": "a05e81fd697c5d1c2f44f394663774fc0e80881a43da0ae42b4bcb05e5114960"
+    },
+    {
+      "at": "2026-10-31T18:47:30.501Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7c113877-e84b-4c04-99b4-8276d96175e2",
+      "path": "images/stickers-v2-transparent/15-count-on-me-v2.png",
+      "storage": "saved",
+      "sha256": "90ea12c25594906d6cc8e27e5cf0481e8cdbaed261a505bc70013d46506276b7"
+    },
+    {
+      "at": "2026-10-31T18:47:30.661Z",
+      "action": "artifact-registered",
+      "artifactId": "a-68ce7bfb-4da3-43be-817e-d2c98c0f4e26",
+      "path": "images/stickers-v2-transparent/16-magic-v2.png",
+      "storage": "saved",
+      "sha256": "7cd77a19dd6ff3a02893ec1ae2cfc23e39dc507c4daaf502cda455c367efcc4f"
+    },
+    {
+      "at": "2026-10-31T18:47:30.824Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e699ac73-2bab-40f4-af86-3f686fe47835",
+      "path": "images/elysia-cropped-preview-v2.png",
+      "storage": "saved",
+      "sha256": "31f73baea346ff217e329f9bf7778cfcfdb6fdb503bcbeea593f87adc10b7580"
+    },
+    {
+      "at": "2026-10-31T18:47:30.996Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b8969303-8eec-401e-92d2-e4f377140059",
+      "path": "attachments/generation-prompt-v2.txt",
+      "storage": "saved",
+      "sha256": "4453bc12f75aa614e5ffa8949995b4f829d3803703d87eb7c192d2b217403a7a"
+    },
+    {
+      "at": "2026-10-31T18:47:31.169Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3ae35b0-af3a-4ab5-ad91-56a5dc792578",
+      "path": "attachments/crop-sheet-v2.ps1",
+      "storage": "saved",
+      "sha256": "6f4542f7e9e910b3670e228ad9462891214af369d8dd0a5e53fb44b333eb6876"
+    },
+    {
+      "at": "2026-10-31T18:47:31.333Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
+      "path": "attachments/TransparentGridV2.cs",
+      "storage": "saved",
+      "sha256": "3fe98d2ada16a307c6591a7e3094369d5f0c7e357a2355082978af38e35fd8d4"
+    },
+    {
+      "at": "2026-10-31T18:47:31.495Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e6186a5c-f6ec-4506-8bf5-a679c7d69b85",
+      "path": "attachments/crop-metadata-v2.json",
+      "storage": "saved",
+      "sha256": "39c85eab9f575d7f3f44409bc7b1d78c672a2b8a75fccf7d8bbdd06be4fc9e8c"
+    },
+    {
+      "at": "2026-10-31T18:47:31.674Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3edc1abf-7629-441c-922f-2fff001d752e",
+      "path": "attachments/README-v2.md",
+      "storage": "saved",
+      "sha256": "d21d5d6bd2200033573f8f04d0164cbca4976a0808395bdda006918119304510"
+    },
+    {
+      "at": "2026-10-31T18:47:31.833Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5a10c4d7-ad0b-462d-baaf-a8ee272990c0",
+      "path": "attachments/elysia-16-stickers-v2-transparent.zip",
+      "storage": "saved",
+      "sha256": "59d771bdc85103e9c77ac5dc9fa9e59c2b0347d1b3a120c7921fb0fe3258b56c"
+    }
+  ]
+}
