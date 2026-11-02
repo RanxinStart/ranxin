@@ -664,7 +664,7 @@
       "category": "实施计划",
       "purpose": "说明注册、同步、限定 Key、工具组、独立 Runtime 与逐请求委托的实现、验证和发布顺序。",
       "enabled": true,
-      "status": "当前实施参考；不自动授权发布",
+      "status": "当前实施与生产验收记录",
       "categoryId": "product-plans",
       "associations": {
         "topics": [
@@ -677,7 +677,7 @@
           "api-compatibility",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333"
+        "reviewedSourceHash": "d173172d9d814eee6d2716ff1b72db7de81462f03e299c45d537a8096feec8b6"
       }
     }
   ],

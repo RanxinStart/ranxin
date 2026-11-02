@@ -4,7 +4,7 @@
   "title": "Ranxin MCP 中心交互原型",
   "status": "draft",
   "createdAt": "2026-11-02T02:50:14.693Z",
-  "updatedAt": "2026-11-02T08:37:54.470Z",
+  "updatedAt": "2026-11-02T09:46:24.288Z",
   "artifacts": [
     {
       "id": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
@@ -104,6 +104,39 @@
       "updatedAt": "2026-11-02T08:37:54.469Z",
       "sha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b",
       "bytes": 3672
+    },
+    {
+      "id": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "path": "html/v3/index.html",
+      "title": "MCP 中心生产部署交付 v3",
+      "note": "真实生产同步 3 个服务、26 个工具，14 项生产验收与 7 项公网检查通过；保留 v1/v2 阶段快照",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T09:46:23.112Z",
+      "sha256": "866e8fb14e720a78af117bb073400a9ea66293d01659439e3079e37964d80d2c",
+      "bytes": 12915
+    },
+    {
+      "id": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
+      "path": "attachments/deployment-validation-20261102.md",
+      "title": "生产部署验收与服务级镜像台账",
+      "note": "记录实际源码、九个镜像、迁移复核、只读验收、回退依据与未验证范围，不含凭证明文",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T09:46:23.696Z",
+      "sha256": "2b59bb914c9639f0a0e6333e9797e5639c583319a868308f2d83e887b48ffed5",
+      "bytes": 6302
+    },
+    {
+      "id": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
+      "path": "attachments/deployment-evidence-20261102.json",
+      "title": "生产部署脱敏证据",
+      "note": "构建、切换、健康、检查、备份清单和回退镜像的结构化记录，不含环境配置或数据库内容",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T09:46:24.287Z",
+      "sha256": "f01e262d52f3e5d1c2ebed298ca03fb0ec31ca4c60e3867f8a62007176e1dd2e",
+      "bytes": 16419
     }
   ],
   "events": [
@@ -206,6 +239,30 @@
       "path": "attachments/development-validation-20261102.md",
       "storage": "saved",
       "sha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b"
+    },
+    {
+      "at": "2026-11-02T09:46:23.113Z",
+      "action": "artifact-registered",
+      "artifactId": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "path": "html/v3/index.html",
+      "storage": "saved",
+      "sha256": "866e8fb14e720a78af117bb073400a9ea66293d01659439e3079e37964d80d2c"
+    },
+    {
+      "at": "2026-11-02T09:46:23.697Z",
+      "action": "artifact-registered",
+      "artifactId": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
+      "path": "attachments/deployment-validation-20261102.md",
+      "storage": "saved",
+      "sha256": "2b59bb914c9639f0a0e6333e9797e5639c583319a868308f2d83e887b48ffed5"
+    },
+    {
+      "at": "2026-11-02T09:46:24.288Z",
+      "action": "artifact-registered",
+      "artifactId": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
+      "path": "attachments/deployment-evidence-20261102.json",
+      "storage": "saved",
+      "sha256": "f01e262d52f3e5d1c2ebed298ca03fb0ec31ca4c60e3867f8a62007176e1dd2e"
     }
   ]
 }

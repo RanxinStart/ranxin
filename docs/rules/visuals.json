@@ -5257,8 +5257,8 @@
   },
   "mcp-center-plan": {
     "kind": "reference",
-    "intro": "完整本地实现：统一目录与授权、独立 Runtime、项目后端执行；验证证据和生产发布授权分开。",
-    "reviewedSourceHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333",
+    "intro": "统一目录与授权、独立 Runtime、项目后端执行已完成生产部署；区分真实只读验收与尚未验证的客户端 OAuth / 写入。",
+    "reviewedSourceHash": "d173172d9d814eee6d2716ff1b72db7de81462f03e299c45d537a8096feec8b6",
     "sections": [
       {
         "id": "scope",
@@ -5354,31 +5354,53 @@
             "kind": "bad",
             "points": [
               "完整 2026 协议、resources / prompts / sampling",
-              "生产客户端或生产业务数据已经验收"
+              "生产桌面 OAuth 客户端交互与真实业务写入尚未验收"
             ]
           }
         ]
       },
       {
         "id": "verification",
-        "title": "验收与发布顺序",
+        "title": "已完成的发布与验收",
         "type": "flow",
         "items": [
           {
             "title": "隔离验证",
-            "body": "真实 PG + Runtime + 两页 SSE + 取消 + 后端身份；相关测试通过，旧 scanner 全量测试编译问题单独说明"
+            "body": "本地 25 项相关测试通过，含真实 PG / Runtime；旧 scanner 全量入口编译问题保留说明"
           },
           {
             "title": "本地构建",
             "body": "Rust / Vue、容器 UID 10001 smoke、Nginx 语法与 Compose 配置"
           },
           {
-            "title": "发布前置",
-            "body": "另行授权发布；data 迁移 → control → 后端委托 → MCP gate → Web/Runtime/Entry"
+            "title": "生产上线",
+            "body": "用户授权后更新九个服务；3 个 MCP / 26 工具，HTTPS 只读、写拒绝、撤销与审计通过"
           },
           {
             "title": "回退",
-            "body": "回退应用版本，保留表、审计与卷；不清空业务数据"
+            "body": "六库归档已读取校验，旧镜像与配置保留；应用回退保留表、审计与卷，未做恢复演练"
+          }
+        ]
+      },
+      {
+        "id": "deployment",
+        "title": "生产交付证据",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "迁移完成后",
+            "action": "核验 7 表、5 个关键字段、6 个索引和业务 DML",
+            "evidence": "PG / Gateway / 卷保持原实例；管理员历史告警经 44 字段、8 索引及 DML 核验，不扩大权限"
+          },
+          {
+            "when": "临时只读 Key 验收",
+            "action": "26 个目录工具中可见 10 个",
+            "evidence": "HTTPS 调用成功、写入 403、撤销后 401；临时 Key 已撤销"
+          },
+          {
+            "when": "新服务首次采集",
+            "action": "验证 Root 元数据委托后允许目录引导",
+            "evidence": "仅用于目录，不授予 tools/call 或客户端额外权限"
           }
         ]
       }
