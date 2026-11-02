@@ -12,6 +12,7 @@ pub struct BackendClient {
     client: Client,
     pub base_url: String,
     api_key: String,
+    delegation: Option<String>,
 }
 
 impl BackendClient {
@@ -24,8 +25,11 @@ impl BackendClient {
             client,
             base_url,
             api_key,
+            delegation: None,
         }
     }
+
+    pub fn with_delegation(mut self, token: Option<String>) -> Self {self.delegation=token;self}
 
     async fn request(
         &self,
@@ -44,6 +48,7 @@ impl BackendClient {
             m => return Err(format!("unknown method: {}", m)),
         };
 
+        if let Some(token)=&self.delegation { builder=builder.header("X-MCP-Delegation",token); }
         if !self.api_key.is_empty() {
             builder = builder.header("X-API-Key", &self.api_key);
         }

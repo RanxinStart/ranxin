@@ -504,7 +504,7 @@
   "mcp": {
     "kind": "rule",
     "intro": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
-    "reviewedSourceHash": "a579aadd5a9b8c98c2b81a0541346e3709efa3cb3194c1bc159105fd1d518844",
+    "reviewedSourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631",
     "sections": [
       {
         "id": "call",
@@ -580,12 +580,50 @@
         "type": "principles",
         "items": [
           {
-            "title": "入口留痕不等于拒绝",
-            "body": "当前 view/memory 的 touch_key_middleware 校验失败也继续请求。"
+            "title": "历史留痕不能作为鉴权证据",
+            "body": "2026-10-26 的 touch_key_middleware 是历史检查；当前已有 AuthGate，仍须按实际代码验证完整入站与后端身份链路。"
           },
           {
             "title": "兼容性有版本边界",
             "body": "TRAE 0.1.51 的无状态 JSON 方案不能推广为所有 MCP 的协议限制。"
+          }
+        ]
+      },
+      {
+        "id": "registry",
+        "title": "接入清单的管理来源",
+        "type": "flow",
+        "items": [
+          {
+            "title": "项目 Entry 就绪",
+            "body": "项目内部配置 /mcp；不把路径路由上移"
+          },
+          {
+            "title": "MCP 中心登记",
+            "body": "登记项目、endpoint、target、resource；不自动部署或授权"
+          },
+          {
+            "title": "管理 API 生成候选",
+            "body": "显式登记优先；兼容候选来自现有 OAuth 配置，不复制前端 URL 常量"
+          },
+          {
+            "title": "独立验证",
+            "body": "工具同步、协议可用与入站权限须分别证明"
+          }
+        ]
+      },
+      {
+        "id": "mcp-delegation",
+        "title": "逐请求委托链",
+        "type": "flow",
+        "items": [
+          {
+            "title": "逐请求委托链",
+            "body": "control 校验资源 / target / 工具 → 独立 BackendClient → 后端优先验证委托；失效不回退 Root"
+          },
+          {
+            "title": "验证依据",
+            "body": "真实隔离 PG / HTTP 协议和并发身份测试；忽略的测试不能算通过"
           }
         ]
       }
@@ -1128,7 +1166,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
-    "reviewedSourceHash": "10e9c2c595d53b624fa623eef2be81dcc12e1503b60f9b6d752b7a995fea0af0",
+    "reviewedSourceHash": "fd26c98bc92be845673d13d2f1d573a33a4ec29ef39956b7a8279cf3e15ed176",
     "sections": [
       {
         "id": "common",
@@ -1229,6 +1267,44 @@
           {
             "title": "按授权发布并留证",
             "body": "范围明确直接推进，仅询问残留疑点；保留服务级版本和验证记录"
+          }
+        ]
+      },
+      {
+        "id": "mcp-registration",
+        "title": "MCP 能力接入流程",
+        "type": "flow",
+        "items": [
+          {
+            "title": "按规范创建服务",
+            "body": "保留所属后端、显式身份和客户端兼容边界"
+          },
+          {
+            "title": "配置项目 Entry",
+            "body": "内部 /mcp 路径由项目管理"
+          },
+          {
+            "title": "中心登记元数据",
+            "body": "管理 API 提供客户端候选，不复制 URL 常量"
+          },
+          {
+            "title": "协议与权限验证",
+            "body": "登记不代表已部署或已获授权；发布按既有授权执行"
+          }
+        ]
+      },
+      {
+        "id": "mcp-delegation",
+        "title": "MCP 联合发布顺序",
+        "type": "flow",
+        "items": [
+          {
+            "title": "MCP 联合发布顺序",
+            "body": "集中迁移 → control 授权 → 业务后端委托 → 项目 gate → 管理界面与聚合入口"
+          },
+          {
+            "title": "验证依据",
+            "body": "真实隔离 PG / HTTP 协议和并发身份测试；忽略的测试不能算通过"
           }
         ]
       }
@@ -1893,7 +1969,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "668142c8d8b1aa407c031ac774128b4c0f8d35e3158bc22713b3f1a50249e543",
+    "reviewedSourceHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f",
     "sections": [
       {
         "id": "stack",
@@ -1943,6 +2019,38 @@
           {
             "title": "MCP 接入",
             "body": "同步 ApiKeys.vue 的 MCP_TARGETS 示例。"
+          }
+        ]
+      },
+      {
+        "id": "mcp-registry",
+        "title": "MCP 注册与接入配置",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "新增 MCP 服务",
+            "action": "在中心登记项目归属与入口，通过管理 API 返回接入候选",
+            "evidence": "不再修改前端 URL 常量；登记不自动扩大 OAuth 授权"
+          },
+          {
+            "when": "Schema 变化",
+            "action": "由 ranxin-data 集中迁移与注册",
+            "evidence": "control 业务服务不执行 DDL"
+          }
+        ]
+      },
+      {
+        "id": "mcp-delegation",
+        "title": "独立 Runtime",
+        "type": "flow",
+        "items": [
+          {
+            "title": "独立 Runtime",
+            "body": "低权限执行容器只读临时 capability；PG/HTTP 集成测试与生产发布分开"
+          },
+          {
+            "title": "验证依据",
+            "body": "真实隔离 PG / HTTP 协议和并发身份测试；忽略的测试不能算通过"
           }
         ]
       }
@@ -5142,6 +5250,135 @@
             "command": "npm run workbench:test",
             "title": "管理工具测试",
             "note": "管理工具变更时验证路径、落盘、生命周期与备份。"
+          }
+        ]
+      }
+    ]
+  },
+  "mcp-center-plan": {
+    "kind": "reference",
+    "intro": "完整本地实现：统一目录与授权、独立 Runtime、项目后端执行；验证证据和生产发布授权分开。",
+    "reviewedSourceHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333",
+    "sections": [
+      {
+        "id": "scope",
+        "title": "已实现的完整闭环",
+        "type": "flow",
+        "items": [
+          {
+            "title": "注册与策略",
+            "body": "项目归属 → 工具快照 → 明确 scope → 工具组成员"
+          },
+          {
+            "title": "客户端授权",
+            "body": "限定 Key / OAuth → 当前用户角色与资源 / target / scope 交集"
+          },
+          {
+            "title": "独立执行",
+            "body": "短期委托 → Runtime → 项目 MCP → 显式后端身份"
+          },
+          {
+            "title": "结果证据",
+            "body": "授权 / 执行分开审计；撤销、到期、移除成员实时复核"
+          }
+        ]
+      },
+      {
+        "id": "layers",
+        "title": "权限和运行职责",
+        "type": "compare",
+        "items": [
+          {
+            "title": "Control 管理进程",
+            "kind": "good",
+            "points": [
+              "注册与授权决策、队列和持久化审计",
+              "集中迁移归 ranxin-data；业务服务仅 DML"
+            ]
+          },
+          {
+            "title": "低权限 Runtime",
+            "kind": "good",
+            "points": [
+              "UID 10001、只读文件系统与临时内部 capability",
+              "没有数据库、JWT、Docker socket、SSH 或项目写权限"
+            ]
+          },
+          {
+            "title": "项目 Entry 与业务后端",
+            "kind": "good",
+            "points": [
+              "保留域名和 target；不修改 Host/Gateway 业务路径",
+              "优先验证受信资源、工具、API 方法与路径；同名 scope 不跨资源扩权，失效不回退 Root"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "conditions",
+        "title": "配置变化如何影响调用",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "Key 撤销 / 轮换 / 到期，用户停用",
+            "action": "每次委托重新检查来源，旧版本拒绝",
+            "evidence": "旧 Key 与派生委托同时失效；限定 Key 不能绕过旧 verify"
+          },
+          {
+            "when": "同步部分失败或 Schema 改变",
+            "action": "失败保留完整旧快照；Schema 改变停用待复核",
+            "evidence": "分页、大小、超时、租约、审计事务和原子替换"
+          },
+          {
+            "when": "移除工具组成员或改变 scope",
+            "action": "当前成员与所需权限再次取交集",
+            "evidence": "目录过滤与实际执行使用同一授权规则"
+          }
+        ]
+      },
+      {
+        "id": "protocol",
+        "title": "明确的协议能力",
+        "type": "compare",
+        "items": [
+          {
+            "title": "支持",
+            "kind": "good",
+            "points": [
+              "2025 Streamable HTTP tools/list、tools/call、独立会话、JSON/SSE",
+              "分页游标、tools/search 扩展、参数校验、取消和中断审计"
+            ]
+          },
+          {
+            "title": "不宣告",
+            "kind": "bad",
+            "points": [
+              "完整 2026 协议、resources / prompts / sampling",
+              "生产客户端或生产业务数据已经验收"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "verification",
+        "title": "验收与发布顺序",
+        "type": "flow",
+        "items": [
+          {
+            "title": "隔离验证",
+            "body": "真实 PG + Runtime + 两页 SSE + 取消 + 后端身份；相关测试通过，旧 scanner 全量测试编译问题单独说明"
+          },
+          {
+            "title": "本地构建",
+            "body": "Rust / Vue、容器 UID 10001 smoke、Nginx 语法与 Compose 配置"
+          },
+          {
+            "title": "发布前置",
+            "body": "另行授权发布；data 迁移 → control → 后端委托 → MCP gate → Web/Runtime/Entry"
+          },
+          {
+            "title": "回退",
+            "body": "回退应用版本，保留表、审计与卷；不清空业务数据"
           }
         ]
       }

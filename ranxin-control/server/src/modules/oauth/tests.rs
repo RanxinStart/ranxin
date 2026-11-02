@@ -18,6 +18,7 @@ use tower_cookies::CookieManagerLayer;
 
 fn config() -> Config {
     Config {
+        runtime_auth_file: None,
         database_url: String::new(),
         gateway_config_dir: String::new(),
         nginx_container_name: String::new(),
@@ -278,7 +279,7 @@ async fn oauth_postgres_end_to_end() {
     let key = crate::modules::api_key::service::create_api_key(
         &pool,
         "oauth-integration-test",
-        Some(user_id as i64),
+        None, // Isolated service credential, independent of the OAuth subject being disabled.
         None,
     )
     .await
@@ -349,11 +350,29 @@ async fn oauth_postgres_end_to_end() {
     let access = tokens["access_token"].as_str().unwrap();
     let refresh = tokens["refresh_token"].as_str().unwrap();
     // Current account state and role must apply to previously issued OAuth tokens.
-    sqlx::query("UPDATE users SET is_active=false WHERE id=$1").bind(user_id).execute(&pool).await.unwrap();
-    assert_eq!(introspect(&app,access,&key,"https://ranxin.cc/mcp/").await["active"],false);
-    sqlx::query("UPDATE users SET is_active=true,role='viewer' WHERE id=$1").bind(user_id).execute(&pool).await.unwrap();
-    assert_eq!(introspect(&app,access,&key,"https://ranxin.cc/mcp/").await["active"],false);
-    sqlx::query("UPDATE users SET role='admin' WHERE id=$1").bind(user_id).execute(&pool).await.unwrap();
+    sqlx::query("UPDATE users SET is_active=false WHERE id=$1")
+        .bind(user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        introspect(&app, access, &key, "https://ranxin.cc/mcp/").await["active"],
+        false
+    );
+    sqlx::query("UPDATE users SET is_active=true,role='viewer' WHERE id=$1")
+        .bind(user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        introspect(&app, access, &key, "https://ranxin.cc/mcp/").await["active"],
+        false
+    );
+    sqlx::query("UPDATE users SET role='admin' WHERE id=$1")
+        .bind(user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
     assert_eq!(
         introspect(&app, access, &key, "https://ranxin.cc/mcp/").await["active"],
         true
@@ -409,10 +428,19 @@ async fn oauth_postgres_end_to_end() {
     let rotated = value(rotated).await;
     let new_access = rotated["access_token"].as_str().unwrap();
     sqlx::query("UPDATE oauth_tokens SET expires_at=NOW()-INTERVAL '1 second' WHERE token_hash=$1")
-        .bind(service::hash(new_access)).execute(&pool).await.unwrap();
-    assert_eq!(introspect(&app,new_access,&key,"https://ranxin.cc/mcp/").await["active"],false);
+        .bind(service::hash(new_access))
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        introspect(&app, new_access, &key, "https://ranxin.cc/mcp/").await["active"],
+        false
+    );
     sqlx::query("UPDATE oauth_tokens SET expires_at=NOW()+INTERVAL '1 hour' WHERE token_hash=$1")
-        .bind(service::hash(new_access)).execute(&pool).await.unwrap();
+        .bind(service::hash(new_access))
+        .execute(&pool)
+        .await
+        .unwrap();
     assert_eq!(
         introspect(&app, new_access, &key, "https://ranxin.cc/mcp/").await["scope"],
         "blog:read"

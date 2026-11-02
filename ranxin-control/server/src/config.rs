@@ -3,6 +3,7 @@ use std::env;
 /// 应用运行时配置
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub runtime_auth_file: Option<String>,
     pub oauth_issuer: String,
     pub oauth_resources: Vec<crate::modules::oauth::model::Resource>,
     /// 元数据库连接 URL
@@ -39,6 +40,7 @@ impl Config {
         dotenvy::dotenv().ok();
 
         Self {
+            runtime_auth_file: env::var("MCP_RUNTIME_AUTH_FILE").ok(),
             oauth_issuer: env::var("OAUTH_ISSUER")
                 .unwrap_or_else(|_| "https://control.ranxin.cc".into())
                 .trim_end_matches('/')

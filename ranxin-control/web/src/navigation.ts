@@ -5,6 +5,8 @@ export const pages: Record<string, { title: string; group: string; description: 
   '/config': { title: '配置中心', group: '运行管理', description: '比较配置版本，检查变更，再应用到 Gateway。' },
   '/lifecycle': { title: '生命周期', group: '运行管理', description: '查看项目运行状态、执行操作并追踪处理结果。' },
   '/discovery': { title: '服务发现', group: '运行管理', description: '发现已有服务，并核对它们与注册项目的对应关系。' },
+  '/mcp': { title: 'MCP 中心', group: '运行管理', description: '登记 MCP 服务、查阅工具目录，并集中管理客户端访问凭证。' },
+  '/system-credentials': { title: '服务凭证维护', group: '访问与治理', description: '维护内部服务身份；轮换前确认调用方配置与恢复流程。' },
   '/git': { title: '分支管理', group: '运行管理', description: '检查仓库状态与当前分支，按需同步代码。' },
   '/audit': { title: '审计日志', group: '访问与治理', description: '沿操作、对象和时间查看控制面的变更记录。' },
   '/users': { title: '用户管理', group: '访问与治理', description: '管理统一账号、角色与账号状态。' },

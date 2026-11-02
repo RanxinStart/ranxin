@@ -2,32 +2,33 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-/// API Key 实体（仅存哈希与前缀，不落库明文）
-#[derive(Debug, Clone, FromRow, Serialize)]
-pub struct ApiKey {
-    pub id: i64,
-    /// bcrypt 哈希后的完整 key（不可逆）
-    pub key_hash: String,
-    /// 明文 key 的前 8 位，用于展示与识别
-    pub key_prefix: String,
-    /// 客户端名称
-    pub client_name: String,
-    /// 是否已吊销
-    pub is_revoked: bool,
-    pub created_at: DateTime<Utc>,
-    /// 创建者用户 ID
-    pub created_by: Option<i64>,
-}
-
 /// 创建 API Key 请求
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CreateApiKeyRequest {
     /// 客户端名称
     pub client_name: String,
+    #[serde(default = "scoped_mode")]
+    pub policy_mode: String,
+    #[serde(default)]
+    pub grants: Vec<KeyGrant>,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+fn scoped_mode() -> String {
+    "scoped".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct KeyGrant {
+    pub resource: String,
+    #[serde(default)]
+    pub target: String,
+    pub scopes: Vec<String>,
 }
 
 /// API Key 摘要（不含 hash，供列表展示）
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, FromRow)]
 pub struct ApiKeySummary {
     pub id: i64,
     pub key_prefix: String,
@@ -38,6 +39,11 @@ pub struct ApiKeySummary {
     pub last_used_at: Option<DateTime<Utc>>,
     /// 最近一次 verify 成功的来源 IP（尽力透传，可能为内网容器 IP）
     pub last_used_ip: Option<String>,
+    pub policy_mode: String,
+    pub grants: serde_json::Value,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub subject_user_id: Option<i32>,
+    pub revision: i64,
 }
 
 /// API Key 校验结果
@@ -45,6 +51,12 @@ pub struct ApiKeySummary {
 pub struct VerifyResult {
     pub valid: bool,
     pub client_name: String,
+    pub key_id: Option<i64>,
+    pub kind: String,
+    pub policy_mode: String,
+    pub grants: serde_json::Value,
+    pub subject_user_id: Option<i32>,
+    pub revision: i64,
 }
 
 /// 创建 API Key 结果（唯一一次返回明文 api_key）

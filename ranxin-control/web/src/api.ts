@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { McpConnectionTarget, McpService, McpServiceRequest, McpTool } from './types/mcp'
 
 const api = axios.create({
   baseURL: '/api',
@@ -63,8 +64,8 @@ export const getLoginLogs = (params: { page?: number; size?: number; user_id?: n
 
 // API Key 管理
 export const getApiKeys = () => api.get('/api-keys')
-export const createApiKey = (client_name: string) =>
-  api.post('/api-keys', { client_name })
+export const createApiKey = (client_name: string, grants: Array<{resource:string;target:string;scopes:string[]}>, expires_at: string) =>
+  api.post('/api-keys', { client_name, policy_mode: "scoped", grants, expires_at })
 export const revokeApiKey = (id: number) => api.post(`/api-keys/${id}/revoke`, {})
 /** 回显 API Key 明文（仅 super_admin；存量 Key 无加密存档时后端报错） */
 export const revealApiKey = async (id: number) => {
@@ -77,3 +78,14 @@ export const getRootApiKey = () => api.get('/api-keys/root')
 export const rotateRootApiKey = () => api.post('/api-keys/root/rotate', {})
 
 export const getConfigVersion = (id: number) => api.get(`/config/versions/${id}`)
+
+type ApiResponse<T> = { success: boolean; data: T }
+export const getMcpServices = () => api.get('/mcp/services') as unknown as Promise<ApiResponse<McpService[]>>
+export const getMcpProjects = () => api.get('/projects') as unknown as Promise<ApiResponse<Array<{ id: number; name: string; display_name: string; domain: string }>>>
+export const getMcpTools = (service_id?: number) => api.get('/mcp/tools', { params: { service_id } }) as unknown as Promise<ApiResponse<McpTool[]>>
+export const getMcpConnectionTargets = () => api.get('/mcp/connection-targets') as unknown as Promise<ApiResponse<McpConnectionTarget[]>>
+export const createMcpService = (data: McpServiceRequest) => api.post('/mcp/services', data) as unknown as Promise<ApiResponse<McpService>>
+export const updateMcpService = (id: number, data: McpServiceRequest) => api.put(`/mcp/services/${id}`, data) as unknown as Promise<ApiResponse<McpService>>
+export const unregisterMcpService = (id: number) => api.delete(`/mcp/services/${id}`)
+
+export const rotateClientApiKey = (id:number) => api.post(`/api-keys/${id}/rotate`, {})

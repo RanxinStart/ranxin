@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+.mcp-center-intro { display: flex; align-items: center; gap: 14px; padding: 20px 24px; border: 1px solid var(--rx-border); border-radius: 12px; background: var(--rx-primary-muted); color: var(--rx-primary); margin-bottom: 24px; }
+.mcp-center-intro h3 { font-size: 14px; font-weight: 600; }
+.mcp-center-intro p { font-size: 12px; margin-top: 4px; color: var(--rx-muted); }
+.mcp-tabs { display: flex; gap: 25px; border-bottom: 1px solid var(--rx-border); margin-bottom: 25px; overflow-x: auto; }
+.mcp-tabs button { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; padding: 0 0 13px; font-size: 13px; color: var(--rx-muted); border-bottom: 2px solid transparent; }
+.mcp-tabs button.active { color: var(--rx-primary); border-color: var(--rx-primary); font-weight: 600; }
+.mcp-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 40px; background: var(--rx-panel); border: 1px solid var(--rx-border); border-radius: 8px; color: var(--rx-muted); }
+.mcp-search input { background: transparent; border: 0; outline: none; width: 100%; min-width: 0; font-size: 12px; color: var(--rx-text); }
+.mcp-search:focus-within { outline: 2px solid var(--rx-primary); outline-offset: 2px; }
+.mcp-info { display: flex; align-items: flex-start; gap: 10px; padding: 15px 18px; margin-top: 20px; border-radius: 8px; background: var(--rx-primary-muted); color: var(--rx-primary); font-size: 12px; line-height: 1.9; }
+.mcp-info svg { flex-shrink: 0; margin-top: 3px; }
+.mcp-dialog { padding: 0; border: 1px solid var(--rx-border); border-radius: 13px; width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); color: var(--rx-text); background: var(--rx-panel); box-shadow: 0 24px 90px #0b162933; }
+.mcp-dialog::backdrop { background: #0b162966; backdrop-filter: blur(2px); }
+.mcp-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px; border-bottom: 1px solid var(--rx-border); }
+.mcp-dialog header h3 { font-size: 19px; font-weight: 600; }
+.mcp-dialog header .eyebrow { margin-bottom: 6px; }
+.mcp-dialog-body { padding: 24px; }
+.mcp-dialog footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--rx-border); }
+.mcp-form-grid { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mcp-form-grid label { display: flex; flex-direction: column; gap: 7px; font-size: 12px; min-width: 0; }
+.mcp-form-grid input:not([type=checkbox]), .mcp-form-grid select, .mcp-form-grid textarea { width: 100%; border: 1px solid var(--rx-border); background: var(--rx-bg); padding: 9px 11px; color: var(--rx-text); }
+.mcp-form-grid small { color: var(--rx-muted); font-size: 11px; }
+.mcp-full { grid-column: 1 / -1; }
+.mcp-definition { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; font-size: 12px; }
+.mcp-definition dt { color: var(--rx-muted); }
+.mcp-definition dd { margin: 0; overflow-wrap: anywhere; }
+.mcp-code { padding: 18px; border: 1px solid var(--rx-border); background: var(--rx-panel-elevated); overflow: auto; font-size: 12px; line-height: 1.9; }
+@media (max-width: 640px) { .mcp-center-intro > .badge { display: none; } .mcp-registry > .section-heading { align-items: flex-start; flex-wrap: wrap; gap: 14px; } .mcp-registry > .section-heading > div:first-child { flex-basis: 100%; } }
+@media (max-width: 640px) { .mcp-tabs { gap: 22px; } .mcp-tabs button { font-size: 12px; gap: 6px; } .mcp-form-grid { grid-template-columns: 1fr; } .mcp-dialog header, .mcp-dialog-body { padding: 18px; } .mcp-dialog footer { padding: 14px 18px; } .mcp-definition { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; } }
+
 :root {
   /* Visual Minimalism: shared semantic roles across the control plane. */
   --rx-bg: #f7f8fa;

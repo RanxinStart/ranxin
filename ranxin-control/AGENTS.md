@@ -9,7 +9,9 @@
 - Gateway 配置由 control 生成；修改生成、apply/rollback 或生命周期必须先读 [架构规范](../docs/standards/architecture.md)，不能将业务路径路由上移到 Gateway。
 - 验证 DB 状态、候选配置检查、文件替换和失败补偿；上线只在 apply 成功后落状态，失败按现有契约回退 offline。
 - 保留启动后延迟协调 `reconcile_pending_events` 的恢复机制；测试 apply 失败和中断恢复，不能靠真实生产重启做验证。
-- 新 MCP 服务同时维护 `web/src/views/ApiKeys.vue` 的 `MCP_TARGETS` 接入示例；Schema 仍由 ranxin-data 集中迁移。
+- 新 MCP 服务在 MCP 中心登记项目归属与入口；接入候选由 `/api/mcp/connection-targets` 返回，不再向前端复制 URL 常量。已有 OAuth 资源与明确的工具 scope 映射形成资源目录，工具组只取当前权限交集；登记不自动扩权，Schema 仍由 ranxin-data 集中迁移。
+- `mcp-runtime/` 是独立低权限执行容器，只挂载临时 capability 文件，禁止注入 control `.env`、数据库、JWT 签名密钥、Docker socket 或项目写目录。后端委托保留原调用者，每次使用复核来源撤销、到期、版本和当前工具策略。
+- control server 的 Docker 构建上下文为本目录，使用 `server/Dockerfile`；`.dockerignore` 只纳入 server 与 Runtime 源码。开发依赖中的 Runtime 用于隔离集成测试，不从并发服务镜像复制产物。
 
 ## 验证命令
 
@@ -17,5 +19,8 @@
 | --- | --- | --- |
 | `web/` | `npm run build` | vue-tsc 类型检查 + Vite 构建 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
+| `mcp-runtime/` | `cargo check --locked`；`cargo test --locked` | 协议执行容器检查；完整 PG/HTTP 集成测试位于 server MCP tests |
 
 当前前端未声明独立 `test` 或 `lint` 脚本。鉴权和配置应用的行为测试应隔离 DB、Docker 和 Nginx；发布、reload 及容器重启按当前任务已有授权执行。
+
+MCP 集成测试仅接受显式的本地可丢弃测试库；常规测试默认忽略需要 PG 的用例，交付时不能把忽略项当作通过。`MCP_UI_REVIEW=1` 只在对应隔离测试下临时开放本地验收 API，使用测试身份，不能用于部署或生产登录。

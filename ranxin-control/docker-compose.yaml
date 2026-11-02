@@ -17,8 +17,8 @@ services:
   # ------------------------------------------------------------
   server:
     build:
-      context: ./server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: server/Dockerfile
     container_name: ranxin-control-server
     restart: unless-stopped
     env_file:
@@ -29,7 +29,9 @@ services:
       # 均从根目录 .env 注入，避免在 compose 文件里做变量插值
       RUST_LOG: info
       PROJECTS_ROOT: /projects
+      MCP_RUNTIME_AUTH_FILE: /run/ranxin-mcp/runtime.key
     volumes:
+      - mcp-runtime-auth:/run/ranxin-mcp
       # 与 Gateway 共享生成配置目录（宿主机路径，确保双端挂载一致）
       - ./nginx-generated:/data/nginx-generated
       # 需要读写项目目录：生命周期控制 + git 拉取代码
@@ -45,6 +47,30 @@ services:
       start_period: 30s
     networks:
       - ranxin-network
+
+  mcp-runtime:
+    build:
+      context: ./mcp-runtime
+    container_name: ranxin-control-mcp-runtime
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      CONTROL_URL: http://ranxin-control-server:80
+      OAUTH_ISSUER: https://control.ranxin.cc
+      MCP_RUNTIME_AUTH_FILE: /run/ranxin-mcp/runtime.key
+    volumes:
+      - mcp-runtime-auth:/run/ranxin-mcp:ro
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:80/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [ranxin-network]
 
   # ------------------------------------------------------------
   # Control Web - 统一控制面前端 (Vue 3)
@@ -83,6 +109,8 @@ services:
     environment:
       TZ: Asia/Shanghai
     depends_on:
+      mcp-runtime:
+        condition: service_healthy
       server:
         condition: service_healthy
       web:
@@ -94,3 +122,6 @@ networks:
   ranxin-network:
     name: ranxin-network
     external: true
+
+volumes:
+  mcp-runtime-auth:

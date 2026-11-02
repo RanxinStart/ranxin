@@ -148,6 +148,14 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/control/V__1.4.0__mcp_oauth.sql"
     ))),
+    ("db_ranxin_control", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/control/V__1.5.0__mcp_registry.sql"
+    ))),
+    ("db_ranxin_control", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/control/V__1.6.0__mcp_governance.sql"
+    ))),
 ];
 
 /// 初始化元数据库连接池

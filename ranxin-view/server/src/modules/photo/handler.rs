@@ -191,7 +191,7 @@ pub async fn list_photos(
     config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
     let all = query.all.unwrap_or(false);
-    if all {
+    if all || req.headers().contains_key("X-MCP-Delegation") {
         middleware::authenticate(&req, config.as_ref()).await?;
     } else {
         middleware::touch_api_key_if_present(&req, config.as_ref());

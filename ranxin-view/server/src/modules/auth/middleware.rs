@@ -12,11 +12,48 @@ use crate::modules::auth::model::Claims;
 /// - API Key 路径下 `sub = client_name`，正符合「留痕操作者 = 客户端名」的需求。
 /// - JWT 路径下 `sub = 用户名`，保持原有行为。
 pub async fn authenticate(req: &actix_web::HttpRequest, config: &Config) -> Result<(), AppError> {
-    if req.headers().contains_key("X-API-Key") {
+    if req.headers().contains_key("X-MCP-Delegation") {
+        authenticate_delegation(req, config).await
+    } else if req.headers().contains_key("X-API-Key") {
         authenticate_api_key(req, config).await
     } else {
         authenticate_jwt(req, &config.jwt_secret)
     }
+}
+
+async fn authenticate_delegation(
+    req: &actix_web::HttpRequest,
+    config: &Config,
+) -> Result<(), AppError> {
+    let token = req
+        .headers()
+        .get("X-MCP-Delegation")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| AppError::Unauthorized("Invalid delegation".into()))?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .map_err(|_| AppError::Unauthorized("Authorization unavailable".into()))?;
+    let response=client.post(format!("{}/api/mcp/backend/verify",config.control_url.trim_end_matches('/'))).json(&serde_json::json!({"token":token,"backend":"view","method":req.method().as_str(),"path":req.path()})).send().await.map_err(|_|AppError::Unauthorized("Authorization unavailable".into()))?;
+    if !response.status().is_success() {
+        return Err(AppError::Unauthorized("Delegation rejected".into()));
+    }
+    let value: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|_| AppError::Unauthorized("Invalid authorization response".into()))?;
+    if value["active"] != true {
+        return Err(AppError::Unauthorized("Delegation rejected".into()));
+    }
+    req.extensions_mut().insert(Claims {
+        sub: value["sub"].as_str().unwrap_or("").into(),
+        user_id: value["user_id"].as_i64().unwrap_or(0) as i32,
+        role: value["role"].as_str().unwrap_or("api_key").into(),
+        jti: String::new(),
+        exp: 0,
+        iss: String::new(),
+    });
+    Ok(())
 }
 
 /// 校验 `X-API-Key`：调用 ranxin-control 统一鉴权中心的 `/api/api-keys/verify`，
@@ -75,25 +112,13 @@ async fn verify_api_key_at_control(
         verify_request = verify_request.header("x-forwarded-for", ip);
     }
 
-    let resp = verify_request
-        .send()
-        .await
-        .map_err(|e| {
-            AppError::Unauthorized(format!(
-                "api key verify request to control failed: {}",
-                e
-            ))
-        })?;
+    let resp = verify_request.send().await.map_err(|e| {
+        AppError::Unauthorized(format!("api key verify request to control failed: {}", e))
+    })?;
 
-    let body: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| {
-            AppError::Unauthorized(format!(
-                "api key verify response parse failed: {}",
-                e
-            ))
-        })?;
+    let body: serde_json::Value = resp.json().await.map_err(|e| {
+        AppError::Unauthorized(format!("api key verify response parse failed: {}", e))
+    })?;
 
     // 期望响应结构：{"success":true,"data":{"valid":true,"client_name":"<客户端名>"}}
     let valid = body["data"]["valid"].as_bool().unwrap_or(false);
@@ -132,10 +157,7 @@ pub fn touch_api_key_if_present(req: &actix_web::HttpRequest, config: &Config) {
 
 /// Extract Bearer token from Authorization header, validate it,
 /// and insert Claims into request extensions.
-fn authenticate_jwt(
-    req: &actix_web::HttpRequest,
-    secret: &str,
-) -> Result<(), AppError> {
+fn authenticate_jwt(req: &actix_web::HttpRequest, secret: &str) -> Result<(), AppError> {
     let auth_header = req
         .headers()
         .get("Authorization")
@@ -151,4 +173,45 @@ fn authenticate_jwt(
 
     req.extensions_mut().insert(claims);
     Ok(())
+}
+
+#[cfg(test)]
+mod delegation_tests {
+    use super::*;
+    use actix_web::{test, web, App, HttpResponse, HttpServer};
+    use serde_json::{json, Value};
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+    #[actix_web::test]
+    async fn backend_retains_subject_and_invalid_delegation_never_falls_back() {
+        let legacy_calls = Arc::new(AtomicUsize::new(0));
+        let counter = legacy_calls.clone();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server=HttpServer::new(move||{let counter=counter.clone();App::new().route("/api/mcp/backend/verify",web::post().to(|p:web::Json<Value>|async move{if p["token"]=="revoked"{HttpResponse::Unauthorized().finish()}else{assert_eq!(p["backend"],"view");assert_eq!(p["method"],"GET");assert_eq!(p["path"],"/api/docs");HttpResponse::Ok().json(json!({"active":true,"sub":p["token"],"user_id":42,"role":"viewer"}))}})).route("/api/api-keys/verify",web::post().to(move||{let counter=counter.clone();async move{counter.fetch_add(1,Ordering::SeqCst);HttpResponse::Ok().json(json!({"data":{"valid":true,"client_name":"root-fixture"}}))}}))}).workers(1).listen(listener).unwrap().run();
+        let handle = server.handle();
+        actix_web::rt::spawn(server);
+        let cfg:Config=serde_json::from_value(json!({"host":"127.0.0.1","port":80,"database_url":"","jwt_secret":"fixture","jwt_expiry_hours":1,"docs_dir":"","admin_user":"","admin_pass":"","control_url":format!("http://{address}"),"max_doc_versions":1,"cos_secret_id":"","cos_secret_key":"","cos_bucket":"","cos_region":"","cos_custom_domain":null})).unwrap();
+        let req = test::TestRequest::get()
+            .uri("/api/docs")
+            .insert_header(("X-MCP-Delegation", "subject-a"))
+            .insert_header(("X-API-Key", "root-fixture"))
+            .to_http_request();
+        authenticate(&req, &cfg).await.unwrap();
+        let extensions = req.extensions();
+        let claims = extensions.get::<Claims>().unwrap();
+        assert_eq!(claims.sub, "subject-a");
+        assert_eq!(claims.user_id, 42);
+        drop(extensions);
+        let bad = test::TestRequest::get()
+            .uri("/api/docs")
+            .insert_header(("X-MCP-Delegation", "revoked"))
+            .insert_header(("X-API-Key", "root-fixture"))
+            .to_http_request();
+        assert!(authenticate(&bad, &cfg).await.is_err());
+        assert_eq!(legacy_calls.load(Ordering::SeqCst), 0);
+        handle.stop(false).await;
+    }
 }

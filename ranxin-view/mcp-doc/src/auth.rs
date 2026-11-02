@@ -14,7 +14,6 @@ pub struct AuthGate {
     pub control_url: String,
     pub issuer: String,
     pub resource: String,
-    pub service_key: String,
     pub memory: bool,
     pub client: reqwest::Client,
 }
@@ -24,14 +23,13 @@ impl AuthGate {
         control_url: String,
         issuer: String,
         resource: String,
-        service_key: String,
+        _service_key: String,
         memory: bool,
     ) -> Self {
         Self {
             control_url,
             issuer,
             resource,
-            service_key,
             memory,
             client: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(8))
@@ -66,6 +64,7 @@ impl AuthGate {
     }
 }
 
+#[cfg(test)]
 pub fn required_scope(tool: &str, memory: bool, photo: bool) -> Option<&'static str> {
     if memory {
         return match tool {
@@ -111,129 +110,46 @@ pub async fn metadata(State(gate): State<AuthGate>) -> Json<Value> {
     )
 }
 
+#[derive(Clone)]
+pub struct CallerContext { pub backend_token: Option<String> }
+
 pub async fn authorize(State(gate): State<AuthGate>, req: Request, next: Next) -> Response {
-    if req.uri().path().starts_with("/.well-known/") || req.uri().path() == "/mcp/version" {
-        return next.run(req).await;
-    }
-    let bearer = req
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|h| h.to_str().ok())
-        .map(str::to_string);
-    let api_key = req
-        .headers()
-        .get("x-api-key")
-        .and_then(|h| h.to_str().ok())
-        .filter(|s| !s.is_empty())
-        .map(str::to_string);
-    if bearer.is_none() && api_key.is_none() {
-        return gate.denied(StatusCode::UNAUTHORIZED, "invalid_token");
-    }
-    if gate.control_url.is_empty() {
-        return gate.denied(StatusCode::SERVICE_UNAVAILABLE, "authorization_unavailable");
-    }
-    let photo = req.headers().get("target").and_then(|h| h.to_str().ok()) == Some("photo");
-    let (parts, body) = req.into_parts();
-    let bytes = match to_bytes(body, 10 * 1024 * 1024).await {
-        Ok(b) => b,
-        Err(_) => return gate.denied(StatusCode::PAYLOAD_TOO_LARGE, "request_too_large"),
-    };
-    let mut tool = String::new();
-    let mut scope = None;
-    if !bytes.is_empty() {
-        let rpc: Value = match serde_json::from_slice(&bytes) {
-            Ok(v) => v,
-            Err(_) => return gate.denied(StatusCode::BAD_REQUEST, "invalid_request"),
-        };
-        if !rpc.is_object() {
-            return gate.denied(StatusCode::BAD_REQUEST, "invalid_request");
-        }
-        if rpc["method"] == "tools/call" {
-            tool = rpc["params"]["name"].as_str().unwrap_or("").to_string();
-            scope = required_scope(&tool, gate.memory, photo);
-            if scope.is_none() {
-                return gate.denied(StatusCode::FORBIDDEN, "insufficient_scope");
-            }
-        }
-    }
-    let identity = if let Some(authorization) = bearer {
-        let Some((scheme, token)) = authorization.split_once(' ') else {
-            return gate.denied(StatusCode::UNAUTHORIZED, "invalid_token");
-        };
-        if !scheme.eq_ignore_ascii_case("Bearer") || token.is_empty() || gate.service_key.is_empty()
-        {
-            return gate.denied(StatusCode::UNAUTHORIZED, "invalid_token");
-        }
-        let result = gate
-            .client
-            .post(format!(
-                "{}/oauth/introspect",
-                gate.control_url.trim_end_matches('/')
-            ))
-            .header("x-api-key", &gate.service_key)
-            .form(&[
-                ("token", token),
-                ("resource", &gate.resource),
-                ("required_scope", scope.unwrap_or("")),
-                ("tool", &tool),
-            ])
-            .send()
-            .await;
-        let response = match result {
-            Ok(r) if r.status().is_success() => r,
-            _ => return gate.denied(StatusCode::SERVICE_UNAVAILABLE, "authorization_unavailable"),
-        };
-        let value: Value = match response.json().await {
-            Ok(v) => v,
-            Err(_) => {
-                return gate.denied(StatusCode::SERVICE_UNAVAILABLE, "authorization_unavailable")
-            }
-        };
-        if value["active"] != true || value["aud"] != gate.resource {
-            return gate.denied(StatusCode::UNAUTHORIZED, "invalid_token");
-        }
-        if let Some(required) = scope {
-            if !value["scope"]
-                .as_str()
-                .unwrap_or("")
-                .split_whitespace()
-                .any(|s| s == required)
-            {
-                return gate.denied(StatusCode::FORBIDDEN, "insufficient_scope");
-            }
-        }
-        value["sub"].as_str().unwrap_or("unknown").to_string()
-    } else {
-        let result = gate
-            .client
-            .post(format!(
-                "{}/api/api-keys/verify",
-                gate.control_url.trim_end_matches('/')
-            ))
-            .json(&json!({"api_key":api_key}))
-            .send()
-            .await;
-        let response = match result {
-            Ok(r) if r.status().is_success() => r,
-            _ => return gate.denied(StatusCode::SERVICE_UNAVAILABLE, "authorization_unavailable"),
-        };
-        let value: Value = match response.json().await {
-            Ok(v) => v,
-            Err(_) => {
-                return gate.denied(StatusCode::SERVICE_UNAVAILABLE, "authorization_unavailable")
-            }
-        };
-        if value["data"]["valid"] != true {
-            return gate.denied(StatusCode::UNAUTHORIZED, "invalid_token");
-        }
-        value["data"]["client_name"]
-            .as_str()
-            .unwrap_or("api-key")
-            .to_string()
-    };
-    tracing::info!(caller=%identity,tool=%tool,resource=%gate.resource,"MCP request authorized");
-    next.run(Request::from_parts(parts, Body::from(bytes)))
-        .await
+    if req.uri().path().starts_with("/.well-known/") || req.uri().path()=="/mcp/version" { return next.run(req).await; }
+    let header_target=req.headers().get("target").and_then(|v|v.to_str().ok()).unwrap_or("").trim().to_ascii_lowercase();
+    let alias=req.uri().path().trim_end_matches('/').strip_prefix("/mcp/").unwrap_or("");
+    if !alias.is_empty() && !header_target.is_empty() && alias!=header_target { return gate.denied(StatusCode::BAD_REQUEST,"target_mismatch"); }
+    let target=if alias.is_empty(){header_target.clone()}else{alias.to_owned()};
+    if gate.memory && !target.is_empty() || !gate.memory && !matches!(target.as_str(),""|"doc"|"photo") {return gate.denied(StatusCode::BAD_REQUEST,"invalid_target");}
+    let target=if target=="doc"{String::new()}else{target};
+    let credential=if let Some(v)=req.headers().get("authorization").and_then(|v|v.to_str().ok()) {
+        let Some((scheme,token))=v.split_once(' ') else{return gate.denied(StatusCode::UNAUTHORIZED,"invalid_token");};
+        if !scheme.eq_ignore_ascii_case("bearer") || token.is_empty(){return gate.denied(StatusCode::UNAUTHORIZED,"invalid_token");}
+        json!({"kind":if token.starts_with("mcpd_"){"delegation"}else if token.starts_with("rxo_"){"oauth"}else{"api_key"},"value":token})
+    } else if let Some(v)=req.headers().get("x-api-key").and_then(|v|v.to_str().ok()) {json!({"kind":"api_key","value":v})} else{return gate.denied(StatusCode::UNAUTHORIZED,"invalid_token");};
+    let (mut parts,body)=req.into_parts();let bytes=match to_bytes(body,10*1024*1024).await {Ok(b)=>b,Err(_)=>return gate.denied(StatusCode::PAYLOAD_TOO_LARGE,"request_too_large")};
+    let rpc:Value=if bytes.is_empty(){json!({"method":"transport"})}else{match serde_json::from_slice(&bytes){Ok(v)=>v,Err(_)=>return gate.denied(StatusCode::BAD_REQUEST,"invalid_request")}};
+    let method=rpc["method"].as_str().unwrap_or("");let tool=rpc["params"]["name"].as_str().unwrap_or("");
+    if !rpc.is_object() || method.is_empty(){return gate.denied(StatusCode::BAD_REQUEST,"invalid_request");}
+    if parts.headers.get("mcp-method").is_some_and(|h|h.to_str().ok()!=Some(method)) || parts.headers.get("mcp-name").is_some_and(|h|h.to_str().ok()!=Some(tool)){return gate.denied(StatusCode::BAD_REQUEST,"header_mismatch");}
+    let result=gate.client.post(format!("{}/api/mcp/authorize",gate.control_url.trim_end_matches('/'))).json(&json!({"credential":credential,"resource":gate.resource,"target":target,"method":method,"tool":tool})).send().await;
+    let response=match result{Ok(r)=>r,Err(_)=>return gate.denied(StatusCode::SERVICE_UNAVAILABLE,"authorization_unavailable")};
+    if !response.status().is_success(){return gate.denied(if response.status().as_u16()==403{StatusCode::FORBIDDEN}else{StatusCode::UNAUTHORIZED},"invalid_token");}
+    let v:Value=match response.json().await{Ok(v)=>v,Err(_)=>return gate.denied(StatusCode::SERVICE_UNAVAILABLE,"authorization_unavailable")};
+    if v["active"]!=true{return gate.denied(StatusCode::UNAUTHORIZED,"invalid_token");}
+    let allowed=v["allowed_tools"].as_array().cloned();
+    if method=="tools/call" && allowed.as_ref().is_some_and(|a|!a.iter().any(|n|n==tool)){return gate.denied(StatusCode::FORBIDDEN,"insufficient_scope");}
+    let backend_token=v["backend_token"].as_str().map(str::to_owned);
+    if method=="tools/call" && backend_token.is_none(){return gate.denied(StatusCode::SERVICE_UNAVAILABLE,"delegation_unavailable");}
+    parts.extensions.insert(CallerContext{backend_token});
+    parts.headers.insert("target",target.parse().unwrap());
+    let mut response=next.run(Request::from_parts(parts,Body::from(bytes))).await;
+    response.headers_mut().insert(header::CACHE_CONTROL,"private, no-store".parse().unwrap());
+    if method=="tools/list" && response.status().is_success(){if let Some(allowed)=allowed{
+        let (parts,body)=response.into_parts();let bytes=match to_bytes(body,8*1024*1024).await{Ok(v)=>v,Err(_)=>return gate.denied(StatusCode::BAD_GATEWAY,"invalid_catalog")};
+        let mut value:Value=match serde_json::from_slice(&bytes){Ok(v)=>v,Err(_)=>return gate.denied(StatusCode::BAD_GATEWAY,"invalid_catalog")};
+        if let Some(tools)=value["result"]["tools"].as_array_mut(){tools.retain(|t|allowed.iter().any(|name|name==&t["name"]));}
+        let mut parts=parts;parts.headers.remove(header::CONTENT_LENGTH);return Response::from_parts(parts,Body::from(value.to_string()));
+    }}response
 }
 
 #[cfg(test)]
@@ -245,7 +161,7 @@ mod tests {
     };
     use tower::ServiceExt;
     async fn app(active: bool, scope: &'static str) -> (Router, tokio::task::JoinHandle<()>) {
-        let control=Router::new().route("/oauth/introspect",post(move || async move { Json(json!({"active":active,"aud":"https://example.org/mcp/","scope":scope,"sub":"42"})) }))
+        let control=Router::new().route("/api/mcp/authorize",post(move |Json(p):Json<Value>| async move { let write=p["tool"].as_str().is_some_and(|t|required_scope(t,false,false)==Some("blog:write")); if !active{return (StatusCode::UNAUTHORIZED,Json(json!({})));} if write && !scope.contains("write"){return (StatusCode::FORBIDDEN,Json(json!({})));} (StatusCode::OK,Json(json!({"active":true,"sub":"42","allowed_tools":["list_documents"],"backend_token":"test-delegation"}))) }))
             .route("/api/api-keys/verify",post(move || async move { Json(json!({"data":{"valid":active,"client_name":"test-client"}})) }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -359,7 +275,7 @@ mod tests {
         };
         use std::sync::Arc;
         let control=Router::new()
-            .route("/oauth/introspect",post(|| async {Json(json!({"active":true,"aud":"https://example.org/mcp/","scope":"blog:read","sub":"42"}))}))
+            .route("/api/mcp/authorize",post(|| async {Json(json!({"active":true,"sub":"42","allowed_tools":["list_documents"],"backend_token":"test-delegation"}))}))
             .route("/api/docs",get(|| async {Json(json!([]))}));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());

@@ -58,17 +58,16 @@ pub fn validate_scopes(resource: &Resource, scope: &str, role: &str) -> AppResul
     Ok(requested.join(" "))
 }
 
-pub fn resource<'a>(state: &'a AppState, uri: &str) -> AppResult<&'a Resource> {
-    state
-        .config
-        .oauth_resources
-        .iter()
+pub async fn resolve_resource(state: &AppState, uri: &str) -> AppResult<Resource> {
+    crate::modules::mcp::governance::resources(state)
+        .await?
+        .into_iter()
         .find(|r| r.resource == uri)
         .ok_or_else(|| AppError::BadRequest("未知的 MCP resource".into()))
 }
 
 pub async fn validate_request(state: &AppState, request: &AuthorizeRequest) -> AppResult<Client> {
-    resource(state, &request.resource)?;
+    resolve_resource(state, &request.resource).await?;
     if request.response_type != "code"
         || request.code_challenge_method != "S256"
         || request.code_challenge.len() != 43
@@ -109,7 +108,7 @@ pub fn callback(
 }
 
 pub async fn exchange(state: &AppState, request: &TokenRequest) -> AppResult<serde_json::Value> {
-    resource(state, &request.resource)?;
+    resolve_resource(state, &request.resource).await?;
     let mut tx = state.pool.begin().await?;
     let (grant_id, scope) = match request.grant_type.as_str() {
         "authorization_code" => {
@@ -129,7 +128,11 @@ pub async fn exchange(state: &AppState, request: &TokenRequest) -> AppResult<ser
                     .fetch_optional(&mut *tx)
                     .await?;
             let role = role.ok_or_else(|| AppError::Unauthorized("账号已停用".into()))?;
-            validate_scopes(resource(state, &code.resource)?, &code.scope, &role.0)?;
+            validate_scopes(
+                &resolve_resource(state, &code.resource).await?,
+                &code.scope,
+                &role.0,
+            )?;
             sqlx::query("DELETE FROM oauth_codes WHERE code_hash=$1")
                 .bind(hash(&request.code))
                 .execute(&mut *tx)
@@ -174,7 +177,11 @@ pub async fn exchange(state: &AppState, request: &TokenRequest) -> AppResult<ser
             {
                 return Err(AppError::Forbidden("刷新时不能扩大权限".into()));
             }
-            validate_scopes(resource(state, &token.resource)?, &scope, &role.0)?;
+            validate_scopes(
+                &resolve_resource(state, &token.resource).await?,
+                &scope,
+                &role.0,
+            )?;
             sqlx::query("UPDATE oauth_tokens SET used=true WHERE refresh_hash=$1")
                 .bind(hash(&request.refresh_token))
                 .execute(&mut *tx)

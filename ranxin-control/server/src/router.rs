@@ -9,6 +9,7 @@ use crate::state::AppState;
 pub fn app_routes(state: AppState) -> Router<AppState> {
     Router::new()
         .merge(crate::modules::oauth::public_routes())
+        .merge(crate::modules::mcp::public_routes())
         .route("/api/health", get(health))
         .nest("/api/auth", crate::modules::auth::routes())
         .nest(
