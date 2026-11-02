@@ -241,7 +241,7 @@
           "delivery-rollback",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "fd26c98bc92be845673d13d2f1d573a33a4ec29ef39956b7a8279cf3e15ed176"
+        "reviewedSourceHash": "a637d8a3f739f8df2784c19344201da9abc81f87a91c07928633a5965b53c60a"
       }
     },
     {
@@ -250,7 +250,7 @@
       "title": "构建与发布：加密、权限与可验证上线",
       "category": "工程流程",
       "categoryId": "task-workflows",
-      "purpose": "未指定应用时，先查 Docker 镜像时间、实际运行 ID 与代码差异，推导服务范围，再决定迁移、依赖顺序与验证。",
+      "purpose": "按风险确定检查与发布范围，用可信证据、单一清单和增量观察减少 token；短部署与长部署保留适用安全门槛。",
       "enabled": true,
       "status": "启用，构建或发布时读取",
       "associations": {
@@ -266,9 +266,11 @@
           "architecture-boundaries",
           "dependencies-upgrades",
           "api-compatibility",
-          "debug-observability"
+          "debug-observability",
+          "progress-delivery",
+          "autonomy-clarification"
         ],
-        "reviewedSourceHash": "4facd10f1d9c770de16eef6cddf36149945f336266bcb2ea8fd606546299df60"
+        "reviewedSourceHash": "feb5eac5fff04a868ea757f5bfd2e391a6b6272570fbdd812bad6dc0adbdea4f"
       }
     },
     {

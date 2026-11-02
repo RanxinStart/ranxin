@@ -432,7 +432,7 @@
       ]
     },
     "workflows": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "history": [
         {
           "version": "1.0",
@@ -510,6 +510,19 @@
           "visual": "docs/rules/history/workflows/1.5.visual.json",
           "htmlHash": "49ef55d176d74d32fc87b081e4c65349e9aa488f0198bfa7829a4c4b5db9abd3",
           "snapshotVisualHash": "81f8d15082e5729c6691b6e4030639f9f48d7f1e50b0bd62922e07343cc7897b"
+        },
+        {
+          "version": "1.6",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "a637d8a3f739f8df2784c19344201da9abc81f87a91c07928633a5965b53c60a",
+          "mdHash": "a637d8a3f739f8df2784c19344201da9abc81f87a91c07928633a5965b53c60a",
+          "visualHash": "db37a5508fe407df25e620a8a21130ed934b61bb2033011ce514f4d878e4ccaa",
+          "createdAt": "2026-11-02T09:56:12.900Z",
+          "md": "docs/rules/history/workflows/1.6.md",
+          "html": "docs/rules/history/workflows/1.6.html",
+          "visual": "docs/rules/history/workflows/1.6.visual.json",
+          "htmlHash": "278dd72217451beec2c08c7177b8db4b347d05513e1a47b94c24919462ec0dd0",
+          "snapshotVisualHash": "46839c694cf9098671cb096333c11c030c40f75ff6e55779007ee9c0fd1a52b8"
         }
       ]
     },
@@ -834,7 +847,7 @@
       ]
     },
     "build-release": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.4",
       "history": [
         {
           "version": "1.0",
@@ -874,6 +887,32 @@
           "visual": "docs/rules/history/build-release/1.2.visual.json",
           "htmlHash": "3a4b1a51aff02c45e36bba3622e5b57416ed4741a63f24979200f814cd92bdf6",
           "snapshotVisualHash": "a04d365fd5fc7188efaa2fa3d97315a90e3257e9f8bed3e9b799b2ec48f4e975"
+        },
+        {
+          "version": "1.3",
+          "source": "docs/guides/build-release.md",
+          "sourceHash": "e2aa871e77f56f3e4d11ad10700aab16cfdbc77b7970d9aea99f88f048bfda4d",
+          "mdHash": "e2aa871e77f56f3e4d11ad10700aab16cfdbc77b7970d9aea99f88f048bfda4d",
+          "visualHash": "51f788b302c3ecedc4f55cb54f790652ff2e4ac42a8da7b2509375ca4888fe73",
+          "createdAt": "2026-11-02T09:56:12.901Z",
+          "md": "docs/rules/history/build-release/1.3.md",
+          "html": "docs/rules/history/build-release/1.3.html",
+          "visual": "docs/rules/history/build-release/1.3.visual.json",
+          "htmlHash": "6545da54d9336679634b32b7b1fc7037118ae265015ee4bc8449d5f4fea91d45",
+          "snapshotVisualHash": "792e1a7344f6fb7480a30ab41aad2720fbc3207ee1232855cea95c23d616964e"
+        },
+        {
+          "version": "1.4",
+          "source": "docs/guides/build-release.md",
+          "sourceHash": "feb5eac5fff04a868ea757f5bfd2e391a6b6272570fbdd812bad6dc0adbdea4f",
+          "mdHash": "feb5eac5fff04a868ea757f5bfd2e391a6b6272570fbdd812bad6dc0adbdea4f",
+          "visualHash": "e4414d690661e0b683da27260f1c3eec1ea87e5c21f849dc24f47ff839a5e664",
+          "createdAt": "2026-11-02T09:56:53.141Z",
+          "md": "docs/rules/history/build-release/1.4.md",
+          "html": "docs/rules/history/build-release/1.4.html",
+          "visual": "docs/rules/history/build-release/1.4.visual.json",
+          "htmlHash": "f96d67277101773e0a338cd66c28fed01dcbba162d4fd89c48d97e4009ec32f6",
+          "snapshotVisualHash": "eb98681251cd45e554c3627e338a987f1f2c1b1d5ca69360adad81383b2f566f"
         }
       ]
     },
@@ -1261,7 +1300,7 @@
       ]
     }
   },
-  "catalogHash": "8365065c761afe63d29b053ad97a9a4c709a5170270675fb31b76a889f9403c6",
+  "catalogHash": "4fe35467556d5e4cd54910e659299704f5446fab1d95d705d7d009eb475a2464",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

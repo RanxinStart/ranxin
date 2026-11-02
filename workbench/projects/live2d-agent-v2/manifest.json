@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "id": "live2d-agent-v2",
+  "title": "Live2D Agent v2 · 素材生产协议",
+  "status": "draft",
+  "createdAt": "2026-11-02T16:18:32.022Z",
+  "updatedAt": "2026-11-02T18:12:41.345Z",
+  "artifacts": [
+    {
+      "id": "a-ff30458b-b6c6-4c89-b756-3b56bf5a228a",
+      "path": "attachments/Live2D_Agent_Protocol_v2.md",
+      "title": "Live2D Agent 协议 v2 · 原始草案",
+      "note": "原件与原 ZIP 字节一致，作为历史来源保留；本轮已完成内容审查并另存 v2.1 修订稿，当前阅读入口见 brief。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:41.343Z",
+      "sha256": "3398e4894be68663475a8609824c7850dc2ba9e27502419aa572f05ff3f239fa",
+      "bytes": 13030
+    },
+    {
+      "id": "a-03fc1ef4-dd04-4a2c-81eb-caa97c00fe29",
+      "path": "attachments/live2d_asset_manifest.json",
+      "title": "Live2D 素材清单 JSON",
+      "note": "从用户提供的 v2 原始 ZIP 补齐，沿用原 pending 记录 ID；175 个候选素材，全部 unverified；与 CSV、格位计划的素材 ID 集合一致。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:51.297Z",
+      "sha256": "1d4b3745976aea5fb5566e86988f1d68bc00f419279c6a969adf52d59a8ff213",
+      "bytes": 89850
+    },
+    {
+      "id": "a-4ab933b3-839d-4107-b136-5d917ac50709",
+      "path": "attachments/live2d_asset_manifest.csv",
+      "title": "Live2D 素材清单 CSV",
+      "note": "从用户提供的 v2 原始 ZIP 补齐，沿用原 pending 记录 ID；175 行素材，与 JSON 的素材 ID 集合一致。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:52.642Z",
+      "sha256": "21449c479fe60c2d376d724d2e38b14337f4aa8de72affbc14d4b303fe4055dc",
+      "bytes": 15511
+    },
+    {
+      "id": "a-336baf58-4003-4cfe-9d85-0fa382ee7792",
+      "path": "attachments/live2d_generation_plan.json",
+      "title": "Live2D 4×4 / 2×2 格位计划",
+      "note": "从用户提供的 v2 原始 ZIP 补齐，沿用原 pending 记录 ID；28 页预留计划覆盖 175 个唯一素材，S4 为 112 个、L2 为 63 个；尚未生图。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:53.970Z",
+      "sha256": "42f905166bb7338ef8fc129bc9bf9bfba198d94993af7ff81582f1e5c4b68b02",
+      "bytes": 70008
+    },
+    {
+      "id": "a-307ec2e7-0acf-424a-a08e-0a4d382e2e19",
+      "path": "attachments/live2d_audit.mjs",
+      "title": "Live2D v2 原始扫描脚本 · 有已知问题",
+      "note": "原始字节保留；内容审查已复现伪 PNG 误判、SVG 短路 PNG 检查、报告覆盖及退出码等问题。修订版见 attachments/review-v2.1/live2d_audit.mjs，详情见审查报告。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:40.719Z",
+      "sha256": "5063862485e873aece7a77abe46fad6e04411e1efdba0ada832be2e42348a45d",
+      "bytes": 2902
+    },
+    {
+      "id": "a-d687687a-799e-40aa-ad95-86287c3cc081",
+      "path": "attachments/live2d_audit_report.json",
+      "title": "Live2D 云端示例扫描报告",
+      "note": "原始 ZIP 自带的历史示例报告，root=/mnt/data/live2d_agent_spec，character_placeholder；present=0、not_found=175、invalid=0，非本机或真实角色扫描结果。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:56.311Z",
+      "sha256": "2b32cc010af9152ce5a607085dc0d59ad3e05385fa06c123e528da34a586120c",
+      "bytes": 35451
+    },
+    {
+      "id": "a-465a8656-dea4-45c4-bbc2-2c269f2a7a59",
+      "path": "attachments/live2d_agent_spec_v2.zip",
+      "title": "Live2D Agent v2 原始资料包",
+      "note": "用户提供的云端下载原始 ZIP，完整保留六个原始文件与目录结构；已单独登记各解包文件，源 ZIP 不删除。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:57.632Z",
+      "sha256": "d3f8a9800ffe964fd279d0c4b1afd89e442b2d74f3d56efa808c6b3fdb2d7bdf",
+      "bytes": 19843
+    },
+    {
+      "id": "a-e83ddd67-6517-4fe6-b3d4-6ad40c0e06d1",
+      "path": "attachments/Live2D_Agent_Context_v2.md",
+      "title": "Live2D Agent v2 当时的讨论上下文",
+      "note": "用户提供的粘贴上下文，原文复制为 Markdown 附件，内容字节不改写，保留引用残片；作为方案来源资料，来源和关联文件见 brief。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T17:55:59.216Z",
+      "sha256": "d82ee73a028f5efcc5140224e2115f122b293347ceee2e85550285fd8ae71ea0",
+      "bytes": 10310
+    },
+    {
+      "id": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+      "path": "attachments/review-v2.1/Live2D_Agent_Review_v2.md",
+      "title": "Live2D Agent v2 · 内容审查报告",
+      "note": "逐项审查协议、清单、格位计划和脚本，记录 12 类问题、官方核对、原问题复现与修订边界。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:36.014Z",
+      "sha256": "2f7b4054caf2c99b01d2da6216776791f8acd3852b0aef1cfeff9054654cab88",
+      "bytes": 8930
+    },
+    {
+      "id": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+      "path": "attachments/review-v2.1/Live2D_Agent_Protocol_v2.1.md",
+      "title": "Live2D Agent v2.1 · 修订协议",
+      "note": "统一几何与来源字段，明确候选与执行任务、连接关系、盘点能力和验收门槛；仍为生产规划草稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:36.503Z",
+      "sha256": "c78c168cd2f12bd6844b03fad32a899a66c54fc1eed8914efcaa1a74cee49654",
+      "bytes": 13385
+    },
+    {
+      "id": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+      "path": "attachments/review-v2.1/live2d_asset_manifest.json",
+      "title": "Live2D v2.1 · 修订素材清单 JSON",
+      "note": "保留 175 个 ID，增加适用性、来源、几何、连接与互斥选择字段；不编造角色测量数据。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:36.962Z",
+      "sha256": "3e520755ce9618a9f6dadf72400901aa986fda39bd55463b5a066bde978de90a",
+      "bytes": 169620
+    },
+    {
+      "id": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
+      "path": "attachments/review-v2.1/live2d_asset_manifest.csv",
+      "title": "Live2D v2.1 · 素材盘点视图 CSV",
+      "note": "JSON 派生的 175 行视图，补齐 SVG 来源和适用性信息；不用于回写完整嵌套几何。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:37.471Z",
+      "sha256": "07e87dd7aa8fd868cdf456f767661b8515a6e9ac4b3ccfd1871c43ac50990b36",
+      "bytes": 22699
+    },
+    {
+      "id": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
+      "path": "attachments/review-v2.1/live2d_generation_plan.json",
+      "title": "Live2D v2.1 · 候选格位与执行门槛",
+      "note": "159 个栅格候选、27 页预留和 16 个 SVG 候选分开；当前可执行生图页为 0。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:37.953Z",
+      "sha256": "0db2fe9c35b30d0527f904dd732d69d3a3f4161cf98b640f5264001df1970ec8",
+      "bytes": 103380
+    },
+    {
+      "id": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
+      "path": "attachments/review-v2.1/live2d_audit.mjs",
+      "title": "Live2D v2.1 · 修订素材盘点器",
+      "note": "分别盘点 SVG/PNG，解码规范化 PNG alpha，校验哈希、路径与错误退出码，报告不覆盖；不作几何和视觉验收。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:38.577Z",
+      "sha256": "e7cb1788adf8786c1d9021b2057116b20d6420291218f7e8c38c32f412c1a88d",
+      "bytes": 13392
+    },
+    {
+      "id": "a-98c1b4ea-e662-41d1-a0fb-81a2f5ea706c",
+      "path": "attachments/review-v2.1/prepare-review.mjs",
+      "title": "Live2D v2.1 · 模板处理脚本",
+      "note": "从 v2 原件确定性生成修订清单和计划，保留未知值，拒绝覆盖已有输出。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:39.218Z",
+      "sha256": "331a357038f33f8747f54753cc5b3c76456bf86f79e3afe20f9757fcd39c4d04",
+      "bytes": 4559
+    },
+    {
+      "id": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
+      "path": "attachments/review-v2.1/review.test.mjs",
+      "title": "Live2D v2.1 · 行为复现与回归测试",
+      "note": "24 项合成样例检查，含原版伪 PNG、SVG 缺 PNG、报告覆盖及退出码问题复现。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:39.687Z",
+      "sha256": "7ef5f8fcc93d560563de3cb3f3798e99382c28b8b6b89163cd49e56c6d6db92e",
+      "bytes": 14951
+    },
+    {
+      "id": "a-491a3bbd-a550-44cd-912e-9a38a2e68aaa",
+      "path": "attachments/review-v2.1/review-validation.json",
+      "title": "Live2D v2.1 · 审查验证结果",
+      "note": "Node.js 24.15.0：24 项通过，0 失败，0 跳过；没有真实角色、PSD、接缝或绑定测试。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T18:12:40.206Z",
+      "sha256": "2339de8ff562381cfd909f4d6ee6c9d453db46a1b892b0a207f2bae5d289d7c7",
+      "bytes": 3556
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-02T16:18:32.023Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-02T16:19:51.131Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ff30458b-b6c6-4c89-b756-3b56bf5a228a",
+      "path": "attachments/Live2D_Agent_Protocol_v2.md",
+      "storage": "saved",
+      "sha256": "3398e4894be68663475a8609824c7850dc2ba9e27502419aa572f05ff3f239fa"
+    },
+    {
+      "at": "2026-11-02T16:20:04.019Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03fc1ef4-dd04-4a2c-81eb-caa97c00fe29",
+      "path": "attachments/live2d_asset_manifest.json",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-02T16:20:05.132Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4ab933b3-839d-4107-b136-5d917ac50709",
+      "path": "attachments/live2d_asset_manifest.csv",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-02T16:20:06.491Z",
+      "action": "artifact-registered",
+      "artifactId": "a-336baf58-4003-4cfe-9d85-0fa382ee7792",
+      "path": "attachments/live2d_generation_plan.json",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-02T16:20:08.039Z",
+      "action": "artifact-registered",
+      "artifactId": "a-307ec2e7-0acf-424a-a08e-0a4d382e2e19",
+      "path": "attachments/live2d_audit.mjs",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-02T17:55:50.169Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ff30458b-b6c6-4c89-b756-3b56bf5a228a",
+      "path": "attachments/Live2D_Agent_Protocol_v2.md",
+      "storage": "saved",
+      "sha256": "3398e4894be68663475a8609824c7850dc2ba9e27502419aa572f05ff3f239fa"
+    },
+    {
+      "at": "2026-11-02T17:55:51.299Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03fc1ef4-dd04-4a2c-81eb-caa97c00fe29",
+      "path": "attachments/live2d_asset_manifest.json",
+      "storage": "saved",
+      "sha256": "1d4b3745976aea5fb5566e86988f1d68bc00f419279c6a969adf52d59a8ff213"
+    },
+    {
+      "at": "2026-11-02T17:55:52.644Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4ab933b3-839d-4107-b136-5d917ac50709",
+      "path": "attachments/live2d_asset_manifest.csv",
+      "storage": "saved",
+      "sha256": "21449c479fe60c2d376d724d2e38b14337f4aa8de72affbc14d4b303fe4055dc"
+    },
+    {
+      "at": "2026-11-02T17:55:53.972Z",
+      "action": "artifact-registered",
+      "artifactId": "a-336baf58-4003-4cfe-9d85-0fa382ee7792",
+      "path": "attachments/live2d_generation_plan.json",
+      "storage": "saved",
+      "sha256": "42f905166bb7338ef8fc129bc9bf9bfba198d94993af7ff81582f1e5c4b68b02"
+    },
+    {
+      "at": "2026-11-02T17:55:55.144Z",
+      "action": "artifact-registered",
+      "artifactId": "a-307ec2e7-0acf-424a-a08e-0a4d382e2e19",
+      "path": "attachments/live2d_audit.mjs",
+      "storage": "saved",
+      "sha256": "5063862485e873aece7a77abe46fad6e04411e1efdba0ada832be2e42348a45d"
+    },
+    {
+      "at": "2026-11-02T17:55:56.312Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d687687a-799e-40aa-ad95-86287c3cc081",
+      "path": "attachments/live2d_audit_report.json",
+      "storage": "saved",
+      "sha256": "2b32cc010af9152ce5a607085dc0d59ad3e05385fa06c123e528da34a586120c"
+    },
+    {
+      "at": "2026-11-02T17:55:57.635Z",
+      "action": "artifact-registered",
+      "artifactId": "a-465a8656-dea4-45c4-bbc2-2c269f2a7a59",
+      "path": "attachments/live2d_agent_spec_v2.zip",
+      "storage": "saved",
+      "sha256": "d3f8a9800ffe964fd279d0c4b1afd89e442b2d74f3d56efa808c6b3fdb2d7bdf"
+    },
+    {
+      "at": "2026-11-02T17:55:59.219Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e83ddd67-6517-4fe6-b3d4-6ad40c0e06d1",
+      "path": "attachments/Live2D_Agent_Context_v2.md",
+      "storage": "saved",
+      "sha256": "d82ee73a028f5efcc5140224e2115f122b293347ceee2e85550285fd8ae71ea0"
+    },
+    {
+      "at": "2026-11-02T18:12:36.015Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+      "path": "attachments/review-v2.1/Live2D_Agent_Review_v2.md",
+      "storage": "saved",
+      "sha256": "2f7b4054caf2c99b01d2da6216776791f8acd3852b0aef1cfeff9054654cab88"
+    },
+    {
+      "at": "2026-11-02T18:12:36.504Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+      "path": "attachments/review-v2.1/Live2D_Agent_Protocol_v2.1.md",
+      "storage": "saved",
+      "sha256": "c78c168cd2f12bd6844b03fad32a899a66c54fc1eed8914efcaa1a74cee49654"
+    },
+    {
+      "at": "2026-11-02T18:12:36.963Z",
+      "action": "artifact-registered",
+      "artifactId": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+      "path": "attachments/review-v2.1/live2d_asset_manifest.json",
+      "storage": "saved",
+      "sha256": "3e520755ce9618a9f6dadf72400901aa986fda39bd55463b5a066bde978de90a"
+    },
+    {
+      "at": "2026-11-02T18:12:37.473Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
+      "path": "attachments/review-v2.1/live2d_asset_manifest.csv",
+      "storage": "saved",
+      "sha256": "07e87dd7aa8fd868cdf456f767661b8515a6e9ac4b3ccfd1871c43ac50990b36"
+    },
+    {
+      "at": "2026-11-02T18:12:37.955Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
+      "path": "attachments/review-v2.1/live2d_generation_plan.json",
+      "storage": "saved",
+      "sha256": "0db2fe9c35b30d0527f904dd732d69d3a3f4161cf98b640f5264001df1970ec8"
+    },
+    {
+      "at": "2026-11-02T18:12:38.579Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
+      "path": "attachments/review-v2.1/live2d_audit.mjs",
+      "storage": "saved",
+      "sha256": "e7cb1788adf8786c1d9021b2057116b20d6420291218f7e8c38c32f412c1a88d"
+    },
+    {
+      "at": "2026-11-02T18:12:39.220Z",
+      "action": "artifact-registered",
+      "artifactId": "a-98c1b4ea-e662-41d1-a0fb-81a2f5ea706c",
+      "path": "attachments/review-v2.1/prepare-review.mjs",
+      "storage": "saved",
+      "sha256": "331a357038f33f8747f54753cc5b3c76456bf86f79e3afe20f9757fcd39c4d04"
+    },
+    {
+      "at": "2026-11-02T18:12:39.689Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
+      "path": "attachments/review-v2.1/review.test.mjs",
+      "storage": "saved",
+      "sha256": "7ef5f8fcc93d560563de3cb3f3798e99382c28b8b6b89163cd49e56c6d6db92e"
+    },
+    {
+      "at": "2026-11-02T18:12:40.208Z",
+      "action": "artifact-registered",
+      "artifactId": "a-491a3bbd-a550-44cd-912e-9a38a2e68aaa",
+      "path": "attachments/review-v2.1/review-validation.json",
+      "storage": "saved",
+      "sha256": "2339de8ff562381cfd909f4d6ee6c9d453db46a1b892b0a207f2bae5d289d7c7"
+    },
+    {
+      "at": "2026-11-02T18:12:40.720Z",
+      "action": "artifact-registered",
+      "artifactId": "a-307ec2e7-0acf-424a-a08e-0a4d382e2e19",
+      "path": "attachments/live2d_audit.mjs",
+      "storage": "saved",
+      "sha256": "5063862485e873aece7a77abe46fad6e04411e1efdba0ada832be2e42348a45d"
+    },
+    {
+      "at": "2026-11-02T18:12:41.345Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ff30458b-b6c6-4c89-b756-3b56bf5a228a",
+      "path": "attachments/Live2D_Agent_Protocol_v2.md",
+      "storage": "saved",
+      "sha256": "3398e4894be68663475a8609824c7850dc2ba9e27502419aa572f05ff3f239fa"
+    }
+  ]
+}
