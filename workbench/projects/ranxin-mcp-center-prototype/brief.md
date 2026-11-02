@@ -18,10 +18,15 @@ v1 保存在 html/v1/，index.html 为入口，prototype.css 和 prototype.js �
 
 用户确认原型后已授权开始本地开发。正式代码位于 ranxin-control 与 ranxin-data；实施计划位于 docs/plans/mcp-center.md。本任务保留设计原型、开发验收说明和实际界面截图，不复制正式源码到工作台。
 
-images/mcp-center-development-ui.jpg 展示首批实际管理端在隔离 API fixture 下的界面，具有“非真实服务”标识。已检查管理页面、接入配置、旧链接和只读身份边界；此截图不能作为真实 PG 迁移、鉴权联调或生产部署证据。这张早期截图仅说明首批界面。完整同步、限定 Key、工具组与独立 Runtime 现已在正式源码实现，真实隔离 PG / HTTP 联调和调用审计见 images/mcp-center-full-development.jpg；仍未部署生产。
+images/mcp-center-development-ui.jpg 展示首批实际管理端在隔离 API fixture 下的界面，具有“非真实服务”标识。已检查管理页面、接入配置、旧链接和只读身份边界；此截图不能作为真实 PG 迁移、鉴权联调或生产部署证据。这张早期截图仅说明首批界面。完整同步、限定 Key、工具组与独立 Runtime 现已在正式源码实现，真实隔离 PG / HTTP 联调和调用审计见 images/mcp-center-full-development.jpg；该开发阶段尚未部署生产；后续部署记录见下文。
 
 ## 存储与备份
 
 原型、说明页和验收截图已登记；图片默认被 Git 忽略。全部产物保存在任务目录并登记为 draft；未配置独立外部备份，不自动提交、推送或部署。
 
 完整交付页为 html/v2/index.html，可点击模块查看架构与权限说明；attachments/development-validation-20261102.md 保存全部验证结果及历史全量测试限制。images/mcp-center-delivery-review.jpg 为交付页预览。正式业务代码不复制入工作台。
+
+
+## 生产部署交付
+
+用户后续明确授权推进至部署，现已完成。html/v3/index.html 是当前交付说明；3 个服务、26 个工具同步完成，公网 HTTPS、只读调用、写拒绝、Key 撤销和审计通过，临时 Key 已撤销。attachments/deployment-validation-20261102.md 与 deployment-evidence-20261102.json 保存脱敏台账。v1/v2 保留各阶段快照，不覆盖。正式业务代码已按授权提交、推送并部署；工作台外部备份仍未配置。
