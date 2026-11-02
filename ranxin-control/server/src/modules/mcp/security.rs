@@ -303,7 +303,6 @@ pub struct AuthorizeRequest {
 pub async fn authorize(state: &AppState, req: AuthorizeRequest) -> AppResult<Value> {
     let target = req.target.trim().to_ascii_lowercase();
     let sid = service_id(state, &req.resource, &target).await?;
-    let resource = oauth::resolve_resource(state, &req.resource).await?;
     let (source, limited) = if req.credential.kind == "delegation" {
         let (d, s) = delegation(state, &req.credential.value).await?;
         if d.resource != req.resource
@@ -319,6 +318,11 @@ pub async fn authorize(state: &AppState, req: AuthorizeRequest) -> AppResult<Val
             subject(state, &req.credential, &req.resource, &target).await?,
             None,
         )
+    };
+    let resource=match oauth::resolve_resource(state,&req.resource).await {
+        Ok(resource)=>resource,
+        Err(AppError::BadRequest(_)) if limited.as_ref().is_some_and(|d|d.purpose=="catalog")&&source.key.as_ref().is_some_and(|k|k.kind=="root")=>Resource{name:"catalog bootstrap".into(),resource:req.resource.clone(),scopes:vec![]},
+        Err(error)=>return Err(error),
     };
     let mut allowed = Vec::new();
     for tool in BUILTIN_TOOLS {

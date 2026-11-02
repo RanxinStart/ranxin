@@ -673,6 +673,13 @@ async fn governance_scope_revocation_snapshot_and_audit_contracts() {
     policy::revoke(&pool, profilekey.id, &ctx).await.unwrap();
     let root=keys::rotate_root_key(&pool,Some(uid as i64),None,&ctx).await.unwrap();
     let source=sec::subject(&state,&sec::Credential{kind:"api_key".into(),value:root.api_key.clone()},&r.resource,"").await.unwrap();
+    let mut bootstrap=r.clone();bootstrap.endpoint=format!("https://{domain}/mcp/bootstrap");bootstrap.resource=bootstrap.endpoint.clone();bootstrap.server_name=format!("bootstrap-{suffix}");
+    let bootstrap=service::create(&pool,bootstrap,&ctx).await.unwrap();
+    let probe=sec::mint(&state,&source,Some(bootstrap.id),None,&bootstrap.resource,"","",&[],"catalog").await.unwrap();
+    let catalog_only=sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:probe.clone()},resource:bootstrap.resource.clone(),target:"".into(),method:"tools/list".into(),tool:"".into()}).await.unwrap();assert!(catalog_only["allowed_tools"].is_null());assert!(catalog_only["backend_token"].is_null());
+    assert!(sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:probe},resource:bootstrap.resource.clone(),target:"".into(),method:"tools/call".into(),tool:"unknown_tool".into()}).await.is_err());
+    assert!(auth(&state,&root.api_key,&bootstrap.resource,"","unknown_tool").await.is_err());
+    service::unregister(&pool,bootstrap.id,&ctx).await.unwrap();
     let catalog=sec::mint(&state,&source,Some(service.id),None,&r.resource,"","",&[],"catalog").await.unwrap();
     assert!(sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:catalog.clone()},resource:r.resource.clone(),target:"".into(),method:"tools/call".into(),tool:"list_documents".into()}).await.is_err());
     assert!(keys::rotate_root_key(&pool,Some(uid as i64),None,&badctx).await.is_err());
