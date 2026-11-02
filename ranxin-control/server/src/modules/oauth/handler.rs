@@ -203,7 +203,8 @@ pub async fn authorize(
         Err(e) => return Err(e),
     };
     if req.scope.trim().is_empty() {
-        req.scope = service::resource(&state, &req.resource)?
+        req.scope = service::resolve_resource(&state, &req.resource)
+            .await?
             .scopes
             .iter()
             .filter(|s| s.ends_with(":read"))
@@ -212,7 +213,7 @@ pub async fn authorize(
             .join(" ");
     }
     service::validate_scopes(
-        service::resource(&state, &req.resource)?,
+        &service::resolve_resource(&state, &req.resource).await?,
         &req.scope,
         &current.role,
     )?;
@@ -249,7 +250,7 @@ pub async fn consent(
     let client = service::validate_request(&state, &req).await?;
     Ok(no_store(
         json!({"client_name":client.client_name,"client_id":client.client_id,"resource":req.resource,
-        "resource_name":service::resource(&state,&req.resource)?.name,"scope":req.scope,
+        "resource_name":service::resolve_resource(&state,&req.resource).await?.name,"scope":req.scope,
         "redirect_uri":req.redirect_uri,"csrf_token":csrf,"username":current.username}),
     ))
 }
@@ -277,7 +278,7 @@ pub async fn decide(
     let req: AuthorizeRequest = serde_json::from_value(pending.request)?;
     service::validate_request(&state, &req).await?;
     service::validate_scopes(
-        service::resource(&state, &req.resource)?,
+        &service::resolve_resource(&state, &req.resource).await?,
         &req.scope,
         &current.role,
     )?;
@@ -332,7 +333,7 @@ pub async fn introspect(
     match token {
         Some((scope, client, role, uid, exp))
             if service::validate_scopes(
-                service::resource(&state, &req.resource)?,
+                &service::resolve_resource(&state, &req.resource).await?,
                 &scope,
                 &role,
             )
@@ -380,8 +381,10 @@ pub async fn grants(
     Ok(Json(json!({"success":true,"data":grants})))
 }
 
-pub async fn resources(State(state): State<AppState>) -> Json<Value> {
-    Json(json!({"success":true,"data":state.config.oauth_resources}))
+pub async fn resources(State(state): State<AppState>) -> Result<Json<Value>, AppError> {
+    Ok(Json(
+        json!({"success":true,"data":crate::modules::mcp::governance::resources(&state).await?}),
+    ))
 }
 
 pub async fn revoke_grant(

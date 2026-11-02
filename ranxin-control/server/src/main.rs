@@ -32,6 +32,22 @@ async fn main() {
 
     let reconcile_pool = pool.clone();
     let state = AppState::new(pool, config);
+    if let Some(path) = &state.config.runtime_auth_file {
+        let path = std::path::Path::new(&path);
+        std::fs::create_dir_all(path.parent().expect("runtime key parent"))
+            .expect("runtime key directory");
+        let temp = path.with_extension("pending");
+        std::fs::write(&temp, state.runtime_key.as_bytes()).expect("runtime capability");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::os::unix::fs::chown(&temp, Some(10001), Some(10001))
+                .expect("runtime capability owner");
+            std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o400))
+                .expect("runtime capability mode");
+        }
+        std::fs::rename(temp, path).expect("publish runtime capability");
+    }
 
     tokio::spawn(crate::modules::lifecycle::service::status_patrol(
         state.pool.clone(),
@@ -42,7 +58,9 @@ async fn main() {
     // 启动后兜底修正：control server 自身被 restart/stop 时，后台任务可能来不及回写状态
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-        if let Err(e) = crate::modules::lifecycle::service::reconcile_pending_events(&reconcile_pool).await {
+        if let Err(e) =
+            crate::modules::lifecycle::service::reconcile_pending_events(&reconcile_pool).await
+        {
             tracing::warn!("Failed to reconcile pending lifecycle events: {}", e);
         }
     });
@@ -51,9 +69,14 @@ async fn main() {
         .merge(router::app_routes(state.clone()))
         .with_state(state)
         .layer(CookieManagerLayer::new())
-        .layer(tower_http::limit::RequestBodyLimitLayer::new(50 * 1024 * 1024));
+        .layer(tower_http::limit::RequestBodyLimitLayer::new(
+            50 * 1024 * 1024,
+        ));
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:80").await.unwrap();
-    tracing::info!("Ranxin Control Server listening on {}", listener.local_addr().unwrap());
+    tracing::info!(
+        "Ranxin Control Server listening on {}",
+        listener.local_addr().unwrap()
+    );
     axum::serve(listener, app).await.unwrap();
 }

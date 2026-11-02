@@ -156,7 +156,7 @@
       ]
     },
     "mcp": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.2",
       "history": [
         {
           "version": "1.0",
@@ -169,6 +169,32 @@
           "visual": "docs/rules/history/mcp/1.0.visual.json",
           "htmlHash": "716ca8a083f5f19feebcb3691196a042a1899986944fee58cdf0890b1daed0fc",
           "snapshotVisualHash": "016a215b47a11418c0497bfc92d2e5faf69a4c90fbeaef78ad2570a190589f3d"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/mcp-service.md",
+          "sourceHash": "dfe61b477fe7786a132d7526ea28763f5c2c9ac4ad297a2bdb5a8a6935917f69",
+          "mdHash": "dfe61b477fe7786a132d7526ea28763f5c2c9ac4ad297a2bdb5a8a6935917f69",
+          "visualHash": "a54aabe06201adb8d881eac7418b5454beb910e54f3f99780025864f71f675ad",
+          "createdAt": "2026-11-02T03:30:46.027Z",
+          "md": "docs/rules/history/mcp/1.1.md",
+          "html": "docs/rules/history/mcp/1.1.html",
+          "visual": "docs/rules/history/mcp/1.1.visual.json",
+          "htmlHash": "710986d90bfd4cc0ceb02a796e8e2f518052a406e911a386515448df6a3c417e",
+          "snapshotVisualHash": "cfbefac900ff61fb9516fbd2f093fd7834f5941c973a953c965d3321cc7ab27e"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/standards/mcp-service.md",
+          "sourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631",
+          "mdHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631",
+          "visualHash": "22586514aa96db920f11601c2d8ed3dd4e06113c42526dbec0e7657a9d90b115",
+          "createdAt": "2026-11-02T08:22:50.738Z",
+          "md": "docs/rules/history/mcp/1.2.md",
+          "html": "docs/rules/history/mcp/1.2.html",
+          "visual": "docs/rules/history/mcp/1.2.visual.json",
+          "htmlHash": "33ef275cc24506ec349c5f762df2fac7f6d48eb2933abd9f4cf41be43c4883db",
+          "snapshotVisualHash": "f059dc16c5d9c62739322314cfabf8c40e10eaedf31a01860cbe50a091c470d1"
         }
       ]
     },
@@ -406,7 +432,7 @@
       ]
     },
     "workflows": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.5",
       "history": [
         {
           "version": "1.0",
@@ -458,6 +484,32 @@
           "visual": "docs/rules/history/workflows/1.3.visual.json",
           "htmlHash": "48a362ccc52d709127caa0fc7aaabfccbf81c4f09230d7a9a6635031b972f402",
           "snapshotVisualHash": "5d9dad016a8a1f1403399ae303aaed95b968b46c7d4e177cb1d0c9293b1afadd"
+        },
+        {
+          "version": "1.4",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "ccd2d53974609d835d47fc5169f840f23c9ca2b90004b8cdf7f28d6e6ee6c56f",
+          "mdHash": "ccd2d53974609d835d47fc5169f840f23c9ca2b90004b8cdf7f28d6e6ee6c56f",
+          "visualHash": "5b39e433fa8c24408ca838c41d3790954740fc70fe8abb54e7527750139b531a",
+          "createdAt": "2026-11-02T03:30:46.028Z",
+          "md": "docs/rules/history/workflows/1.4.md",
+          "html": "docs/rules/history/workflows/1.4.html",
+          "visual": "docs/rules/history/workflows/1.4.visual.json",
+          "htmlHash": "5cbfda84f4cd11e4c7bb0b70847609116e904f40d116771a55447f731cc80320",
+          "snapshotVisualHash": "ebdc96af01ac90dcfc9ea329bcbc534c12f8fe9f9cdd8ad2e6741d6ef3230197"
+        },
+        {
+          "version": "1.5",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "fd26c98bc92be845673d13d2f1d573a33a4ec29ef39956b7a8279cf3e15ed176",
+          "mdHash": "fd26c98bc92be845673d13d2f1d573a33a4ec29ef39956b7a8279cf3e15ed176",
+          "visualHash": "10cd28c3d85095b3ce4f125e32db4cc938cc061b2c599d58fcdb5b08b64312a7",
+          "createdAt": "2026-11-02T08:22:50.739Z",
+          "md": "docs/rules/history/workflows/1.5.md",
+          "html": "docs/rules/history/workflows/1.5.html",
+          "visual": "docs/rules/history/workflows/1.5.visual.json",
+          "htmlHash": "49ef55d176d74d32fc87b081e4c65349e9aa488f0198bfa7829a4c4b5db9abd3",
+          "snapshotVisualHash": "81f8d15082e5729c6691b6e4030639f9f48d7f1e50b0bd62922e07343cc7897b"
         }
       ]
     },
@@ -627,7 +679,7 @@
       ]
     },
     "control-local": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.2",
       "history": [
         {
           "version": "1.0",
@@ -640,6 +692,32 @@
           "visual": "docs/rules/history/control-local/1.0.visual.json",
           "htmlHash": "6021748795c100b6089ef5d2a5601b587b9299df7d18ceaf1657112d132dd89c",
           "snapshotVisualHash": "c6940d2570fa36595dd153eefbae94d62b27589a52f0d3f95b10beef44aaac13"
+        },
+        {
+          "version": "1.1",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "fbad386b3dc0f4a6516d5d0376c700af5978bd917bb1c13e349bd5cea0d5568d",
+          "mdHash": "fbad386b3dc0f4a6516d5d0376c700af5978bd917bb1c13e349bd5cea0d5568d",
+          "visualHash": "a73c8fac6b38159d687bb293df586350a4668326f31e30d762f642229b85f083",
+          "createdAt": "2026-11-02T03:30:46.028Z",
+          "md": "docs/rules/history/control-local/1.1.md",
+          "html": "docs/rules/history/control-local/1.1.html",
+          "visual": "docs/rules/history/control-local/1.1.visual.json",
+          "htmlHash": "7ed7434f0511168db9f1b1677e8369ac4f3bca87cb5c04425d5de4d58b6a1ab1",
+          "snapshotVisualHash": "393a3c498a059615817fd0a2b41efcf4487904aef57402278b14a1934ece8c17"
+        },
+        {
+          "version": "1.2",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f",
+          "mdHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f",
+          "visualHash": "07eda57359d4bae062ed4e5d18eaa5cfd40cd580a79377a0e7f0578f71d64b6e",
+          "createdAt": "2026-11-02T08:22:50.739Z",
+          "md": "docs/rules/history/control-local/1.2.md",
+          "html": "docs/rules/history/control-local/1.2.html",
+          "visual": "docs/rules/history/control-local/1.2.visual.json",
+          "htmlHash": "83b4758332ee48805d2973afb022dd689dd27915e5eaebc089d5b375870d0bb9",
+          "snapshotVisualHash": "5283be88721b841f36ce5d314259641f412fb9779a2369db48dc3d1a173798c9"
         }
       ]
     },
@@ -1124,9 +1202,53 @@
           "snapshotVisualHash": "7ffd8f503a883c2ee68bc309619f17fd4e5674d760f5584ccdd9804e7ad32e8b"
         }
       ]
+    },
+    "mcp-center-plan": {
+      "currentVersion": "1.2",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/plans/mcp-center.md",
+          "sourceHash": "3fe30435827abd50ba3a89ebc0107915ab4ed76499c45f3b5ebe55c12e2e318a",
+          "mdHash": "3fe30435827abd50ba3a89ebc0107915ab4ed76499c45f3b5ebe55c12e2e318a",
+          "visualHash": "d8176a51fcbe44afd5544149a210a56338ade8b6ef05bde36633f428d4257a76",
+          "createdAt": "2026-11-02T03:30:46.028Z",
+          "md": "docs/rules/history/mcp-center-plan/1.0.md",
+          "html": "docs/rules/history/mcp-center-plan/1.0.html",
+          "visual": "docs/rules/history/mcp-center-plan/1.0.visual.json",
+          "htmlHash": "0d6a64160ace0da03810dcaf4ef731d8c285ce23593f3e503312cc7698a24e50",
+          "snapshotVisualHash": "cbeefc6805e5f63f81cabf0084f07a9e9f19188aa89553dd8c6c2c802310f360"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/plans/mcp-center.md",
+          "sourceHash": "d8f34e09f87eea945d0cc188d9fc68917468e1d5d76d04e26fd2b9f014b6ffed",
+          "mdHash": "d8f34e09f87eea945d0cc188d9fc68917468e1d5d76d04e26fd2b9f014b6ffed",
+          "visualHash": "c2c227ee42620cb7bf30c2c0f4f7279474316cffc7fc7a59e6349bf2c7578286",
+          "createdAt": "2026-11-02T08:22:50.740Z",
+          "md": "docs/rules/history/mcp-center-plan/1.1.md",
+          "html": "docs/rules/history/mcp-center-plan/1.1.html",
+          "visual": "docs/rules/history/mcp-center-plan/1.1.visual.json",
+          "htmlHash": "9ea87ef7a9ca2d1831dfb8c7f5a1146a577791beb902d7c31c8a8ad6d5820112",
+          "snapshotVisualHash": "a0b3babf80890b3fe1fd59780a66ffe2ba37adeaa3f77bcd01ac0d96a8817b63"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/plans/mcp-center.md",
+          "sourceHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333",
+          "mdHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333",
+          "visualHash": "0b22d6830a53e753cb0b030dd429db7f0c05bd9fbbf3168f6bf5e742dc183dc4",
+          "createdAt": "2026-11-02T08:34:38.452Z",
+          "md": "docs/rules/history/mcp-center-plan/1.2.md",
+          "html": "docs/rules/history/mcp-center-plan/1.2.html",
+          "visual": "docs/rules/history/mcp-center-plan/1.2.visual.json",
+          "htmlHash": "883ec41157ffae2a108b8c8865e1a9555fea17e80af71dc001759375ffec06d9",
+          "snapshotVisualHash": "4256dd4f1d158a4e438502ec334cc3bac7b31e404dd247b017a145ea9a148ac3"
+        }
+      ]
     }
   },
-  "catalogHash": "a8babd96b7f4e9449f3913dd5bf844078cb5d9bcd437a9a9243cfd60af026e4d",
+  "catalogHash": "57ba83233f764917f55c82e5d5c34ca60479eb7eecbe964869a232dd13cb93f9",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

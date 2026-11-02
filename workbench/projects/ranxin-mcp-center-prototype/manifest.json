@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "id": "ranxin-mcp-center-prototype",
+  "title": "Ranxin MCP 中心交互原型",
+  "status": "draft",
+  "createdAt": "2026-11-02T02:50:14.693Z",
+  "updatedAt": "2026-11-02T08:37:54.470Z",
+  "artifacts": [
+    {
+      "id": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+      "path": "html/v1/index.html",
+      "title": "MCP 中心交互原型 v1",
+      "note": "服务注册、工具目录、工具组、访问凭证、调用模拟与架构分期；离线静态入口",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T03:13:37.373Z",
+      "sha256": "199d967a845a18e35c1551355e736c62517dce258ae70c8ac8492df5020e3e20",
+      "bytes": 4796
+    },
+    {
+      "id": "a-f7801988-4dc2-4883-b63b-eb160ddfe098",
+      "path": "html/v1/prototype.css",
+      "title": "原型界面样式 v1",
+      "note": "沿用 Control 蓝灰视觉，包含桌面与窄屏布局",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T03:13:37.923Z",
+      "sha256": "f658d02183628d1d25b3e46179aa5ff2ab714a8b809db9a65c3ee10c088c71fb",
+      "bytes": 30506
+    },
+    {
+      "id": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
+      "path": "html/v1/prototype.js",
+      "title": "原型交互逻辑 v1",
+      "note": "已验证 API Key 创建、一次性展示、轮换、撤销、权限限制及调用模拟；仅使用页面内演示数据",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T03:15:26.728Z",
+      "sha256": "08bfa1a7a475d5727c1273ba9aaf066e79d99d68aae7d31dd6dcf229f7cf6579",
+      "bytes": 89247
+    },
+    {
+      "id": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
+      "path": "images/mcp-center-v1.jpg",
+      "title": "MCP 中心访问凭证预览",
+      "note": "最终桌面布局截图；API Key 收拢到 MCP 中心，服务凭证引用独立保留",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T03:15:27.371Z",
+      "sha256": "5fc5450bcecccf699e2c2b1e0a3479670b78c6ee4d6296cb3fdd0e7f68e9bfe8",
+      "bytes": 127085
+    },
+    {
+      "id": "a-c1f75bea-3a2c-4d47-abd6-281ad0412e36",
+      "path": "images/mcp-center-development-ui.jpg",
+      "title": "MCP 中心首批开发界面验收",
+      "note": "实际编译的管理端，隔离 API fixture 非真实服务；桌面与 390px 布局、角色边界及接入配置已检查，不代表数据库或部署验证",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T03:39:38.324Z",
+      "sha256": "59d1a99402bf9eded22cd9e2433b90d783f2265dc423999bdc165a600484d8b8",
+      "bytes": 81163
+    },
+    {
+      "id": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+      "path": "images/mcp-center-full-development.jpg",
+      "title": "mcp-center-full-development.jpg",
+      "note": "完整开发验收：真实隔离 PostgreSQL 与 Runtime 调用审计；临时测试身份，非生产",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T08:19:46.912Z",
+      "sha256": "b9e8de6ab7e7ef116b6ef8ec753dccd12e7109c129214e489858e8d5d3c8a033",
+      "bytes": 81919
+    },
+    {
+      "id": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "path": "html/v2/index.html",
+      "title": "index.html",
+      "note": "修正离线相对链接；完整实现的静态交互验收说明",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T08:30:05.146Z",
+      "sha256": "3661e8bed0a84796676e0dfacb393aedc0bc4c02f7f7a42de41d09d378404f98",
+      "bytes": 11715
+    },
+    {
+      "id": "a-7d2c3e12-c8cf-428e-8395-9805b596e0a5",
+      "path": "images/mcp-center-delivery-review.jpg",
+      "title": "mcp-center-delivery-review.jpg",
+      "note": "完整交付说明页的实际浏览器预览",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T08:33:41.852Z",
+      "sha256": "ba96d9c25bd32975238d1240ad87afe2b36a28eaffcb00e9de5655647ef7b9dc",
+      "bytes": 129495
+    },
+    {
+      "id": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
+      "path": "attachments/development-validation-20261102.md",
+      "title": "development-validation-20261102.md",
+      "note": "完整开发的实际验证结果与历史测试限制，不包含生产凭证",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-02T08:37:54.469Z",
+      "sha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b",
+      "bytes": 3672
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-02T02:50:14.694Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-02T03:13:37.374Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "199d967a845a18e35c1551355e736c62517dce258ae70c8ac8492df5020e3e20"
+    },
+    {
+      "at": "2026-11-02T03:13:37.925Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f7801988-4dc2-4883-b63b-eb160ddfe098",
+      "path": "html/v1/prototype.css",
+      "storage": "saved",
+      "sha256": "f658d02183628d1d25b3e46179aa5ff2ab714a8b809db9a65c3ee10c088c71fb"
+    },
+    {
+      "at": "2026-11-02T03:13:38.490Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
+      "path": "html/v1/prototype.js",
+      "storage": "saved",
+      "sha256": "3e4328497249d7cc65a508951d240aceb64b0601c3f904ce0cf8b6df44adb5d5"
+    },
+    {
+      "at": "2026-11-02T03:13:58.868Z",
+      "action": "artifact-registered",
+      "artifactId": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
+      "path": "images/mcp-center-v1.jpg",
+      "storage": "saved",
+      "sha256": "67c8e8379aa3bf06f7fce7b9d7be4679c6b5f158bd622b7042caf009f40bec20"
+    },
+    {
+      "at": "2026-11-02T03:15:26.729Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
+      "path": "html/v1/prototype.js",
+      "storage": "saved",
+      "sha256": "08bfa1a7a475d5727c1273ba9aaf066e79d99d68aae7d31dd6dcf229f7cf6579"
+    },
+    {
+      "at": "2026-11-02T03:15:27.372Z",
+      "action": "artifact-registered",
+      "artifactId": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
+      "path": "images/mcp-center-v1.jpg",
+      "storage": "saved",
+      "sha256": "5fc5450bcecccf699e2c2b1e0a3479670b78c6ee4d6296cb3fdd0e7f68e9bfe8"
+    },
+    {
+      "at": "2026-11-02T03:39:38.325Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c1f75bea-3a2c-4d47-abd6-281ad0412e36",
+      "path": "images/mcp-center-development-ui.jpg",
+      "storage": "saved",
+      "sha256": "59d1a99402bf9eded22cd9e2433b90d783f2265dc423999bdc165a600484d8b8"
+    },
+    {
+      "at": "2026-11-02T08:19:46.914Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+      "path": "images/mcp-center-full-development.jpg",
+      "storage": "saved",
+      "sha256": "b9e8de6ab7e7ef116b6ef8ec753dccd12e7109c129214e489858e8d5d3c8a033"
+    },
+    {
+      "at": "2026-11-02T08:27:56.697Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "path": "html/v2/index.html",
+      "storage": "saved",
+      "sha256": "b2bc57080bca418a01c83d2097189e4fda275915ec86f816d2486c227bf15713"
+    },
+    {
+      "at": "2026-11-02T08:30:05.147Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "path": "html/v2/index.html",
+      "storage": "saved",
+      "sha256": "3661e8bed0a84796676e0dfacb393aedc0bc4c02f7f7a42de41d09d378404f98"
+    },
+    {
+      "at": "2026-11-02T08:33:41.854Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7d2c3e12-c8cf-428e-8395-9805b596e0a5",
+      "path": "images/mcp-center-delivery-review.jpg",
+      "storage": "saved",
+      "sha256": "ba96d9c25bd32975238d1240ad87afe2b36a28eaffcb00e9de5655647ef7b9dc"
+    },
+    {
+      "at": "2026-11-02T08:37:54.470Z",
+      "action": "artifact-registered",
+      "artifactId": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
+      "path": "attachments/development-validation-20261102.md",
+      "storage": "saved",
+      "sha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b"
+    }
+  ]
+}

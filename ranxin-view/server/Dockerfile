@@ -1,5 +1,5 @@
 # Build stage
-FROM rust:1-slim AS builder
+FROM rust:1-slim-bookworm AS builder
 
 WORKDIR /app
 RUN \
@@ -15,11 +15,11 @@ COPY .cargo/ .cargo/
 COPY Cargo.toml Cargo.lock* ./
 RUN mkdir -p .cargo && echo '[source.crates-io]\nreplace-with = "rsproxy-sparse"\n[source.rsproxy]\nregistry = "https://rsproxy.cn/crates.io-index"\n[source.rsproxy-sparse]\nregistry = "sparse+https://rsproxy.cn/index/"\n[net]\ngit-fetch-with-cli = true' > .cargo/config.toml
 # Create dummy files for deps caching
-RUN mkdir src && echo "fn main() {}" > src/main.rs && echo "" > src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release && rm -rf src
+RUN mkdir src && echo "fn main() {}" > src/main.rs && echo "" > src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked && rm -rf src
 
 COPY src/ src/
 # Touch to force rebuild of actual code
-RUN touch src/main.rs src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release
+RUN touch src/main.rs src/lib.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
 
 # Runtime stage
 FROM debian:bookworm-slim

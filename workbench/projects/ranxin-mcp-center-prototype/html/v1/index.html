@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Ranxin MCP 中心交互原型：服务注册、工具目录、工具组与权限边界。纯本地演示。">
+  <title>MCP 中心 · Ranxin Control Plane — 交互原型</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script defer src="prototype.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <aside class="sidebar" id="sidebar" aria-label="控制台导航">
+    <div class="brand"><span class="brand-icon" data-icon="layers"></span><div><strong>Ranxin<span>.</span></strong><small>CONTROL PLANE</small></div></div>
+    <nav>
+      <p class="nav-label">工作空间</p>
+      <button class="nav-link" data-shell="仪表盘"><i data-icon="dashboard"></i>仪表盘</button>
+      <button class="nav-link" data-shell="项目管理"><i data-icon="folder"></i>项目管理</button>
+      <p class="nav-label">运行管理</p>
+      <button class="nav-link" data-shell="配置中心"><i data-icon="sliders"></i>配置中心</button>
+      <button class="nav-link" data-shell="生命周期"><i data-icon="activity"></i>生命周期</button>
+      <button class="nav-link" data-shell="服务发现"><i data-icon="scan"></i>服务发现</button>
+      <button class="nav-link active" data-action="home" aria-current="page"><i data-icon="boxes"></i>MCP 中心<span class="tiny-new">NEW</span></button>
+      <button class="nav-link" data-shell="分支管理"><i data-icon="branch"></i>分支管理</button>
+      <p class="nav-label">访问与治理</p>
+      <button class="nav-link" data-action="policy"><i data-icon="shield"></i>MCP 授权</button>
+      <button class="nav-link" data-shell="用户管理"><i data-icon="users"></i>用户管理</button>
+      <button class="nav-link" data-action="logs"><i data-icon="list"></i>审计日志</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="avatar">R</span><div><strong>ranxin</strong><small>原型演示身份</small></div><span class="local-dot" title="仅本地演示"></span></div>
+  </aside>
+  <button class="mobile-shade" id="mobile-shade" aria-label="关闭导航"></button>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb"><button class="icon-btn mobile-menu" data-action="menu" aria-label="打开导航"><i data-icon="menu"></i></button><span>运行管理</span><b>/</b><strong>MCP 中心</strong></div>
+      <div class="top-actions"><span class="demo-pill"><span></span>交互原型 · 演示数据</span><button class="text-btn" data-action="reset" aria-label="重置演示"><i data-icon="reset"></i><span>重置演示</span></button></div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="heading">
+        <div><p class="eyebrow">MODEL CONTEXT PROTOCOL</p><h1>MCP 中心<span class="version">PROTOTYPE / 01</span></h1><p class="subtitle">把分散的能力整理成清晰的入口，让每一次调用有据可循。</p></div>
+        <div class="heading-actions"><button class="btn" data-action="tour"><i data-icon="play"></i>交互导览</button><button class="btn" id="help-toggle" data-action="help" aria-pressed="true"><i data-icon="info"></i>说明已开启</button></div>
+      </div>
+      <section class="overview" aria-label="演示注册表概览">
+        <div class="overview-intro"><span class="overview-glyph" data-icon="boxes"></span><div><strong>一个目录，独立执行。</strong><p>Control 管理服务与授权，项目 Entry 保留原有入口。</p></div><button class="overview-link" data-tab="architecture">查看架构<i data-icon="arrow"></i></button></div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <div class="tabs-row"><div class="tabs" role="tablist" aria-label="MCP 中心页面" id="tabs"></div><span class="offline-label"><i data-icon="lock"></i>本地状态 · 刷新还原</span></div>
+      <div class="content-grid" id="content-grid">
+        <section class="content" id="content" role="tabpanel" aria-labelledby="tab-services"></section>
+        <aside class="notes" id="notes" aria-label="原型交互说明"></aside>
+      </div>
+      <footer class="page-footer"><span>RANXIN / MCP CONTROL PLANE</span><span>v1 · 2026.11.02 · 所有操作均为页面内模拟</span></footer>
+    </main>
+  </div>
+  <dialog class="modal" id="modal" aria-labelledby="modal-title"></dialog>
+  <dialog class="drawer" id="drawer" aria-labelledby="drawer-title"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><div class="noscript">请启用 JavaScript，以体验本地原型交互。页面不会连接外部服务。</div></noscript>
+</body>
+</html>

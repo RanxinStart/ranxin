@@ -1,9 +1,6 @@
 use std::sync::Arc;
 
-use crate::{
-    config::Config,
-    modules::auth::rate_limiter::LoginRateLimiter,
-};
+use crate::{config::Config, modules::auth::rate_limiter::LoginRateLimiter};
 use sqlx::PgPool;
 
 /// 全局应用状态
@@ -15,6 +12,7 @@ pub struct AppState {
     pub config: Config,
     pub rate_limiter: LoginRateLimiter,
     pub config_apply_lock: Arc<tokio::sync::Mutex<()>>,
+    pub runtime_key: Arc<String>,
 }
 
 impl AppState {
@@ -24,6 +22,7 @@ impl AppState {
             config,
             rate_limiter: LoginRateLimiter::new(),
             config_apply_lock: Arc::new(tokio::sync::Mutex::new(())),
+            runtime_key: Arc::new(crate::modules::oauth::service::secret()),
         }
     }
 }

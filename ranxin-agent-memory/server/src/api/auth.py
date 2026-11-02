@@ -79,11 +79,24 @@ def verify_api_key(key: str) -> bool:
     return _verify_api_key_via_control(key) is not None
 
 
+class VerifiedMcpKey(str):
+    """Immutable per-request identity; never stored in the process credential cache."""
+    def __new__(cls, value: str, identity: dict):
+        instance = super().__new__(cls, value)
+        instance.identity = dict(identity)
+        return instance
+
+
 def get_api_key_info(key: str) -> Optional[dict]:
     """
     Get API key info (label, prefix, client_name) via control verify.
     Returns None if key is invalid/revoked.
     """
+    if isinstance(key, VerifiedMcpKey):
+        identity = key.identity
+        return {"id": identity.get("user_id"), "prefix": "mcp", "label": identity.get("sub", ""),
+                "client_name": identity.get("sub", ""), "user_id": identity.get("user_id"),
+                "client_id": identity.get("client_id"), "actor": "mcp-service"}
     info = _verify_api_key_via_control(key)
     if not info:
         return None
@@ -240,6 +253,18 @@ def get_auth_context(request: Request) -> Optional[str]:
     2. Authorization: Bearer <jwt> → 本地共享密钥校验 admin JWT
     Returns the key or token if valid.
     """
+    delegation = request.headers.get("X-MCP-Delegation")
+    if delegation is not None:
+        try:
+            response = requests.post(f"{CONTROL_URL.rstrip('/')}/api/mcp/backend/verify",
+                json={"token": delegation, "backend": "memory", "method": request.method, "path": request.url.path}, timeout=5)
+            identity = response.json() if response.ok else {}
+            if identity.get("active") is True:
+                return VerifiedMcpKey("mcp-delegation", identity)
+        except (requests.RequestException, ValueError):
+            pass
+        return None
+
     # Check X-API-Key header first
     api_key = request.headers.get("X-API-Key")
     if api_key:

@@ -1,5 +1,6 @@
 pub mod handler;
 pub mod model;
+pub mod policy;
 pub mod service;
 
 use axum::{
@@ -18,6 +19,7 @@ pub fn management_routes() -> Router<AppState> {
         .route("/root", get(handler::get_root))
         .route("/root/rotate", post(handler::rotate_root))
         .route("/{id}/revoke", post(handler::revoke))
+        .route("/{id}/rotate", post(handler::rotate))
         .route("/{id}/key", get(handler::reveal))
 }
 

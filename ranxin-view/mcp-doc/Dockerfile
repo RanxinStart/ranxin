@@ -1,5 +1,5 @@
 # Build stage
-FROM rust:1-slim AS builder
+FROM rust:1-slim-bookworm AS builder
 
 WORKDIR /app
 RUN \
@@ -14,11 +14,11 @@ RUN \
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir -p .cargo && echo '[source.crates-io]\nreplace-with = "rsproxy-sparse"\n[source.rsproxy]\nregistry = "https://rsproxy.cn/crates.io-index"\n[source.rsproxy-sparse]\nregistry = "sparse+https://rsproxy.cn/index/"\n[net]\ngit-fetch-with-cli = true' > .cargo/config.toml
 # Create a dummy src/main.rs to build dependencies
-RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release
+RUN mkdir src && echo "fn main() {}" > src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
 # Now copy actual source
 COPY src ./src
 # Touch main.rs to ensure it's rebuilt
-RUN touch src/main.rs && cargo build --release
+RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
 
 # Runtime stage
 FROM debian:bookworm-slim

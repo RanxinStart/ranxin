@@ -45,53 +45,14 @@ async fn origin_middleware(
 
 // ─── target 分发 ──────────────────────────────────────────────────────────────
 
-type DocMcpService = StreamableHttpService<DocServer, LocalSessionManager>;
-type PhotoMcpService = StreamableHttpService<PhotoServer, LocalSessionManager>;
-
-/// 同一 `/mcp` 端点下的双工具集分发：
-///
-/// * 请求头 `target: photo` → 照片日记工具集（PhotoServer）
-/// * 未传 `target` 或传其他值 → 原本博客文档工具集（DocServer，行为不变）
-///
-/// 客户端接入示例（mcpServers 配置）：
-/// ```json
-/// { "headers": { "target": "photo" } }
-/// ```
-/// 即可在不新增端点/端口的前提下，让同一 URL 承载多套工具集。
 #[derive(Clone)]
-struct McpTargets {
-    doc: DocMcpService,
-    photo: PhotoMcpService,
-}
-
-async fn mcp_dispatch(
-    axum::extract::State(targets): axum::extract::State<McpTargets>,
-    req: Request,
-) -> Response {
-    let wants_photo = req
-        .headers()
-        .get("target")
-        .and_then(|v| v.to_str().ok())
-        .map(|v| v.trim().eq_ignore_ascii_case("photo"))
-        .unwrap_or(false);
-
-    if wants_photo {
-        tracing::info!(target = "photo", path = %req.uri().path(), "MCP dispatch -> photo tools");
-        let resp = targets
-            .photo
-            .oneshot(req)
-            .await
-            .unwrap_or_else(|never| match never {});
-        resp.map(axum::body::Body::new)
-    } else {
-        tracing::info!(target = "doc", path = %req.uri().path(), "MCP dispatch -> doc tools (default)");
-        let resp = targets
-            .doc
-            .oneshot(req)
-            .await
-            .unwrap_or_else(|never| match never {});
-        resp.map(axum::body::Body::new)
-    }
+struct McpTargets { client: BackendClient, config: rmcp::transport::streamable_http_server::StreamableHttpServerConfig }
+async fn mcp_dispatch(axum::extract::State(targets):axum::extract::State<McpTargets>,req:Request)->Response {
+    let token=req.extensions().get::<auth::CallerContext>().and_then(|c|c.backend_token.clone());
+    let client=targets.client.with_delegation(token);
+    let photo=req.headers().get("target").and_then(|v|v.to_str().ok())==Some("photo");
+    if photo {StreamableHttpService::new(move||Ok(PhotoServer::new(client.clone())),Arc::new(LocalSessionManager::default()),targets.config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}
+    else {StreamableHttpService::new(move||Ok(DocServer::new(client.clone())),Arc::new(LocalSessionManager::default()),targets.config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}
 }
 
 // ─── 路由 ─────────────────────────────────────────────────────────────────────
@@ -125,7 +86,7 @@ async fn main() -> anyhow::Result<()> {
     // 不再用 task_local：rmcp StreamableHttpService 执行工具时会 spawn 新 task，
     // axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作 401。
     let doc_client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
-    let photo_client = doc_client.clone();
+
 
     tracing::info!("Backend server URL: {}", config.server_url);
     tracing::info!("Allowed origins: {:?}", config.allowed_origins);
@@ -157,21 +118,7 @@ async fn main() -> anyhow::Result<()> {
         .with_stateful_mode(false)
         .with_json_response(true);
 
-    let doc_service: DocMcpService = StreamableHttpService::new(
-        move || Ok(DocServer::new(doc_client.clone())),
-        Arc::new(LocalSessionManager::default()),
-        mcp_config.clone(),
-    );
-    let photo_service: PhotoMcpService = StreamableHttpService::new(
-        move || Ok(PhotoServer::new(photo_client.clone())),
-        Arc::new(LocalSessionManager::default()),
-        mcp_config,
-    );
-
-    let targets = McpTargets {
-        doc: doc_service,
-        photo: photo_service,
-    };
+    let targets=McpTargets{client:doc_client,config:mcp_config};
 
     let app = Router::new()
         .route(
@@ -204,4 +151,16 @@ async fn main() -> anyhow::Result<()> {
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+#[cfg(test)]mod identity_tests{
+ use super::*;use axum::{Json,extract::Query,http::HeaderMap,routing::post};use serde_json::{json,Value};
+ #[tokio::test]async fn simultaneous_callers_keep_their_own_backend_delegation(){
+  let backend=Router::new().route("/api/mcp/authorize",post(|Json(v):Json<Value>|async move{let key=v["credential"]["value"].as_str().unwrap();Json(json!({"active":true,"allowed_tools":["list_documents"],"backend_token":format!("delegated-{key}")}))})).route("/api/docs",get(|headers:HeaderMap,Query(q):Query<std::collections::HashMap<String,String>>|async move{assert_eq!(headers["x-mcp-delegation"].to_str().unwrap(),format!("delegated-{}",q.get("category").unwrap()));Json(json!([]))}));
+  let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();let base=format!("http://{}",listener.local_addr().unwrap());let task=tokio::spawn(async move{axum::serve(listener,backend).await.unwrap()});
+  let gate=auth::AuthGate::new(base.clone(),"https://control.example.test".into(),"https://blog.example.test/mcp/".into(),"test-service".into(),false);
+  let config=rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default().with_allowed_hosts(Vec::<String>::new()).with_stateful_mode(false).with_json_response(true);
+  let app=Router::new().route("/mcp/",any(mcp_dispatch)).layer(axum::middleware::from_fn_with_state(gate,auth::authorize)).with_state(McpTargets{client:BackendClient::new(base,"test-service".into()),config});
+  let mut calls=tokio::task::JoinSet::new();for i in 0..16{let app=app.clone();calls.spawn(async move{let key=format!("client-{i}");let request=Request::builder().method("POST").uri("/mcp/").header("host","localhost").header("x-api-key",&key).header("content-type","application/json").header("accept","application/json, text/event-stream").body(axum::body::Body::from(json!({"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":"list_documents","arguments":{"category":key}}}).to_string())).unwrap();let response=app.oneshot(request).await.unwrap();assert_eq!(response.status(),StatusCode::OK);let bytes=axum::body::to_bytes(response.into_body(),1048576).await.unwrap();let v:Value=serde_json::from_slice(&bytes).unwrap();assert_ne!(v["result"]["isError"],true,"{v}");});}while let Some(result)=calls.join_next().await{result.unwrap();}task.abort();
+ }
 }

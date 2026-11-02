@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -25,6 +24,7 @@ pub fn generate_api_key() -> String {
 /// 时同时存储 AES-256-GCM 加密版（管理端回显用）→ key_prefix 取前 8 位 → 返回明文。
 ///
 /// 明文 key 在创建响应与后续管理端「查看 Key」中均可获取。
+#[cfg(test)]
 pub async fn create_api_key(
     pool: &PgPool,
     client_name: &str,
@@ -93,42 +93,8 @@ pub async fn reveal_api_key(
 
 /// 查询 API Key 列表（不含 hash，含最后使用信息；内部 Root Key 不在列表中展示）
 pub async fn list_api_keys(pool: &PgPool) -> AppResult<Vec<ApiKeySummary>> {
-    let rows: Vec<(i64, String, String, bool, DateTime<Utc>, Option<DateTime<Utc>>, Option<String>)> =
-        sqlx::query_as(
-            "SELECT id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip \
-             FROM api_keys WHERE kind = 'client' ORDER BY created_at DESC",
-        )
-        .fetch_all(pool)
-        .await?;
-
-    Ok(rows
-        .into_iter()
-        .map(
-            |(id, key_prefix, client_name, is_revoked, created_at, last_used_at, last_used_ip)| {
-                ApiKeySummary {
-                    id,
-                    key_prefix,
-                    client_name,
-                    is_revoked,
-                    created_at,
-                    last_used_at,
-                    last_used_ip,
-                }
-            },
-        )
-        .collect())
-}
-
-/// 吊销 API Key（逻辑删除，置 is_revoked = true）
-pub async fn revoke_api_key(pool: &PgPool, id: i64) -> AppResult<()> {
-    let result = sqlx::query("UPDATE api_keys SET is_revoked = true WHERE id = $1")
-        .bind(id)
-        .execute(pool)
-        .await?;
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("API Key {} 不存在", id)));
-    }
-    Ok(())
+    Ok(sqlx::query_as("SELECT id,key_prefix,client_name,is_revoked,created_at,last_used_at,last_used_ip,policy_mode,grants,expires_at,subject_user_id,revision FROM api_keys WHERE kind='client' ORDER BY created_at DESC")
+        .fetch_all(pool).await?)
 }
 
 /// 查询内部 Root Key（不存在时返回 None，由 handler 返回 data: null）
@@ -150,6 +116,7 @@ pub async fn rotate_root_key(
     pool: &PgPool,
     created_by: Option<i64>,
     aes_key: Option<&[u8; 32]>,
+    ctx: &crate::extractors::AuditContext,
 ) -> AppResult<CreateResult> {
     let api_key = generate_api_key();
     let key_hash = bcrypt::hash(&api_key, bcrypt::DEFAULT_COST)
@@ -160,15 +127,17 @@ pub async fn rotate_root_key(
         None => None,
     };
 
-    let existing: Option<i64> =
-        sqlx::query_scalar("SELECT id FROM api_keys WHERE kind = 'root' ORDER BY id LIMIT 1")
-            .fetch_optional(pool)
-            .await?;
+    let mut tx = pool.begin().await?;
+    let existing: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM api_keys WHERE kind = 'root' ORDER BY id LIMIT 1 FOR UPDATE",
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
 
     let id = match existing {
         Some(id) => {
             sqlx::query(
-                "UPDATE api_keys SET key_hash = $2, key_prefix = $3, key_encrypted = $4, \
+                "UPDATE api_keys SET key_hash = $2, key_prefix = $3, key_encrypted = $4, revision=revision+1, \
                  is_revoked = false, created_by = $5, created_at = NOW(), \
                  last_used_at = NULL, last_used_ip = NULL \
                  WHERE id = $1",
@@ -178,7 +147,7 @@ pub async fn rotate_root_key(
             .bind(&key_prefix)
             .bind(&key_encrypted)
             .bind(created_by)
-            .execute(pool)
+            .execute(&mut *tx)
             .await?;
             id
         }
@@ -192,11 +161,13 @@ pub async fn rotate_root_key(
             .bind(ROOT_CLIENT_NAME)
             .bind(created_by)
             .bind(&key_encrypted)
-            .fetch_one(pool)
+            .fetch_one(&mut *tx)
             .await?
         }
     };
 
+    sqlx::query("INSERT INTO audit_logs(action,target_type,target_id,after_state,operator,ip_address,success) VALUES('api_key.root.rotate','api_key',$1,$2,$3,$4,true)").bind(id.to_string()).bind(serde_json::json!({"key_prefix":key_prefix})).bind(&ctx.operator).bind(&ctx.ip_address).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(CreateResult {
         id,
         key_prefix,
@@ -220,45 +191,122 @@ pub async fn verify_api_key(
     client_ip: Option<&str>,
     aes_key: Option<&[u8; 32]>,
 ) -> AppResult<VerifyResult> {
+    let hit = authenticate_key(pool, api_key, client_ip, aes_key).await?;
+    Ok(match hit.filter(|key| key.policy_mode == "legacy") {
+        Some(k) => VerifyResult {
+            valid: true,
+            client_name: k.client_name,
+            key_id: Some(k.id),
+            kind: k.kind,
+            policy_mode: k.policy_mode,
+            grants: k.grants,
+            subject_user_id: k.subject_user_id,
+            revision: k.revision,
+        },
+        None => VerifyResult {
+            valid: false,
+            client_name: String::new(),
+            key_id: None,
+            kind: String::new(),
+            policy_mode: String::new(),
+            grants: serde_json::json!([]),
+            subject_user_id: None,
+            revision: 0,
+        },
+    })
+}
+
+#[derive(Clone, sqlx::FromRow)]
+pub struct KeyIdentity {
+    pub id: i64,
+    pub client_name: String,
+    pub kind: String,
+    pub policy_mode: String,
+    pub grants: serde_json::Value,
+    pub subject_user_id: Option<i32>,
+    pub revision: i64,
+    pub role: String,
+    pub subject_name: String,
+}
+#[derive(sqlx::FromRow)]
+struct KeyCandidate {
+    id: i64,
+    key_hash: String,
+    key_encrypted: Option<String>,
+    client_name: String,
+    kind: String,
+    policy_mode: String,
+    grants: serde_json::Value,
+    subject_user_id: Option<i32>,
+    revision: i64,
+    role: Option<String>,
+    username: Option<String>,
+    is_active: Option<bool>,
+}
+pub async fn authenticate_key(
+    pool: &PgPool,
+    key: &str,
+    client_ip: Option<&str>,
+    aes_key: Option<&[u8; 32]>,
+) -> AppResult<Option<KeyIdentity>> {
     use subtle::ConstantTimeEq;
-
-    let rows: Vec<(i64, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT id, key_hash, client_name, key_encrypted \
-         FROM api_keys WHERE is_revoked = false",
-    )
-    .fetch_all(pool)
-    .await?;
-
-    let mut hit: Option<String> = None;
-    for (id, key_hash, client_name, key_encrypted) in rows {
-        let matched = match (&key_encrypted, aes_key) {
-            // 快路径：AES 解密 + 恒定时间比较
-            (Some(enc), Some(key)) => match crate::crypto::decrypt(key, enc) {
-                Ok(decrypted) => {
-                    decrypted.as_bytes().ct_eq(api_key.as_bytes()).into()
-                }
-                // 密钥轮换/数据损坏导致解密失败：回退 bcrypt 路径
-                Err(e) => {
-                    tracing::warn!("API Key {} 解密失败，回退 bcrypt 验证: {}", id, e);
-                    bcrypt::verify(api_key, &key_hash).unwrap_or(false)
-                }
+    if key.len() < 8 || key.len() > 256 {
+        return Ok(None);
+    }
+    let prefix: String = key.chars().take(8).collect();
+    let candidates=sqlx::query_as::<_,KeyCandidate>("SELECT k.id,k.key_hash,k.key_encrypted,k.client_name,k.kind,k.policy_mode,k.grants,CASE WHEN k.kind='root' THEN NULL ELSE COALESCE(k.subject_user_id,k.created_by::integer) END AS subject_user_id,k.revision,u.role,u.username,u.is_active FROM api_keys k LEFT JOIN users u ON u.id::bigint=COALESCE(k.subject_user_id::bigint,k.created_by) WHERE k.key_prefix=$1 AND NOT k.is_revoked AND (k.expires_at IS NULL OR k.expires_at>NOW())")
+        .bind(prefix).fetch_all(pool).await?;
+    for c in candidates {
+        if c.kind != "root" && c.subject_user_id.is_some() && c.is_active != Some(true) {
+            continue;
+        }
+        let matched = match (&c.key_encrypted, aes_key) {
+            (Some(encrypted), Some(aes)) => match crate::crypto::decrypt(aes, encrypted) {
+                Ok(plain) => bool::from(plain.as_bytes().ct_eq(key.as_bytes())),
+                Err(_) => bcrypt::verify(key, &c.key_hash).unwrap_or(false),
             },
-            // 兼容存量 Key（无加密存档）
-            _ => bcrypt::verify(api_key, &key_hash).unwrap_or(false),
+            _ => bcrypt::verify(key, &c.key_hash).unwrap_or(false),
         };
         if matched {
-            if let Err(e) = touch_last_used(pool, id, client_ip).await {
-                tracing::warn!("记录 API Key {} 最后使用信息失败: {}", id, e);
-            }
-            hit = Some(client_name);
-            break;
+            touch_last_used(pool, c.id, client_ip).await?;
+            return Ok(Some(KeyIdentity {
+                id: c.id,
+                subject_name: c
+                    .username
+                    .filter(|_| c.kind != "root")
+                    .unwrap_or_else(|| c.client_name.clone()),
+                client_name: c.client_name,
+                kind: c.kind.clone(),
+                policy_mode: c.policy_mode,
+                grants: c.grants,
+                subject_user_id: c.subject_user_id,
+                revision: c.revision,
+                role: if c.kind == "root" {
+                    "service".into()
+                } else {
+                    c.role.unwrap_or_else(|| "service".into())
+                },
+            }));
         }
     }
-
-    Ok(match hit {
-        Some(client_name) => VerifyResult { valid: true, client_name },
-        None => VerifyResult { valid: false, client_name: String::new() },
-    })
+    Ok(None)
+}
+impl KeyIdentity {
+    pub fn allows(&self, resource: &str, target: &str, scope: &str) -> bool {
+        if self.role == "viewer" && !scope.is_empty() && !scope.ends_with(":read") {
+            return false;
+        }
+        if self.policy_mode == "legacy" {
+            return true;
+        }
+        let grants = serde_json::from_value::<Vec<super::model::KeyGrant>>(self.grants.clone())
+            .unwrap_or_default();
+        grants.iter().any(|g| {
+            g.resource == resource
+                && g.target == target
+                && (scope.is_empty() || g.scopes.iter().any(|s| s == scope))
+        })
+    }
 }
 
 /// 更新 Key 的最后使用时间与来源 IP（幂等；IP 为空时保留上次的值）

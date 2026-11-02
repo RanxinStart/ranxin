@@ -1,5 +1,5 @@
 # ===== 构建阶段 =====
-FROM rust:1-slim AS builder
+FROM rust:1-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -19,12 +19,12 @@ COPY server/Cargo.toml server/Cargo.lock* ./
 
 # 依赖预编译（Docker 缓存优化）
 RUN mkdir src && echo "fn main() {}" > src/main.rs && \
-    CARGO_BUILD_JOBS=1 cargo build --release && rm -rf src
+    CARGO_BUILD_JOBS=1 cargo build --release --locked && rm -rf src
 
 # 复制真正的源代码与所有 migration 文件（include_str! 编译期依赖）
 COPY server/src/ src/
 COPY migrations/ /migrations/
-RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release
+RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
 
 # ===== 运行阶段 =====
 FROM debian:bookworm-slim

@@ -41,7 +41,7 @@ pub async fn list_docs(
     pool: web::Data<PgPool>,
     config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::touch_api_key_if_present(&req, config.as_ref());
+    if req.headers().contains_key("X-MCP-Delegation"){middleware::authenticate(&req,config.as_ref()).await?;}else{middleware::touch_api_key_if_present(&req,config.as_ref());}
     let docs = service::list_docs(
         &pool,
         ListParams {
@@ -64,7 +64,7 @@ pub async fn get_doc(
     pool: web::Data<PgPool>,
     config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::touch_api_key_if_present(&req, config.as_ref());
+    if req.headers().contains_key("X-MCP-Delegation"){middleware::authenticate(&req,config.as_ref()).await?;}else{middleware::touch_api_key_if_present(&req,config.as_ref());}
     let slug = path.into_inner();
     let doc = service::get_doc_by_slug(&pool, &slug).await?;
     Ok(HttpResponse::Ok().json(doc))
@@ -382,7 +382,7 @@ pub async fn get_doc_raw(
     pool: web::Data<PgPool>,
     config: web::Data<Config>,
 ) -> Result<HttpResponse, AppError> {
-    middleware::touch_api_key_if_present(&req, config.as_ref());
+    if req.headers().contains_key("X-MCP-Delegation"){middleware::authenticate(&req,config.as_ref()).await?;}else{middleware::touch_api_key_if_present(&req,config.as_ref());}
     let slug = path.into_inner();
     let doc = service::get_doc_by_slug(&pool, &slug).await?;
     let md = scanner::build_markdown_from_doc(&doc);

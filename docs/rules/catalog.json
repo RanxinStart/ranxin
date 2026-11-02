@@ -132,7 +132,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "a579aadd5a9b8c98c2b81a0541346e3709efa3cb3194c1bc159105fd1d518844"
+        "reviewedSourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631"
       }
     },
     {
@@ -241,7 +241,7 @@
           "delivery-rollback",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "10e9c2c595d53b624fa623eef2be81dcc12e1503b60f9b6d752b7a995fea0af0"
+        "reviewedSourceHash": "fd26c98bc92be845673d13d2f1d573a33a4ec29ef39956b7a8279cf3e15ed176"
       }
     },
     {
@@ -447,9 +447,10 @@
         "topics": [
           "architecture-boundaries",
           "credentials-access",
-          "delivery-rollback"
+          "delivery-rollback",
+          "testing-evidence"
         ],
-        "reviewedSourceHash": "668142c8d8b1aa407c031ac774128b4c0f8d35e3158bc22713b3f1a50249e543"
+        "reviewedSourceHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f"
       }
     },
     {
@@ -654,6 +655,29 @@
           "conversation-style"
         ],
         "reviewedSourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022"
+      }
+    },
+    {
+      "id": "mcp-center-plan",
+      "source": "docs/plans/mcp-center.md",
+      "title": "MCP 中心：完整实现与发布边界",
+      "category": "实施计划",
+      "purpose": "说明注册、同步、限定 Key、工具组、独立 Runtime 与逐请求委托的实现、验证和发布顺序。",
+      "enabled": true,
+      "status": "当前实施参考；不自动授权发布",
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "architecture-boundaries",
+          "product-constraints",
+          "data-lifecycle",
+          "debug-observability",
+          "delivery-rollback",
+          "credentials-access",
+          "api-compatibility",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "f7db7db4d6f1aad4520086ed8ba7f378951727f900efd0bc4a0803de8a9e1333"
       }
     }
   ],

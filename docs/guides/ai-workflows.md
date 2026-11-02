@@ -61,7 +61,7 @@
 
 ## 8. MCP 服务
 
-按 [MCP 规范](../standards/mcp-service.md)创建 crate、配置 Entry、校验 Host/Origin、返回格式、身份传递与文件直传；同步 control 的 `MCP_TARGETS` 示例。先完成本地检查与隔离的协议/权限测试；提交推送和服务器拉取重建是授权后的发布阶段。
+按 [MCP 规范](../standards/mcp-service.md)创建 crate、配置 Entry、校验 Host/Origin、返回格式、身份传递与文件直传；在 control MCP 中心登记入口，客户端接入候选由管理 API 返回。登记元数据不自动部署服务或扩大授权。采集、工具组和限定 Key 变更需要联合验证 control、Runtime、项目 gate 与业务后端；先迁移和授权中心，再后端委托校验、MCP gate，最后开放管理界面和聚合入口。先完成本地检查与隔离的协议/权限测试；提交推送和服务器拉取重建是授权后的发布阶段。
 
 ## 9. 纯文档与规则
 

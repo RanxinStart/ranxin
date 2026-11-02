@@ -2,14 +2,14 @@
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
-import { LayoutDashboard, FolderKanban, FileJson, Activity, ScanLine, ClipboardList, GitBranch, Layers3, KeyRound, LogOut, Users, ScrollText, ShieldCheck, X, ArrowUpRight } from 'lucide-vue-next'
+import { LayoutDashboard, FolderKanban, FileJson, Activity, ScanLine, ClipboardList, GitBranch, Layers3, Boxes, LogOut, Users, ScrollText, ShieldCheck, X, ArrowUpRight } from 'lucide-vue-next'
 import { currentUser, logout } from '../auth'
 const open = defineModel<boolean>('open', { default: false })
 const route = useRoute()
 const groups = [
   { label: '工作空间', items: [{ path: '/dashboard', label: '仪表盘', icon: LayoutDashboard }, { path: '/projects', label: '项目管理', icon: FolderKanban }] },
-  { label: '运行管理', items: [{ path: '/config', label: '配置中心', icon: FileJson, admin: true }, { path: '/lifecycle', label: '生命周期', icon: Activity }, { path: '/discovery', label: '服务发现', icon: ScanLine }, { path: '/git', label: '分支管理', icon: GitBranch }] },
-  { label: '访问与治理', items: [{ path: '/oauth', label: 'MCP 授权', icon: ShieldCheck }, { path: '/api-keys', label: 'API Key', icon: KeyRound, admin: true }, { path: '/users', label: '用户管理', icon: Users, admin: true }, { path: '/audit', label: '审计日志', icon: ClipboardList }, { path: '/login-logs', label: '登录日志', icon: ScrollText, admin: true }] },
+  { label: '运行管理', items: [{ path: '/config', label: '配置中心', icon: FileJson, admin: true }, { path: '/lifecycle', label: '生命周期', icon: Activity }, { path: '/discovery', label: '服务发现', icon: ScanLine }, { path: '/mcp', label: 'MCP 中心', icon: Boxes }, { path: '/git', label: '分支管理', icon: GitBranch }] },
+  { label: '访问与治理', items: [{ path: '/oauth', label: 'MCP 授权', icon: ShieldCheck }, { path: '/users', label: '用户管理', icon: Users, admin: true }, { path: '/audit', label: '审计日志', icon: ClipboardList }, { path: '/login-logs', label: '登录日志', icon: ScrollText, admin: true }] },
 ]
 const visibleGroups = computed(() => groups.map(g => ({ ...g, items: g.items.filter(i => !('admin' in i && i.admin) || currentUser.value?.role === 'super_admin') })))
 const role = computed(() => ({ super_admin: '超级管理员', admin: '管理员', viewer: '只读用户' })[currentUser.value?.role ?? 'viewer'])

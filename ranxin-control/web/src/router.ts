@@ -12,6 +12,7 @@ import Login from './views/Login.vue'
 import UserManagement from './views/UserManagement.vue'
 import LoginLogs from './views/LoginLogs.vue'
 import ApiKeys from './views/ApiKeys.vue'
+import McpCenter from './views/McpCenter.vue'
 import OAuth from './views/OAuth.vue'
 import OAuthConsent from './views/OAuthConsent.vue'
 
@@ -33,7 +34,9 @@ const router = createRouter({
     { path: '/git', component: Git },
     { path: '/users', component: UserManagement, meta: { requireSuperAdmin: true } },
     { path: '/login-logs', component: LoginLogs, meta: { requireSuperAdmin: true } },
-    { path: '/api-keys', component: ApiKeys, meta: { requireSuperAdmin: true } },
+    { path: '/mcp', component: McpCenter },
+    { path: '/api-keys', redirect: '/mcp?tab=credentials&credential=keys' },
+    { path: '/system-credentials', component: ApiKeys, meta: { requireSuperAdmin: true } },
   ],
 })
 

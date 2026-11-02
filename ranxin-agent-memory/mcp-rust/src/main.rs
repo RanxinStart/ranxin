@@ -11,7 +11,7 @@ use axum::{
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get,any},
     Router,
 };
 use rmcp::transport::streamable_http_server::{
@@ -21,6 +21,7 @@ use rmcp::transport::streamable_http_server::{
 use client::BackendClient;
 use config::Config;
 use tools::MemoryServer;
+use tower::ServiceExt;
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
@@ -97,11 +98,7 @@ async fn main() -> anyhow::Result<()> {
         .with_allowed_hosts(config.allowed_hosts.clone())
         .with_stateful_mode(false)
         .with_json_response(true);
-    let mcp_service = StreamableHttpService::new(
-        move || Ok(MemoryServer::new(client.clone())),
-        Arc::new(LocalSessionManager::default()),
-        mcp_config,
-    );
+    let mcp_handler=move |req:Request| {let client=client.clone().with_delegation(req.extensions().get::<auth::CallerContext>().and_then(|c|c.backend_token.clone()));let config=mcp_config.clone();async move {StreamableHttpService::new(move||Ok(MemoryServer::new(client.clone())),Arc::new(LocalSessionManager::default()),config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}};
 
     let app = Router::new()
         .route(
@@ -113,7 +110,7 @@ async fn main() -> anyhow::Result<()> {
             get(auth::metadata).with_state(auth_gate.clone()),
         )
         .route("/mcp/version", get(version_handler))
-        .nest_service("/mcp", mcp_service)
+        .route("/mcp",any(mcp_handler.clone())).route("/mcp/",any(mcp_handler))
         .layer(axum::middleware::from_fn_with_state(
             allowed_origins,
             origin_middleware,

@@ -42,14 +42,18 @@ MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project 
 
 新建或修改工具时，不得把“后端接受了服务密钥”写成“入站用户已通过认证”。若需要逐调用者鉴权与审计，应显式携带经过校验的请求/会话身份，并验证并发隔离；禁止把请求凭证写入全局可变字段。
 
-**已核实的实现差距（2026-10-26，仅静态核查）**：[view](../../ranxin-view/mcp-doc/src/main.rs) 与 [memory](../../ranxin-agent-memory/mcp-rust/src/main.rs) 的 `touch_key_middleware` 异步留痕后继续执行请求，缺少 key 或校验失败也不在该中间件拒绝；它不能作为入口访问控制的证据。本轮文档整理不修改部署或该运行时行为，相关鉴权修复需在对应任务验证完整调用链。
+当前 view / memory 的 gate 使用 control 的 `/api/mcp/authorize` 进行 resource、target、工具与 scope 校验。每次请求创建持有短期后端委托的独立客户端，后端优先验证 `X-MCP-Delegation` 并复核当前来源凭证和工具策略；失败不能回退为 Root。不得通过旧的无目标 Key verify 接口接受限定 Key。目录采集委托只允许元数据，不允许 tools/call；OAuth token 不跨受众透传。
+
+工具组与采集由 control 下的独立低权限 `mcp-runtime/` 执行，不能继承管理进程的数据库、JWT、Docker 或项目目录权限。聚合入口只宣告已验证的 tools 能力和 2025 协议版本，不因规范更新而宣称已支持全部新版行为。实现和发布顺序见 [MCP 中心说明](../plans/mcp-center.md)。
+
+**历史检查记录（2026-10-26，仅静态核查）**：当时 view 与 memory 的 `touch_key_middleware` 异步留痕后继续请求，不能作为入口访问控制的证据。后续代码已引入 [view AuthGate](../../ranxin-view/mcp-doc/src/auth.rs) 与 [memory AuthGate](../../ranxin-agent-memory/mcp-rust/src/auth.rs) 的入站拒绝逻辑；该历史记录不代表当前缺少入站鉴权。修改时核对当前 gate、工具权限和完整调用链测试，不能把异步留痕视为访问控制。
 
 ## 5. 开发流程
 
 1. 阅读本规范、子系统规则及涉及的领域标准，明确工具权限、后端边界与支持的客户端。
 2. 创建独立 crate，配置显式客户端身份和环境变量；工具输入模型派生现有 rmcp 所需类型。
 3. 工具调用后端 API，遵循 §6 的返回格式、Host/Origin、上下文与传输限制。
-4. Entry 配置服务路径；更新 [control ApiKeys.vue](../../ranxin-control/web/src/views/ApiKeys.vue) 的 `MCP_TARGETS`，包括 endpoint、serverName 和必要的 `target` 等请求头。
+4. Entry 配置服务路径；在 [control MCP 中心](../../ranxin-control/web/src/views/McpCenter.vue)登记项目归属、endpoint、客户端标识、resource 和必要的 `target`。接入候选由 `/api/mcp/connection-targets` 提供，不向前端复制另一份 URL 常量；登记不代表部署成功、同步成功或 OAuth 自动授权。已有 OAuth 资源与明确的工具 scope 映射共同形成资源目录，工具组资源由当前成员策略生成；工具组与目录都不能扩大已授予的权限。
 5. 新增子系统时更新根导航；新增工具时更新所属服务的接入说明，无需复制全部规则到根文件。
 6. 在 crate 目录执行 `cargo check`、相关 `cargo test`，用隔离环境完成 §9 协议和权限验证。
 7. 按凭证规范更新需要的 `.env.enc`；缺少离线口令时报告待办。提交、推送、服务器 pull 和重建仅在当前任务已经授权发布时执行。

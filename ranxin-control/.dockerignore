@@ -1,0 +1,10 @@
+*
+!server/
+!server/**
+!mcp-runtime/
+!mcp-runtime/**
+**/target
+**/.env
+**/.env.*
+**/*.log
+**/.git

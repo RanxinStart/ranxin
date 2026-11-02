@@ -14,18 +14,20 @@ RUN \
     rm -rf /var/lib/apt/lists/*
 
 # 复制 cargo 配置（含 rsproxy 镜像源）
-COPY .cargo/ .cargo/
-COPY Cargo.toml Cargo.lock* ./
+COPY server/.cargo/ .cargo/
+COPY server/Cargo.toml server/Cargo.lock ./
+# Local protocol harness is a development dependency; its source is resolved during lockfile loading.
+COPY mcp-runtime/ /mcp-runtime/
 
 # 依赖预编译（Docker 缓存优化）
 RUN mkdir src && echo "fn main() {}" > src/main.rs && \
-    CARGO_BUILD_JOBS=1 cargo build --release && rm -rf src
+    CARGO_BUILD_JOBS=1 cargo build --release --locked && rm -rf src
 
 # 复制真正的源代码与 migration 文件（include_str! 编译期依赖）
-COPY src/ src/
+COPY server/src/ src/
 # 模板文件与迁移脚本需要在运行时可用，也复制到构建上下文
-COPY src/templates/ src/templates/
-RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release
+COPY server/src/templates/ src/templates/
+RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
 
 # ===== 运行阶段 =====
 FROM debian:bookworm-slim
