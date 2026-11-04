@@ -277,7 +277,7 @@ onMounted(loadProject);
         </button>
         <button
           type="submit"
-          class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
+          class="flex items-center gap-2 px-4 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
           :disabled="saving"
         >
           <Save class="w-4 h-4" />

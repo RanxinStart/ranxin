@@ -23,7 +23,7 @@ const {
     :title="dialogTitle"
     :busy="submitting"
     :alert="dialog.mode === 'delete'"
-    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeDialog()"
     ><template v-if="dialog.mode"
       ><div>
@@ -150,8 +150,8 @@ const {
             class="px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
             :class="
               dialog.mode === 'delete'
-                ? 'bg-rx-danger hover:bg-rx-danger/90 text-white'
-                : 'bg-rx-primary hover:bg-rx-primary-hover'
+                ? 'bg-rx-danger hover:bg-rx-danger/90 text-rx-on-danger'
+                : 'bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary'
             "
             :disabled="submitting"
             @click="submitDialog"

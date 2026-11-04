@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { Info, Plus, RefreshCw, Search } from "lucide-vue-next";
+import AppBadge from "@/components/base/AppBadge.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import { useServiceRegistry } from "@/composables/useServiceRegistry";
 import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";
 import ServiceDetailsPopup from "@/popup/mcp/ServiceDetailsPopup.vue";
@@ -26,36 +31,42 @@ const {
 </script>
 
 <template>
-  <section class="mcp-registry">
-    <div class="section-heading">
-      <div>
-        <h3 class="panel-title">服务注册表</h3>
-        <p class="page-description !mt-1">登记项目归属、公开入口与资源身份，保留原有 MCP 地址。</p>
+  <section>
+    <div
+      class="mb-5 flex flex-wrap items-center justify-between gap-4 max-sm:items-start max-sm:gap-3.5"
+    >
+      <div class="max-sm:basis-full">
+        <h3 class="text-[15px] font-semibold">服务注册表</h3>
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+          登记项目归属、公开入口与资源身份，保留原有 MCP 地址。
+        </p>
       </div>
       <div class="flex gap-2">
-        <button type="button" class="button" :disabled="loading" @click="load">
+        <AppButton :disabled="loading" @click="load">
           <RefreshCw :size="15" :class="{ 'animate-spin': loading }" />刷新
-        </button><button
-          type="button"
+        </AppButton>
+        <AppButton
           v-if="canManage"
-          class="button button-primary"
+          variant="primary"
           :disabled="loading || !projects.length"
           @click="openForm()"
         >
           <Plus :size="15" />注册服务
-        </button>
+        </AppButton>
       </div>
     </div>
-    <div v-if="error" role="alert" class="notice">{{ error }}</div>
-    <label class="mcp-search mb-4"
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
+    <label
+      class="mb-4 flex min-h-10 items-center gap-2.5 rounded-lg border border-rx-border bg-rx-panel px-3 text-rx-muted focus-within:outline-2 focus-within:outline-rx-primary focus-within:outline-offset-2"
       ><Search :size="16" />
       <input
         v-model="search"
+        class="w-full min-w-0 border-0 bg-transparent text-xs text-rx-text outline-none"
         aria-label="搜索 MCP 服务"
         placeholder="搜索服务、项目、入口或 target…"
       ></label
     >
-    <div class="panel overflow-x-auto" :aria-busy="loading">
+    <AppPanel class="overflow-x-auto" :aria-busy="loading">
       <table class="w-full text-left">
         <thead class="bg-rx-panel-elevated/50">
           <tr>
@@ -87,16 +98,16 @@ const {
               <p class="text-[11px] text-rx-muted mt-1">{{ health(service.sync_status) }}</p>
             </td>
             <td>
-              <span class="badge" :class="service.enabled ? 'text-rx-success' : 'text-rx-muted'">{{
+              <AppBadge :tone="service.enabled ? 'success' : 'neutral'">{{
                 service.enabled ? "目录启用" : "目录停用"
-              }}</span>
+              }}</AppBadge>
             </td>
             <td class="text-right">
-              <button type="button" class="button" @click="showDetail(service)">详情</button>
+              <AppButton @click="showDetail(service)">详情</AppButton>
             </td>
           </tr>
           <tr v-if="!filtered.length">
-            <td colspan="5" class="empty-state">
+            <AppEmptyState as="td" colspan="5">
               {{
                 loading
                   ? "正在读取注册表…"
@@ -104,13 +115,15 @@ const {
                     ? "没有匹配的服务。"
                     : "暂无登记的 MCP 服务。请先在项目管理中登记归属项目，再注册服务。"
               }}
-            </td>
+            </AppEmptyState>
           </tr>
         </tbody>
       </table>
-    </div>
-    <div class="mcp-info">
-      <Info :size="17" />
+    </AppPanel>
+    <div
+      class="mt-5 flex items-start gap-2.5 rounded-lg bg-rx-primary-muted px-[18px] py-[15px] text-xs leading-[1.9] text-rx-primary"
+    >
+      <Info :size="17" class="mt-[3px] shrink-0" />
       <p>
         注册只维护控制面元数据，不创建容器、不修改 Entry 路由、不授予 OAuth
         权限。在“目录同步”中引用服务凭证并同步工具；状态仅反映最近一次真实采集结果。

@@ -14,7 +14,7 @@ const { revokeTarget, revoking, closeRevoke, submitRevoke } = model;
     title="吊销 API Key"
     :busy="revoking"
     alert
-    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeRevoke()"
     ><template v-if="revokeTarget"
       ><div>
@@ -47,7 +47,7 @@ const { revokeTarget, revoking, closeRevoke, submitRevoke } = model;
           >
           <button
             type="button"
-            class="px-4 py-2 rounded-lg bg-rx-danger hover:bg-rx-danger/90 text-white transition-colors disabled:opacity-50"
+            class="px-4 py-2 rounded-lg bg-rx-danger hover:bg-rx-danger/90 text-rx-on-danger transition-colors disabled:opacity-50"
             :disabled="revoking"
             @click="submitRevoke"
           >

@@ -3,6 +3,11 @@ import { Info, RefreshCw, Search } from "lucide-vue-next";
 import { computed, onMounted, ref } from "vue";
 import { getMcpTools, updateMcpToolPolicy } from "@/api";
 import { currentUser } from "@/auth";
+import AppBadge from "@/components/base/AppBadge.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import ToolDetailsPopup from "@/popup/mcp/ToolDetailsPopup.vue";
 import type { McpToolDto } from "@/types/mcp";
 
@@ -61,25 +66,29 @@ onMounted(load);
 </script>
 <template>
   <section>
-    <div class="section-heading">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h3 class="panel-title">工具目录</h3>
-        <p class="page-description !mt-1">控制台中的工具快照，不代表调用者已经获得执行权限。</p>
+        <h3 class="text-[15px] font-semibold">工具目录</h3>
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+          控制台中的工具快照，不代表调用者已经获得执行权限。
+        </p>
       </div>
-      <button type="button" class="button" :disabled="loading" @click="load">
+      <AppButton :disabled="loading" @click="load">
         <RefreshCw :size="15" :class="{ 'animate-spin': loading }" />刷新
-      </button>
+      </AppButton>
     </div>
-    <div v-if="error" class="notice" role="alert">{{ error }}</div>
-    <label class="mcp-search mb-4"
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
+    <label
+      class="mb-4 flex min-h-10 items-center gap-2.5 rounded-lg border border-rx-border bg-rx-panel px-3 text-rx-muted focus-within:outline-2 focus-within:outline-rx-primary focus-within:outline-offset-2"
       ><Search :size="16" />
       <input
         v-model="search"
+        class="w-full min-w-0 border-0 bg-transparent text-xs text-rx-text outline-none"
         aria-label="搜索 MCP 工具"
         placeholder="搜索工具名称、说明或来源服务…"
       ></label
     >
-    <div class="panel overflow-x-auto" :aria-busy="loading">
+    <AppPanel class="overflow-x-auto" :aria-busy="loading">
       <table class="w-full text-left">
         <thead class="bg-rx-panel-elevated/50">
           <tr>
@@ -103,22 +112,18 @@ onMounted(load);
             </td>
             <td>
               <span v-if="!tool.required_scopes.length" class="text-xs text-rx-muted">尚未配置</span
-              ><span v-for="scope in tool.required_scopes" :key="scope" class="badge font-mono">{{
+              ><AppBadge v-for="scope in tool.required_scopes" :key="scope" class="font-mono">{{
                 scope
-              }}</span>
+              }}</AppBadge>
             </td>
             <td>
-              <span
-                class="badge"
-                :class="tool.snapshot_stale ? 'text-rx-warning' : 'text-rx-success'"
-                >{{
-                  tool.snapshot_stale ? "待复核" : "已同步"
-                }}</span
-              >
+              <AppBadge :tone="tool.snapshot_stale ? 'warning' : 'success'">{{
+                tool.snapshot_stale ? "待复核" : "已同步"
+              }}</AppBadge>
             </td>
           </tr>
           <tr v-if="!filtered.length">
-            <td colspan="4" class="empty-state">
+            <AppEmptyState as="td" colspan="4">
               {{
                 loading
                   ? "正在读取工具快照…"
@@ -126,13 +131,15 @@ onMounted(load);
                     ? "没有匹配的工具。"
                     : "还没有工具快照。请在目录同步中选择服务凭证引用并发起同步。"
               }}
-            </td>
+            </AppEmptyState>
           </tr>
         </tbody>
       </table>
-    </div>
-    <div class="mcp-info">
-      <Info :size="17" />
+    </AppPanel>
+    <div
+      class="mt-5 flex items-start gap-2.5 rounded-lg bg-rx-primary-muted px-[18px] py-[15px] text-xs leading-[1.9] text-rx-primary"
+    >
+      <Info :size="17" class="mt-[3px] shrink-0" />
       <p>
         scope 映射必须明确维护，不从工具名称或 annotations 自动授予权限。目录接口单次最多返回 1000
         项；聚合入口按调用者权限分页返回可见工具。

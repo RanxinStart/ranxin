@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RefreshCw, Server } from "lucide-vue-next";
+import AppPanel from "@/components/base/AppPanel.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 
 const { model, mode } = defineProps<{
@@ -10,10 +11,7 @@ const { rootKey, rootLoading, rootActionError, rotateDialogOpen } = model;
 </script>
 
 <template>
-  <div
-    v-if="mode === 'service'"
-    class="mb-6 bg-rx-panel border border-rx-border rounded-xl p-4 sm:p-5"
-  >
+  <AppPanel v-if="mode === 'service'" class="mb-6 p-4 sm:p-5">
     <div class="flex items-start justify-between gap-4 flex-wrap">
       <div class="flex items-center gap-3">
         <span class="p-2 rounded-lg bg-rx-primary/10 text-rx-primary">
@@ -82,5 +80,5 @@ const { rootKey, rootLoading, rootActionError, rotateDialogOpen } = model;
     <div v-else class="mt-3 text-sm text-rx-muted">
       尚未创建内部 Root Key，点击右上角「轮换」生成。
     </div>
-  </div>
+  </AppPanel>
 </template>

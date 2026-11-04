@@ -11,7 +11,7 @@ const { openMcpModal, revealModal, closeReveal, revealCopied, copyRevealKey } = 
   <PopupFrame
     :model-value="Boolean(revealModal.open)"
     title="查看 API Key"
-    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeReveal()"
     ><template v-if="revealModal.open"
       ><div>
@@ -57,7 +57,7 @@ const { openMcpModal, revealModal, closeReveal, revealCopied, copyRevealKey } = 
               <button
                 id="apikeymanagement-field-3"
                 type="button"
-                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-sm transition-colors"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary text-sm transition-colors"
                 @click="copyRevealKey"
               >
                 <Copy v-if="!revealCopied" class="w-4 h-4" />

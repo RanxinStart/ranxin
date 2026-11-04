@@ -21,7 +21,10 @@ const menuOpen = ref(false);
         <AppSidebar v-model:open="menuOpen" />
         <div class="flex-1 flex flex-col min-w-0">
           <AppHeader @menu="menuOpen = !menuOpen" />
-          <main id="main-content" class="workspace-main">
+          <main
+            id="main-content"
+            class="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 pt-[26px] pb-10 sm:px-[clamp(20px,3.5vw,56px)] sm:pt-10 sm:pb-16"
+          >
             <RouterView />
           </main>
         </div>

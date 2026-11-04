@@ -4,6 +4,11 @@ import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { login } from "@/api";
 import { checkAuth } from "@/auth";
+import AppBrandMark from "@/components/base/AppBrandMark.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppIconButton from "@/components/base/AppIconButton.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AuthShell from "@/components/base/AuthShell.vue";
 import { useTheme } from "@/composables/useTheme";
 
 const route = useRoute();
@@ -33,69 +38,83 @@ async function submit() {
 }
 </script>
 <template>
-  <div class="standalone-page">
-    <div class="auth-layout">
-      <section class="auth-intro">
-        <div>
-          <span class="brand-mark mb-8"><Layers3 :size="24" /></span>
-          <p class="eyebrow">RANXIN / CONTROL PLANE</p>
-          <h1>让服务有序，<br>让访问可控。</h1>
-          <p class="page-description mt-5">一个统一的控制面，连接项目、运行管理与身份授权。</p>
-        </div>
-        <div>
-          <div class="relation-line">
-            <span class="relation-node">统一身份</span><ArrowRight :size="16" />
-            <span class="relation-node">访问授权</span>
-          </div>
-          <p class="text-xs text-rx-muted mt-4 flex items-center gap-2">
-            <ShieldCheck :size="14" />
-            使用 control 账号登录
-          </p>
-        </div>
-      </section>
-      <section class="auth-form">
-        <p class="eyebrow">欢迎回来</p>
-        <h2>{{ route.query.next ? "登录以继续授权" : "登录控制台" }}</h2>
-        <p class="page-description">使用你的账号，进入 Ranxin 工作空间。</p>
-        <div v-if="error" class="notice" role="alert">{{ error }}</div>
-        <form @submit.prevent="submit">
-          <label class="field" for="username"
-            >账号<input
-              id="username"
-              v-model="username"
-              required
-              autocomplete="username"
-              placeholder="输入账号"
-              :disabled="loading"
-            ></label
+  <AuthShell>
+    <template #intro>
+      <div>
+        <AppBrandMark size="lg" class="mb-8"><Layers3 :size="24" /></AppBrandMark>
+        <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
+          RANXIN / CONTROL PLANE
+        </p>
+        <h1 class="text-[27px] font-semibold leading-[1.4] tracking-[-1.4px] md:text-4xl">
+          让服务有序，<br>让访问可控。
+        </h1>
+        <p class="mt-5 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+          一个统一的控制面，连接项目、运行管理与身份授权。
+        </p>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 text-xs text-rx-muted">
+          <span
+            class="flex-1 rounded-[10px] border border-rx-border bg-rx-panel px-4 py-3 text-center"
+            >统一身份</span
+          ><ArrowRight :size="16" />
+          <span
+            class="flex-1 rounded-[10px] border border-rx-border bg-rx-panel px-4 py-3 text-center"
+            >访问授权</span
           >
-          <label class="field" for="password"
-            >密码<input
-              id="password"
-              v-model="password"
-              type="password"
-              required
-              autocomplete="current-password"
-              placeholder="输入密码"
-              :disabled="loading"
-            ></label
-          >
-          <button type="submit" class="button button-primary w-full mt-7" :disabled="loading">
-            {{ loading ? "正在登录…" : "登录并继续" }}<ArrowRight :size="16" />
-          </button>
-        </form>
-        <div class="auth-footer">
-          <span>control.ranxin.cc</span
-          ><button
-            type="button"
-            class="icon-button"
-            :aria-label="theme === 'light' ? '切换深色主题' : '切换浅色主题'"
-            @click="toggleTheme"
-          >
-            <Moon v-if="theme === 'light'" :size="17" /><Sun v-else :size="17" />
-          </button>
         </div>
-      </section>
+        <p class="mt-4 flex items-center gap-2 text-xs text-rx-muted">
+          <ShieldCheck :size="14" />
+          使用 control 账号登录
+        </p>
+      </div>
+    </template>
+    <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">欢迎回来</p>
+    <h2 class="text-[25px] font-semibold tracking-[-0.6px]">
+      {{ route.query.next ? "登录以继续授权" : "登录控制台" }}
+    </h2>
+    <p class="mt-2.5 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+      使用你的账号，进入 Ranxin 工作空间。
+    </p>
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
+    <form @submit.prevent="submit">
+      <label class="mt-5 flex flex-col gap-2 text-xs" for="username"
+        >账号<input
+          id="username"
+          v-model="username"
+          required
+          autocomplete="username"
+          placeholder="输入账号"
+          :disabled="loading"
+          class="w-full rounded-lg border border-rx-border bg-rx-bg px-3.5 py-2.5"
+        ></label
+      >
+      <label class="mt-5 flex flex-col gap-2 text-xs" for="password"
+        >密码<input
+          id="password"
+          v-model="password"
+          type="password"
+          required
+          autocomplete="current-password"
+          placeholder="输入密码"
+          :disabled="loading"
+          class="w-full rounded-lg border border-rx-border bg-rx-bg px-3.5 py-2.5"
+        ></label
+      >
+      <AppButton type="submit" variant="primary" class="mt-7 w-full" :disabled="loading">
+        {{ loading ? "正在登录…" : "登录并继续" }}<ArrowRight :size="16" />
+      </AppButton>
+    </form>
+    <div
+      class="mt-7 flex items-center justify-between border-t border-rx-border pt-5 text-[11px] text-rx-muted"
+    >
+      <span>control.ranxin.cc</span
+      ><AppIconButton
+        :label="theme === 'light' ? '切换深色主题' : '切换浅色主题'"
+        @click="toggleTheme"
+      >
+        <Moon v-if="theme === 'light'" :size="17" /><Sun v-else :size="17" />
+      </AppIconButton>
     </div>
-  </div>
+  </AuthShell>
 </template>

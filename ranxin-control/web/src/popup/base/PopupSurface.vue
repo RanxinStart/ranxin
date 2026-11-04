@@ -90,7 +90,7 @@ onBeforeUnmount(() => props.signal.removeEventListener("abort", cancel));
         class="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] -translate-1/2 overflow-y-auto focus:outline-none"
         :class="
           options.contentClass ||
-          'w-[calc(100vw-2rem)] max-w-2xl rounded-xl border border-rx-border bg-rx-panel shadow-2xl'
+          'w-[calc(100vw-2rem)] max-w-2xl rounded-xl border border-rx-border bg-rx-panel shadow-panel'
         "
         @escape-key-down="preventWhileBusy"
         @interact-outside="preventWhileBusy"

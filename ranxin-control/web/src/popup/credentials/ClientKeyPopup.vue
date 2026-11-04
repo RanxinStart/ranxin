@@ -41,7 +41,7 @@ const {
     :model-value="Boolean(showCreate)"
     title="新建 API Key"
     :busy="creating"
-    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeCreate()"
     ><template v-if="showCreate"
       ><div>
@@ -87,7 +87,7 @@ const {
                 <button
                   id="apikeymanagement-field-1"
                   type="button"
-                  class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-sm transition-colors"
+                  class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary text-sm transition-colors"
                   @click="copyKey"
                 >
                   <Copy v-if="!copied" class="w-4 h-4" />
@@ -135,24 +135,41 @@ const {
               >
               <p class="mt-1 text-xs text-rx-muted">Key 绑定当前账号，审计保留用户与客户端身份。</p>
             </div>
-            <div class="mcp-form-grid">
-              <label class="mcp-full"
-                >授权资源<select v-model="grantResource" @change="grantScopes = []">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label class="flex min-w-0 flex-col gap-2 text-xs md:col-span-2"
+                >授权资源<select
+                  v-model="grantResource"
+                  class="w-full rounded-lg border border-rx-border bg-rx-bg px-3 py-2.5 text-rx-text"
+                  @change="grantScopes = []"
+                >
                   <option v-for="r in resources" :key="r.resource" :value="r.resource">
                     {{ r.name }} · {{ r.resource }}
                   </option>
                 </select></label
               >
-              <label
-                >target<input v-model="grantTarget" placeholder="缺省留空；照片填 photo"></label
+              <label class="flex min-w-0 flex-col gap-2 text-xs"
+                >target<input
+                  v-model="grantTarget"
+                  class="w-full rounded-lg border border-rx-border bg-rx-bg px-3 py-2.5 text-rx-text"
+                  placeholder="缺省留空；照片填 photo"
+                ></label
               >
-              <label
-                >有效天数<input v-model.number="validDays" type="number" min="1" max="365"></label
+              <label class="flex min-w-0 flex-col gap-2 text-xs"
+                >有效天数<input
+                  v-model.number="validDays"
+                  type="number"
+                  min="1"
+                  max="365"
+                  class="w-full rounded-lg border border-rx-border bg-rx-bg px-3 py-2.5 text-rx-text"
+                ></label
               >
-              <fieldset class="mcp-full flex flex-wrap gap-3">
+              <fieldset class="flex flex-wrap gap-3 md:col-span-2">
                 <legend class="text-xs text-rx-muted mb-2">最小权限</legend>
-                <label v-for="scope in availableScopes" :key="scope" class="!flex-row items-center"
-                  ><input v-model="grantScopes" type="checkbox" :value="scope" class="!w-auto">
+                <label
+                  v-for="scope in availableScopes"
+                  :key="scope"
+                  class="flex flex-row items-center gap-2 text-xs"
+                  ><input v-model="grantScopes" type="checkbox" :value="scope" class="w-auto">
                   {{ scope }}</label
                 >
               </fieldset>
@@ -167,7 +184,7 @@ const {
               </button>
               <button
                 type="button"
-                class="px-4 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover transition-colors disabled:opacity-50"
+                class="px-4 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary transition-colors disabled:opacity-50"
                 :disabled="creating || !clientName.trim()"
                 @click="submitCreate"
               >

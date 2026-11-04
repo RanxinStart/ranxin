@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import AppBadge from "@/components/base/AppBadge.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import { useGovernancePanel } from "@/composables/useGovernancePanel";
 import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";
 import ToolProfilePopup from "@/popup/mcp/ToolProfilePopup.vue";
@@ -33,12 +38,12 @@ const { clientConfig } = model;
 
 <template>
   <section>
-    <div class="section-heading">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h3 class="panel-title">
+        <h3 class="text-[15px] font-semibold">
           {{ mode === "sync" ? "目录同步" : mode === "profiles" ? "虚拟 MCP 工具组" : "调用记录" }}
         </h3>
-        <p class="page-description !mt-1">
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
           {{
             mode === "sync"
               ? "独立采集、完整分页、原子替换；失败保留上次快照。"
@@ -49,45 +54,50 @@ const { clientConfig } = model;
         </p>
       </div>
       <div class="flex gap-2">
-        <button type="button" class="button" :disabled="loading || busy" @click="load">刷新</button
-        ><button
-          type="button"
-          v-if="mode === 'profiles' && admin"
-          class="button button-primary"
-          @click="edit()"
-        >
+        <AppButton :disabled="loading || busy" @click="load">刷新</AppButton>
+        <AppButton v-if="mode === 'profiles' && admin" variant="primary" @click="edit()">
           新建工具组
-        </button>
+        </AppButton>
       </div>
     </div>
-    <p v-if="error" role="alert" class="notice">{{ error }}</p>
-    <p v-if="notice" role="status" class="mcp-info">{{ notice }}</p>
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
+    <p
+      v-if="notice"
+      role="status"
+      class="mt-5 flex items-start gap-2.5 rounded-lg bg-rx-primary-muted px-[18px] py-[15px] text-xs leading-[1.9] text-rx-primary"
+    >
+      {{ notice }}
+    </p>
     <template v-if="mode === 'sync'"
-      ><div v-if="admin" class="panel p-5 mb-5 mcp-form-grid">
-        <label
-          >服务<select v-model="selected" @change="selectService">
+      ><AppPanel v-if="admin" class="mb-5 grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+        <label class="flex min-w-0 flex-col gap-[7px] text-xs"
+          >服务<select
+            v-model="selected"
+            class="w-full border border-rx-border bg-rx-bg px-[11px] py-[9px] text-rx-text"
+            @change="selectService"
+          >
             <option v-for="s in services" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select></label
-        ><label
+        ><label class="flex min-w-0 flex-col gap-[7px] text-xs"
           >自动同步周期（秒，0 为手动）<input
             v-model.number="interval"
             type="number"
             min="0"
             max="86400"
+            class="w-full border border-rx-border bg-rx-bg px-[11px] py-[9px] text-rx-text"
           ></label
-        ><label class="!flex-row items-center mcp-full"
-          ><input v-model="useRoot" type="checkbox" :disabled="!root" class="!w-auto">引用内部 Root
-          Key {{ root?.key_prefix }}（仅签发目录委托，不向 Runtime 提供原密钥）</label
-        ><button
-          type="button"
-          class="button button-primary"
+        ><label class="flex min-w-0 items-center gap-[7px] text-xs md:col-span-2"
+          ><input v-model="useRoot" type="checkbox" :disabled="!root">引用内部 Root Key
+          {{ root?.key_prefix }}（仅签发目录委托，不向 Runtime 提供原密钥）</label
+        ><AppButton
+          variant="primary"
           :disabled="busy || !selected || !useRoot || !root"
           @click="sync"
         >
           保存配置并同步
-        </button>
-      </div>
-      <div class="panel overflow-x-auto">
+        </AppButton>
+      </AppPanel>
+      <AppPanel class="overflow-x-auto">
         <table class="w-full text-left">
           <thead>
             <tr>
@@ -100,7 +110,7 @@ const { clientConfig } = model;
           <tbody>
             <tr v-for="j in jobs" :key="j.id">
               <td>{{ services.find((s) => s.id === j.service_id)?.name ?? j.service_id }}</td>
-              <td><span class="badge">{{ j.status }}</span></td>
+              <td><AppBadge>{{ j.status }}</AppBadge></td>
               <td>{{ j.attempts }}</td>
               <td>
                 {{ new Date(j.created_at).toLocaleString() }}
@@ -108,18 +118,18 @@ const { clientConfig } = model;
               </td>
             </tr>
             <tr v-if="!jobs.length">
-              <td colspan="4" class="empty-state">暂无同步任务</td>
+              <AppEmptyState as="td" colspan="4">暂无同步任务</AppEmptyState>
             </tr>
           </tbody>
         </table>
-      </div></template
+      </AppPanel></template
     >
     <template v-if="mode === 'profiles'"
       ><div class="grid lg:grid-cols-2 gap-4">
-        <article v-for="p in profiles" :key="p.id" class="panel p-6">
+        <AppPanel v-for="p in profiles" :key="p.id" as="article" class="p-6">
           <div class="flex justify-between">
             <h4>{{ p.name }}</h4>
-            <span class="badge">{{ p.enabled ? "启用" : "停用" }}</span>
+            <AppBadge>{{ p.enabled ? "启用" : "停用" }}</AppBadge>
           </div>
           <p class="text-sm text-rx-muted my-3">{{ p.description || "未填写说明" }}</p>
           <code class="block break-all text-xs text-rx-primary">{{ p.endpoint }}</code>
@@ -127,34 +137,33 @@ const { clientConfig } = model;
             {{ p.tool_ids.length }} 项成员 · 仅同步成功且启用的工具参与聚合
           </p>
           <div class="flex gap-2">
-            <button type="button" class="button" @click="config = p">接入配置</button
-            ><button type="button" v-if="admin" class="button" @click="edit(p)">编辑</button
-            ><button
-              type="button"
-              v-if="admin"
-              class="button text-rx-danger"
-              @click="deleteTarget = p"
-            >
-              删除
-            </button>
+            <AppButton @click="config = p">接入配置</AppButton>
+            <AppButton v-if="admin" @click="edit(p)">编辑</AppButton>
+            <AppButton v-if="admin" variant="danger" @click="deleteTarget = p">删除</AppButton>
           </div>
-        </article>
-        <p v-if="!profiles.length" class="panel empty-state">
+        </AppPanel>
+        <AppEmptyState
+          v-if="!profiles.length"
+          class="rounded-xl border border-rx-border bg-rx-panel"
+        >
           暂无工具组。先同步服务，再选择成员工具。
-        </p>
+        </AppEmptyState>
       </div>
-      <div v-if="config" class="panel p-6 mt-5">
+      <AppPanel v-if="config" class="p-6 mt-5">
         <div class="flex justify-between mb-3">
           <h4>{{ config.name }} · 接入配置</h4>
-          <button type="button" class="button" @click="config = null">关闭</button>
+          <AppButton @click="config = null">关闭</AppButton>
         </div>
-        <pre class="mcp-code" v-text="clientConfig"></pre>
-        <button type="button" class="button mt-3" @click="copy">复制配置</button>
+        <pre
+          class="overflow-auto rounded-[9px] border border-rx-border bg-rx-panel-elevated p-[18px] text-xs leading-[1.9]"
+          v-text="clientConfig"
+        ></pre>
+        <AppButton class="mt-3" @click="copy">复制配置</AppButton>
         <p class="text-xs text-rx-muted mt-3">
           在访问凭证中选择此工具组的资源 URI。工具组成员不扩大 Key 或 OAuth 的 scope；命名空间为
           server__tool。
         </p>
-      </div></template
+      </AppPanel></template
     >
     <GovernanceCallLog :model="model" :mode="mode" />
     <ToolProfilePopup :model="model" />
