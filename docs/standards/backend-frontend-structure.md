@@ -84,6 +84,8 @@ server/src/
 
 ## §2 前端结构标准
 
+新建及明确迁移的前端按 [前端技术规范](../preferences/frontend.md) 固定技术栈与自检命令；本节规定代码组织方式。
+
 ### §2.1 Vue 3 前端 — 目录结构
 
 **[MANDATORY]** 所有新建 Vue 3 前端**必须**遵循以下目录结构：
@@ -91,15 +93,19 @@ server/src/
 ```
 web/src/
 ├── main.ts                 # 入口：createApp + 插件注册
-├── App.vue                 # 根组件
+├── AppRoot.vue             # 根组件
 ├── router.ts               # 路由配置（vue-router 4）
 ├── api.ts                  # axios 实例 + API 函数封装
 ├── auth.ts                 # 鉴权状态管理（isAuthenticated / currentUser）
 ├── style.css               # 全局样式（Tailwind 入口）
 ├── env.d.ts                # 类型声明
-├── components/             # 通用组件（跨页面复用）
-│   ├── AppHeader.vue
-│   └── AppSidebar.vue
+├── components/             # 通用组件，按类型或业务域归类
+│   ├── base/BaseButton.vue
+│   └── layout/AppHeader.vue
+├── popup/                  # 函数式调用的弹窗，按类型或业务域归类
+│   └── project/DeleteProjectPopup.vue
+├── types/                  # 跨文件共享的业务类型，按业务域归类
+│   └── project.ts          # 如 ProjectDto、ProjectListVO
 ├── views/                  # 页面级组件（与路由一一对应）
 │   ├── Dashboard.vue
 │   └── ...
@@ -111,12 +117,14 @@ web/src/
 
 **关键约束：**
 
-1. **[MANDATORY]** 始终使用 `<script setup lang="ts">`，**禁止** Options API。
+1. **[MANDATORY]** 组件与 TypeScript 写法、别名规则按 [Vue 与 TypeScript 编码规范](vue-typescript.md)。
 2. **[MANDATORY]** API 调用统一封装在 `api.ts` 中，组件**禁止**直接 `axios.get(...)`。
 3. **[MANDATORY]** 业务数据通过 API 获取，不用 localStorage 作为业务数据事实来源；纯界面偏好可本地保存，token 存储与身份策略遵循 [统一鉴权](unified-auth.md)，不能由此推导必须把 token 放进 localStorage。
-4. **[PREFERRED]** 业务逻辑封装为 `composables/useXxx.ts`，优先复用 `@vueuse/core` 已有 composable。
-5. **[PREFERRED]** 优先使用 Tailwind 工具类，复杂重复样式可用 `@apply`。
+4. 业务组合式逻辑封装为 `composables/useXxx.ts`，通用能力遵守 [VueUse 使用规范](vueuse.md) 的复用要求。
+5. 样式及 UI 原语按 [样式规范](frontend-styles.md)。
 6. **[MANDATORY]** 业务路由前缀不得与 Vite 静态输出目录 `/assets/` 冲突；修改路由时同时验证静态资源与直接访问页面。
+7. **[MANDATORY]** 通用组件放 `components/{type}/`，基础封装放 `components/base/`。业务弹窗放 `popup/{type}/`，通过 [函数式弹窗](fn-component-gen.md) 调用。`type` 用职责或业务域命名，例如 `layout`、`project`。
+8. **[MANDATORY]** 跨文件共享的接口请求与响应契约放 `types/<domain>.ts`，以 `XxxRequestDto`、`XxxResponseDto` 或语义明确的 `XxxDto` 命名。经前端转换的视图模型用 `XxxVO`，在 API 或业务模块的明确边界完成映射。仅供一个文件使用的类型就地声明。
 
 ### §2.2 React 前端（ranxin-view/web 特例）
 
@@ -143,9 +151,8 @@ web/src/
 | 层 | 首选 | 次选 | 说明 |
 |----|------|------|------|
 | 后端框架 | **Axum 0.8** (Rust) | FastAPI (Python) | 新建后端优先 Rust/Axum；Python 仅用于 AI/MCP 场景 |
-| 前端框架 | **Vue 3** + Vite + TS | React + Vite + TS | 新建前端优先 Vue 3；ranxin-view 历史沿用 React |
-| 样式 | **Tailwind CSS** | — | 全局统一 |
-| 组合式函数 | **VueUse** | — | Vue 3 项目必备 |
+| 前端技术栈 | [前端技术规范](../preferences/frontend.md) | — | 新建及明确迁移遵守固定选型；ranxin-view 的历史实现见 §2.2 |
+| 样式与 UI | [样式规范](frontend-styles.md) | — | Tailwind v4 与 Reka UI |
 | 数据库驱动 | **sqlx** (Rust) | psycopg2 (Python) | 编译时 SQL 校验 |
 | 鉴权 | **JWT + Cookie** | — | 统一由 ranxin-control 签发 |
 | 容器 | **nginx:alpine** (前端 Entry) | — | 每个子系统自带轻量 Web Server |

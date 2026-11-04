@@ -122,7 +122,7 @@
       ]
     },
     "project-structure": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.2",
       "history": [
         {
           "version": "1.0",
@@ -135,6 +135,32 @@
           "visual": "docs/rules/history/project-structure/1.0.visual.json",
           "htmlHash": "f1a5f363d4c33624134b8dac5e285ec137b84cde6cee4793b8f0d895f6bf049e",
           "snapshotVisualHash": "0c0a0f841953978df5a6d7b53611ece5674cda4a8fb0db37140f1fc207e3ea1b"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/backend-frontend-structure.md",
+          "sourceHash": "838ad1fbcccd2fc1c2e2e9a446c9b2cdc9cdd530f21233fca0e386e86f6c26ab",
+          "mdHash": "838ad1fbcccd2fc1c2e2e9a446c9b2cdc9cdd530f21233fca0e386e86f6c26ab",
+          "visualHash": "0f2969481f0eb9026a3bd736e01336244af043e63c5616ed031ba1f35a70834c",
+          "createdAt": "2026-11-04T02:35:52.671Z",
+          "md": "docs/rules/history/project-structure/1.1.md",
+          "html": "docs/rules/history/project-structure/1.1.html",
+          "visual": "docs/rules/history/project-structure/1.1.visual.json",
+          "htmlHash": "8c0cc10f42c8da894d6592987fd325d2e2fb13c50962fa1a445637e524489c06",
+          "snapshotVisualHash": "54fe0d01a821fd9d3ed0e01b1c246ec120347d57b1e8964139585663a2f9da0c"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/standards/backend-frontend-structure.md",
+          "sourceHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7",
+          "mdHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7",
+          "visualHash": "77acdbe870763df0ea841034e6608f9f279b21b009eabcfadae55a1b7a19e121",
+          "createdAt": "2026-11-04T03:39:44.816Z",
+          "md": "docs/rules/history/project-structure/1.2.md",
+          "html": "docs/rules/history/project-structure/1.2.html",
+          "visual": "docs/rules/history/project-structure/1.2.visual.json",
+          "htmlHash": "6b59f93f6630d454009a7c585e48ca0d15abbf2027b5f4336b580de9f9069ccd",
+          "snapshotVisualHash": "cd4113c45029b825257994ecb0ff8299f0dfb99e70f37b4cc2ef9c4969d60a39"
         }
       ]
     },
@@ -199,7 +225,7 @@
       ]
     },
     "root-agents": {
-      "currentVersion": "1.7",
+      "currentVersion": "1.9",
       "history": [
         {
           "version": "1.0",
@@ -303,6 +329,32 @@
           "visual": "docs/rules/history/root-agents/1.7.visual.json",
           "htmlHash": "9fe13951643451a5ad524049d2e864f6f5da3b15b64da59473a1a7abb412d556",
           "snapshotVisualHash": "272dba5dbd48ebe1bd63073a7206341d8cb6511f64516d2c4bf64f11b7a58d13"
+        },
+        {
+          "version": "1.8",
+          "source": "AGENTS.md",
+          "sourceHash": "6ec08f5f64b1367f4eb0e2d35114860fd317fc89af320297c6663e52312a66f8",
+          "mdHash": "6ec08f5f64b1367f4eb0e2d35114860fd317fc89af320297c6663e52312a66f8",
+          "visualHash": "45494333cc9f600c3f8d843d8b9c625c964b19db1862a0d4903b25479db919c1",
+          "createdAt": "2026-11-04T02:37:00.688Z",
+          "md": "docs/rules/history/root-agents/1.8.md",
+          "html": "docs/rules/history/root-agents/1.8.html",
+          "visual": "docs/rules/history/root-agents/1.8.visual.json",
+          "htmlHash": "13bbb34cdb5d9096130cbe9127a3848a68577c011cf209dfb7c188f44bf147fa",
+          "snapshotVisualHash": "fd0d26745589304ad4aeeeddaf4ae3caea384fe05cfbb5ebff5bd5f54fb8d6cc"
+        },
+        {
+          "version": "1.9",
+          "source": "AGENTS.md",
+          "sourceHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a",
+          "mdHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a",
+          "visualHash": "8c46a26d01d2194e03b2bb0195245243de2f3f47d3de853916e3d893587114c7",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/root-agents/1.9.md",
+          "html": "docs/rules/history/root-agents/1.9.html",
+          "visual": "docs/rules/history/root-agents/1.9.visual.json",
+          "htmlHash": "65c10ccf3f3cc8dca700e6ad9244e18d8a48761d8e414cd1550c30be2b4b6a57",
+          "snapshotVisualHash": "88116bfba1374b0a5d544b418f629efa91f82ef32d9a71f3a3171341e1703497"
         }
       ]
     },
@@ -432,7 +484,7 @@
       ]
     },
     "workflows": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.8",
       "history": [
         {
           "version": "1.0",
@@ -523,11 +575,37 @@
           "visual": "docs/rules/history/workflows/1.6.visual.json",
           "htmlHash": "278dd72217451beec2c08c7177b8db4b347d05513e1a47b94c24919462ec0dd0",
           "snapshotVisualHash": "46839c694cf9098671cb096333c11c030c40f75ff6e55779007ee9c0fd1a52b8"
+        },
+        {
+          "version": "1.7",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "21c179b5f65646dccd3fffc79022271476bef1f9901d749e4f3c769199a8c0df",
+          "mdHash": "21c179b5f65646dccd3fffc79022271476bef1f9901d749e4f3c769199a8c0df",
+          "visualHash": "215aa1767dc5be35da7326f99225f0dee87d30ae30d481b07ea1bc70ddae1f3a",
+          "createdAt": "2026-11-04T02:35:52.672Z",
+          "md": "docs/rules/history/workflows/1.7.md",
+          "html": "docs/rules/history/workflows/1.7.html",
+          "visual": "docs/rules/history/workflows/1.7.visual.json",
+          "htmlHash": "acfd460977aac8255a73b34916e10d2052ba3e2f87bc1be5be1b5744272da342",
+          "snapshotVisualHash": "42e76bd1b8b8ec48a978e83071fbc5116aeb3432d5e2636f4a5a1759a162ba4e"
+        },
+        {
+          "version": "1.8",
+          "source": "docs/guides/ai-workflows.md",
+          "sourceHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59",
+          "mdHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59",
+          "visualHash": "537a347e30c14a0023b37255161f1d4b26838aa511d566f057aa5360d90b66ea",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/workflows/1.8.md",
+          "html": "docs/rules/history/workflows/1.8.html",
+          "visual": "docs/rules/history/workflows/1.8.visual.json",
+          "htmlHash": "cce1043e7d937e74d6b7635c48082f8bbfa70637161fd0cddb0c85c817e0615d",
+          "snapshotVisualHash": "2f111cd43678814200b1463522ca2c26c2b41244f9b3754c42f96050b2627c3d"
         }
       ]
     },
     "frontend-preferences": {
-      "currentVersion": "1.1",
+      "currentVersion": "2.2",
       "history": [
         {
           "version": "1.0",
@@ -552,6 +630,45 @@
           "visual": "docs/rules/history/frontend-preferences/1.1.visual.json",
           "htmlHash": "f5ee2bc3dd1145b659a9c9c1db7b4777afa5231a1fbde5e809a9ea085f0a54f9",
           "snapshotVisualHash": "567f8206f97882f728e0f794c5a820434100010c02b37bb48a0042ad7532ddc8"
+        },
+        {
+          "version": "2.0",
+          "source": "docs/preferences/frontend.md",
+          "sourceHash": "4176001ee4f9b6567c365d862c35a1a8bd5d383bf6ff4c78774f4efc7a32673f",
+          "mdHash": "4176001ee4f9b6567c365d862c35a1a8bd5d383bf6ff4c78774f4efc7a32673f",
+          "visualHash": "ce0f79bbd5b61dc7d6184e138a6824504106f3f0e05e4eb4d78e66f75535ca89",
+          "createdAt": "2026-11-04T02:35:52.672Z",
+          "md": "docs/rules/history/frontend-preferences/2.0.md",
+          "html": "docs/rules/history/frontend-preferences/2.0.html",
+          "visual": "docs/rules/history/frontend-preferences/2.0.visual.json",
+          "htmlHash": "776342464ee271c541709d4b8b5beef4ce20ffc4745694a399fcfc1a375fc856",
+          "snapshotVisualHash": "fabb13aa90aea711243ab7c0be34702ddaf3822dda7ebb2012c83851ef1e0c1e"
+        },
+        {
+          "version": "2.1",
+          "source": "docs/preferences/frontend.md",
+          "sourceHash": "2920f402d1a43758a95b9d689ed979f5e59ab49fe0233d11d1488ee12178f33f",
+          "mdHash": "2920f402d1a43758a95b9d689ed979f5e59ab49fe0233d11d1488ee12178f33f",
+          "visualHash": "dfd1aad875fca7997ebdbe15e9d29a89c65356ab341f247c60f75844de954a89",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/frontend-preferences/2.1.md",
+          "html": "docs/rules/history/frontend-preferences/2.1.html",
+          "visual": "docs/rules/history/frontend-preferences/2.1.visual.json",
+          "htmlHash": "505acd1830e1f547e1247e9cc2f1bfa26c37d8afb2f2a563efecee99f38c95f4",
+          "snapshotVisualHash": "6dbeaf6d085f8e4820addb156fecf94b4da8e0535fc0a727276141e3e28c00af"
+        },
+        {
+          "version": "2.2",
+          "source": "docs/preferences/frontend.md",
+          "sourceHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88",
+          "mdHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88",
+          "visualHash": "5fd8397f4fe6abf7b2061a64abc96bd9f63016fa01a005b43915279351647a45",
+          "createdAt": "2026-11-04T04:16:25.057Z",
+          "md": "docs/rules/history/frontend-preferences/2.2.md",
+          "html": "docs/rules/history/frontend-preferences/2.2.html",
+          "visual": "docs/rules/history/frontend-preferences/2.2.visual.json",
+          "htmlHash": "eb1a38ea034217da9e4b93a02012323a087e9739ffe94fbb58e4f6d431cc1016",
+          "snapshotVisualHash": "0e65fb8bd9a7631e11e291deda7f5cb6c4af09a0f62d62fa5397fed853ca5eac"
         }
       ]
     },
@@ -692,7 +809,7 @@
       ]
     },
     "control-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.4",
       "history": [
         {
           "version": "1.0",
@@ -731,6 +848,32 @@
           "visual": "docs/rules/history/control-local/1.2.visual.json",
           "htmlHash": "83b4758332ee48805d2973afb022dd689dd27915e5eaebc089d5b375870d0bb9",
           "snapshotVisualHash": "5283be88721b841f36ce5d314259641f412fb9779a2369db48dc3d1a173798c9"
+        },
+        {
+          "version": "1.3",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
+          "mdHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
+          "visualHash": "f1ce118c3722617b402cac412fe954e923d29d03f3aa0c51cdc074e05417b1d5",
+          "createdAt": "2026-11-04T04:36:39.626Z",
+          "md": "docs/rules/history/control-local/1.3.md",
+          "html": "docs/rules/history/control-local/1.3.html",
+          "visual": "docs/rules/history/control-local/1.3.visual.json",
+          "htmlHash": "3ba1bb6bf733b6c380d60ac2e1759f15c3f374f3aa7f34d7edda317c77013c38",
+          "snapshotVisualHash": "d04a45bc3f2681422fb18b8c45f0354bd75e87937408dfdd2a690e9d80fc7a2a"
+        },
+        {
+          "version": "1.4",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
+          "mdHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
+          "visualHash": "e4eaff1514e955a1c4fa3ca105a40cde0ea0bd688d13509b1c30534a2133d6d1",
+          "createdAt": "2026-11-04T04:38:26.243Z",
+          "md": "docs/rules/history/control-local/1.4.md",
+          "html": "docs/rules/history/control-local/1.4.html",
+          "visual": "docs/rules/history/control-local/1.4.visual.json",
+          "htmlHash": "0913facd9cb7a7d7b45925f0d67cc8107cde9f0c3bcdba9e5ba1fefd1ec17aa3",
+          "snapshotVisualHash": "76884b2f59c4b5da19ea1b3768c2bad9fb90037312d7f962ca579d5c095e36d6"
         }
       ]
     },
@@ -1298,9 +1441,195 @@
           "snapshotVisualHash": "cf75ec49ba1493dbeb85fe68beedcdeb3ab2170639da18e8ae14a53609097551"
         }
       ]
+    },
+    "vueuse": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/vueuse.md",
+          "sourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812",
+          "mdHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812",
+          "visualHash": "8a02b2506cf9c77892ebd32bb149f00f0ab96a039f3638e41fdcbe21fa9f863e",
+          "createdAt": "2026-11-04T02:35:52.672Z",
+          "md": "docs/rules/history/vueuse/1.0.md",
+          "html": "docs/rules/history/vueuse/1.0.html",
+          "visual": "docs/rules/history/vueuse/1.0.visual.json",
+          "htmlHash": "1d8be94bd8b10cb294dba60ec68cd8cb440e6849a759978a96c26a4664b4cb1a",
+          "snapshotVisualHash": "4382554c9484145f1b4cbcbcea0f77f0e580491b93f843d38861a342658e9042"
+        }
+      ]
+    },
+    "vue-typescript": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/vue-typescript.md",
+          "sourceHash": "83ea9d9c159027e01b4a594dbf0eea0fb2921795e7f40c466459d12a24c21b56",
+          "mdHash": "83ea9d9c159027e01b4a594dbf0eea0fb2921795e7f40c466459d12a24c21b56",
+          "visualHash": "fadf2e3a92894069a3b5bb8d08e0a309842e254651bad72389990c8eb14e6a4e",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/vue-typescript/1.0.md",
+          "html": "docs/rules/history/vue-typescript/1.0.html",
+          "visual": "docs/rules/history/vue-typescript/1.0.visual.json",
+          "htmlHash": "582b9ef9fa7c4aa6c0f5a95c065d488641f545f256da61fc4935a106b8592f54",
+          "snapshotVisualHash": "20f4f68f3d5880f101ea490e7ae50f12b77a7720ae8e6c7925ba3b9a6761a8bf"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/vue-typescript.md",
+          "sourceHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579",
+          "mdHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579",
+          "visualHash": "3fd09c53ef479050a12e535358f951bcd52c7a166fd95d44347e8499363062f1",
+          "createdAt": "2026-11-04T04:16:25.058Z",
+          "md": "docs/rules/history/vue-typescript/1.1.md",
+          "html": "docs/rules/history/vue-typescript/1.1.html",
+          "visual": "docs/rules/history/vue-typescript/1.1.visual.json",
+          "htmlHash": "800f18cf9a7a69810b59c6516d98854704b0792686a97b0c47be4ff12381c3f0",
+          "snapshotVisualHash": "97e1dcceca1bc21ed0f28347a5294b62f7b418004e4619cf0864a7e82373c421"
+        }
+      ]
+    },
+    "frontend-styles": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/frontend-styles.md",
+          "sourceHash": "dc048343420d7fddd509a5041a2b1e4101584d1c72eadbd71576e1c892f970ac",
+          "mdHash": "dc048343420d7fddd509a5041a2b1e4101584d1c72eadbd71576e1c892f970ac",
+          "visualHash": "debc050435716a79e96fd88e81c56f90ce894956f50df703930c399be563b1df",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/frontend-styles/1.0.md",
+          "html": "docs/rules/history/frontend-styles/1.0.html",
+          "visual": "docs/rules/history/frontend-styles/1.0.visual.json",
+          "htmlHash": "e0dd23633e4b33db2436138ded647c89b68dac9a7f937087c414c7ac7ace1705",
+          "snapshotVisualHash": "8fb5d8030eda72040cff21c74112db180c0075690dca52ab8a3146aafd10cb9a"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/frontend-styles.md",
+          "sourceHash": "68c934451b523c6adadd52e4543ef3a035869c3208f2b3e44531f93f057447c8",
+          "mdHash": "68c934451b523c6adadd52e4543ef3a035869c3208f2b3e44531f93f057447c8",
+          "visualHash": "d38632ec844b762f2a0eed82823e2010d74c5908f2438d33f2dc5b63d8c3bd38",
+          "createdAt": "2026-11-04T04:36:39.626Z",
+          "md": "docs/rules/history/frontend-styles/1.1.md",
+          "html": "docs/rules/history/frontend-styles/1.1.html",
+          "visual": "docs/rules/history/frontend-styles/1.1.visual.json",
+          "htmlHash": "943f26e9bce37d6d5ceb585d1aa2d7db5018f3d36bbdf5b7453e75d0343cf3fa",
+          "snapshotVisualHash": "efdf5bc8393f6b450cdd2766a064dfdfa67219b2706524e8a60df3c46811702e"
+        }
+      ]
+    },
+    "dependency-allowlist": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/dependency-allowlist.md",
+          "sourceHash": "5c001ae741a5182a8d6a47cfc3ec798558047d1ee41d4538b38c7e6ea87d8a52",
+          "mdHash": "5c001ae741a5182a8d6a47cfc3ec798558047d1ee41d4538b38c7e6ea87d8a52",
+          "visualHash": "2cb9df8a454820ed887a22d3145661998036b3c59de2d021e59522da5044bebd",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/dependency-allowlist/1.0.md",
+          "html": "docs/rules/history/dependency-allowlist/1.0.html",
+          "visual": "docs/rules/history/dependency-allowlist/1.0.visual.json",
+          "htmlHash": "b7baa667b35cd10f7cd02f7a43b904aea5bf0217d5b7677556cd5731302503a6",
+          "snapshotVisualHash": "67ebe9e854bf86f81b90f2f870a0cff40343c9296a5cb6b8b8b7332f0a0e53d6"
+        }
+      ]
+    },
+    "fn-component-gen": {
+      "currentVersion": "1.3",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/fn-component-gen.md",
+          "sourceHash": "94f3e19c06ba68f2e3aedc92f1c442beba56bfd282e5d81a9ad4c050c83ff878",
+          "mdHash": "94f3e19c06ba68f2e3aedc92f1c442beba56bfd282e5d81a9ad4c050c83ff878",
+          "visualHash": "861adc1ff46cdf4c1c315c34c00fc808b83287472d20e6108b2a4374687f904e",
+          "createdAt": "2026-11-04T03:39:44.817Z",
+          "md": "docs/rules/history/fn-component-gen/1.0.md",
+          "html": "docs/rules/history/fn-component-gen/1.0.html",
+          "visual": "docs/rules/history/fn-component-gen/1.0.visual.json",
+          "htmlHash": "4240097ccade20f55890b9954772fd4fc90a9e7653f0da4391257d3f7aad652b",
+          "snapshotVisualHash": "73a27d5425d6f39ce0434b93fc191dc931074feae0e8f5d982669b29cf6a5b4e"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/fn-component-gen.md",
+          "sourceHash": "e9ca73424ffd37a7814b1976d7bc6b7aad9cc38ea6b86eb7482365a03390d66c",
+          "mdHash": "e9ca73424ffd37a7814b1976d7bc6b7aad9cc38ea6b86eb7482365a03390d66c",
+          "visualHash": "73572749a21d64d0271ad70250b6dad5f91d5d22eaab2365973302674fe6395a",
+          "createdAt": "2026-11-04T04:03:00.270Z",
+          "md": "docs/rules/history/fn-component-gen/1.1.md",
+          "html": "docs/rules/history/fn-component-gen/1.1.html",
+          "visual": "docs/rules/history/fn-component-gen/1.1.visual.json",
+          "htmlHash": "ccd8b76700d40b833f88a0df61835905e95a9ff14fe3f82a6f34bfefe1990a26",
+          "snapshotVisualHash": "a5c9ba6247e026c116f9f58343c240eaa4467ce6e276498ffba026cb1d7e18ed"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/standards/fn-component-gen.md",
+          "sourceHash": "e1052d1b383da1f14a90c1c5a0b8110ad89212cbdebcef982074cd09472c2588",
+          "mdHash": "e1052d1b383da1f14a90c1c5a0b8110ad89212cbdebcef982074cd09472c2588",
+          "visualHash": "df40cbc99df63b1e40d12f6b14b8c30dfa6e95a0b2b91c07c8b94cfa5e420905",
+          "createdAt": "2026-11-04T04:16:25.058Z",
+          "md": "docs/rules/history/fn-component-gen/1.2.md",
+          "html": "docs/rules/history/fn-component-gen/1.2.html",
+          "visual": "docs/rules/history/fn-component-gen/1.2.visual.json",
+          "htmlHash": "bc309a3e621e42d88865e8c76aa4d473681e2f96a7ab9548e95c9d810d63203a",
+          "snapshotVisualHash": "3ec9ff80247016948d284703bfd17f773f68441a50ae1d6f307ee14a0e17e0d5"
+        },
+        {
+          "version": "1.3",
+          "source": "docs/standards/fn-component-gen.md",
+          "sourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8",
+          "mdHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8",
+          "visualHash": "3b73ca510ab33756069c5cea09dc623aa8153e1e5e7ae3567ff98d7d92688cf7",
+          "createdAt": "2026-11-04T04:36:39.626Z",
+          "md": "docs/rules/history/fn-component-gen/1.3.md",
+          "html": "docs/rules/history/fn-component-gen/1.3.html",
+          "visual": "docs/rules/history/fn-component-gen/1.3.visual.json",
+          "htmlHash": "22470f6964d6e613406718ec47942d2298ea4a933de0d5628919f4ce5c55369f",
+          "snapshotVisualHash": "c27150270b24a3827e159d999c1a914b4c5d9311efb89699fb4cff583541d062"
+        }
+      ]
+    },
+    "frontend-config": {
+      "currentVersion": "1.1",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/frontend-config.md",
+          "sourceHash": "dd85bbf6915c3856f668f632412a477c7bdde012a807760a5b5e4f321c890b68",
+          "mdHash": "dd85bbf6915c3856f668f632412a477c7bdde012a807760a5b5e4f321c890b68",
+          "visualHash": "dc7513ddad1ecc7be356809355cf766f488483b6aaebe516d8f5b1659d1d6e68",
+          "createdAt": "2026-11-04T04:16:25.058Z",
+          "md": "docs/rules/history/frontend-config/1.0.md",
+          "html": "docs/rules/history/frontend-config/1.0.html",
+          "visual": "docs/rules/history/frontend-config/1.0.visual.json",
+          "htmlHash": "b6525c5752a9846abed5cf67f7d9bcf96fe285949d6ca0fd5dae623d8d8b543f",
+          "snapshotVisualHash": "4ffb1e328fa012a9f6cfc3868bfadf8a6a53ae1138211c10bf56534f9a575843"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/frontend-config.md",
+          "sourceHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79",
+          "mdHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79",
+          "visualHash": "c312abfb38991f16d66afb0c42ff30aa6fad840b60a96352c4fecb340b737591",
+          "createdAt": "2026-11-04T04:36:39.625Z",
+          "md": "docs/rules/history/frontend-config/1.1.md",
+          "html": "docs/rules/history/frontend-config/1.1.html",
+          "visual": "docs/rules/history/frontend-config/1.1.visual.json",
+          "htmlHash": "374f93149d50f6848bdaf2eeeac1b61215636dcd7b1c5483b114657265bf977e",
+          "snapshotVisualHash": "3cce926468226cd8b228026dc6421e7a6a00a11416206b504dc1718501bf5b00"
+        }
+      ]
     }
   },
-  "catalogHash": "4fe35467556d5e4cd54910e659299704f5446fab1d95d705d7d009eb475a2464",
+  "catalogHash": "c4e91770a43a3cd779e41d513ffe23c42413b07841cdf9b89bcb9478d8c8b87f",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

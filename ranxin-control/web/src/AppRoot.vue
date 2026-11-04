@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import AppHeader from './components/AppHeader.vue'
-import AppSidebar from './components/AppSidebar.vue'
+import { FunctionGenView } from "@stardev/fn-component-gen";
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
+import AppHeader from "@/components/layout/AppHeader.vue";
+import AppSidebar from "@/components/layout/AppSidebar.vue";
 
-const route = useRoute()
-const isLoginPage = computed(() => route.path === '/login' || route.path === '/oauth/approve')
-const menuOpen = ref(false)
+const route = useRoute();
+const isLoginPage = computed(() => route.path === "/login" || route.path === "/oauth/approve");
+const menuOpen = ref(false);
 </script>
 
 <template>
+  <FunctionGenView />
   <div class="min-h-screen bg-rx-bg text-rx-text font-sans antialiased">
     <template v-if="isLoginPage">
       <RouterView />

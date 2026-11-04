@@ -1,91 +1,163 @@
-import axios from 'axios'
-import type { McpConnectionTarget, McpService, McpServiceRequest, McpTool } from './types/mcp'
+import axios, { type AxiosRequestConfig } from "axios";
+import type { AuditLogDto } from "@/types/audit";
+import type { CurrentUserDto, LoginLogPageDto, UserDto } from "@/types/auth";
+import type { ConfigPreviewDto, ConfigVersionDetailDto, ConfigVersionDto } from "@/types/config";
+import type { ApiKeyDto, IssuedApiKeyDto, RootKeyDto } from "@/types/credentials";
+import type { DashboardStatsDto } from "@/types/dashboard";
+import type { DiscoveredServiceDto } from "@/types/discovery";
+import type { GitPullDto, GitStatusDto } from "@/types/git";
+import type { LifecycleEventDto } from "@/types/lifecycle";
+import type {
+  McpCallDto,
+  McpConnectionTargetDto,
+  McpJobDto,
+  McpProfileDto,
+  McpServiceDto,
+  McpServiceRequestDto,
+  McpToolDto,
+} from "@/types/mcp";
+import type { OAuthConsentDto, OAuthGrantDto, OAuthResourceDto } from "@/types/oauth";
+import type {
+  ProjectDetailResponseDto,
+  ProjectSummaryDto,
+  ProjectWriteRequestDto,
+} from "@/types/project";
 
-const api = axios.create({
-  baseURL: '/api',
+const client = axios.create({
+  baseURL: "/api",
   timeout: 30000,
   withCredentials: true,
-})
+});
 
-api.interceptors.response.use(
+client.interceptors.response.use(
   (response) => response.data,
-  (error) => {
-    // 401 统一交给路由守卫处理，避免在登录页/守卫初始化时产生循环重定向
-    const message = error.response?.data?.error || error.message || '请求失败'
-    return Promise.reject(new Error(message))
-  }
-)
+  (error: unknown) => {
+    if (axios.isAxiosError<{ error?: unknown }>(error)) {
+      const message = error.response?.data?.error;
+      return Promise.reject(
+        new Error(typeof message === "string" && message ? message : error.message || "请求失败"),
+      );
+    }
+    return Promise.reject(error instanceof Error ? error : new Error("请求失败"));
+  },
+);
 
-export default api
-
-interface NavigationProject {
-  display_name: string
-  domain: string
-  extra_domains?: string[]
-  status: string
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
 }
 
-export async function getNavigationProjects(): Promise<NavigationProject[]> {
-  const res = await api.get('/projects') as { data: NavigationProject[] }
-  return res.data
+function read<T>(url: string, config?: AxiosRequestConfig) {
+  return client.get<unknown, ApiResponse<T>>(url, config);
 }
 
-// Git 分支管理
-export const getGitStatus = () => api.get('/git/status')
-export const pullGitRepo = () => api.post('/git/pull', {})
+export const getProjects = () => read<ProjectSummaryDto[]>("/projects");
+export const getProject = (id: number) => read<ProjectDetailResponseDto>(`/projects/${id}`);
+export const createProject = (payload: ProjectWriteRequestDto) => client.post("/projects", payload);
+export const updateProject = (id: number, payload: ProjectWriteRequestDto) =>
+  client.put(`/projects/${id}`, payload);
+export const unregisterProject = (id: number) => client.delete(`/projects/${id}`);
+export const getNavigationProjects = async () => (await getProjects()).data;
 
-// 鉴权
+export const getGitStatus = () => read<GitStatusDto>("/git/status");
+export const pullGitRepo = () => client.post<unknown, ApiResponse<GitPullDto>>("/git/pull", {});
+export const getDashboard = () => read<DashboardStatsDto>("/dashboard");
+export const getAuditLogs = () => read<AuditLogDto[]>("/audit");
+export const getDiscoveredServices = () => read<DiscoveredServiceDto[]>("/discovery");
+export const importDiscoveredServices = (services: string[], status: "registered" | "online") =>
+  client.post("/discovery/import", { services, status });
+
 export const login = (username: string, password: string) =>
-  api.post('/auth/login', { username, password })
-export const logout = () => api.post('/auth/logout', {})
-
-export const getOAuthGrants = () => api.get('/oauth/grants')
-export const getOAuthResources = () => api.get('/oauth/grants/resources')
-export const revokeOAuthGrant = (id: string) => api.post(`/oauth/grants/${id}/revoke`, {})
-export const getOAuthConsent = (requestId: string) => api.get('/oauth/consent', { baseURL: '/', params: { request_id: requestId } })
+  client.post("/auth/login", { username, password });
+export const logout = () => client.post("/auth/logout", {});
+export const getMe = () => read<CurrentUserDto | null>("/auth/me");
+export const getOAuthGrants = () => read<OAuthGrantDto[]>("/oauth/grants");
+export const getOAuthResources = () => read<OAuthResourceDto[]>("/oauth/grants/resources");
+export const revokeOAuthGrant = (id: string) => client.post(`/oauth/grants/${id}/revoke`, {});
+export const getOAuthConsent = (requestId: string) =>
+  client.get<unknown, OAuthConsentDto>("/oauth/consent", {
+    baseURL: "/",
+    params: { request_id: requestId },
+  });
 export const decideOAuthConsent = (requestId: string, csrfToken: string, approve: boolean) =>
-  api.post('/oauth/consent', { request_id: requestId, csrf_token: csrfToken, approve }, { baseURL: '/' })
-export const getDashboard = () => api.get('/dashboard')
-export const getMe = () => api.get('/auth/me')
+  client.post<unknown, { redirect_url: string }>(
+    "/oauth/consent",
+    { request_id: requestId, csrf_token: csrfToken, approve },
+    { baseURL: "/" },
+  );
 
-// 用户管理
-export const getUsers = () => api.get('/users')
+export const getUsers = () => read<UserDto[]>("/users");
 export const createUser = (username: string, password: string, role: string) =>
-  api.post('/users', { username, password, role })
-export const updateUser = (id: number, data: { username?: string; role?: string; is_active?: boolean }) =>
-  api.put(`/users/${id}`, data)
-export const deleteUser = (id: number) => api.delete(`/users/${id}`)
+  client.post("/users", { username, password, role });
+export const updateUser = (
+  id: number,
+  data: { username?: string; role?: string; is_active?: boolean },
+) => client.put(`/users/${id}`, data);
+export const deleteUser = (id: number) => client.delete(`/users/${id}`);
 export const changeUserPassword = (id: number, password: string) =>
-  api.put(`/users/${id}/password`, { password })
+  client.put(`/users/${id}/password`, { password });
+export const getLoginLogs = (params: {
+  page?: number;
+  size?: number;
+  user_id?: number;
+  success?: boolean;
+}) => read<LoginLogPageDto>("/login-logs", { params });
 
-// 登录日志
-export const getLoginLogs = (params: { page?: number; size?: number; user_id?: number; success?: boolean }) =>
-  api.get('/login-logs', { params })
+export const getApiKeys = () => read<ApiKeyDto[]>("/api-keys");
+export const createApiKey = (
+  client_name: string,
+  grants: Array<{ resource: string; target: string; scopes: string[] }>,
+  expires_at: string,
+) =>
+  client.post<unknown, ApiResponse<IssuedApiKeyDto>>("/api-keys", {
+    client_name,
+    policy_mode: "scoped",
+    grants,
+    expires_at,
+  });
+export const revokeApiKey = (id: number) => client.post(`/api-keys/${id}/revoke`, {});
+export const revealApiKey = async (id: number) =>
+  (await read<{ api_key: string }>(`/api-keys/${id}/key`)).data;
+export const getRootApiKey = () => read<RootKeyDto | null>("/api-keys/root");
+export const rotateRootApiKey = () =>
+  client.post<unknown, ApiResponse<IssuedApiKeyDto>>("/api-keys/root/rotate", {});
+export const rotateClientApiKey = (id: number) =>
+  client.post<unknown, ApiResponse<IssuedApiKeyDto>>(`/api-keys/${id}/rotate`, {});
 
-// API Key 管理
-export const getApiKeys = () => api.get('/api-keys')
-export const createApiKey = (client_name: string, grants: Array<{resource:string;target:string;scopes:string[]}>, expires_at: string) =>
-  api.post('/api-keys', { client_name, policy_mode: "scoped", grants, expires_at })
-export const revokeApiKey = (id: number) => api.post(`/api-keys/${id}/revoke`, {})
-/** 回显 API Key 明文（仅 super_admin；存量 Key 无加密存档时后端报错） */
-export const revealApiKey = async (id: number) => {
-  const res = await api.get(`/api-keys/${id}/key`) as { data: { api_key: string } }
-  return res.data
-}
+export const getConfigPreview = () => read<ConfigPreviewDto>("/config/preview");
+export const getConfigVersions = () => read<ConfigVersionDto[]>("/config/versions");
+export const getConfigVersion = (id: number) =>
+  read<ConfigVersionDetailDto>(`/config/versions/${id}`);
+export const applyGatewayConfig = () => client.post("/config/apply", {});
+export const rollbackGatewayConfig = (id: number) => client.post(`/config/rollback/${id}`, {});
+export const getLifecycleEvents = (id: number) =>
+  read<LifecycleEventDto[]>(`/lifecycle/${id}/events`);
+export const runLifecycleAction = (id: number, action: "start" | "stop" | "restart" | "build") =>
+  client.post(`/lifecycle/${id}/${action}`, {});
 
-export const getRootApiKey = () => api.get('/api-keys/root')
-
-export const rotateRootApiKey = () => api.post('/api-keys/root/rotate', {})
-
-export const getConfigVersion = (id: number) => api.get(`/config/versions/${id}`)
-
-type ApiResponse<T> = { success: boolean; data: T }
-export const getMcpServices = () => api.get('/mcp/services') as unknown as Promise<ApiResponse<McpService[]>>
-export const getMcpProjects = () => api.get('/projects') as unknown as Promise<ApiResponse<Array<{ id: number; name: string; display_name: string; domain: string }>>>
-export const getMcpTools = (service_id?: number) => api.get('/mcp/tools', { params: { service_id } }) as unknown as Promise<ApiResponse<McpTool[]>>
-export const getMcpConnectionTargets = () => api.get('/mcp/connection-targets') as unknown as Promise<ApiResponse<McpConnectionTarget[]>>
-export const createMcpService = (data: McpServiceRequest) => api.post('/mcp/services', data) as unknown as Promise<ApiResponse<McpService>>
-export const updateMcpService = (id: number, data: McpServiceRequest) => api.put(`/mcp/services/${id}`, data) as unknown as Promise<ApiResponse<McpService>>
-export const unregisterMcpService = (id: number) => api.delete(`/mcp/services/${id}`)
-
-export const rotateClientApiKey = (id:number) => api.post(`/api-keys/${id}/rotate`, {})
+export const getMcpServices = () => read<McpServiceDto[]>("/mcp/services");
+export const getMcpTools = (service_id?: number) =>
+  read<McpToolDto[]>("/mcp/tools", { params: { service_id } });
+export const getMcpConnectionTargets = () =>
+  read<McpConnectionTargetDto[]>("/mcp/connection-targets");
+export const createMcpService = (data: McpServiceRequestDto) =>
+  client.post<unknown, ApiResponse<McpServiceDto>>("/mcp/services", data);
+export const updateMcpService = (id: number, data: McpServiceRequestDto) =>
+  client.put<unknown, ApiResponse<McpServiceDto>>(`/mcp/services/${id}`, data);
+export const unregisterMcpService = (id: number) => client.delete(`/mcp/services/${id}`);
+export const updateMcpToolPolicy = (
+  id: number,
+  policy: { required_scopes: string[]; enabled: boolean },
+) => client.put(`/mcp/tools/${id}/policy`, policy);
+export const getMcpCalls = (params: { offset: number; limit: number; status?: string }) =>
+  read<McpCallDto[]>("/mcp/calls", { params });
+export const getMcpProfiles = () => read<McpProfileDto[]>("/mcp/profiles");
+export const getMcpJobs = () => read<McpJobDto[]>("/mcp/jobs");
+export const setMcpSyncConfig = (
+  id: number,
+  config: { key_id?: number | null; interval_seconds: number },
+) => client.put(`/mcp/services/${id}/sync-config`, config);
+export const queueMcpSync = (id: number) => client.post(`/mcp/services/${id}/sync`, {});
+export const saveMcpProfile = (id: number, body: Omit<McpProfileDto, "id" | "endpoint">) =>
+  id ? client.put(`/mcp/profiles/${id}`, body) : client.post("/mcp/profiles", body);
+export const deleteMcpProfile = (id: number) => client.delete(`/mcp/profiles/${id}`);

@@ -1,101 +1,86 @@
 <script setup lang="ts">
-import PageHeading from '../components/PageHeading.vue'
-import { onMounted, ref, watch } from 'vue'
 import {
-  ScrollText,
-  RefreshCw,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
+  RefreshCw,
+  ScrollText,
   XCircle,
-} from 'lucide-vue-next'
-import { getLoginLogs } from '../api'
+} from "lucide-vue-next";
+import { onMounted, ref, watch } from "vue";
+import { getLoginLogs } from "@/api";
+import PageHeading from "@/components/base/PageHeading.vue";
+import type { LoginLogDto } from "@/types/auth";
 
 /** 登录日志项 */
-interface LoginLog {
-  id: number
-  user_id: number | null
-  username: string | null
-  ip: string | null
-  user_agent: string | null
-  success: boolean
-  failure_reason: string | null
-  created_at: string
-}
 
 /** 分页响应 */
-interface LoginLogPage {
-  items: LoginLog[]
-  total: number
-  page: number
-  size: number
-}
 
 /** 筛选选项 */
-type FilterValue = 'all' | 'success' | 'failed'
+type FilterValue = "all" | "success" | "failed";
 
-const logs = ref<LoginLog[]>([])
-const total = ref(0)
-const page = ref(1)
-const size = ref(20)
-const filter = ref<FilterValue>('all')
+const logs = ref<LoginLogDto[]>([]);
+const total = ref(0);
+const page = ref(1);
+const size = ref(20);
+const filter = ref<FilterValue>("all");
 
-const loading = ref(false)
-const error = ref('')
+const loading = ref(false);
+const error = ref("");
 
 /** 总页数 */
 function totalPages() {
-  return Math.max(1, Math.ceil(total.value / size.value))
+  return Math.max(1, Math.ceil(total.value / size.value));
 }
 
 async function loadLogs() {
-  loading.value = true
-  error.value = ''
+  loading.value = true;
+  error.value = "";
   try {
     const params: { page?: number; size?: number; success?: boolean } = {
       page: page.value,
       size: size.value,
-    }
-    if (filter.value === 'success') params.success = true
-    else if (filter.value === 'failed') params.success = false
+    };
+    if (filter.value === "success") params.success = true;
+    else if (filter.value === "failed") params.success = false;
 
-    const res = await getLoginLogs(params) as { data: LoginLogPage }
-    logs.value = res.data.items
-    total.value = res.data.total
-  } catch (e: any) {
-    error.value = e.message
+    const res = await getLoginLogs(params);
+    logs.value = res.data.items;
+    total.value = res.data.total;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 /** 切换筛选条件时重置到第一页 */
 function setFilter(f: FilterValue) {
-  filter.value = f
-  page.value = 1
-  loadLogs()
+  filter.value = f;
+  page.value = 1;
+  loadLogs();
 }
 
 function prevPage() {
-  if (page.value <= 1) return
-  page.value--
-  loadLogs()
+  if (page.value <= 1) return;
+  page.value--;
+  loadLogs();
 }
 
 function nextPage() {
-  if (page.value >= totalPages()) return
-  page.value++
-  loadLogs()
+  if (page.value >= totalPages()) return;
+  page.value++;
+  loadLogs();
 }
 
 /** 截断过长的 User-Agent */
 function truncateUA(ua: string | null, len = 60) {
-  if (!ua) return '-'
-  return ua.length > len ? ua.slice(0, len) + '…' : ua
+  if (!ua) return "-";
+  return ua.length > len ? ua.slice(0, len) + "…" : ua;
 }
 
-watch(page, loadLogs)
-onMounted(loadLogs)
+watch(page, loadLogs);
+onMounted(loadLogs);
 </script>
 
 <template>
@@ -103,6 +88,7 @@ onMounted(loadLogs)
     <div class="flex items-center justify-between mb-6">
       <PageHeading />
       <button
+        type="button"
         class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
         @click="loadLogs"
       >
@@ -111,7 +97,10 @@ onMounted(loadLogs)
       </button>
     </div>
 
-    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+    <div
+      v-if="error"
+      class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20"
+    >
       {{ error }}
     </div>
 
@@ -120,28 +109,37 @@ onMounted(loadLogs)
       <ScrollText class="w-4 h-4 text-rx-muted" />
       <span class="text-sm text-rx-muted mr-2">筛选：</span>
       <button
+        type="button"
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
-        :class="filter === 'all'
-          ? 'bg-rx-primary/10 text-rx-primary border-rx-primary/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
+        :class="
+          filter === 'all'
+            ? 'bg-rx-primary/10 text-rx-primary border-rx-primary/30'
+            : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'
+        "
         @click="setFilter('all')"
       >
         全部
       </button>
       <button
+        type="button"
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
-        :class="filter === 'success'
-          ? 'bg-rx-success/10 text-rx-success border-rx-success/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
+        :class="
+          filter === 'success'
+            ? 'bg-rx-success/10 text-rx-success border-rx-success/30'
+            : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'
+        "
         @click="setFilter('success')"
       >
         仅成功
       </button>
       <button
+        type="button"
         class="px-3 py-1.5 rounded-lg text-sm transition-colors border"
-        :class="filter === 'failed'
-          ? 'bg-rx-danger/10 text-rx-danger border-rx-danger/30'
-          : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'"
+        :class="
+          filter === 'failed'
+            ? 'bg-rx-danger/10 text-rx-danger border-rx-danger/30'
+            : 'text-rx-text-secondary border-rx-border hover:bg-rx-panel-elevated'
+        "
         @click="setFilter('failed')"
       >
         仅失败
@@ -169,10 +167,13 @@ onMounted(loadLogs)
             class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
           >
             <td class="px-4 py-3 font-mono text-rx-muted">{{ log.id }}</td>
-            <td class="px-4 py-3 font-mono text-rx-muted">{{ log.user_id ?? '-' }}</td>
-            <td class="px-4 py-3">{{ log.username || '-' }}</td>
-            <td class="px-4 py-3 font-mono text-xs text-rx-muted">{{ log.ip || '-' }}</td>
-            <td class="px-4 py-3 text-xs text-rx-muted max-w-xs truncate" :title="log.user_agent || ''">
+            <td class="px-4 py-3 font-mono text-rx-muted">{{ log.user_id ?? "-" }}</td>
+            <td class="px-4 py-3">{{ log.username || "-" }}</td>
+            <td class="px-4 py-3 font-mono text-xs text-rx-muted">{{ log.ip || "-" }}</td>
+            <td
+              class="px-4 py-3 text-xs text-rx-muted max-w-xs truncate"
+              :title="log.user_agent || ''"
+            >
               {{ truncateUA(log.user_agent) }}
             </td>
             <td class="px-4 py-3">
@@ -192,16 +193,14 @@ onMounted(loadLogs)
               </span>
             </td>
             <td class="px-4 py-3 text-xs text-rx-muted">
-              {{ log.failure_reason || '-' }}
+              {{ log.failure_reason || "-" }}
             </td>
             <td class="px-4 py-3 text-rx-muted whitespace-nowrap">
               {{ new Date(log.created_at).toLocaleString() }}
             </td>
           </tr>
           <tr v-if="logs.length === 0 && !loading">
-            <td colspan="8" class="px-4 py-8 text-center text-rx-muted">
-              暂无登录日志
-            </td>
+            <td colspan="8" class="px-4 py-8 text-center text-rx-muted">暂无登录日志</td>
           </tr>
         </tbody>
       </table>
@@ -209,11 +208,10 @@ onMounted(loadLogs)
 
     <!-- 分页 -->
     <div class="flex items-center justify-between mt-4 text-sm">
-      <span class="text-rx-muted">
-        共 {{ total }} 条，第 {{ page }} / {{ totalPages() }} 页
-      </span>
+      <span class="text-rx-muted"> 共 {{ total }} 条，第 {{ page }} / {{ totalPages() }} 页 </span>
       <div class="flex items-center gap-2">
         <button
+          type="button"
           class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-rx-panel-elevated disabled:opacity-30 disabled:cursor-not-allowed"
           :disabled="page <= 1"
           @click="prevPage"
@@ -222,6 +220,7 @@ onMounted(loadLogs)
           上一页
         </button>
         <button
+          type="button"
           class="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rx-border hover:bg-rx-panel-elevated disabled:opacity-30 disabled:cursor-not-allowed"
           :disabled="page >= totalPages()"
           @click="nextPage"

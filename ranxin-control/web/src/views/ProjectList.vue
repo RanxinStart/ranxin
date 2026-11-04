@@ -1,85 +1,79 @@
 <script setup lang="ts">
-import PageHeading from '../components/PageHeading.vue'
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { Plus, Pencil, Trash2, Power } from 'lucide-vue-next'
-import api from '../api'
-import ConfirmDialog from '../components/ConfirmDialog.vue'
+import { Pencil, Plus, Power, Trash2 } from "lucide-vue-next";
+import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { getProjects, unregisterProject } from "@/api";
+import PageHeading from "@/components/base/PageHeading.vue";
+import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";
+import type { ProjectSummaryDto } from "@/types/project";
 
-interface Project {
-  id: number
-  name: string
-  display_name: string
-  domain: string
-  entry_service: string
-  status: string
-  health_path: string
-  created_at: string
-}
+const router = useRouter();
+const projects = ref<ProjectSummaryDto[]>([]);
+const loading = ref(false);
+const error = ref("");
 
-const router = useRouter()
-const projects = ref<Project[]>([])
-const loading = ref(false)
-const error = ref('')
-
-const unregisterDialogOpen = ref(false)
-const unregisterTargetId = ref<number | null>(null)
-const unregistering = ref(false)
+const unregisterDialogOpen = ref(false);
+const unregisterTargetId = ref<number | null>(null);
+const unregistering = ref(false);
 
 async function loadProjects() {
-  loading.value = true
-  error.value = ''
+  loading.value = true;
+  error.value = "";
   try {
-    const res = await api.get('/projects') as { data: Project[] }
-    projects.value = res.data
-  } catch (e: any) {
-    error.value = e.message
+    const res = await getProjects();
+    projects.value = res.data;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 function askUnregister(id: number) {
-  unregisterTargetId.value = id
-  unregisterDialogOpen.value = true
+  unregisterTargetId.value = id;
+  unregisterDialogOpen.value = true;
 }
 
 async function unregister() {
-  if (unregisterTargetId.value === null || unregistering.value) return
-  unregistering.value = true
+  if (unregisterTargetId.value === null || unregistering.value) return;
+  unregistering.value = true;
   try {
-    await api.delete(`/projects/${unregisterTargetId.value}`)
-    await loadProjects()
-  } catch (e: any) {
-    error.value = e.message
+    await unregisterProject(unregisterTargetId.value);
+    await loadProjects();
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    unregistering.value = false
-    unregisterDialogOpen.value = false
-    unregisterTargetId.value = null
+    unregistering.value = false;
+    unregisterDialogOpen.value = false;
+    unregisterTargetId.value = null;
   }
 }
 
 function statusClass(status: string) {
   switch (status) {
-    case 'online': return 'text-rx-success bg-rx-success/10 border-rx-success/20'
-    case 'offline': return 'text-rx-warning bg-rx-warning/10 border-rx-warning/20'
-    case 'deprecated': return 'text-rx-muted bg-rx-muted/10 border-rx-muted/20'
-    default: return 'text-rx-primary bg-rx-primary/10 border-rx-primary/20'
+    case "online":
+      return "text-rx-success bg-rx-success/10 border-rx-success/20";
+    case "offline":
+      return "text-rx-warning bg-rx-warning/10 border-rx-warning/20";
+    case "deprecated":
+      return "text-rx-muted bg-rx-muted/10 border-rx-muted/20";
+    default:
+      return "text-rx-primary bg-rx-primary/10 border-rx-primary/20";
   }
 }
 
 function statusLabel(status: string) {
   const map: Record<string, string> = {
-    draft: '草稿',
-    registered: '已注册',
-    online: '在线',
-    offline: '离线',
-    deprecated: '已废弃',
-  }
-  return map[status] || status
+    draft: "草稿",
+    registered: "已注册",
+    online: "在线",
+    offline: "离线",
+    deprecated: "已废弃",
+  };
+  return map[status] || status;
 }
 
-onMounted(loadProjects)
+onMounted(loadProjects);
 </script>
 
 <template>
@@ -87,6 +81,7 @@ onMounted(loadProjects)
     <div class="flex items-center justify-between mb-6">
       <PageHeading />
       <button
+        type="button"
         class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
         @click="router.push('/projects/new')"
       >
@@ -95,7 +90,10 @@ onMounted(loadProjects)
       </button>
     </div>
 
-    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+    <div
+      v-if="error"
+      class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20"
+    >
       {{ error }}
     </div>
 
@@ -112,7 +110,11 @@ onMounted(loadProjects)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="project in projects" :key="project.id" class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50">
+          <tr
+            v-for="project in projects"
+            :key="project.id"
+            class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
+          >
             <td class="px-4 py-3">
               <div class="font-medium">{{ project.display_name }}</div>
               <div class="text-xs text-rx-muted">{{ project.name }}</div>
@@ -128,6 +130,7 @@ onMounted(loadProjects)
             <td class="px-4 py-3 text-right">
               <div class="flex items-center justify-end gap-2">
                 <button
+                  type="button"
                   class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-primary"
                   title="编辑"
                   @click="router.push(`/projects/${project.id}/edit`)"
@@ -135,6 +138,7 @@ onMounted(loadProjects)
                   <Pencil class="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
                   class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-warning"
                   title="生命周期"
                   @click="router.push(`/lifecycle?project=${project.id}`)"
@@ -142,6 +146,7 @@ onMounted(loadProjects)
                   <Power class="w-4 h-4" />
                 </button>
                 <button
+                  type="button"
                   class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-danger"
                   title="注销"
                   @click="askUnregister(project.id)"

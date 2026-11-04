@@ -22,11 +22,13 @@
 | 凭证、环境变量、`.env`、`.env.enc`、`env_file` | [凭证规范](docs/standards/secrets-management.md) |
 | 登录、账号、JWT、鉴权策略、用户管理 | [统一鉴权](docs/standards/unified-auth.md) |
 | 新建或重构前后端、API 模块 | [结构规范](docs/standards/backend-frontend-structure.md) |
+| 前端项目 | [前端规范及分项入口](docs/preferences/frontend.md) |
+| 新增直接依赖 | [依赖白名单](docs/standards/dependency-allowlist.md) |
 | 新增或修改 MCP 服务 | [MCP 规范](docs/standards/mcp-service.md) |
 | 新增子系统或执行常见工程流程 | [任务流程](docs/guides/ai-workflows.md)，以及涉及的领域标准 |
 | 修改 AI 规则、登记经验或更新文档展示 | [规则编写指南](docs/guides/how-to-write-ai-rules.md)与 [版本及可视化约定](docs/guides/rule-visualization.md) |
 
-新建 Vue 项目推荐读 [前端偏好](docs/preferences/frontend.md)；Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风格](docs/preferences/galgame-style-v1.md)、[tools 计划](docs/plans/ranxin-tools.md)、[control 计划](docs/plans/todo-control-app.md)、[历史修复清单](docs/spac/control-review-fix-spec.md)仅供背景参考。
+Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风格](docs/preferences/galgame-style-v1.md)、[tools 计划](docs/plans/ranxin-tools.md)、[control 计划](docs/plans/todo-control-app.md)、[历史修复清单](docs/spac/control-review-fix-spec.md)仅供背景参考。
 
 同一设计选择组有多套已启用且适用的理念，而项目或本次任务尚未选定时，先展示差异并询问采用哪套；已有明确选择则沿用，不重复询问或自行混搭。备用稿保留展示，不自动执行。
 
@@ -45,6 +47,10 @@
 - **[NEVER]** Dockerfile 从另一个由 Compose 并发构建的服务镜像提取产物；同一 Dockerfile 的 `COPY --from=builder` 正常允许。前端自带轻量 Web Server。
 - **[ALWAYS]** 同一 Compose 项目内依赖状态服务时使用 `depends_on: condition: service_healthy`；跨项目依赖使用有界重试、退避和就绪检查，不伪造跨项目 `depends_on`。
 - 使用 apt 的 Debian/Ubuntu 构建阶段分别配置镜像源；Alpine、scratch 及不执行 apt 的阶段不适用。
+
+### 前端技术与自检
+
+- **[ALWAYS]** 新建或迁移前端遵循固定技术栈及分层自检，通用组合式逻辑优先复用 VueUse。存量维护按前端规范执行。新增直接依赖前核对白名单，缺项须经用户确认。
 
 ### 数据与凭证
 
