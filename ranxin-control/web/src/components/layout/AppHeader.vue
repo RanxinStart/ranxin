@@ -2,6 +2,7 @@
 import { ChevronRight, Menu, Moon, Sun } from "lucide-vue-next";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import AppIconButton from "@/components/base/AppIconButton.vue";
 import { useTheme } from "@/composables/useTheme";
 import { pageFor } from "@/navigation";
 import SiteNavigation from "./SiteNavigation.vue";
@@ -12,30 +13,25 @@ const page = computed(() => pageFor(route.path));
 const { theme, toggleTheme } = useTheme();
 </script>
 <template>
-  <header class="app-header">
+  <header
+    class="flex min-h-[72px] items-center justify-between gap-4 border-b border-rx-border bg-rx-panel px-[clamp(20px,3.5vw,56px)] py-3.5"
+  >
     <div class="flex items-center gap-3 min-w-0">
-      <button
-        type="button"
-        class="icon-button lg:hidden"
-        aria-label="打开导航菜单"
-        @click="$emit('menu')"
-      >
+      <AppIconButton label="打开导航菜单" class="lg:hidden" @click="$emit('menu')">
         <Menu :size="20" />
-      </button>
+      </AppIconButton>
       <span class="text-rx-muted text-sm hidden sm:inline">{{ page.group }}</span>
       <ChevronRight :size="14" class="text-rx-muted hidden sm:block" />
       <span class="text-sm font-medium truncate">{{ page.title }}</span>
     </div>
     <div class="flex items-center gap-2 sm:gap-4">
       <SiteNavigation />
-      <button
-        type="button"
-        class="icon-button"
-        :aria-label="theme === 'light' ? '切换深色主题' : '切换浅色主题'"
+      <AppIconButton
+        :label="theme === 'light' ? '切换深色主题' : '切换浅色主题'"
         @click="toggleTheme"
       >
         <Moon v-if="theme === 'light'" :size="18" /><Sun v-else :size="18" />
-      </button>
+      </AppIconButton>
     </div>
   </header>
 </template>

@@ -29,7 +29,7 @@ const {
   <PopupFrame
     :model-value="Boolean(rotatedKey)"
     title="Root Key 已轮换"
-    content-class="w-[calc(100vw-2rem)] max-w-xl rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-xl rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeRotated()"
     ><template v-if="rotatedKey"
       ><div>
@@ -86,7 +86,7 @@ const {
               <button
                 id="apikeymanagement-field-6"
                 type="button"
-                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-sm transition-colors"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary text-sm transition-colors"
                 @click="copyRotatedKey"
               >
                 <Copy v-if="!rotatedCopied" class="w-4 h-4" />

@@ -47,7 +47,7 @@ onMounted(loadLogs);
 
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
       <PageHeading />
       <button
         type="button"

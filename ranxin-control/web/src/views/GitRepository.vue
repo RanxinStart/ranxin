@@ -46,7 +46,7 @@ onMounted(loadStatus);
 
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
       <div>
         <PageHeading />
         <p v-if="lastUpdated" class="text-xs text-rx-muted mt-1">上次同步：{{ lastUpdated }}</p>
@@ -66,7 +66,7 @@ onMounted(loadStatus);
           @click="pull"
           :disabled="pulling || status?.dirty"
           :title="status?.dirty ? '存在未提交改动，请先提交后再拉取' : ''"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-on-primary font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Download class="w-4 h-4" />
           {{ pulling ? "拉取中..." : "拉取最新代码" }}

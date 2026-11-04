@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Plus, RefreshCw } from "lucide-vue-next";
+import AppButton from "@/components/base/AppButton.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 import ClientKeyPopup from "@/popup/credentials/ClientKeyPopup.vue";
 import KeyRevealPopup from "@/popup/credentials/KeyRevealPopup.vue";
@@ -19,8 +21,10 @@ const { error, openCreate, refreshAll } = model;
   <div>
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h3 class="panel-title">{{ mode === "service" ? "内部服务凭证" : "客户端 API Key" }}</h3>
-        <p class="page-description !mt-1">
+        <h3 class="text-[15px] font-semibold">
+          {{ mode === "service" ? "内部服务凭证" : "客户端 API Key" }}
+        </h3>
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
           {{
             mode === "service"
               ? "高权限维护操作，轮换会影响服务间调用。"
@@ -39,7 +43,7 @@ const { error, openCreate, refreshAll } = model;
         </button>
         <button
           type="button"
-          class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
+          class="flex items-center gap-2 px-4 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
           v-if="mode === 'client'"
           @click="openCreate"
         >
@@ -49,18 +53,18 @@ const { error, openCreate, refreshAll } = model;
       </div>
     </div>
 
-    <div
+    <AppPanel
       v-if="mode === 'client'"
-      class="panel flex flex-wrap items-center justify-between gap-4 p-5 mb-6"
+      class="flex flex-wrap items-center justify-between gap-4 p-5 mb-6"
     >
       <div>
         <h3 class="text-sm font-medium">连接 ChatGPT</h3>
-        <p class="page-description !mt-1">
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
           选择 OAuth 登录并授权，无需填写 API Key。支持自定义请求头的客户端仍可使用下方密钥。
         </p>
       </div>
-      <RouterLink to="/oauth" class="button">管理 MCP 授权</RouterLink>
-    </div>
+      <AppButton as="RouterLink" to="/oauth">管理 MCP 授权</AppButton>
+    </AppPanel>
     <div
       v-if="error"
       class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20"

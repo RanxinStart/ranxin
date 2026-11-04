@@ -18,7 +18,7 @@ const {
   <PopupFrame
     :model-value="Boolean(versionModal.open)"
     title="版本详情"
-    content-class="w-[calc(100vw-2rem)] max-w-3xl rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-3xl rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeVersion()"
     ><template v-if="versionModal.open"
       ><div class="flex flex-col max-h-[85vh]">

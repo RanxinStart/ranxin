@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, Copy, X } from "lucide-vue-next";
+import AppNotice from "@/components/base/AppNotice.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 import PopupFrame from "@/popup/base/PopupFrame.vue";
 
@@ -22,7 +23,7 @@ const {
   <PopupFrame
     :model-value="Boolean(mcpModal.open)"
     title="MCP 接入示例"
-    content-class="w-[calc(100vw-2rem)] max-w-xl rounded-xl border border-rx-border bg-rx-panel shadow-2xl"
+    content-class="w-[calc(100vw-2rem)] max-w-xl rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeMcpModal()"
     ><template v-if="mcpModal.open"
       ><div>
@@ -57,7 +58,7 @@ const {
             可在列表中核对）。
           </div>
 
-          <div v-if="targetError" role="alert" class="notice">{{ targetError }}</div>
+          <AppNotice v-if="targetError" role="alert">{{ targetError }}</AppNotice>
           <p v-if="!MCP_TARGETS.length" class="text-sm text-rx-muted">
             暂无可用接入项，请先登记 MCP 服务或核对 OAuth 资源配置。
           </p>
@@ -101,7 +102,7 @@ const {
               <button
                 id="apikeymanagement-field-5"
                 type="button"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-xs transition-colors"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rx-primary hover:bg-rx-primary-hover text-rx-on-primary text-xs transition-colors"
                 :disabled="!mcpJson"
                 @click="copyMcpJson"
               >

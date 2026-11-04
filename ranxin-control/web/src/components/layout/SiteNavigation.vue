@@ -3,6 +3,8 @@ import { ChevronDown, ExternalLink, Grid2X2 } from "lucide-vue-next";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref } from "vue";
 import { getNavigationProjects } from "@/api";
+import AppBadge from "@/components/base/AppBadge.vue";
+import AppButton from "@/components/base/AppButton.vue";
 
 const builtInSites = [
   { name: "燃芯主站", domain: "ranxin.cc" },
@@ -58,17 +60,17 @@ async function setOpen(next: boolean) {
 <template>
   <PopoverRoot :open="open" @update:open="setOpen">
     <PopoverTrigger as-child>
-      <button type="button" class="button">
+      <AppButton>
         <Grid2X2 :size="16" aria-hidden="true" />
         全站导航
         <ChevronDown :size="14" aria-hidden="true" :class="{ 'rotate-180': open }" />
-      </button>
+      </AppButton>
     </PopoverTrigger>
     <PopoverPortal>
       <PopoverContent
         align="end"
         :side-offset="12"
-        class="panel z-40 w-80 max-w-[calc(100vw-40px)] p-3 shadow-2xl"
+        class="z-40 w-80 max-w-[calc(100vw-40px)] rounded-xl border border-rx-border bg-rx-panel p-3 shadow-panel"
       >
         <nav aria-label="全站导航">
           <div class="px-3 py-2 text-xs text-rx-muted">Ranxin 站点 · 在新标签页打开</div>
@@ -88,8 +90,8 @@ async function setOpen(next: boolean) {
                   site.domain
                 }}</span>
               </span>
-              <span v-if="site.domain === 'control.ranxin.cc'" class="badge shrink-0"
-                >当前站点</span
+              <AppBadge v-if="site.domain === 'control.ranxin.cc'" class="shrink-0"
+                >当前站点</AppBadge
               >
               <ExternalLink v-else :size="14" class="shrink-0 text-rx-muted" aria-hidden="true" />
             </a>

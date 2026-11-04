@@ -2,6 +2,11 @@
 import { ArrowRight, Ban, Link2, RefreshCw, ShieldCheck } from "lucide-vue-next";
 import { onMounted, ref } from "vue";
 import { getOAuthGrants, getOAuthResources, revokeOAuthGrant } from "@/api";
+import AppBadge from "@/components/base/AppBadge.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";
 import type { OAuthGrantDto, OAuthResourceDto } from "@/types/oauth";
 
@@ -54,24 +59,30 @@ onMounted(load);
   <div>
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h3 class="panel-title">OAuth 授权关系</h3>
-        <p class="page-description !mt-1">查看当前用户授予客户端的资源与权限。</p>
+        <h3 class="text-[15px] font-semibold">OAuth 授权关系</h3>
+        <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+          查看当前用户授予客户端的资源与权限。
+        </p>
       </div>
-      <button type="button" class="button mt-6" :disabled="loading" @click="load">
+      <AppButton class="mt-6" :disabled="loading" @click="load">
         <RefreshCw :size="15" :class="{ 'animate-spin': loading }" />刷新
-      </button>
+      </AppButton>
     </div>
-    <div v-if="error" role="alert" class="notice">{{ error }}</div>
-    <section class="panel p-6 md:p-7">
-      <div class="section-heading">
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
+    <AppPanel as="section" class="p-6 md:p-7">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p class="eyebrow">ONE IDENTITY / MULTIPLE RESOURCES</p>
-          <h3 class="panel-title">统一授权，按服务划分权限</h3>
+          <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
+            ONE IDENTITY / MULTIPLE RESOURCES
+          </p>
+          <h3 class="text-[15px] font-semibold">统一授权，按服务划分权限</h3>
         </div>
         <ShieldCheck :size="23" class="text-rx-primary" />
       </div>
       <div class="grid md:grid-cols-[180px_32px_1fr] gap-4 items-center">
-        <div class="relation-node">
+        <div
+          class="flex-1 rounded-[10px] border border-rx-border bg-rx-panel px-[15px] py-3 text-center"
+        >
           <p class="text-sm font-semibold">Ranxin Control</p>
           <p class="text-xs text-rx-muted mt-2">登录 · 授权 · 撤销</p>
         </div>
@@ -89,27 +100,29 @@ onMounted(load);
               {{ resource.resource }}
             </p>
             <div class="flex flex-wrap gap-2">
-              <span v-for="scope in resource.scopes" :key="scope" class="badge font-mono">{{
+              <AppBadge v-for="scope in resource.scopes" :key="scope" class="font-mono">{{
                 scope
-              }}</span>
+              }}</AppBadge>
             </div>
           </article>
         </div>
       </div>
-      <p class="page-description mt-5">
+      <p class="mt-5 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
         在 ChatGPT 或其他 MCP 客户端选择
         OAuth，连接时回到这里登录并确认权限。每份授权仅用于对应的服务。
       </p>
-    </section>
+    </AppPanel>
     <section class="mt-8">
-      <div class="section-heading">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 class="panel-title">我的客户端授权</h3>
-          <p class="page-description !mt-1">撤销后，该授权的访问令牌和刷新令牌立即失效。</p>
+          <h3 class="text-[15px] font-semibold">我的客户端授权</h3>
+          <p class="!mt-1 max-w-[64ch] text-[13px] leading-[1.8] text-rx-muted">
+            撤销后，该授权的访问令牌和刷新令牌立即失效。
+          </p>
         </div>
-        <span class="badge">{{ grants.length }} 条记录</span>
+        <AppBadge>{{ grants.length }} 条记录</AppBadge>
       </div>
-      <div class="panel overflow-x-auto" :aria-busy="loading">
+      <AppPanel class="overflow-x-auto" :aria-busy="loading">
         <table class="w-full text-left">
           <thead class="bg-rx-panel-elevated/50 border-b border-rx-border">
             <tr>
@@ -132,13 +145,13 @@ onMounted(load);
               </td>
               <td>
                 <div class="flex gap-1 flex-wrap">
-                  <span
+                  <AppBadge
                     v-for="scope in grant.scope.split(/ /)"
                     :key="scope"
-                    class="badge font-mono"
+                    class="font-mono"
                     >{{
                       scope
-                    }}</span
+                    }}</AppBadge
                   >
                 </div>
               </td>
@@ -147,37 +160,32 @@ onMounted(load);
                 <p class="text-rx-muted mt-1">{{ date(grant.expires_at) }}</p>
               </td>
               <td>
-                <span
-                  class="badge"
-                  :class="status(grant) === '有效' ? 'text-rx-success' : 'text-rx-muted'"
-                  >{{
-                    status(grant)
-                  }}</span
-                >
+                <AppBadge :tone="status(grant) === '有效' ? 'success' : 'neutral'">{{
+                  status(grant)
+                }}</AppBadge>
               </td>
               <td class="text-right">
-                <button
-                  type="button"
-                  class="button text-rx-danger"
+                <AppButton
+                  variant="danger"
                   :disabled="status(grant) !== '有效'"
                   @click="askRevoke(grant)"
                 >
                   <Ban :size="14" />撤销
-                </button>
+                </AppButton>
               </td>
             </tr>
             <tr v-if="!grants.length">
-              <td colspan="5" class="empty-state">
+              <AppEmptyState as="td" colspan="5">
                 {{
                   loading
                     ? "正在读取授权记录…"
                     : "还没有授权记录。在 MCP 客户端连接服务并完成授权后，记录会显示在这里。"
                 }}
-              </td>
+              </AppEmptyState>
             </tr>
           </tbody>
         </table>
-      </div>
+      </AppPanel>
     </section>
     <ConfirmDialog
       v-model="confirmOpen"

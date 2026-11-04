@@ -10,6 +10,11 @@ import {
 import { computed, onMounted, ref } from "vue";
 import { getDashboard } from "@/api";
 import { currentUser } from "@/auth";
+import AppBrandMark from "@/components/base/AppBrandMark.vue";
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppNotice from "@/components/base/AppNotice.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import PageHeading from "@/components/base/PageHeading.vue";
 import type { DashboardStatsDto } from "@/types/dashboard";
 
@@ -74,28 +79,30 @@ onMounted(load);
 </script>
 <template>
   <div>
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
       <PageHeading />
-      <button type="button" class="button mt-6" :disabled="loading" @click="load">
+      <AppButton class="mt-6" :disabled="loading" @click="load">
         <RefreshCw :size="15" :class="{ 'animate-spin': loading }" />刷新
-      </button>
+      </AppButton>
     </div>
-    <div v-if="error" class="notice" role="alert">{{ error }}</div>
+    <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-4" :aria-busy="loading">
-      <div v-for="metric in metrics" :key="metric.label" class="panel p-5 md:p-6">
+      <AppPanel v-for="metric in metrics" :key="metric.label" class="p-5 md:p-6">
         <p class="text-xs text-rx-muted">{{ metric.label }}</p>
         <p class="text-4xl font-semibold tracking-tight mt-4 mb-3 tabular-nums">
           {{ metric.value ?? "—" }}
         </p>
         <p class="text-[11px] text-rx-text-tertiary">{{ metric.detail }}</p>
-      </div>
+      </AppPanel>
     </div>
     <div class="grid xl:grid-cols-[1.25fr_1fr] gap-6 mt-6">
-      <section class="panel p-6 md:p-7">
-        <div class="section-heading">
+      <AppPanel as="section" class="p-6 md:p-7">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p class="eyebrow">PROJECTS</p>
-            <h3 class="panel-title">项目状态分布</h3>
+            <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
+              PROJECTS
+            </p>
+            <h3 class="text-[15px] font-semibold">项目状态分布</h3>
           </div>
           <RouterLink to="/projects" class="text-xs text-rx-primary inline-flex gap-1 items-center"
             >全部项目<ArrowUpRight :size="14" /></RouterLink
@@ -131,32 +138,34 @@ onMounted(load);
             注册项目后，这里会显示实际状态分布。
           </p>
         </template>
-        <p v-else class="empty-state">{{ loading ? "正在读取项目状态…" : "暂无可用数据" }}</p>
-      </section>
-      <section class="panel p-6 md:p-7">
-        <p class="eyebrow">WORKSPACE</p>
-        <h3 class="panel-title mb-5">常用入口</h3>
+        <AppEmptyState v-else>{{ loading ? "正在读取项目状态…" : "暂无可用数据" }}</AppEmptyState>
+      </AppPanel>
+      <AppPanel as="section" class="p-6 md:p-7">
+        <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
+          WORKSPACE
+        </p>
+        <h3 class="text-[15px] font-semibold mb-5">常用入口</h3>
         <RouterLink
           v-for="entry in entries"
           :key="entry.to"
           :to="entry.to"
           class="flex items-center gap-3 py-3 border-b border-rx-border last:border-0 group"
-          ><span class="brand-mark !w-9 !h-9 !rounded-lg"
-            ><component :is="entry.icon" :size="17" /></span
-          >
+          ><AppBrandMark size="sm"><component :is="entry.icon" :size="17" /></AppBrandMark>
           <div class="flex-1">
             <p class="text-sm font-medium">{{ entry.title }}</p>
             <p class="text-[11px] text-rx-muted">{{ entry.description }}</p>
           </div>
           <ArrowUpRight :size="16" class="text-rx-muted group-hover:text-rx-primary" /></RouterLink
         >
-      </section>
+      </AppPanel>
     </div>
-    <section class="panel p-6 md:p-7 mt-6">
-      <div class="section-heading">
+    <AppPanel as="section" class="p-6 md:p-7 mt-6">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p class="eyebrow">ARCHITECTURE</p>
-          <h3 class="panel-title">流量入口的职责边界</h3>
+          <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
+            ARCHITECTURE
+          </p>
+          <h3 class="text-[15px] font-semibold">流量入口的职责边界</h3>
         </div>
       </div>
       <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
@@ -166,12 +175,14 @@ onMounted(load);
             :size="16"
             class="text-rx-muted rotate-90 sm:rotate-0 self-center"
           />
-          <div class="relation-node">
+          <div
+            class="flex-1 rounded-[10px] border border-rx-border bg-rx-panel px-4 py-3 text-center"
+          >
             <p class="font-medium text-sm">{{ node.title }}</p>
             <p class="text-[11px] text-rx-muted mt-1">{{ node.detail }}</p>
           </div></template
         >
       </div>
-    </section>
+    </AppPanel>
   </div>
 </template>

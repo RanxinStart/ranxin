@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ban, Braces, Eye } from "lucide-vue-next";
+import AppButton from "@/components/base/AppButton.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 
 const { model, mode } = defineProps<{
@@ -81,14 +82,7 @@ const { keys, loading, rotateClientTarget, openMcpModal, openReveal, openRevoke 
               <span v-else class="text-rx-muted">从未使用</span>
             </td>
             <td class="px-4 py-3 text-right">
-              <button
-                type="button"
-                class="button"
-                :disabled="k.is_revoked"
-                @click="rotateClientTarget = k"
-              >
-                轮换
-              </button>
+              <AppButton :disabled="k.is_revoked" @click="rotateClientTarget = k">轮换</AppButton>
               <button
                 type="button"
                 class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-text-secondary disabled:opacity-30 disabled:cursor-not-allowed"

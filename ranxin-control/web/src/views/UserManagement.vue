@@ -30,7 +30,7 @@ const {
 
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
       <PageHeading />
       <div class="flex items-center gap-2">
         <button
@@ -43,7 +43,7 @@ const {
         </button>
         <button
           type="button"
-          class="flex items-center gap-2 px-4 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
+          class="flex items-center gap-2 px-4 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
           @click="openCreate"
         >
           <UserPlus class="w-4 h-4" />

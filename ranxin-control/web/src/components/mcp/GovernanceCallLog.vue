@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppButton from "@/components/base/AppButton.vue";
+import AppEmptyState from "@/components/base/AppEmptyState.vue";
+import AppPanel from "@/components/base/AppPanel.vue";
 import type { useGovernancePanel } from "@/composables/useGovernancePanel";
 
 const { model, mode } = defineProps<{
@@ -16,13 +19,18 @@ function changeStatus() {
 
 <template>
   <template v-if="mode === 'calls'"
-    ><select v-model="status" class="button mb-4" aria-label="执行状态" @change="changeStatus">
+    ><select
+      v-model="status"
+      class="mb-4 min-h-10 rounded-lg border border-rx-border bg-rx-panel px-4 py-2 text-[13px] font-medium text-rx-text"
+      aria-label="执行状态"
+      @change="changeStatus"
+    >
       <option value="">全部状态</option>
       <option v-for="s in statuses" :key="s">
         {{ s }}
       </option>
     </select>
-    <div class="panel overflow-x-auto">
+    <AppPanel class="overflow-x-auto">
       <table class="w-full text-left">
         <thead>
           <tr>
@@ -51,15 +59,13 @@ function changeStatus() {
             </td>
           </tr>
           <tr v-if="!calls.length">
-            <td colspan="4" class="empty-state">暂无匹配的调用记录</td>
+            <AppEmptyState as="td" colspan="4">暂无匹配的调用记录</AppEmptyState>
           </tr>
         </tbody>
       </table>
-    </div>
+    </AppPanel>
     <div class="flex justify-end gap-2 mt-4">
-      <button
-        type="button"
-        class="button"
+      <AppButton
         :disabled="offset === 0 || loading"
         @click="
           offset -= 50;
@@ -67,9 +73,8 @@ function changeStatus() {
         "
       >
         上一页
-      </button><button
-        type="button"
-        class="button"
+      </AppButton>
+      <AppButton
         :disabled="calls.length < 50 || loading"
         @click="
           offset += 50;
@@ -77,7 +82,7 @@ function changeStatus() {
         "
       >
         下一页
-      </button>
+      </AppButton>
     </div></template
   >
 </template>
