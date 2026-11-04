@@ -96,7 +96,7 @@
           "code-conventions",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "f083d332486f5b4abe2b15f12c92fb66df5eabe9c46735bf609c5d4595430432"
+        "reviewedSourceHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7"
       }
     },
     {
@@ -157,9 +157,12 @@
           "external-tools",
           "rule-conflicts",
           "visual-philosophy",
-          "data-lifecycle"
+          "data-lifecycle",
+          "technology-priorities",
+          "code-conventions",
+          "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e"
+        "reviewedSourceHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a"
       }
     },
     {
@@ -239,9 +242,12 @@
           "testing-evidence",
           "git-releases",
           "delivery-rollback",
-          "data-lifecycle"
+          "data-lifecycle",
+          "technology-priorities",
+          "code-conventions",
+          "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "a637d8a3f739f8df2784c19344201da9abc81f87a91c07928633a5965b53c60a"
+        "reviewedSourceHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59"
       }
     },
     {
@@ -276,9 +282,9 @@
     {
       "id": "frontend-preferences",
       "source": "docs/preferences/frontend.md",
-      "title": "前端偏好：默认选择与历史实现",
-      "category": "技术偏好",
-      "purpose": "以 Vue 3、TypeScript 与现有组件生态作为新工作的默认方向，具体项目保留适用边界。",
+      "title": "前端技术规范：技术栈、分项入口与分层自检",
+      "category": "前端工程规范",
+      "purpose": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "technology",
@@ -291,9 +297,54 @@
           "interaction-states",
           "accessibility-localization",
           "motion-performance",
-          "product-voice"
+          "product-voice",
+          "cross-platform-tooling",
+          "testing-evidence"
         ],
-        "reviewedSourceHash": "bf7fad4dff79eb7ea6a731d890075674740949a42ea979884e87e924339b857d"
+        "reviewedSourceHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88"
+      }
+    },
+    {
+      "id": "frontend-config",
+      "source": "docs/standards/frontend-config.md",
+      "title": "前端配置基线与核对",
+      "category": "前端工程规范",
+      "purpose": "集中维护前端工具版本和配置参考，核对一致项、可调整项与例外。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79"
+      }
+    },
+    {
+      "id": "vueuse",
+      "source": "docs/standards/vueuse.md",
+      "title": "VueUse 使用规范：按场景选择组合式 API",
+      "category": "前端工程规范",
+      "purpose": "按场景查找 VueUse API，明确原生 Vue、通用 composable 与业务边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "api-compatibility",
+          "interaction-states",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
       }
     },
     {
@@ -450,9 +501,12 @@
           "architecture-boundaries",
           "credentials-access",
           "delivery-rollback",
-          "testing-evidence"
+          "testing-evidence",
+          "cross-platform-tooling",
+          "code-conventions",
+          "interaction-states"
         ],
-        "reviewedSourceHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f"
+        "reviewedSourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997"
       }
     },
     {
@@ -681,6 +735,90 @@
         ],
         "reviewedSourceHash": "d173172d9d814eee6d2716ff1b72db7de81462f03e299c45d537a8096feec8b6"
       }
+    },
+    {
+      "id": "vue-typescript",
+      "source": "docs/standards/vue-typescript.md",
+      "title": "Vue 与 TypeScript 编码规范",
+      "category": "前端工程规范",
+      "purpose": "统一 Vue SFC、TypeScript 严格选项、路径别名和可实测的增量检查。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "code-conventions",
+          "testing-evidence",
+          "cross-platform-tooling",
+          "review-refactoring",
+          "api-compatibility"
+        ],
+        "reviewedSourceHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579"
+      }
+    },
+    {
+      "id": "frontend-styles",
+      "source": "docs/standards/frontend-styles.md",
+      "title": "前端样式与 UI 组件规范",
+      "category": "前端工程规范",
+      "purpose": "Tailwind v4 负责样式，Reka UI 提供无样式交互原语，业务弹窗经统一入口调用。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "68c934451b523c6adadd52e4543ef3a035869c3208f2b3e44531f93f057447c8"
+      }
+    },
+    {
+      "id": "dependency-allowlist",
+      "source": "docs/standards/dependency-allowlist.md",
+      "title": "直接依赖白名单",
+      "category": "前端工程规范",
+      "purpose": "新增直接依赖按准确包名核对功能和适用范围，名单外先请用户决定。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "autonomy-clarification",
+          "external-tools",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "5c001ae741a5182a8d6a47cfc3ec798558047d1ee41d4538b38c7e6ea87d8a52"
+      }
+    },
+    {
+      "id": "fn-component-gen",
+      "source": "docs/standards/fn-component-gen.md",
+      "title": "函数式弹窗使用规范与源码审查",
+      "category": "前端工程规范",
+      "purpose": "业务弹窗只允许 FunctionGenView 单宿主模式，并按复现记录判断 0.2.4 的接入风险。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "technology",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "interaction-states",
+          "accessibility-localization",
+          "api-compatibility",
+          "testing-evidence",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8"
+      }
     }
   ],
   "categories": [
@@ -741,7 +879,7 @@
         {
           "id": "technology",
           "title": "技术选型",
-          "description": "技术栈、依赖与实现方式的偏好。"
+          "description": "技术栈、依赖、代码检查与实现约定。"
         }
       ]
     },

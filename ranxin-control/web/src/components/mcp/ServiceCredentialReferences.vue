@@ -1,8 +1,56 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { getRootApiKey } from '../../api'
-const root = ref<{ key_prefix: string; is_revoked: boolean; last_used_at: string | null } | null>(null)
-const loading = ref(true), error = ref('')
-onMounted(async () => { try { root.value = (await getRootApiKey() as { data: typeof root.value }).data } catch (e: unknown) { error.value = e instanceof Error ? e.message : '读取服务凭证引用失败' } finally { loading.value = false } })
+import { onMounted, ref } from "vue";
+import { getRootApiKey } from "@/api";
+
+const root = ref<{ key_prefix: string; is_revoked: boolean; last_used_at: string | null } | null>(
+  null,
+);
+const loading = ref(true),
+  error = ref("");
+onMounted(async () => {
+  try {
+    root.value = (await getRootApiKey()).data;
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "读取服务凭证引用失败";
+  } finally {
+    loading.value = false;
+  }
+});
 </script>
-<template><section class="panel p-6"><div class="section-heading"><div><h3 class="panel-title">内部服务凭证引用</h3><p class="page-description !mt-1">服务身份与客户端身份分开管理，日常页面不提供 Root Key 明文或轮换。</p></div><span class="badge">只读引用</span></div><div v-if="error" class="notice" role="alert">{{ error }}</div><p v-if="loading" class="text-sm text-rx-muted">正在读取…</p><dl v-else class="mcp-definition"><dt>内部 Root Key</dt><dd>{{ root ? `${root.key_prefix}…` : '尚未配置' }}</dd><dt>状态</dt><dd>{{ root ? root.is_revoked ? '已撤销' : '已启用' : '—' }}</dd><dt>最近校验</dt><dd>{{ root?.last_used_at ? new Date(root.last_used_at).toLocaleString('zh-CN') : '暂无使用记录' }}</dd><dt>用途</dt><dd>既有 MCP 到后端的服务调用。服务凭证有效不能证明客户端已鉴权。</dd></dl><div class="mt-6 pt-4 border-t border-rx-border"><RouterLink class="text-xs text-rx-primary" to="/system-credentials">进入高级服务凭证维护 →</RouterLink><p class="text-xs text-rx-muted mt-2">仅超级管理员可进入；沿用原有轮换确认与部署配置更新流程。</p></div></section></template>
+<template>
+  <section class="panel p-6">
+    <div class="section-heading">
+      <div>
+        <h3 class="panel-title">内部服务凭证引用</h3>
+        <p class="page-description !mt-1">
+          服务身份与客户端身份分开管理，日常页面不提供 Root Key 明文或轮换。
+        </p>
+      </div>
+      <span class="badge">只读引用</span>
+    </div>
+    <div v-if="error" class="notice" role="alert">{{ error }}</div>
+    <p v-if="loading" class="text-sm text-rx-muted">正在读取…</p>
+    <dl v-else class="mcp-definition">
+      <dt>内部 Root Key</dt>
+      <dd>{{ root ? `${root.key_prefix}…` : "尚未配置" }}</dd>
+      <dt>状态</dt>
+      <dd>{{ root ? (root.is_revoked ? "已撤销" : "已启用") : "—" }}</dd>
+      <dt>最近校验</dt>
+      <dd>
+        {{
+          root?.last_used_at ? new Date(root.last_used_at).toLocaleString("zh-CN") : "暂无使用记录"
+        }}
+      </dd>
+      <dt>用途</dt>
+      <dd>既有 MCP 到后端的服务调用。服务凭证有效不能证明客户端已鉴权。</dd>
+    </dl>
+    <div class="mt-6 pt-4 border-t border-rx-border">
+      <RouterLink class="text-xs text-rx-primary" to="/system-credentials"
+        >进入高级服务凭证维护 →</RouterLink
+      >
+      <p class="text-xs text-rx-muted mt-2">
+        仅超级管理员可进入；沿用原有轮换确认与部署配置更新流程。
+      </p>
+    </div>
+  </section>
+</template>

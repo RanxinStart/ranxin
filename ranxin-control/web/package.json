@@ -5,25 +5,32 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "lint": "biome check .",
+    "typecheck": "vue-tsc --build",
+    "check": "biome check . && vue-tsc --build",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@stardev/fn-component-gen": "0.2.4",
     "@vueuse/core": "^14.3.0",
     "axios": "^1.18.1",
     "lucide-vue-next": "^0.577.0",
+    "reka-ui": "^2.0.0",
     "vue": "^3.5.38",
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.4",
     "@tailwindcss/vite": "^4.3.1",
-    "@tsconfig/node22": "^22.0.0",
     "@types/node": "^24.13.2",
     "@vitejs/plugin-vue": "^6.0.7",
-    "@vue/tsconfig": "^0.9.1",
     "tailwindcss": "^4.3.1",
-    "typescript": "~6.0.2",
+    "typescript": "6.0.3",
     "vite": "^8.1.0",
-    "vue-tsc": "^3.3.5"
+    "vue-tsc": "3.3.14"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

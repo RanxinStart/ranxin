@@ -1,60 +1,47 @@
 <script setup lang="ts">
-import PageHeading from '../components/PageHeading.vue'
-import { onMounted, ref } from 'vue'
-import { GitBranch, Download, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-vue-next'
-import api, { getGitStatus, pullGitRepo } from '../api'
+import { AlertTriangle, CheckCircle, Download, GitBranch, RefreshCw } from "lucide-vue-next";
+import { onMounted, ref } from "vue";
+import { getGitStatus, pullGitRepo } from "@/api";
+import PageHeading from "@/components/base/PageHeading.vue";
+import type { GitPullDto, GitStatusDto } from "@/types/git";
 
-interface RepoStatus {
-  branch: string
-  commit: string
-  remote_url: string | null
-  dirty: boolean
-  behind: number | null
-}
-
-interface PullResult {
-  before: RepoStatus
-  after: RepoStatus
-  output: string
-}
-
-const status = ref<RepoStatus | null>(null)
-const loading = ref(false)
-const pulling = ref(false)
-const error = ref('')
-const pullResult = ref<PullResult | null>(null)
-const lastUpdated = ref<string | null>(null)
+const status = ref<GitStatusDto | null>(null);
+const loading = ref(false);
+const pulling = ref(false);
+const error = ref("");
+const pullResult = ref<GitPullDto | null>(null);
+const lastUpdated = ref<string | null>(null);
 
 async function loadStatus() {
-  loading.value = true
-  error.value = ''
+  loading.value = true;
+  error.value = "";
   try {
-    const res = await getGitStatus() as { data: RepoStatus }
-    status.value = res.data
-    lastUpdated.value = new Date().toLocaleString()
-  } catch (e: any) {
-    error.value = e.message
+    const res = await getGitStatus();
+    status.value = res.data;
+    lastUpdated.value = new Date().toLocaleString();
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function pull() {
-  pulling.value = true
-  error.value = ''
-  pullResult.value = null
+  pulling.value = true;
+  error.value = "";
+  pullResult.value = null;
   try {
-    const res = await pullGitRepo() as { data: PullResult }
-    pullResult.value = res.data
-    status.value = res.data.after
-  } catch (e: any) {
-    error.value = e.message
+    const res = await pullGitRepo();
+    pullResult.value = res.data;
+    status.value = res.data.after;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    pulling.value = false
+    pulling.value = false;
   }
 }
 
-onMounted(loadStatus)
+onMounted(loadStatus);
 </script>
 
 <template>
@@ -66,6 +53,7 @@ onMounted(loadStatus)
       </div>
       <div class="flex items-center gap-2">
         <button
+          type="button"
           @click="loadStatus"
           :disabled="loading"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-panel border border-rx-border text-rx-text font-medium hover:bg-rx-panel-elevated disabled:opacity-50 disabled:cursor-not-allowed"
@@ -74,18 +62,22 @@ onMounted(loadStatus)
           刷新
         </button>
         <button
+          type="button"
           @click="pull"
           :disabled="pulling || status?.dirty"
           :title="status?.dirty ? '存在未提交改动，请先提交后再拉取' : ''"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rx-primary text-rx-bg font-medium hover:bg-rx-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Download class="w-4 h-4" />
-          {{ pulling ? '拉取中...' : '拉取最新代码' }}
+          {{ pulling ? "拉取中..." : "拉取最新代码" }}
         </button>
       </div>
     </div>
 
-    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+    <div
+      v-if="error"
+      class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20"
+    >
       {{ error }}
     </div>
 
@@ -110,27 +102,35 @@ onMounted(loadStatus)
           <span
             v-if="status.behind === 0"
             class="px-2 py-0.5 rounded text-xs font-medium bg-rx-success/10 text-rx-success border border-rx-success/20"
-          >最新</span>
+            >最新</span
+          >
           <span
             v-else-if="status.behind !== null && status.behind > 0"
             class="px-2 py-0.5 rounded text-xs font-medium bg-rx-warning/10 text-rx-warning border border-rx-warning/20"
-          >落后 {{ status.behind }} 个提交</span>
+            >落后 {{ status.behind }} 个提交</span
+          >
         </div>
       </div>
 
       <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
         <div class="flex items-center gap-3 mb-3">
-          <AlertTriangle class="w-5 h-5" :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'" />
+          <AlertTriangle
+            class="w-5 h-5"
+            :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'"
+          />
           <span class="text-rx-muted text-sm">工作区状态</span>
         </div>
-        <p class="text-lg font-medium" :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'">
-          {{ status.dirty ? '存在未提交改动' : '干净' }}
+        <p
+          class="text-lg font-medium"
+          :class="status.dirty ? 'text-rx-warning' : 'text-rx-success'"
+        >
+          {{ status.dirty ? "存在未提交改动" : "干净" }}
         </p>
       </div>
 
       <div class="bg-rx-panel border border-rx-border rounded-xl p-5">
         <span class="text-rx-muted text-sm block mb-2">远程地址</span>
-        <p class="font-mono text-sm break-all">{{ status.remote_url || '-' }}</p>
+        <p class="font-mono text-sm break-all">{{ status.remote_url || "-" }}</p>
       </div>
     </div>
 
@@ -146,7 +146,9 @@ onMounted(loadStatus)
           <span class="font-mono">{{ pullResult.after.commit }}</span>
         </div>
       </div>
-      <pre class="bg-rx-bg border border-rx-border rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre-wrap">{{ pullResult.output || 'Already up to date.' }}</pre>
+      <pre
+        class="bg-rx-bg border border-rx-border rounded-lg p-4 overflow-x-auto text-xs font-mono whitespace-pre-wrap"
+      >{{ pullResult.output || 'Already up to date.' }}</pre>
     </div>
   </div>
 </template>

@@ -1,79 +1,69 @@
 <script setup lang="ts">
-import PageHeading from '../components/PageHeading.vue'
-import { onMounted, ref } from 'vue'
-import { ScanLine, Import, RefreshCw, Activity } from 'lucide-vue-next'
-import api from '../api'
+import { Activity, Import, RefreshCw, ScanLine } from "lucide-vue-next";
+import { onMounted, ref } from "vue";
+import { getDiscoveredServices, importDiscoveredServices } from "@/api";
+import PageHeading from "@/components/base/PageHeading.vue";
+import type { DiscoveredServiceDto } from "@/types/discovery";
 
-interface DiscoveredService {
-  entry_service: string
-  domain: string
-  extra_domains: string[]
-  entry_port: number
-  compose_file_path: string
-  container_name: string | null
-  running: boolean
-  health_status: string | null
-}
-
-const services = ref<DiscoveredService[]>([])
-const selected = ref<string[]>([])
-const loading = ref(false)
-const importing = ref(false)
-const error = ref('')
-const success = ref('')
+const services = ref<DiscoveredServiceDto[]>([]);
+const selected = ref<string[]>([]);
+const loading = ref(false);
+const importing = ref(false);
+const error = ref("");
+const success = ref("");
 
 async function loadServices() {
-  loading.value = true
-  error.value = ''
-  success.value = ''
+  loading.value = true;
+  error.value = "";
+  success.value = "";
   try {
-    const res = await api.get('/discovery') as { data: DiscoveredService[] }
-    services.value = res.data
-    selected.value = []
-  } catch (e: any) {
-    error.value = e.message
+    const res = await getDiscoveredServices();
+    services.value = res.data;
+    selected.value = [];
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 function toggle(service: string) {
   if (selected.value.includes(service)) {
-    selected.value = selected.value.filter(s => s !== service)
+    selected.value = selected.value.filter((s) => s !== service);
   } else {
-    selected.value.push(service)
+    selected.value.push(service);
   }
 }
 
 function toggleAll() {
   if (selected.value.length === services.value.length) {
-    selected.value = []
+    selected.value = [];
   } else {
-    selected.value = services.value.map(s => s.entry_service)
+    selected.value = services.value.map((s) => s.entry_service);
   }
 }
 
-async function importServices(status: 'registered' | 'online') {
+async function importServices(status: "registered" | "online") {
   if (selected.value.length === 0) {
-    error.value = '请至少选择一个服务'
-    return
+    error.value = "请至少选择一个服务";
+    return;
   }
-  importing.value = true
-  error.value = ''
-  success.value = ''
+  importing.value = true;
+  error.value = "";
+  success.value = "";
   try {
-    await api.post('/discovery/import', { services: selected.value, status })
-    success.value = `已导入 ${selected.value.length} 个服务（状态：${status === 'online' ? '在线' : '已注册'}）`
-    selected.value = []
-    await loadServices()
-  } catch (e: any) {
-    error.value = e.message
+    await importDiscoveredServices(selected.value, status);
+    success.value = `已导入 ${selected.value.length} 个服务（状态：${status === "online" ? "在线" : "已注册"}）`;
+    selected.value = [];
+    await loadServices();
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "请求失败";
   } finally {
-    importing.value = false
+    importing.value = false;
   }
 }
 
-onMounted(loadServices)
+onMounted(loadServices);
 </script>
 
 <template>
@@ -82,6 +72,7 @@ onMounted(loadServices)
       <PageHeading />
       <div class="flex items-center gap-2">
         <button
+          type="button"
           class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           @click="loadServices"
         >
@@ -89,14 +80,16 @@ onMounted(loadServices)
           刷新
         </button>
         <button
+          type="button"
           class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
           :disabled="importing"
           @click="toggleAll"
         >
           <ScanLine class="w-4 h-4" />
-          {{ selected.length === services.length ? '取消全选' : '全选' }}
+          {{ selected.length === services.length ? "取消全选" : "全选" }}
         </button>
         <button
+          type="button"
           class="flex items-center gap-2 px-3 py-2 bg-rx-primary hover:bg-rx-primary-hover rounded-lg transition-colors"
           :disabled="importing || selected.length === 0"
           @click="importServices('registered')"
@@ -105,6 +98,7 @@ onMounted(loadServices)
           导入为已注册
         </button>
         <button
+          type="button"
           class="flex items-center gap-2 px-3 py-2 bg-rx-success hover:bg-rx-success/80 rounded-lg transition-colors"
           :disabled="importing || selected.length === 0"
           @click="importServices('online')"
@@ -115,10 +109,16 @@ onMounted(loadServices)
       </div>
     </div>
 
-    <div v-if="error" class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20">
+    <div
+      v-if="error"
+      class="mb-4 p-4 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20"
+    >
       {{ error }}
     </div>
-    <div v-if="success" class="mb-4 p-4 rounded-lg bg-rx-success/10 text-rx-success border border-rx-success/20">
+    <div
+      v-if="success"
+      class="mb-4 p-4 rounded-lg bg-rx-success/10 text-rx-success border border-rx-success/20"
+    >
       {{ success }}
     </div>
 
@@ -134,7 +134,11 @@ onMounted(loadServices)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="svc in services" :key="svc.entry_service" class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50">
+          <tr
+            v-for="svc in services"
+            :key="svc.entry_service"
+            class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
+          >
             <td class="px-4 py-3">
               <input
                 type="checkbox"
@@ -152,7 +156,10 @@ onMounted(loadServices)
             </td>
             <td class="px-4 py-3 font-mono text-xs text-rx-muted">{{ svc.compose_file_path }}</td>
             <td class="px-4 py-3">
-              <span v-if="svc.running" class="px-2 py-0.5 rounded bg-rx-success/10 text-rx-success text-xs">
+              <span
+                v-if="svc.running"
+                class="px-2 py-0.5 rounded bg-rx-success/10 text-rx-success text-xs"
+              >
                 运行中
               </span>
               <span v-else class="px-2 py-0.5 rounded bg-rx-danger/10 text-rx-danger text-xs">

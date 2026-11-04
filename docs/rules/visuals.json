@@ -353,7 +353,7 @@
   "project-structure": {
     "kind": "rule",
     "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
-    "reviewedSourceHash": "f083d332486f5b4abe2b15f12c92fb66df5eabe9c46735bf609c5d4595430432",
+    "reviewedSourceHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7",
     "sections": [
       {
         "id": "module",
@@ -406,20 +406,28 @@
         "type": "principles",
         "items": [
           {
-            "title": "业务 API /api/",
-            "body": "挂载层决定中间件看到的真实路径，需验证健康检查和登录。"
+            "title": "组件目录",
+            "body": "跨页面复用组件放 components/{type}/，基础封装放 components/base/。"
           },
           {
-            "title": "组件 → API 封装",
-            "body": "Vue 使用 script setup；业务数据不以 localStorage 为事实来源。"
+            "title": "弹窗目录",
+            "body": "业务弹窗放 popup/{type}/，用 @stardev/fn-component-gen 命令式调用。"
+          },
+          {
+            "title": "类型目录",
+            "body": "共享接口契约放 types/<domain>.ts，传输用 XxxDto，映射后的视图模型用 XxxVO。"
+          },
+          {
+            "title": "组件与 API",
+            "body": "代码遵循 Vue／TS 与样式规范。API 调用通过项目封装，业务数据以服务端为准。"
+          },
+          {
+            "title": "业务 API /api/",
+            "body": "按真实挂载层验证健康检查与登录，控制面负责密码校验与签发。"
           },
           {
             "title": "静态资源边界",
             "body": "业务路由避开 Vite 的 /assets/ 输出目录。"
-          },
-          {
-            "title": "鉴权的职责",
-            "body": "只有 control 校验密码/签发；子系统代理登录并验证 token。"
           }
         ]
       }
@@ -632,7 +640,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "6816e6d6ff8aeeed6cff953a1f5c8625258e9bd8867e33da99ba519b02fd605e",
+    "reviewedSourceHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a",
     "sections": [
       {
         "id": "read",
@@ -779,6 +787,28 @@
           {
             "title": "保存、登记并回报",
             "body": "自动更新浏览入口，简短提供任务和文件链接；只有预览则说明待落盘。"
+          }
+        ]
+      },
+      {
+        "id": "frontend-rules",
+        "title": "前端任务的选型与自检",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "前端任务",
+            "action": "先读前端规范及分项入口",
+            "evidence": "按任务定位 Vue／TS、目录、VueUse、Tailwind／Reka 和函数式弹窗。"
+          },
+          {
+            "when": "新建或迁移前端",
+            "action": "固定技术栈并按快、中、全三层自检",
+            "evidence": "局部维护先核对项目现有工具与兼容范围。"
+          },
+          {
+            "when": "新增直接依赖",
+            "action": "先查包名是否在白名单",
+            "evidence": "缺项向用户报告并在明确同意后登记。"
           }
         ]
       }
@@ -1166,7 +1196,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "a637d8a3f739f8df2784c19344201da9abc81f87a91c07928633a5965b53c60a",
+    "reviewedSourceHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59",
     "sections": [
       {
         "id": "common",
@@ -1207,7 +1237,12 @@
             "evidence": "隔离验证重放、依赖和失败补偿"
           },
           {
-            "when": "API / 前端 / MCP",
+            "when": "新建、迁移或维护前端",
+            "action": "从前端入口读取对应规范并核对白名单",
+            "evidence": "快检每轮运行，类型检查在任务完成与提交前运行，CI 冷启动全量验证。"
+          },
+          {
+            "when": "API / MCP",
             "action": "结构与协议、权限和客户端语义",
             "evidence": "不能只依赖编译成功"
           },
@@ -1333,30 +1368,65 @@
     ]
   },
   "frontend-preferences": {
-    "kind": "preference",
-    "intro": "以 Vue 3、TypeScript 与现有组件生态作为新工作的默认方向，具体项目保留适用边界。",
-    "reviewedSourceHash": "bf7fad4dff79eb7ea6a731d890075674740949a42ea979884e87e924339b857d",
+    "kind": "rule",
+    "intro": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
+    "reviewedSourceHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88",
     "sections": [
       {
         "id": "stack",
-        "title": "新建前端的默认组合",
+        "title": "新建与明确迁移的固定技术栈",
         "type": "flow",
         "items": [
           {
-            "title": "Vue 3 + TS",
-            "body": "script setup / Composition API"
-          },
-          {
-            "title": "Vite",
-            "body": "新项目采用稳定版；既有项目遵循 lockfile，不随局部任务升级。"
-          },
-          {
-            "title": "Tailwind",
-            "body": "工具类优先，复用设计约定"
+            "title": "Vue 3 + TypeScript",
+            "body": "使用 script setup 与 Composition API，明确类型与路径规范。"
           },
           {
             "title": "VueUse",
-            "body": "优先复用已有 composable"
+            "body": "先复用 @vueuse/core 已有的适用通用 API。"
+          },
+          {
+            "title": "Vite + Rolldown",
+            "body": "采用 Vite 8 起的原生集成，定制使用 build.rolldownOptions。"
+          },
+          {
+            "title": "Tailwind v4 + Reka UI",
+            "body": "工具类和主题令牌负责样式，Reka UI 提供交互原语。"
+          },
+          {
+            "title": "fn-component-gen",
+            "body": "业务弹窗和命令式弹出从统一函数入口调用。"
+          },
+          {
+            "title": "Biome + vue-tsc",
+            "body": "按配置基线锁定版本，验证 Vue SFC 和 Tailwind CSS 的解析。显式 any 和 @ts-ignore 会使快检失败。"
+          }
+        ]
+      },
+      {
+        "id": "biome-check",
+        "title": "快检、增量与 CI 冷启动",
+        "type": "commands",
+        "items": [
+          {
+            "title": "快 · 每轮改完",
+            "command": "npm run lint",
+            "note": "执行 biome check .，秒级为反馈目标。"
+          },
+          {
+            "title": "中 · 任务完成及提交前",
+            "command": "npm run typecheck",
+            "note": "执行 vue-tsc --build，复用项目各自的增量缓存。"
+          },
+          {
+            "title": "本地合并检查",
+            "command": "npm run check",
+            "note": "依次运行 biome check . 和 vue-tsc --build。"
+          },
+          {
+            "title": "全 · CI",
+            "command": "npm run check",
+            "note": "干净检出且不恢复 .tsbuildinfo。必要时分别运行 lint 和 typecheck -- --force，再做要求的构建和行为测试。"
           }
         ]
       },
@@ -1366,38 +1436,50 @@
         "type": "conditions",
         "items": [
           {
-            "when": "ranxin-view",
-            "action": "沿用 React + Vite",
-            "evidence": "不是 Vue 模板的迁移任务"
+            "when": "新建或明确迁移",
+            "action": "固定技术栈、三层检查与生产构建",
+            "evidence": "对照配置基线，审阅脚手架和 lockfile 中的直接依赖。"
           },
           {
-            "when": "memory / tools",
-            "action": "Vue 及既有 UI 生态",
-            "evidence": "先检查清单与已安装依赖"
+            "when": "维护既有前端",
+            "action": "按实际脚本执行可用的分层验证",
+            "evidence": "报告缺项。历史 React 按局部规则维护。"
           },
           {
-            "when": "UI 组件库",
-            "action": "按具体任务选择",
-            "evidence": "原文暂无固定单一库偏好"
+            "when": "新增直接依赖",
+            "action": "按白名单核对包名及使用范围",
+            "evidence": "缺项在用户批准后登记。"
           }
         ]
       },
       {
         "id": "organization",
-        "title": "组织代码的偏好",
+        "title": "按工作内容进入分项规范",
         "type": "principles",
         "items": [
           {
-            "title": "业务逻辑 → composables",
-            "body": "命名遵循 useXxx，先查 VueUse 是否已有。"
+            "title": "新建、迁移或核对配置",
+            "body": "配置基线集中维护 npm 脚本、工具版本、Biome、TypeScript、Vite 和 Git。日常开发沿用已生效配置。"
           },
           {
-            "title": "样式 → 工具类优先",
-            "body": "重复组合再抽取，不单独堆叠另一套样式系统。"
+            "title": "写组件或整理项目",
+            "body": "Vue 与 TypeScript 编码规范负责 SFC、类型与别名，前后端结构标准负责组件、弹窗目录及 DTO／VO。"
           },
           {
-            "title": "配置以项目为准",
-            "body": "技术默认值与现有版本锁定分开；多套适用设计未选定时先询问，不因同一技术栈混搭风格。"
+            "title": "实现通用组合式逻辑",
+            "body": "查 VueUse 规则里的 API 场景、生命周期与业务边界。"
+          },
+          {
+            "title": "做样式和弹窗",
+            "body": "前端样式与 UI 组件规范负责 Tailwind v4 与 Reka，函数式弹窗文档提供 API、示例与当前风险。"
+          },
+          {
+            "title": "引入依赖",
+            "body": "直接依赖白名单列出批准的包与用途，先查名单再选择。"
+          },
+          {
+            "title": "选择视觉理念",
+            "body": "已有约定直接沿用，多套适用且尚未选定时讨论。"
           }
         ]
       }
@@ -1991,7 +2073,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "d1c0e230481595f0abc1971231bc14bbe026ccc32ae46d87c26851e0dac5c51f",
+    "reviewedSourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
     "sections": [
       {
         "id": "stack",
@@ -2009,6 +2091,10 @@
           {
             "title": "控制前端",
             "body": "web/ · Vue 3 + TypeScript + Vite"
+          },
+          {
+            "title": "Control Web 前端边界",
+            "body": "遵循前端配置基线，业务请求集中在 src/api.ts，弹窗由 FunctionGenView 单宿主与 Reka UI 渲染。"
           }
         ]
       },
@@ -2019,13 +2105,23 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run build",
-            "note": "包含 vue-tsc 与 Vite 构建"
+            "command": "npm run check && npm run build",
+            "note": "在 ranxin-control/web 执行 Biome、vue-tsc 和 Vite。快检用 npm run lint。"
+          },
+          {
+            "title": "Control Web 界面复核",
+            "command": "node scripts/preview-fixtures.mjs",
+            "note": "在 web 目录先构建，再用本机示例接口核对页面、弹窗和错误反馈。"
           },
           {
             "title": "server/",
             "command": "cargo check; cargo test",
             "note": "隔离 DB、Docker 与 Nginx"
+          },
+          {
+            "title": "mcp-runtime/",
+            "command": "cargo check --locked && cargo test --locked",
+            "note": "协议执行容器检查。PG／HTTP 集成在 server MCP 测试内运行。"
           }
         ]
       },
@@ -2040,7 +2136,7 @@
           },
           {
             "title": "MCP 接入",
-            "body": "同步 ApiKeys.vue 的 MCP_TARGETS 示例。"
+            "body": "通过 MCP 中心登记服务，接入候选由管理 API 提供。"
           }
         ]
       },
@@ -5525,5 +5621,491 @@
         ]
       }
     ]
+  },
+  "vueuse": {
+    "kind": "rule",
+    "intro": "按场景查找 VueUse API，明确原生 Vue、通用 composable 与业务边界。",
+    "sections": [
+      {
+        "id": "selection",
+        "title": "从需求决定复用层级",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "原生响应式、生命周期或组件能力",
+            "action": "使用 Vue 原生 API",
+            "evidence": "ref、computed、watch、onMounted、defineModel。"
+          },
+          {
+            "when": "通用能力且已锁版本提供适用 API",
+            "action": "从 @vueuse/core 按名称导入",
+            "evidence": "核对签名、浏览器兼容性和 SSR。"
+          },
+          {
+            "when": "业务逻辑、能力组合或缺少适用 API",
+            "action": "复用项目模块或编写 useXxx.ts",
+            "evidence": "保留输入、输出和资源清理边界。"
+          }
+        ]
+      },
+      {
+        "id": "api-map",
+        "title": "按场景速查 VueUse API",
+        "type": "layers",
+        "items": [
+          {
+            "title": "界面偏好",
+            "body": "useStorage · useLocalStorage · useSessionStorage",
+            "boundary": "适合持久化非敏感偏好，考虑已有值迁移。"
+          },
+          {
+            "title": "主题与视口",
+            "body": "useColorMode · useDark · useMediaQuery · useBreakpoints · usePreferredReducedMotion",
+            "boundary": "纯样式变化可由 CSS 处理。"
+          },
+          {
+            "title": "元素与滚动",
+            "body": "useResizeObserver · useElementSize · useIntersectionObserver · useScroll · useInfiniteScroll",
+            "boundary": "调用方维护业务分页和停止条件。"
+          },
+          {
+            "title": "交互与事件",
+            "body": "useEventListener · onClickOutside · onKeyStroke · useFocus · useClipboard",
+            "boundary": "检查浏览器权限并处理剪贴板失败。"
+          },
+          {
+            "title": "防抖与定时",
+            "body": "useDebounceFn · useThrottleFn · watchDebounced · useIntervalFn · useTimeoutFn",
+            "boundary": "核对触发时机与停止、重启语义。"
+          },
+          {
+            "title": "异步与网络",
+            "body": "useAsyncState · useFetch · useOnline · useWebSocket",
+            "boundary": "保留既有请求与连接管理契约。"
+          }
+        ]
+      },
+      {
+        "id": "boundaries",
+        "title": "接入前核对三个边界",
+        "type": "principles",
+        "items": [
+          {
+            "title": "业务 API",
+            "body": "useAsyncState 包装现有 API 函数，遵循项目鉴权和错误处理。"
+          },
+          {
+            "title": "浏览器存储",
+            "body": "用于适合留在客户端的非敏感界面偏好，身份数据按统一鉴权处理。"
+          },
+          {
+            "title": "生命周期",
+            "body": "处理 SSR、未挂载和权限拒绝。离开页面时检查订阅、计时器、连接与在途任务。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
+  },
+  "vue-typescript": {
+    "kind": "rule",
+    "intro": "统一 Vue SFC、TypeScript 严格选项、路径别名和可实测的增量检查。",
+    "sections": [
+      {
+        "id": "sfc",
+        "title": "组件写法与模板评审",
+        "type": "layers",
+        "items": [
+          {
+            "title": "脚本",
+            "body": "script setup lang=\"ts\" + Composition API；Props 和 Emits 用类型声明。",
+            "boundary": "自建响应式状态统一使用 ref。"
+          },
+          {
+            "title": "模板",
+            "body": "v-for 使用稳定 key；v-if 移到外层，过滤和派生逻辑抽成 computed。",
+            "boundary": "v-html 仅接收已净化的最终 HTML。"
+          },
+          {
+            "title": "文件",
+            "body": "多词 PascalCase，script → template → style。",
+            "boundary": "单个 SFC 上限 300 物理行，超限按职责拆分。"
+          }
+        ]
+      },
+      {
+        "id": "typescript",
+        "title": "类型与引用约束",
+        "type": "principles",
+        "items": [
+          {
+            "title": "严格选项",
+            "body": "strict、noUncheckedIndexedAccess、verbatimModuleSyntax。纯类型使用 import type / export type。"
+          },
+          {
+            "title": "不确定的值",
+            "body": "使用 unknown 并收窄。Biome 将显式 any 与 @ts-ignore 判为错误；确需压制诊断时用写明原因的 @ts-expect-error。"
+          },
+          {
+            "title": "引用路径",
+            "body": "跨目录用 @/，同目录用 ./。Vite 和 tsconfig 解析到同一个 src。"
+          }
+        ]
+      },
+      {
+        "id": "incremental",
+        "title": "增量检查如何复用",
+        "type": "flow",
+        "items": [
+          {
+            "title": "各子项目开启",
+            "body": "按照前端配置基线引用 app 与 node 项目，统一严格选项，分别指定缓存路径。"
+          },
+          {
+            "title": "只保留本地缓存",
+            "body": "将 *.tsbuildinfo 加入 .gitignore，CI 冷启动不恢复它。"
+          },
+          {
+            "title": "实测三种场景",
+            "body": "比较冷启动、无改动和典型小改动的中位数。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579"
+  },
+  "frontend-styles": {
+    "kind": "rule",
+    "intro": "Tailwind v4 负责样式，Reka UI 提供无样式交互原语，业务弹窗经统一入口调用。",
+    "sections": [
+      {
+        "id": "tailwind-v4",
+        "title": "样式从令牌到组件",
+        "type": "flow",
+        "items": [
+          {
+            "title": "构建",
+            "body": "@tailwindcss/vite 加载 @import \"tailwindcss\"。使用 CSS @theme 定义主题。"
+          },
+          {
+            "title": "模板",
+            "body": "优先使用工具类、状态变体与断点。保持类字符串原有排序。"
+          },
+          {
+            "title": "迁移",
+            "body": "将 @tailwind、bg-opacity-*、flex-shrink-* 与 flex-grow-* 换成 v4 写法。"
+          }
+        ]
+      },
+      {
+        "id": "style-scope",
+        "title": "何时使用 Vue style 块",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "能由工具类和令牌表达",
+            "action": "写在模板工具类中",
+            "evidence": "间距、颜色、排版及布局走现有能力。"
+          },
+          {
+            "when": "组件专属且工具类难以清楚表达",
+            "action": "使用小范围的 style scoped",
+            "evidence": "例如局部关键帧、关系选择器或第三方 DOM。"
+          },
+          {
+            "when": "令牌或跨组件共享样式",
+            "action": "放到样式入口或其导入文件",
+            "evidence": "禁止新增 Tailwind JS 配置或 PostCSS 配置。"
+          }
+        ]
+      },
+      {
+        "id": "reka-ui",
+        "title": "交互原语与业务弹窗分工",
+        "type": "layers",
+        "items": [
+          {
+            "title": "Reka UI",
+            "body": "唯一采用的第三方 UI 组件框架。",
+            "boundary": "复用焦点、键盘与无障碍行为。"
+          },
+          {
+            "title": "业务弹窗",
+            "body": "由 @stardev/fn-component-gen 命令式打开。",
+            "boundary": "弹窗内部按场景使用 Reka Dialog 或 Alert Dialog。"
+          },
+          {
+            "title": "有明确锚点的导航",
+            "body": "页面内非模态导航可直接使用 Reka Popover。",
+            "boundary": "业务表单、敏感数据和确认弹窗仍由单宿主统一管理。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "68c934451b523c6adadd52e4543ef3a035869c3208f2b3e44531f93f057447c8"
+  },
+  "dependency-allowlist": {
+    "kind": "rule",
+    "intro": "新增直接依赖按准确包名核对功能和适用范围，名单外先请用户决定。",
+    "sections": [
+      {
+        "id": "approval-flow",
+        "title": "新增依赖前的判断",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "现有能力可复用",
+            "action": "继续用项目已有依赖或标准库",
+            "evidence": "核实行为覆盖。"
+          },
+          {
+            "when": "准确包名在表中",
+            "action": "核对用途、版本、来源与兼容性",
+            "evidence": "审阅依赖清单及锁文件。"
+          },
+          {
+            "when": "名单缺项",
+            "action": "报告用途、目标、拟用版本与替代方案",
+            "evidence": "等用户同意后先登记，再安装。"
+          }
+        ]
+      },
+      {
+        "id": "packages",
+        "title": "按用途定位已登记的 npm 条目",
+        "type": "layers",
+        "items": [
+          {
+            "title": "运行时",
+            "body": "vue、@vueuse/core、vue-router、axios、pinia",
+            "boundary": "领域规范决定必选项，路由和状态按场景选择。"
+          },
+          {
+            "title": "样式与弹窗",
+            "body": "tailwindcss、@tailwindcss/vite、reka-ui、@stardev/fn-component-gen",
+            "boundary": "按前端样式和弹窗规范接入。"
+          },
+          {
+            "title": "检查与构建",
+            "body": "typescript、vue-tsc、vite、@vitejs/plugin-vue、@biomejs/biome、@vue/tsconfig、@types/node",
+            "boundary": "脚手架生成的直接依赖也逐项核对。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "5c001ae741a5182a8d6a47cfc3ec798558047d1ee41d4538b38c7e6ea87d8a52"
+  },
+  "fn-component-gen": {
+    "kind": "rule",
+    "intro": "业务弹窗只允许 FunctionGenView 单宿主模式，并按复现记录判断 0.2.4 的接入风险。",
+    "sections": [
+      {
+        "id": "usage",
+        "title": "一次调用如何完成",
+        "type": "flow",
+        "items": [
+          {
+            "title": "主应用放一个宿主",
+            "body": "FunctionGenView 长期挂载在路由视图外，继承应用上下文。"
+          },
+          {
+            "title": "客户端事件打开",
+            "body": "useFunctionComponent({ component, props }) 返回 Promise<unknown>，页面弹窗传入由调用方管理的 AbortSignal。"
+          },
+          {
+            "title": "弹窗组件绑定 open",
+            "body": "usePopupAll 取得 visible、confirm、close。Reka 关闭请求和所有者取消都走一次性结束处理。"
+          },
+          {
+            "title": "调用方处理结果",
+            "body": "校验确认值，将预期取消和浏览器后退转换为 false，保留意外错误。"
+          }
+        ]
+      },
+      {
+        "id": "modes",
+        "title": "只允许 FunctionGenView 单宿主",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "业务弹窗",
+            "action": "主应用在路由视图外常驻一个 FunctionGenView",
+            "evidence": "宿主挂载后再调用，插件由主应用通过 app.use() 注册。"
+          },
+          {
+            "when": "独立 App、无宿主回退或多个宿主",
+            "action": "禁止用于 Ranxin",
+            "evidence": "禁止导入或调用 setPlugin。"
+          },
+          {
+            "when": "SSR 或 SSG",
+            "action": "仅在客户端加载包入口",
+            "evidence": "0.2.4 导入即读取 window。"
+          }
+        ]
+      },
+      {
+        "id": "route-lifecycle",
+        "title": "弹窗随所有者结束",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "成功导航离开所属路由或页面即将卸载",
+            "action": "调用方 abort，弹窗执行 close",
+            "evidence": "同时验证 Reka 关闭与 Promise 结束，禁止迟到确认。"
+          },
+          {
+            "when": "导航被拦截",
+            "action": "保留现有弹窗",
+            "evidence": "路由回调只在确认离开后取消。"
+          },
+          {
+            "when": "明确需要跨路由保留",
+            "action": "将所有权交给应用层",
+            "evidence": "绑定应用生命周期，释放信号和路由订阅。"
+          },
+          {
+            "when": "已有受控表单迁移",
+            "action": "用桥接组件将状态和插槽交给单宿主",
+            "evidence": "业务组件处理请求，桥接处理导航取消和焦点。危险操作用可见取消按钮接收初始焦点。"
+          }
+        ]
+      },
+      {
+        "id": "type-acceptance",
+        "title": "接入与升级的类型验收",
+        "type": "principles",
+        "items": [
+          {
+            "title": "项目接口",
+            "body": "共享 Props 与结果类型由应用维护，结果从 unknown 收窄。"
+          },
+          {
+            "title": "依赖声明",
+            "body": "固定基线检查调用处。需要额外校验依赖声明时，用隔离检查记录 0.2.4 的已知失败，采用经验证的修正版。"
+          }
+        ]
+      },
+      {
+        "id": "source-audit",
+        "title": "源码与发布包复现了什么",
+        "type": "layers",
+        "items": [
+          {
+            "title": "结束与卸载",
+            "body": "上游独立 App 模式重复结束会抛 NotFoundError；宿主卸载后新弹窗挂起，多宿主会重复渲染。",
+            "boundary": "清理需幂等，宿主订阅与模式需绑定生命周期。"
+          },
+          {
+            "title": "导航与导入",
+            "body": "SSR 导入报错。pushState 不关闭，popstate 以 back 拒绝。",
+            "boundary": "明确客户端监听、导航及卸载边界。"
+          },
+          {
+            "title": "类型与渲染",
+            "body": "Props 约束缺失，完整声明检查报错，Vue 报组件响应式代理警告。",
+            "boundary": "校验共享契约与运行结果。"
+          },
+          {
+            "title": "示例与测试入口",
+            "body": "上游懒加载取值顺序错误，测试脚本是占位。",
+            "boundary": "规范正文提供经过类型检查的接入示例。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8"
+  },
+  "frontend-config": {
+    "kind": "rule",
+    "intro": "集中维护前端工具版本和配置参考，核对一致项、可调整项与例外。",
+    "sections": [
+      {
+        "id": "configuration-scope",
+        "title": "什么时候需要改配置",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "普通功能开发",
+            "action": "核对并沿用当前项目的生效配置",
+            "evidence": "公共配置默认固定，项目主题、代理和指定入口按需调整。"
+          },
+          {
+            "when": "新建、迁移、升级或证实配置有缺陷",
+            "action": "对照本页统一配置",
+            "evidence": "记录受影响项目并验证检查和构建。"
+          }
+        ]
+      },
+      {
+        "id": "toolchain",
+        "title": "检查与构建配置怎么衔接",
+        "type": "layers",
+        "items": [
+          {
+            "title": "npm 与 Node",
+            "body": "Node 24；Biome 2.6.4、TypeScript 6.0.3、vue-tsc 3.3.14。",
+            "boundary": "精确版本和锁文件配套，CI 用 npm ci。"
+          },
+          {
+            "title": "Biome",
+            "body": "显式开启 Vue SFC 解析及 HTML 格式化、Tailwind v4 解析。格式为两空格和 LF。",
+            "boundary": "迁移时把嵌套引号和复杂模板表达式移入脚本，并复核 Biome 与 vue-tsc 的诊断。"
+          },
+          {
+            "title": "TypeScript",
+            "body": "项目入口引用 app 和 node，共享严格选项。",
+            "boundary": "应用和工具使用独立缓存，@/ 与 Vite 解析一致。"
+          },
+          {
+            "title": "Vite 与 CSS",
+            "body": "使用 Vue、Tailwind v4 插件和 Vite 原生 Rolldown。",
+            "boundary": "打入客户端的配置视作公开数据。"
+          }
+        ]
+      },
+      {
+        "id": "git-eol",
+        "title": "Git 换行与生成物边界",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "普通文本",
+            "action": "根属性使用 * text=auto eol=lf",
+            "evidence": "可在先迁移的前端目录定向声明，通过 git check-attr 和 git ls-files --eol 核对。"
+          },
+          {
+            "when": "加密文件与规则产物",
+            "action": "保留原始字节并解除默认 eol",
+            "evidence": "优先保留仓库现有属性与例外。"
+          },
+          {
+            "when": "构建和类型缓存",
+            "action": "通过 .gitignore 忽略",
+            "evidence": "核对 .tsbuildinfo 与项目缓存目录。"
+          }
+        ]
+      },
+      {
+        "id": "verification",
+        "title": "按同一清单核对",
+        "type": "flow",
+        "items": [
+          {
+            "title": "检查有效配置",
+            "body": "比较项目文件，核对锁定版本、项目引用、别名及 Git 属性。"
+          },
+          {
+            "title": "执行完整检查",
+            "body": "干净安装后执行 npm run check 和 npm run build。"
+          },
+          {
+            "title": "验证检查能拦住违规",
+            "body": "SFC 与 Tailwind 正例通过，显式 any 和 @ts-ignore 负例失败。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79"
   }
 }

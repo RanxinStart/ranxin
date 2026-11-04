@@ -5,6 +5,7 @@
 ## 控制面边界
 
 - `server/` 使用 Rust + Axum，`web/` 使用 Vue 3 + TypeScript + Vite；按 [结构规范](../docs/standards/backend-frontend-structure.md)组织业务域。
+- `web/` 遵循 [前端配置基线](../docs/standards/frontend-config.md)。业务弹窗在 `popup/` 按域组织，通过根组件的 `FunctionGenView` 和 Reka UI 渲染。前端 API 请求统一经过 `web/src/api.ts`。
 - control 是唯一认证中心。密码验证沿用 `bcrypt::verify`，API Key/JWT 与用户权限遵循 [统一鉴权](../docs/standards/unified-auth.md)，不得改成明文密码比较。
 - Gateway 配置由 control 生成；修改生成、apply/rollback 或生命周期必须先读 [架构规范](../docs/standards/architecture.md)，不能将业务路径路由上移到 Gateway。
 - 验证 DB 状态、候选配置检查、文件替换和失败补偿；上线只在 apply 成功后落状态，失败按现有契约回退 offline。
@@ -17,10 +18,11 @@
 
 | 工作目录 | 命令 | 用途 |
 | --- | --- | --- |
-| `web/` | `npm run build` | vue-tsc 类型检查 + Vite 构建 |
+| `web/` | `npm run lint`、`npm run check`、`npm run build` | Biome 快检、增量类型检查和 Vite 生产构建 |
+| `web/` | `node scripts/preview-fixtures.mjs` | 在本机用构建产物和示例接口核对界面 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
 | `mcp-runtime/` | `cargo check --locked`；`cargo test --locked` | 协议执行容器检查；完整 PG/HTTP 集成测试位于 server MCP tests |
 
-当前前端未声明独立 `test` 或 `lint` 脚本。鉴权和配置应用的行为测试应隔离 DB、Docker 和 Nginx；发布、reload 及容器重启按当前任务已有授权执行。
+前端界面复核使用本地 fixture。鉴权和配置应用的行为测试应隔离 DB、Docker 和 Nginx。发布、reload 及容器重启按当前任务已有授权执行。
 
 MCP 集成测试仅接受显式的本地可丢弃测试库；常规测试默认忽略需要 PG 的用例，交付时不能把忽略项当作通过。`MCP_UI_REVIEW=1` 只在对应隔离测试下临时开放本地验收 API，使用测试身份，不能用于部署或生产登录。
