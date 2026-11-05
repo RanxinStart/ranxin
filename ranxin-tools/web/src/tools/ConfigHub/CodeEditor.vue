@@ -1,15 +1,17 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { EditorView, basicSetup } from 'codemirror'
 import { yaml } from '@codemirror/lang-yaml'
+import { json } from '@codemirror/lang-json'
 
 const props = withDefaults(
   defineProps<{
     modelValue: string
+    language?: 'yaml' | 'json'
     readonly?: boolean
     minHeight?: string
   }>(),
-  { readonly: false, minHeight: '420px' }
+  { language: 'yaml', readonly: false, minHeight: '420px' }
 )
 
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
@@ -17,14 +19,19 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 const host = ref<HTMLDivElement | null>(null)
 let view: EditorView | null = null
 
-onMounted(() => {
+function languageExtension() {
+  return props.language === 'json' ? json() : yaml()
+}
+
+function createView(doc: string) {
   if (!host.value) return
+  view?.destroy()
   view = new EditorView({
-    doc: props.modelValue,
+    doc,
     parent: host.value,
     extensions: [
       basicSetup,
-      yaml(),
+      languageExtension(),
       EditorView.editable.of(!props.readonly),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -39,7 +46,14 @@ onMounted(() => {
       }),
     ],
   })
-})
+}
+
+onMounted(() => createView(props.modelValue))
+
+watch(
+  () => props.language,
+  () => createView(props.modelValue)
+)
 
 watch(
   () => props.modelValue,

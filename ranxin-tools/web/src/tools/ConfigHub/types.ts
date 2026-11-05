@@ -1,60 +1,3 @@
-export type SnippetKind = 'ruleset' | 'dns' | 'groups' | 'raw'
-
-export interface Snippet {
-  id: number
-  kind: SnippetKind
-  name: string
-  description: string
-  content: string
-  tags: string[]
-  created_at: string
-  updated_at: string
-}
-
-export interface SnippetVersion {
-  id: number
-  snippet_id: number
-  content: string
-  note: string
-  created_at: string
-}
-
-export interface SnippetRef {
-  snippet: string
-}
-
-export type RuleItem =
-  | { line: string }
-  | { ruleset: string; policy: string }
-
-export interface Layout {
-  header?: SnippetRef | null
-  dns?: SnippetRef | null
-  groups: SnippetRef[]
-  providers: string[]
-  rules: RuleItem[]
-}
-
-export interface Profile {
-  id: number
-  name: string
-  format: string
-  layout: Layout
-  variables: Record<string, string>
-  created_at: string
-  updated_at: string
-}
-
-export interface ProfileVersion {
-  id: number
-  profile_id: number
-  layout: Layout
-  rendered: string
-  note: string
-  published: boolean
-  created_at: string
-}
-
 export type Severity = 'error' | 'warning' | 'info'
 
 export interface Issue {
@@ -62,27 +5,104 @@ export interface Issue {
   code: string
   message: string
   line?: number
+  column?: number
+  output_id?: number
+  output_name?: string
+  pointer?: string
+}
+
+export interface TreeNode {
+  name: string
+  pointer: string
+  kind: 'object' | 'array' | 'string' | 'number' | 'bool' | 'null'
+  preview?: string
+  children?: TreeNode[]
+}
+
+export interface ConfigSummary {
+  id: number
+  name: string
+  extension: string
+  head_revision_id: number | null
+  active_revision_id: number | null
+  created_at: string
+  updated_at: string
+  output_count: number
+  status: 'synced' | 'draft' | 'inactive'
+  head_valid: boolean | null
+}
+
+export interface RevisionSummary {
+  id: number
+  revision_no: number
+  is_valid: boolean
+  is_head: boolean
+  is_active: boolean
+  note: string
+  created_at: string
+  issues: Issue[]
+}
+
+export interface RevisionDetail extends RevisionSummary {
+  content: string
 }
 
 export interface TokenView {
   id: number
-  scope_type: 'profile' | 'snippet'
-  scope_id: number
+  output_id: number
   label: string
   expires_at: string | null
-  revoked: boolean
+  revoked_at: string | null
   last_used_at: string | null
   created_at: string
+  active: boolean
+  token: string | null
+  url: string | null
 }
 
-export interface ImportSnippet {
-  kind: SnippetKind
-  suggested_name: string
+export interface OutputView {
+  id: number
+  config_id: number
+  name: string
+  pointer: string | null
+  include_key: boolean
+  enabled: boolean
+  created_at: string
+  updated_at: string
+  tokens: TokenView[]
+}
+
+export interface ConfigDetail extends ConfigSummary {
+  head: RevisionDetail | null
+  active: RevisionSummary | null
+  outputs: OutputView[]
+  tree: TreeNode | null
+}
+
+export interface SaveResult {
+  revision_id: number
+  revision_no: number
+  head_revision_id: number | null
+  active_revision_id: number | null
+  activated: boolean
+  issues: Issue[]
+}
+
+export interface ValidateResult {
+  valid: boolean
+  issues: Issue[]
+  tree: TreeNode | null
+  head_revision_id: number | null
+  active_revision_id: number | null
+}
+
+export interface PreviewResult {
   content: string
+  content_type: string
 }
 
-export interface ImportResult {
-  snippets: ImportSnippet[]
-  layout: Layout
-  warnings: string[]
+export interface DiffResult {
+  diff: string
 }
+
+export type Extension = 'yaml' | 'yml' | 'json'

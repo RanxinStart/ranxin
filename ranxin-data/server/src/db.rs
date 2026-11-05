@@ -102,7 +102,7 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
     ))),
     ("db_ranxin_tools", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../migrations/tools/V__1.8.0__add_config_hub.sql"
+        "/../migrations/tools/V__1.9.0__config_hub_v2.sql"
     ))),
     ("db_ranxin_memory", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

@@ -18,6 +18,8 @@ sha1 = "0.10"
 sha2 = "0.10"
 hex = "0.4"
 serde_yaml = "0.9"
+aes-gcm = "0.10"
+base64 = "0.22"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 dotenvy = "0.15"

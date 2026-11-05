@@ -2230,54 +2230,75 @@
   },
   "config-hub-plan": {
     "kind": "reference",
-    "intro": "记录 ConfigHub 的数据模型、渲染校验、token 公开输出与前端交互，作为已落地 MVP 的实施说明。",
-    "reviewedSourceHash": "6ccc3caaa8fcd562ef0f819b43d958b82c14d3d92646226ac0f3e017ff32d3fe",
+    "intro": "ConfigHub v0.2 以完整源文件、双指针版本与字段级 Output 为核心，记录保存校验、公开输出与 Token 生命周期的落地约定。",
+    "reviewedSourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12",
     "sections": [
       {
         "id": "pipeline",
-        "title": "从片段到订阅地址",
+        "title": "从一份源文件到公开地址",
         "type": "flow",
         "items": [
           {
-            "title": "片段库",
-            "body": "ruleset / dns / groups / raw，名称唯一"
+            "title": "源文件",
+            "body": "YAML / JSON 原文，导入或粘贴"
           },
           {
-            "title": "配置组装",
-            "body": "header → dns → groups → providers → rules"
+            "title": "保存校验",
+            "body": "事务锁定 → 语法与全部已启用 Output 提取"
           },
           {
-            "title": "渲染与校验",
-            "body": "变量替换、占位符遮罩、结构检查"
+            "title": "双指针",
+            "body": "head 永远前进；有效才提升 active"
           },
           {
-            "title": "发布与输出",
-            "body": "已发布快照经 token 公开为 YAML"
+            "title": "Output",
+            "body": "完整文件或 JSON Pointer 字段"
+          },
+          {
+            "title": "Token",
+            "body": "可吊销、轮换、到期的公开凭证"
+          }
+        ],
+        "note": "保存失败不回滚草稿；active 未通过校验时保持旧的公开输出。"
+      },
+      {
+        "id": "views",
+        "title": "两种输出视图的边界",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "pointer = NULL",
+            "action": "返回 active 原文",
+            "evidence": "不重新序列化，保留注释与字段顺序"
+          },
+          {
+            "when": "pointer = /a/b",
+            "action": "解析、定位并按来源格式序列化",
+            "evidence": "include_key 决定是否包裹字段名"
+          },
+          {
+            "when": "字段被删除或结构不受支持",
+            "action": "保存草稿并报告诊断",
+            "evidence": "公开地址继续输出旧 active，不中断订阅"
           }
         ]
       },
       {
         "id": "security",
-        "title": "公开输出的安全边界",
-        "type": "compare",
+        "title": "Token 的安全与生命周期",
+        "type": "principles",
         "items": [
           {
-            "title": "允许 / 应当",
-            "kind": "good",
-            "points": [
-              "token 只存哈希，明文按需确定性派生",
-              "无效、吊销、过期 token 一律 404",
-              "公开路径独立限流，日志不记录 token"
-            ]
+            "title": "存储",
+            "body": "SHA-256 哈希用于查找，AES-256-GCM 密文仅用于管理端按需复制。"
           },
           {
-            "title": "禁止 / 不代表",
-            "kind": "bad",
-            "points": [
-              "用可枚举的 id 或查询参数暴露配置",
-              "把明文 token 写入数据库或访问日志",
-              "让管理端匿名写操作绕过统一登录"
-            ]
+            "title": "失效",
+            "body": "无效、撤销、过期、Output 停用或无 active 版本统一 404。"
+          },
+          {
+            "title": "密钥",
+            "body": "从 JWT_SECRET 加固定域前缀派生，不新增独立凭证。"
           }
         ]
       }
@@ -5975,18 +5996,18 @@
           },
           {
             "title": "配置编辑",
-            "body": "codemirror、@codemirror/lang-yaml",
+            "body": "codemirror、@codemirror/lang-yaml、@codemirror/lang-json",
             "boundary": "仅在需要源码/配置编辑时引入，按实际格式选用语言包。"
           },
           {
             "title": "Rust 运行时",
-            "body": "serde_yaml、sha2",
-            "boundary": "YAML 校验与摘要能力；token 哈希须走恒定时间或查表校验。"
+            "body": "serde_yaml、sha2、aes-gcm、base64",
+            "boundary": "YAML 校验、摘要与凭证密文能力；token 哈希须走恒定时间或查表校验。"
           }
         ]
       }
     ],
-    "reviewedSourceHash": "bbf5cf763b283116112722fbb224103be6874c29dabf9b5465ed5145bf4c698b"
+    "reviewedSourceHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5"
   },
   "fn-component-gen": {
     "kind": "rule",

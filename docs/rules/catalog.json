@@ -529,11 +529,11 @@
     {
       "id": "config-hub-plan",
       "source": "docs/plans/config-hub.md",
-      "title": "ConfigHub：配置片段、组装与订阅输出",
+      "title": "ConfigHub：完整配置、版本与字段输出",
       "category": "产品计划",
-      "purpose": "记录 ConfigHub 的数据模型、渲染校验、token 公开输出与前端交互，作为已落地 MVP 的实施说明。",
+      "purpose": "记录 ConfigHub v0.2 的数据模型、保存校验、字段级输出与 Token 生命周期，作为重构后的实施说明。",
       "enabled": true,
-      "status": "已落地 MVP，细节以代码为准",
+      "status": "v0.2 已落地，细节以代码为准",
       "categoryId": "product-plans",
       "associations": {
         "topics": [
@@ -542,7 +542,7 @@
           "api-compatibility",
           "credentials-access"
         ],
-        "reviewedSourceHash": "6ccc3caaa8fcd562ef0f819b43d958b82c14d3d92646226ac0f3e017ff32d3fe"
+        "reviewedSourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12"
       }
     },
     {
@@ -815,7 +815,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "bbf5cf763b283116112722fbb224103be6874c29dabf9b5465ed5145bf4c698b"
+        "reviewedSourceHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5"
       }
     },
     {

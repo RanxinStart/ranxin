@@ -1,48 +1,75 @@
-use hmac::{Hmac, Mac};
+use aes_gcm::aead::{Aead, KeyInit, OsRng, rand_core::RngCore};
+use aes_gcm::{Aes256Gcm, Nonce};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use sha2::{Digest, Sha256};
-use uuid::Uuid;
 
 use crate::config::Config;
 
-type HmacSha256 = Hmac<Sha256>;
+const TOKEN_BYTES: usize = 32;
+const NONCE_BYTES: usize = 12;
+const KEY_DOMAIN: &str = "ranxin-cfg-token-v2:";
 
-/// 派生 token 密钥。
-///
-/// 优先使用 `CFG_TOKEN_SECRET`；缺失时从共享 `JWT_SECRET` 派生，
-/// 保证开发与既有部署无需新增凭证。两者都为空时使用固定开发值并告警。
-pub fn derive_secret(config: &Config) -> Vec<u8> {
-    if !config.cfg_token_secret.trim().is_empty() {
-        return Sha256::digest(config.cfg_token_secret.trim().as_bytes()).to_vec();
-    }
-    if !config.jwt_secret.is_empty() {
-        return Sha256::digest(
-            format!("ranxin-cfg-token:{}", config.jwt_secret).as_bytes(),
-        )
-        .to_vec();
-    }
-    tracing::warn!("CFG_TOKEN_SECRET 与 JWT_SECRET 均为空，ConfigHub 使用开发派生密钥");
-    Sha256::digest(b"ranxin-cfg-token-dev-only").to_vec()
+/// Token 明文：32 字节 CSPRNG 的 base64url（无 padding），共 43 个字符。
+pub fn generate_token() -> String {
+    let mut bytes = [0u8; TOKEN_BYTES];
+    let mut rng = OsRng;
+    rng.fill_bytes(&mut bytes);
+    URL_SAFE_NO_PAD.encode(bytes)
 }
 
-/// 确定性派生 token 明文。
-///
-/// token 只存 SHA-256 哈希；渲染规则集 URL 时用同一 (scope, id, nonce) 重算，
-/// 因此无需把明文加密落库。轮换通过更换 nonce 得到新 token。
-pub fn derive_token(secret: &[u8], scope_type: &str, scope_id: i64, nonce: i64) -> String {
-    let mut mac = HmacSha256::new_from_slice(secret).expect("HMAC 接受任意长度密钥");
-    mac.update(format!("{}:{}:{}", scope_type, scope_id, nonce).as_bytes());
-    hex::encode(mac.finalize().into_bytes())
-}
-
-/// token 查库用的 SHA-256 哈希
+/// 查找索引使用 SHA-256 哈希，数据库不保存明文。
 pub fn hash_token(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
-/// 生成新的 nonce（轮换时使用）
-pub fn new_nonce() -> i64 {
-    let bytes = Uuid::new_v4().into_bytes();
-    i64::from_le_bytes(bytes[..8].try_into().expect("uuid 字节长度固定"))
+/// 从 JWT_SECRET 派生 AES-256-GCM 密钥，不新增独立环境变量。
+pub fn derive_key(config: &Config) -> [u8; 32] {
+    if config.jwt_secret.is_empty() {
+        tracing::warn!(
+            "JWT_SECRET 为空，ConfigHub token 使用开发派生密钥；生产环境必须配置 JWT_SECRET"
+        );
+    }
+    derive_key_from_secret(&config.jwt_secret)
+}
+
+pub fn derive_key_from_secret(secret: &str) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(KEY_DOMAIN.as_bytes());
+    hasher.update(secret.as_bytes());
+    hasher.finalize().into()
+}
+
+/// 密文格式：12 字节 nonce || AES-256-GCM 密文，供管理端按需解密复制链接。
+pub fn encrypt_token(key: &[u8; 32], token: &str) -> Result<Vec<u8>, String> {
+    let cipher = Aes256Gcm::new_from_slice(key).map_err(|err| err.to_string())?;
+    let mut nonce_bytes = [0u8; NONCE_BYTES];
+    let mut rng = OsRng;
+    rng.fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from_slice(&nonce_bytes);
+    let ciphertext = cipher
+        .encrypt(nonce, token.as_bytes())
+        .map_err(|err| format!("token 加密失败: {err}"))?;
+    let mut blob = Vec::with_capacity(NONCE_BYTES + ciphertext.len());
+    blob.extend_from_slice(&nonce_bytes);
+    blob.extend_from_slice(&ciphertext);
+    Ok(blob)
+}
+
+pub fn decrypt_token(key: &[u8; 32], blob: &[u8]) -> Option<String> {
+    if blob.len() <= NONCE_BYTES {
+        return None;
+    }
+    let cipher = Aes256Gcm::new_from_slice(key).ok()?;
+    let (nonce_bytes, ciphertext) = blob.split_at(NONCE_BYTES);
+    let nonce = Nonce::from_slice(nonce_bytes);
+    let plaintext = cipher.decrypt(nonce, ciphertext).ok()?;
+    String::from_utf8(plaintext).ok()
+}
+
+/// 公开输出地址：{CFG_BASE_URL}/cfg/{token}.{extension}
+pub fn public_url(config: &Config, token: &str, extension: &str) -> String {
+    format!("{}/cfg/{}.{}", config.cfg_base_url, token, extension)
 }
 
 #[cfg(test)]
@@ -50,13 +77,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn derived_token_is_stable_and_keyed() {
-        let secret = b"test-secret";
-        let a = derive_token(secret, "snippet", 7, 0);
-        let b = derive_token(secret, "snippet", 7, 0);
-        let c = derive_token(secret, "snippet", 7, 1);
-        assert_eq!(a, b);
-        assert_ne!(a, c);
-        assert_eq!(a.len(), 64);
+    fn token_is_32_bytes_base64url() {
+        let token = generate_token();
+        assert_eq!(token.len(), 43);
+        let decoded = URL_SAFE_NO_PAD.decode(&token).unwrap();
+        assert_eq!(decoded.len(), 32);
+        assert!(!token.contains('='));
+    }
+
+    #[test]
+    fn hash_is_stable_and_differs() {
+        assert_eq!(hash_token("abc"), hash_token("abc"));
+        assert_ne!(hash_token("abc"), hash_token("abd"));
+        assert_eq!(hash_token("abc").len(), 32);
+    }
+
+    #[test]
+    fn encrypt_roundtrip_and_nonce_changes() {
+        let key = derive_key_from_secret("test-secret");
+        let token = generate_token();
+        let first = encrypt_token(&key, &token).unwrap();
+        let second = encrypt_token(&key, &token).unwrap();
+        assert_ne!(first, second, "同一明文应因随机 nonce 产生不同密文");
+        assert_eq!(decrypt_token(&key, &first).as_deref(), Some(token.as_str()));
+    }
+
+    #[test]
+    fn decrypt_rejects_bad_ciphertext() {
+        let key = derive_key_from_secret("test-secret");
+        assert!(decrypt_token(&key, &[0u8; 12]).is_none());
+        assert!(decrypt_token(&key, &[1u8; 20]).is_none());
     }
 }
