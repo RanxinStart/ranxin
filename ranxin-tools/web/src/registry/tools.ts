@@ -28,7 +28,7 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
   'config-hub': {
     id: 'config-hub',
     name: 'ConfigHub 配置管理器',
-    description: '集中管理可复用配置片段、组装 Clash 配置并生成规则订阅地址',
+    description: '完整配置文件、版本双指针与字段级输出；可轮换、可吊销的访问 Token',
     component: () => import('@/tools/ConfigHub/index.vue'),
   }
 }

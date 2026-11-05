@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import CodeEditor from './CodeEditor.vue'
 import StructureTree from './StructureTree.vue'
 import {
@@ -45,6 +45,19 @@ const tabs: Array<{ key: 'tree' | 'outputs' | 'history'; label: string }> = [
   { key: 'history', label: '历史' },
 ]
 const selectedPointer = ref('')
+const workspaceRef = ref<HTMLDivElement | null>(null)
+const workspaceHeight = ref<number | null>(null)
+
+let workspaceObserver: ResizeObserver | undefined
+
+function updateWorkspaceHeight() {
+  if (window.innerWidth < 1280 || !workspaceRef.value) {
+    workspaceHeight.value = null
+    return
+  }
+  const top = workspaceRef.value.getBoundingClientRect().top + window.scrollY
+  workspaceHeight.value = Math.max(480, Math.round(window.innerHeight - top - 24))
+}
 
 const showCreate = ref(false)
 const createForm = reactive({
@@ -158,6 +171,7 @@ function applyDetail(data: ConfigDetail) {
   window.setTimeout(() => {
     applyingContent = false
   }, 0)
+  void nextTick(updateWorkspaceHeight)
 }
 
 async function refreshList() {
@@ -512,13 +526,30 @@ async function confirmAction() {
   }
 }
 
+watch([error, message, pendingAction], () => {
+  void nextTick(updateWorkspaceHeight)
+})
+
 onMounted(() => {
+  window.addEventListener('resize', updateWorkspaceHeight)
+  workspaceObserver = new ResizeObserver(updateWorkspaceHeight)
+  workspaceObserver.observe(document.documentElement)
   if (authed.value) void refreshList()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateWorkspaceHeight)
+  workspaceObserver?.disconnect()
+  window.clearTimeout(validateTimer)
+  window.clearTimeout(messageTimer)
 })
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-100 via-sky-50 to-indigo-50 px-4 py-6 text-slate-800">
+  <div
+    class="bg-gradient-to-br from-slate-100 via-sky-50 to-indigo-50 px-4 py-6 text-slate-800"
+    :class="authed ? '' : 'min-h-screen'"
+  >
     <div v-if="!authed" class="mx-auto mt-24 w-full max-w-md rounded-3xl border border-white/70 bg-white/70 p-8 shadow-xl backdrop-blur-lg">
       <h1 class="text-xl font-semibold text-slate-800">ConfigHub</h1>
       <p class="mt-2 text-sm text-slate-500">使用 ranxin-control 账号登录以管理配置与 Token。</p>
@@ -587,8 +618,14 @@ onMounted(() => {
         {{ message }}
       </div>
 
-      <div class="flex flex-col gap-4 lg:flex-row">
-        <aside class="w-full shrink-0 rounded-2xl border border-white/70 bg-white/70 p-3 shadow-sm backdrop-blur-md lg:w-72">
+      <div
+        ref="workspaceRef"
+        class="flex flex-col gap-4 lg:flex-row"
+        :style="workspaceHeight ? { height: `${workspaceHeight}px` } : undefined"
+      >
+        <aside
+          class="w-full shrink-0 rounded-2xl border border-white/70 bg-white/70 p-3 shadow-sm backdrop-blur-md lg:w-72 xl:flex xl:h-full xl:min-h-0 xl:flex-col"
+        >
           <div class="flex items-center gap-2">
             <input
               v-model="search"
@@ -635,7 +672,7 @@ onMounted(() => {
             </button>
           </div>
 
-          <div class="mt-3 max-h-[60vh] space-y-1 overflow-y-auto pr-1">
+          <div class="mt-3 max-h-[60vh] space-y-1 overflow-y-auto pr-1 xl:max-h-none xl:min-h-0 xl:flex-1">
             <button
               v-for="item in filteredConfigs"
               :key="item.id"
@@ -662,13 +699,13 @@ onMounted(() => {
           </div>
         </aside>
 
-        <main class="min-w-0 flex-1">
+        <main class="min-w-0 flex-1 xl:flex xl:h-full xl:min-h-0 xl:flex-col">
           <div v-if="!detail" class="rounded-2xl border border-white/70 bg-white/70 p-12 text-center text-sm text-slate-400">
             选择或创建一个配置开始编辑
           </div>
 
-          <div v-else class="space-y-4">
-            <div class="rounded-2xl border border-white/70 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-md">
+          <div v-else class="space-y-4 xl:flex xl:h-full xl:min-h-0 xl:flex-col">
+            <div class="rounded-2xl border border-white/70 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-md xl:shrink-0">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
@@ -726,15 +763,18 @@ onMounted(() => {
               </p>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-              <section class="space-y-3">
+            <div
+              class="grid grid-cols-1 gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
+            >
+              <section class="space-y-3 xl:flex xl:min-h-0 xl:flex-col">
                 <CodeEditor
                   v-model="content"
                   :key="detail.id + '-' + detail.extension"
                   :language="detail.extension === 'json' ? 'json' : 'yaml'"
-                  height="56vh"
+                  height="auto"
+                  class="h-[420px] xl:h-auto xl:min-h-0 xl:flex-1"
                 />
-                <div class="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur-md">
+                <div class="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur-md xl:shrink-0">
                   <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold">诊断</h3>
                     <span
@@ -744,7 +784,7 @@ onMounted(() => {
                       {{ hasErrors ? '存在错误' : issues.length ? '通过（含提示）' : '通过' }}
                     </span>
                   </div>
-                  <ul v-if="issues.length" class="mt-2 space-y-1.5">
+                  <ul v-if="issues.length" class="mt-2 max-h-40 space-y-1.5 overflow-y-auto pr-1">
                     <li
                       v-for="(issue, index) in issues"
                       :key="index"
@@ -773,7 +813,9 @@ onMounted(() => {
                 </div>
               </section>
 
-              <section class="min-w-0 rounded-2xl border border-white/70 bg-white/70 shadow-sm backdrop-blur-md">
+              <section
+                class="min-w-0 rounded-2xl border border-white/70 bg-white/70 shadow-sm backdrop-blur-md xl:flex xl:min-h-0 xl:flex-col"
+              >
                 <div class="flex gap-1 border-b border-slate-100 p-2">
                   <button
                     v-for="item in tabs"
@@ -786,7 +828,7 @@ onMounted(() => {
                   </button>
                 </div>
 
-                <div v-if="tab === 'tree'" class="max-h-[62vh] overflow-y-auto p-3">
+                <div v-if="tab === 'tree'" class="max-h-[62vh] overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1">
                   <div class="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                     <span class="truncate font-mono">已选: {{ selectedPointer || '—' }}</span>
                     <button
@@ -807,7 +849,7 @@ onMounted(() => {
                   </p>
                 </div>
 
-                <div v-else-if="tab === 'outputs'" class="max-h-[62vh] space-y-3 overflow-y-auto p-3">
+                <div v-else-if="tab === 'outputs'" class="max-h-[62vh] space-y-3 overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1">
                   <div class="space-y-2 rounded-xl border border-slate-200 bg-white/80 p-3">
                     <div class="flex items-center justify-between">
                       <h3 class="text-xs font-semibold">
@@ -953,7 +995,7 @@ onMounted(() => {
                   </div>
                 </div>
 
-                <div v-else class="max-h-[62vh] space-y-3 overflow-y-auto p-3">
+                <div v-else class="max-h-[62vh] space-y-3 overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1">
                   <div class="space-y-2 rounded-xl border border-slate-200 bg-white/80 p-3">
                     <div class="flex flex-wrap items-center gap-2 text-[11px]">
                       <select v-model.number="diffFrom" class="rounded-lg border border-slate-200 px-2 py-1">

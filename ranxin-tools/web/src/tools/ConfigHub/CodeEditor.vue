@@ -9,7 +9,7 @@ const props = withDefaults(
     modelValue: string
     language?: 'yaml' | 'json'
     readonly?: boolean
-    height?: string
+    height?: string // 'auto' 表示由父级 flex 分配高度
   }>(),
   { language: 'yaml', readonly: false, height: '420px' }
 )
@@ -82,6 +82,6 @@ onBeforeUnmount(() => {
   <div
     ref="host"
     class="w-full overflow-hidden rounded-2xl border border-white/60 bg-white/60 backdrop-blur-md shadow-inner"
-    :style="{ height }"
+    :style="height === 'auto' ? undefined : { height }"
   />
 </template>
