@@ -24,11 +24,10 @@ const sites = computed(() => {
   const result = new Map<string, { name: string; domain: string }>();
   for (const project of projects.value) {
     if (project.status === "draft" || project.status === "deprecated") continue;
-    for (const value of [project.domain, ...(project.extra_domains ?? [])]) {
-      const domain = value.trim().toLowerCase();
-      if (validDomain(domain) && !result.has(domain)) {
-        result.set(domain, { name: project.display_name, domain });
-      }
+    // Only the canonical domain is a site; extra domains are aliases served by the same project.
+    const domain = project.domain.trim().toLowerCase();
+    if (validDomain(domain) && !result.has(domain)) {
+      result.set(domain, { name: project.display_name, domain });
     }
   }
   return [...result.values()];
