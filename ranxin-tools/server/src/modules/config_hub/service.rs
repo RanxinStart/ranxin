@@ -507,12 +507,16 @@ async fn trim_revisions(
 ) -> Result<(), AppError> {
     sqlx::query(
         "WITH keep AS (
-             SELECT id FROM cfg_config_revision
-             WHERE config_id = $1
-             ORDER BY revision_no DESC
-             LIMIT $2
-             UNION SELECT $3::bigint
-             UNION SELECT $4::bigint
+             SELECT id FROM (
+                 SELECT id FROM cfg_config_revision
+                 WHERE config_id = $1
+                 ORDER BY revision_no DESC
+                 LIMIT $2
+             ) recent
+             UNION
+             SELECT id FROM cfg_config_revision WHERE config_id = $1 AND id = $3
+             UNION
+             SELECT id FROM cfg_config_revision WHERE config_id = $1 AND id = $4
          )
          DELETE FROM cfg_config_revision
          WHERE config_id = $1 AND id NOT IN (SELECT id FROM keep)",
