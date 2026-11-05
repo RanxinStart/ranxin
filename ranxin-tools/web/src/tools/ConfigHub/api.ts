@@ -1,4 +1,17 @@
 import axios from 'axios'
+import type {
+  ConfigDetail,
+  ConfigSummary,
+  DiffResult,
+  Extension,
+  OutputView,
+  PreviewResult,
+  RevisionDetail,
+  RevisionSummary,
+  SaveResult,
+  TokenView,
+  ValidateResult,
+} from './types'
 
 const TOKEN_KEY = 'ranxin_cfg_token'
 
@@ -42,4 +55,76 @@ export async function login(username: string, password: string): Promise<string>
 
 export function isUnauthorized(error: any): boolean {
   return error?.response?.status === 401
+}
+
+export function errorMessage(error: any): string {
+  return error?.response?.data?.error || error?.message || '请求失败'
+}
+
+const get = <T>(url: string, params?: Record<string, unknown>) =>
+  cfgApi.get(url, { params }) as unknown as Promise<T>
+const post = <T>(url: string, data?: unknown) =>
+  cfgApi.post(url, data) as unknown as Promise<T>
+const patch = <T>(url: string, data?: unknown) =>
+  cfgApi.patch(url, data) as unknown as Promise<T>
+const put = <T>(url: string, data?: unknown) =>
+  cfgApi.put(url, data) as unknown as Promise<T>
+const del = <T>(url: string) => cfgApi.delete(url) as unknown as Promise<T>
+
+export const cfg = {
+  listConfigs: () => get<ConfigSummary[]>('/configs'),
+  getConfig: (id: number) => get<ConfigDetail>(`/configs/${id}`),
+  createConfig: (payload: {
+    name: string
+    extension: Extension
+    content?: string
+    note?: string
+  }) => post<ConfigDetail>('/configs', payload),
+  renameConfig: (id: number, name: string) =>
+    patch<ConfigDetail>(`/configs/${id}`, { name }),
+  deleteConfig: (id: number) => del<{ ok: boolean }>(`/configs/${id}`),
+  saveContent: (
+    id: number,
+    payload: { content: string; expected_head_revision_id: number | null; note?: string }
+  ) => put<SaveResult>(`/configs/${id}/content`, payload),
+  validateContent: (id: number, content: string) =>
+    post<ValidateResult>(`/configs/${id}/validate`, { content }),
+  listRevisions: (id: number) => get<RevisionSummary[]>(`/configs/${id}/revisions`),
+  getRevision: (id: number, rid: number) =>
+    get<RevisionDetail>(`/configs/${id}/revisions/${rid}`),
+  diffRevisions: (id: number, from: number, to: number) =>
+    get<DiffResult>(`/configs/${id}/diff`, { from, to }),
+  restoreRevision: (
+    id: number,
+    payload: { revision_id: number; expected_head_revision_id: number | null }
+  ) => post<SaveResult>(`/configs/${id}/restore`, payload),
+  listOutputs: (id: number) => get<OutputView[]>(`/configs/${id}/outputs`),
+  createOutput: (
+    id: number,
+    payload: {
+      name: string
+      pointer: string | null
+      include_key: boolean
+      enabled: boolean
+    }
+  ) => post<OutputView>(`/configs/${id}/outputs`, payload),
+  updateOutput: (
+    outputId: number,
+    payload: {
+      name?: string
+      pointer?: string | null
+      include_key?: boolean
+      enabled?: boolean
+    }
+  ) => patch<OutputView>(`/outputs/${outputId}`, payload),
+  deleteOutput: (outputId: number) => del<{ ok: boolean }>(`/outputs/${outputId}`),
+  previewOutput: (outputId: number, revisionId?: number | null) =>
+    post<PreviewResult>(`/outputs/${outputId}/preview`, {
+      revision_id: revisionId ?? null,
+    }),
+  listTokens: (outputId: number) => get<TokenView[]>(`/outputs/${outputId}/tokens`),
+  createToken: (outputId: number, label?: string) =>
+    post<TokenView>(`/outputs/${outputId}/tokens`, { label: label || '' }),
+  rotateToken: (tokenId: number) => post<TokenView>(`/tokens/${tokenId}/rotate`),
+  revokeToken: (tokenId: number) => post<TokenView>(`/tokens/${tokenId}/revoke`),
 }

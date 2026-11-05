@@ -17,6 +17,10 @@ pub enum AppError {
     RateLimited(String),
     /// 未登录或身份不足（401）
     Unauthorized(String),
+    /// 版本冲突（409）
+    Conflict(String),
+    /// 请求语义无法处理（422）
+    Unprocessable(String),
     Internal(String),
 }
 
@@ -35,6 +39,8 @@ impl IntoResponse for AppError {
                 (StatusCode::TOO_MANY_REQUESTS, msg.clone())
             }
             AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg.clone()),
+            AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.clone()),
+            AppError::Unprocessable(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg.clone()),
             AppError::Internal(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (StatusCode::INTERNAL_SERVER_ERROR, msg.clone())

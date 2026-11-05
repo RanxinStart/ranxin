@@ -1562,7 +1562,7 @@
       ]
     },
     "dependency-allowlist": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "history": [
         {
           "version": "1.0",
@@ -1602,6 +1602,19 @@
           "visual": "docs/rules/history/dependency-allowlist/1.2.visual.json",
           "htmlHash": "0fe709a2b0b9ca92999a613338e4244837a191eb9a4ac28c3873601e1afbfa98",
           "snapshotVisualHash": "e5ac8b953cbd06337e10629a9dbae1df3874d35eb502dc6cbf5fb78d773e2caa"
+        },
+        {
+          "version": "1.3",
+          "source": "docs/standards/dependency-allowlist.md",
+          "sourceHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5",
+          "mdHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5",
+          "visualHash": "f79a249d42adbcbb7b57750a22952c7f16b475d52252e75dbffdb8b30064fbad",
+          "createdAt": "2026-11-05T11:34:28.787Z",
+          "md": "docs/rules/history/dependency-allowlist/1.3.md",
+          "html": "docs/rules/history/dependency-allowlist/1.3.html",
+          "visual": "docs/rules/history/dependency-allowlist/1.3.visual.json",
+          "htmlHash": "9b81f455536ee0c52159b5749049126aab457996891eafc8ec0a50d7b136158d",
+          "snapshotVisualHash": "677c799dfc981818cb423dc397f3f3446435c5eaf759be17347fdd1def837eb6"
         }
       ]
     },
@@ -1694,7 +1707,7 @@
       ]
     },
     "config-hub-plan": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "history": [
         {
           "version": "1.0",
@@ -1747,11 +1760,24 @@
           "visual": "docs/rules/history/config-hub-plan/1.3.visual.json",
           "htmlHash": "79acf2038bfaa89f1b4aa0a76ae7002516266987dcf8763d2ea1a12f1ead6bec",
           "snapshotVisualHash": "658c9c0fe24936cd43ab17e9e72135544a1f2a319fa3af77b87e00f8e54cb668"
+        },
+        {
+          "version": "1.4",
+          "source": "docs/plans/config-hub.md",
+          "sourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12",
+          "mdHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12",
+          "visualHash": "d36351aebf5d5ed024e18acfbe1345f8d460eb306a026fe58960e93362e3655c",
+          "createdAt": "2026-11-05T11:34:28.786Z",
+          "md": "docs/rules/history/config-hub-plan/1.4.md",
+          "html": "docs/rules/history/config-hub-plan/1.4.html",
+          "visual": "docs/rules/history/config-hub-plan/1.4.visual.json",
+          "htmlHash": "85aa80d713bf77f0720d2e9ebae832a48c82f3921eb11f2b109c1f2d80f3fb3e",
+          "snapshotVisualHash": "a055418cc7cd2aa01f86dfcaddf182dbc4e50aa905c0ec991b24453492a96b26"
         }
       ]
     }
   },
-  "catalogHash": "4e8c2e3af1d2b262ea0cc91d0d1e03bc61354754ef9f80b6ea6450f3d9333747",
+  "catalogHash": "77c896542fba9e182e7a6cb0a6f34fd350cea0841cac814bad97eff1902d26cc",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

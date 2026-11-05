@@ -53,10 +53,8 @@ pub struct Config {
     pub jwt_secret: String,
     /// ranxin-control 统一鉴权中心 URL（容器内通信）
     pub control_url: String,
-    /// ConfigHub 公开输出地址前缀（如 https://tools.ranxin.cc），用于生成规则集 URL
+    /// ConfigHub 公开输出地址前缀（如 https://tools.ranxin.cc），用于生成 Token URL
     pub cfg_base_url: String,
-    /// ConfigHub token 派生密钥；留空时从 JWT_SECRET 派生
-    pub cfg_token_secret: String,
 }
 
 impl Config {
@@ -90,7 +88,6 @@ impl Config {
                 .unwrap_or_else(|_| "https://tools.ranxin.cc".into())
                 .trim_end_matches('/')
                 .to_string(),
-            cfg_token_secret: std::env::var("CFG_TOKEN_SECRET").unwrap_or_default(),
         }
     }
 }
