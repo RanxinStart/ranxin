@@ -16,7 +16,7 @@ const chapter = computed(() => String(tools.length).padStart(2, "0"));
         >
           工具之间
         </h1>
-        <p class="max-w-[30em] text-sm leading-8 tracking-[0.02em] text-moon-dim">
+        <p class="max-w-[30em] text-sm leading-8 tracking-[0.02em] text-ink-dim">
           把效率藏进一段安静的日常。{{ chapter }} 件常用的小工具，各自站在自己的位置上，等你翻开。
         </p>
       </div>
@@ -27,28 +27,28 @@ const chapter = computed(() => String(tools.length).padStart(2, "0"));
       </div>
     </section>
 
-    <section class="border-t border-moon/10">
+    <section class="border-t border-ink/10">
       <router-link
         v-for="(tool, index) in tools"
         :key="tool.id"
         :to="`/tool/${tool.id}`"
-        class="group grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 border-b border-moon/[0.07] border-l-2 border-l-transparent px-[18px] py-[26px] transition-all duration-200 hover:border-l-gold hover:bg-gold/[0.06] hover:pl-[26px] md:grid-cols-[52px_minmax(0,1fr)_76px] md:gap-x-[22px]"
+        class="group grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 border-b border-ink/[0.07] border-l-2 border-l-transparent px-[18px] py-[26px] transition-all duration-200 hover:border-l-gold hover:bg-gold/[0.06] hover:pl-[26px] md:grid-cols-[52px_minmax(0,1fr)_76px] md:gap-x-[22px]"
       >
         <span class="diamond font-serif text-[13px] tracking-[0.16em] text-gold/70">
           {{ String(index + 1).padStart(2, "0") }}
         </span>
         <div>
           <h2
-            class="mb-1.5 font-serif text-[20px] font-semibold tracking-[0.06em] text-moon transition-colors group-hover:text-gold"
+            class="mb-1.5 font-serif text-[20px] font-semibold tracking-[0.06em] text-ink transition-colors group-hover:text-gold"
           >
             {{ tool.name }}
           </h2>
-          <p class="text-[12.5px] leading-[1.8] tracking-[0.02em] text-moon-dim">
+          <p class="text-[12.5px] leading-[1.8] tracking-[0.02em] text-ink-dim">
             {{ tool.description }}
           </p>
         </div>
         <span
-          class="hidden justify-self-end text-[11px] tracking-[0.2em] text-moon-mute transition-all duration-200 group-hover:translate-x-1 group-hover:text-sakura md:block"
+          class="hidden justify-self-end text-[11px] tracking-[0.2em] text-ink-mute transition-all duration-200 group-hover:translate-x-1 group-hover:text-sakura md:block"
         >
           进入 ⟶
         </span>
@@ -56,9 +56,9 @@ const chapter = computed(() => String(tools.length).padStart(2, "0"));
     </section>
 
     <div class="flex items-center justify-between pb-16 pt-9">
-      <span class="font-serif text-sm italic tracking-[0.16em] text-moon-mute">Select a tool</span>
+      <span class="font-serif text-sm italic tracking-[0.16em] text-ink-mute">Select a tool</span>
       <span class="mx-5 h-px flex-1 bg-gradient-to-r from-gold/30 to-transparent" />
-      <span class="text-[10.5px] tracking-[0.22em] text-moon-mute">NO BACKGROUND / 2026</span>
+      <span class="text-[10.5px] tracking-[0.22em] text-ink-mute">NO BACKGROUND / 2026</span>
     </div>
   </div>
 </template>
@@ -119,6 +119,6 @@ const chapter = computed(() => String(tools.length).padStart(2, "0"));
   font-style: normal;
   font-size: 54px;
   letter-spacing: 0.2em;
-  color: rgba(232, 230, 240, 0.14);
+  color: rgba(36, 32, 42, 0.12);
 }
 </style>

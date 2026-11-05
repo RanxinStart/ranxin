@@ -98,9 +98,9 @@ const statusLabel = computed(() => {
 
 const statusClass = computed(() => {
   if (!detail.value) return "";
-  if (detail.value.status === "synced") return "bg-emerald-500/15 text-emerald-300";
-  if (detail.value.status === "draft") return "bg-amber-500/15 text-amber-300";
-  return "bg-moon/[0.06] text-moon-dim";
+  if (detail.value.status === "synced") return "bg-emerald-500/15 text-emerald-700";
+  if (detail.value.status === "draft") return "bg-amber-500/15 text-amber-700";
+  return "bg-ink/[0.06] text-ink-dim";
 });
 
 const hasErrors = computed(() => issues.value.some((item) => item.severity === "error"));
@@ -529,19 +529,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="bg-gradient-to-br from-gold/10 via-transparent to-transparent px-4 py-6 text-moon"
+    class="bg-gradient-to-br from-gold/10 via-transparent to-transparent px-4 py-6 text-ink"
     :class="authed ? '' : 'min-h-screen'"
   >
     <div
       v-if="!authed"
-      class="mx-auto mt-24 w-full max-w-md rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] p-8 shadow-xl backdrop-blur-lg"
+      class="mx-auto mt-24 w-full max-w-md rounded-[3px] border border-gold-line bg-white/45 p-8 shadow-glass backdrop-blur-lg"
     >
-      <h1 class="text-xl font-semibold text-moon">ConfigHub</h1>
-      <p class="mt-2 text-sm text-moon-dim">使用 ranxin-control 账号登录以管理配置与 Token。</p>
+      <h1 class="text-xl font-semibold text-ink">ConfigHub</h1>
+      <p class="mt-2 text-sm text-ink-dim">使用 ranxin-control 账号登录以管理配置与 Token。</p>
       <div class="mt-6 space-y-3">
         <input
           v-model="loginForm.username"
-          class="w-full rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] px-3 py-2 text-sm outline-none focus:border-gold/50"
+          class="w-full rounded-[3px] border border-gold-line bg-white/55 px-3 py-2 text-sm outline-none focus:border-gold/50"
           placeholder="用户名"
           autocomplete="username"
           @keyup.enter="submitLogin"
@@ -549,20 +549,20 @@ onBeforeUnmount(() => {
         <input
           v-model="loginForm.password"
           type="password"
-          class="w-full rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] px-3 py-2 text-sm outline-none focus:border-gold/50"
+          class="w-full rounded-[3px] border border-gold-line bg-white/55 px-3 py-2 text-sm outline-none focus:border-gold/50"
           placeholder="密码"
           autocomplete="current-password"
           @keyup.enter="submitLogin"
         >
         <button
           type="button"
-          class="w-full rounded-[3px] bg-ink-deep px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-soft disabled:opacity-50"
+          class="w-full rounded-[3px] bg-gold px-4 py-2 text-sm font-medium text-white transition hover:bg-gold/85 disabled:opacity-50"
           :disabled="loginBusy"
           @click="submitLogin"
         >
           {{ loginBusy ? "登录中…" : "登录" }}
         </button>
-        <p v-if="error" class="rounded-[3px] bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        <p v-if="error" class="rounded-[3px] bg-rose-500/10 px-3 py-2 text-xs text-rose-700">
           {{ error }}
         </p>
       </div>
@@ -570,16 +570,16 @@ onBeforeUnmount(() => {
 
     <div v-else class="mx-auto flex max-w-[1480px] flex-col gap-4">
       <header
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] px-5 py-3 shadow-sm backdrop-blur-md"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-gold-line bg-white/45 px-5 py-3 shadow-sm backdrop-blur-md"
       >
         <div>
           <h1 class="text-lg font-semibold">ConfigHub</h1>
-          <p class="text-xs text-moon-dim">完整配置文件 · 版本校验 · 字段级输出 · 可吊销 Token</p>
+          <p class="text-xs text-ink-dim">完整配置文件 · 版本校验 · 字段级输出 · 可吊销 Token</p>
         </div>
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.05)] px-3 py-1.5 text-xs font-medium text-moon-dim hover:border-gold/30"
+            class="rounded-[3px] border border-gold-line bg-white/65 px-3 py-1.5 text-xs font-medium text-ink-dim hover:border-gold/30"
             @click="logout"
           >
             退出登录
@@ -589,7 +589,7 @@ onBeforeUnmount(() => {
 
       <div
         v-if="pendingAction"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-700"
       >
         <span>{{ pendingLabel }}</span>
         <div class="flex gap-2">
@@ -612,13 +612,13 @@ onBeforeUnmount(() => {
 
       <div
         v-if="error"
-        class="rounded-[4px] border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-sm text-rose-300"
+        class="rounded-[3px] border border-rose-400/40 bg-rose-500/10 px-4 py-2 text-sm text-rose-700"
       >
         {{ error }}
       </div>
       <div
         v-if="message"
-        class="rounded-[4px] border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300"
+        class="rounded-[3px] border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-700"
       >
         {{ message }}
       </div>
@@ -629,17 +629,17 @@ onBeforeUnmount(() => {
         :style="workspaceHeight ? { height: `${workspaceHeight}px` } : undefined"
       >
         <aside
-          class="w-full shrink-0 rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] p-3 shadow-sm backdrop-blur-md lg:w-72 xl:flex xl:h-full xl:min-h-0 xl:flex-col"
+          class="w-full shrink-0 rounded-[3px] border border-gold-line bg-white/45 p-3 shadow-sm backdrop-blur-md lg:w-72 xl:flex xl:h-full xl:min-h-0 xl:flex-col"
         >
           <div class="flex items-center gap-2">
             <input
               v-model="search"
-              class="min-w-0 flex-1 rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] px-3 py-1.5 text-xs outline-none focus:border-gold/50"
+              class="min-w-0 flex-1 rounded-[3px] border border-gold-line bg-white/55 px-3 py-1.5 text-xs outline-none focus:border-gold/50"
               placeholder="搜索配置"
             >
             <button
               type="button"
-              class="rounded-[3px] bg-ink-deep px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-soft"
+              class="rounded-[3px] bg-gold px-3 py-1.5 text-xs font-medium text-white hover:bg-gold/85"
               @click="showCreate = !showCreate"
             >
               {{ showCreate ? "收起" : "新建" }}
@@ -648,7 +648,7 @@ onBeforeUnmount(() => {
 
           <div
             v-if="showCreate"
-            class="mt-3 space-y-2 rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] p-3"
+            class="mt-3 space-y-2 rounded-[3px] border border-gold-line bg-white/55 p-3"
           >
             <input
               v-model="createForm.name"
@@ -664,7 +664,7 @@ onBeforeUnmount(() => {
               <option value="json">JSON (.json)</option>
             </select>
             <label
-              class="block cursor-pointer rounded-[2px] border border-dashed border-gold/30 px-2 py-2 text-center text-[11px] text-moon-dim hover:border-gold/50"
+              class="block cursor-pointer rounded-[2px] border border-dashed border-gold/30 px-2 py-2 text-center text-[11px] text-ink-dim hover:border-gold/50"
             >
               导入文件
               <input class="hidden" type="file" accept=".yaml,.yml,.json" @change="onImportFile">
@@ -693,28 +693,28 @@ onBeforeUnmount(() => {
               :key="item.id"
               class="w-full rounded-[3px] px-3 py-2 text-left transition"
               :class="
-                item.id === selectedId ? 'bg-sky/10 ring-1 ring-gold/25' : 'hover:bg-moon/[0.04]'
+                item.id === selectedId ? 'bg-sky/10 ring-1 ring-gold/25' : 'hover:bg-ink/[0.04]'
               "
               @click="selectConfig(item.id)"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="truncate text-sm font-medium">{{ item.name }}</span>
                 <span
-                  class="rounded bg-moon/[0.06] px-1.5 py-0.5 text-[10px] uppercase text-moon-dim"
+                  class="rounded bg-ink/[0.06] px-1.5 py-0.5 text-[10px] uppercase text-ink-dim"
                 >
                   {{ item.extension }}
                 </span>
               </div>
-              <div class="mt-1 flex items-center justify-between gap-2 text-[11px] text-moon-mute">
+              <div class="mt-1 flex items-center justify-between gap-2 text-[11px] text-ink-mute">
                 <span>{{ item.output_count }} 个 Output</span>
-                <span v-if="item.status === 'synced'" class="text-emerald-300">已同步</span>
-                <span v-else-if="item.status === 'draft'" class="text-amber-300">草稿</span>
+                <span v-if="item.status === 'synced'" class="text-emerald-700">已同步</span>
+                <span v-else-if="item.status === 'draft'" class="text-amber-700">草稿</span>
                 <span v-else>未生效</span>
               </div>
             </button>
             <p
               v-if="filteredConfigs.length === 0"
-              class="px-2 py-6 text-center text-xs text-moon-mute"
+              class="px-2 py-6 text-center text-xs text-ink-mute"
             >
               还没有配置
             </p>
@@ -724,21 +724,21 @@ onBeforeUnmount(() => {
         <main class="min-w-0 flex-1 xl:flex xl:h-full xl:min-h-0 xl:flex-col">
           <div
             v-if="!detail"
-            class="rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] p-12 text-center text-sm text-moon-mute"
+            class="rounded-[3px] border border-gold-line bg-white/45 p-12 text-center text-sm text-ink-mute"
           >
             选择或创建一个配置开始编辑
           </div>
 
           <div v-else class="space-y-4 xl:flex xl:h-full xl:min-h-0 xl:flex-col">
             <div
-              class="rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] px-5 py-4 shadow-sm backdrop-blur-md xl:shrink-0"
+              class="rounded-[3px] border border-gold-line bg-white/45 px-5 py-4 shadow-sm backdrop-blur-md xl:shrink-0"
             >
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <h2 class="truncate text-base font-semibold">{{ detail.name }}</h2>
                     <span
-                      class="rounded bg-moon/[0.06] px-1.5 py-0.5 text-[10px] uppercase text-moon-dim"
+                      class="rounded bg-ink/[0.06] px-1.5 py-0.5 text-[10px] uppercase text-ink-dim"
                     >
                       {{ detail.extension }}
                     </span>
@@ -755,7 +755,7 @@ onBeforeUnmount(() => {
                       编辑中
                     </span>
                   </div>
-                  <p class="mt-1 text-[11px] text-moon-mute">
+                  <p class="mt-1 text-[11px] text-ink-mute">
                     head #{{ detail.head?.revision_no ?? "—" }} · active #{{
                       detail.active?.revision_no ?? "—"
                     }}
@@ -764,7 +764,7 @@ onBeforeUnmount(() => {
                 <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    class="rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.05)] px-3 py-1.5 text-xs font-medium text-moon-dim hover:border-gold/30"
+                    class="rounded-[3px] border border-gold-line bg-white/65 px-3 py-1.5 text-xs font-medium text-ink-dim hover:border-gold/30"
                     :disabled="busy"
                     @click="validateContent(false)"
                   >
@@ -780,7 +780,7 @@ onBeforeUnmount(() => {
                   </button>
                   <button
                     type="button"
-                    class="rounded-[3px] border border-rose-400/30 bg-[rgba(232,230,240,0.05)] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/10"
+                    class="rounded-[3px] border border-rose-400/40 bg-white/65 px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-500/10"
                     @click="requestAction('delete-config', detail.id)"
                   >
                     删除
@@ -790,13 +790,13 @@ onBeforeUnmount(() => {
 
               <p
                 v-if="detail.status === 'draft'"
-                class="mt-3 rounded-[3px] border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+                class="mt-3 rounded-[3px] border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700"
               >
                 当前 head 未通过校验，公开地址继续输出 active 版本。修复问题后保存即可自动生效。
               </p>
               <p
                 v-else-if="detail.status === 'inactive'"
-                class="mt-3 rounded-[3px] border border-gold-line bg-moon/[0.04] px-3 py-2 text-xs text-moon-dim"
+                class="mt-3 rounded-[3px] border border-gold-line bg-ink/[0.04] px-3 py-2 text-xs text-ink-dim"
               >
                 尚无生效版本。已启用的 Output 需等待下一次通过校验的保存。
               </p>
@@ -814,7 +814,7 @@ onBeforeUnmount(() => {
                   class="h-[420px] xl:h-auto xl:min-h-0 xl:flex-1"
                 />
                 <div
-                  class="rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] p-4 shadow-sm backdrop-blur-md xl:shrink-0"
+                  class="rounded-[3px] border border-gold-line bg-white/45 p-4 shadow-sm backdrop-blur-md xl:shrink-0"
                 >
                   <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold">诊断</h3>
@@ -822,8 +822,8 @@ onBeforeUnmount(() => {
                       class="rounded-full px-2 py-0.5 text-[11px]"
                       :class="
                         hasErrors
-                          ? 'bg-rose-500/15 text-rose-300'
-                          : 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-rose-500/15 text-rose-700'
+                          : 'bg-emerald-500/15 text-emerald-700'
                       "
                     >
                       {{ hasErrors ? "存在错误" : issues.length ? "通过（含提示）" : "通过" }}
@@ -836,9 +836,9 @@ onBeforeUnmount(() => {
                       class="rounded-[3px] px-3 py-2 text-xs"
                       :class="
                         issue.severity === 'error'
-                          ? 'bg-rose-500/10 text-rose-300'
+                          ? 'bg-rose-500/10 text-rose-700'
                           : issue.severity === 'warning'
-                            ? 'bg-amber-500/10 text-amber-300'
+                            ? 'bg-amber-500/10 text-amber-700'
                             : 'bg-sky/10 text-sky'
                       "
                     >
@@ -854,23 +854,21 @@ onBeforeUnmount(() => {
                       <p class="mt-0.5">{{ issue.message }}</p>
                     </li>
                   </ul>
-                  <p v-else class="mt-2 text-xs text-moon-mute">没有发现问题</p>
+                  <p v-else class="mt-2 text-xs text-ink-mute">没有发现问题</p>
                 </div>
               </section>
 
               <section
-                class="min-w-0 rounded-[4px] border border-gold-line bg-[rgba(232,230,240,0.03)] shadow-sm backdrop-blur-md xl:flex xl:min-h-0 xl:flex-col"
+                class="min-w-0 rounded-[3px] border border-gold-line bg-white/45 shadow-sm backdrop-blur-md xl:flex xl:min-h-0 xl:flex-col"
               >
-                <div class="flex gap-1 border-b border-moon/10 p-2">
+                <div class="flex gap-1 border-b border-ink/10 p-2">
                   <button
                     type="button"
                     v-for="item in tabs"
                     :key="item.key"
                     class="rounded-[2px] px-3 py-1.5 text-xs font-medium transition"
                     :class="
-                      tab === item.key
-                        ? 'bg-ink-deep text-white'
-                        : 'text-moon-dim hover:bg-moon/[0.06]'
+                      tab === item.key ? 'bg-ink text-white' : 'text-ink-dim hover:bg-ink/[0.06]'
                     "
                     @click="tab = item.key"
                   >
@@ -882,7 +880,7 @@ onBeforeUnmount(() => {
                   v-if="tab === 'tree'"
                   class="max-h-[62vh] overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1"
                 >
-                  <div class="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-moon-dim">
+                  <div class="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-ink-dim">
                     <span class="truncate font-mono">已选: {{ selectedPointer || "—" }}</span>
                     <button
                       type="button"
@@ -898,7 +896,7 @@ onBeforeUnmount(() => {
                     :selected-pointer="selectedPointer"
                     @select="selectTreePointer"
                   />
-                  <p v-else class="py-6 text-center text-xs text-moon-mute">
+                  <p v-else class="py-6 text-center text-xs text-ink-mute">
                     当前内容无法解析结构；完整文件输出仍可使用
                   </p>
                 </div>
@@ -907,16 +905,14 @@ onBeforeUnmount(() => {
                   v-else-if="tab === 'outputs'"
                   class="max-h-[62vh] space-y-3 overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1"
                 >
-                  <div
-                    class="space-y-2 rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] p-3"
-                  >
+                  <div class="space-y-2 rounded-[3px] border border-gold-line bg-white/55 p-3">
                     <div class="flex items-center justify-between">
                       <h3 class="text-xs font-semibold">
                         {{ outputForm.id === null ? "新建 Output" : "编辑 Output" }}
                       </h3>
                       <button
                         type="button"
-                        class="text-[11px] text-moon-mute hover:text-moon-dim"
+                        class="text-[11px] text-ink-mute hover:text-ink-dim"
                         @click="openOutputForm()"
                       >
                         新建
@@ -932,7 +928,7 @@ onBeforeUnmount(() => {
                       class="w-full rounded-[2px] border border-gold-line px-2 py-1.5 font-mono text-xs outline-none focus:border-gold/50"
                       placeholder="JSON Pointer，留空表示完整文件"
                     >
-                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-moon-dim">
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-ink-dim">
                       <label class="flex items-center gap-1">
                         <input v-model="outputForm.include_key" type="checkbox">
                         包含字段名
@@ -943,7 +939,7 @@ onBeforeUnmount(() => {
                       </label>
                       <button
                         type="button"
-                        class="ml-auto rounded-[2px] bg-ink-deep px-3 py-1 text-[11px] font-medium text-white hover:bg-ink-soft disabled:opacity-50"
+                        class="ml-auto rounded-[2px] bg-gold px-3 py-1 text-[11px] font-medium text-white hover:bg-gold/85 disabled:opacity-50"
                         :disabled="busy"
                         @click="saveOutput"
                       >
@@ -955,7 +951,7 @@ onBeforeUnmount(() => {
                   <div
                     v-for="output in detail.outputs"
                     :key="output.id"
-                    class="space-y-2 rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] p-3"
+                    class="space-y-2 rounded-[3px] border border-gold-line bg-white/55 p-3"
                   >
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="truncate text-sm font-semibold">{{ output.name }}</span>
@@ -963,13 +959,13 @@ onBeforeUnmount(() => {
                         class="rounded-full px-2 py-0.5 text-[10px]"
                         :class="
                           output.enabled
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-moon/[0.06] text-moon-dim'
+                            ? 'bg-emerald-500/15 text-emerald-700'
+                            : 'bg-ink/[0.06] text-ink-dim'
                         "
                       >
                         {{ output.enabled ? "启用" : "停用" }}
                       </span>
-                      <span class="truncate font-mono text-[11px] text-moon-mute">
+                      <span class="truncate font-mono text-[11px] text-ink-mute">
                         {{ output.pointer || "完整文件" }}
                         {{ output.include_key ? " (含字段名)" : "" }}
                       </span>
@@ -977,35 +973,35 @@ onBeforeUnmount(() => {
                     <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                       <button
                         type="button"
-                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-moon/[0.04]"
+                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-ink/[0.04]"
                         @click="previewOutput(output)"
                       >
                         预览
                       </button>
                       <button
                         type="button"
-                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-moon/[0.04]"
+                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-ink/[0.04]"
                         @click="editOutput(output)"
                       >
                         编辑
                       </button>
                       <button
                         type="button"
-                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-moon/[0.04]"
+                        class="rounded-[2px] border border-gold-line px-2 py-1 hover:bg-ink/[0.04]"
                         @click="toggleOutput(output)"
                       >
                         {{ output.enabled ? "停用" : "启用" }}
                       </button>
                       <button
                         type="button"
-                        class="rounded-[2px] border border-rose-400/30 px-2 py-1 text-rose-300 hover:bg-rose-500/10"
+                        class="rounded-[2px] border border-rose-400/40 px-2 py-1 text-rose-700 hover:bg-rose-500/10"
                         @click="requestAction('delete-output', output.id)"
                       >
                         删除
                       </button>
                       <button
                         type="button"
-                        class="ml-auto rounded-[2px] border border-gold-line px-2 py-1 hover:bg-moon/[0.04]"
+                        class="ml-auto rounded-[2px] border border-gold-line px-2 py-1 hover:bg-ink/[0.04]"
                         @click="addToken(output)"
                       >
                         新增 Token
@@ -1016,45 +1012,45 @@ onBeforeUnmount(() => {
                       <div
                         v-for="token in output.tokens"
                         :key="token.id"
-                        class="rounded-[2px] bg-moon/[0.04] px-2.5 py-2 text-[11px]"
+                        class="rounded-[2px] bg-ink/[0.04] px-2.5 py-2 text-[11px]"
                       >
                         <div class="flex flex-wrap items-center gap-2">
-                          <span class="font-medium text-moon">{{ token.label || "Token" }}</span>
+                          <span class="font-medium text-ink">{{ token.label || "Token" }}</span>
                           <span
                             class="rounded-full px-1.5 py-0.5 text-[10px]"
                             :class="
                               token.active
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-moon/10 text-moon-dim'
+                                ? 'bg-emerald-500/15 text-emerald-700'
+                                : 'bg-ink/10 text-ink-dim'
                             "
                           >
                             {{ token.revoked_at ? "已吊销" : token.active ? "有效" : "已过期" }}
                           </span>
-                          <span class="text-moon-mute"
+                          <span class="text-ink-mute"
                             >使用于 {{ formatTime(token.last_used_at) }}</span
                           >
                         </div>
                         <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span class="min-w-0 flex-1 truncate font-mono text-moon-dim">
+                          <span class="min-w-0 flex-1 truncate font-mono text-ink-dim">
                             {{ tokenDisplay(token.token, token.id) }}
                           </span>
                           <button
                             type="button"
-                            class="rounded border border-gold-line bg-[rgba(232,230,240,0.05)] px-1.5 py-0.5"
+                            class="rounded border border-gold-line bg-white/65 px-1.5 py-0.5"
                             @click="toggleReveal(token.id)"
                           >
                             {{ revealed.has(token.id) ? "隐藏" : "显示" }}
                           </button>
                           <button
                             type="button"
-                            class="rounded border border-gold-line bg-[rgba(232,230,240,0.05)] px-1.5 py-0.5"
+                            class="rounded border border-gold-line bg-white/65 px-1.5 py-0.5"
                             @click="copyText(token.url)"
                           >
                             复制 URL
                           </button>
                           <button
                             type="button"
-                            class="rounded border border-gold-line bg-[rgba(232,230,240,0.05)] px-1.5 py-0.5"
+                            class="rounded border border-gold-line bg-white/65 px-1.5 py-0.5"
                             :disabled="!token.active"
                             @click="requestAction('rotate-token', token.id)"
                           >
@@ -1062,7 +1058,7 @@ onBeforeUnmount(() => {
                           </button>
                           <button
                             type="button"
-                            class="rounded border border-rose-400/30 bg-[rgba(232,230,240,0.05)] px-1.5 py-0.5 text-rose-300"
+                            class="rounded border border-rose-400/40 bg-white/65 px-1.5 py-0.5 text-rose-700"
                             :disabled="!token.active"
                             @click="requestAction('revoke-token', token.id)"
                           >
@@ -1070,7 +1066,7 @@ onBeforeUnmount(() => {
                           </button>
                         </div>
                       </div>
-                      <p v-if="output.tokens.length === 0" class="text-[11px] text-moon-mute">
+                      <p v-if="output.tokens.length === 0" class="text-[11px] text-ink-mute">
                         暂无 Token
                       </p>
                     </div>
@@ -1084,7 +1080,7 @@ onBeforeUnmount(() => {
                       </button>
                     </div>
                     <pre
-                      class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-[2px] bg-[rgba(232,230,240,0.04)] p-2 font-mono text-[11px] text-moon"
+                      class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-[2px] bg-white/55 p-2 font-mono text-[11px] text-ink"
                     >{{ preview.data.content }}</pre>
                   </div>
                 </div>
@@ -1093,9 +1089,7 @@ onBeforeUnmount(() => {
                   v-else
                   class="max-h-[62vh] space-y-3 overflow-y-auto p-3 xl:max-h-none xl:min-h-0 xl:flex-1"
                 >
-                  <div
-                    class="space-y-2 rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] p-3"
-                  >
+                  <div class="space-y-2 rounded-[3px] border border-gold-line bg-white/55 p-3">
                     <div class="flex flex-wrap items-center gap-2 text-[11px]">
                       <select
                         v-model.number="diffFrom"
@@ -1106,7 +1100,7 @@ onBeforeUnmount(() => {
                           #{{ rev.revision_no }} · {{ rev.is_valid ? "有效" : "无效" }}
                         </option>
                       </select>
-                      <span class="text-moon-mute">→</span>
+                      <span class="text-ink-mute">→</span>
                       <select
                         v-model.number="diffTo"
                         class="rounded-[2px] border border-gold-line px-2 py-1"
@@ -1118,7 +1112,7 @@ onBeforeUnmount(() => {
                       </select>
                       <button
                         type="button"
-                        class="rounded-[2px] bg-ink-deep px-3 py-1 text-white"
+                        class="rounded-[2px] bg-gold px-3 py-1 text-white"
                         @click="runDiff"
                       >
                         对比
@@ -1126,14 +1120,14 @@ onBeforeUnmount(() => {
                     </div>
                     <pre
                       v-if="diffText"
-                      class="max-h-56 overflow-auto whitespace-pre rounded-[2px] bg-ink-deep p-2 font-mono text-[11px] text-moon"
+                      class="max-h-56 overflow-auto whitespace-pre rounded-[2px] border border-gold-line bg-paper-soft p-2 font-mono text-[11px] text-ink"
                     >{{ diffText }}</pre>
                   </div>
 
                   <div
                     v-for="rev in revisions"
                     :key="rev.id"
-                    class="rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.04)] p-3 text-xs"
+                    class="rounded-[3px] border border-gold-line bg-white/55 p-3 text-xs"
                   >
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="font-semibold">#{{ rev.revision_no }}</span>
@@ -1141,8 +1135,8 @@ onBeforeUnmount(() => {
                         class="rounded-full px-1.5 py-0.5 text-[10px]"
                         :class="
                           rev.is_valid
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-300'
+                            ? 'bg-emerald-500/15 text-emerald-700'
+                            : 'bg-rose-500/15 text-rose-700'
                         "
                       >
                         {{ rev.is_valid ? "有效" : "无效" }}
@@ -1157,20 +1151,20 @@ onBeforeUnmount(() => {
                         class="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] text-gold"
                         >active</span
                       >
-                      <span class="text-moon-mute">{{ formatTime(rev.created_at) }}</span>
+                      <span class="text-ink-mute">{{ formatTime(rev.created_at) }}</span>
                     </div>
-                    <p v-if="rev.note" class="mt-1 text-moon-dim">{{ rev.note }}</p>
+                    <p v-if="rev.note" class="mt-1 text-ink-dim">{{ rev.note }}</p>
                     <div class="mt-1.5 flex gap-1.5">
                       <button
                         type="button"
-                        class="rounded border border-gold-line px-2 py-0.5 hover:bg-moon/[0.04]"
+                        class="rounded border border-gold-line px-2 py-0.5 hover:bg-ink/[0.04]"
                         @click="showRevision(rev)"
                       >
                         查看
                       </button>
                       <button
                         type="button"
-                        class="rounded border border-gold-line px-2 py-0.5 hover:bg-moon/[0.04]"
+                        class="rounded border border-gold-line px-2 py-0.5 hover:bg-ink/[0.04]"
                         :disabled="rev.is_head"
                         @click="requestAction('restore', rev.id)"
                       >
@@ -1181,7 +1175,7 @@ onBeforeUnmount(() => {
 
                   <div
                     v-if="viewingRevision"
-                    class="rounded-[3px] border border-sky/25 bg-[rgba(232,230,240,0.05)] p-3"
+                    class="rounded-[3px] border border-sky/25 bg-white/65 p-3"
                   >
                     <div class="flex items-center justify-between text-xs font-semibold text-sky">
                       <span>版本 #{{ viewingRevision.revision_no }} 内容</span>
@@ -1194,7 +1188,7 @@ onBeforeUnmount(() => {
                       </button>
                     </div>
                     <pre
-                      class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-[2px] bg-moon/[0.04] p-2 font-mono text-[11px] text-moon"
+                      class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-[2px] bg-ink/[0.04] p-2 font-mono text-[11px] text-ink"
                     >{{ viewingRevision.content }}</pre>
                   </div>
                 </div>

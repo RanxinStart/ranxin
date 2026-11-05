@@ -57,7 +57,7 @@ function isSelected(value: string | number | null): boolean {
       :value="modelValue === null || modelValue === undefined ? '' : String(modelValue)"
       :disabled="disabled"
       @change="handleChange"
-      class="w-full appearance-none bg-[rgba(232,230,240,0.04)] border border-gold-line rounded-[3px] px-4 py-3 pr-10 text-moon focus:bg-[rgba(232,230,240,0.07)] focus:border-gold/50 focus:ring-1 focus:ring-gold/25 outline-none transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+      class="w-full appearance-none bg-white/70 border border-gold-line rounded-[2px] px-4 py-3 pr-10 text-ink focus:bg-white/85 focus:border-gold/50 focus:ring-1 focus:ring-gold/25 outline-none transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       :class="{
         'pr-16': clearable && modelValue !== null && modelValue !== undefined && modelValue !== '',
       }"
@@ -81,7 +81,7 @@ function isSelected(value: string | number | null): boolean {
 
     <!-- 自定义箭头 -->
     <div
-      class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-moon-mute transition-colors group-hover:text-moon-dim"
+      class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-ink-mute transition-colors group-hover:text-ink-dim"
     >
       <ChevronDown class="w-5 h-5" />
     </div>
@@ -91,7 +91,7 @@ function isSelected(value: string | number | null): boolean {
       v-if="clearable && modelValue !== null && modelValue !== undefined && modelValue !== ''"
       type="button"
       @click="clearValue"
-      class="absolute right-9 top-1/2 -translate-y-1/2 p-1 hover:bg-moon/10 rounded-full text-moon-mute hover:text-moon-dim transition-colors"
+      class="absolute right-9 top-1/2 -translate-y-1/2 p-1 hover:bg-ink/10 rounded-[2px] text-ink-mute hover:text-ink-dim transition-colors"
     >
       <X class="w-3.5 h-3.5" />
     </button>

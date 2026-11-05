@@ -76,7 +76,7 @@ async function copyImage() {
     :disabled="copying || !src"
     :title="copying ? '正在复制图片' : copied ? '图片已复制' : '复制图片'"
     :aria-label="copying ? '正在复制图片' : copied ? '图片已复制' : '复制图片'"
-    class="inline-flex items-center justify-center gap-1.5 rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-white"
+    class="inline-flex items-center justify-center gap-1.5 rounded-[3px] border border-gold-line bg-white/90 text-ink backdrop-blur-sm hover:bg-white transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ink/40"
     :class="compact ? 'p-1.5' : 'px-3 py-2 text-xs font-medium'"
     @pointerdown.stop
     @mousedown.stop
@@ -85,7 +85,7 @@ async function copyImage() {
     @click.stop="copyImage"
   >
     <LoaderCircle v-if="copying" class="w-4 h-4 animate-spin" />
-    <Check v-else-if="copied" class="w-4 h-4 text-green-400" />
+    <Check v-else-if="copied" class="w-4 h-4 text-emerald-700" />
     <Copy v-else class="w-4 h-4" />
     <span v-if="!compact">{{ copying ? "复制中…" : copied ? "已复制" : "复制图片" }}</span>
   </button>

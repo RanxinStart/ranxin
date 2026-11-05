@@ -19,7 +19,7 @@ const { close, confirm } = usePopupMethods();
     <div
       v-if="visible"
       role="dialog"
-      class="fixed inset-0 z-[300] flex items-center justify-center bg-ink-deep/70 backdrop-blur-sm p-4"
+      class="fixed inset-0 z-[300] flex items-center justify-center bg-ink/30 backdrop-blur-sm p-4"
       @click.self="close(undefined)"
       @keydown.self.enter="close(undefined)"
       @keydown.self.space.prevent="close(undefined)"
@@ -31,17 +31,17 @@ const { close, confirm } = usePopupMethods();
             <div
               class="w-12 h-12 rounded-full flex items-center justify-center mb-4"
               :class="{
-                'bg-red-500/10 text-red-500': variant === 'danger' || !variant,
-                'bg-yellow-500/10 text-yellow-500': variant === 'warning',
+                'bg-rose-500/10 text-rose-700': variant === 'danger' || !variant,
+                'bg-amber-500/10 text-amber-700': variant === 'warning',
                 'bg-blue-500/10 text-sky': variant === 'info',
               }"
             >
               <AlertTriangle class="w-6 h-6" />
             </div>
-            <h3 class="text-base font-serif font-semibold tracking-[0.04em] text-moon mb-2">
+            <h3 class="text-base font-serif font-semibold tracking-[0.04em] text-ink mb-2">
               {{ title || "请确认" }}
             </h3>
-            <p class="text-sm text-moon-dim leading-relaxed">
+            <p class="text-sm text-ink-dim leading-relaxed">
               {{ message }}
             </p>
           </div>
@@ -51,7 +51,7 @@ const { close, confirm } = usePopupMethods();
             <button
               type="button"
               @click="close(undefined)"
-              class="flex-1 px-4 py-2.5 text-sm font-medium text-moon-dim bg-moon/[0.06] border border-moon/10 hover:bg-moon/10 rounded-[2px] transition-colors"
+              class="flex-1 px-4 py-2.5 text-sm font-medium text-ink-dim bg-ink/[0.06] border border-ink/10 hover:bg-ink/10 rounded-[2px] transition-colors"
             >
               {{ cancelText || "取消" }}
             </button>
@@ -60,9 +60,9 @@ const { close, confirm } = usePopupMethods();
               @click="confirm(true)"
               class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-[2px] transition-colors"
               :class="{
-                'bg-red-500 hover:bg-red-600 text-white': variant === 'danger' || !variant,
-                'bg-yellow-500 hover:bg-yellow-600 text-white': variant === 'warning',
-                'bg-sky/80 hover:bg-sky text-ink': variant === 'info',
+                'bg-rose-600 hover:bg-rose-700 text-white': variant === 'danger' || !variant,
+                'bg-amber-600 hover:bg-amber-700 text-white': variant === 'warning',
+                'bg-sky hover:bg-sky/85 text-white': variant === 'info',
               }"
             >
               {{ confirmText || "确认" }}

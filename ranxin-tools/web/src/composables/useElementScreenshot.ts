@@ -71,9 +71,8 @@ export function useElementScreenshot() {
       //    wrapper 总宽度 = maxW + padding*2，确保 clone（宽 maxW）不会被 padding 挤出
       const wrapper = document.createElement("div");
       wrapper.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const bg = isDark ? "#0b1020" : "#ffffff";
-      const fg = isDark ? "#f3f4f6" : "#111827";
+      const bg = "#ffffff";
+      const fg = "#24202a";
       const padding = 32;
       const totalW = maxW + padding * 2;
       wrapper.style.cssText = `width:${totalW}px;padding:${padding}px;background:${bg};box-sizing:border-box;color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;`;

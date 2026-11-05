@@ -13,7 +13,7 @@ const tool = toolsRegistry[props.id];
     <component v-if="tool" :is="tool.component" :is-embed="true" />
     <div
       v-else
-      class="flex h-full items-center justify-center text-moon-mute font-serif tracking-wide"
+      class="flex h-full items-center justify-center text-ink-mute font-serif tracking-wide"
     >
       <span class="text-gold mr-2">◇</span>
       工具未找到
