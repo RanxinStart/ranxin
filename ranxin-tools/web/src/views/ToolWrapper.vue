@@ -1,62 +1,58 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { toolsRegistry } from '@/registry/tools'
+import { computed, defineAsyncComponent } from "vue";
+import { toolsRegistry } from "@/registry/tools";
 
 const props = defineProps<{
-  id: string
-}>()
+  id: string;
+}>();
 
-const tool = computed(() => toolsRegistry[props.id])
+const tool = computed(() => toolsRegistry[props.id]);
 const ToolComponent = computed(() => {
-  if (!tool.value) return null
-  return defineAsyncComponent(tool.value.component as any)
-})
+  if (!tool.value) return null;
+  return defineAsyncComponent(tool.value.component);
+});
 </script>
 
 <template>
-  <div class="relative w-full max-w-[120vh] mx-auto flex flex-col items-center mt-10">
-    
-    <!-- 未找到工具 -->
-    <div v-if="!tool" class="w-full text-center mt-20 p-8 dialog-box">
-      <h2 class="text-2xl font-serif text-white mb-4">似乎找不到你想要的工具呢...</h2>
-      <p class="text-sakura-light mb-8">工具可能已被移除或路径错误。</p>
+  <div class="relative mx-auto mt-10 w-full max-w-[1200px]">
+    <div v-if="!tool" class="glass-card mt-16 w-full px-8 py-16 text-center">
+      <h2 class="mb-4 font-serif text-2xl tracking-[0.06em] text-moon">
+        似乎找不到你想要的工具呢…
+      </h2>
+      <p class="mb-8 text-sm text-moon-dim">工具可能已被移除或路径错误。</p>
       <router-link
         to="/"
-        class="inline-block px-8 py-3 bg-sakura hover:bg-sakura-deep text-white font-bold rounded-full shadow-sakura-glow transition-all duration-300 transform hover:-translate-y-1"
+        class="inline-block border border-gold/40 px-8 py-3 text-xs tracking-[0.2em] text-gold transition-colors hover:border-gold hover:bg-gold/10"
       >
         返回大厅
       </router-link>
     </div>
 
-    <!-- 工具主体框：更通透、更轻盈的 iOS 玻璃态 -->
-    <div
-      v-else
-      class="w-full animate-slide-up relative mt-8 bg-white/25 dark:bg-black/25 backdrop-blur-2xl rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/40 dark:border-white/10 overflow-hidden"
-    >
-      <!-- 顶部标题栏（纯文本态，融入背景） -->
-      <div class="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{{ tool.name }}</h2>
-          <p class="text-gray-600 dark:text-gray-300 text-xs mt-1 font-medium">{{ tool.description }}</p>
+    <div v-else class="animate-slide-up w-full">
+      <div class="mb-8">
+        <div class="mb-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 class="font-serif text-[26px] font-semibold tracking-[0.05em] text-moon">
+              {{ tool.name }}
+            </h2>
+            <p class="mt-1.5 text-xs tracking-[0.02em] text-moon-dim">{{ tool.description }}</p>
+          </div>
+          <div id="tool-header-actions" class="shrink-0" />
         </div>
-        <div id="tool-header-actions" class="shrink-0" />
+        <div class="hairline" />
       </div>
 
-      <!-- 内容区（去除固定最小高度，减小默认内边距带来的臃肿感） -->
-      <div class="px-6 pb-8 relative z-10">
+      <div class="pb-4">
         <Suspense>
           <template #default>
             <component :is="ToolComponent" />
           </template>
           <template #fallback>
-            <!-- 加载态 -->
-            <div class="flex flex-col items-center justify-center h-48">
+            <div class="flex h-48 flex-col items-center justify-center">
               <div
-                class="animate-spin rounded-full h-8 w-8 mb-3 border-3 border-gray-200 dark:border-gray-700 border-t-blue-500 dark:border-t-blue-400"
+                class="mb-3 h-7 w-7 animate-spin rounded-full border border-moon/15 border-t-gold"
               />
-              <span class="text-sm font-medium text-gray-500 dark:text-gray-400 animate-pulse">
-                加载中...
-              </span>
+              <span class="text-[11px] tracking-[0.2em] text-moon-mute">加载中…</span>
             </div>
           </template>
         </Suspense>

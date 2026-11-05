@@ -21,42 +21,43 @@ export async function convertToWebP(
   file: File,
   quality = 0.85,
 ): Promise<{ blob: Blob; filename: string; hash: string }> {
-  const baseName = file.name.replace(/\.[^.]+$/, '') || 'image'
+  const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
 
   // 已是 WebP：跳过重编码，避免代际损失
-  if (file.type === 'image/webp') {
-    const hash = await computeSHA256(file)
-    return { blob: file, filename: `${baseName}.webp`, hash }
+  if (file.type === "image/webp") {
+    const hash = await computeSHA256(file);
+    return { blob: file, filename: `${baseName}.webp`, hash };
   }
 
   // 其他格式：解码 → canvas → 重编码为 WebP
-  const bitmap = await createImageBitmap(file)
-  const canvas = document.createElement('canvas')
-  canvas.width = bitmap.width
-  canvas.height = bitmap.height
-  const ctx = canvas.getContext('2d')!
-  ctx.drawImage(bitmap, 0, 0)
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("无法创建 2D 上下文");
+  ctx.drawImage(bitmap, 0, 0);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('toBlob 返回 null'))),
-      'image/webp',
+      (b) => (b ? resolve(b) : reject(new Error("toBlob 返回 null"))),
+      "image/webp",
       quality,
-    )
-  })
+    );
+  });
 
   // 计算 SHA-256 hash（基于 WebP blob 内容，跨浏览器一致）
-  const hash = await computeSHA256(blob)
+  const hash = await computeSHA256(blob);
 
-  return { blob, filename: `${baseName}.webp`, hash }
+  return { blob, filename: `${baseName}.webp`, hash };
 }
 
 /**
  * 计算 Blob 内容的 SHA-256 hash（十六进制字符串）
  */
 export async function computeSHA256(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer()
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
-  const hashArray = Array.from(new Uint8Array(hashBuffer))
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+  const buffer = await blob.arrayBuffer();
+  const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }

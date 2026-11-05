@@ -1,18 +1,25 @@
-import { apiClient } from '@/composables/useApi'
-import { convertToWebP } from '@/utils/image'
+import { apiClient } from "@/composables/useApi";
+import { convertToWebP } from "@/utils/image";
 
 export interface UploadedImage {
-  cos_key: string
-  cos_url: string
-  filename: string
-  content_hash: string
+  cos_key: string;
+  cos_url: string;
+  filename: string;
+  content_hash: string;
 }
 
 export interface UploadOptions {
   /** COS 路径中的应用层级，如 ranxin-tools */
-  app: string
+  app: string;
   /** COS 路径中的工具层级，如 scene-manager */
-  tool: string
+  tool: string;
+}
+
+interface ImageUploadCheckResponse {
+  exists: boolean;
+  cos_key: string;
+  cos_url: string;
+  upload_url: string;
 }
 
 /**
@@ -35,43 +42,43 @@ export function useImageUpload() {
    * @returns cos_key、cos_url、filename、content_hash
    */
   async function uploadImage(file: File, options: UploadOptions): Promise<UploadedImage> {
-    const { blob, filename, hash } = await convertToWebP(file)
+    const { blob, filename, hash } = await convertToWebP(file);
 
     // 1. 查重：后端检查全局 uploaded_images 注册表（含大小申报，超限直接拦截）
-    const res: any = await apiClient.post('/uploads/image', {
+    const res = (await apiClient.post("/uploads/image", {
       content_hash: hash,
-      content_type: 'image/webp',
+      content_type: "image/webp",
       app: options.app,
       tool: options.tool,
       size_bytes: blob.size,
-    })
+    })) as unknown as ImageUploadCheckResponse;
 
     // 2. 已存在则直接复用，跳过上传
     if (res.exists) {
-      return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
+      return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash };
     }
 
     // 3. 不存在则 PUT 上传到 COS
     const uploadRes = await fetch(res.upload_url, {
-      method: 'PUT',
+      method: "PUT",
       body: blob,
-      headers: { 'Content-Type': 'image/webp' },
-    })
-    if (!uploadRes.ok) throw new Error(`Upload failed: ${uploadRes.status}`)
+      headers: { "Content-Type": "image/webp" },
+    });
+    if (!uploadRes.ok) throw new Error(`Upload failed: ${uploadRes.status}`);
 
     // 4. 确认上传成功，写入全局注册表（供后续去重）
-    await apiClient.post('/uploads/confirm', {
+    await apiClient.post("/uploads/confirm", {
       content_hash: hash,
       cos_key: res.cos_key,
       cos_url: res.cos_url,
-      content_type: 'image/webp',
+      content_type: "image/webp",
       size_bytes: blob.size,
       app: options.app,
       tool: options.tool,
-    })
+    });
 
-    return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash }
+    return { cos_key: res.cos_key, cos_url: res.cos_url, filename, content_hash: hash };
   }
 
-  return { uploadImage }
+  return { uploadImage };
 }

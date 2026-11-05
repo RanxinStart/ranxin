@@ -788,7 +788,7 @@
       ]
     },
     "tools-local": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "history": [
         {
           "version": "1.0",
@@ -801,6 +801,19 @@
           "visual": "docs/rules/history/tools-local/1.0.visual.json",
           "htmlHash": "6be8d0a84b80e38ad37d57229a16e75f5c4ba53a7a031a3f0c7cd31f5f8705d6",
           "snapshotVisualHash": "55f3317ac5d0ead07276157edc797037e2c84104847d2b70d1a38f8bb619d178"
+        },
+        {
+          "version": "1.1",
+          "source": "ranxin-tools/AGENTS.md",
+          "sourceHash": "4b64d45c818ca28a026c30e77525bf061c7490f9466fd3eec755e139acd8a8c9",
+          "mdHash": "4b64d45c818ca28a026c30e77525bf061c7490f9466fd3eec755e139acd8a8c9",
+          "visualHash": "64ff9f4704081bfa8d26da544803e13f30a2ea5813275f27aedaeec858bfd274",
+          "createdAt": "2026-11-05T14:42:54.630Z",
+          "md": "docs/rules/history/tools-local/1.1.md",
+          "html": "docs/rules/history/tools-local/1.1.html",
+          "visual": "docs/rules/history/tools-local/1.1.visual.json",
+          "htmlHash": "f39eb45b83a0e0de4ec228fdddbcd99a163ea55f84ba9f55bb486a9399c883a3",
+          "snapshotVisualHash": "8c37255af1d2920bd7332d689eb99063e92642fc5d32d3b87f0ecdd7cacf495f"
         }
       ]
     },
@@ -1777,7 +1790,7 @@
       ]
     }
   },
-  "catalogHash": "77c896542fba9e182e7a6cb0a6f34fd350cea0841cac814bad97eff1902d26cc",
+  "catalogHash": "465deb791f93ee93d59deaf29bd034331046a8ca8ed940c10778d5cc01d2d1e3",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

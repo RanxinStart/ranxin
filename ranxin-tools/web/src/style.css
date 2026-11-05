@@ -1,183 +1,224 @@
 @import "tailwindcss";
 
 /* ============================================================
- * Ranxin Tools · PROJECT SAKURA (Galgame 风格) (Tailwind v4 @theme)
- * 设计理念：马卡龙色调 + 清新通透 + 沉浸式互动
- * 灵感：柚子社 / 现代视觉小说 UI
+ * Ranxin Tools · INK & GOLD (Tailwind v4 @theme)
+ * 基调：暗夜渐变底 + 月白正文 + 金箔细线 + 少量樱粉/天青点光
+ * 无背景图、无远程字体；标题使用本地衬线回退链
  * ============================================================ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  /* —— 基底色：樱粉与天空蓝 —— */
-  --color-sakura: #FFB7C5;           /* 樱花粉 */
-  --color-sakura-light: #FFD1DC;     /* 浅樱粉 */
-  --color-sakura-deep: #F472B6;      /* 深粉（强调色/Hover） */
-  
-  --color-sky: #87CEEB;              /* 晴空蓝 */
-  --color-sky-light: #B0E0E6;
-  
-  /* —— 文本色 —— */
-  --color-text-main: #334155;        /* 主文字（深灰蓝，避免纯黑死板） */
-  --color-text-sub: #64748B;         /* 次要文字 */
-  --color-text-white: #FFFFFF;       /* 深色背景上的文字 */
-  --color-text-pink: #BE185D;        /* 粉色主题文字 */
+  /* —— 墨色基底 —— */
+  --color-ink-deep: #070a15;
+  --color-ink: #0b1020;
+  --color-ink-soft: #12132b;
 
-  /* —— 背景色与玻璃态 —— */
-  --color-bg-light: #FDFBF7;         /* 暖白底色 */
-  --color-glass-white: rgba(255, 255, 255, 0.7); /* 白色毛玻璃 */
-  --color-glass-pink: rgba(255, 183, 197, 0.2);  /* 粉色毛玻璃 */
-  --color-glass-dark: rgba(15, 23, 42, 0.65);    /* 对话框毛玻璃 */
+  /* —— 文字 —— */
+  --color-moon: #e8e6f0;
+  --color-moon-dim: rgba(232, 230, 240, 0.56);
+  --color-moon-mute: rgba(232, 230, 240, 0.38);
 
-  /* —— 边框与阴影 —— */
-  --color-border-sakura: rgba(244, 114, 182, 0.3);
-  --color-border-white: rgba(255, 255, 255, 0.5);
-  
-  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
-  --shadow-sakura-glow: 0 0 20px rgba(244, 114, 182, 0.4);
-  --shadow-dialog: 0 20px 40px rgba(0, 0, 0, 0.3);
+  /* —— 点缀 —— */
+  --color-gold: #d4af37;
+  --color-gold-line: rgba(212, 175, 55, 0.18);
+  --color-sakura: #ffb7c5;
+  --color-sky: #a8d8ff;
 
-  /* —— 圆角 (圆润活泼) —— */
-  --radius-dialog: 16px;
-  --radius-card: 24px;
-  --radius-button: 9999px;
+  /* —— 兼容既有工具页的语义令牌 —— */
+  --color-sakura-light: #ffd1dc;
+  --color-sakura-deep: #ff9db2;
+  --color-sky-light: #c6e6ff;
+  --color-text-main: var(--color-moon);
+  --color-text-sub: var(--color-moon-dim);
+  --color-text-white: #ffffff;
+  --color-text-pink: var(--color-sakura);
+  --color-bg-light: var(--color-ink-deep);
+  --color-border-sakura: rgba(255, 183, 197, 0.28);
+  --color-border-white: rgba(232, 230, 240, 0.1);
+  --color-glass-white: rgba(232, 230, 240, 0.05);
+  --color-glass-pink: rgba(255, 183, 197, 0.12);
+  --color-glass-dark: rgba(11, 16, 32, 0.72);
 
-  /* —— 字体族 —— */
-  --font-serif: "Noto Serif SC", "Shippori Mincho", "Source Han Serif SC", serif;
-  --font-sans: "Nunito", "Noto Sans SC", "Rounded Mplus 1c", "PingFang SC", sans-serif;
-  --font-hand: "Ma Shan Zheng", cursive;
+  /* —— 阴影 —— */
+  --shadow-glass: 0 18px 48px rgba(3, 5, 12, 0.5);
+  --shadow-sakura-glow: 0 0 24px rgba(255, 183, 197, 0.16);
+  --shadow-dialog: 0 24px 64px rgba(3, 5, 12, 0.72);
 
-  /* —— 动效关键帧 —— */
-  --animate-breathe: sakura-breathe 4s ease-in-out infinite;
-  --animate-bounce-slow: bounce-slow 2s infinite;
-  --animate-fade-in: sakura-fade-in 600ms ease-out forwards;
-  --animate-slide-up: sakura-slide-up 500ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  --animate-typing: typing 2s steps(40, end);
-  --animate-pulse-slow: sakura-pulse 8s ease-in-out infinite;
+  /* —— 圆角：克制，接近印刷品 —— */
+  --radius-card: 3px;
+  --radius-dialog: 3px;
+  --radius-button: 2px;
 
-  @keyframes sakura-breathe {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+  /* —— 字体：本地回退链 —— */
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  /* —— 动效 —— */
+  --animate-fade-in: ink-fade-in 600ms ease-out forwards;
+  --animate-slide-up: ink-slide-up 500ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+
+  @keyframes ink-fade-in {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
   }
-  @keyframes bounce-slow {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(25%); }
-  }
-  @keyframes sakura-fade-in {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-  @keyframes sakura-slide-up {
-    0% { transform: translateY(30px); opacity: 0; }
-    100% { transform: translateY(0); opacity: 1; }
-  }
-  @keyframes sakura-pulse {
-    0%, 100% { transform: scale(1); opacity: 0.8; }
-    50% { transform: scale(1.03); opacity: 1; }
+  @keyframes ink-slide-up {
+    0% {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 }
 
 /* ============================================================
- * 全局基础样式
+ * 全局基础
  * ============================================================ */
-:root {
-  --font-family: var(--font-sans);
+html {
+  color-scheme: dark;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
   font-family: var(--font-sans);
-  background: var(--color-bg-light);
-  color: var(--color-text-main);
-  min-height: 100vh;
+  color: var(--color-moon);
+  background-color: var(--color-ink-deep);
+  background-image:
+    radial-gradient(880px 620px at 78% -8%, rgba(255, 183, 197, 0.1), transparent 62%),
+    radial-gradient(720px 520px at 8% 108%, rgba(168, 216, 255, 0.08), transparent 60%),
+    linear-gradient(
+      158deg,
+      var(--color-ink-deep) 0%,
+      var(--color-ink) 52%,
+      var(--color-ink-soft) 100%
+    );
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  @apply antialiased transition-colors duration-500;
-  @apply selection:bg-sakura-light selection:text-text-pink;
 }
 
-/* 滚动条：粉嫩风格 */
+::selection {
+  background: rgba(212, 175, 55, 0.35);
+  color: var(--color-moon);
+}
+
+/* 滚动条：细金线 */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-bg-light);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-sakura-light);
-  border-radius: 99px;
-  border: 2px solid var(--color-bg-light);
+  background: rgba(212, 175, 55, 0.22);
+  border-radius: 0;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-sakura);
+  background: rgba(212, 175, 55, 0.42);
 }
 
 /* ============================================================
- * Galgame 风工具类
+ * 通用构件
  * ============================================================ */
 
-/* 玻璃态卡片 (主菜单选项) */
+/* 深色玻璃卡：金线描边 + 极轻内亮 */
 .glass-card {
-  background: var(--color-glass-white);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--color-border-white);
-  box-shadow: var(--shadow-glass);
+  background: linear-gradient(
+    180deg,
+    rgba(232, 230, 240, 0.045) 0%,
+    rgba(232, 230, 240, 0.018) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 175, 55, 0.14);
   border-radius: var(--radius-card);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: var(--shadow-glass);
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
 }
 .glass-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-sakura-glow);
-  border-color: var(--color-sakura-light);
+  border-color: rgba(212, 175, 55, 0.3);
+  box-shadow: 0 22px 56px rgba(3, 5, 12, 0.58);
 }
 
-/* 经典对话框 */
+/* 弹窗底板 */
 .dialog-box {
   background: var(--color-glass-dark);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 2px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(212, 175, 55, 0.2);
   border-radius: var(--radius-dialog);
   box-shadow: var(--shadow-dialog);
-  color: var(--color-text-white);
+  color: var(--color-moon);
 }
 
-/* 樱花渐变文字 */
-.sakura-text {
-  background: linear-gradient(135deg, var(--color-sakura-deep) 0%, #FB7185 100%);
+/* 金箔渐变标题 */
+.gold-text {
+  background: linear-gradient(100deg, #fff8e6 0%, var(--color-gold) 46%, #f6e9b8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* 渐变遮罩层 (用于背景压暗) */
-.bg-overlay {
-  background: linear-gradient(to bottom, rgba(253, 251, 247, 0.2) 0%, rgba(253, 251, 247, 0.9) 100%);
+/* 章节细线 */
+.hairline {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(212, 175, 55, 0.32),
+    rgba(212, 175, 55, 0.06),
+    transparent
+  );
 }
 
-/* 路由切换动画 */
+/* 章节编号的菱形前缀 */
+.diamond::before {
+  content: "◇";
+  margin-right: 0.5em;
+  color: rgba(212, 175, 55, 0.45);
+}
+
+/* 路由切换 */
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
 }
 .page-fade-enter-from {
   opacity: 0;
-  transform: scale(0.98);
+  transform: translateY(6px);
 }
 .page-fade-leave-to {
   opacity: 0;
-  transform: scale(1.02);
+  transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: 减弱动效必须覆盖组件动画声明 */
     animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: 同上 */
     animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: 同上 */
     transition-duration: 0.01ms !important;
   }
 }

@@ -1,42 +1,45 @@
 <script setup lang="ts">
-import { Hammer } from 'lucide-vue-next'
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+const isTool = computed(() => route.path.startsWith("/tool/"));
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col relative overflow-x-hidden">
-    <!-- 动态背景 (模拟呼吸感) -->
-    <div class="fixed inset-0 z-0 bg-[url('/title-bg.png')] bg-cover bg-center animate-[sakura-pulse_8s_ease-in-out_infinite] scale-105 opacity-80" />
-    
-    <!-- 渐变遮罩层：下半部泛白，便于阅读 -->
-    <div class="fixed inset-0 z-0 bg-overlay" />
-
-    <!-- Navbar：固定于顶部，通透玻璃态 -->
-    <header
-      class="fixed top-0 left-0 right-0 z-40 transition-all duration-300"
-      style="background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.6);"
-    >
-      <div class="max-w-full mx-auto px-4 lg:px-6 h-16 flex items-center justify-between">
-        <!-- Logo -->
-        <router-link to="/" class="flex items-center gap-3 group">
-          <div
-            class="w-10 h-10 flex items-center justify-center text-sakura-deep bg-white rounded-xl shadow-sm group-hover:-translate-y-0.5 transition-transform duration-300"
+  <div class="relative z-10 flex min-h-screen flex-col">
+    <header class="w-full">
+      <div
+        class="mx-auto flex h-[68px] w-full items-center justify-between px-5 sm:px-6"
+        :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
+      >
+        <router-link to="/" class="group flex items-baseline gap-2">
+          <span
+            class="text-[11px] tracking-[0.34em] text-moon-dim transition-colors group-hover:text-moon"
           >
-            <Hammer class="w-5 h-5" />
-          </div>
-          <h1 class="font-sans text-xl font-bold tracking-widest text-text-main group-hover:text-sakura-deep transition-colors">
-            RANXIN TOOLS
-          </h1>
+            RANXIN
+          </span>
+          <span class="text-[11px] font-semibold tracking-[0.34em] text-gold">TOOLS</span>
         </router-link>
 
-        <!-- 装饰性右侧 -->
-        <div class="flex items-center gap-4 text-text-sub font-sans text-sm tracking-wide">
-          <span>~ Workspace & Utilities ~</span>
-        </div>
+        <router-link
+          v-if="isTool"
+          to="/"
+          class="text-[11px] tracking-[0.2em] text-moon-mute transition-colors hover:text-sakura"
+        >
+          ← 返回大厅
+        </router-link>
+        <div v-else class="text-[11px] tracking-[0.2em] text-moon-mute">UTILITIES · CHAPTER 01</div>
+      </div>
+      <div class="mx-auto w-full px-5 sm:px-6" :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'">
+        <div class="h-px w-full bg-gold-line" />
       </div>
     </header>
 
-    <!-- Main Content (增加 pt-20 以免被固定 header 遮挡) -->
-    <main class="flex-1 w-full max-w-full mx-auto px-4 lg:px-6 pt-24 pb-10 relative z-10">
+    <main
+      class="mx-auto w-full flex-1 px-5 pb-16 pt-2 sm:px-6"
+      :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
+    >
       <router-view v-slot="{ Component }">
         <transition name="page-fade" mode="out-in">
           <component :is="Component" />
@@ -44,16 +47,15 @@ import { Hammer } from 'lucide-vue-next'
       </router-view>
     </main>
 
-    <!-- 底部签名 -->
-    <footer class="py-6 text-center relative z-10">
-      <div class="w-1/3 mx-auto h-px bg-gradient-to-r from-transparent via-sakura-light to-transparent mb-4" />
-      <p class="font-sans text-sm text-text-sub tracking-widest uppercase">
-        Ranxin Dimension · Tools
-      </p>
+    <footer
+      class="mx-auto flex w-full items-center gap-5 pb-10 px-5 sm:px-6"
+      :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
+    >
+      <span class="font-serif text-[13px] italic tracking-[0.16em] text-moon-mute">
+        Ranxin Dimension
+      </span>
+      <span class="h-px flex-1 bg-gradient-to-r from-gold-line to-transparent" />
+      <span class="text-[10px] tracking-[0.22em] text-moon-mute">TOOLS / 2026</span>
     </footer>
   </div>
 </template>
-
-<style scoped>
-/* Scoped styles can go here if needed */
-</style>

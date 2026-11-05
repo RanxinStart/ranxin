@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "tools-home-directions",
+  "title": "Ranxin Tools 首页视觉方向样张",
+  "status": "draft",
+  "createdAt": "2026-11-05T13:53:32.257Z",
+  "updatedAt": "2026-11-05T13:57:01.485Z",
+  "artifacts": [
+    {
+      "id": "a-109cf07e-0853-4886-9da7-4e98005bb401",
+      "path": "html/direction-a-workbench.html",
+      "title": "direction-a-workbench.html",
+      "note": "方向 A：现代工具工作台，浅色纸感与卡片网格",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-05T13:55:30.003Z",
+      "sha256": "9ab4dbf8f2c710a5251dc8863f11bc083c36e1f211cd94d2aabc9bb9baf0a143",
+      "bytes": 8797
+    },
+    {
+      "id": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+      "path": "html/direction-b-galgame.html",
+      "title": "direction-b-galgame.html",
+      "note": "方向 B：保留 Galgame 调性，暗夜舞台与章节式列表",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-11-05T13:57:01.484Z",
+      "sha256": "648331e3eeab43e0d15122978a638c5e771ac6cb37771e4453f6eb942f99d515",
+      "bytes": 7205
+    },
+    {
+      "id": "a-79fbfee0-80b1-4cdb-9b18-250a43baf590",
+      "path": "html/direction-c-editorial.html",
+      "title": "direction-c-editorial.html",
+      "note": "方向 C：极简编辑风，索引式列表与单一强调色",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-05T13:55:31.572Z",
+      "sha256": "c4b6e562ec5aeddbc7d467e7c93f30e3d4d4acc447ca2fe6ff541d2fef765a95",
+      "bytes": 5216
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-05T13:53:32.258Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-05T13:55:30.005Z",
+      "action": "artifact-registered",
+      "artifactId": "a-109cf07e-0853-4886-9da7-4e98005bb401",
+      "path": "html/direction-a-workbench.html",
+      "storage": "saved",
+      "sha256": "9ab4dbf8f2c710a5251dc8863f11bc083c36e1f211cd94d2aabc9bb9baf0a143"
+    },
+    {
+      "at": "2026-11-05T13:55:30.731Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+      "path": "html/direction-b-galgame.html",
+      "storage": "saved",
+      "sha256": "648331e3eeab43e0d15122978a638c5e771ac6cb37771e4453f6eb942f99d515"
+    },
+    {
+      "at": "2026-11-05T13:55:31.575Z",
+      "action": "artifact-registered",
+      "artifactId": "a-79fbfee0-80b1-4cdb-9b18-250a43baf590",
+      "path": "html/direction-c-editorial.html",
+      "storage": "saved",
+      "sha256": "c4b6e562ec5aeddbc7d467e7c93f30e3d4d4acc447ca2fe6ff541d2fef765a95"
+    },
+    {
+      "at": "2026-11-05T13:57:01.484Z",
+      "action": "status-changed",
+      "target": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+      "from": "draft",
+      "to": "selected"
+    }
+  ]
+}

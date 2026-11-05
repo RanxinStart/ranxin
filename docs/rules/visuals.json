@@ -1950,7 +1950,7 @@
   "tools-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "4b0da6edacd2456db291c4d3098d40b724f826f2f5ec957ffe29071fcb9a6828",
+    "reviewedSourceHash": "4b64d45c818ca28a026c30e77525bf061c7490f9466fd3eec755e139acd8a8c9",
     "sections": [
       {
         "id": "stack",
@@ -1963,7 +1963,7 @@
           },
           {
             "title": "前端",
-            "body": "web/ · Vue 3 + TypeScript + Vite"
+            "body": "web/ · Vue 3 + TypeScript + Vite + Tailwind v4"
           },
           {
             "title": "数据",
@@ -1978,8 +1978,8 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run build",
-            "note": "Vite 构建不代表独立类型检查或测试已执行"
+            "command": "npm run check; npm run build",
+            "note": "Biome 格式/lint + vue-tsc 类型检查；build 仅证明可打包"
           },
           {
             "title": "server/",
