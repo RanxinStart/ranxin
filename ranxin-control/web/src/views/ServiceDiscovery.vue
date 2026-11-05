@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, Import, RefreshCw, ScanLine } from "lucide-vue-next";
+import { Activity, Import, RefreshCw, ScanLine } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { getDiscoveredServices, importDiscoveredServices } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";

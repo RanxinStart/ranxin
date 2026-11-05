@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  CheckCircle2,
-  KeyRound,
-  Pencil,
-  RefreshCw,
-  Trash2,
-  UserPlus,
-  XCircle,
-} from "lucide-vue-next";
+import { CheckCircle2, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, XCircle } from "@lucide/vue";
 import PageHeading from "@/components/base/PageHeading.vue";
 import { useUserManagement } from "@/composables/useUserManagement";
 import UserEditorPopup from "@/popup/users/UserEditorPopup.vue";

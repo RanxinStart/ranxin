@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, ChevronDown, Clock, Loader, XCircle } from "lucide-vue-next";
+import { CheckCircle2, ChevronDown, Clock, Loader, XCircle } from "@lucide/vue";
 import type { useLifecycle } from "@/composables/useLifecycle";
 
 const { model } = defineProps<{ model: ReturnType<typeof useLifecycle> }>();

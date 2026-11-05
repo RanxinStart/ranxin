@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ExternalLink, Grid2X2 } from "lucide-vue-next";
+import { ChevronDown, ExternalLink, Grid2X2 } from "@lucide/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref } from "vue";
 import { getNavigationProjects } from "@/api";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Plus, Power, Trash2 } from "lucide-vue-next";
+import { Pencil, Plus, Power, Trash2 } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { getProjects, unregisterProject } from "@/api";

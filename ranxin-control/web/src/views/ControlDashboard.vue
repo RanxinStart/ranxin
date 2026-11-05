@@ -6,7 +6,7 @@ import {
   FolderKanban,
   RefreshCw,
   ShieldCheck,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { getDashboard } from "@/api";
 import { currentUser } from "@/auth";

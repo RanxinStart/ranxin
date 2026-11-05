@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Hammer, Layers, Play, RotateCcw, Server, Square } from "lucide-vue-next";
+import { Hammer, Layers, Play, RotateCcw, Server, Square } from "@lucide/vue";
 import type { useLifecycle } from "@/composables/useLifecycle";
 
 const { model } = defineProps<{ model: ReturnType<typeof useLifecycle> }>();

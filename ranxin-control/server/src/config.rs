@@ -61,7 +61,7 @@ impl Config {
                 .unwrap_or_else(|_| "/home/ranxin/project/ranxin".to_string()),
             admin_user: env::var("CONTROL_ADMIN_USER").unwrap_or_else(|_| "ranxin".to_string()),
             admin_password: env::var("CONTROL_ADMIN_PASSWORD")
-                .unwrap_or_else(|_| "REDACTED_REMOVED_CREDENTIAL".to_string()),
+                .expect("CONTROL_ADMIN_PASSWORD must be set"),
             jwt_secret: env::var("JWT_SECRET")
                 .or_else(|_| env::var("CONTROL_JWT_SECRET"))
                 .expect("JWT_SECRET (or CONTROL_JWT_SECRET) must be set"),

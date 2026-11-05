@@ -359,7 +359,7 @@
       ]
     },
     "rule-writing": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "history": [
         {
           "version": "1.0",
@@ -385,6 +385,19 @@
           "visual": "docs/rules/history/rule-writing/1.1.visual.json",
           "htmlHash": "456cdf9f7eca0ddf517ce2f74fd886eb414a25e2ec15d3bdd68b9f716f5e8a4b",
           "snapshotVisualHash": "acc69250ba24fa64af5276c8b5df850cf923198a065cba8a80e92cffd65bd143"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/guides/how-to-write-ai-rules.md",
+          "sourceHash": "5365a21bc7b4ce0df452fe3679cd27fcd8477eec95fb9fa65d0e0feb2c259e3d",
+          "mdHash": "5365a21bc7b4ce0df452fe3679cd27fcd8477eec95fb9fa65d0e0feb2c259e3d",
+          "visualHash": "5609d06ce3b3517526d123e3e1e1109a3dfdb72a6fd1810df5dde76573568db4",
+          "createdAt": "2026-11-05T03:16:06.009Z",
+          "md": "docs/rules/history/rule-writing/1.2.md",
+          "html": "docs/rules/history/rule-writing/1.2.html",
+          "visual": "docs/rules/history/rule-writing/1.2.visual.json",
+          "htmlHash": "3532a7632fa122509bd44c8666bc2e2711acce9c0a9f418b39631726c4950585",
+          "snapshotVisualHash": "f0927024d5505cbd12f1ac0bc4aea2375da4f9a241a39b5af922a9f0b535b6a1"
         }
       ]
     },
@@ -1492,7 +1505,7 @@
       ]
     },
     "frontend-styles": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.3",
       "history": [
         {
           "version": "1.0",
@@ -1519,11 +1532,37 @@
           "visual": "docs/rules/history/frontend-styles/1.1.visual.json",
           "htmlHash": "943f26e9bce37d6d5ceb585d1aa2d7db5018f3d36bbdf5b7453e75d0343cf3fa",
           "snapshotVisualHash": "efdf5bc8393f6b450cdd2766a064dfdfa67219b2706524e8a60df3c46811702e"
+        },
+        {
+          "version": "1.2",
+          "source": "docs/standards/frontend-styles.md",
+          "sourceHash": "594c08383806e68f8f48f4b5e17029e4554aceb5a054f06bf9d012800ccaffdb",
+          "mdHash": "594c08383806e68f8f48f4b5e17029e4554aceb5a054f06bf9d012800ccaffdb",
+          "visualHash": "d05477e31b944b625c056580b5ef77ee86ba5e102b75ad6ed55e447bfe40429f",
+          "createdAt": "2026-11-04T11:17:53.218Z",
+          "md": "docs/rules/history/frontend-styles/1.2.md",
+          "html": "docs/rules/history/frontend-styles/1.2.html",
+          "visual": "docs/rules/history/frontend-styles/1.2.visual.json",
+          "htmlHash": "59be63ce2209673c99ca25800db4b169d88f47fe6ccb01281ddad80b53097515",
+          "snapshotVisualHash": "7cd13cc10c7cd57975256abc27566b361a93cbe2d6aa8d8334e4d469105973e6"
+        },
+        {
+          "version": "1.3",
+          "source": "docs/standards/frontend-styles.md",
+          "sourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514",
+          "mdHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514",
+          "visualHash": "bc6b8846c574d0055d1d31fd8e3c6616d7e09d566d5a6535d2a059f5ad240bb8",
+          "createdAt": "2026-11-05T03:16:06.010Z",
+          "md": "docs/rules/history/frontend-styles/1.3.md",
+          "html": "docs/rules/history/frontend-styles/1.3.html",
+          "visual": "docs/rules/history/frontend-styles/1.3.visual.json",
+          "htmlHash": "af3dbb8a8b8bcde5ed9da6a54ac0648ec42531db911d56dfff0c421873c2e4f8",
+          "snapshotVisualHash": "90772784641107cd18ee05f27b727e448694a01d695fe8e98e113f282b713f3e"
         }
       ]
     },
     "dependency-allowlist": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "history": [
         {
           "version": "1.0",
@@ -1537,6 +1576,19 @@
           "visual": "docs/rules/history/dependency-allowlist/1.0.visual.json",
           "htmlHash": "b7baa667b35cd10f7cd02f7a43b904aea5bf0217d5b7677556cd5731302503a6",
           "snapshotVisualHash": "67ebe9e854bf86f81b90f2f870a0cff40343c9296a5cb6b8b8b7332f0a0e53d6"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/dependency-allowlist.md",
+          "sourceHash": "f1fa237e8f32f2e6577e87e984871e3ff3edb6f7f48d814346c83443c934c31d",
+          "mdHash": "f1fa237e8f32f2e6577e87e984871e3ff3edb6f7f48d814346c83443c934c31d",
+          "visualHash": "b8aad1a9523fb90704b0486a68d5aa09e0f5346ce2ab674cefa40c152e86820f",
+          "createdAt": "2026-11-05T03:16:06.010Z",
+          "md": "docs/rules/history/dependency-allowlist/1.1.md",
+          "html": "docs/rules/history/dependency-allowlist/1.1.html",
+          "visual": "docs/rules/history/dependency-allowlist/1.1.visual.json",
+          "htmlHash": "9dc8f2cb693fb6a8ce9ce285a4c1fb13588b0dd40080123ee36eaf660891ccfc",
+          "snapshotVisualHash": "3915299e06f4ae61d07168aaf5884e8b7f4a799b15bf812b3a3a634fd8eb367d"
         }
       ]
     },
@@ -1629,7 +1681,7 @@
       ]
     }
   },
-  "catalogHash": "c4e91770a43a3cd779e41d513ffe23c42413b07841cdf9b89bcb9478d8c8b87f",
+  "catalogHash": "6695dde7ccbe892d3f948aaa3c9b453fc3a9ae198b276d4f5b56c155175e5cd8",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

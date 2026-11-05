@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Layers3, ShieldCheck } from "lucide-vue-next";
+import { ArrowRight, Check, Layers3, ShieldCheck } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { decideOAuthConsent, getOAuthConsent } from "@/api";

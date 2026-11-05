@@ -185,7 +185,7 @@
           "rule-experiments",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "2567477e3ee13f86954f9de51038141e90486bdaa2f0744c466cc85f2d6a7d2b"
+        "reviewedSourceHash": "5365a21bc7b4ce0df452fe3679cd27fcd8477eec95fb9fa65d0e0feb2c259e3d"
       }
     },
     {
@@ -761,7 +761,7 @@
       "source": "docs/standards/frontend-styles.md",
       "title": "前端样式与 UI 组件规范",
       "category": "前端工程规范",
-      "purpose": "Tailwind v4 负责样式，Reka UI 提供无样式交互原语，业务弹窗经统一入口调用。",
+      "purpose": "Tailwind v4 样式按组件、模板和 CSS 分层复用，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "technology",
@@ -773,9 +773,10 @@
           "visual-philosophy",
           "interaction-states",
           "accessibility-localization",
-          "motion-performance"
+          "motion-performance",
+          "review-refactoring"
         ],
-        "reviewedSourceHash": "68c934451b523c6adadd52e4543ef3a035869c3208f2b3e44531f93f057447c8"
+        "reviewedSourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514"
       }
     },
     {
@@ -795,7 +796,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "5c001ae741a5182a8d6a47cfc3ec798558047d1ee41d4538b38c7e6ea87d8a52"
+        "reviewedSourceHash": "f1fa237e8f32f2e6577e87e984871e3ff3edb6f7f48d814346c83443c934c31d"
       }
     },
     {

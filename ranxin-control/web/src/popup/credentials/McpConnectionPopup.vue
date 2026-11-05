@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, X } from "lucide-vue-next";
+import { Check, Copy, X } from "@lucide/vue";
 import AppNotice from "@/components/base/AppNotice.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 import PopupFrame from "@/popup/base/PopupFrame.vue";

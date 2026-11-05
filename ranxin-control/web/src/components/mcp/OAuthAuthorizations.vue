@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Ban, Link2, RefreshCw, ShieldCheck } from "lucide-vue-next";
+import { ArrowRight, Ban, Link2, RefreshCw, ShieldCheck } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { getOAuthGrants, getOAuthResources, revokeOAuthGrant } from "@/api";
 import AppBadge from "@/components/base/AppBadge.vue";

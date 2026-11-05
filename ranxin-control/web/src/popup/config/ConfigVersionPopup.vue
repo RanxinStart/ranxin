@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X } from "lucide-vue-next";
+import { X } from "@lucide/vue";
 import type { useConfigCenter } from "@/composables/useConfigCenter";
 import PopupFrame from "@/popup/base/PopupFrame.vue";
 

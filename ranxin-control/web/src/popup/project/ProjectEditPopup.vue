@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Save, X } from "lucide-vue-next";
+import { Save, X } from "@lucide/vue";
 import { ref, watch } from "vue";
 import { getProject, updateProject } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";

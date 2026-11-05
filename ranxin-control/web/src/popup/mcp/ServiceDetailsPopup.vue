@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, X } from "lucide-vue-next";
+import { Pencil, X } from "@lucide/vue";
 import { computed } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppIconButton from "@/components/base/AppIconButton.vue";

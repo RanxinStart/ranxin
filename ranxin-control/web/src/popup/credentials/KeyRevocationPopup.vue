@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { X } from "lucide-vue-next";
+import { X } from "@lucide/vue";
 import { AlertDialogCancel } from "reka-ui";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 import PopupFrame from "@/popup/base/PopupFrame.vue";
