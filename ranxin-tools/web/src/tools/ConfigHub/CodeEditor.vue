@@ -1,31 +1,31 @@
 ﻿<script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { EditorView, basicSetup } from 'codemirror'
-import { yaml } from '@codemirror/lang-yaml'
-import { json } from '@codemirror/lang-json'
+import { json } from "@codemirror/lang-json";
+import { yaml } from "@codemirror/lang-yaml";
+import { basicSetup, EditorView } from "codemirror";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = withDefaults(
   defineProps<{
-    modelValue: string
-    language?: 'yaml' | 'json'
-    readonly?: boolean
-    height?: string // 'auto' 表示由父级 flex 分配高度
+    modelValue: string;
+    language?: "yaml" | "json";
+    readonly?: boolean;
+    height?: string; // 'auto' 表示由父级 flex 分配高度
   }>(),
-  { language: 'yaml', readonly: false, height: '420px' }
-)
+  { language: "yaml", readonly: false, height: "420px" },
+);
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+const emit = defineEmits<(e: "update:modelValue", value: string) => void>();
 
-const host = ref<HTMLDivElement | null>(null)
-let view: EditorView | null = null
+const host = ref<HTMLDivElement | null>(null);
+let view: EditorView | null = null;
 
 function languageExtension() {
-  return props.language === 'json' ? json() : yaml()
+  return props.language === "json" ? json() : yaml();
 }
 
 function createView(doc: string) {
-  if (!host.value) return
-  view?.destroy()
+  if (!host.value) return;
+  view?.destroy();
   view = new EditorView({
     doc,
     parent: host.value,
@@ -35,53 +35,66 @@ function createView(doc: string) {
       EditorView.editable.of(!props.readonly),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          emit('update:modelValue', update.state.doc.toString())
+          emit("update:modelValue", update.state.doc.toString());
         }
       }),
-      EditorView.theme({
-        '&': {
-          height: '100%',
-          fontSize: '13px',
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+      EditorView.theme(
+        {
+          "&": {
+            height: "100%",
+            fontSize: "13px",
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            color: "var(--color-moon)",
+          },
+          ".cm-content": { padding: "12px 0", caretColor: "var(--color-gold)" },
+          ".cm-gutters": {
+            backgroundColor: "rgba(232,230,240,0.04)",
+            color: "rgba(232,230,240,0.35)",
+            border: "none",
+          },
+          ".cm-activeLine": { backgroundColor: "rgba(232,230,240,0.04)" },
+          ".cm-activeLineGutter": { backgroundColor: "rgba(232,230,240,0.06)" },
+          ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
+            backgroundColor: "rgba(212,175,55,0.2)",
+          },
+          ".cm-scroller": { lineHeight: "1.55", overflow: "auto" },
         },
-        '.cm-content': { padding: '12px 0' },
-        '.cm-gutters': { backgroundColor: 'rgba(255,255,255,0.45)', border: 'none' },
-        '.cm-scroller': { lineHeight: '1.55', overflow: 'auto' },
-      }),
+        { dark: true },
+      ),
     ],
-  })
+  });
 }
 
-onMounted(() => createView(props.modelValue))
+onMounted(() => createView(props.modelValue));
 
 watch(
   () => props.language,
-  () => createView(props.modelValue)
-)
+  () => createView(props.modelValue),
+);
 
 watch(
   () => props.modelValue,
   (value) => {
-    if (!view) return
-    const current = view.state.doc.toString()
+    if (!view) return;
+    const current = view.state.doc.toString();
     if (current !== value) {
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
-      })
+      });
     }
-  }
-)
+  },
+);
 
 onBeforeUnmount(() => {
-  view?.destroy()
-  view = null
-})
+  view?.destroy();
+  view = null;
+});
 </script>
 
 <template>
   <div
     ref="host"
-    class="w-full overflow-hidden rounded-2xl border border-white/60 bg-white/60 backdrop-blur-md shadow-inner"
+    class="w-full overflow-hidden rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.03)] backdrop-blur-md shadow-inner"
     :style="height === 'auto' ? undefined : { height }"
   />
 </template>

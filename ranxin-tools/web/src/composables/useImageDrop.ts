@@ -1,4 +1,4 @@
-import { useClipboardTray, TRAY_DRAG_MIME } from './useClipboardTray'
+import { TRAY_DRAG_MIME, useClipboardTray } from "./useClipboardTray";
 
 /**
  * 拖拽上传协议常量 & 统一 drop 提取器
@@ -15,53 +15,53 @@ import { useClipboardTray, TRAY_DRAG_MIME } from './useClipboardTray'
  */
 
 /** 参考图库拖拽出库时写入 dataTransfer 的自定义 MIME，值为元数据 JSON */
-export const REFERENCE_DRAG_MIME = 'application/x-ranxin-reference-image'
+export const REFERENCE_DRAG_MIME = "application/x-ranxin-reference-image";
 
 /** 参考图库拖出时携带的元数据 */
 export interface ReferenceDragMeta {
-  cos_url: string
-  filename: string
+  cos_url: string;
+  filename: string;
 }
 
 /** 将远程 URL 图片转换为 File 对象（参考图库拖出 → fetch → File） */
 async function urlToFile(url: string, filename: string): Promise<File> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`fetch image failed: ${res.status}`)
-  const blob = await res.blob()
-  const ext = blob.type.split('/')[1] || 'webp'
-  const name = filename.includes('.') ? filename : `${filename}.${ext}`
-  return new File([blob], name, { type: blob.type || 'image/webp' })
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`fetch image failed: ${res.status}`);
+  const blob = await res.blob();
+  const ext = blob.type.split("/")[1] || "webp";
+  const name = filename.includes(".") ? filename : `${filename}.${ext}`;
+  return new File([blob], name, { type: blob.type || "image/webp" });
 }
 
 /**
  * 从 drop 事件提取图片 File 数组（统一处理三种拖拽来源）
  */
 export async function extractImagesFromDrop(e: DragEvent): Promise<File[]> {
-  const dt = e.dataTransfer
-  if (!dt) return []
+  const dt = e.dataTransfer;
+  if (!dt) return [];
 
   // 1. 剪切板暂存盘：通过 item id 回查单例
-  const trayId = dt.getData(TRAY_DRAG_MIME)
+  const trayId = dt.getData(TRAY_DRAG_MIME);
   if (trayId) {
-    const { getItem } = useClipboardTray()
-    const item = getItem(trayId)
-    if (item) return [item.file]
+    const { getItem } = useClipboardTray();
+    const item = getItem(trayId);
+    if (item) return [item.file];
   }
 
   // 2. 参考图库：fetch cos_url 转 File（后续走正常上传链路，convertToWebP 会跳过重编码）
-  const refPayload = dt.getData(REFERENCE_DRAG_MIME)
+  const refPayload = dt.getData(REFERENCE_DRAG_MIME);
   if (refPayload) {
     try {
-      const meta = JSON.parse(refPayload) as ReferenceDragMeta
+      const meta = JSON.parse(refPayload) as ReferenceDragMeta;
       if (meta.cos_url) {
-        const file = await urlToFile(meta.cos_url, meta.filename || 'reference')
-        return [file]
+        const file = await urlToFile(meta.cos_url, meta.filename || "reference");
+        return [file];
       }
     } catch (err) {
-      console.error('reference image fetch failed:', err)
+      console.error("reference image fetch failed:", err);
     }
   }
 
   // 3. 外部文件直接拖入
-  return Array.from(dt.files || []).filter(f => f.type.startsWith('image/'))
+  return Array.from(dt.files || []).filter((f) => f.type.startsWith("image/"));
 }

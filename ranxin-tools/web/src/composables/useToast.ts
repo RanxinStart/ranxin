@@ -1,25 +1,25 @@
-import { ref } from 'vue'
+import { ref } from "vue";
 
 export interface ToastItem {
-  id: number
-  message: string
-  type: 'success' | 'error' | 'info'
+  id: number;
+  message: string;
+  type: "success" | "error" | "info";
 }
 
-const toasts = ref<ToastItem[]>([])
-let counter = 0
+const toasts = ref<ToastItem[]>([]);
+let counter = 0;
 
-function push(message: string, type: ToastItem['type'], duration = 2000) {
-  const id = ++counter
-  toasts.value.push({ id, message, type })
+function push(message: string, type: ToastItem["type"], duration = 2000) {
+  const id = ++counter;
+  toasts.value.push({ id, message, type });
   setTimeout(() => {
-    remove(id)
-  }, duration)
+    remove(id);
+  }, duration);
 }
 
 function remove(id: number) {
-  const idx = toasts.value.findIndex(t => t.id === id)
-  if (idx >= 0) toasts.value.splice(idx, 1)
+  const idx = toasts.value.findIndex((t) => t.id === id);
+  if (idx >= 0) toasts.value.splice(idx, 1);
 }
 
 /**
@@ -30,8 +30,8 @@ export function useToast() {
   return {
     toasts,
     remove,
-    success: (msg: string, duration?: number) => push(msg, 'success', duration),
-    error: (msg: string, duration?: number) => push(msg, 'error', duration),
-    info: (msg: string, duration?: number) => push(msg, 'info', duration),
-  }
+    success: (msg: string, duration?: number) => push(msg, "success", duration),
+    error: (msg: string, duration?: number) => push(msg, "error", duration),
+    info: (msg: string, duration?: number) => push(msg, "info", duration),
+  };
 }

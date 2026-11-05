@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方向 B · 保留 Galgame 调性</title>
+<style>
+  :root {
+    --ink-deep: #070a15;
+    --ink: #0b1020;
+    --ink-soft: #12132b;
+    --moon: #e8e6f0;
+    --dim: rgba(232, 230, 240, 0.56);
+    --sakura: #ffb7c5;
+    --sky: #a8d8ff;
+    --gold: #d4af37;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(880px 620px at 78% -8%, rgba(255, 183, 197, 0.10), transparent 62%),
+      radial-gradient(720px 520px at 8% 108%, rgba(168, 216, 255, 0.08), transparent 60%),
+      linear-gradient(158deg, var(--ink-deep) 0%, var(--ink) 52%, var(--ink-soft) 100%);
+    color: var(--moon);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell { max-width: 980px; margin: 0 auto; padding: 0 40px; }
+
+  .topline {
+    height: 68px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+  }
+
+  .brand { font-size: 11px; letter-spacing: 0.34em; color: rgba(232, 230, 240, 0.72); }
+
+  .brand b { color: var(--gold); font-weight: 600; }
+
+  .chapter { font-size: 11px; letter-spacing: 0.2em; color: rgba(232, 230, 240, 0.4); }
+
+  .hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 40px;
+    align-items: center;
+    padding: 84px 0 64px;
+  }
+
+  .kicker {
+    font-size: 11px; letter-spacing: 0.3em;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(44px, 7vw, 76px);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.08;
+    margin: 0 0 24px;
+    background: linear-gradient(100deg, #fff8e6 0%, var(--gold) 46%, #f6e9b8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    margin: 0;
+    max-width: 30em;
+    font-size: 14px;
+    line-height: 2;
+    letter-spacing: 0.04em;
+    color: var(--dim);
+  }
+
+  .sigil {
+    position: relative;
+    height: 240px;
+    border: 1px solid rgba(212, 175, 55, 0.22);
+  }
+
+  .sigil::before,
+  .sigil::after {
+    content: "";
+    position: absolute;
+    width: 26px; height: 26px;
+    border: 1px solid var(--gold);
+  }
+
+  .sigil::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .sigil::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .sigil span {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 128px; height: 128px;
+    margin: -64px 0 0 -64px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 183, 197, 0.16), rgba(255, 183, 197, 0.03) 58%, transparent 70%);
+    filter: blur(6px);
+  }
+
+  .sigil em {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    font-family: var(--serif);
+    font-style: normal;
+    font-size: 54px;
+    color: rgba(232, 230, 240, 0.14);
+    letter-spacing: 0.2em;
+  }
+
+  .menu {
+    border-top: 1px solid rgba(232, 230, 240, 0.12);
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 76px;
+    gap: 22px;
+    align-items: center;
+    padding: 26px 18px;
+    border-bottom: 1px solid rgba(232, 230, 240, 0.08);
+    text-decoration: none;
+    color: inherit;
+    transition: background 200ms ease, border-color 200ms ease, padding-left 200ms ease;
+    border-left: 2px solid transparent;
+  }
+
+  .item:hover {
+    background: rgba(212, 175, 55, 0.06);
+    border-left-color: var(--gold);
+    padding-left: 26px;
+  }
+
+  .item .no {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: rgba(212, 175, 55, 0.72);
+    letter-spacing: 0.16em;
+  }
+
+  .item .no::before { content: "◇"; margin-right: 8px; color: rgba(212, 175, 55, 0.42); }
+
+  .item h2 {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--moon);
+  }
+
+  .item p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: var(--dim);
+    letter-spacing: 0.02em;
+  }
+
+  .item .go {
+    justify-self: end;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: rgba(232, 230, 240, 0.34);
+    transition: color 200ms ease, transform 200ms ease;
+  }
+
+  .item:hover .go { color: var(--sakura); transform: translateX(4px); }
+
+  .menu-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 34px 0 64px;
+  }
+
+  .menu-foot .hint {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    color: rgba(232, 230, 240, 0.3);
+  }
+
+  .menu-foot .line { flex: 1; height: 1px; margin: 0 22px; background: linear-gradient(90deg, rgba(212, 175, 55, 0.3), transparent); }
+
+  .menu-foot .ver { font-size: 10.5px; letter-spacing: 0.22em; color: rgba(232, 230, 240, 0.28); }
+
+  @media (max-width: 760px) {
+    .shell { padding: 0 22px; }
+    .hero { grid-template-columns: 1fr; padding: 56px 0 40px; }
+    .sigil { display: none; }
+    .item { grid-template-columns: 40px minmax(0, 1fr); gap: 14px; }
+    .item .go { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topline">
+      <div class="brand">RANXIN <b>TOOLS</b></div>
+      <div class="chapter">UTILITIES · CHAPTER 01</div>
+    </div>
+
+    <section class="hero">
+      <div>
+        <div class="kicker">A QUIET WORKSPACE</div>
+        <h1>工具之间</h1>
+        <p>把效率藏进一段安静的日常。四件常用的小工具，各自站在自己的位置上，等你翻开。</p>
+      </div>
+      <div class="sigil"><span></span><em>04</em></div>
+    </section>
+
+    <section class="menu">
+      <a class="item" href="#">
+        <span class="no">01</span>
+        <div>
+          <h2>场景参数管理器</h2>
+          <p>管理 Agent 的 Prompt 场景模板与推演结果。</p>
+        </div>
+        <span class="go">进入 ⟶</span>
+      </a>
+
+      <a class="item" href="#">
+        <span class="no">02</span>
+        <div>
+          <h2>DNF 竞拍收益计算器</h2>
+          <p>计算团本竞拍中买家与队友的收益分配。</p>
+        </div>
+        <span class="go">进入 ⟶</span>
+      </a>
+
+      <a class="item" href="#">
+        <span class="no">03</span>
+        <div>
+          <h2>Gilbert 图片混淆器</h2>
+          <p>像素混淆与还原，全程在本地完成。</p>
+        </div>
+        <span class="go">进入 ⟶</span>
+      </a>
+
+      <a class="item" href="#">
+        <span class="no">04</span>
+        <div>
+          <h2>ConfigHub 配置管理器</h2>
+          <p>完整配置、版本双指针与可吊销的访问 Token。</p>
+        </div>
+        <span class="go">进入 ⟶</span>
+      </a>
+    </section>
+
+    <div class="menu-foot">
+      <span class="hint">Select a tool</span>
+      <div class="line"></div>
+      <span class="ver">NO BACKGROUND / 2026</span>
+    </div>
+  </div>
+</body>
+</html>

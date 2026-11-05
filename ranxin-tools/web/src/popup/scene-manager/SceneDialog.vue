@@ -1,72 +1,83 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { X, Layers } from 'lucide-vue-next'
-import { usePopupVisible, usePopupMethods, useFunctionComponent } from '@stardev/fn-component-gen'
-import PrePromptManager from './PrePromptManager.vue'
+import { Layers, X } from "@lucide/vue";
+import { useFunctionComponent, usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
+import { computed, ref } from "vue";
+import PrePromptManager from "./PrePromptManager.vue";
+import type { PrePrompt, PrePromptManagerResult, PromptItem } from "./types";
 
 const props = defineProps<{
-  item?: any | null
-  forkFrom?: any | null
-}>()
+  item?: PromptItem | null;
+  forkFrom?: PromptItem | null;
+}>();
 
-const visible = usePopupVisible()
-const { close, confirm } = usePopupMethods()
+const visible = usePopupVisible();
+const { close, confirm } = usePopupMethods();
 
-const source = computed(() => props.forkFrom || props.item)
-const isFork = computed(() => !!props.forkFrom)
-const isEdit = computed(() => !!props.item && !props.forkFrom)
+const source = computed(() => props.forkFrom || props.item);
+const isEdit = computed(() => !!props.item && !props.forkFrom);
 
 const formData = ref({
-  name: source.value?.name ? `${source.value.name} (迭代)` : '',
-  description: source.value?.description || '',
-  current_prompt: source.value?.current_prompt || '',
-  pre_prompt_id: source.value?.pre_prompt_id || null as string | null,
-})
+  name: source.value?.name ? `${source.value.name} (迭代)` : "",
+  description: source.value?.description || "",
+  current_prompt: source.value?.current_prompt || "",
+  pre_prompt_id: source.value?.pre_prompt_id || (null as string | null),
+});
 
-const prePrompts = ref<any[]>([])
+const prePrompts = ref<PrePrompt[]>([]);
 
 const selectedPrePrompt = computed(() => {
-  if (!formData.value.pre_prompt_id) return null
-  return prePrompts.value.find(p => p.id === formData.value.pre_prompt_id) || null
-})
+  if (!formData.value.pre_prompt_id) return null;
+  return prePrompts.value.find((p) => p.id === formData.value.pre_prompt_id) || null;
+});
 
 async function openPrePromptManager() {
-  const result = await useFunctionComponent({
+  const result = (await useFunctionComponent({
     component: PrePromptManager,
-    props: { selectedPrePromptId: formData.value.pre_prompt_id }
-  })
+    props: { selectedPrePromptId: formData.value.pre_prompt_id },
+  })) as PrePromptManagerResult | null;
   if (result) {
-    formData.value.pre_prompt_id = result.selectedId
+    formData.value.pre_prompt_id = result.selectedId ?? null;
     if (result.prePrompts) {
-      prePrompts.value = result.prePrompts
+      prePrompts.value = result.prePrompts;
     }
   }
 }
 
 function clearPrePrompt() {
-  formData.value.pre_prompt_id = null
+  formData.value.pre_prompt_id = null;
 }
 
 function save() {
-  if (!formData.value.name.trim()) return
+  if (!formData.value.name.trim()) return;
   confirm({
     name: formData.value.name,
     description: formData.value.description,
     current_prompt: formData.value.current_prompt,
     pre_prompt_id: formData.value.pre_prompt_id,
-  })
+  });
 }
 </script>
 
 <template>
-  <div v-if="visible" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md animate-fade-in">
-    <div class="w-full max-w-2xl relative animate-slide-up flex flex-col max-h-[90vh] bg-white/85 dark:bg-[#1c1c1e]/85 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/20 dark:border-white/10 overflow-hidden">
+  <div
+    v-if="visible"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md animate-fade-in"
+  >
+    <div
+      class="w-full max-w-2xl relative animate-slide-up flex flex-col max-h-[90vh] bg-white/85 dark:bg-[#0b1020]/85 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/20 dark:border-white/10 overflow-hidden"
+    >
       <!-- 头部 -->
-      <div class="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10">
+      <div
+        class="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10"
+      >
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white tracking-wide">
-          {{ isEdit ? '编辑 Prompt Item' : '新建 Prompt Item' }}
+          {{ isEdit ? "编辑 Prompt Item" : "新建 Prompt Item" }}
         </h3>
-        <button @click="close" class="p-1.5 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-300 rounded-full transition-colors focus:outline-none">
+        <button
+          type="button"
+          @click="close(undefined)"
+          class="p-1.5 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-300 rounded-full transition-colors focus:outline-none"
+        >
           <X class="w-5 h-5" />
         </button>
       </div>
@@ -74,51 +85,77 @@ function save() {
       <!-- 表单主体 -->
       <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
         <div>
-          <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">名称 <span class="text-red-500">*</span></label>
+          <label
+            for="scene-name"
+            class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2"
+            >名称 <span class="text-red-500">*</span></label
+          >
           <input
+            id="scene-name"
             v-model="formData.name"
             type="text"
-            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#2c2c2e]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
+            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#12132b]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400"
             placeholder="例如：日系校园角色扮演"
-          />
+          >
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">描述</label>
+          <label
+            for="scene-description"
+            class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2"
+            >描述</label
+          >
           <textarea
+            id="scene-description"
             v-model="formData.description"
             rows="2"
-            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#2c2c2e]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400 resize-none"
+            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#12132b]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder:text-gray-400 resize-none"
             placeholder="简单描述这个 Prompt Item 的用途..."
           ></textarea>
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">当前 Prompt</label>
+          <label
+            for="scene-current-prompt"
+            class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2"
+            >当前 Prompt</label
+          >
           <textarea
+            id="scene-current-prompt"
             v-model="formData.current_prompt"
             rows="8"
-            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#2c2c2e]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all font-mono text-sm placeholder:text-gray-400"
+            class="w-full bg-gray-100/50 dark:bg-black/30 border border-transparent rounded-xl px-4 py-3 text-gray-900 dark:text-white focus:bg-white dark:focus:bg-[#12132b]/80 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all font-mono text-sm placeholder:text-gray-400"
             placeholder="输入当前使用的 Prompt..."
           ></textarea>
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">前置 Prompt</label>
+          <div class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">
+            前置 Prompt
+          </div>
 
           <button
+            type="button"
             @click="openPrePromptManager"
-            class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#2c2c2e] border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 rounded-xl transition-colors group"
+            class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#12132b] border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 rounded-xl transition-colors group"
           >
-            <Layers class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0" />
+            <Layers
+              class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0"
+            />
             <div class="flex-1 text-left min-w-0">
-              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">前置 Prompt</div>
-              <div class="text-sm font-medium truncate" :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'">
-                {{ selectedPrePrompt?.title || '点击选择前置 Prompt' }}
+              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                前置 Prompt
+              </div>
+              <div
+                class="text-sm font-medium truncate"
+                :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'"
+              >
+                {{ selectedPrePrompt?.title || "点击选择前置 Prompt" }}
               </div>
             </div>
             <button
               v-if="selectedPrePrompt"
+              type="button"
               @click.stop="clearPrePrompt"
               class="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors shrink-0"
               title="清除选择"
@@ -130,18 +167,22 @@ function save() {
       </div>
 
       <!-- 底部按钮 -->
-      <div class="px-6 py-5 bg-gray-50/50 dark:bg-black/20 flex justify-end gap-3 border-t border-gray-200/50 dark:border-white/10 rounded-b-3xl">
+      <div
+        class="px-6 py-5 bg-gray-50/50 dark:bg-black/20 flex justify-end gap-3 border-t border-gray-200/50 dark:border-white/10 rounded-b-3xl"
+      >
         <button
-          @click="close"
+          type="button"
+          @click="close(undefined)"
           class="px-6 py-2.5 text-blue-500 dark:text-blue-400 font-semibold hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-xl transition-colors focus:outline-none"
         >
           取消
         </button>
         <button
+          type="button"
           @click="save"
           class="px-6 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl transition-all shadow-sm focus:outline-none"
         >
-          {{ isEdit ? '保存修改' : '立即创建' }}
+          {{ isEdit ? "保存修改" : "立即创建" }}
         </button>
       </div>
     </div>

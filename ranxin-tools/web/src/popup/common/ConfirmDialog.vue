@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import { X, AlertTriangle } from 'lucide-vue-next'
-import { usePopupVisible, usePopupMethods } from '@stardev/fn-component-gen'
+import { AlertTriangle } from "@lucide/vue";
+import { usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
 
-const props = defineProps<{
-  title?: string
-  message: string
-  confirmText?: string
-  cancelText?: string
-  variant?: 'danger' | 'warning' | 'info'
-}>()
+defineProps<{
+  title?: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: "danger" | "warning" | "info";
+}>();
 
-const visible = usePopupVisible()
-const { close, confirm } = usePopupMethods()
+const visible = usePopupVisible();
+const { close, confirm } = usePopupMethods();
 </script>
 
 <template>
   <Transition name="confirm-fade">
-    <div v-if="visible" class="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" @click.self="close">
+    <div
+      v-if="visible"
+      role="dialog"
+      class="fixed inset-0 z-[300] flex items-center justify-center bg-ink-deep/70 backdrop-blur-sm p-4"
+      @click.self="close(undefined)"
+      @keydown.self.enter="close(undefined)"
+      @keydown.self.space.prevent="close(undefined)"
+    >
       <Transition name="confirm-pop" appear>
-        <div class="w-full max-w-sm bg-white dark:bg-[#1c1c1e] rounded-2xl shadow-2xl border border-gray-200/50 dark:border-white/10 overflow-hidden">
+        <div class="dialog-box w-full max-w-sm overflow-hidden rounded-[3px]">
           <!-- 图标 + 消息 -->
           <div class="px-6 pt-6 pb-2 flex flex-col items-center text-center">
             <div
@@ -26,15 +33,15 @@ const { close, confirm } = usePopupMethods()
               :class="{
                 'bg-red-500/10 text-red-500': variant === 'danger' || !variant,
                 'bg-yellow-500/10 text-yellow-500': variant === 'warning',
-                'bg-blue-500/10 text-blue-500': variant === 'info',
+                'bg-blue-500/10 text-sky': variant === 'info',
               }"
             >
               <AlertTriangle class="w-6 h-6" />
             </div>
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-2">
-              {{ title || '请确认' }}
+            <h3 class="text-base font-serif font-semibold tracking-[0.04em] text-moon mb-2">
+              {{ title || "请确认" }}
             </h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+            <p class="text-sm text-moon-dim leading-relaxed">
               {{ message }}
             </p>
           </div>
@@ -42,21 +49,23 @@ const { close, confirm } = usePopupMethods()
           <!-- 按钮 -->
           <div class="px-6 py-5 flex gap-3">
             <button
-              @click="close"
-              class="flex-1 px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 rounded-xl transition-colors"
+              type="button"
+              @click="close(undefined)"
+              class="flex-1 px-4 py-2.5 text-sm font-medium text-moon-dim bg-moon/[0.06] border border-moon/10 hover:bg-moon/10 rounded-[2px] transition-colors"
             >
-              {{ cancelText || '取消' }}
+              {{ cancelText || "取消" }}
             </button>
             <button
+              type="button"
               @click="confirm(true)"
-              class="flex-1 px-4 py-2.5 text-sm font-semibold text-white rounded-xl transition-colors"
+              class="flex-1 px-4 py-2.5 text-sm font-semibold rounded-[2px] transition-colors"
               :class="{
-                'bg-red-500 hover:bg-red-600': variant === 'danger' || !variant,
-                'bg-yellow-500 hover:bg-yellow-600': variant === 'warning',
-                'bg-blue-500 hover:bg-blue-600': variant === 'info',
+                'bg-red-500 hover:bg-red-600 text-white': variant === 'danger' || !variant,
+                'bg-yellow-500 hover:bg-yellow-600 text-white': variant === 'warning',
+                'bg-sky/80 hover:bg-sky text-ink': variant === 'info',
               }"
             >
-              {{ confirmText || '确认' }}
+              {{ confirmText || "确认" }}
             </button>
           </div>
         </div>
