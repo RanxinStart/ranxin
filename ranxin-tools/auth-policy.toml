@@ -20,14 +20,14 @@
 # 当前应用名称（用于应用白名单匹配）
 app_name = "tools"
 
-# 鉴权豁免路径。默认豁免健康检查与登录端点（必须豁免，否则登录循环鉴权）
-exempt_paths = ["/api/health", "/api/auth/"]
+# 鉴权豁免路径。健康检查与登录端点必须豁免，否则登录循环鉴权；
+# /cfg/ 是 ConfigHub 公开订阅输出，由处理器自行校验 token，不依赖应用白名单。
+exempt_paths = ["/api/health", "/api/auth/", "/cfg/"]
 
 # 应用鉴权白名单：在列的应用整体放行（优先级低于单独接口鉴权）
 # tools 在列 ⇒ 工具子系统默认公开，数据归公共用户
 public_apps = ["tools"]
 
 # 单独接口鉴权路径（优先级最高，即使命中应用白名单也强制 JWT）
-# 留空数组表示暂无需单独鉴权的接口
-# secured_paths = ["/api/players/", "/api/uploads/"]
-secured_paths = []
+# ConfigHub 管理端：配置/片段/token 均属管理操作，必须登录
+secured_paths = ["/api/cfg/"]

@@ -2228,6 +2228,61 @@
       }
     ]
   },
+  "config-hub-plan": {
+    "kind": "reference",
+    "intro": "记录 ConfigHub 的数据模型、渲染校验、token 公开输出与前端交互，作为已落地 MVP 的实施说明。",
+    "reviewedSourceHash": "6ccc3caaa8fcd562ef0f819b43d958b82c14d3d92646226ac0f3e017ff32d3fe",
+    "sections": [
+      {
+        "id": "pipeline",
+        "title": "从片段到订阅地址",
+        "type": "flow",
+        "items": [
+          {
+            "title": "片段库",
+            "body": "ruleset / dns / groups / raw，名称唯一"
+          },
+          {
+            "title": "配置组装",
+            "body": "header → dns → groups → providers → rules"
+          },
+          {
+            "title": "渲染与校验",
+            "body": "变量替换、占位符遮罩、结构检查"
+          },
+          {
+            "title": "发布与输出",
+            "body": "已发布快照经 token 公开为 YAML"
+          }
+        ]
+      },
+      {
+        "id": "security",
+        "title": "公开输出的安全边界",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "token 只存哈希，明文按需确定性派生",
+              "无效、吊销、过期 token 一律 404",
+              "公开路径独立限流，日志不记录 token"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "用可枚举的 id 或查询参数暴露配置",
+              "把明文 token 写入数据库或访问日志",
+              "让管理端匿名写操作绕过统一登录"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "control-plan": {
     "kind": "reference",
     "intro": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
@@ -5917,11 +5972,21 @@
             "title": "检查与构建",
             "body": "typescript、vue-tsc、vite、@vitejs/plugin-vue、@biomejs/biome、@vue/tsconfig、@types/node",
             "boundary": "脚手架生成的直接依赖也逐项核对。"
+          },
+          {
+            "title": "配置编辑",
+            "body": "codemirror、@codemirror/lang-yaml",
+            "boundary": "仅在需要源码/配置编辑时引入，按实际格式选用语言包。"
+          },
+          {
+            "title": "Rust 运行时",
+            "body": "serde_yaml、sha2",
+            "boundary": "YAML 校验与摘要能力；token 哈希须走恒定时间或查表校验。"
           }
         ]
       }
     ],
-    "reviewedSourceHash": "f1fa237e8f32f2e6577e87e984871e3ff3edb6f7f48d814346c83443c934c31d"
+    "reviewedSourceHash": "bbf5cf763b283116112722fbb224103be6874c29dabf9b5465ed5145bf4c698b"
   },
   "fn-component-gen": {
     "kind": "rule",

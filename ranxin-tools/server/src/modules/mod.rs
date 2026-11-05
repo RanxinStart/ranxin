@@ -5,6 +5,7 @@ pub mod prompt_item;
 pub mod upload;
 pub mod reference_image;
 pub mod gilbert_image;
+pub mod config_hub;
 pub mod auth;
 
 use axum::{
@@ -108,4 +109,5 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())
         .nest("/gilbert-images", gilbert_image::routes())
+        .nest("/cfg", config_hub::admin_routes())
 }
