@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Layers3, Moon, ShieldCheck, Sun } from "lucide-vue-next";
+import { ArrowRight, Layers3, Moon, ShieldCheck, Sun } from "@lucide/vue";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { login } from "@/api";

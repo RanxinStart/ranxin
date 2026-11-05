@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, ClipboardList, XCircle } from "lucide-vue-next";
+import { CheckCircle2, ClipboardList, XCircle } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { getAuditLogs } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";

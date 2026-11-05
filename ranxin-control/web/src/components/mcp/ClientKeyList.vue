@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, Braces, Eye } from "lucide-vue-next";
+import { Ban, Braces, Eye } from "@lucide/vue";
 import AppButton from "@/components/base/AppButton.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Clock, Eye, Play, RefreshCw, RotateCcw } from "lucide-vue-next";
+import { Clock, Eye, Play, RefreshCw, RotateCcw } from "@lucide/vue";
 import PageHeading from "@/components/base/PageHeading.vue";
 import { useConfigCenter } from "@/composables/useConfigCenter";
 import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";

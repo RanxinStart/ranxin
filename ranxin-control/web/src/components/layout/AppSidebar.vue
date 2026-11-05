@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useEventListener } from "@vueuse/core";
 import {
   Activity,
   ArrowUpRight,
@@ -16,7 +15,8 @@ import {
   ShieldCheck,
   Users,
   X,
-} from "lucide-vue-next";
+} from "@lucide/vue";
+import { useEventListener } from "@vueuse/core";
 import { computed, watch } from "vue";
 import { useRoute } from "vue-router";
 import { currentUser, logout } from "@/auth";

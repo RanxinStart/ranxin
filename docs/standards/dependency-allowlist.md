@@ -24,6 +24,7 @@
 | `@tailwindcss/vite` | Tailwind v4 的 Vite 构建集成。 |
 | `reka-ui` | 无样式的 Vue UI 原语，提供弹窗、键盘和焦点行为。 |
 | `@stardev/fn-component-gen` | Vue 函数式弹窗入口、挂载和结果回传。采用前先读 [使用及审查记录](fn-component-gen.md)。 |
+| `@lucide/vue` | Lucide 图标集在 Vue 3 中的官方组件包，用于界面图标。 |
 | `vue-router` | Vue 3 应用路由、导航守卫和路由参数，按项目需要使用 v4。 |
 | `axios` | 统一 HTTP API 客户端，承载项目约定的拦截器与错误处理。 |
 | `pinia` | 需要跨页面全局业务状态时采用的 Vue 状态库。 |

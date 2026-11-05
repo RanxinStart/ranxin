@@ -6,7 +6,7 @@ import {
   RefreshCw,
   ScrollText,
   XCircle,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { onMounted, ref, watch } from "vue";
 import { getLoginLogs } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";

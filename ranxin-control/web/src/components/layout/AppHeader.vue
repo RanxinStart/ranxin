@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, Menu, Moon, Sun } from "lucide-vue-next";
+import { ChevronRight, Menu, Moon, Sun } from "@lucide/vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import AppIconButton from "@/components/base/AppIconButton.vue";

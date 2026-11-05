@@ -201,14 +201,16 @@ http
       );
       return;
     }
-    const file = path.resolve(dist, `.${pathname}`);
-    if (!file.startsWith(dist)) {
+    const distRoot = path.resolve(dist);
+    const file = path.resolve(distRoot, `.${pathname}`);
+    const insideDist = file === distRoot || file.startsWith(distRoot + path.sep);
+    if (!insideDist) {
       res.writeHead(403);
       res.end();
       return;
     }
     const target =
-      fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(dist, "index.html");
+      fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(distRoot, "index.html");
     const ext = path.extname(target);
     res.setHeader(
       "Content-Type",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Braces, Check, Copy, X } from "lucide-vue-next";
+import { Braces, Check, Copy, X } from "@lucide/vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 import PopupFrame from "@/popup/base/PopupFrame.vue";
 

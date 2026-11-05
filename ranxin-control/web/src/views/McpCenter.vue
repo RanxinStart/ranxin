@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Boxes, Info, KeyRound, ListTree, Route } from "lucide-vue-next";
+import { Boxes, Info, KeyRound, ListTree, Route } from "@lucide/vue";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { currentUser } from "@/auth";

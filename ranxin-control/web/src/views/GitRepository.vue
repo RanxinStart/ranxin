@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, CheckCircle, Download, GitBranch, RefreshCw } from "lucide-vue-next";
+import { AlertTriangle, CheckCircle, Download, GitBranch, RefreshCw } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 import { getGitStatus, pullGitRepo } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";

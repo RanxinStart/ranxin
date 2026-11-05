@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Info, RefreshCw, Search } from "lucide-vue-next";
+import { Info, RefreshCw, Search } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { getMcpTools, updateMcpToolPolicy } from "@/api";
 import { currentUser } from "@/auth";

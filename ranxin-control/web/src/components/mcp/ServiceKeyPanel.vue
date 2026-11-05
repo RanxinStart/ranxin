@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw, Server } from "lucide-vue-next";
+import { RefreshCw, Server } from "@lucide/vue";
 import AppPanel from "@/components/base/AppPanel.vue";
 import type { useApiKeyManagement } from "@/composables/useApiKeyManagement";
 

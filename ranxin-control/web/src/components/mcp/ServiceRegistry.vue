@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Info, Plus, RefreshCw, Search } from "lucide-vue-next";
+import { Info, Plus, RefreshCw, Search } from "@lucide/vue";
 import AppBadge from "@/components/base/AppBadge.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppEmptyState from "@/components/base/AppEmptyState.vue";
