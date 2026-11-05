@@ -170,12 +170,14 @@ async fn fetch_tokens(
     conn: &mut PgConnection,
     config_id: i64,
 ) -> Result<Vec<TokenRow>, AppError> {
-    let rows = sqlx::query_as::<_, TokenRow>(&format!(
-        "SELECT {TOKEN_COLUMNS} FROM cfg_output_token t
+    let rows = sqlx::query_as::<_, TokenRow>(
+        "SELECT t.id, t.output_id, t.token_ciphertext, t.label, t.expires_at, t.revoked_at,
+                t.last_used_at, t.created_at
+         FROM cfg_output_token t
          JOIN cfg_output o ON o.id = t.output_id
          WHERE o.config_id = $1
-         ORDER BY t.id DESC"
-    ))
+         ORDER BY t.id DESC",
+    )
     .bind(config_id)
     .fetch_all(&mut *conn)
     .await?;
