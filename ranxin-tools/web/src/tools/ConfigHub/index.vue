@@ -732,7 +732,7 @@ onMounted(() => {
                   v-model="content"
                   :key="detail.id + '-' + detail.extension"
                   :language="detail.extension === 'json' ? 'json' : 'yaml'"
-                  :min-height="'56vh'"
+                  height="56vh"
                 />
                 <div class="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur-md">
                   <div class="flex items-center justify-between">
