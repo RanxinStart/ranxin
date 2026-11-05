@@ -208,12 +208,12 @@ onMounted(() => {
         @drop.prevent="onDrop"
       >
         <div
-          class="w-16 h-16 rounded-2xl bg-sakura-light/30 text-sakura-deep flex items-center justify-center mb-4"
+          class="w-16 h-16 rounded-[3px] bg-sakura-light/30 text-sakura-deep flex items-center justify-center mb-4"
         >
           <Upload class="w-8 h-8" />
         </div>
-        <p class="text-text-main font-bold text-lg">点击选择图片，或拖到这里</p>
-        <p class="text-text-sub text-xs mt-2">
+        <p class="text-ink font-bold text-lg">点击选择图片，或拖到这里</p>
+        <p class="text-ink-dim text-xs mt-2">
           支持从工具坞·剪切板暂存盘 / 参考图库直接拖入 · 全程本地处理，图片不会上传
         </p>
       </button>
@@ -230,7 +230,7 @@ onMounted(() => {
         >
           <div
             v-if="dragOver"
-            class="absolute inset-3 z-10 rounded-xl border-2 border-dashed border-sakura bg-sakura-light/20 flex items-center justify-center pointer-events-none"
+            class="absolute inset-3 z-10 rounded-[3px] border-2 border-dashed border-sakura bg-sakura-light/20 flex items-center justify-center pointer-events-none"
           >
             <span class="text-sakura-deep font-bold text-sm bg-white/70 px-4 py-2 rounded-full"
               >松开替换当前图片</span
@@ -238,7 +238,7 @@ onMounted(() => {
           </div>
           <canvas
             ref="canvasEl"
-            class="max-w-full max-h-[56vh] object-contain rounded-lg shadow-sm"
+            class="max-w-full max-h-[56vh] object-contain rounded-[3px]"
             :alt="imageInfo?.name"
           />
         </div>
@@ -247,7 +247,7 @@ onMounted(() => {
         <div class="glass-card !hover:translate-y-0 px-5 py-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-text-main bg-white/50 dark:bg-white/10 hover:bg-white/80 dark:hover:bg-white/20 border border-white/60 dark:border-white/10 transition-colors"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
             :disabled="processing !== null || saving"
             @click="fileInputEl?.click()"
           >
@@ -257,7 +257,7 @@ onMounted(() => {
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white bg-sakura hover:bg-sakura-deep shadow-sakura-glow transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sakura hover:bg-sakura-deep shadow-sakura-glow transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="processing !== null || saving"
             @click="applyPermutation(false)"
           >
@@ -268,7 +268,7 @@ onMounted(() => {
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white bg-sky-500 hover:bg-sky-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sky hover:bg-sky/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="processing !== null || saving"
             @click="applyPermutation(true)"
           >
@@ -279,7 +279,7 @@ onMounted(() => {
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="processing !== null || saving"
             @click="saveCurrent"
           >
@@ -289,7 +289,7 @@ onMounted(() => {
           </button>
 
           <!-- 图像信息 -->
-          <div class="ml-auto text-xs text-text-sub flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div class="ml-auto text-xs text-ink-dim flex flex-wrap items-center gap-x-3 gap-y-1">
             <span class="font-mono">{{ imageInfo?.width }}×{{ imageInfo?.height }}</span>
             <span>{{ pixelCount.toLocaleString() }} 像素</span>
             <span v-if="lastDuration !== null" class="text-sakura-deep font-medium"
@@ -299,7 +299,7 @@ onMounted(() => {
         </div>
 
         <!-- 说明 -->
-        <p class="text-[11px] leading-relaxed text-text-sub px-1">
+        <p class="text-[11px] leading-relaxed text-ink-dim px-1">
           每点一次，全部像素沿 Gilbert
           曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
           两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
@@ -313,7 +313,7 @@ onMounted(() => {
     <!-- ============ 已保存列表 ============ -->
     <section>
       <div class="flex items-center gap-4 px-1 mb-4">
-        <h3 class="font-sans text-lg font-bold text-text-main flex items-center gap-2">
+        <h3 class="font-sans text-lg font-bold text-ink flex items-center gap-2">
           <ImageIcon class="w-4.5 h-4.5 text-sakura-deep" />
           已保存的图片
         </h3>

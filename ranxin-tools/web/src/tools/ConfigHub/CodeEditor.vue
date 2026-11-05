@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { json } from "@codemirror/lang-json";
 import { yaml } from "@codemirror/lang-yaml";
 import { basicSetup, EditorView } from "codemirror";
@@ -44,22 +44,22 @@ function createView(doc: string) {
             height: "100%",
             fontSize: "13px",
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-            color: "var(--color-moon)",
+            color: "var(--color-ink)",
           },
           ".cm-content": { padding: "12px 0", caretColor: "var(--color-gold)" },
           ".cm-gutters": {
-            backgroundColor: "rgba(232,230,240,0.04)",
-            color: "rgba(232,230,240,0.35)",
+            backgroundColor: "rgba(156,118,20,0.05)",
+            color: "rgba(36,32,42,0.38)",
             border: "none",
           },
-          ".cm-activeLine": { backgroundColor: "rgba(232,230,240,0.04)" },
-          ".cm-activeLineGutter": { backgroundColor: "rgba(232,230,240,0.06)" },
+          ".cm-activeLine": { backgroundColor: "rgba(156,118,20,0.06)" },
+          ".cm-activeLineGutter": { backgroundColor: "rgba(156,118,20,0.09)" },
           ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-            backgroundColor: "rgba(212,175,55,0.2)",
+            backgroundColor: "rgba(156,118,20,0.16)",
           },
           ".cm-scroller": { lineHeight: "1.55", overflow: "auto" },
         },
-        { dark: true },
+        { dark: false },
       ),
     ],
   });
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="host"
-    class="w-full overflow-hidden rounded-[3px] border border-gold-line bg-[rgba(232,230,240,0.03)] backdrop-blur-md shadow-inner"
+    class="w-full overflow-hidden rounded-[3px] border border-gold-line bg-white/45 backdrop-blur-md shadow-inner"
     :style="height === 'auto' ? undefined : { height }"
   />
 </template>

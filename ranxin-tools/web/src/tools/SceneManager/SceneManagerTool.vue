@@ -128,7 +128,7 @@ async function openItemDetail(item: PromptItem) {
       <button
         type="button"
         @click="openCreateDialog"
-        class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-medium rounded-lg hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-all text-sm focus:outline-none"
+        class="flex items-center gap-1.5 px-3 py-1.5 bg-sky/10 text-sky font-medium rounded-[3px] hover:bg-sky/20 transition-all text-sm focus:outline-none"
       >
         <Plus class="w-4 h-4" />
         新建
@@ -140,20 +140,18 @@ async function openItemDetail(item: PromptItem) {
       <div
         v-for="i in 3"
         :key="i"
-        class="animate-pulse bg-white/30 dark:bg-black/10 backdrop-blur-md rounded-2xl h-44 border border-white/20 dark:border-white/5"
+        class="animate-pulse bg-ink/[0.04] backdrop-blur-md rounded-[3px] h-44 border border-gold-line"
       />
     </div>
 
     <!-- 空状态 -->
     <div v-else-if="items.length === 0" class="text-center py-16 animate-fade-in">
       <div
-        class="w-16 h-16 mx-auto bg-gray-50/50 dark:bg-gray-800/50 rounded-full flex items-center justify-center mb-4 shadow-sm border border-white/40 dark:border-white/5"
+        class="w-16 h-16 mx-auto bg-ink/[0.04] rounded-full flex items-center justify-center mb-4 border border-gold-line"
       >
-        <Settings class="w-8 h-8 text-gray-400 dark:text-gray-500" />
+        <Settings class="w-8 h-8 text-ink-mute" />
       </div>
-      <p class="text-gray-500 dark:text-gray-400 text-sm font-medium">
-        还没有任何 Prompt Item，点击右上角新建一个吧
-      </p>
+      <p class="text-ink-mute text-sm font-medium">还没有任何 Prompt Item，点击右上角新建一个吧</p>
     </div>
 
     <!-- Prompt Item 卡片网格 -->
@@ -167,17 +165,14 @@ async function openItemDetail(item: PromptItem) {
         @click="openItemDetail(item)"
         @keydown.self.enter="openItemDetail(item)"
         @keydown.self.space.prevent="openItemDetail(item)"
-        class="group relative flex flex-col bg-white/50 dark:bg-[#12132b]/50 backdrop-blur-lg rounded-2xl p-5 border border-white/40 dark:border-white/10 hover:bg-white/70 dark:hover:bg-[#12132b]/70 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
+        class="group relative flex flex-col bg-white/60 backdrop-blur-lg rounded-[3px] p-5 border border-gold-line hover:bg-white/80 hover:shadow-glass hover:-translate-y-0.5 transition-all duration-300 cursor-pointer overflow-hidden"
       >
         <!-- 顶部：标题 + 日期 -->
         <div class="flex items-start justify-between gap-3 mb-3">
-          <h4
-            class="text-base font-bold text-gray-900 dark:text-gray-100 truncate"
-            :title="item.name"
-          >
+          <h4 class="text-base font-bold text-ink font-serif truncate" :title="item.name">
             {{ item.name }}
           </h4>
-          <span class="text-[11px] text-gray-400 dark:text-gray-500 shrink-0 mt-1">
+          <span class="text-[11px] text-ink-mute shrink-0 mt-1">
             {{ formatDate(item.updated_at) }}
           </span>
         </div>
@@ -186,19 +181,17 @@ async function openItemDetail(item: PromptItem) {
         <div class="flex-1 min-h-0 mb-4">
           <p
             v-if="item.current_prompt"
-            class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed line-clamp-4"
+            class="text-sm text-ink-dim leading-relaxed line-clamp-4"
             :title="decodeHtmlEntities(item.current_prompt)"
           >
             {{ decodeHtmlEntities(item.current_prompt) }}
           </p>
-          <p v-else class="text-sm text-gray-400 dark:text-gray-500 italic">暂无 Prompt</p>
+          <p v-else class="text-sm text-ink-mute italic">暂无 Prompt</p>
         </div>
 
         <!-- 底部：结果数 + 操作按钮 -->
-        <div
-          class="flex items-center justify-between pt-3 border-t border-gray-200/30 dark:border-white/5"
-        >
-          <span class="text-[11px] text-gray-400 dark:text-gray-500">
+        <div class="flex items-center justify-between pt-3 border-t border-gold-line">
+          <span class="text-[11px] text-ink-mute">
             {{ item.result_count || 0 }}
             个结果
           </span>
@@ -206,7 +199,7 @@ async function openItemDetail(item: PromptItem) {
             <button
               type="button"
               @click.stop="openEditDialog(item)"
-              class="p-1.5 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-500/10 transition-colors"
+              class="p-1.5 rounded-[2px] text-ink-mute hover:text-sky hover:bg-sky/10 transition-colors"
               title="编辑"
             >
               <Edit class="w-4 h-4" />
@@ -214,7 +207,7 @@ async function openItemDetail(item: PromptItem) {
             <button
               type="button"
               @click.stop="handleForkItem(item)"
-              class="p-1.5 rounded-md text-gray-400 hover:text-purple-500 hover:bg-purple-500/10 transition-colors"
+              class="p-1.5 rounded-[2px] text-ink-mute hover:text-sakura hover:bg-sakura/10 transition-colors"
               title="基于此 Prompt 新建"
             >
               <Sparkles class="w-4 h-4" />
@@ -222,7 +215,7 @@ async function openItemDetail(item: PromptItem) {
             <button
               type="button"
               @click.stop="handleDeleteItem(item.id)"
-              class="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              class="p-1.5 rounded-[2px] text-ink-mute hover:text-rose-700 hover:bg-rose-500/10 transition-colors"
               title="删除"
             >
               <Trash2 class="w-4 h-4" />

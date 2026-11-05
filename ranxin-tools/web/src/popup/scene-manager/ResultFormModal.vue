@@ -104,25 +104,23 @@ function submit() {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in"
+    class="fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-8 animate-fade-in"
     @click.self="close(undefined)"
     @keydown.self.enter="close(undefined)"
     @keydown.self.space.prevent="close(undefined)"
   >
     <div
-      class="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-[#0b1020] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden"
+      class="w-full max-w-3xl max-h-[85vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden"
     >
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0"
-      >
-        <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-          <Plus class="w-4 h-4 text-blue-500" />
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gold-line shrink-0">
+        <h5 class="font-serif font-bold text-ink flex items-center gap-2">
+          <Plus class="w-4 h-4 text-gold" />
           新建结果
         </h5>
         <button
           type="button"
           @click="close(undefined)"
-          class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+          class="text-ink-mute hover:text-ink transition-colors"
         >
           <X class="w-5 h-5" />
         </button>
@@ -132,17 +130,17 @@ function submit() {
         <div>
           <label
             for="result-current-prompt"
-            class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5"
+            class="block text-xs font-semibold text-ink-dim mb-1.5"
           >
             Prompt
-            <span class="text-gray-400 font-normal">（可选，默认填入当前 Prompt 方便迭代）</span>
+            <span class="text-ink-mute font-normal">（可选，默认填入当前 Prompt 方便迭代）</span>
           </label>
           <textarea
             id="result-current-prompt"
             v-model="form.current_prompt"
             rows="6"
             placeholder="本次结果对应的 Prompt..."
-            class="w-full px-3 py-2 bg-white dark:bg-[#0b1020] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-y font-mono"
+            class="w-full px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold/50 focus:outline-none transition-colors resize-y font-mono"
           ></textarea>
         </div>
 
@@ -153,8 +151,8 @@ function submit() {
           @drop="onDropInput"
         >
           <div class="block text-xs font-semibold mb-1.5 flex items-center gap-1.5">
-            <span class="text-purple-600 dark:text-purple-400">输入参考图</span>
-            <span class="text-gray-400 font-normal">（可选，可多张，可从右侧工具坞拖入）</span>
+            <span class="text-sakura">输入参考图</span>
+            <span class="text-ink-mute font-normal">（可选，可多张，可从右侧工具坞拖入）</span>
           </div>
           <input
             type="file"
@@ -165,17 +163,17 @@ function submit() {
             @change="handleInputImagesSelect"
           >
           <div
-            class="grid grid-cols-4 gap-2 rounded-lg transition-colors"
-            :class="dragOverTarget === 'input' ? 'bg-purple-50 dark:bg-purple-500/10 p-1 -m-1' : ''"
+            class="grid grid-cols-4 gap-2 rounded-[3px] transition-colors"
+            :class="dragOverTarget === 'input' ? 'bg-sakura/10 p-1 -m-1' : ''"
           >
             <button
               type="button"
               @click="inputImageFileRef?.click()"
-              class="aspect-square rounded-lg border-2 border-dashed flex items-center justify-center transition-colors"
+              class="aspect-square rounded-[3px] border-2 border-dashed flex items-center justify-center transition-colors"
               :class="
                 dragOverTarget === 'input'
-                  ? 'border-purple-500 text-purple-500 bg-purple-50 dark:bg-purple-500/10'
-                  : 'border-purple-200 dark:border-purple-500/30 text-purple-400 hover:border-purple-400 hover:text-purple-500'
+                  ? 'border-sakura/60 text-sakura bg-sakura/10'
+                  : 'border-sakura/30 text-sakura/70 hover:border-sakura/60 hover:text-sakura'
               "
             >
               <Plus class="w-6 h-6" />
@@ -183,13 +181,13 @@ function submit() {
             <div
               v-for="(item, idx) in inputImages"
               :key="idx"
-              class="aspect-square rounded-lg overflow-hidden relative group border border-purple-200/50 dark:border-purple-500/30"
+              class="aspect-square rounded-[3px] overflow-hidden relative group border border-sakura/30"
             >
               <img :src="item.url" alt="" class="w-full h-full object-cover">
               <button
                 type="button"
                 @click="removeInputImage(idx)"
-                class="absolute top-1 right-1 p-1 bg-purple-500/80 hover:bg-purple-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                class="absolute top-1 right-1 p-1 bg-sakura hover:bg-sakura-deep rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <Trash2 class="w-3 h-3" />
               </button>
@@ -204,8 +202,8 @@ function submit() {
           @drop="onDropOutput"
         >
           <div class="block text-xs font-semibold mb-1.5 flex items-center gap-1.5">
-            <span class="text-blue-600 dark:text-blue-400">输出结果图</span>
-            <span class="text-gray-400 font-normal">（可选，单张，可从右侧工具坞拖入）</span>
+            <span class="text-sky">输出结果图</span>
+            <span class="text-ink-mute font-normal">（可选，单张，可从右侧工具坞拖入）</span>
           </div>
           <input
             type="file"
@@ -218,11 +216,11 @@ function submit() {
             v-if="!outputImage"
             type="button"
             @click="outputImageFileRef?.click()"
-            class="cursor-pointer border-2 border-dashed rounded-lg py-6 flex flex-col items-center justify-center transition-colors"
+            class="cursor-pointer border-2 border-dashed rounded-[3px] py-6 flex flex-col items-center justify-center transition-colors"
             :class="
               dragOverTarget === 'output'
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10 text-blue-500'
-                : 'border-gray-200 dark:border-white/10 text-gray-400 hover:border-blue-400 hover:text-blue-500'
+                ? 'border-gold/60 bg-gold/10 text-gold'
+                : 'border-gold-line text-ink-mute hover:border-gold/50 hover:text-gold'
             "
           >
             <UploadCloud class="w-7 h-7 mb-1.5" />
@@ -232,31 +230,29 @@ function submit() {
           </button>
           <div
             v-else
-            class="relative h-32 rounded-lg overflow-hidden border w-fit transition-colors"
+            class="relative h-32 rounded-[3px] overflow-hidden border w-fit transition-colors"
             :class="
               dragOverTarget === 'output'
-                ? 'border-blue-500 ring-2 ring-blue-400'
-                : 'border-gray-200/50 dark:border-white/10'
+                ? 'border-gold/60 ring-2 ring-gold/25'
+                : 'border-gold-line'
             "
           >
             <img :src="outputImage.url" alt="" class="h-full object-cover">
             <button
               type="button"
               @click="clearOutputImage"
-              class="absolute top-2 right-2 p-1 bg-blue-500/80 hover:bg-blue-600 rounded-full text-white"
+              class="absolute top-2 right-2 p-1 bg-gold hover:bg-gold/85 rounded-full text-white"
             >
               <Trash2 class="w-3.5 h-3.5" />
             </button>
           </div>
         </article>
       </div>
-      <div
-        class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end gap-2"
-      >
+      <div class="px-6 py-4 border-t border-gold-line shrink-0 flex justify-end gap-2">
         <button
           type="button"
           @click="close(undefined)"
-          class="px-4 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+          class="px-4 py-2 text-sm text-ink-dim hover:text-ink transition-colors"
         >
           取消
         </button>
@@ -264,7 +260,7 @@ function submit() {
           type="button"
           @click="submit"
           :disabled="submitting"
-          class="px-5 py-2 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+          class="px-5 py-2 text-sm font-semibold bg-gold text-white rounded-[2px] hover:bg-gold/85 transition-colors disabled:opacity-50 flex items-center gap-1.5"
         >
           <div
             v-if="submitting"

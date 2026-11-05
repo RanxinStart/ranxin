@@ -233,19 +233,19 @@ function openCoverPreview() {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in"
+    class="fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-6 animate-fade-in"
     @click.self="handleClose"
     @keydown.self.enter="handleClose"
     @keydown.self.space.prevent="handleClose"
   >
     <div
-      class="w-full max-w-4xl h-[80vh] max-h-[90vh] bg-white dark:bg-[#0b1020] rounded-3xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden relative"
+      class="w-full max-w-4xl h-[80vh] max-h-[90vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden relative"
     >
       <!-- 关闭按钮：右上角 -->
       <button
         type="button"
         @click="handleClose"
-        class="absolute top-4 right-4 z-30 p-2 rounded-full bg-black/20 dark:bg-white/10 hover:bg-black/30 dark:hover:bg-white/20 text-gray-800 dark:text-white transition-colors"
+        class="absolute top-4 right-4 z-30 p-2 rounded-full bg-ink/55 hover:bg-ink/70 text-white transition-colors"
       >
         <X class="w-5 h-5" />
       </button>
@@ -261,14 +261,14 @@ function openCoverPreview() {
         >
         <div
           v-else
-          class="absolute inset-y-0 left-0 w-[75%] bg-gradient-to-br from-purple-400 to-blue-500 [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"
+          class="absolute inset-y-0 left-0 w-[75%] bg-gradient-to-br from-sakura/70 to-sky/70 [mask-image:linear-gradient(to_right,black_0%,black_55%,transparent_100%)]"
         ></div>
         <!-- 背景图右下角查看按钮（背景图即第一张输出图，可左右切换全部输出） -->
         <button
           v-if="coverImage"
           type="button"
           @click="openCoverPreview"
-          class="absolute bottom-4 right-[52%] z-20 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-md transition-colors"
+          class="absolute bottom-4 right-[52%] z-20 p-2 rounded-full bg-ink/55 hover:bg-ink/70 text-white backdrop-blur-md transition-colors"
           title="查看背景图"
         >
           <Maximize2 class="w-4 h-4" />
@@ -276,18 +276,18 @@ function openCoverPreview() {
 
         <!-- 右侧：只放 Prompt -->
         <div
-          class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-white/30 dark:from-[#0b1020]/30 to-white/90 dark:to-[#0b1020]/90 backdrop-blur-md p-8 pl-12 shadow-2xl flex flex-col"
+          class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-paper/40 to-paper-soft/95 backdrop-blur-lg p-8 pl-12 shadow-dialog flex flex-col"
         >
           <div v-if="child.current_prompt" class="flex flex-col min-h-0 flex-1">
             <div class="flex items-center justify-between mb-2 shrink-0 pr-10">
-              <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+              <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider">
                 Prompt
               </div>
               <div class="flex items-center gap-1.5">
                 <button
                   type="button"
                   @click="copyCurrentPrompt"
-                  class="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-md transition-colors"
+                  class="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
                 >
                   <Check v-if="copiedCurrent" class="w-3 h-3" />
                   <Copy v-else class="w-3 h-3" />
@@ -296,7 +296,7 @@ function openCoverPreview() {
                 <button
                   type="button"
                   @click="copyFullPrompt"
-                  class="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 rounded-md transition-colors"
+                  class="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
                   title="完整复制：该结果的前置 Prompt + 当前 Prompt"
                 >
                   <Check v-if="copiedFull" class="w-3 h-3" />
@@ -307,10 +307,10 @@ function openCoverPreview() {
             </div>
             <pre
               v-text="decodedPrompt"
-              class="text-sm text-gray-700 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-xl p-4 overflow-y-auto custom-scrollbar break-words flex-1 min-h-0"
+              class="text-sm text-ink font-mono whitespace-pre-wrap leading-relaxed bg-white/60 rounded-[3px] p-4 overflow-y-auto custom-scrollbar break-words flex-1 min-h-0"
             ></pre>
           </div>
-          <div v-else class="flex-1 flex items-center justify-center text-sm text-gray-400">
+          <div v-else class="flex-1 flex items-center justify-center text-sm text-ink-mute">
             该结果没有 Prompt
           </div>
         </div>
@@ -318,7 +318,7 @@ function openCoverPreview() {
 
       <!-- 底部长条：左侧输入参考图 + 输出图片入口（共四格），右侧功能操作区 -->
       <div
-        class="h-40 shrink-0 bg-white/90 dark:bg-[#0b1020]/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-white/10 flex"
+        class="h-40 shrink-0 bg-[rgba(253,250,244,0.95)] backdrop-blur-lg border-t border-gold-line flex"
       >
         <!-- 左侧图片区：参考图 + 输出入口，四个 24x24 格子 -->
         <div
@@ -327,7 +327,7 @@ function openCoverPreview() {
           <!-- 输入参考图：标签用正常文档流，避免被 overflow 裁切 -->
           <div v-if="inputImages.length" class="flex flex-col gap-1 shrink-0">
             <span
-              class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit"
+              class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-ink/[0.04] text-ink-mute rounded-[2px] backdrop-blur-sm w-fit"
               >{{ inputImages.length }}
               张参考图</span
             >
@@ -337,7 +337,7 @@ function openCoverPreview() {
                 :key="img.id"
                 type="button"
                 @click="openInputPreview(idx)"
-                class="w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
+                class="w-24 h-24 rounded-[3px] overflow-hidden border border-gold-line cursor-pointer hover:ring-2 hover:ring-gold/30 transition-all"
               >
                 <img :src="img.cos_url" alt="" class="w-full h-full object-cover">
               </button>
@@ -347,7 +347,7 @@ function openCoverPreview() {
           <!-- 输出图片入口（只要有输出图就显示）：结构与参考图一致（标签在上，图片在下） -->
           <div v-if="outputImages.length >= 1" class="flex flex-col gap-1 shrink-0">
             <span
-              class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 rounded backdrop-blur-sm w-fit"
+              class="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-ink/[0.04] text-ink-mute rounded-[2px] backdrop-blur-sm w-fit"
               >{{ outputImages.length }}
               张输出</span
             >
@@ -355,7 +355,7 @@ function openCoverPreview() {
               <button
                 type="button"
                 @click="openOutputList"
-                class="relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all shrink-0 group"
+                class="relative w-24 h-24 rounded-[3px] overflow-hidden border border-gold-line cursor-pointer hover:ring-2 hover:ring-gold/30 transition-all shrink-0 group"
                 title="查看/管理全部输出图片"
               >
                 <img :src="outputImages[0].cos_url" alt="" class="w-full h-full object-cover">
@@ -365,7 +365,7 @@ function openCoverPreview() {
 
           <div
             v-if="!inputImages.length && outputImages.length === 0"
-            class="flex items-center justify-center w-full h-full text-sm text-gray-400"
+            class="flex items-center justify-center w-full h-full text-sm text-ink-mute"
           >
             暂无参考图
           </div>
@@ -373,7 +373,7 @@ function openCoverPreview() {
 
         <!-- 右侧操作区 -->
         <div
-          class="w-96 shrink-0 border-l border-gray-200/50 dark:border-white/10 px-6 py-4 flex flex-col gap-3 overflow-y-auto custom-scrollbar"
+          class="w-96 shrink-0 border-l border-gold-line px-6 py-4 flex flex-col gap-3 overflow-y-auto custom-scrollbar"
         >
           <!-- 功能区：左侧垂直三按钮 + 右侧前置 Prompt 选择（含时间） -->
           <div class="flex items-stretch gap-3 flex-1 min-h-0">
@@ -383,7 +383,7 @@ function openCoverPreview() {
                 v-if="child.current_prompt"
                 type="button"
                 @click="overwriteCurrentPrompt"
-                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-sky/10 text-sky hover:bg-sky/20 rounded-[3px] transition-colors"
                 title="覆盖到当前 prompt"
               >
                 <ClipboardCopy class="w-4 h-4" />
@@ -393,7 +393,7 @@ function openCoverPreview() {
                 v-if="child.current_prompt"
                 type="button"
                 @click="forkFromChild"
-                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-purple-500/10 text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 rounded-lg transition-colors"
+                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-sakura/10 text-sakura hover:bg-sakura/20 rounded-[3px] transition-colors"
                 title="基于此 prompt 迭代"
               >
                 <Sparkles class="w-4 h-4" />
@@ -402,7 +402,7 @@ function openCoverPreview() {
               <button
                 type="button"
                 @click="deleteChild"
-                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                class="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 rounded-[3px] transition-colors"
                 title="删除"
               >
                 <Trash2 class="w-4 h-4" />
@@ -413,38 +413,37 @@ function openCoverPreview() {
             <!-- 右侧：时间 + 前置 Prompt 选择（子结果独立，与父级分开） -->
             <div class="flex-1 flex flex-col gap-2 min-w-0">
               <!-- 时间 -->
-              <div class="text-[10px] text-gray-400 dark:text-gray-500 text-right shrink-0">
+              <div class="text-[10px] text-ink-mute text-right shrink-0">
                 {{ new Date(child.created_at).toLocaleString() }}
               </div>
               <!-- 前置 Prompt 选择卡片：内容自适应高度，不撑满 -->
               <button
                 type="button"
                 @click="openPrePromptManager"
-                class="flex flex-col gap-1 p-3 bg-gray-50 dark:bg-black/20 border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 hover:ring-2 hover:ring-blue-500/30 rounded-lg transition-all text-left shrink-0"
+                class="flex flex-col gap-1 p-3 bg-white/60 border border-gold-line hover:border-gold/40 hover:ring-2 hover:ring-gold/25 rounded-[3px] transition-all text-left shrink-0"
                 title="选择该结果自己的前置 Prompt"
               >
                 <div class="flex items-center gap-1.5">
-                  <FileText class="w-3.5 h-3.5 text-blue-500" />
-                  <span
-                    class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+                  <FileText class="w-3.5 h-3.5 text-sky" />
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-ink-dim"
                     >前置 Prompt</span
                   >
-                  <ChevronRight class="w-3 h-3 text-gray-400 ml-auto" />
+                  <ChevronRight class="w-3 h-3 text-ink-mute ml-auto" />
                 </div>
                 <div
                   class="text-sm font-medium truncate w-full"
-                  :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'"
+                  :class="selectedPrePrompt ? 'text-ink' : 'text-ink-mute'"
                 >
                   {{ selectedPrePrompt?.title || "点击选择" }}
                 </div>
                 <div v-if="selectedPrePrompt" class="flex items-center justify-between w-full">
-                  <span class="text-[10px] text-gray-400 dark:text-gray-500 truncate flex-1 mr-2">
+                  <span class="text-[10px] text-ink-mute truncate flex-1 mr-2">
                     {{ selectedPrePrompt.content }}
                   </span>
                   <button
                     type="button"
                     @click.stop="clearPrePrompt"
-                    class="text-[10px] text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                    class="text-[10px] text-ink-mute hover:text-rose-700 transition-colors shrink-0"
                     title="清除前置 Prompt"
                   >
                     清除

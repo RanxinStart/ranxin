@@ -124,7 +124,7 @@ function handleKeyDown(event: KeyboardEvent) {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center overflow-hidden"
+    class="fixed inset-0 z-[200] bg-ink/85 backdrop-blur-md flex items-center justify-center overflow-hidden"
     @wheel="handleWheel"
     @click="handleBackdropClick"
     @keydown.self.enter="closePreview"
@@ -134,7 +134,7 @@ function handleKeyDown(event: KeyboardEvent) {
     <button
       type="button"
       @click.stop="close(undefined)"
-      class="absolute top-5 right-5 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white backdrop-blur-md transition-colors z-10"
+      class="absolute top-5 right-5 p-2 bg-paper/15 hover:bg-paper/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
     >
       <X class="w-5 h-5" />
     </button>
@@ -144,7 +144,7 @@ function handleKeyDown(event: KeyboardEvent) {
       v-if="hasMultiple"
       type="button"
       @click.stop="goPrev"
-      class="absolute left-5 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
+      class="absolute left-5 top-1/2 -translate-y-1/2 p-3 bg-paper/15 hover:bg-paper/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
       title="上一张（←）"
     >
       <ChevronLeft class="w-6 h-6" />
@@ -153,7 +153,7 @@ function handleKeyDown(event: KeyboardEvent) {
       v-if="hasMultiple"
       type="button"
       @click.stop="goNext"
-      class="absolute right-5 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
+      class="absolute right-5 top-1/2 -translate-y-1/2 p-3 bg-paper/15 hover:bg-paper/25 rounded-full text-white backdrop-blur-md transition-colors z-10"
       title="下一张（→）"
     >
       <ChevronRight class="w-6 h-6" />
@@ -182,14 +182,14 @@ function handleKeyDown(event: KeyboardEvent) {
     </article>
 
     <div
-      class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-lg text-sm pointer-events-none backdrop-blur-sm flex items-center gap-2"
+      class="absolute bottom-5 left-1/2 -translate-x-1/2 bg-ink/70 text-white px-4 py-2 rounded-[3px] text-sm pointer-events-none backdrop-blur-md flex items-center gap-2"
     >
       <span>{{ Math.round(scale * 100) }}%</span>
       <span v-if="hasMultiple" class="text-white/40">|</span>
       <span v-if="hasMultiple">{{ currentIndex + 1 }} / {{ total }}</span>
     </div>
     <div
-      class="absolute top-5 left-1/2 -translate-x-1/2 bg-black/60 text-gray-300 px-3 py-1.5 rounded-lg text-xs pointer-events-none backdrop-blur-sm"
+      class="absolute top-5 left-1/2 -translate-x-1/2 bg-ink/55 text-white/70 px-3 py-1.5 rounded-[3px] text-xs pointer-events-none backdrop-blur-md"
     >
       <span>滚轮缩放 | 双击还原 | 拖动图片{{ hasMultiple ? " | ← → 切换" : "" }} | ESC 关闭</span>
     </div>

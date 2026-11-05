@@ -15,7 +15,7 @@ const isTool = computed(() => route.path.startsWith("/tool/"));
       >
         <router-link to="/" class="group flex items-baseline gap-2">
           <span
-            class="text-[11px] tracking-[0.34em] text-moon-dim transition-colors group-hover:text-moon"
+            class="text-[11px] tracking-[0.34em] text-ink-dim transition-colors group-hover:text-ink"
           >
             RANXIN
           </span>
@@ -25,11 +25,11 @@ const isTool = computed(() => route.path.startsWith("/tool/"));
         <router-link
           v-if="isTool"
           to="/"
-          class="text-[11px] tracking-[0.2em] text-moon-mute transition-colors hover:text-sakura"
+          class="text-[11px] tracking-[0.2em] text-ink-mute transition-colors hover:text-sakura"
         >
           ← 返回大厅
         </router-link>
-        <div v-else class="text-[11px] tracking-[0.2em] text-moon-mute">UTILITIES · CHAPTER 01</div>
+        <div v-else class="text-[11px] tracking-[0.2em] text-ink-mute">UTILITIES · CHAPTER 01</div>
       </div>
       <div class="mx-auto w-full px-5 sm:px-6" :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'">
         <div class="h-px w-full bg-gold-line" />
@@ -51,11 +51,11 @@ const isTool = computed(() => route.path.startsWith("/tool/"));
       class="mx-auto flex w-full items-center gap-5 pb-10 px-5 sm:px-6"
       :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
     >
-      <span class="font-serif text-[13px] italic tracking-[0.16em] text-moon-mute">
+      <span class="font-serif text-[13px] italic tracking-[0.16em] text-ink-mute">
         Ranxin Dimension
       </span>
       <span class="h-px flex-1 bg-gradient-to-r from-gold-line to-transparent" />
-      <span class="text-[10px] tracking-[0.22em] text-moon-mute">TOOLS / 2026</span>
+      <span class="text-[10px] tracking-[0.22em] text-ink-mute">TOOLS / 2026</span>
     </footer>
   </div>
 </template>

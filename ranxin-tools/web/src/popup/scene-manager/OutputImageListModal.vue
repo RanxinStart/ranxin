@@ -205,31 +205,29 @@ function handleClose() {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in"
+    class="fixed inset-0 z-[60] bg-ink/30 backdrop-blur-md flex items-center justify-center p-8 animate-fade-in"
     @click.self="handleClose"
     @keydown.self.enter="handleClose"
     @keydown.self.space.prevent="handleClose"
   >
     <div
-      class="w-full max-w-4xl max-h-[85vh] bg-white dark:bg-[#0b1020] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden"
+      class="w-full max-w-4xl max-h-[85vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden"
     >
       <!-- 头部 -->
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0"
-      >
-        <h5 class="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-          <span class="text-blue-500">输出图片</span>
-          <span class="text-xs font-normal text-gray-400">{{ outputImages.length }} 张</span>
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gold-line shrink-0">
+        <h5 class="font-serif font-bold text-ink flex items-center gap-2">
+          <span class="text-gold">输出图片</span>
+          <span class="text-xs font-normal text-ink-mute">{{ outputImages.length }} 张</span>
           <span
             v-if="outputImages.length > 1"
-            class="text-[10px] font-normal text-gray-400 bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 rounded"
+            class="text-[10px] font-normal text-ink-mute bg-ink/[0.04] px-1.5 py-0.5 rounded-[2px]"
             >拖动卡片排序，第一张为详情页背景</span
           >
         </h5>
         <button
           type="button"
           @click="handleClose"
-          class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+          class="text-ink-mute hover:text-ink transition-colors"
         >
           <X class="w-5 h-5" />
         </button>
@@ -256,16 +254,16 @@ function handleClose() {
           <button
             type="button"
             @click="fileInputRef?.click()"
-            class="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-colors"
+            class="aspect-square rounded-[3px] border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-colors"
             :class="
               dragOver
-                ? 'border-blue-500 text-blue-500 bg-blue-50 dark:bg-blue-500/10'
-                : 'border-blue-200 dark:border-blue-500/30 text-blue-400 hover:border-blue-400 hover:text-blue-500'
+                ? 'border-gold/60 text-gold bg-gold/10'
+                : 'border-gold-line text-ink-mute hover:border-gold/50 hover:text-gold'
             "
           >
             <div
               v-if="uploading"
-              class="animate-spin rounded-full h-6 w-6 border-2 border-blue-500/30 border-t-blue-500"
+              class="animate-spin rounded-full h-6 w-6 border-2 border-gold/30 border-t-gold"
             />
             <template v-else>
               <UploadCloud class="w-6 h-6" />
@@ -285,11 +283,11 @@ function handleClose() {
             @click="openImagePreview(idx)"
             @keydown.self.enter="openImagePreview(idx)"
             @keydown.self.space.prevent="openImagePreview(idx)"
-            class="relative aspect-square rounded-lg overflow-hidden cursor-pointer transition-all group"
+            class="relative aspect-square rounded-[3px] overflow-hidden cursor-pointer transition-all group"
             :class="
               draggingIdx === idx
-                ? 'opacity-50 border-2 border-dashed border-blue-400 scale-95 z-10'
-                : 'border border-gray-200/50 dark:border-white/10 hover:ring-2 hover:ring-blue-500'
+                ? 'opacity-50 border-2 border-dashed border-gold/50 scale-95 z-10'
+                : 'border border-gold-line hover:ring-2 hover:ring-gold/30'
             "
           >
             <img :src="img.cos_url" alt="" class="w-full h-full object-cover" draggable="false">
@@ -297,13 +295,13 @@ function handleClose() {
             <!-- 第一张标记：详情页背景 -->
             <span
               v-if="idx === 0"
-              class="absolute top-1 left-1 px-1.5 py-0.5 text-[9px] font-semibold bg-blue-500/80 text-white rounded backdrop-blur-sm pointer-events-none"
+              class="absolute top-1 left-1 px-1.5 py-0.5 text-[9px] font-semibold bg-gold text-white rounded-[2px] backdrop-blur-sm pointer-events-none"
             >
               背景
             </span>
             <!-- 拖拽把手：hover 时出现，提示可拖动排序 -->
             <div
-              class="absolute left-1 p-1 bg-black/40 rounded text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
+              class="absolute left-1 p-1 bg-ink/55 rounded-[2px] text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
               :class="idx === 0 ? 'top-6' : 'top-1'"
             >
               <GripVertical class="w-3 h-3 pointer-events-none" />
@@ -312,7 +310,7 @@ function handleClose() {
             <button
               type="button"
               @click.stop="deleteImage(img)"
-              class="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-600 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
+              class="absolute top-1 right-1 p-1 bg-rose-600 hover:bg-rose-700 rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
               title="删除"
             >
               <Trash2 class="w-3 h-3" />
@@ -322,7 +320,7 @@ function handleClose() {
           <!-- 空状态提示 -->
           <div
             v-if="outputImages.length === 0 && !uploading"
-            class="col-span-4 flex items-center justify-center py-8 text-sm text-gray-400"
+            class="col-span-4 flex items-center justify-center py-8 text-sm text-ink-mute"
           >
             暂无输出图片，点击上方按钮或拖入图片新增
           </div>
@@ -330,13 +328,11 @@ function handleClose() {
       </div>
 
       <!-- 底部 -->
-      <div
-        class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-end"
-      >
+      <div class="px-6 py-4 border-t border-gold-line shrink-0 flex justify-end">
         <button
           type="button"
           @click="handleClose"
-          class="px-5 py-2 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          class="px-5 py-2 text-sm font-semibold bg-gold text-white rounded-[2px] hover:bg-gold/85 transition-colors"
         >
           完成
         </button>

@@ -73,7 +73,7 @@ function onCountChange(count: number) {
     <transition name="dock-slide">
       <div
         v-if="expanded"
-        class="w-72 h-[60vh] max-h-[560px] bg-[rgba(11,16,32,0.94)] backdrop-blur-xl rounded-none shadow-2xl border border-r-0 border-gold-line flex flex-col overflow-hidden"
+        class="w-72 h-[60vh] max-h-[560px] bg-[rgba(253,250,244,0.94)] backdrop-blur-xl rounded-none shadow-dialog border border-r-0 border-gold-line flex flex-col overflow-hidden"
       >
         <!-- 顶部 tab + 收起 -->
         <div class="shrink-0 flex items-center border-b border-gold-line">
@@ -84,14 +84,14 @@ function onCountChange(count: number) {
               type="button"
               @click="activePanelId = p.id"
               class="flex-1 flex items-center justify-center gap-1.5 px-2 py-3 text-xs font-semibold transition-colors relative"
-              :class="activePanelId === p.id ? 'text-gold' : 'text-moon-mute hover:text-moon-dim'"
+              :class="activePanelId === p.id ? 'text-gold' : 'text-ink-mute hover:text-ink-dim'"
             >
               <component :is="p.icon" class="w-3.5 h-3.5" />
               {{ p.label }}
               <span
                 v-if="p.badge && p.badge() > 0"
                 class="ml-0.5 min-w-[16px] h-4 px-1 text-[9px] font-bold rounded-full flex items-center justify-center"
-                :class="activePanelId === p.id ? 'bg-gold text-ink' : 'bg-moon/10 text-moon-dim'"
+                :class="activePanelId === p.id ? 'bg-gold text-white' : 'bg-ink/10 text-ink-dim'"
               >
                 {{ p.badge() }}
               </span>
@@ -104,7 +104,7 @@ function onCountChange(count: number) {
           <button
             type="button"
             @click="expanded = false"
-            class="shrink-0 px-2.5 h-full text-moon-mute hover:text-moon-dim hover:bg-moon/5 transition-colors"
+            class="shrink-0 px-2.5 h-full text-ink-mute hover:text-ink-dim hover:bg-ink/5 transition-colors"
             title="收起"
           >
             <ChevronRight class="w-4 h-4" />
@@ -123,7 +123,7 @@ function onCountChange(count: number) {
       v-if="!expanded"
       type="button"
       @click="expanded = true"
-      class="group bg-[rgba(11,16,32,0.92)] backdrop-blur-xl border border-r-0 border-gold-line rounded-none shadow-xl hover:shadow-2xl transition-all py-4 px-2 flex flex-col items-center gap-2"
+      class="group bg-[rgba(253,250,244,0.92)] backdrop-blur-xl border border-r-0 border-gold-line rounded-none shadow-glass hover:shadow-dialog transition-all py-4 px-2 flex flex-col items-center gap-2"
       title="便捷工具坞"
     >
       <span class="relative">
@@ -135,10 +135,10 @@ function onCountChange(count: number) {
           {{ totalBadge }}
         </span>
       </span>
-      <span class="text-[10px] font-semibold text-moon-dim tracking-wider writing-mode-vertical"
+      <span class="text-[10px] font-semibold text-ink-dim tracking-wider writing-mode-vertical"
         >工具坞</span
       >
-      <ChevronLeft class="w-3.5 h-3.5 text-moon-mute group-hover:text-gold transition-colors" />
+      <ChevronLeft class="w-3.5 h-3.5 text-ink-mute group-hover:text-gold transition-colors" />
     </button>
   </div>
 </template>

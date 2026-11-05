@@ -333,50 +333,48 @@ function openOutputImage(index: number) {
 <template>
   <div
     v-if="visible"
-    class="fixed inset-0 z-50 flex items-center justify-center py-12 px-4 bg-black/40 backdrop-blur-md animate-fade-in"
+    class="fixed inset-0 z-50 flex items-center justify-center py-12 px-4 bg-ink/30 backdrop-blur-md animate-fade-in"
   >
     <div
-      class="w-full max-w-[90rem] relative animate-slide-up flex flex-col h-[calc(100vh-6rem)] bg-white/90 dark:bg-[#0b1020]/90 backdrop-blur-3xl rounded-[2rem] shadow-2xl border border-white/20 dark:border-white/10 overflow-hidden"
+      class="w-full max-w-[90rem] relative animate-slide-up flex flex-col h-[calc(100vh-6rem)] bg-[rgba(253,250,244,0.95)] backdrop-blur-3xl rounded-[3px] shadow-dialog border border-gold-line overflow-hidden"
     >
       <!-- 头部 -->
       <div
-        class="flex items-center justify-between px-8 py-5 border-b border-gray-200/50 dark:border-white/10 shrink-0 bg-white/40 dark:bg-black/20"
+        class="flex items-center justify-between px-8 py-5 border-b border-gold-line shrink-0 bg-ink/[0.04]"
       >
         <div class="min-w-0">
-          <h3 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight truncate">
+          <h3 class="text-xl font-bold text-ink font-serif tracking-tight truncate">
             {{ promptItem?.name || props.item?.name || "Prompt Item 详情" }}
           </h3>
-          <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-1 truncate">
+          <p class="text-xs text-ink-mute font-medium mt-1 truncate">
             {{ promptItem?.description || props.item?.description || "暂无描述" }}
           </p>
         </div>
         <button
           type="button"
           @click="close(undefined)"
-          class="p-2 bg-gray-200/50 dark:bg-gray-700/50 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-full transition-colors focus:outline-none shadow-sm shrink-0"
+          class="p-2 bg-ink/[0.04] hover:bg-ink/[0.08] text-ink-dim rounded-full transition-colors focus:outline-none shrink-0"
         >
           <X class="w-5 h-5" />
         </button>
       </div>
 
       <div v-if="loading" class="flex-1 flex items-center justify-center">
-        <div
-          class="animate-spin rounded-full h-10 w-10 border-3 border-gray-300 border-t-blue-500"
-        />
+        <div class="animate-spin rounded-full h-10 w-10 border-3 border-gold-line border-t-gold" />
       </div>
 
       <div v-else class="flex-1 flex overflow-hidden">
         <!-- ===== 左栏：当前 Prompt & 操作 ===== -->
         <div
-          class="w-[520px] shrink-0 border-r border-gray-200/50 dark:border-white/10 p-6 bg-gray-50/50 dark:bg-black/20 flex flex-col min-h-0 gap-5 overflow-y-auto custom-scrollbar"
+          class="w-[520px] shrink-0 border-r border-gold-line p-6 bg-ink/[0.04] flex flex-col min-h-0 gap-5 overflow-y-auto custom-scrollbar"
         >
           <!-- 当前 Prompt -->
           <section class="flex-1 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-3 shrink-0">
               <h4
-                class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider flex items-center gap-2"
+                class="text-sm font-bold text-ink-dim uppercase tracking-wider flex items-center gap-2"
               >
-                <FileText class="w-4 h-4 text-blue-500" />
+                <FileText class="w-4 h-4 text-sky" />
                 当前 Prompt
               </h4>
               <div class="flex items-center gap-2">
@@ -384,19 +382,19 @@ function openOutputImage(index: number) {
                   type="button"
                   @click="saveCurrentPrompt"
                   :disabled="saving"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-green-600 dark:text-green-400 hover:bg-green-500/20 rounded-lg transition-colors disabled:opacity-50"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-emerald-700 hover:bg-green-500/20 rounded-[2px] transition-colors disabled:opacity-50"
                 >
                   <Check v-if="saved" class="w-3.5 h-3.5" />
                   <div
                     v-else-if="saving"
-                    class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-green-600/30 border-t-green-600 dark:border-green-400/30 dark:border-t-green-400"
+                    class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-emerald-700/30 border-t-emerald-700"
                   />
                   {{ saved ? "已保存" : "保存" }}
                 </button>
                 <button
                   type="button"
                   @click="copyCurrentPrompt"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
                 >
                   <Check v-if="copiedCurrent" class="w-3.5 h-3.5" />
                   <Copy v-else class="w-3.5 h-3.5" />
@@ -405,7 +403,7 @@ function openOutputImage(index: number) {
                 <button
                   type="button"
                   @click="copyFullPrompt"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 rounded-lg transition-colors"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
                   :title="`完整复制：前置 Prompt + 当前 Prompt`"
                 >
                   <Check v-if="copiedFull" class="w-3.5 h-3.5" />
@@ -415,12 +413,12 @@ function openOutputImage(index: number) {
               </div>
             </div>
             <div
-              class="bg-gray-100/80 dark:bg-black/40 border border-gray-200/50 dark:border-white/5 rounded-xl p-4 flex-1 min-h-0 overflow-hidden flex flex-col"
+              class="bg-ink/[0.04] border border-gold-line rounded-[3px] p-4 flex-1 min-h-0 overflow-hidden flex flex-col"
             >
               <textarea
                 v-model="editableCurrentPrompt"
                 placeholder="输入当前 Prompt..."
-                class="w-full flex-1 min-h-0 px-3 py-2 bg-white dark:bg-[#0b1020] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none transition-colors resize-none font-mono leading-relaxed"
+                class="w-full flex-1 min-h-0 px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold focus:outline-none transition-colors resize-none font-mono leading-relaxed"
               ></textarea>
             </div>
           </section>
@@ -430,27 +428,27 @@ function openOutputImage(index: number) {
             <button
               type="button"
               @click="showCurrentImages = !showCurrentImages"
-              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#12132b] border border-gray-200/50 dark:border-white/10 hover:border-purple-400 dark:hover:border-purple-500/50 rounded-xl transition-colors group"
+              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white/60 border border-gold-line hover:border-sakura/40 rounded-[3px] transition-colors group"
             >
               <ImageIcon
-                class="w-4 h-4 text-gray-400 group-hover:text-purple-500 transition-colors shrink-0"
+                class="w-4 h-4 text-ink-mute group-hover:text-sakura transition-colors shrink-0"
               />
               <div class="flex-1 text-left min-w-0">
-                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider">
                   参考与结果图片
                 </div>
-                <div class="text-sm font-medium truncate text-gray-800 dark:text-gray-100">
+                <div class="text-sm font-medium truncate text-ink">
                   共 {{ promptItem.images.length }} 张
                 </div>
               </div>
               <ChevronDown
-                class="w-4 h-4 text-gray-400 group-hover:text-purple-500 transition-colors shrink-0"
+                class="w-4 h-4 text-ink-mute group-hover:text-sakura transition-colors shrink-0"
                 :class="showCurrentImages ? '' : '-rotate-90'"
               />
             </button>
             <div v-if="showCurrentImages" class="mt-3 space-y-3">
               <div v-if="inputImages.length">
-                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">
+                <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider mb-1">
                   输入参考图
                 </div>
                 <div class="grid grid-cols-4 gap-2">
@@ -458,7 +456,7 @@ function openOutputImage(index: number) {
                     v-for="(img, idx) in inputImages"
                     :key="img.id"
                     type="button"
-                    class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                    class="aspect-square rounded-[3px] overflow-hidden border border-gold-line cursor-pointer"
                     @click="openInputImage(idx)"
                   >
                     <img
@@ -470,7 +468,7 @@ function openOutputImage(index: number) {
                 </div>
               </div>
               <div v-if="outputImages.length">
-                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">
+                <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider mb-1">
                   输出图片
                 </div>
                 <div class="grid grid-cols-4 gap-2">
@@ -478,7 +476,7 @@ function openOutputImage(index: number) {
                     v-for="(img, idx) in outputImages"
                     :key="img.id"
                     type="button"
-                    class="aspect-square rounded-xl overflow-hidden border border-gray-200/50 dark:border-white/10 cursor-pointer"
+                    class="aspect-square rounded-[3px] overflow-hidden border border-gold-line cursor-pointer"
                     @click="openOutputImage(idx)"
                   >
                     <img
@@ -497,18 +495,18 @@ function openOutputImage(index: number) {
             <button
               type="button"
               @click="openPrePromptManager"
-              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-[#12132b] border border-gray-200/50 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 rounded-xl transition-colors group"
+              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white/60 border border-gold-line hover:border-gold/40 rounded-[3px] transition-colors group"
             >
               <Layers
-                class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0"
+                class="w-4 h-4 text-ink-mute group-hover:text-sky transition-colors shrink-0"
               />
               <div class="flex-1 text-left min-w-0">
-                <div class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider">
                   前置 Prompt
                 </div>
                 <div
                   class="text-sm font-medium truncate"
-                  :class="selectedPrePrompt ? 'text-gray-800 dark:text-gray-100' : 'text-gray-400'"
+                  :class="selectedPrePrompt ? 'text-ink' : 'text-ink-mute'"
                 >
                   {{ selectedPrePrompt?.title || "点击选择前置 Prompt" }}
                 </div>
@@ -517,12 +515,12 @@ function openOutputImage(index: number) {
                 v-if="selectedPrePrompt"
                 type="button"
                 @click.stop="clearPrePrompt"
-                class="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors shrink-0"
+                class="p-1 hover:bg-ink/[0.06] rounded-full text-ink-mute hover:text-ink-dim transition-colors shrink-0"
               >
                 <X class="w-3.5 h-3.5" />
               </button>
               <ChevronRight
-                class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors shrink-0"
+                class="w-4 h-4 text-ink-mute group-hover:text-sky transition-colors shrink-0"
               />
             </button>
           </section>
@@ -532,7 +530,7 @@ function openOutputImage(index: number) {
             <button
               type="button"
               @click="openResultModal"
-              class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-xl transition-colors text-sm font-semibold border border-blue-500/20"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-sky/10 text-sky hover:bg-sky/20 rounded-[3px] transition-colors text-sm font-semibold border border-gold-line/60"
             >
               <Plus class="w-4 h-4" />
               新建结果
@@ -544,10 +542,10 @@ function openOutputImage(index: number) {
         <div class="flex-1 flex flex-col overflow-hidden">
           <!-- 顶部标题栏 -->
           <div
-            class="px-6 py-4 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-black/20 shrink-0 flex items-center gap-3"
+            class="px-6 py-4 border-b border-gold-line bg-ink/[0.04] shrink-0 flex items-center gap-3"
           >
             <span
-              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              class="flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-semibold bg-sky/10 text-sky"
             >
               <ImageIcon class="w-4 h-4" />
               结果列表 ({{ children.length }})
@@ -558,7 +556,7 @@ function openOutputImage(index: number) {
           <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
             <div
               v-if="children.length === 0"
-              class="h-full flex flex-col items-center justify-center text-gray-400 py-16"
+              class="h-full flex flex-col items-center justify-center text-ink-mute py-16"
             >
               <ImageIcon class="w-16 h-16 mb-4 opacity-30" />
               <p class="text-sm">还没有任何结果</p>
@@ -569,7 +567,7 @@ function openOutputImage(index: number) {
               <div
                 v-for="child in children"
                 :key="child.id"
-                class="relative group bg-white/50 dark:bg-[#12132b]/50 border border-gray-200/50 dark:border-white/10 rounded-2xl overflow-hidden aspect-[3/4] hover:shadow-lg transition-all"
+                class="relative group bg-white/60 border border-gold-line rounded-[3px] overflow-hidden aspect-[3/4] hover:shadow-glass transition-all"
               >
                 <!-- 顶部操作按钮 -->
                 <div
@@ -579,7 +577,7 @@ function openOutputImage(index: number) {
                     v-if="child.current_prompt"
                     type="button"
                     @click.stop="overwriteCurrentPrompt(child)"
-                    class="p-1.5 bg-black/40 hover:bg-blue-500/80 text-white rounded-lg transition-colors"
+                    class="p-1.5 bg-ink/55 hover:bg-gold/85 text-white rounded-[2px] transition-colors"
                     title="覆盖到当前 prompt"
                   >
                     <ClipboardCopy class="w-3.5 h-3.5" />
@@ -588,7 +586,7 @@ function openOutputImage(index: number) {
                     v-if="child.current_prompt"
                     type="button"
                     @click.stop="forkFromChild(child)"
-                    class="p-1.5 bg-black/40 hover:bg-purple-500/80 text-white rounded-lg transition-colors"
+                    class="p-1.5 bg-ink/55 hover:bg-sakura/85 text-white rounded-[2px] transition-colors"
                     title="基于此 prompt 迭代"
                   >
                     <Sparkles class="w-3.5 h-3.5" />
@@ -596,7 +594,7 @@ function openOutputImage(index: number) {
                   <button
                     type="button"
                     @click.stop="deleteChild(child)"
-                    class="p-1.5 bg-black/40 hover:bg-red-500/80 text-white rounded-lg transition-colors"
+                    class="p-1.5 bg-ink/55 hover:bg-rose-600/85 text-white rounded-[2px] transition-colors"
                     title="删除"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
@@ -616,9 +614,7 @@ function openOutputImage(index: number) {
                     class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                   >
                   <div v-else class="w-full h-full p-5 flex items-center justify-center">
-                    <p
-                      class="text-xs text-gray-600 dark:text-gray-300 font-mono line-clamp-6 leading-relaxed"
-                    >
+                    <p class="text-xs text-ink-dim font-mono line-clamp-6 leading-relaxed">
                       {{ child.current_prompt || "无 Prompt" }}
                     </p>
                   </div>

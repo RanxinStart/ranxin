@@ -25,8 +25,8 @@ const { toasts, remove } = useToast();
           @click="remove(t.id)"
           class="pointer-events-auto cursor-pointer text-left flex items-center gap-2 px-4 py-2.5 rounded-[2px] backdrop-blur-md text-sm font-medium border"
           :class="{
-            'bg-emerald-500/15 text-emerald-200 border-emerald-400/30': t.type === 'success',
-            'bg-red-500/15 text-red-200 border-red-400/30': t.type === 'error',
+            'bg-emerald-500/12 text-emerald-800 border-emerald-700/30': t.type === 'success',
+            'bg-red-500/12 text-red-800 border-red-700/30': t.type === 'error',
             'bg-sky/10 text-sky border-sky/30': t.type === 'info',
           }"
         >

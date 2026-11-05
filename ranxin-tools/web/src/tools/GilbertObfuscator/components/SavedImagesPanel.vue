@@ -29,13 +29,13 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0);
 <template>
   <div>
     <!-- 加载中 -->
-    <div v-if="loading" class="flex items-center justify-center py-12 text-text-sub">
+    <div v-if="loading" class="flex items-center justify-center py-12 text-ink-dim">
       <Loader2 class="w-5 h-5 animate-spin mr-2" />
       <span class="text-sm">加载中...</span>
     </div>
 
     <!-- 空状态 -->
-    <div v-else-if="isEmpty" class="flex flex-col items-center justify-center py-12 text-text-sub">
+    <div v-else-if="isEmpty" class="flex flex-col items-center justify-center py-12 text-ink-dim">
       <ImageOff class="w-8 h-8 mb-3 opacity-50" />
       <span class="text-sm">还没有保存过图片，移位一轮后点「保存到 COS」试试</span>
     </div>
@@ -53,7 +53,7 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0);
           @click="emit('preview', img)"
         >
           <!-- 缩略图 -->
-          <div class="aspect-video bg-black/10 dark:bg-black/30 overflow-hidden">
+          <div class="aspect-video bg-ink/[0.05] overflow-hidden">
             <img
               :src="img.cos_url"
               :alt="img.filename"
@@ -64,21 +64,21 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0);
 
           <!-- 元信息 -->
           <div class="px-3 py-2.5">
-            <p class="text-xs font-mono text-text-main truncate" :title="img.filename">
+            <p class="text-xs font-mono text-ink truncate" :title="img.filename">
               {{ img.filename }}
             </p>
-            <p class="text-[11px] text-text-sub mt-1 flex items-center gap-2">
+            <p class="text-[11px] text-ink-dim mt-1 flex items-center gap-2">
               <span>{{ img.width }}×{{ img.height }}</span>
               <span>{{ formatBytes(img.size_bytes) }}</span>
             </p>
-            <p class="text-[11px] text-text-sub/80 mt-0.5">{{ formatTime(img.created_at) }}</p>
+            <p class="text-[11px] text-ink-mute mt-0.5">{{ formatTime(img.created_at) }}</p>
           </div>
         </button>
 
         <!-- 悬浮删除按钮 -->
         <button
           type="button"
-          class="absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-black/50 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/80"
+          class="absolute top-2 right-2 z-10 p-1.5 rounded-[2px] bg-ink/70 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-600"
           title="删除记录"
           @click.stop="emit('remove', img)"
         >

@@ -92,38 +92,29 @@ function toggleExpand(id: string) {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-8 animate-fade-in"
+    class="fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-8 animate-fade-in"
     @click.self="close(undefined)"
     @keydown.self.enter="close(undefined)"
     @keydown.self.space.prevent="close(undefined)"
   >
     <div
-      class="w-full max-w-2xl max-h-[80vh] bg-white dark:bg-[#0b1020] rounded-2xl shadow-2xl border border-white/20 dark:border-white/10 flex flex-col overflow-hidden"
+      class="w-full max-w-2xl max-h-[80vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden"
     >
-      <div
-        class="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 shrink-0"
-      >
-        <h5 class="font-bold text-gray-800 dark:text-gray-100">前置 Prompt 管理</h5>
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gold-line shrink-0">
+        <h5 class="font-serif font-bold text-ink">前置 Prompt 管理</h5>
         <button
           type="button"
           @click="close(undefined)"
-          class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+          class="text-ink-mute hover:text-ink transition-colors"
         >
           <X class="w-5 h-5" />
         </button>
       </div>
       <div class="flex-1 overflow-y-auto custom-scrollbar p-6">
-        <div
-          v-if="showAddForm"
-          class="mb-4 p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-500/30 rounded-xl"
-        >
+        <div v-if="showAddForm" class="mb-4 p-4 bg-sky/10 border border-gold-line rounded-[3px]">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-bold text-gray-700 dark:text-gray-200">新增前置 Prompt</span>
-            <button
-              type="button"
-              @click="showAddForm = false"
-              class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-            >
+            <span class="text-sm font-bold text-ink">新增前置 Prompt</span>
+            <button type="button" @click="showAddForm = false" class="text-ink-mute hover:text-ink">
               <X class="w-4 h-4" />
             </button>
           </div>
@@ -132,19 +123,19 @@ function toggleExpand(id: string) {
               v-model="addForm.title"
               type="text"
               placeholder="标题"
-              class="w-full px-3 py-2 bg-white dark:bg-[#0b1020] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
+              class="w-full px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold/50 focus:outline-none"
             >
             <textarea
               v-model="addForm.content"
               rows="5"
               placeholder="前置 Prompt 内容..."
-              class="w-full px-3 py-2 bg-white dark:bg-[#0b1020] border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-100 focus:border-blue-500 focus:outline-none resize-y font-mono"
+              class="w-full px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold/50 focus:outline-none resize-y font-mono"
             ></textarea>
             <div class="flex justify-end gap-2">
               <button
                 type="button"
                 @click="showAddForm = false"
-                class="px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                class="px-3 py-1.5 text-sm text-ink-dim hover:text-ink"
               >
                 取消
               </button>
@@ -152,7 +143,7 @@ function toggleExpand(id: string) {
                 type="button"
                 @click="addPrePrompt"
                 :disabled="!addForm.title.trim() || adding"
-                class="px-4 py-1.5 text-sm font-semibold bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                class="px-4 py-1.5 text-sm font-semibold bg-gold text-white rounded-[2px] hover:bg-gold/85 transition-colors disabled:opacity-50 flex items-center gap-1.5"
               >
                 <div
                   v-if="adding"
@@ -166,7 +157,7 @@ function toggleExpand(id: string) {
 
         <div
           v-if="prePrompts.length === 0 && !showAddForm"
-          class="h-40 flex flex-col items-center justify-center text-gray-400"
+          class="h-40 flex flex-col items-center justify-center text-ink-mute"
         >
           <Layers class="w-10 h-10 mb-2 opacity-30" />
           <p class="text-sm">还没有前置 Prompt</p>
@@ -176,11 +167,11 @@ function toggleExpand(id: string) {
           <article
             v-for="item in prePrompts"
             :key="item.id"
-            class="rounded-xl border transition-all cursor-pointer group"
+            class="rounded-[3px] border transition-all cursor-pointer group"
             :class="
               selectedId === item.id
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10'
-                : 'border-gray-200/50 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 bg-white dark:bg-[#12132b]'
+                ? 'border-gold/50 bg-gold/10'
+                : 'border-gold-line hover:border-gold/40 bg-white/60'
             "
             @click="selectPrePrompt(item.id)"
             @keydown.self.enter="selectPrePrompt(item.id)"
@@ -188,10 +179,10 @@ function toggleExpand(id: string) {
           >
             <div class="flex items-center gap-3 p-3">
               <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
+                <div class="text-sm font-semibold text-ink truncate">
                   {{ item.title }}
                 </div>
-                <div class="text-xs text-gray-400 truncate mt-0.5">
+                <div class="text-xs text-ink-mute truncate mt-0.5">
                   {{ item.content.slice(0, 80) || "空内容" }}
                   {{ item.content.length > 80 ? "..." : "" }}
                 </div>
@@ -200,7 +191,7 @@ function toggleExpand(id: string) {
                 <button
                   type="button"
                   @click.stop="toggleExpand(item.id)"
-                  class="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg text-gray-400 transition-colors"
+                  class="p-1.5 hover:bg-ink/[0.06] rounded-[2px] text-ink-mute transition-colors"
                   title="展开/收起"
                 >
                   <ChevronRight
@@ -208,16 +199,16 @@ function toggleExpand(id: string) {
                     :class="expandedIds.has(item.id) ? 'rotate-90' : ''"
                   />
                 </button>
-                <Check v-if="selectedId === item.id" class="w-4 h-4 text-blue-500" />
+                <Check v-if="selectedId === item.id" class="w-4 h-4 text-gold" />
                 <button
                   type="button"
                   @click.stop="deletePrePrompt(item.id)"
                   :disabled="deletingId === item.id"
-                  class="p-1.5 hover:bg-red-500/10 hover:text-red-500 rounded-lg text-gray-400 transition-colors disabled:opacity-50"
+                  class="p-1.5 hover:bg-rose-500/10 hover:text-rose-700 rounded-[2px] text-ink-mute transition-colors disabled:opacity-50"
                 >
                   <div
                     v-if="deletingId === item.id"
-                    class="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-500"
+                    class="animate-spin rounded-full h-4 w-4 border-2 border-gold-line border-t-gold"
                   />
                   <Trash2 v-else class="w-4 h-4" />
                 </button>
@@ -226,20 +217,18 @@ function toggleExpand(id: string) {
             <div v-if="expandedIds.has(item.id)" class="px-3 pb-3">
               <pre
                 v-text="item.content || '空内容'"
-                class="text-xs text-gray-600 dark:text-gray-300 font-mono whitespace-pre-wrap leading-relaxed bg-gray-100/50 dark:bg-black/30 rounded-lg p-3"
+                class="text-xs text-ink-dim font-mono whitespace-pre-wrap leading-relaxed bg-ink/[0.04] rounded-[3px] p-3"
               ></pre>
             </div>
           </article>
         </div>
       </div>
-      <div
-        class="px-6 py-4 border-t border-gray-200/50 dark:border-white/10 shrink-0 flex justify-between items-center"
-      >
+      <div class="px-6 py-4 border-t border-gold-line shrink-0 flex justify-between items-center">
         <button
           v-if="selectedId"
           type="button"
           @click="clearPrePrompt"
-          class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+          class="text-sm text-ink-dim hover:text-ink transition-colors"
         >
           不使用前置 Prompt
         </button>
@@ -247,7 +236,7 @@ function toggleExpand(id: string) {
         <button
           type="button"
           @click="showAddForm = !showAddForm"
-          class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors"
+          class="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
         >
           <Plus class="w-4 h-4" />
           新增
