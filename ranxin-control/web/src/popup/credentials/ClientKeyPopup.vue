@@ -44,8 +44,8 @@ const {
     content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeCreate()"
     ><template v-if="showCreate"
-      ><div>
-        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+      ><div class="flex min-h-0 flex-col">
+        <div class="flex shrink-0 items-center justify-between border-b border-rx-border px-5 py-4">
           <h3 class="text-base font-semibold text-rx-text">新建 API Key</h3>
           <button
             type="button"
@@ -57,7 +57,7 @@ const {
           </button>
         </div>
 
-        <div class="px-5 py-4 space-y-4">
+        <div class="min-h-0 flex-auto space-y-4 overflow-y-auto px-5 py-4">
           <div
             v-if="createError"
             class="p-3 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20 text-sm"

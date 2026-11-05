@@ -26,9 +26,9 @@ const {
     content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeDialog()"
     ><template v-if="dialog.mode"
-      ><div>
+      ><div class="flex min-h-0 flex-col">
         <!-- 头部 -->
-        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+        <div class="flex shrink-0 items-center justify-between border-b border-rx-border px-5 py-4">
           <h3 class="text-base font-semibold text-rx-text">{{ dialogTitle }}</h3>
           <button
             type="button"
@@ -42,7 +42,7 @@ const {
         </div>
 
         <!-- 内容 -->
-        <div class="px-5 py-4 space-y-4">
+        <div class="min-h-0 flex-auto space-y-4 overflow-y-auto px-5 py-4">
           <div
             v-if="dialogError"
             class="p-3 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20 text-sm"
@@ -135,7 +135,7 @@ const {
         </div>
 
         <!-- 底部 -->
-        <div class="flex justify-end gap-3 px-5 py-4 border-t border-rx-border">
+        <div class="flex shrink-0 justify-end gap-3 border-t border-rx-border px-5 py-4">
           <component :is="dialog.mode === 'delete' ? AlertDialogCancel : DialogClose" as-child
             ><button
               type="button"

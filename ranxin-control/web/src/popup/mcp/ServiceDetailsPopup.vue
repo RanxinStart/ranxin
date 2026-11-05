@@ -26,7 +26,7 @@ const statusItems = computed(() => {
     content-class="w-[min(680px,calc(100vw-32px))] max-h-[calc(100dvh-40px)] rounded-xl border border-rx-border bg-rx-panel p-0 text-rx-text shadow-panel"
     ><template v-if="selected"
       ><header
-        class="flex items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
+        class="flex shrink-0 items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
       >
         <div>
           <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
@@ -38,7 +38,7 @@ const statusItems = computed(() => {
           <X :size="18" />
         </AppIconButton>
       </header>
-      <div class="p-[18px] md:p-6">
+      <div class="min-h-0 flex-auto overflow-y-auto p-[18px] md:p-6">
         <div class="grid grid-cols-3 gap-3 mb-5">
           <div
             v-for="item in statusItems"
@@ -75,7 +75,7 @@ const statusItems = computed(() => {
         </dl>
       </div>
       <footer
-        class="flex justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
+        class="flex shrink-0 justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
       >
         <AppButton @click="detailDialog = false">关闭</AppButton
         ><button

@@ -16,9 +16,9 @@ const { projects, saving, formError, editing, formDialog, form, fillProjectUrl, 
     title="注册 MCP 服务"
     content-class="w-[min(680px,calc(100vw-32px))] max-h-[calc(100dvh-40px)] rounded-xl border border-rx-border bg-rx-panel p-0 text-rx-text shadow-panel"
     :busy="saving"
-    ><form @submit.prevent="save">
+    ><form class="flex min-h-0 flex-col" @submit.prevent="save">
       <header
-        class="flex items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
+        class="flex shrink-0 items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
       >
         <div>
           <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
@@ -32,7 +32,7 @@ const { projects, saving, formError, editing, formDialog, form, fillProjectUrl, 
           <X :size="18" />
         </AppIconButton>
       </header>
-      <div class="p-[18px] md:p-6">
+      <div class="min-h-0 flex-auto overflow-y-auto p-[18px] md:p-6">
         <p class="text-xs text-rx-muted mb-5">服务归属已有项目；请勿在说明或 URL 中填写凭证。</p>
         <fieldset :disabled="saving" class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label class="flex min-w-0 flex-col gap-2 text-xs"
@@ -107,7 +107,7 @@ const { projects, saving, formError, editing, formDialog, form, fillProjectUrl, 
         </p>
       </div>
       <footer
-        class="flex justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
+        class="flex shrink-0 justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
       >
         <AppButton :disabled="saving" @click="formDialog = false">取消</AppButton
         ><AppButton type="submit" variant="primary" :disabled="saving">

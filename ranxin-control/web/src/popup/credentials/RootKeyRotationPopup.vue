@@ -32,8 +32,8 @@ const {
     content-class="w-[calc(100vw-2rem)] max-w-xl rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeRotated()"
     ><template v-if="rotatedKey"
-      ><div>
-        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+      ><div class="flex min-h-0 flex-col">
+        <div class="flex shrink-0 items-center justify-between border-b border-rx-border px-5 py-4">
           <h3 class="text-base font-semibold text-rx-text">Root Key 已轮换</h3>
           <button
             type="button"
@@ -45,7 +45,7 @@ const {
           </button>
         </div>
 
-        <div class="px-5 py-4 space-y-4">
+        <div class="min-h-0 flex-auto space-y-4 overflow-y-auto px-5 py-4">
           <div
             class="p-3 rounded-lg bg-rx-warning/10 border border-rx-warning/20 text-sm text-rx-text"
           >
@@ -97,7 +97,7 @@ const {
           </div>
         </div>
 
-        <div class="flex justify-end px-5 py-4 border-t border-rx-border">
+        <div class="flex shrink-0 justify-end border-t border-rx-border px-5 py-4">
           <button
             type="button"
             class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"

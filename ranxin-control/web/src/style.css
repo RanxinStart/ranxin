@@ -75,6 +75,52 @@
   --shadow-panel: 0 20px 70px #0b162920;
 }
 
+/* 弹窗开合动画：遮罩纯淡入淡出，面板淡入 + 轻微缩放。
+   只动 opacity/scale 独立属性，不碰 transform，避免与面板居中的 -translate-1/2 冲突。 */
+@theme {
+  --animate-popup-fade-in: popup-fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-popup-fade-out: popup-fade-out 150ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-popup-rise-in: popup-rise-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-popup-rise-out: popup-rise-out 150ms cubic-bezier(0.4, 0, 1, 1);
+
+  @keyframes popup-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes popup-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes popup-rise-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  @keyframes popup-rise-out {
+    from {
+      opacity: 1;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+}
+
 body {
   background-color: var(--rx-bg);
   color: var(--rx-text);
@@ -85,9 +131,14 @@ body {
 }
 
 /* 滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rx-border) var(--rx-bg);
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -96,7 +147,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--rx-border);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

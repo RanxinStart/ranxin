@@ -35,15 +35,18 @@ const emit = defineEmits<{ confirm: [] }>();
     alert
     labels-in-body
   >
-    <div class="px-5 py-4 border-b border-rx-border">
+    <div class="shrink-0 border-b border-rx-border px-5 py-4">
       <AlertDialogTitle class="text-base font-semibold text-rx-text">{{
         props.title
       }}</AlertDialogTitle>
     </div>
-    <AlertDialogDescription class="px-5 py-4 text-sm text-rx-text-secondary">{{
-      props.message
-    }}</AlertDialogDescription>
-    <div class="flex justify-end gap-3 px-5 py-4 border-t border-rx-border">
+    <AlertDialogDescription
+      class="min-h-0 flex-auto overflow-y-auto px-5 py-4 text-sm text-rx-text-secondary"
+      >{{
+        props.message
+      }}</AlertDialogDescription
+    >
+    <div class="flex shrink-0 justify-end gap-3 border-t border-rx-border px-5 py-4">
       <AlertDialogCancel as-child>
         <AppButton :disabled="props.loading">{{ props.cancelText }}</AppButton>
       </AlertDialogCancel>

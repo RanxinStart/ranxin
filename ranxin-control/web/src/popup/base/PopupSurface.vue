@@ -84,10 +84,13 @@ onBeforeUnmount(() => props.signal.removeEventListener("abort", cancel));
 <template>
   <component :is="parts.root" :open="open" @update:open="onOpenChange">
     <component :is="parts.portal">
-      <component :is="parts.overlay" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
+      <component
+        :is="parts.overlay"
+        class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-popup-fade-in data-[state=closed]:animate-popup-fade-out"
+      />
       <component
         :is="parts.content"
-        class="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] -translate-1/2 overflow-y-auto focus:outline-none"
+        class="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] -translate-1/2 flex-col overflow-hidden focus:outline-none data-[state=open]:animate-popup-rise-in data-[state=closed]:animate-popup-rise-out"
         :class="
           options.contentClass ||
           'w-[calc(100vw-2rem)] max-w-2xl rounded-xl border border-rx-border bg-rx-panel shadow-panel'

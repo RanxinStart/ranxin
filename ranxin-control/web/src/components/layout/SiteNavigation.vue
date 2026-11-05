@@ -6,19 +6,11 @@ import { getNavigationProjects } from "@/api";
 import AppBadge from "@/components/base/AppBadge.vue";
 import AppButton from "@/components/base/AppButton.vue";
 
-const builtInSites = [
-  { name: "燃芯主站", domain: "ranxin.cc" },
-  { name: "博客", domain: "blog.ranxin.cc" },
-  { name: "记忆中枢", domain: "memory.ranxin.cc" },
-  { name: "工具箱", domain: "tools.ranxin.cc" },
-  { name: "数据管理", domain: "data.ranxin.cc" },
-  { name: "控制台", domain: "control.ranxin.cc" },
-];
-
 const open = ref(false);
 const loading = ref(false);
 const error = ref(false);
 const projects = ref<Awaited<ReturnType<typeof getNavigationProjects>>>([]);
+const currentHost = window.location.hostname.toLowerCase();
 
 // Registered domains are hostnames, never arbitrary URLs or executable schemes.
 function validDomain(domain: string) {
@@ -29,7 +21,7 @@ function validDomain(domain: string) {
 }
 
 const sites = computed(() => {
-  const result = new Map(builtInSites.map((site) => [site.domain, site]));
+  const result = new Map<string, { name: string; domain: string }>();
   for (const project of projects.value) {
     if (project.status === "draft" || project.status === "deprecated") continue;
     for (const value of [project.domain, ...(project.extra_domains ?? [])]) {
@@ -90,9 +82,7 @@ async function setOpen(next: boolean) {
                   site.domain
                 }}</span>
               </span>
-              <AppBadge v-if="site.domain === 'control.ranxin.cc'" class="shrink-0"
-                >当前站点</AppBadge
-              >
+              <AppBadge v-if="site.domain === currentHost" class="shrink-0">当前站点</AppBadge>
               <ExternalLink v-else :size="14" class="shrink-0 text-rx-muted" aria-hidden="true" />
             </a>
           </div>
@@ -100,7 +90,10 @@ async function setOpen(next: boolean) {
             正在加载已注册站点…
           </p>
           <p v-else-if="error" role="status" class="px-3 py-2 text-xs text-rx-muted">
-            已注册站点加载失败，重新打开可重试。常用站点仍可访问。
+            已注册站点加载失败，重新打开可重试。
+          </p>
+          <p v-else-if="sites.length === 0" role="status" class="px-3 py-2 text-xs text-rx-muted">
+            暂无已注册站点，可在项目管理中登记。
           </p>
         </nav>
       </PopoverContent>

@@ -14,16 +14,16 @@ const { busy, error, form, dialog, search, available, save } = model;
     title="工具组"
     content-class="w-[min(680px,calc(100vw-32px))] max-h-[calc(100dvh-40px)] rounded-xl border border-rx-border bg-rx-panel p-0 text-rx-text shadow-panel"
     :busy="busy"
-    ><form @submit.prevent="save">
+    ><form class="flex min-h-0 flex-col" @submit.prevent="save">
       <header
-        class="flex items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
+        class="flex shrink-0 items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
       >
         <h3 id="profile-title" class="text-[19px] font-semibold">
           {{ form.id ? "编辑" : "新建" }}工具组
         </h3>
         <AppButton @click="dialog = false">关闭</AppButton>
       </header>
-      <div class="p-[18px] md:p-6">
+      <div class="min-h-0 flex-auto overflow-y-auto p-[18px] md:p-6">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label class="flex min-w-0 flex-col gap-2 text-xs"
             >名称<input
@@ -71,7 +71,7 @@ const { busy, error, form, dialog, search, available, save } = model;
         <AppNotice v-if="error" role="alert">{{ error }}</AppNotice>
       </div>
       <footer
-        class="flex justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
+        class="flex shrink-0 justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
       >
         <span class="text-xs text-rx-muted mr-auto">已选 {{ form.tool_ids.length }} 项</span
         ><AppButton type="submit" variant="primary" :disabled="busy">保存工具组</AppButton>
