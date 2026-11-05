@@ -30,5 +30,14 @@
 | `pinia` | 需要跨页面全局业务状态时采用的 Vue 状态库。 |
 | `@vue/tsconfig` | Vue 官方 TypeScript 基础配置，可由项目 tsconfig 按需继承。 |
 | `@types/node` | Vite 等 Node.js 工具配置使用的类型声明，按运行环境选版本。 |
+| `codemirror` | CodeMirror 6 编辑器基础包，提供 `basicSetup` 与编辑器视图，用于源码/配置编辑。 |
+| `@codemirror/lang-yaml` | CodeMirror 6 的 YAML 语言支持，用于配置文本高亮与编辑。 |
+
+## Rust（Cargo）条目
+
+| 包名 | 功能和适用场景 |
+|---|---|
+| `serde_yaml` | YAML 解析与结构校验，用于配置格式的校验、导入和渲染检查。 |
+| `sha2` | SHA-256 摘要，用于 token 哈希与确定性派生，须配合恒定时间或哈希查表使用。 |
 
 `create-vite` 可作为一次性初始化工具运行。生成的 `package.json` 经审阅后再安装。其他生态或用途尚无批准条目时按缺项流程处理。

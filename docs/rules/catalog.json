@@ -527,6 +527,25 @@
       }
     },
     {
+      "id": "config-hub-plan",
+      "source": "docs/plans/config-hub.md",
+      "title": "ConfigHub：配置片段、组装与订阅输出",
+      "category": "产品计划",
+      "purpose": "记录 ConfigHub 的数据模型、渲染校验、token 公开输出与前端交互，作为已落地 MVP 的实施说明。",
+      "enabled": true,
+      "status": "已落地 MVP，细节以代码为准",
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "product-constraints",
+          "data-lifecycle",
+          "api-compatibility",
+          "credentials-access"
+        ],
+        "reviewedSourceHash": "6ccc3caaa8fcd562ef0f819b43d958b82c14d3d92646226ac0f3e017ff32d3fe"
+      }
+    },
+    {
       "id": "control-plan",
       "source": "docs/plans/todo-control-app.md",
       "title": "Control 蓝图：注册到流量生效",
@@ -796,7 +815,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "f1fa237e8f32f2e6577e87e984871e3ff3edb6f7f48d814346c83443c934c31d"
+        "reviewedSourceHash": "bbf5cf763b283116112722fbb224103be6874c29dabf9b5465ed5145bf4c698b"
       }
     },
     {

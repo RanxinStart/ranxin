@@ -24,6 +24,12 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
     name: 'Gilbert 图片混淆器',
     description: '基于 Gilbert 曲线的图片像素混淆与还原（通用格式兼容），全程本地处理',
     component: () => import('@/tools/GilbertObfuscator/index.vue'),
+  },
+  'config-hub': {
+    id: 'config-hub',
+    name: 'ConfigHub 配置管理器',
+    description: '集中管理可复用配置片段、组装 Clash 配置并生成规则订阅地址',
+    component: () => import('@/tools/ConfigHub/index.vue'),
   }
 }
 

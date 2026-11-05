@@ -100,6 +100,10 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/tools/V__1.7.0__add_gilbert_images.sql"
     ))),
+    ("db_ranxin_tools", include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../migrations/tools/V__1.8.0__add_config_hub.sql"
+    ))),
     ("db_ranxin_memory", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/memory/V__1.0.0__init_schema.sql"

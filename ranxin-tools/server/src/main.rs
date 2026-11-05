@@ -39,6 +39,7 @@ async fn main() {
 
     let app = Router::new()
         .nest("/api", modules::api_routes())
+        .nest("/cfg", modules::config_hub::public_routes())
         .with_state(state.clone())
         .layer(middleware::from_fn_with_state(
             state.clone(),

@@ -15,6 +15,8 @@ pub enum AppError {
     PayloadTooLarge(String),
     /// 请求过于频繁，触发限流（429）
     RateLimited(String),
+    /// 未登录或身份不足（401）
+    Unauthorized(String),
     Internal(String),
 }
 
@@ -32,6 +34,7 @@ impl IntoResponse for AppError {
                 tracing::warn!("Rate limited: {}", msg);
                 (StatusCode::TOO_MANY_REQUESTS, msg.clone())
             }
+            AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg.clone()),
             AppError::Internal(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (StatusCode::INTERNAL_SERVER_ERROR, msg.clone())
