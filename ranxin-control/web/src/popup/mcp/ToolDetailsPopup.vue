@@ -21,7 +21,7 @@ const emit = defineEmits<{ save: [] }>();
     :busy="saving"
     ><template v-if="selected"
       ><header
-        class="flex items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
+        class="flex shrink-0 items-start justify-between gap-4 border-b border-rx-border p-[18px] md:p-6"
       >
         <div>
           <p class="mb-3 text-[10px] font-semibold uppercase tracking-[2px] text-rx-primary">
@@ -35,7 +35,7 @@ const emit = defineEmits<{ save: [] }>();
           <X :size="18" />
         </AppIconButton>
       </header>
-      <div class="p-[18px] md:p-6">
+      <div class="min-h-0 flex-auto overflow-y-auto p-[18px] md:p-6">
         <p class="text-sm text-rx-muted mb-5">{{ selected.description }}</p>
         <div v-if="admin" class="grid grid-cols-1 gap-4 md:grid-cols-2 mb-5">
           <label class="flex min-w-0 flex-col gap-2 text-xs md:col-span-2"
@@ -59,7 +59,7 @@ const emit = defineEmits<{ save: [] }>();
         >{{ JSON.stringify(selected.output_schema, null, 2) }}</pre>
       </div>
       <footer
-        class="flex justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
+        class="flex shrink-0 justify-end gap-2.5 border-t border-rx-border px-[18px] py-3.5 md:px-6 md:py-4"
       >
         <AppButton v-if="admin" variant="primary" :disabled="saving" @click="emit('save')">
           保存权限策略

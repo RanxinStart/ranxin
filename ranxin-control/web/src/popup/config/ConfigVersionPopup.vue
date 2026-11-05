@@ -21,8 +21,8 @@ const {
     content-class="w-[calc(100vw-2rem)] max-w-3xl rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeVersion()"
     ><template v-if="versionModal.open"
-      ><div class="flex flex-col max-h-[85vh]">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+      ><div class="flex min-h-0 flex-col">
+        <div class="flex shrink-0 items-center justify-between border-b border-rx-border px-5 py-4">
           <h3 class="text-base font-semibold text-rx-text">版本详情</h3>
           <button
             type="button"
@@ -34,7 +34,7 @@ const {
           </button>
         </div>
 
-        <div class="px-5 py-4 space-y-4 overflow-auto">
+        <div class="min-h-0 flex-auto space-y-4 overflow-y-auto px-5 py-4">
           <div
             v-if="versionModal.error"
             class="p-3 rounded-lg bg-rx-danger/10 text-rx-danger border border-rx-danger/20 text-sm"
@@ -127,7 +127,7 @@ const {
           </template>
         </div>
 
-        <div class="flex justify-end px-5 py-4 border-t border-rx-border">
+        <div class="flex shrink-0 justify-end border-t border-rx-border px-5 py-4">
           <button
             type="button"
             class="px-4 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"

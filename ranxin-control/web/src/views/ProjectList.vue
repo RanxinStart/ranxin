@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { getProjects, unregisterProject } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";
 import ConfirmDialog from "@/popup/base/ConfirmDialog.vue";
+import ProjectEditPopup from "@/popup/project/ProjectEditPopup.vue";
 import type { ProjectSummaryDto } from "@/types/project";
 
 const router = useRouter();
@@ -15,6 +16,14 @@ const error = ref("");
 const unregisterDialogOpen = ref(false);
 const unregisterTargetId = ref<number | null>(null);
 const unregistering = ref(false);
+
+const editDialogOpen = ref(false);
+const editTargetId = ref<number | null>(null);
+
+function askEdit(id: number) {
+  editTargetId.value = id;
+  editDialogOpen.value = true;
+}
 
 async function loadProjects() {
   loading.value = true;
@@ -133,7 +142,7 @@ onMounted(loadProjects);
                   type="button"
                   class="p-1.5 rounded hover:bg-rx-panel-elevated text-rx-primary"
                   title="编辑"
-                  @click="router.push(`/projects/${project.id}/edit`)"
+                  @click="askEdit(project.id)"
                 >
                   <Pencil class="w-4 h-4" />
                 </button>
@@ -164,6 +173,8 @@ onMounted(loadProjects);
         </tbody>
       </table>
     </div>
+
+    <ProjectEditPopup v-model="editDialogOpen" :project-id="editTargetId" @saved="loadProjects" />
 
     <ConfirmDialog
       v-model="unregisterDialogOpen"

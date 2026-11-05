@@ -17,8 +17,8 @@ const { revokeTarget, revoking, closeRevoke, submitRevoke } = model;
     content-class="w-[calc(100vw-2rem)] max-w-md rounded-xl border border-rx-border bg-rx-panel shadow-panel"
     @update:model-value="!$event && closeRevoke()"
     ><template v-if="revokeTarget"
-      ><div>
-        <div class="flex items-center justify-between px-5 py-4 border-b border-rx-border">
+      ><div class="flex min-h-0 flex-col">
+        <div class="flex shrink-0 items-center justify-between border-b border-rx-border px-5 py-4">
           <h3 class="text-base font-semibold text-rx-text">吊销 API Key</h3>
           <button
             type="button"
@@ -30,12 +30,12 @@ const { revokeTarget, revoking, closeRevoke, submitRevoke } = model;
             <X class="w-4 h-4" />
           </button>
         </div>
-        <div class="px-5 py-4 text-sm text-rx-text-secondary">
+        <div class="min-h-0 flex-auto overflow-y-auto px-5 py-4 text-sm text-rx-text-secondary">
           确定要吊销客户端
           <span class="font-semibold text-rx-text">{{ revokeTarget.client_name }}</span>
           的 API Key 吗？吊销后该 Key 将无法再访问 MCP 服务。
         </div>
-        <div class="flex justify-end gap-3 px-5 py-4 border-t border-rx-border">
+        <div class="flex shrink-0 justify-end gap-3 border-t border-rx-border px-5 py-4">
           <AlertDialogCancel as-child
             ><button
               type="button"
