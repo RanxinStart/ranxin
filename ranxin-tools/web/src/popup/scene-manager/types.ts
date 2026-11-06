@@ -2,8 +2,8 @@
 
 /** 场景分类：主界面一级 Tabs，与后端 category 字段取值一致 */
 export const SCENE_CATEGORIES = [
-  { value: "text2image", label: "文生图", caption: "Text to Image" },
   { value: "image2image", label: "图生图", caption: "Image to Image" },
+  { value: "text2image", label: "图文图", caption: "Text & Image to Image" },
   { value: "video", label: "视频", caption: "Video" },
   { value: "gif", label: "GIF", caption: "Animated" },
 ] as const;

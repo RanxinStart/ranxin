@@ -25,7 +25,7 @@ import {
 } from "@/popup/scene-manager/types";
 import PromptItemDetail from "@/tools/SceneManager/components/PromptItemDetail.vue";
 
-const activeCategory = ref<SceneCategory>("text2image");
+const activeCategory = ref<SceneCategory>(SCENE_CATEGORIES[0].value);
 const results = ref<PromptResult[]>([]);
 const scenes = ref<PromptItem[]>([]);
 const tags = ref<PromptTag[]>([]);
