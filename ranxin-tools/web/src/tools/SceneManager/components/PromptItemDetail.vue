@@ -53,6 +53,22 @@ const editablePrePrompt = ref("");
 // ===== 当前 Prompt 编辑 =====
 const editableCurrentPrompt = ref("");
 
+// 正文 / 前置 Prompt 切换：默认展示正文
+const activePromptTab = ref<"current" | "pre">("current");
+
+/** 当前切换到的 Prompt 文本，textarea 双向绑定到对应字段 */
+const activePromptText = computed({
+  get: () =>
+    activePromptTab.value === "current" ? editableCurrentPrompt.value : editablePrePrompt.value,
+  set: (value: string) => {
+    if (activePromptTab.value === "current") {
+      editableCurrentPrompt.value = value;
+    } else {
+      editablePrePrompt.value = value;
+    }
+  },
+});
+
 // ===== 子结果列表 =====
 const children = ref<PromptChild[]>([]);
 
@@ -117,9 +133,9 @@ async function savePrompts() {
   }
 }
 
-/** 复制当前 Prompt（不含前置） */
-function copyCurrentPrompt() {
-  copyCurrent(editableCurrentPrompt.value || "");
+/** 复制当前展示的 Prompt（正文或前置） */
+function copyActivePrompt() {
+  copyCurrent(activePromptText.value || "");
 }
 
 /** 完整复制：前置 + 当前 Prompt（拼接后的可用版本） */
@@ -151,9 +167,13 @@ function clearPrePrompt() {
 async function openPrePromptManager() {
   const result = (await useFunctionComponent({
     component: PrePromptManager,
-    props: { mode: "pick" },
+    props: { mode: "pick", selectedPrePromptId: null },
   })) as PrePromptManagerResult | null;
-  if (!result?.selectedId) return;
+  if (!result) return;
+  if (!result.selectedId) {
+    editablePrePrompt.value = "";
+    return;
+  }
   const picked = result.prePrompts?.find((p) => p.id === result.selectedId);
   if (picked) editablePrePrompt.value = picked.content;
 }
@@ -284,32 +304,63 @@ function openOutputImage(index: number) {
         <div
           class="w-[520px] shrink-0 border-r border-gold-line p-6 bg-ink/[0.04] flex flex-col min-h-0 gap-5 overflow-y-auto custom-scrollbar"
         >
-          <!-- 当前 Prompt -->
+          <!-- Prompt：正文 / 前置 按钮切换，默认展示正文 -->
           <section class="flex-1 flex flex-col min-h-0">
-            <div class="flex items-center justify-between mb-3 shrink-0">
-              <h4
-                class="text-sm font-bold text-ink-dim uppercase tracking-wider flex items-center gap-2"
+            <div class="flex items-center justify-between mb-3 shrink-0 gap-2">
+              <div
+                class="flex items-center gap-1 p-1 bg-ink/[0.04] border border-gold-line rounded-[3px]"
               >
-                <FileText class="w-4 h-4 text-sky" />
-                当前 Prompt
-              </h4>
-              <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  @click="savePrompts"
-                  :disabled="saving"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-emerald-700 hover:bg-green-500/20 rounded-[2px] transition-colors disabled:opacity-50"
+                  @click="activePromptTab = 'current'"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[2px] transition-colors"
+                  :class="
+                    activePromptTab === 'current'
+                      ? 'bg-gold text-white'
+                      : 'text-ink-dim hover:text-ink'
+                  "
                 >
-                  <Check v-if="saved" class="w-3.5 h-3.5" />
-                  <div
-                    v-else-if="saving"
-                    class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-emerald-700/30 border-t-emerald-700"
-                  />
-                  {{ saved ? "已保存" : "保存" }}
+                  <FileText class="w-3.5 h-3.5" />
+                  正文 Prompt
                 </button>
                 <button
                   type="button"
-                  @click="copyCurrentPrompt"
+                  @click="activePromptTab = 'pre'"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[2px] transition-colors"
+                  :class="
+                    activePromptTab === 'pre' ? 'bg-gold text-white' : 'text-ink-dim hover:text-ink'
+                  "
+                >
+                  <Layers class="w-3.5 h-3.5" />
+                  前置 Prompt
+                  <span
+                    v-if="editablePrePrompt"
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="activePromptTab === 'pre' ? 'bg-white/80' : 'bg-sky'"
+                  ></span>
+                </button>
+              </div>
+              <button
+                type="button"
+                @click="savePrompts"
+                :disabled="saving"
+                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-emerald-700 hover:bg-green-500/20 rounded-[2px] transition-colors disabled:opacity-50 shrink-0"
+              >
+                <Check v-if="saved" class="w-3.5 h-3.5" />
+                <div
+                  v-else-if="saving"
+                  class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-emerald-700/30 border-t-emerald-700"
+                />
+                {{ saved ? "已保存" : "保存" }}
+              </button>
+            </div>
+            <div
+              class="bg-ink/[0.04] border border-gold-line rounded-[3px] p-4 flex-1 min-h-0 overflow-hidden flex flex-col gap-2"
+            >
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  @click="copyActivePrompt"
                   class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
                 >
                   <Check v-if="copiedCurrent" class="w-3.5 h-3.5" />
@@ -320,20 +371,39 @@ function openOutputImage(index: number) {
                   type="button"
                   @click="copyFullPrompt"
                   class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
-                  :title="`完整复制：前置 Prompt + 当前 Prompt`"
+                  :title="`完整复制：前置 Prompt + 正文 Prompt`"
                 >
                   <Check v-if="copiedFull" class="w-3.5 h-3.5" />
                   <Copy v-else class="w-3.5 h-3.5" />
                   {{ copiedFull ? "已复制" : "完整复制" }}
                 </button>
+                <template v-if="activePromptTab === 'pre'">
+                  <button
+                    type="button"
+                    @click="openPrePromptManager"
+                    class="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
+                  >
+                    <Layers class="w-3.5 h-3.5" />
+                    从库中选择
+                  </button>
+                  <button
+                    v-if="editablePrePrompt"
+                    type="button"
+                    @click="clearPrePrompt"
+                    class="px-2.5 py-1 text-xs font-medium text-ink-mute hover:text-ink transition-colors"
+                  >
+                    清空
+                  </button>
+                </template>
               </div>
-            </div>
-            <div
-              class="bg-ink/[0.04] border border-gold-line rounded-[3px] p-4 flex-1 min-h-0 overflow-hidden flex flex-col"
-            >
               <textarea
-                v-model="editableCurrentPrompt"
-                placeholder="输入当前 Prompt..."
+                :key="activePromptTab"
+                v-model="activePromptText"
+                :placeholder="
+                  activePromptTab === 'current'
+                    ? '输入正文 Prompt...'
+                    : '选择库中的前置会覆盖这里的内容，点保存时一并提交...'
+                "
                 class="w-full flex-1 min-h-0 px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold focus:outline-none transition-colors resize-none font-mono leading-relaxed"
               ></textarea>
             </div>
@@ -404,42 +474,6 @@ function openOutputImage(index: number) {
                 </div>
               </div>
             </div>
-          </section>
-
-          <!-- 前置 Prompt（独立文本字段，保存时与当前 Prompt 一起提交） -->
-          <section class="shrink-0">
-            <div class="flex items-center justify-between mb-2">
-              <h4
-                class="text-sm font-bold text-ink-dim uppercase tracking-wider flex items-center gap-2"
-              >
-                <Layers class="w-4 h-4 text-sky" />
-                前置 Prompt
-              </h4>
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  @click="openPrePromptManager"
-                  class="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
-                >
-                  <Layers class="w-3.5 h-3.5" />
-                  从库中选择
-                </button>
-                <button
-                  v-if="editablePrePrompt"
-                  type="button"
-                  @click="clearPrePrompt"
-                  class="px-2.5 py-1 text-xs font-medium text-ink-mute hover:text-ink transition-colors"
-                >
-                  清空
-                </button>
-              </div>
-            </div>
-            <textarea
-              v-model="editablePrePrompt"
-              rows="5"
-              placeholder="选择库中的前置会覆盖这里的内容，点保存时一并提交..."
-              class="w-full px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold focus:outline-none transition-colors resize-y font-mono leading-relaxed"
-            ></textarea>
           </section>
 
           <!-- 新建结果按钮 -->
