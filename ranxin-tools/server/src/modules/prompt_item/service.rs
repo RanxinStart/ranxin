@@ -1,7 +1,40 @@
 use crate::error::AppError;
 use sqlx::PgPool;
+use std::collections::HashMap;
 use uuid::Uuid;
 use super::model::*;
+
+/// 场景分类枚举：与前端 Tabs 及 migration 约束保持一致
+const PROMPT_CATEGORIES: [&str; 4] = ["text2image", "image2image", "video", "gif"];
+
+fn validate_category(category: &str) -> Result<(), AppError> {
+    if PROMPT_CATEGORIES.contains(&category) {
+        Ok(())
+    } else {
+        Err(AppError::BadRequest(format!("不支持的场景分类: {}", category)))
+    }
+}
+
+async fn fetch_images_map(
+    pool: &PgPool,
+    item_ids: &[Uuid],
+) -> Result<HashMap<Uuid, Vec<PromptItemImage>>, AppError> {
+    let mut map: HashMap<Uuid, Vec<PromptItemImage>> = HashMap::new();
+    if item_ids.is_empty() {
+        return Ok(map);
+    }
+    let images = sqlx::query_as::<_, PromptItemImage>(
+        "SELECT * FROM prompt_item_images WHERE prompt_item_id = ANY($1)
+         ORDER BY sort_order ASC, created_at DESC",
+    )
+    .bind(item_ids)
+    .fetch_all(pool)
+    .await?;
+    for img in images {
+        map.entry(img.prompt_item_id).or_default().push(img);
+    }
+    Ok(map)
+}
 
 pub async fn list_top_level_items(pool: &PgPool) -> Result<Vec<PromptItemListItem>, AppError> {
     let items = sqlx::query_as::<_, PromptItemListItem>(
@@ -19,6 +52,31 @@ pub async fn list_top_level_items(pool: &PgPool) -> Result<Vec<PromptItemListIte
     .fetch_all(pool)
     .await?;
     Ok(items)
+}
+
+/// 平铺所有场景的子结果（含所属场景名称与分类），供主界面分类 Tabs 使用
+pub async fn list_results(pool: &PgPool) -> Result<Vec<PromptResultListItem>, AppError> {
+    let rows = sqlx::query_as::<_, PromptResultRow>(
+        "SELECT c.*, p.name AS parent_name, p.category AS parent_category
+         FROM prompt_items c
+         JOIN prompt_items p ON c.parent_id = p.id
+         ORDER BY c.created_at DESC"
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let ids: Vec<Uuid> = rows.iter().map(|r| r.item.id).collect();
+    let mut images_map = fetch_images_map(pool, &ids).await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| PromptResultListItem {
+            images: images_map.remove(&row.item.id).unwrap_or_default(),
+            item: row.item,
+            parent_name: row.parent_name,
+            parent_category: row.parent_category,
+        })
+        .collect())
 }
 
 pub async fn get_prompt_item(pool: &PgPool, id: Uuid) -> Result<PromptItem, AppError> {
@@ -59,20 +117,7 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
     .await?;
 
     let child_ids: Vec<Uuid> = children.iter().map(|c| c.id).collect();
-    let mut child_images_map: std::collections::HashMap<Uuid, Vec<PromptItemImage>> =
-        std::collections::HashMap::new();
-    if !child_ids.is_empty() {
-        let child_images = sqlx::query_as::<_, PromptItemImage>(
-            "SELECT * FROM prompt_item_images WHERE prompt_item_id = ANY($1)
-             ORDER BY sort_order ASC, created_at DESC"
-        )
-        .bind(&child_ids)
-        .fetch_all(pool)
-        .await?;
-        for img in child_images {
-            child_images_map.entry(img.prompt_item_id).or_default().push(img);
-        }
-    }
+    let mut child_images_map = fetch_images_map(pool, &child_ids).await?;
 
     let children_with_images: Vec<PromptItemWithImages> = children
         .into_iter()
@@ -91,14 +136,18 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
 }
 
 pub async fn create_prompt_item(pool: &PgPool, req: CreatePromptItemReq) -> Result<PromptItem, AppError> {
+    let category = req.category.unwrap_or_else(|| "text2image".to_string());
+    validate_category(&category)?;
+
     let item = sqlx::query_as::<_, PromptItem>(
-        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt_id)
-         VALUES ($1, $2, $3, $4) RETURNING *"
+        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt_id, category)
+         VALUES ($1, $2, $3, $4, $5) RETURNING *"
     )
     .bind(req.name)
     .bind(req.description)
     .bind(req.current_prompt)
     .bind(req.pre_prompt_id)
+    .bind(category)
     .fetch_one(pool)
     .await?;
     Ok(item)
@@ -115,8 +164,9 @@ pub async fn create_result(pool: &PgPool, parent_id: Uuid, req: CreateResultReq)
     let mut tx = pool.begin().await?;
 
     let item = sqlx::query_as::<_, PromptItem>(
-        "INSERT INTO prompt_items (name, current_prompt, notes, parent_id)
-         VALUES ($1, $2, $3, $4) RETURNING *"
+        "INSERT INTO prompt_items (name, current_prompt, notes, parent_id, category)
+         SELECT $1, $2, $3, $4, category FROM prompt_items WHERE id = $4
+         RETURNING *"
     )
     .bind(name)
     .bind(&current_prompt)
@@ -151,6 +201,10 @@ pub async fn create_result(pool: &PgPool, parent_id: Uuid, req: CreateResultReq)
 pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemReq) -> Result<PromptItem, AppError> {
     get_prompt_item(pool, id).await?;
 
+    if let Some(category) = req.category.as_deref() {
+        validate_category(category)?;
+    }
+
     // COALESCE 模式：只更新非 None 字段，None 时保留原值
     let item = sqlx::query_as::<_, PromptItem>(
         "UPDATE prompt_items
@@ -160,8 +214,9 @@ pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemRe
              pre_prompt_id   = COALESCE($4, pre_prompt_id),
              notes           = COALESCE($5, notes),
              effect_rating   = COALESCE($6, effect_rating),
+             category        = COALESCE($7, category),
              updated_at      = NOW()
-         WHERE id = $7 RETURNING *"
+         WHERE id = $8 RETURNING *"
     )
     .bind(req.name)
     .bind(req.description)
@@ -169,6 +224,7 @@ pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemRe
     .bind(req.pre_prompt_id)
     .bind(req.notes)
     .bind(req.effect_rating)
+    .bind(req.category)
     .bind(id)
     .fetch_one(pool)
     .await?;
@@ -207,6 +263,7 @@ pub async fn fork_prompt_item(pool: &PgPool, id: Uuid, req: ForkReq) -> Result<P
         description: source.description,
         current_prompt: new_prompt,
         pre_prompt_id: source.pre_prompt_id,
+        category: Some(source.category),
     }).await?;
 
     Ok(item)

@@ -67,6 +67,7 @@ use crate::AppState;
 /// | 方法   | 路径                                             | 说明                     |
 /// |--------|-------------------------------------------------|--------------------------|
 /// | GET    | /api/prompt-items                               | 顶层 Prompt Item 列表     |
+/// | GET    | /api/prompt-items/results                       | 全部子结果平铺（含场景名与分类）|
 /// | POST   | /api/prompt-items                               | 创建顶层 Prompt Item      |
 /// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情（含 children + images + pre_prompt）|
 /// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item（部分更新）|

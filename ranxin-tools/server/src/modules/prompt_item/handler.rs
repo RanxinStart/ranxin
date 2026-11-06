@@ -9,6 +9,14 @@ pub async fn list_prompt_items(State(state): State<AppState>) -> Result<Json<Vec
     Ok(Json(items))
 }
 
+pub async fn list_results(State(state): State<AppState>) -> Result<Json<Vec<PromptResultListItem>>, AppError> {
+    let mut items = service::list_results(&state.db_pool).await?;
+    for item in &mut items {
+        state.apply_cos_urls(&mut item.images);
+    }
+    Ok(Json(items))
+}
+
 pub async fn create_prompt_item(State(state): State<AppState>, Json(req): Json<CreatePromptItemReq>) -> Result<Json<PromptItem>, AppError> {
     let item = service::create_prompt_item(&state.db_pool, req).await?;
     Ok(Json(item))
