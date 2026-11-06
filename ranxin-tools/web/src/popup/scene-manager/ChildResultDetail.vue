@@ -380,7 +380,7 @@ async function deleteChild() {
     @keydown.self.space.prevent="handleClose"
   >
     <div
-      class="w-full max-w-4xl max-h-[92vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden relative"
+      class="w-full max-w-4xl h-[92vh] max-h-[92vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden relative"
     >
       <!-- 关闭按钮：右上角 -->
       <button
@@ -392,7 +392,7 @@ async function deleteChild() {
       </button>
 
       <!-- 主视图（样式保持不变）：左侧图片，右侧面板 -->
-      <div class="h-[44vh] min-h-[260px] shrink-0 relative overflow-hidden">
+      <div class="flex-1 min-h-[44vh] relative overflow-hidden">
         <img
           v-if="coverImage"
           :src="coverImage?.cos_url"
@@ -406,7 +406,7 @@ async function deleteChild() {
 
         <!-- 右侧面板：输出结果 / Prompt / 前置 切换 -->
         <div
-          class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-paper/40 to-paper-soft/95 backdrop-blur-lg p-5 pl-8 shadow-dialog flex flex-col"
+          class="absolute inset-y-0 right-0 w-[48%] bg-gradient-to-r from-paper/60 to-paper-soft/95 backdrop-blur-sm p-5 pl-8 shadow-dialog flex flex-col"
         >
           <!-- 标题行的 switch：默认输出结果 -->
           <div class="flex items-center justify-between gap-2 mb-3 shrink-0 pr-10">
