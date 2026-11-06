@@ -18,6 +18,21 @@ export interface PromptImage {
   content_hash?: string;
   image_type: "input" | "output";
   sort_order?: number;
+  /** 输出图可贴的标签 */
+  tags?: PromptTag[];
+}
+
+/** 图片标签（独立维护，可复用到多张输出图） */
+export interface PromptTag {
+  id: string;
+  name: string;
+  /** 使用该标签的图片数量（列表接口返回） */
+  image_count?: number;
+  created_at?: string;
+}
+
+export interface TagManagerResult {
+  changed?: boolean;
 }
 
 export interface PromptItem {
@@ -25,7 +40,8 @@ export interface PromptItem {
   name?: string;
   description?: string | null;
   current_prompt?: string | null;
-  pre_prompt_id?: string | null;
+  /** 前置 Prompt 文本：选择时覆盖，随表单一起保存 */
+  pre_prompt?: string | null;
   parent_id?: string | null;
   category?: SceneCategory;
   created_at?: string;
@@ -55,7 +71,7 @@ export interface PromptItemPayload {
   name: string;
   description: string;
   current_prompt: string;
-  pre_prompt_id: string | null;
+  pre_prompt: string;
   category: SceneCategory;
 }
 
@@ -70,6 +86,8 @@ export interface OutputImageListResult {
 }
 
 export interface ResultFormModalResult {
+  /** 新建结果时选择的所属场景 id（从主界面创建时有值） */
+  parentId?: string;
   current_prompt?: string | null;
   inputImageFiles?: File[];
   outputImageFile?: File | null;

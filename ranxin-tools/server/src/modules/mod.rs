@@ -2,6 +2,7 @@ pub mod scene;
 pub mod pre_prompt;
 pub mod player;
 pub mod prompt_item;
+pub mod prompt_tag;
 pub mod upload;
 pub mod reference_image;
 pub mod gilbert_image;
@@ -69,7 +70,7 @@ use crate::AppState;
 /// | GET    | /api/prompt-items                               | 顶层 Prompt Item 列表     |
 /// | GET    | /api/prompt-items/results                       | 全部子结果平铺（含场景名与分类）|
 /// | POST   | /api/prompt-items                               | 创建顶层 Prompt Item      |
-/// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情（含 children + images + pre_prompt）|
+/// | GET    | /api/prompt-items/{id}                          | Prompt Item 详情（含 children + images）|
 /// | PUT    | /api/prompt-items/{id}                          | 更新 Prompt Item（部分更新）|
 /// | DELETE | /api/prompt-items/{id}                          | 删除 Prompt Item（级联）  |
 /// | POST   | /api/prompt-items/{id}/fork                     | 基于此 Prompt 新建顶层 Item|
@@ -77,6 +78,15 @@ use crate::AppState;
 /// | PUT    | /api/prompt-items/{id}/results/{rid}            | 更新子结果               |
 /// | DELETE | /api/prompt-items/{id}/results/{rid}            | 删除子结果               |
 /// | POST   | /api/prompt-items/{id}/images                   | 添加图片（input/output）  |
+///
+/// ## 图片标签 (/api/prompt-tags)
+/// | 方法   | 路径                                    | 说明                       |
+/// |--------|----------------------------------------|----------------------------|
+/// | GET    | /api/prompt-tags                       | 标签列表（含使用数量）       |
+/// | POST   | /api/prompt-tags                       | 新建标签                    |
+/// | PUT    | /api/prompt-tags/{id}                  | 重命名标签                  |
+/// | DELETE | /api/prompt-tags/{id}                  | 删除标签（级联解除图片关联）  |
+/// | PUT    | /api/prompt-tags/images/{image_id}/tags | 重设单张图片的标签集合       |
 ///
 /// ## 公共上传 (/api/uploads)
 /// | 方法   | 路径                  | 说明                              |
@@ -107,6 +117,7 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/pre-prompts", pre_prompt::routes())
         .nest("/players", player::routes())
         .nest("/prompt-items", prompt_item::routes())
+        .nest("/prompt-tags", prompt_tag::routes())
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())
         .nest("/gilbert-images", gilbert_image::routes())

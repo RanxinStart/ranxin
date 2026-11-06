@@ -1,19 +1,38 @@
 <script setup lang="ts">
 import { Plus, Trash2, UploadCloud, X } from "@lucide/vue";
 import { usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import BaseSelect from "@/components/BaseSelect.vue";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
+import type { PromptItem } from "./types";
 
 const props = defineProps<{
   initialPrompt?: string;
+  /** 可选场景列表（从主界面新建结果时传入，用于选择归属场景） */
+  scenes?: PromptItem[];
+  initialSceneId?: string | null;
 }>();
 
 const visible = usePopupVisible();
 const { close, confirm } = usePopupMethods();
 
 const form = ref({
+  scene_id: props.initialSceneId || "",
   current_prompt: props.initialPrompt || "",
 });
+
+const showSceneSelector = computed(() => (props.scenes?.length || 0) > 0);
+
+const sceneOptions = computed(() =>
+  (props.scenes || []).map((scene) => ({
+    value: scene.id,
+    label: scene.name || "未命名场景",
+  })),
+);
+
+function setScene(value: string | number | null) {
+  form.value.scene_id = value ? String(value) : "";
+}
 
 // 输入参考图：多张
 const inputImages = ref<{ file: File; url: string }[]>([]);
@@ -84,6 +103,10 @@ async function onDropOutput(e: DragEvent) {
 }
 
 function submit() {
+  if (showSceneSelector.value && !form.value.scene_id) {
+    alert("请先选择所属场景");
+    return;
+  }
   const hasPrompt = form.value.current_prompt.trim().length > 0;
   const hasInputImages = inputImages.value.length > 0;
   const hasOutputImage = !!outputImage.value;
@@ -93,6 +116,7 @@ function submit() {
   }
   submitting.value = true;
   confirm({
+    parentId: showSceneSelector.value ? form.value.scene_id : undefined,
     current_prompt: form.value.current_prompt || null,
     inputImageFiles: inputImages.value.map((f) => f.file),
     outputImageFile: outputImage.value?.file || null,
@@ -126,6 +150,19 @@ function submit() {
         </button>
       </div>
       <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4">
+        <!-- 所属场景（从主界面新建时必选） -->
+        <div v-if="showSceneSelector">
+          <div class="block text-xs font-semibold text-ink-dim mb-1.5">
+            所属场景 <span class="text-rose-700">*</span>
+          </div>
+          <BaseSelect
+            :model-value="form.scene_id || null"
+            :options="sceneOptions"
+            placeholder="请选择场景"
+            @update:model-value="setScene"
+          />
+        </div>
+
         <!-- Prompt（可选） -->
         <div>
           <label

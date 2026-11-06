@@ -1,4 +1,5 @@
 use crate::error::AppError;
+use crate::modules::prompt_tag::service::fetch_tags_map;
 use sqlx::PgPool;
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -30,7 +31,11 @@ async fn fetch_images_map(
     .bind(item_ids)
     .fetch_all(pool)
     .await?;
-    for img in images {
+
+    let image_ids: Vec<Uuid> = images.iter().map(|img| img.id).collect();
+    let mut tags_map = fetch_tags_map(pool, &image_ids).await?;
+    for mut img in images {
+        img.tags = tags_map.remove(&img.id).unwrap_or_default();
         map.entry(img.prompt_item_id).or_default().push(img);
     }
     Ok(map)
@@ -91,23 +96,8 @@ pub async fn get_prompt_item(pool: &PgPool, id: Uuid) -> Result<PromptItem, AppE
 pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptItemDetail, AppError> {
     let item = get_prompt_item(pool, id).await?;
 
-    let pre_prompt = if let Some(pre_prompt_id) = item.pre_prompt_id {
-        sqlx::query_as::<_, PrePromptSummary>(
-            "SELECT id, title, content FROM pre_prompts WHERE id = $1"
-        )
-        .bind(pre_prompt_id)
-        .fetch_optional(pool)
-        .await?
-    } else {
-        None
-    };
-
-    let images = sqlx::query_as::<_, PromptItemImage>(
-        "SELECT * FROM prompt_item_images WHERE prompt_item_id = $1 ORDER BY sort_order ASC, created_at DESC"
-    )
-    .bind(id)
-    .fetch_all(pool)
-    .await?;
+    let mut images_map = fetch_images_map(pool, &[id]).await?;
+    let images = images_map.remove(&id).unwrap_or_default();
 
     let children = sqlx::query_as::<_, PromptItem>(
         "SELECT * FROM prompt_items WHERE parent_id = $1 ORDER BY created_at DESC"
@@ -129,7 +119,6 @@ pub async fn get_prompt_item_detail(pool: &PgPool, id: Uuid) -> Result<PromptIte
 
     Ok(PromptItemDetail {
         item,
-        pre_prompt,
         images,
         children: children_with_images,
     })
@@ -140,13 +129,13 @@ pub async fn create_prompt_item(pool: &PgPool, req: CreatePromptItemReq) -> Resu
     validate_category(&category)?;
 
     let item = sqlx::query_as::<_, PromptItem>(
-        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt_id, category)
+        "INSERT INTO prompt_items (name, description, current_prompt, pre_prompt, category)
          VALUES ($1, $2, $3, $4, $5) RETURNING *"
     )
     .bind(req.name)
     .bind(req.description)
     .bind(req.current_prompt)
-    .bind(req.pre_prompt_id)
+    .bind(req.pre_prompt.filter(|p| !p.trim().is_empty()))
     .bind(category)
     .fetch_one(pool)
     .await?;
@@ -206,12 +195,17 @@ pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemRe
     }
 
     // COALESCE 模式：只更新非 None 字段，None 时保留原值
+    // pre_prompt 额外区分空字符串：传 "" 表示清空，传 NULL 表示不修改
     let item = sqlx::query_as::<_, PromptItem>(
         "UPDATE prompt_items
          SET name            = COALESCE($1, name),
              description     = COALESCE($2, description),
              current_prompt  = COALESCE($3, current_prompt),
-             pre_prompt_id   = COALESCE($4, pre_prompt_id),
+             pre_prompt      = CASE
+                 WHEN $4::text IS NULL THEN pre_prompt
+                 WHEN btrim($4) = '' THEN NULL
+                 ELSE $4
+             END,
              notes           = COALESCE($5, notes),
              effect_rating   = COALESCE($6, effect_rating),
              category        = COALESCE($7, category),
@@ -221,7 +215,7 @@ pub async fn update_prompt_item(pool: &PgPool, id: Uuid, req: UpdatePromptItemRe
     .bind(req.name)
     .bind(req.description)
     .bind(req.current_prompt)
-    .bind(req.pre_prompt_id)
+    .bind(req.pre_prompt)
     .bind(req.notes)
     .bind(req.effect_rating)
     .bind(req.category)
@@ -262,7 +256,7 @@ pub async fn fork_prompt_item(pool: &PgPool, id: Uuid, req: ForkReq) -> Result<P
         name: new_name,
         description: source.description,
         current_prompt: new_prompt,
-        pre_prompt_id: source.pre_prompt_id,
+        pre_prompt: source.pre_prompt,
         category: Some(source.category),
     }).await?;
 
