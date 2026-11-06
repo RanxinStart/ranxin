@@ -31,32 +31,31 @@ const formData = ref({
   name: source.value?.name ? `${source.value.name} (迭代)` : "",
   description: source.value?.description || "",
   current_prompt: source.value?.current_prompt || "",
-  pre_prompt_id: source.value?.pre_prompt_id || (null as string | null),
+  pre_prompt: source.value?.pre_prompt || "",
   category: (source.value?.category || props.category || "text2image") as SceneCategory,
 });
 
 const prePrompts = ref<PrePrompt[]>([]);
 
-const selectedPrePrompt = computed(() => {
-  if (!formData.value.pre_prompt_id) return null;
-  return prePrompts.value.find((p) => p.id === formData.value.pre_prompt_id) || null;
-});
-
+/** 从库中选择前置：直接覆盖当前前置文本，保存时一并提交 */
 async function openPrePromptManager() {
   const result = (await useFunctionComponent({
     component: PrePromptManager,
-    props: { selectedPrePromptId: formData.value.pre_prompt_id },
+    props: { mode: "pick" },
   })) as PrePromptManagerResult | null;
   if (result) {
-    formData.value.pre_prompt_id = result.selectedId ?? null;
     if (result.prePrompts) {
       prePrompts.value = result.prePrompts;
+    }
+    if (result.selectedId) {
+      const picked = prePrompts.value.find((p) => p.id === result.selectedId);
+      if (picked) formData.value.pre_prompt = picked.content;
     }
   }
 }
 
 function clearPrePrompt() {
-  formData.value.pre_prompt_id = null;
+  formData.value.pre_prompt = "";
 }
 
 function setCategory(value: string | number | null) {
@@ -70,7 +69,7 @@ function save() {
     name: formData.value.name,
     description: formData.value.description,
     current_prompt: formData.value.current_prompt,
-    pre_prompt_id: formData.value.pre_prompt_id,
+    pre_prompt: formData.value.pre_prompt,
     category: formData.value.category,
   });
 }
@@ -87,7 +86,7 @@ function save() {
       <!-- 头部 -->
       <div class="flex items-center justify-between px-6 py-5 border-b border-gold-line">
         <h3 class="text-lg font-serif font-semibold text-ink tracking-wide">
-          {{ isEdit ? "编辑 Prompt Item" : "新建 Prompt Item" }}
+          {{ isEdit ? "编辑场景" : "新建场景" }}
         </h3>
         <button
           type="button"
@@ -149,37 +148,35 @@ function save() {
         </div>
 
         <div>
-          <div class="block text-sm font-medium text-ink-dim mb-2">前置 Prompt</div>
-
-          <button
-            type="button"
-            @click="openPrePromptManager"
-            class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white/60 border border-gold-line hover:border-gold/40 rounded-[3px] transition-colors group"
-          >
-            <Layers
-              class="w-4 h-4 text-ink-mute group-hover:text-gold transition-colors shrink-0"
-            />
-            <div class="flex-1 text-left min-w-0">
-              <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider">
-                前置 Prompt
-              </div>
-              <div
-                class="text-sm font-medium truncate"
-                :class="selectedPrePrompt ? 'text-ink' : 'text-ink-mute'"
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-sm font-medium text-ink-dim">前置 Prompt</div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="openPrePromptManager"
+                class="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white/60 border border-gold-line hover:border-gold/40 text-ink-dim rounded-[2px] transition-colors"
               >
-                {{ selectedPrePrompt?.title || "点击选择前置 Prompt" }}
-              </div>
+                <Layers class="w-3.5 h-3.5" />
+                从库中选择
+              </button>
+              <button
+                v-if="formData.pre_prompt"
+                type="button"
+                @click="clearPrePrompt"
+                class="px-2.5 py-1 text-xs font-medium text-ink-mute hover:text-ink transition-colors"
+              >
+                清空
+              </button>
             </div>
-            <button
-              v-if="selectedPrePrompt"
-              type="button"
-              @click.stop="clearPrePrompt"
-              class="p-1 hover:bg-ink/[0.06] rounded-full text-ink-mute hover:text-ink transition-colors shrink-0"
-              title="清除选择"
-            >
-              <X class="w-4 h-4" />
-            </button>
-          </button>
+          </div>
+
+          <textarea
+            id="scene-pre-prompt"
+            v-model="formData.pre_prompt"
+            rows="5"
+            class="w-full bg-white/70 border border-gold-line rounded-[2px] px-4 py-3 text-ink focus:bg-paper-soft focus:border-gold/50 focus:ring-1 focus:ring-gold/25 outline-none transition-all font-mono text-sm placeholder:text-ink-mute"
+            placeholder="选择库中的前置会覆盖这里的内容，也可直接编辑..."
+          ></textarea>
         </div>
       </div>
 

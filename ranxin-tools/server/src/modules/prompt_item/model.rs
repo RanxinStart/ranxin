@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
+use crate::modules::prompt_tag::model::PromptTag;
 
 #[derive(Debug, Serialize, FromRow)]
 pub struct PromptItem {
@@ -9,7 +10,7 @@ pub struct PromptItem {
     pub name: String,
     pub description: Option<String>,
     pub current_prompt: String,
-    pub pre_prompt_id: Option<Uuid>,
+    pub pre_prompt: Option<String>,
     pub parent_id: Option<Uuid>,
     pub notes: Option<String>,
     pub effect_rating: Option<i16>,
@@ -29,6 +30,10 @@ pub struct PromptItemImage {
     pub sort_order: i32,
     pub content_hash: Option<String>,
     pub created_at: DateTime<Utc>,
+    /// 图片携带的标签（由关联表装配，非表字段）
+    #[sqlx(skip)]
+    #[serde(default)]
+    pub tags: Vec<PromptTag>,
 }
 
 impl crate::cos::CosObjectUrl for PromptItemImage {
@@ -38,13 +43,6 @@ impl crate::cos::CosObjectUrl for PromptItemImage {
     fn cos_url_mut(&mut self) -> &mut String {
         &mut self.cos_url
     }
-}
-
-#[derive(Debug, Serialize, FromRow)]
-pub struct PrePromptSummary {
-    pub id: Uuid,
-    pub title: String,
-    pub content: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -58,7 +56,6 @@ pub struct PromptItemWithImages {
 pub struct PromptItemDetail {
     #[serde(flatten)]
     pub item: PromptItem,
-    pub pre_prompt: Option<PrePromptSummary>,
     pub images: Vec<PromptItemImage>,
     pub children: Vec<PromptItemWithImages>,
 }
@@ -95,7 +92,7 @@ pub struct CreatePromptItemReq {
     pub name: String,
     pub description: Option<String>,
     pub current_prompt: String,
-    pub pre_prompt_id: Option<Uuid>,
+    pub pre_prompt: Option<String>,
     pub category: Option<String>,
 }
 
@@ -129,7 +126,8 @@ pub struct UpdatePromptItemReq {
     pub name: Option<String>,
     pub description: Option<String>,
     pub current_prompt: Option<String>,
-    pub pre_prompt_id: Option<Uuid>,
+    /// 传 null 表示不修改；传空字符串表示清空
+    pub pre_prompt: Option<String>,
     pub notes: Option<String>,
     pub effect_rating: Option<i16>,
     pub category: Option<String>,

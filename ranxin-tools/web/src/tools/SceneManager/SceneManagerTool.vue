@@ -1,24 +1,36 @@
 <script setup lang="ts">
-import { Images, Layers, Plus, Settings } from "@lucide/vue";
+import { BookOpen, FilePlus2, Images, Layers, Plus, Settings, Tag } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { computed, onMounted, ref } from "vue";
 import { apiClient } from "@/composables/useApi";
 import ChildResultDetail from "@/popup/scene-manager/ChildResultDetail.vue";
+import PrePromptManager from "@/popup/scene-manager/PrePromptManager.vue";
+import ResultFormModal from "@/popup/scene-manager/ResultFormModal.vue";
+import { createResultWithImages } from "@/popup/scene-manager/resultApi";
 import SceneDialog from "@/popup/scene-manager/SceneDialog.vue";
 import SceneLibraryDialog from "@/popup/scene-manager/SceneLibraryDialog.vue";
+import TagManagerDialog from "@/popup/scene-manager/TagManagerDialog.vue";
 import {
+  type PrePromptManagerResult,
   type PromptImage,
   type PromptItem,
   type PromptItemPayload,
   type PromptResult,
+  type PromptTag,
+  type ResultFormModalResult,
   SCENE_CATEGORIES,
   type SceneCategory,
   type SceneLibraryResult,
+  type TagManagerResult,
 } from "@/popup/scene-manager/types";
 import PromptItemDetail from "@/tools/SceneManager/components/PromptItemDetail.vue";
 
 const activeCategory = ref<SceneCategory>("text2image");
 const results = ref<PromptResult[]>([]);
+const scenes = ref<PromptItem[]>([]);
+const tags = ref<PromptTag[]>([]);
+// 当前选中的标签筛选（null 表示不过滤）
+const selectedTagId = ref<string | null>(null);
 const loading = ref(true);
 
 const activeIndex = computed(() =>
@@ -28,7 +40,32 @@ const activeIndex = computed(() =>
 const activeMeta = computed(() => SCENE_CATEGORIES[activeIndex.value]);
 
 const filteredResults = computed(() =>
-  results.value.filter((r) => r.parent_category === activeCategory.value),
+  results.value.filter((r) => {
+    if (r.parent_category !== activeCategory.value) return false;
+    if (!selectedTagId.value) return true;
+    return (r.images || []).some((img) =>
+      (img.tags || []).some((tag) => tag.id === selectedTagId.value),
+    );
+  }),
+);
+
+/** 当前分类下各标签命中的图片数量，用于筛选条 */
+const tagCounts = computed(() => {
+  const counts: Record<string, number> = {};
+  for (const result of results.value) {
+    if (result.parent_category !== activeCategory.value) continue;
+    for (const img of result.images || []) {
+      for (const tag of img.tags || []) {
+        counts[tag.id] = (counts[tag.id] || 0) + 1;
+      }
+    }
+  }
+  return counts;
+});
+
+/** 当前分类下的场景，用于「新建结果」时选择归属 */
+const activeScenes = computed(() =>
+  scenes.value.filter((s) => (s.category || "text2image") === activeCategory.value),
 );
 
 const categoryCounts = computed(() => {
@@ -41,15 +78,26 @@ const categoryCounts = computed(() => {
 });
 
 onMounted(async () => {
-  await fetchResults();
+  await refreshAll();
 });
 
-async function fetchResults() {
+async function refreshAll() {
   loading.value = true;
   try {
-    results.value = ((await apiClient.get("/prompt-items/results")) as PromptResult[]) || [];
+    const [resultList, sceneList, tagList] = (await Promise.all([
+      apiClient.get("/prompt-items/results"),
+      apiClient.get("/prompt-items"),
+      apiClient.get("/prompt-tags"),
+    ])) as unknown as [PromptResult[], PromptItem[], PromptTag[]];
+    results.value = resultList || [];
+    scenes.value = sceneList || [];
+    tags.value = tagList || [];
+    // 选中的标签被删除时自动回到「全部」
+    if (selectedTagId.value && !tags.value.some((t) => t.id === selectedTagId.value)) {
+      selectedTagId.value = null;
+    }
   } catch (e) {
-    console.error("Failed to load results", e);
+    console.error("Failed to load scene manager data", e);
   } finally {
     loading.value = false;
   }
@@ -76,6 +124,19 @@ function getCoverImage(result: PromptResult): PromptImage | null {
   );
 }
 
+/** 结果卡片上展示的标签：汇总该结果所有图片的标签并去重 */
+function resultTags(result: PromptResult): PromptTag[] {
+  const map = new Map<string, PromptTag>();
+  for (const img of result.images || []) {
+    for (const tag of img.tags || []) map.set(tag.id, tag);
+  }
+  return Array.from(map.values());
+}
+
+function toggleTagFilter(tagId: string) {
+  selectedTagId.value = selectedTagId.value === tagId ? null : tagId;
+}
+
 async function openCreateScene() {
   const result = (await useFunctionComponent({
     component: SceneDialog,
@@ -88,7 +149,7 @@ async function openCreateScene() {
       component: PromptItemDetail,
       props: { item: created },
     });
-    await fetchResults();
+    await refreshAll();
   } catch (e) {
     console.error("Failed to create prompt item", e);
   }
@@ -100,7 +161,45 @@ async function openSceneLibrary() {
     props: { category: activeCategory.value },
   })) as SceneLibraryResult | null;
   if (result?.changed) {
-    await fetchResults();
+    await refreshAll();
+  }
+}
+
+/** 前置 Prompt 独立管理：仅增删改，不参与场景选择 */
+async function openPrePromptLibrary() {
+  (await useFunctionComponent({
+    component: PrePromptManager,
+    props: { mode: "manage" },
+  })) as PrePromptManagerResult | null;
+}
+
+/** 标签管理：独立增删改，关闭后刷新标签与结果 */
+async function openTagManager() {
+  const result = (await useFunctionComponent({
+    component: TagManagerDialog,
+  })) as TagManagerResult | null;
+  if (result?.changed) {
+    await refreshAll();
+  }
+}
+
+/** 新建结果：先在当前分类中选择归属场景 */
+async function openCreateResult() {
+  if (activeScenes.value.length === 0) {
+    alert("当前分类还没有场景，请先新建场景");
+    return;
+  }
+  const result = (await useFunctionComponent({
+    component: ResultFormModal,
+    props: { scenes: activeScenes.value },
+  })) as ResultFormModalResult | null;
+  if (!result?.parentId) return;
+  try {
+    await createResultWithImages(result.parentId, result);
+    await refreshAll();
+  } catch (e) {
+    console.error("Failed to create result", e);
+    alert("保存失败，请重试");
   }
 }
 
@@ -111,10 +210,10 @@ async function openResultDetail(result: PromptResult) {
   } as PromptItem;
   const detail = (await useFunctionComponent({
     component: ChildResultDetail,
-    props: { child: result, parentItem },
+    props: { child: result, parentItem, prePromptContent: result.pre_prompt || "" },
   })) as { refresh?: boolean; deleted?: boolean } | null;
   if (detail?.refresh || detail?.deleted) {
-    await fetchResults();
+    await refreshAll();
   }
 }
 </script>
@@ -126,6 +225,14 @@ async function openResultDetail(result: PromptResult) {
       <div class="flex items-center gap-2">
         <button
           type="button"
+          @click="openPrePromptLibrary"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-ink/[0.04] text-ink-dim font-medium rounded-[3px] hover:bg-ink/[0.08] transition-all text-sm focus:outline-none"
+        >
+          <BookOpen class="w-4 h-4" />
+          前置 Prompt
+        </button>
+        <button
+          type="button"
           @click="openSceneLibrary"
           class="flex items-center gap-1.5 px-3 py-1.5 bg-ink/[0.04] text-ink-dim font-medium rounded-[3px] hover:bg-ink/[0.08] transition-all text-sm focus:outline-none"
         >
@@ -134,11 +241,27 @@ async function openResultDetail(result: PromptResult) {
         </button>
         <button
           type="button"
+          @click="openTagManager"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-ink/[0.04] text-ink-dim font-medium rounded-[3px] hover:bg-ink/[0.08] transition-all text-sm focus:outline-none"
+        >
+          <Tag class="w-4 h-4" />
+          标签管理
+        </button>
+        <button
+          type="button"
           @click="openCreateScene"
-          class="flex items-center gap-1.5 px-3 py-1.5 bg-sky/10 text-sky font-medium rounded-[3px] hover:bg-sky/20 transition-all text-sm focus:outline-none"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-ink/[0.04] text-ink-dim font-medium rounded-[3px] hover:bg-ink/[0.08] transition-all text-sm focus:outline-none"
         >
           <Plus class="w-4 h-4" />
           新建场景
+        </button>
+        <button
+          type="button"
+          @click="openCreateResult"
+          class="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-white font-semibold rounded-[3px] hover:bg-gold/85 transition-all text-sm focus:outline-none"
+        >
+          <FilePlus2 class="w-4 h-4" />
+          新建结果
         </button>
       </div>
     </Teleport>
@@ -189,6 +312,40 @@ async function openResultDetail(result: PromptResult) {
       </span>
     </div>
 
+    <!-- 标签筛选：点击切换，再次点击取消 -->
+    <div v-if="tags.length" class="flex flex-wrap items-center gap-2">
+      <span class="text-[10px] tracking-[0.16em] text-ink-mute uppercase">标签筛选</span>
+      <button
+        type="button"
+        @click="selectedTagId = null"
+        class="px-2.5 py-1 text-[11px] font-medium rounded-[2px] border transition-colors"
+        :class="
+          selectedTagId === null
+            ? 'bg-gold text-white border-gold'
+            : 'bg-white/60 text-ink-dim border-gold-line hover:border-gold/40'
+        "
+      >
+        全部
+      </button>
+      <button
+        v-for="tag in tags"
+        :key="tag.id"
+        type="button"
+        @click="toggleTagFilter(tag.id)"
+        class="px-2.5 py-1 text-[11px] font-medium rounded-[2px] border transition-colors"
+        :class="
+          selectedTagId === tag.id
+            ? 'bg-gold text-white border-gold'
+            : 'bg-white/60 text-ink-dim border-gold-line hover:border-gold/40'
+        "
+      >
+        {{ tag.name }}
+        <span v-if="tagCounts[tag.id]" class="font-mono opacity-70">
+          · {{ tagCounts[tag.id] }}
+        </span>
+      </button>
+    </div>
+
     <!-- 加载骨架屏 -->
     <div v-if="loading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <div
@@ -206,20 +363,20 @@ async function openResultDetail(result: PromptResult) {
         <Settings class="w-8 h-8 text-ink-mute" />
       </div>
       <p class="text-ink-mute text-sm font-medium">
-        这个分类还没有结果，先创建场景并在场景内沉淀结果
+        这个分类还没有结果，可以直接新建结果并选择归属场景
       </p>
       <div class="mt-5 flex items-center justify-center gap-3">
         <button
           type="button"
-          @click="openSceneLibrary"
-          class="px-4 py-2 text-sm font-medium border border-gold-line rounded-[3px] text-ink-dim hover:border-gold/40 hover:text-ink transition-colors"
+          @click="openCreateResult"
+          class="px-4 py-2 text-sm font-semibold bg-gold text-white rounded-[3px] hover:bg-gold/85 transition-colors"
         >
-          查看场景模板
+          新建结果
         </button>
         <button
           type="button"
           @click="openCreateScene"
-          class="px-4 py-2 text-sm font-semibold bg-sky/10 text-sky rounded-[3px] hover:bg-sky/20 transition-colors"
+          class="px-4 py-2 text-sm font-medium border border-gold-line rounded-[3px] text-ink-dim hover:border-gold/40 hover:text-ink transition-colors"
         >
           新建场景
         </button>
@@ -259,6 +416,25 @@ async function openResultDetail(result: PromptResult) {
             <Images class="w-2.5 h-2.5 text-white/90" />
             <span class="text-[9px] text-white/90 font-medium truncate max-w-[9rem]">
               {{ result.parent_name }}
+            </span>
+          </div>
+          <!-- 标签：显示该结果图片上的标签 -->
+          <div
+            v-if="resultTags(result).length"
+            class="absolute bottom-2 left-2 right-2 flex flex-wrap items-center gap-1"
+          >
+            <span
+              v-for="tag in resultTags(result).slice(0, 3)"
+              :key="tag.id"
+              class="px-1.5 py-0.5 text-[9px] font-semibold bg-ink/55 text-white/90 backdrop-blur-sm rounded-[2px]"
+            >
+              {{ tag.name }}
+            </span>
+            <span
+              v-if="resultTags(result).length > 3"
+              class="px-1.5 py-0.5 text-[9px] font-semibold bg-ink/55 text-white/90 backdrop-blur-sm rounded-[2px]"
+            >
+              +{{ resultTags(result).length - 3 }}
             </span>
           </div>
         </div>

@@ -2,7 +2,6 @@
 import {
   Check,
   ChevronDown,
-  ChevronRight,
   ClipboardCopy,
   Copy,
   FileText,
@@ -18,15 +17,13 @@ import { useClipboard } from "@vueuse/core";
 import { computed, onMounted, ref } from "vue";
 import { apiClient } from "@/composables/useApi";
 import { useConfirm } from "@/composables/useConfirm";
-import { useImageUpload } from "@/composables/useImageUpload";
 import ChildResultDetail from "@/popup/scene-manager/ChildResultDetail.vue";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import PrePromptManager from "@/popup/scene-manager/PrePromptManager.vue";
 import ResultFormModal from "@/popup/scene-manager/ResultFormModal.vue";
+import { createResultWithImages } from "@/popup/scene-manager/resultApi";
 import type {
   ChildResultDetailResult,
-  NewPromptImage,
-  PrePrompt,
   PrePromptManagerResult,
   PromptChild,
   PromptImage,
@@ -43,7 +40,6 @@ const { close, confirm } = usePopupMethods();
 // 两个独立 clipboard 实例，各自维护 copied 状态，避免两个复制按钮互相干扰
 const { copy: copyCurrent, copied: copiedCurrent } = useClipboard();
 const { copy: copyFull, copied: copiedFull } = useClipboard();
-const { uploadImage } = useImageUpload();
 
 // ===== 详情数据 =====
 const promptItem = ref<PromptItem | null>(null);
@@ -51,9 +47,8 @@ const loading = ref(true);
 const saving = ref(false);
 const saved = ref(false);
 
-// ===== 前置 Prompt =====
-const prePrompts = ref<PrePrompt[]>([]);
-const selectedPrePromptId = ref<string | null>(null);
+// ===== 前置 Prompt（独立文本字段，随保存一起提交） =====
+const editablePrePrompt = ref("");
 
 // ===== 当前 Prompt 编辑 =====
 const editableCurrentPrompt = ref("");
@@ -64,13 +59,8 @@ const children = ref<PromptChild[]>([]);
 // ===== 当前 Item 图片展示 =====
 const showCurrentImages = ref(false);
 
-const selectedPrePrompt = computed(() => {
-  if (!selectedPrePromptId.value) return null;
-  return prePrompts.value.find((p) => p.id === selectedPrePromptId.value) || null;
-});
-
 const effectivePrompt = computed(() => {
-  const pre = selectedPrePrompt.value?.content || "";
+  const pre = editablePrePrompt.value || "";
   const cur = editableCurrentPrompt.value || "";
   return pre && cur ? `${pre}\n\n${cur}` : pre || cur;
 });
@@ -83,23 +73,13 @@ function imageUrls(list: PromptImage[]): string[] {
 }
 
 onMounted(async () => {
-  await loadPrePrompts();
   await fetchItem();
 });
 
 function initFromProps() {
   editableCurrentPrompt.value =
     promptItem.value?.current_prompt || props.item?.current_prompt || "";
-  selectedPrePromptId.value = promptItem.value?.pre_prompt_id || props.item?.pre_prompt_id || null;
-}
-
-async function loadPrePrompts() {
-  try {
-    prePrompts.value = ((await apiClient.get("/pre-prompts")) as PrePrompt[]) || [];
-  } catch (e) {
-    console.error("Failed to load pre-prompts", e);
-    prePrompts.value = [];
-  }
+  editablePrePrompt.value = promptItem.value?.pre_prompt || props.item?.pre_prompt || "";
 }
 
 async function fetchItem() {
@@ -116,13 +96,14 @@ async function fetchItem() {
   }
 }
 
-// ===== 保存当前 Prompt =====
-async function saveCurrentPrompt() {
+// ===== 保存 Prompt（前置 + 当前一起提交） =====
+async function savePrompts() {
   if (!props.item?.id) return;
   saving.value = true;
   try {
     await apiClient.put(`/prompt-items/${props.item.id}`, {
       current_prompt: editableCurrentPrompt.value,
+      pre_prompt: editablePrePrompt.value,
     });
     saved.value = true;
     setTimeout(() => {
@@ -136,17 +117,6 @@ async function saveCurrentPrompt() {
   }
 }
 
-async function savePrePromptSelection() {
-  if (!props.item?.id) return;
-  try {
-    await apiClient.put(`/prompt-items/${props.item.id}`, {
-      pre_prompt_id: selectedPrePromptId.value,
-    });
-  } catch (e) {
-    console.error("Failed to save pre-prompt selection", e);
-  }
-}
-
 /** 复制当前 Prompt（不含前置） */
 function copyCurrentPrompt() {
   copyCurrent(editableCurrentPrompt.value || "");
@@ -156,11 +126,6 @@ function copyCurrentPrompt() {
 function copyFullPrompt() {
   copyFull(effectivePrompt.value);
 }
-
-// ===== 图片上传 =====
-// 使用公共 useImageUpload composable（转 WebP → hash 查重 → 上传 → 确认）
-// COS 路径：ranxin-tools/scene-manager/{hash}.webp
-const UPLOAD_OPTS = { app: "ranxin-tools", tool: "scene-manager" };
 
 // 纯前端：将子结果的 current_prompt 填入左栏编辑框，不调 API
 function overwriteCurrentPrompt(child: PromptChild) {
@@ -178,23 +143,19 @@ function forkFromChild(child: PromptChild) {
 }
 
 function clearPrePrompt() {
-  selectedPrePromptId.value = null;
-  savePrePromptSelection();
+  editablePrePrompt.value = "";
 }
 
 // ===== 函数式弹框 =====
+/** 从库中选择前置：覆盖当前前置文本，点保存时一起提交 */
 async function openPrePromptManager() {
   const result = (await useFunctionComponent({
     component: PrePromptManager,
-    props: { selectedPrePromptId: selectedPrePromptId.value },
+    props: { mode: "pick" },
   })) as PrePromptManagerResult | null;
-  if (result) {
-    selectedPrePromptId.value = result.selectedId ?? null;
-    if (result.prePrompts) {
-      prePrompts.value = result.prePrompts;
-    }
-    await savePrePromptSelection();
-  }
+  if (!result?.selectedId) return;
+  const picked = result.prePrompts?.find((p) => p.id === result.selectedId);
+  if (picked) editablePrePrompt.value = picked.content;
 }
 
 async function openResultModal() {
@@ -205,50 +166,7 @@ async function openResultModal() {
   if (!result || !props.item?.id) return;
 
   try {
-    // 1. 先创建子结果（不传 images）
-    const child = (await apiClient.post(`/prompt-items/${props.item.id}/results`, {
-      current_prompt: result.current_prompt,
-    })) as PromptChild;
-    const childId = child.id;
-
-    // 2. 上传图片并注册
-    //    统一走 uploadImage：convertToWebP 会自动跳过 WebP 输入的重编码，
-    //    hash 与首次上传一致 → 后端去重命中 → 直接复用 COS 对象，零质量损失
-    const imagesToRegister: NewPromptImage[] = [];
-
-    // 输入参考图（多张）
-    const inputImageFiles = result.inputImageFiles || [];
-    for (let i = 0; i < inputImageFiles.length; i++) {
-      const file = inputImageFiles[i];
-      const uploaded = await uploadImage(file, UPLOAD_OPTS);
-      imagesToRegister.push({
-        cos_key: uploaded.cos_key,
-        cos_url: uploaded.cos_url,
-        filename: uploaded.filename,
-        image_type: "input",
-        sort_order: i,
-        content_hash: uploaded.content_hash,
-      });
-    }
-
-    // 输出结果图（单张）
-    if (result.outputImageFile) {
-      const uploaded = await uploadImage(result.outputImageFile, UPLOAD_OPTS);
-      imagesToRegister.push({
-        cos_key: uploaded.cos_key,
-        cos_url: uploaded.cos_url,
-        filename: uploaded.filename,
-        image_type: "output",
-        sort_order: 0,
-        content_hash: uploaded.content_hash,
-      });
-    }
-
-    // 3. 批量注册图片到子结果
-    if (imagesToRegister.length > 0) {
-      await apiClient.post(`/prompt-items/${childId}/images`, imagesToRegister);
-    }
-
+    await createResultWithImages(props.item.id, result);
     await fetchItem();
   } catch (e) {
     console.error("Failed to create result", e);
@@ -274,10 +192,8 @@ async function deleteChild(child: PromptChild) {
 }
 
 async function openChildDetail(child: PromptChild) {
-  // 子结果自己的前置 Prompt（按 child.pre_prompt_id 查找，与父级独立）
-  const childPreContent = child.pre_prompt_id
-    ? prePrompts.value.find((p) => p.id === child.pre_prompt_id)?.content || ""
-    : "";
+  // 子结果自带的前置 Prompt 文本（与父级独立）
+  const childPreContent = child.pre_prompt || "";
   const result = (await useFunctionComponent({
     component: ChildResultDetail,
     props: {
@@ -380,7 +296,7 @@ function openOutputImage(index: number) {
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  @click="saveCurrentPrompt"
+                  @click="savePrompts"
                   :disabled="saving"
                   class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-500/10 text-emerald-700 hover:bg-green-500/20 rounded-[2px] transition-colors disabled:opacity-50"
                 >
@@ -490,39 +406,40 @@ function openOutputImage(index: number) {
             </div>
           </section>
 
-          <!-- 前置 Prompt -->
+          <!-- 前置 Prompt（独立文本字段，保存时与当前 Prompt 一起提交） -->
           <section class="shrink-0">
-            <button
-              type="button"
-              @click="openPrePromptManager"
-              class="w-full flex items-center gap-2.5 px-4 py-2.5 bg-white/60 border border-gold-line hover:border-gold/40 rounded-[3px] transition-colors group"
-            >
-              <Layers
-                class="w-4 h-4 text-ink-mute group-hover:text-sky transition-colors shrink-0"
-              />
-              <div class="flex-1 text-left min-w-0">
-                <div class="text-[10px] text-ink-mute font-semibold uppercase tracking-wider">
-                  前置 Prompt
-                </div>
-                <div
-                  class="text-sm font-medium truncate"
-                  :class="selectedPrePrompt ? 'text-ink' : 'text-ink-mute'"
-                >
-                  {{ selectedPrePrompt?.title || "点击选择前置 Prompt" }}
-                </div>
-              </div>
-              <button
-                v-if="selectedPrePrompt"
-                type="button"
-                @click.stop="clearPrePrompt"
-                class="p-1 hover:bg-ink/[0.06] rounded-full text-ink-mute hover:text-ink-dim transition-colors shrink-0"
+            <div class="flex items-center justify-between mb-2">
+              <h4
+                class="text-sm font-bold text-ink-dim uppercase tracking-wider flex items-center gap-2"
               >
-                <X class="w-3.5 h-3.5" />
-              </button>
-              <ChevronRight
-                class="w-4 h-4 text-ink-mute group-hover:text-sky transition-colors shrink-0"
-              />
-            </button>
+                <Layers class="w-4 h-4 text-sky" />
+                前置 Prompt
+              </h4>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="openPrePromptManager"
+                  class="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-sky/10 text-sky hover:bg-sky/20 rounded-[2px] transition-colors"
+                >
+                  <Layers class="w-3.5 h-3.5" />
+                  从库中选择
+                </button>
+                <button
+                  v-if="editablePrePrompt"
+                  type="button"
+                  @click="clearPrePrompt"
+                  class="px-2.5 py-1 text-xs font-medium text-ink-mute hover:text-ink transition-colors"
+                >
+                  清空
+                </button>
+              </div>
+            </div>
+            <textarea
+              v-model="editablePrePrompt"
+              rows="5"
+              placeholder="选择库中的前置会覆盖这里的内容，点保存时一并提交..."
+              class="w-full px-3 py-2 bg-white/70 border border-gold-line rounded-[2px] text-sm text-ink focus:border-gold focus:outline-none transition-colors resize-y font-mono leading-relaxed"
+            ></textarea>
           </section>
 
           <!-- 新建结果按钮 -->
