@@ -14,6 +14,7 @@ use crate::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", axum::routing::get(handler::list_prompt_items).post(handler::create_prompt_item))
+        .route("/results", axum::routing::get(handler::list_results))
         .route("/{id}", axum::routing::get(handler::get_prompt_item).put(handler::update_prompt_item).delete(handler::delete_prompt_item))
         .route("/{id}/fork", post(handler::fork_prompt_item))
         .route("/{id}/results", post(handler::create_result))

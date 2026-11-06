@@ -13,6 +13,7 @@ pub struct PromptItem {
     pub parent_id: Option<Uuid>,
     pub notes: Option<String>,
     pub effect_rating: Option<i16>,
+    pub category: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -70,6 +71,24 @@ pub struct PromptItemListItem {
     pub result_count: i64,
 }
 
+/// 平铺结果列表行：子结果 + 所属场景名称与分类
+#[derive(Debug, FromRow)]
+pub struct PromptResultRow {
+    #[sqlx(flatten)]
+    pub item: PromptItem,
+    pub parent_name: String,
+    pub parent_category: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PromptResultListItem {
+    #[serde(flatten)]
+    pub item: PromptItem,
+    pub parent_name: String,
+    pub parent_category: String,
+    pub images: Vec<PromptItemImage>,
+}
+
 // 创建顶层 Item
 #[derive(Debug, Deserialize)]
 pub struct CreatePromptItemReq {
@@ -77,6 +96,7 @@ pub struct CreatePromptItemReq {
     pub description: Option<String>,
     pub current_prompt: String,
     pub pre_prompt_id: Option<Uuid>,
+    pub category: Option<String>,
 }
 
 // 创建子结果（可带图片）
@@ -112,6 +132,7 @@ pub struct UpdatePromptItemReq {
     pub pre_prompt_id: Option<Uuid>,
     pub notes: Option<String>,
     pub effect_rating: Option<i16>,
+    pub category: Option<String>,
 }
 
 // 更新 current_prompt（保存按钮）

@@ -2,12 +2,21 @@
 import { Layers, X } from "@lucide/vue";
 import { useFunctionComponent, usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
 import { computed, ref } from "vue";
+import BaseSelect from "@/components/BaseSelect.vue";
 import PrePromptManager from "./PrePromptManager.vue";
-import type { PrePrompt, PrePromptManagerResult, PromptItem } from "./types";
+import {
+  type PrePrompt,
+  type PrePromptManagerResult,
+  type PromptItem,
+  SCENE_CATEGORIES,
+  type SceneCategory,
+} from "./types";
 
 const props = defineProps<{
   item?: PromptItem | null;
   forkFrom?: PromptItem | null;
+  /** 新建时的默认分类（通常取当前激活的 Tab） */
+  category?: SceneCategory;
 }>();
 
 const visible = usePopupVisible();
@@ -16,11 +25,14 @@ const { close, confirm } = usePopupMethods();
 const source = computed(() => props.forkFrom || props.item);
 const isEdit = computed(() => !!props.item && !props.forkFrom);
 
+const categoryOptions = SCENE_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
+
 const formData = ref({
   name: source.value?.name ? `${source.value.name} (迭代)` : "",
   description: source.value?.description || "",
   current_prompt: source.value?.current_prompt || "",
   pre_prompt_id: source.value?.pre_prompt_id || (null as string | null),
+  category: (source.value?.category || props.category || "text2image") as SceneCategory,
 });
 
 const prePrompts = ref<PrePrompt[]>([]);
@@ -47,6 +59,11 @@ function clearPrePrompt() {
   formData.value.pre_prompt_id = null;
 }
 
+function setCategory(value: string | number | null) {
+  const matched = SCENE_CATEGORIES.find((c) => c.value === value);
+  if (matched) formData.value.category = matched.value;
+}
+
 function save() {
   if (!formData.value.name.trim()) return;
   confirm({
@@ -54,6 +71,7 @@ function save() {
     description: formData.value.description,
     current_prompt: formData.value.current_prompt,
     pre_prompt_id: formData.value.pre_prompt_id,
+    category: formData.value.category,
   });
 }
 </script>
@@ -106,6 +124,15 @@ function save() {
             class="w-full bg-white/70 border border-gold-line rounded-[2px] px-4 py-3 text-ink focus:bg-paper-soft focus:border-gold/50 focus:ring-1 focus:ring-gold/25 outline-none transition-all placeholder:text-ink-mute resize-none"
             placeholder="简单描述这个 Prompt Item 的用途..."
           ></textarea>
+        </div>
+
+        <div>
+          <div class="block text-sm font-medium text-ink-dim mb-2">分类</div>
+          <BaseSelect
+            :model-value="formData.category"
+            :options="categoryOptions"
+            @update:model-value="setCategory"
+          />
         </div>
 
         <div>
