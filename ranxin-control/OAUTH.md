@@ -41,7 +41,7 @@ MCP 自身暴露 `/.well-known/oauth-protected-resource` 和其 `/mcp` 变体。
 
 ## 本地验证
 
-- `web/`：`npm run build`。随后运行 `node scripts/preview-fixtures.mjs`，在 `http://127.0.0.1:4179` 查看标注“示例数据”的视觉预览；普通业务写操作不执行，示例授权撤销只改变内存数据。
+- `web/`：`bun run build`。随后运行 `bun scripts/preview-fixtures.mjs`，在 `http://127.0.0.1:4179` 查看标注“示例数据”的视觉预览；普通业务写操作不执行，示例授权撤销只改变内存数据。
 - `server/`：`cargo test --locked` 运行纯逻辑与路由拒绝测试。
 - PostgreSQL 集成：仅在已应用 control 迁移的、数据库名为 `ranxin_oauth_test` 的隔离本机 PG 上设置 `OAUTH_TEST_DATABASE_URL`，运行 `cargo test --locked oauth_postgres_end_to_end -- --ignored`。测试拒绝远程主机或其他数据库名，使用 DML-only 账号。
 - `ranxin-view/mcp-doc/`、`ranxin-agent-memory/mcp-rust/`：分别运行 `cargo test --locked`，覆盖入口拒绝、scope，以及真实 rmcp initialize / tools/list / 只读 tools/call（control 与业务后端使用本机替身）。

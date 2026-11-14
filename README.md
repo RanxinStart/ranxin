@@ -7,11 +7,11 @@
 日常图片、独立 HTML 和附件按任务保存，支持草稿、选用、归档、废稿及待落盘登记。
 
 ```powershell
-npm run workbench:render
-npm run workbench -- new personal-home --title "个人主页探索"
+bun run workbench -- new personal-home --title "个人主页探索"
+bun run workbench:dev
 ```
 
-打开 [本地工作台](workbench/index.html)，或阅读 [使用与备份说明](workbench/README.md)。AI 创作前读取 [工作台规则](workbench/AGENTS.md)。浏览页为本地生成文件，新克隆后须先运行 render；原始素材默认不进 Git，需要单独备份。
+运行后在本机浏览工作台应用，或阅读 [使用与备份说明](workbench/README.md)。AI 创作前读取 [工作台规则](workbench/AGENTS.md)。应用实时读取清单，无需生成静态浏览页；原始素材默认不进 Git，需要单独备份。
 
 ## 架构说明
 线上流量遵循 Host Nginx → Gateway → Project Entry → 内部服务。Host 和 Gateway 仅按域名转发，业务路径由各项目 Entry 管理。完整约定见 [架构规范](docs/standards/architecture.md)。

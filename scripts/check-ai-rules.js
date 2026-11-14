@@ -1,7 +1,7 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Check AI rule budgets and local Markdown link targets without reading .env files.
- * Run from any working directory: node <repo>/scripts/check-ai-rules.js
+ * Run from any working directory: bun <repo>/scripts/check-ai-rules.js
  */
 const fs = require('node:fs');
 const path = require('node:path');

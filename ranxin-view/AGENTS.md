@@ -17,8 +17,8 @@
 
 | 工作目录 | 命令 | 用途 |
 | --- | --- | --- |
-| `web/` | `npm run build` | TypeScript + Vite 构建 |
-| `web/` | `npm run lint` | 相关前端修改的 ESLint 检查 |
+| `web/` | `bun run build` | TypeScript + Vite 构建 |
+| `web/` | `bun run lint` | 相关前端修改的 ESLint 检查 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
 | `mcp-doc/` | `cargo check`；`cargo test` | MCP 编译与相关测试 |
 

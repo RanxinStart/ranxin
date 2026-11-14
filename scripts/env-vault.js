@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Ranxin Dimension - Env Vault
  * --------------------------------------------------------------------------
@@ -10,13 +10,13 @@
  *   - rm      : 删除子目录明文 .env / .env.*（保留根配置及 .env.enc），默认需二次确认
  *
  * 用法（直接调用）:
- *   node scripts/env-vault.js <lock|unlock> [--dir <子系统>|--root-only] [--password-stdin]
- *   node scripts/env-vault.js rm [--yes|-y]
+ *   bun scripts/env-vault.js <lock|unlock> [--dir <子系统>|--root-only] [--password-stdin]
+ *   bun scripts/env-vault.js rm [--yes|-y]
  *
- * 推荐 npm 脚本（根目录 package.json）:
- *   npm run env:lock -- --root-only # 仅加密根 .env 为可入库的 .env.enc
- *   npm run env:unlock -- --dir ranxin-tools --password-stdin
- *   npm run env:rm     -- --yes    # 删除所有明文 .env（保留 .env.enc，跳过确认）
+ * 推荐根脚本（根目录 package.json）:
+ *   bun run env:lock -- --root-only # 仅加密根 .env 为可入库的 .env.enc
+ *   bun run env:unlock -- --dir ranxin-tools --password-stdin
+ *   bun run env:rm     -- --yes     # 删除所有明文 .env（保留 .env.enc，跳过确认）
  * --------------------------------------------------------------------------
  */
 const crypto = require('crypto');
@@ -41,12 +41,12 @@ const ACTION_LABEL = { lock: '加密', unlock: '解密', rm: '删除明文' };
 function printHelp() {
   console.log('============= Ranxin Env Vault =============');
   console.log('用法:');
-  console.log('  node scripts/env-vault.js <lock|unlock> [--dir <子系统>|--root-only] [--password-stdin]');
-  console.log('  node scripts/env-vault.js rm [--yes|-y]');
-  console.log('推荐 npm 脚本:');
-  console.log('  npm run env:lock              # 从根 .env 读取 ENV_VAULT_PASSWORD');
-  console.log('  npm run env:unlock -- --dir ranxin-tools --password-stdin');
-  console.log('  npm run env:rm     -- --yes    # 删除所有明文 .env（保留 .env.enc）');
+  console.log('  bun scripts/env-vault.js <lock|unlock> [--dir <子系统>|--root-only] [--password-stdin]');
+  console.log('  bun scripts/env-vault.js rm [--yes|-y]');
+  console.log('推荐根脚本:');
+  console.log('  bun run env:lock              # 从根 .env 读取 ENV_VAULT_PASSWORD');
+  console.log('  bun run env:unlock -- --dir ranxin-tools --password-stdin');
+  console.log('  bun run env:rm     -- --yes   # 删除所有明文 .env（保留 .env.enc）');
   console.log('说明: lock/unlock 默认包含根 .env；--root-only 仅处理根配置');
   console.log('      --dir 仅处理目标子目录；rm 保留根配置和所有密文');
   console.log('============================================');

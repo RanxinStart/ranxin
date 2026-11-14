@@ -55,7 +55,7 @@ networks:
 
 ## 3. 构建参数与环境变量管理
 
-* **禁用硬编码的构建参数依赖**：不要在 `docker-compose.yaml` 中利用 `args` 向 `Dockerfile` 传递外部镜像名，除非该外部镜像是公网拉取的官方基础镜像（如 `node:22`、`python:3.12`）。
+* **禁用硬编码的构建参数依赖**：不要在 `docker-compose.yaml` 中利用 `args` 向 `Dockerfile` 传递外部镜像名，除非该外部镜像是公网拉取的官方基础镜像（如前端构建的 `oven/bun:1.4.4-slim`、Rust 构建的 `rust:1.92.0-slim-bookworm`）。
 * **私密信息分离**：凭证通过子系统根目录的 `.env` 与 `env_file` 注入，禁止在 Compose 或 Dockerfile 硬编码；本仓库禁止创建 `.env.example`，仅将 `.env.enc` 作为入库凭证参照，详见 [凭证规范](secrets-management.md)。
 * **默认端口陷阱**：对于端口等有代码默认值（如 80）的变量，如果希望使用默认值，请直接**删除** `.env` 中的该行。**绝对禁止写成 `PORT=`（留空）**，因为这会被不同语言的底层环境变量读取库解析为空字符串 `""`，从而导致类型转换（如转为 `int`）时引发应用崩溃（Panic）。
 

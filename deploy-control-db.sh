@@ -56,7 +56,7 @@ fi
 [ -z "${CONTROL_JWT_SECRET}" ] && CONTROL_JWT_SECRET="$(openssl rand -base64 32)"
 
 # URL 编码密码，防止 !/@ 破坏 DATABASE_URL 解析
-ENCODED_DB_PASSWORD=$(python3 -c "import urllib.parse; print(urllib.parse.quote('''${CONTROL_DB_PASSWORD}''', safe=''))")
+ENCODED_DB_PASSWORD=$(printf '%s' "${CONTROL_DB_PASSWORD}" | bun --no-env-file -e 'let value=""; for await (const chunk of process.stdin) value += chunk; process.stdout.write(encodeURIComponent(value).replace(/[!\x27()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()));')
 
 echo "[setup] writing ${CONTROL_ENV}..."
 cat > "${CONTROL_ENV}" <<ENV_EOF

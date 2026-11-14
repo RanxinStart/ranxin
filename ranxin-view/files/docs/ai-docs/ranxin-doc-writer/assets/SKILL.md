@@ -167,11 +167,13 @@ attachments:
 
 ## Step 7: 构建与部署
 
-执行构建和同步：
+仅在已有构建授权范围内执行：
 
 ```bash
-cd /home/code-project/ranxin-view && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
+bun run --cwd ranxin-view/web build
 ```
+
+发布遵循仓库构建发布规则与 Compose 服务边界，不使用旧的宿主目录 rsync 部署流程。
 
 构建时 `docs/<category>/<slug>/assets/` 下的所有文件自动复制到 `dist/raw/<category>/<slug>/assets/`。
 

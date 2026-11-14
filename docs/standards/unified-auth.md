@@ -36,7 +36,7 @@
 4. **本地校验签名** — 子系统用共享密钥本地校验 JWT，无需每次回调 control
 5. **control 不可达时默认拒绝新登录** — 新建或重构流程返回明确的认证服务不可用响应，不新增本地账号回退。既有有效 JWT 按既定本地验证策略处理。
 
-**历史兼容例外（待迁移）**：agent-memory 的 `server/src/api/auth.py` 当前保留网络异常时的本地账号回退；这是现存实现差距，不是可选接入模板。其范围仅限该既有流程，control 返回拒绝或限流时不得回退。移除回退需在专项任务中同步迁移部署配置与测试，本次文档整理不改变运行时行为。
+agent-memory 的 Rust 后端同样只代理 control 登录，不再消费 `ADMIN_USER` / `ADMIN_PASS` 或签发本地登录令牌。旧配置项仅在授权的凭证维护中清理；普通代码迁移不读取、重写或解密 `.env` / `.env.enc`。
 
 ---
 
@@ -46,7 +46,7 @@
 |--------|----------|----------|------------|----------|
 | **ranxin-control** | ✅ 认证中心本身 | — | Cookie `auth_token` | — |
 | **ranxin-view** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 无降级 |
-| **ranxin-agent-memory** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer | 历史本地账号回退待迁移，禁止扩散 |
+| **ranxin-agent-memory** | 已接入 | Rust 代理 login + 返回 token JSON | Bearer | 无本地账号回退；control 不可达返回 503 |
 | **ranxin-data** | ✅ 已接入 | 代理 login + 设置本地 Cookie | Cookie `auth_token` | 无降级 |
 | **ranxin-tools** | ✅ 已接入 | 代理 login + 返回 token JSON | Bearer + Cookie | 公开访问由 auth-policy 配置，不是密码登录回退 |
 | **ranxin-vault** | 🗓️ Planning | — | — | — |
@@ -104,22 +104,7 @@ async fn login(
 }
 ```
 
-**关键代码模式（Python）：**
-
-以下是新建/重构 FastAPI 登录流程的错误处理示例；历史 agent-memory 回退不作为模板。
-
-```python
-from fastapi import HTTPException
-
-def admin_login(username: str, password: str) -> Optional[str]:
-    try:
-        token = _login_via_control(username, password)  # 优先 control
-        if token:
-            return token
-        return None  # control 拒绝，不回退
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=503, detail="统一认证服务暂不可用") from exc
-```
+登录代理必须区分上游拒绝、限流和不可用：账号或密码拒绝返回 401，上游或本地限流返回 429，control 网络失败或服务端不可用返回 503；任何分支都不能触发本地账号验证。测试应通过隔离的 control 替身覆盖这些分支，不使用历史默认账号登录断言。
 
 ### 3.3 JWT Claims 格式
 
@@ -179,6 +164,8 @@ let token = req.headers().get("authorization")
     .or_else(|| /* 从 Cookie auth_token 提取 */)
     .ok_or(StatusCode::UNAUTHORIZED)?;
 ```
+
+memory 等同时接受 MCP 委托与普通 API 凭证的后端另有入口优先级：请求只要携带 `X-MCP-Delegation`，就先向 control 的 `/api/mcp/backend/verify` 校验原始方法、外部路径和所属 backend；即使该头为空、格式错误、过期或已撤销，也必须拒绝，不能改用同一请求中的 Root/API Key 或 Bearer。无委托头时，memory 依次校验 `X-API-Key` 与 Bearer JWT。委托身份由请求上下文显式携带，不写入进程全局凭证缓存；普通 API Key 的正向缓存最长 60 秒。
 
 ### 3.6 鉴权策略：应用白名单 + 单独接口（⭐默认 401，白名单放行）
 
@@ -367,7 +354,7 @@ GET /api/auth/verify?token=<JWT>
 
 ## 7. 新子系统接入 SOP
 
-1. **添加依赖：** Cargo.toml 或 requirements.txt 添加 `reqwest`（Rust）或 `requests`（Python）
+1. **添加依赖：** 按依赖白名单在 Cargo.toml 配置 `reqwest` 等已批准依赖，提交对应 Cargo.lock
 2. **配置环境变量：** `.env` 添加 `JWT_SECRET`（与 control 一致）+ `CONTROL_URL=http://ranxin-control-server:80`
 3. **实现 login handler：** 代理调用 control `/api/auth/login`，从 Set-Cookie 提取 token，本地校验签名后返回
 4. **实现鉴权中间件：** 豁免 `/api/health` 和 `/api/auth/*`，从 Bearer 或 Cookie 提取 token，本地校验 JWT
@@ -384,7 +371,7 @@ GET /api/auth/verify?token=<JWT>
 2. **密钥轮换手动：** `JWT_SECRET` 变更需同步所有子系统 `.env` + `.env.enc`，无自动化机制。
 3. **ranxin-tools 前端未做登录注入：** 后端 login 端点已就绪，但前端无登录页和 token 注入逻辑。已通过「鉴权策略」（§3.6）将 `tools` 加入 `PUBLIC_APPS` 应用白名单，使工具默认公开、数据归公共用户；若某接口需登录，将前缀加入 `SECURED_PATHS`。
 4. **Cookie 与 Bearer：** control 当前的 host-only Cookie 不会自动发给兄弟子域；子系统可设置本地 Cookie，部分 SPA 当前采用 Bearer。不能从“不同子域”推导所有场景必须使用 localStorage；新增或调整存储方式时明确 HttpOnly Cookie/Bearer 的选择、XSS 防护与过期清理。
-5. **历史登录回退：** agent-memory 仍有本地账号兼容路径，范围与迁移要求见 §1，不能作为统一鉴权已完全收敛的证明。
+5. **代码与部署状态分开：** memory 源码移除本地账号回退不证明生产已切换；部署后仍须验证 control 不可达、错误凭证、429 与委托撤销，不能用源码或编译通过代替运行时证据。
 
 ---
 

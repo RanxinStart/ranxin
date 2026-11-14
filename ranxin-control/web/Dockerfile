@@ -1,13 +1,13 @@
 # ===== 构建阶段 =====
-FROM node:24-alpine AS builder
+FROM oven/bun:1.4.4-slim AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --frozen-lockfile
 
 COPY . .
-RUN npm run check && npm run build
+RUN bun --bun run check && bun --bun run build
 
 # ===== 运行阶段 =====
 FROM nginx:alpine

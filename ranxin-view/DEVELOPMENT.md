@@ -115,16 +115,15 @@ order: 1                   # 分类排序
 
 ```bash
 cd web
-pnpm dev      # 开发
-pnpm build    # 构建（包含 files/docs/**/assets/ → dist/raw/ 的复制逻辑）
-pnpm preview  # 预览构建结果
+bun install --frozen-lockfile
+bun run dev      # 开发
+bun run build    # 构建
+bun run preview  # 预览构建结果
 ```
 
 ### 部署命令
 
-```bash
-cd /home/code-project/ranxin-view/web && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
-```
+部署按[仓库构建与发布规则](../docs/guides/build-release.md)执行，前端产物由独立 Nginx 容器托管；不再使用旧 pnpm 构建与宿主目录 rsync 流程。
 
 ### nginx 配置
 

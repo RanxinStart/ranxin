@@ -4,7 +4,7 @@
 
 | 工作 | 必须先读 |
 |---|---|
-| 新建、迁移或核对 npm、Biome、TypeScript、Vite 与 Git 配置 | [前端配置基线与核对](../standards/frontend-config.md) |
+| 新建、迁移或核对 Bun、Biome、TypeScript、Vite 与 Git 配置 | [前端配置基线与核对](../standards/frontend-config.md) |
 | Vue 单文件组件、TypeScript、类型检查配置、路径别名 | [Vue 与 TypeScript 编码](../standards/vue-typescript.md) |
 | 组件及弹窗目录、接口类型与业务 API 边界 | [前后端结构标准](../standards/backend-frontend-structure.md) |
 | 通用组合式逻辑 | [VueUse 使用规范](../standards/vueuse.md) |
@@ -24,19 +24,19 @@
 | 样式与 UI | 每个适用项目使用 Tailwind CSS v4，第三方 UI 组件框架仅使用 Reka UI |
 | 弹窗 | 使用 `@stardev/fn-component-gen` 调用，Reka UI 提供弹窗原语 |
 
-使用 Vite 的原生 Rolldown 管线，定制打包选项写在 `build.rolldownOptions`。新配置禁止使用 `build.rollupOptions` 或以 `rolldown-vite` 别名替换正式 Vite 包。选择插件时核对当前 Vite 与 Rolldown 兼容性，安装前核对本地及容器构建环境的 Node.js 版本要求。 [Vite 8 发布说明](https://vite.dev/blog/announcing-vite8) · [Vite 构建配置](https://vite.dev/config/build-options)
+使用 Vite 的原生 Rolldown 管线，定制打包选项写在 `build.rolldownOptions`。新配置禁止使用 `build.rollupOptions` 或以 `rolldown-vite` 别名替换正式 Vite 包。选择插件时核对当前 Vite 与 Rolldown 兼容性，安装前核对本地及容器构建环境的 Bun 版本要求。 [Vite 8 发布说明](https://vite.dev/blog/announcing-vite8) · [Vite 构建配置](https://vite.dev/config/build-options)
 
 ## 初始化和自检
 
-在目标前端目录使用 Vite 的 `vue-ts` 模板初始化。安装前检查模板生成的直接依赖与 [白名单](../standards/dependency-allowlist.md)，再按 [前端配置基线](../standards/frontend-config.md) 核对 npm 脚本、工具版本、锁文件和各项配置。日常开发沿用项目配置，调整公共配置前先按基线核对。
+在目标前端目录使用 Vite 的 `vue-ts` 模板初始化。安装前检查模板生成的直接依赖与 [白名单](../standards/dependency-allowlist.md)，再按 [前端配置基线](../standards/frontend-config.md) 核对脚本、工具版本、锁文件和各项配置。日常开发沿用项目配置，调整公共配置前先按基线核对。
 
 | 层级 | 命令 | 何时运行 |
 |---|---|---|
-| 快 | `npm run lint`（`biome check .`） | 每次完成一轮前端改动后，作为秒级反馈目标 |
-| 中 | `npm run typecheck`（`vue-tsc --build`，增量） | 一个任务完成时及提交前，可用 `npm run check` 同时跑快检和类型检查 |
-| 全 | 冷启动环境中运行 `npm run check` | CI。按锁文件安装，检查整个前端目录，并执行项目要求的构建和行为测试 |
+| 快 | `bun run lint`（`biome check .`） | 每次完成一轮前端改动后，作为秒级反馈目标 |
+| 中 | `bun run typecheck`（`vue-tsc --build`，增量） | 一个任务完成时及提交前，可用 `bun run check` 同时跑快检和类型检查 |
+| 全 | 冷启动环境中运行 `bun run check` | CI。按锁文件安装，检查整个前端目录，并执行项目要求的构建和行为测试 |
 
-- CI 的冷启动检查从干净检出开始，且不恢复 `.tsbuildinfo`。如果运行器无法保证缓存为空，使用 `npm run lint` 和 `npm run typecheck -- --force` 强制重新检查项目引用，再执行 CI 的构建与测试步骤。缓存位置与测量方式见 [Vue 与 TypeScript 编码](../standards/vue-typescript.md#增量配置)。 [TypeScript 构建命令](https://www.typescriptlang.org/docs/handbook/project-references.html#build-mode-for-typescript)
+- CI 的冷启动检查从干净检出开始，且不恢复 `.tsbuildinfo`。如果运行器无法保证缓存为空，使用 `bun run lint` 和 `bun run typecheck -- --force` 强制重新检查项目引用，再执行 CI 的构建与测试步骤。缓存位置与测量方式见 [Vue 与 TypeScript 编码](../standards/vue-typescript.md#增量配置)。 [TypeScript 构建命令](https://www.typescriptlang.org/docs/handbook/project-references.html#build-mode-for-typescript)
 - 使用基线 `biome.json` 检查业务源码与项目配置，验证 Vue SFC 和 Tailwind 入口实际被解析。显式 `any` 与 `@ts-ignore` 的检查结果必须为失败。
 - Biome 自检默认只读，可用项目本地 CLI 执行 `biome check <路径>` 定位问题，修复后重新运行完整自检。Vue 语义、目录和依赖规则中工具未覆盖的部分按对应正文评审。 [Biome CLI](https://biomejs.dev/reference/cli/#biome-check)
 - 前端新建和迁移验收还需执行 `vite build`。功能改动按任务验证实际交互和接口行为。

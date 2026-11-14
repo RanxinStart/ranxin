@@ -45,17 +45,16 @@ React 18 · TypeScript · Vite · CSS Modules
 
 ## 常用命令
 
-```bash
-pnpm dev      # 开发
-pnpm build    # 构建
-pnpm preview  # 预览构建结果
-```
-
-**部署**：
+在 `web/` 目录执行：
 
 ```bash
-cd /home/code-project/ranxin-view && pnpm build && rsync -av --delete dist/ /var/www/ranxin-view/
+bun install --frozen-lockfile
+bun run dev      # 开发
+bun run build    # 构建
+bun run preview  # 预览构建结果
 ```
+
+**部署**：按[仓库构建与发布规则](../docs/guides/build-release.md)使用 Compose 独立构建、经 Project Entry 验证，不再使用旧的宿主静态目录同步命令。
 
 ---
 

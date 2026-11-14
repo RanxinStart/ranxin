@@ -56,7 +56,7 @@
           "cross-platform-tooling",
           "delivery-rollback"
         ],
-        "reviewedSourceHash": "5f5dde86926629de1a517cd4f711cbde4d1624bb1ce172ee005972eb6bf53116"
+        "reviewedSourceHash": "a889fb79c7bb2399adb5479f773200d77fa22633cff8caec3bfabaa3adf66cb4"
       }
     },
     {
@@ -72,9 +72,10 @@
         "topics": [
           "credentials-access",
           "privacy-retention",
-          "external-tools"
+          "external-tools",
+          "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "c241d5c9b73214ed950bc7abad27d7a62810562385204ce67214cb484aec1f0c"
+        "reviewedSourceHash": "bff35d21512dad9ebc160bd4e8e3a65714a34defbebe617c8441b0740de0889a"
       }
     },
     {
@@ -94,9 +95,10 @@
           "architecture-boundaries",
           "api-compatibility",
           "code-conventions",
-          "testing-evidence"
+          "testing-evidence",
+          "context-memory"
         ],
-        "reviewedSourceHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7"
+        "reviewedSourceHash": "08e061091335ed342fad559e4ce30ede10a5c94315c1ab98b07f234f2ea57423"
       }
     },
     {
@@ -112,9 +114,11 @@
         "topics": [
           "api-compatibility",
           "credentials-access",
-          "privacy-retention"
+          "privacy-retention",
+          "testing-evidence",
+          "context-memory"
         ],
-        "reviewedSourceHash": "f7e713c5a15fb66872771d57e3a3d8afee0e04bf73f346097ff3aa2b004506ab"
+        "reviewedSourceHash": "afa4812944f624baad9f7de3bc47e1f90d85679db5b99a56c3a5f541aa1c272b"
       }
     },
     {
@@ -162,7 +166,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a"
+        "reviewedSourceHash": "236acb4033520cc06e9d16ca8f4a66c1ec1db8a0d41453d855f1918cdfc89b7d"
       }
     },
     {
@@ -185,7 +189,7 @@
           "rule-experiments",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "5365a21bc7b4ce0df452fe3679cd27fcd8477eec95fb9fa65d0e0feb2c259e3d"
+        "reviewedSourceHash": "c4de18e8b51e1db98fd724fb2783edd7a27072eb8825f2d3db28841ba8b8c9d7"
       }
     },
     {
@@ -206,7 +210,7 @@
           "interaction-states",
           "motion-performance"
         ],
-        "reviewedSourceHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900"
+        "reviewedSourceHash": "cbc90a0dc0d37a073b668b200eb242fbf731ffd64da1ec44dccd76b32d3e41d8"
       }
     },
     {
@@ -220,7 +224,7 @@
       "status": "启用，作为探索入口；候选不自动执行",
       "associations": {
         "topics": [],
-        "reviewedSourceHash": "c9c56a6fa76d76456a6ecf632b34069d161953957c1b0fd81448fddf5658658b",
+        "reviewedSourceHash": "9b73387b2bfa13bcac48f04332c867dbd396a6e2130c9176f0cd93fcdc3aa52a",
         "notApplicableReason": "这是探索方向的导航与调研方法，不是某一候选主题的具体约定；通过头部入口和规则目录进入。"
       }
     },
@@ -247,7 +251,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59"
+        "reviewedSourceHash": "d240df703a023e8547156c6de21eaeba8ddb196b1bc71d5fe2e1bc51f9c5d816"
       }
     },
     {
@@ -276,7 +280,7 @@
           "progress-delivery",
           "autonomy-clarification"
         ],
-        "reviewedSourceHash": "feb5eac5fff04a868ea757f5bfd2e391a6b6272570fbdd812bad6dc0adbdea4f"
+        "reviewedSourceHash": "4555b6ee9db40867448298f97d1bbd816fa6ee37192f2c7ff73f7dab8993a796"
       }
     },
     {
@@ -301,7 +305,7 @@
           "cross-platform-tooling",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88"
+        "reviewedSourceHash": "f040a1c8c058353863c6c6a55bfae036cfc9d280e062de88c129c447c5b9f6f7"
       }
     },
     {
@@ -323,7 +327,7 @@
           "git-releases",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79"
+        "reviewedSourceHash": "aa5103fcefd8164bb10a6e67a563c45ebd6a91a8e50f66d52fd2dd54dd993aa9"
       }
     },
     {
@@ -434,7 +438,7 @@
           "code-conventions",
           "external-tools"
         ],
-        "reviewedSourceHash": "cddb10e4576b581d7b8acf6d6f3492b007a296da7b4318c253b14299e00bbc23"
+        "reviewedSourceHash": "0b4aa69d870f7228a6082b63cac6f5875a9da28f66ae3c5d9067c94ef5aa779e"
       }
     },
     {
@@ -448,9 +452,16 @@
       "categoryId": "subsystem-contexts",
       "associations": {
         "topics": [
-          "context-memory"
+          "context-memory",
+          "technology-priorities",
+          "architecture-boundaries",
+          "credentials-access",
+          "api-compatibility",
+          "testing-evidence",
+          "cross-platform-tooling",
+          "data-lifecycle"
         ],
-        "reviewedSourceHash": "760bbe3f128fa4563cea113d57a1e387b9100998c41b2b9b1876efd49ec0bbed"
+        "reviewedSourceHash": "c98a5dfb3d71723df839d3fdce595d4a09a4b1a2aadab1857ce82bd2a3e2c390"
       }
     },
     {
@@ -468,7 +479,7 @@
           "code-conventions",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "4b64d45c818ca28a026c30e77525bf061c7490f9466fd3eec755e139acd8a8c9"
+        "reviewedSourceHash": "a934f3ab43efa84fa50554773f574849ecaf87fd9be2ed9bfb46a46b208e0193"
       }
     },
     {
@@ -484,7 +495,7 @@
         "topics": [
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "17d401ee6b030bdc4912578b363c7bdcdf3a3c82a4be542083980fcc5a537acd"
+        "reviewedSourceHash": "863363b54f825af1431e0ab324dc69a979cd4566a050901b3861d3c73725eb47"
       }
     },
     {
@@ -506,7 +517,7 @@
           "code-conventions",
           "interaction-states"
         ],
-        "reviewedSourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997"
+        "reviewedSourceHash": "796d8594e526282a3e45bac2c0694c525a6836a01469bdefd062f3479d8cec25"
       }
     },
     {
@@ -729,7 +740,7 @@
           "autonomy-clarification",
           "conversation-style"
         ],
-        "reviewedSourceHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d"
+        "reviewedSourceHash": "5fd672f96376aa38735fd0a480c2e11b8cca917d88b65085497d8966c98735bf"
       }
     },
     {
@@ -815,7 +826,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5"
+        "reviewedSourceHash": "62ca48879c88c973dd3aeed8fc2cad3d172da071d280426cf6e1da533db319cb"
       }
     },
     {

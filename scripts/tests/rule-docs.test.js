@@ -226,7 +226,7 @@ function gitFixture(t){
   const f=fixture(t);const git=args=>execFileSync('git',args,{cwd:f.root,encoding:'utf8',stdio:['ignore','pipe','pipe']});git(['init','-q']);
   return {...f,git};
 }
-test('the staged snapshot catches partial staging even when the working tree passes',t=>{
+test('the staged snapshot catches partial staging even when the working tree passes',{timeout:120000},t=>{
   const f=gitFixture(t),scripts=path.resolve(__dirname,'..');
   f.write('.gitattributes','* -text\n');f.write('AGENTS.md',f.source);fs.unlinkSync(path.join(f.root,'docs/rule.md'));f.catalog.documents[0].source='AGENTS.md';f.write('docs/rules/catalog.json',f.catalog);
   for(const file of ['check-ai-rules.js','check-staged-ai-rules.js','rule-docs.js',...fs.readdirSync(path.join(scripts,'rule-docs')).map(name=>'rule-docs/'+name)]){
@@ -242,9 +242,9 @@ test('the staged snapshot catches partial staging even when the working tree pas
   const previous=process.env.GIT_DIR;process.env.GIT_DIR=path.join(f.root,'.git');
   try{checkStaged(f.root,{force:true});}finally{if(previous===undefined)delete process.env.GIT_DIR;else process.env.GIT_DIR=previous;}
 });
-test('hook installation is repeatable and preserves custom hooks and hook managers',t=>{
+test('hook installation is repeatable and preserves custom hooks and hook managers',{timeout:30000},t=>{
   const f=gitFixture(t);installHook(f.root);installHook(f.root);
-  const hook=path.join(f.root,'.git/hooks/pre-commit');assert.match(fs.readFileSync(hook,'utf8'),/check-staged-ai-rules.js/);
+  const hook=path.join(f.root,'.git/hooks/pre-commit');assert.match(fs.readFileSync(hook,'utf8'),/exec bun scripts\/check-staged-ai-rules.js/);
   const customized=fs.readFileSync(hook,'utf8')+'echo custom-step\n';fs.writeFileSync(hook,customized);assert.throws(()=>installHook(f.root),/existing pre-commit/);assert.equal(fs.readFileSync(hook,'utf8'),customized);
   fs.writeFileSync(hook,'#!/bin/sh\nexit 0\n');assert.throws(()=>installHook(f.root),/existing pre-commit/);assert.equal(fs.readFileSync(hook,'utf8'),'#!/bin/sh\nexit 0\n');
   f.git(['config','core.hooksPath','.custom-hooks']);assert.throws(()=>installHook(f.root),/core.hooksPath is preserved/);assert.equal(fs.existsSync(path.join(f.root,'.custom-hooks')),false);

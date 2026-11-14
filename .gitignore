@@ -10,7 +10,6 @@ out/
 
 # --- Dependencies ---
 node_modules/
-.pnpm-store/
 vendor/
 
 # --- Python ---

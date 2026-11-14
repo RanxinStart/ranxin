@@ -19,7 +19,7 @@ function fixture(t) {
   return { root, run, read: file => fs.readFileSync(path.join(root, file)), exists: file => fs.existsSync(path.join(root, file)) };
 }
 
-test('global lock/unlock includes root backup; rm preserves root and scoped unlock stays local', t => {
+test('global lock/unlock includes root backup; rm preserves root and scoped unlock stays local', { timeout: 30000 }, t => {
   const f = fixture(t), rootConfig = f.read('.env');
   assert.equal(f.run(['lock']).status, 0);
   assert.equal(f.exists('.env.enc'), true);
@@ -33,7 +33,7 @@ test('global lock/unlock includes root backup; rm preserves root and scoped unlo
   assert.equal(f.read('two/.env').toString(), 'FIXTURE=synthetic-only\n');
 });
 
-test('root-only backup bootstraps a missing config via stdin without touching business files', t => {
+test('root-only backup bootstraps a missing config via stdin without touching business files', { timeout: 30000 }, t => {
   const f = fixture(t), original = f.read('.env');
   assert.equal(f.run(['lock', '--root-only']).status, 0);
   assert.equal(f.exists('one/.env.enc'), false);

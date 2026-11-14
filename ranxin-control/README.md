@@ -35,7 +35,7 @@ ranxin-control/
 2. 在 `ranxin-data/migrations/control/` 下执行迁移脚本创建 `db_ranxin_control` 库。
 3. 配置根目录 `.env` 中的数据库账号（由 `ranxin-data/.env` 统一初始化）。
 4. 后端：`cd server && cargo run`
-5. 前端：`cd web && npm install && npm run dev`
+5. 前端：`cd web && bun install --frozen-lockfile && bun run dev`
 
 ## 部署
 

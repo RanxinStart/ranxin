@@ -325,6 +325,6 @@
 
 完整 Markdown 是内容正文；`docs/rules/visuals.json` 中该文档的 `exploration` 描述提供对应的领域、主题、研究角度和提示词素材，不再维护主题的 `references` 第二份列表。新增或修改方向必须同步正文与描述并复核来源哈希，通过 `rules:render` 生成当前和版本化展示。`catalog.json` 的 `explorationDocument` 指向头部入口，`associationPolicy: 1` 要求每份文档完成关联复核。
 
-`npm run rules:check` 会拦截未登记、未分类、未复核关联、未知主题、缺失 HTML、目录漏项和失效的跨页面锚点。`npm run rules:hook` 为当前本地克隆安装提交检查，检查暂存快照而不是用工作区的正确内容代替实际提交；详见[关联完整性约定](rule-visualization.md)。结构检查不能证明语义关联已经穷尽，AI 仍须对照全文判断是否漏掉相关方向。
+`bun run rules:check` 会拦截未登记、未分类、未复核关联、未知主题、缺失 HTML、目录漏项和失效的跨页面锚点。`bun run rules:hook` 为当前本地克隆安装提交检查，检查暂存快照而不是用工作区的正确内容代替实际提交；详见[关联完整性约定](rule-visualization.md)。结构检查不能证明语义关联已经穷尽，AI 仍须对照全文判断是否漏掉相关方向。
 
 页面只提供阅读、筛选、定位与复制；实际讨论、规则编辑和启停通过 AI 对话进行。浏览器不允许自动复制时，展开并选中完整文本供手动复制，不丢弃主题上下文。

@@ -9,7 +9,7 @@
 3. 白名单缺项时，先向用户报告包名、功能、采用理由、目标项目、拟用版本和替代方案，等用户明确同意后更新本表再引入。禁止通过脚手架、别名或先装后报绕过。脚手架产出的所有直接依赖同样检查。
 4. 传递依赖由锁文件审阅，留意来源和重大变化。已登记为传递依赖的包在改为直接依赖时重新按本流程核对。
 
-## npm 前端条目
+## Bun 前端包条目
 
 | 包名 | 功能和适用场景 |
 |---|---|
@@ -29,7 +29,7 @@
 | `axios` | 统一 HTTP API 客户端，承载项目约定的拦截器与错误处理。 |
 | `pinia` | 需要跨页面全局业务状态时采用的 Vue 状态库。 |
 | `@vue/tsconfig` | Vue 官方 TypeScript 基础配置，可由项目 tsconfig 按需继承。 |
-| `@types/node` | Vite 等 Node.js 工具配置使用的类型声明，按运行环境选版本。 |
+| `@types/node` | Bun 的 `node:*` 兼容 API 与 Vite 工具链所需类型声明；保留类型依赖，不要求安装或运行 Node。 |
 | `codemirror` | CodeMirror 6 编辑器基础包，提供 `basicSetup` 与编辑器视图，用于源码/配置编辑。 |
 | `@codemirror/lang-yaml` | CodeMirror 6 的 YAML 语言支持，用于配置文本高亮与编辑。 |
 | `@codemirror/lang-json` | CodeMirror 6 的 JSON 语言支持，用于配置文本高亮与编辑。 |
@@ -38,6 +38,18 @@
 
 | 包名 | 功能和适用场景 |
 |---|---|
+| `axum` / `tokio` | memory 后端 HTTP 与异步执行，分别使用 0.8 / 1 系列。 |
+| `sqlx` | memory 后端 PostgreSQL 连接池与参数化查询，0.8 系列。 |
+| `tower-http` | memory 后端 HTTP CORS 等中间件，0.6 系列。 |
+| `serde` / `serde_json` | memory 请求响应及 JSON 数据，1 系列。 |
+| `uuid` / `chrono` | memory UUID 与时间类型，1 / 0.4 系列。 |
+| `dotenvy` | memory 子系统本地配置加载，0.15 系列。 |
+| `reqwest` | memory 调用 control 和 MiniMax，0.12 系列。 |
+| `jsonwebtoken` | memory 共享 HS256 JWT 验证，9 系列；不独立签发登录令牌。 |
+| `thiserror` | memory 统一错误类型，2 系列。 |
+| `tracing` / `tracing-subscriber` | memory 脱敏日志及关键写操作审计，0.1 / 0.3 系列。 |
+| `fastembed` | memory CPU ONNX 本地向量推理，精确锁定 7.7.0（memory crate 固定 Rust 1.92.0）；保持 BGE-small-zh-v1.5 512 维，数值兼容需另行验证。 |
+| `tower` / `http-body-util` | memory 隔离 HTTP 测试，0.5 / 0.1 系列。 |
 | `serde_yaml` | YAML 解析与结构校验，用于配置格式的校验、导入和渲染检查。 |
 | `sha2` | SHA-256 摘要，用于 token 哈希与确定性派生，须配合恒定时间或哈希查表使用。 |
 | `aes-gcm` | AES-256-GCM 认证加密，用于需要可还原且防篡改的短期凭证密文。 |

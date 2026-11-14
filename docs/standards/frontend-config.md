@@ -4,22 +4,37 @@
 
 | 文件 | 跨项目统一 | 允许按项目调整 |
 |---|---|---|
-| `package.json`、`package-lock.json` | npm 检查脚本、基线工具版本、以 `npm ci` 安装 | 项目名、业务依赖与部署脚本，新增依赖查 [白名单](dependency-allowlist.md) |
+| `package.json`、`bun.lock` | 检查脚本、基线工具版本、以 `bun install --frozen-lockfile` 安装 | 项目名、业务依赖与部署脚本，新增依赖查 [白名单](dependency-allowlist.md) |
 | `biome.json` | 解析器、格式、规则严重度、生成物排除 | 有依据的额外生成目录，避免排除业务文件 |
 | `tsconfig*.json` | 严格选项、项目引用、增量缓存、`@/` 别名 | 测试或构建配置入口，按真实文件补充 `include` |
 | `vite.config.ts`、`src/style.css` | Vue 插件、Tailwind v4、Rolldown 和 `@/` | 项目主题值、开发代理及明确要求的构建选项 |
 | `.gitattributes`、`.gitignore` | 文本 LF、二进制保留字节、忽略构建和增量产物 | 明确登记的字节保留例外、其他项目生成物 |
 
-## npm 脚本与版本
+## Bun 脚本与版本
 
-在前端目录维护以下字段，提交同一次依赖变更生成的 `package-lock.json`。基线使用 Node.js 24，开发环境、CI 和容器构建使用相同主版本。Vite 选用含原生 Rolldown 的稳定版，其他依赖按 [固定技术栈](../preferences/frontend.md#固定技术栈) 与锁文件核对。下列三个工具用精确版本，升级时一起验证兼容性。
+在前端目录维护以下字段，提交同一次依赖变更生成的 `bun.lock`。基线使用 Bun 1.4.x（容器构建阶段统一使用 `oven/bun:1.4.4-slim`），开发环境、CI 和容器构建保持一致。Vite 选用含原生 Rolldown 的稳定版，其他依赖按 [固定技术栈](../preferences/frontend.md#固定技术栈) 与锁文件核对。下列三个工具用精确版本，升级时一起验证兼容性。
+
+各前端目录以 `bunfig.toml` 维护安装源和脚本运行时，不再保留仅配置 registry 的 `.npmrc`；`run.bun = true` 确保脚本始终由 Bun 执行：
+
+```toml
+[install]
+registry = "https://registry.npmmirror.com/"
+
+[run]
+bun = true
+```
+
+Docker 构建的依赖层同时复制 `package.json`、`bun.lock` 和 `bunfig.toml`，再执行冻结安装；不能只在复制源码后才带入安装源配置。
+
+仓库根目录与本地工作台另设顶层 `env = false`，禁用 Bun 自动加载环境文件；凭证工具仍按授权显式读取根配置。Vite 的前端环境文件加载规则保持不变。
 
 `package.json` 字段参考：
 
 ```json
 {
   "type": "module",
-  "engines": { "node": "24.x" },
+  "packageManager": "bun@1.4.4",
+  "engines": { "bun": ">=1.4.0" },
   "scripts": {
     "dev": "vite",
     "lint": "biome check .",
@@ -50,7 +65,7 @@
       "!!**/coverage",
       "!!**/.cache",
       "!**/*.tsbuildinfo",
-      "!**/package-lock.json"
+      "!**/bun.lock"
     ]
   },
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
@@ -78,7 +93,7 @@
 }
 ```
 
-SFC 与 Tailwind 解析都必须开启。Biome 2.6.4 还需要显式启用 `html.formatter.enabled` 才会格式化完整 `.vue` 文件。用含 `<template>`、`<script setup lang="ts">`、`<style scoped>` 的 `.vue` 文件和含 `@theme` 的入口 CSS 验证覆盖。迁移时先将含嵌套引号的复杂模板表达式移入脚本，再运行格式化、`npm run check` 和构建。Control 实测格式化会使部分内联表达式的引号与 HTML 属性边界冲突，`<pre>` 内插值也可能被误报为未使用，需结合模板和 `vue-tsc` 输出核对。显式 `any` 与 `@ts-ignore` 必须使自检失败。格式规则只由 Biome 管理，禁止另外启用 Tailwind 类名排序器。`vue-tsc` 检查类型和隐式 `any`，目录分层、例外用途与弹窗生命周期按各领域规则评审。 [Biome 配置参考](https://biomejs.dev/reference/configuration/)
+SFC 与 Tailwind 解析都必须开启。Biome 2.6.4 还需要显式启用 `html.formatter.enabled` 才会格式化完整 `.vue` 文件。用含 `<template>`、`<script setup lang="ts">`、`<style scoped>` 的 `.vue` 文件和含 `@theme` 的入口 CSS 验证覆盖。迁移时先将含嵌套引号的复杂模板表达式移入脚本，再运行格式化、`bun run check` 和构建。Control 实测格式化会使部分内联表达式的引号与 HTML 属性边界冲突，`<pre>` 内插值也可能被误报为未使用，需结合模板和 `vue-tsc` 输出核对。显式 `any` 与 `@ts-ignore` 必须使自检失败。格式规则只由 Biome 管理，禁止另外启用 Tailwind 类名排序器。`vue-tsc` 检查类型和隐式 `any`，目录分层、例外用途与弹窗生命周期按各领域规则评审。 [Biome 配置参考](https://biomejs.dev/reference/configuration/)
 
 ## TypeScript
 
@@ -87,7 +102,7 @@ SFC 与 Tailwind 解析都必须开启。Biome 2.6.4 还需要显式启用 `html
 ```json
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.tools.json" }]
 }
 ```
 
@@ -126,7 +141,7 @@ SFC 与 Tailwind 解析都必须开启。Biome 2.6.4 还需要显式启用 `html
 }
 ```
 
-`tsconfig.node.json` 检查构建侧配置：
+`tsconfig.tools.json` 检查构建侧配置：
 
 ```json
 {
@@ -134,13 +149,13 @@ SFC 与 Tailwind 解析都必须开启。Biome 2.6.4 还需要显式启用 `html
   "compilerOptions": {
     "lib": ["ES2022"],
     "types": ["node"],
-    "tsBuildInfoFile": "./.cache/tsbuildinfo/node.tsbuildinfo"
+    "tsBuildInfoFile": "./.cache/tsbuildinfo/tools.tsbuildinfo"
   },
   "include": ["vite.config.ts"]
 }
 ```
 
-构建配置使用与 Node 主版本一致的 `@types/node`。新增需要检查的工具配置时显式纳入相应子项目。`skipLibCheck: true` 跳过 `.d.ts` 文件内部检查，应用代码和使用这些声明的调用处仍由 `vue-tsc` 检查。它是固定基线，第三方声明兼容问题须按依赖单独验证并记录，不能借调整全局开关掩盖应用代码的诊断。发布共享类型或排查第三方声明时可在独立验证中检查声明。 [TypeScript 配置参考](https://www.typescriptlang.org/tsconfig/)
+`tsconfig.tools.json` 只负责 Vite 等构建工具配置，与浏览器代码分开检查；使用 `ESNext` / `Bundler` 模块设置。构建配置保留 `@types/node` 以覆盖 Bun 支持的 `node:*` 兼容 API 和 Vite 依赖的类型声明，这不是安装或运行 Node 的要求。`node_modules` 同样是 Bun 使用的依赖目录，不能按名称误删；新增需要检查的工具配置时显式纳入相应子项目。`skipLibCheck: true` 跳过 `.d.ts` 文件内部检查，应用代码和使用这些声明的调用处仍由 `vue-tsc` 检查。它是固定基线，第三方声明兼容问题须按依赖单独验证并记录，不能借调整全局开关掩盖应用代码的诊断。发布共享类型或排查第三方声明时可在独立验证中检查声明。 [TypeScript 配置参考](https://www.typescriptlang.org/tsconfig/)
 
 ## Vite 与样式入口
 
@@ -196,7 +211,7 @@ Git 属性决定项目的换行规则。单个前端先迁移时，可在其目�
 
 ## 配置核对清单
 
-1. 从目标前端目录比较各配置与本页。核对工具精确版本、脚本值、有效的 TS 选项和 Vite 别名。可用 `npm ls @biomejs/biome typescript vue-tsc --depth=0` 和 `npm exec -- vue-tsc --showConfig -p tsconfig.app.json`，构建侧同样核对 `tsconfig.node.json`。
+1. 从目标前端目录比较各配置与本页。核对工具精确版本、脚本值、有效的 TS 选项和 Vite 别名。可用 `bun pm ls` 核对 `@biomejs/biome`、`typescript`、`vue-tsc` 版本，并用 `bunx vue-tsc --showConfig -p tsconfig.app.json` 检查有效配置，构建侧同样核对 `tsconfig.tools.json`。
 2. 运行 `git check-attr text eol -- src/main.ts`、`git ls-files --eol -- src/main.ts` 和 `git check-ignore -- .cache/tsbuildinfo/app.tsbuildinfo`。预期业务文本为 LF，构建信息被忽略。根属性有变更时再定向核对加密文件与规则产物的例外。
-3. 在干净检出运行 `npm ci`、`npm run check`、`npm run build`。验证 `.vue`、Tailwind CSS、`@/` 别名和每个子项目的增量文件。校验基线改动时，用隔离样例确认显式 `any` 和 `@ts-ignore` 会返回失败，并确认正例通过。
+3. 在干净检出运行 `bun install --frozen-lockfile`、`bun run check`、`bun run build`。验证 `.vue`、Tailwind CSS、`@/` 别名和每个子项目的增量文件。校验基线改动时，用隔离样例确认显式 `any` 和 `@ts-ignore` 会返回失败，并确认正例通过。
 4. 日常任务按 [分层自检](../preferences/frontend.md#初始化和自检) 执行。需要改变固定值时记录原因、验证结果与适用项目，再同步维护本页。
