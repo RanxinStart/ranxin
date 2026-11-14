@@ -3,23 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "description": "Ranxin Dimension 微服务生态 - 根目录工具脚本（凭证管理）",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
   "scripts": {
-    "workbench": "node scripts/workbench.js",
-    "workbench:check": "node scripts/workbench.js check",
-    "workbench:test": "node --test scripts/tests/workbench.test.js",
+    "workbench": "bun scripts/workbench.js",
+    "workbench:check": "bun scripts/workbench.js check",
+    "workbench:test": "bun test scripts/tests/workbench.test.js",
     "workbench:dev": "bun run --cwd workbench dev",
     "workbench:build": "bun run --cwd workbench build",
     "workbench:start": "bun run --cwd workbench start",
     "workbench:app:check": "bun run --cwd workbench check",
     "workbench:app:test": "bun run --cwd workbench test",
-    "rules:check": "node scripts/check-ai-rules.js",
-    "rules:check:staged": "node scripts/check-staged-ai-rules.js",
-    "rules:hook": "node scripts/install-ai-rules-hook.js",
-    "rules:render": "node scripts/rule-docs.js sync",
-    "rules:serve": "node scripts/rule-docs.js serve",
-    "rules:test": "node --test scripts/tests/rule-docs.test.js",
-    "env:lock": "node scripts/env-vault.js lock",
-    "env:unlock": "node scripts/env-vault.js unlock",
-    "env:rm": "node scripts/env-vault.js rm"
+    "rules:check": "bun scripts/check-ai-rules.js",
+    "rules:check:staged": "bun scripts/check-staged-ai-rules.js",
+    "rules:hook": "bun scripts/install-ai-rules-hook.js",
+    "rules:render": "bun scripts/rule-docs.js sync",
+    "rules:serve": "bun scripts/rule-docs.js serve",
+    "rules:test": "bun test --timeout 30000 scripts/tests/rule-docs.test.js",
+    "env:lock": "bun scripts/env-vault.js lock",
+    "env:unlock": "bun scripts/env-vault.js unlock",
+    "env:rm": "bun scripts/env-vault.js rm",
+    "env:test": "bun test --timeout 30000 scripts/tests/env-vault.test.js"
   }
 }

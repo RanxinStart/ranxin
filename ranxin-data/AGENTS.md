@@ -15,7 +15,7 @@
 
 | 工作目录 | 命令 | 用途 |
 | --- | --- | --- |
-| `web/` | `npm run build` | Vite 构建 |
+| `web/` | `bun run build` | Vite 构建 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
 
 当前前端未声明 `test`、`lint` 或类型检查脚本。迁移/权限/任务处理变更还须使用独立 PG 验证真实行为，记录未具备的环境条件；纯文档变更不启动 DB-Admin，以免重放真实迁移。

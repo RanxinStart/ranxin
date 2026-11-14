@@ -14,7 +14,7 @@
 
 | 工作目录 | 命令 | 用途 |
 | --- | --- | --- |
-| `web/` | `npm run check`；`npm run build` | Biome 格式/lint 与 vue-tsc 类型检查；构建仅证明可打包 |
+| `web/` | `bun run check`；`bun run build` | Biome 格式/lint 与 vue-tsc 类型检查；构建仅证明可打包 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
 
-前端未声明 `test` 脚本；`npm run check` 覆盖 Biome 与类型检查，Vite 构建通过不代表这些检查已执行。涉及拖放、交互或算法时补充针对实际来源/参考格式的验证；API/鉴权变更按根规则验证行为。
+前端未声明 `test` 脚本；`bun run check` 覆盖 Biome 与类型检查，Vite 构建通过不代表这些检查已执行。涉及拖放、交互或算法时补充针对实际来源/参考格式的验证；API/鉴权变更按根规则验证行为。

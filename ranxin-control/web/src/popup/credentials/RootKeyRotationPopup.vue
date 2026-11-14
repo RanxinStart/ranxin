@@ -66,7 +66,9 @@ const {
               </li>
               <li>
                 本地执行
-                <code class="font-mono">npm run env:lock -- &lt;密码&gt;</code>
+                <code class="font-mono">bun run env:lock -- --dir ranxin-view</code>
+                与
+                <code class="font-mono">bun run env:lock -- --dir ranxin-agent-memory</code>
                 同步加密入库
               </li>
             </ol>

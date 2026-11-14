@@ -1,5 +1,5 @@
 // Local visual-review server. Fixtures never enter the production bundle.
-// Run after npm run build: node scripts/preview-fixtures.mjs
+// Run after bun run build: bun scripts/preview-fixtures.mjs
 
 import fs from "node:fs";
 import http from "node:http";

@@ -22,12 +22,11 @@ services:
       # host 必须用 container_name（ranxin-postgres-data），跨 compose 项目 service name 不可解析
       POSTGRES_HOST: ranxin-postgres-data
       POSTGRES_PORT: 5432
-      HF_ENDPOINT: https://hf-mirror.com
       PORT: 80
     volumes:
       - models:/models
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:80/health').read()"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:80/health"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -173,7 +173,7 @@
   "docker-standard": {
     "kind": "rule",
     "intro": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
-    "reviewedSourceHash": "5f5dde86926629de1a517cd4f711cbde4d1624bb1ce172ee005972eb6bf53116",
+    "reviewedSourceHash": "a889fb79c7bb2399adb5479f773200d77fa22633cff8caec3bfabaa3adf66cb4",
     "sections": [
       {
         "id": "build",
@@ -240,6 +240,10 @@
           {
             "title": "预览与部署分开",
             "body": "config --quiet 只校验；实际部署遵循当前任务授权。"
+          },
+          {
+            "title": "官方构建镜像",
+            "body": "前端使用 oven/bun:1.4.4-slim，Rust 示例为 rust:1.92.0-slim-bookworm；不通过参数依赖并发业务镜像。"
           }
         ]
       }
@@ -248,7 +252,7 @@
   "secrets": {
     "kind": "rule",
     "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-    "reviewedSourceHash": "c241d5c9b73214ed950bc7abad27d7a62810562385204ce67214cb484aec1f0c",
+    "reviewedSourceHash": "bff35d21512dad9ebc160bd4e8e3a65714a34defbebe617c8441b0740de0889a",
     "sections": [
       {
         "id": "vault-flow",
@@ -340,7 +344,7 @@
           },
           {
             "title": "范围与清理",
-            "body": "全仓 lock/unlock 包含根配置；--dir 不处理根；rm 保留根明文"
+            "body": "Bun 运行 env-vault：默认含根配置，--dir 仅扫子目录，rm 始终保留根明文"
           },
           {
             "title": "轮换验证",
@@ -353,7 +357,7 @@
   "project-structure": {
     "kind": "rule",
     "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
-    "reviewedSourceHash": "74e37b69c451e7755c7f47c68716e49304d23a4531ff339e4989c5ff10caa4c7",
+    "reviewedSourceHash": "08e061091335ed342fad559e4ce30ede10a5c94315c1ab98b07f234f2ea57423",
     "sections": [
       {
         "id": "module",
@@ -394,9 +398,9 @@
             "evidence": "做等效职责分层，避免无关框架迁移"
           },
           {
-            "when": "Python / FastAPI",
-            "action": "api → services → models",
-            "evidence": "逐步分层；不顺带重构整个系统"
+            "when": "记忆后端运行时替换",
+            "action": "Rust 1.92 + Axum + SQLx，按业务域四件套分层",
+            "evidence": "24 个接口与 detail 契约保留；独立 MCP、共享 Schema 与模型卷不随源码清理改变"
           }
         ]
       },
@@ -430,13 +434,35 @@
             "body": "业务路由避开 Vite 的 /assets/ 输出目录。"
           }
         ]
+      },
+      {
+        "id": "memory-inference",
+        "title": "HTTP 与本地推理的职责边界",
+        "type": "layers",
+        "items": [
+          {
+            "title": "handler",
+            "body": "解析请求、权限入口与原响应契约。",
+            "boundary": "不直接执行阻塞模型计算"
+          },
+          {
+            "title": "service / 客户端",
+            "body": "事务与业务决策、LLM HTTP、受限并发的本地 ONNX 推理。",
+            "boundary": "不把模型名称一致当作历史向量兼容证据"
+          },
+          {
+            "title": "共享状态",
+            "body": "SQLx 访问所属库，原 512 维数据与模型卷保留。",
+            "boundary": "无业务 DDL，不删除数据或历史归档"
+          }
+        ]
       }
     ]
   },
   "auth": {
     "kind": "rule",
     "intro": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
-    "reviewedSourceHash": "f7e713c5a15fb66872771d57e3a3d8afee0e04bf73f346097ff3aa2b004506ab",
+    "reviewedSourceHash": "afa4812944f624baad9f7de3bc47e1f90d85679db5b99a56c3a5f541aa1c272b",
     "sections": [
       {
         "id": "login",
@@ -494,8 +520,8 @@
         "type": "principles",
         "items": [
           {
-            "title": "memory 的历史回退",
-            "body": "既有网络异常回退待迁移，禁止扩散为新模板。"
+            "title": "源码与上线分开",
+            "body": "memory 已移除本地账号回退；这不证明生产已切换，仍需验证 control 503、拒绝、429 和委托撤销。"
           },
           {
             "title": "登出黑名单",
@@ -504,6 +530,51 @@
           {
             "title": "Cookie 与 Bearer",
             "body": "host-only Cookie 不跨兄弟子域；不能据此强制所有 SPA 使用 localStorage。"
+          }
+        ]
+      },
+      {
+        "id": "login-failures",
+        "title": "登录失败不产生第二套身份",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "账号或密码被 control 拒绝",
+            "action": "返回 401",
+            "evidence": "不检查本地 ADMIN_USER/PASS"
+          },
+          {
+            "when": "IP + 用户名或上游触发限流",
+            "action": "返回 429",
+            "evidence": "不得绕过 control 限流"
+          },
+          {
+            "when": "control 网络失败或服务端不可用",
+            "action": "返回 503",
+            "evidence": "不签发本地登录令牌"
+          }
+        ]
+      },
+      {
+        "id": "delegation-priority",
+        "title": "记忆请求的身份选择",
+        "type": "flow",
+        "items": [
+          {
+            "title": "委托头存在",
+            "body": "先向 control 校验 backend、原始方法与外部路径；空值和撤销同样拒绝。"
+          },
+          {
+            "title": "委托失败",
+            "body": "拒绝请求，不尝试同请求中的 Root/API Key 或 Bearer。"
+          },
+          {
+            "title": "没有委托头",
+            "body": "memory 按 API Key、Bearer 顺序验证；Key 正向缓存最长 60 秒。"
+          },
+          {
+            "title": "显式请求身份",
+            "body": "委托身份独立携带，不写入进程全局凭证缓存。"
           }
         ]
       }
@@ -640,7 +711,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "38debf6cee7b77222e7fb0915fb21b1c2af9906d7398b10c63cacba5b91a412a",
+    "reviewedSourceHash": "236acb4033520cc06e9d16ca8f4a66c1ec1db8a0d41453d855f1918cdfc89b7d",
     "sections": [
       {
         "id": "read",
@@ -721,7 +792,8 @@
             "kind": "bad",
             "points": [
               "SOP 不会自动授权推送、部署或删除数据",
-              "只改 Markdown 却交付陈旧展示"
+              "只改 Markdown 却交付陈旧展示",
+              "子系统登录不能在 control 不可达时回退本地账号"
             ]
           }
         ]
@@ -745,7 +817,7 @@
           },
           {
             "title": "校验实际提交",
-            "body": "本地钩子检查暂存快照，拦截漏提交的关联与展示"
+            "body": "bun run rules:hook 安装本地钩子，检查暂存快照并拦截漏提交生成物"
           }
         ]
       },
@@ -811,13 +883,30 @@
             "evidence": "缺项向用户报告并在明确同意后登记。"
           }
         ]
+      },
+      {
+        "id": "memory-stack",
+        "title": "记忆服务的当前运行单元",
+        "type": "layers",
+        "items": [
+          {
+            "title": "业务后端",
+            "body": "ranxin-agent-memory/server 使用 Rust + Axum，原接口契约保持。",
+            "boundary": "实现概况不是生产部署状态证明"
+          },
+          {
+            "title": "独立 MCP",
+            "body": "记忆 MCP 保留独立 Rust 容器，通过所属后端 API 访问。",
+            "boundary": "不绕过 Entry 或跨库边界"
+          }
+        ]
       }
     ]
   },
   "rule-writing": {
     "kind": "workflow",
     "intro": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
-    "reviewedSourceHash": "5365a21bc7b4ce0df452fe3679cd27fcd8477eec95fb9fa65d0e0feb2c259e3d",
+    "reviewedSourceHash": "c4de18e8b51e1db98fd724fb2783edd7a27072eb8825f2d3db28841ba8b8c9d7",
     "sections": [
       {
         "id": "ownership",
@@ -880,7 +969,7 @@
             "points": [
               "触发条件 → 行动 → 验证，必要时补理由与例外",
               "用项目配置、路径、操作类型或明确定义的阈值判定规则是否触发",
-              "自动检查能稳定验证的条件"
+              "优先用脚本或测试自动检查稳定条件（如 bun run rules:check 校验预算与链接）"
             ]
           },
           {
@@ -923,7 +1012,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "e65ef89427fcba16a42ea1babaee19e8bcacda7c578f1efed47a50ce99415900",
+    "reviewedSourceHash": "cbc90a0dc0d37a073b668b200eb242fbf731ffd64da1ec44dccd76b32d3e41d8",
     "sections": [
       {
         "id": "creative-freedom",
@@ -964,7 +1053,7 @@
           },
           {
             "title": "检查并打开",
-            "body": "给出最新链接，定位改动区"
+            "body": "bun run rules:render 与 rules:check 通过后给出最新链接并定位改动区"
           }
         ]
       },
@@ -1197,7 +1286,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "dd6336fe783bb09fe13024431889626bca337ff0405da86c309c622a80042a59",
+    "reviewedSourceHash": "d240df703a023e8547156c6de21eaeba8ddb196b1bc71d5fe2e1bc51f9c5d816",
     "sections": [
       {
         "id": "common",
@@ -1270,7 +1359,7 @@
             "points": [
               "本地可逆验证可以直接进行",
               "全仓凭证工具执行前核对扫描影响",
-              "凭证工具 --dir 定向处理；--root-only 备份或恢复根配置；密码不放命令参数"
+              "Bun 凭证工具支持 --dir 定向处理与 --root-only 根配置备份恢复；口令不入命令参数"
             ]
           },
           {
@@ -1371,7 +1460,7 @@
   "frontend-preferences": {
     "kind": "rule",
     "intro": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
-    "reviewedSourceHash": "fc833fed729d4d148dc9f8c3ea9760546280d55cf037e395f414f0ee1d2d7e88",
+    "reviewedSourceHash": "f040a1c8c058353863c6c6a55bfae036cfc9d280e062de88c129c447c5b9f6f7",
     "sections": [
       {
         "id": "stack",
@@ -1411,22 +1500,22 @@
         "items": [
           {
             "title": "快 · 每轮改完",
-            "command": "npm run lint",
+            "command": "bun run lint",
             "note": "执行 biome check .，秒级为反馈目标。"
           },
           {
             "title": "中 · 任务完成及提交前",
-            "command": "npm run typecheck",
+            "command": "bun run typecheck",
             "note": "执行 vue-tsc --build，复用项目各自的增量缓存。"
           },
           {
             "title": "本地合并检查",
-            "command": "npm run check",
+            "command": "bun run check",
             "note": "依次运行 biome check . 和 vue-tsc --build。"
           },
           {
             "title": "全 · CI",
-            "command": "npm run check",
+            "command": "bun run check",
             "note": "干净检出且不恢复 .tsbuildinfo。必要时分别运行 lint 和 typecheck -- --force，再做要求的构建和行为测试。"
           }
         ]
@@ -1460,7 +1549,7 @@
         "items": [
           {
             "title": "新建、迁移或核对配置",
-            "body": "配置基线集中维护 npm 脚本、工具版本、Biome、TypeScript、Vite 和 Git。日常开发沿用已生效配置。"
+            "body": "配置基线集中维护 Bun 脚本、锁文件、工具版本、Biome、TypeScript、Vite 和 Git。日常开发沿用已生效配置。"
           },
           {
             "title": "写组件或整理项目",
@@ -1820,7 +1909,7 @@
   "view-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "cddb10e4576b581d7b8acf6d6f3492b007a296da7b4318c253b14299e00bbc23",
+    "reviewedSourceHash": "0b4aa69d870f7228a6082b63cac6f5875a9da28f66ae3c5d9067c94ef5aa779e",
     "sections": [
       {
         "id": "stack",
@@ -1848,7 +1937,7 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run build && npm run lint",
+            "command": "bun run build && bun run lint",
             "note": "TypeScript + Vite、相关 ESLint"
           },
           {
@@ -1882,8 +1971,8 @@
   },
   "memory-local": {
     "kind": "local",
-    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "760bbe3f128fa4563cea113d57a1e387b9100998c41b2b9b1876efd49ec0bbed",
+    "intro": "Rust 1.92/Axum 处理记忆与文档，Bun 管理 Vue 前端；保留独立 MCP、原接口和共享向量数据。",
+    "reviewedSourceHash": "c98a5dfb3d71723df839d3fdce595d4a09a4b1a2aadab1857ce82bd2a3e2c390",
     "sections": [
       {
         "id": "stack",
@@ -1891,16 +1980,16 @@
         "type": "principles",
         "items": [
           {
-            "title": "后端",
-            "body": "server/ · Python + FastAPI"
+            "title": "业务后端",
+            "body": "server/ · Rust 1.92 + Axum + SQLx；auth/memory/project/policy 四件套，保留 24 个方法/路径与 detail 错误体。"
           },
           {
             "title": "前端",
-            "body": "web/ · Vue + Vite"
+            "body": "web/ · Bun + Vue + Vite，沿用锁文件与构建流程。"
           },
           {
             "title": "工具层",
-            "body": "mcp-rust/ · rmcp + Axum"
+            "body": "mcp-rust/ · rmcp + Axum，保持独立容器，仅调用后端 API。"
           }
         ]
       },
@@ -1911,18 +2000,23 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run build",
-            "note": "未声明可用前端 test 脚本"
+            "command": "bun run build",
+            "note": "前端旧 Vitest 文件不代表已有可用 test 脚本"
           },
           {
             "title": "server/",
-            "command": "python -m pytest tests/",
-            "note": "隔离数据库、control 和模型；先检查历史断言"
+            "command": "cargo fmt --check && cargo check --locked && cargo test --locked",
+            "note": "Rust 1.92；隔离 control、LLM 与模型；不连接生产"
+          },
+          {
+            "title": "隔离 PostgreSQL",
+            "command": "cargo test --locked --test business -- --ignored",
+            "note": "仅 MEMORY_TEST_DATABASE_URL 指向本机 db_ranxin_memory_test；需预先提供 Schema 与 pgvector"
           },
           {
             "title": "mcp-rust/",
-            "command": "cargo check; cargo test",
-            "note": "使用相关 Rust 测试"
+            "command": "cargo check --locked && cargo test --locked",
+            "note": "独立验证协议与权限"
           }
         ]
       },
@@ -1932,16 +2026,47 @@
         "type": "principles",
         "items": [
           {
-            "title": "历史回退",
-            "body": "本地账号回退待迁移，不复制成新服务方案。"
+            "title": "唯一登录中心",
+            "body": "control 不可达返回 503；无 ADMIN_USER/PASS 本地账号回退，凭证清理需单独授权。"
           },
           {
-            "title": "项目隔离",
-            "body": "实际项目 ID 为准，冗余名字显式传真实值。"
+            "title": "委托优先",
+            "body": "X-MCP-Delegation 存在即优先验证；失败拒绝，不退回 Root/API Key/Bearer，请求身份隔离。"
           },
           {
-            "title": "测试限制",
-            "body": "前端旧测试引用 Vitest，但清单未安装运行器。"
+            "title": "项目与数据",
+            "body": "实际项目 ID 隔离，真实名字显式传递；业务服务不执行 DDL，清理不删数据与模型卷。"
+          },
+          {
+            "title": "证据范围",
+            "body": "mock、真实模型、历史向量、PG 与 Docker 分别报告；未运行和忽略项不能算通过。"
+          },
+          {
+            "title": "精确代理信任",
+            "body": "MEMORY_TRUSTED_PROXY_IPS 默认空，仅精确 IP；socket 对端受信任时从 XFF 右侧剥离已登记代理，否则使用对端 IP，可能共享限流桶。部署前授权配置，不自动改 .env。"
+          }
+        ]
+      },
+      {
+        "id": "model-artifacts",
+        "title": "512 维不等于历史向量兼容",
+        "type": "flow",
+        "items": [
+          {
+            "title": "识别原产物",
+            "body": "旧 fastembed 0.3.6 使用 Qdrant model_optimized.onnx，不等同 Rust 默认 Xenova 文件。"
+          },
+          {
+            "title": "加载原缓存",
+            "body": "fastembed 7.7.0 CPU ONNX 加载原 /models 产物与 tokenizer 配套文件。"
+          },
+          {
+            "title": "缺失拒绝就绪",
+            "body": "不静默换模型、不自动重算历史向量，保留原卷。"
+          },
+          {
+            "title": "独立验证",
+            "body": "比较 tokenizer、截断、pooling、归一化及检索排序，不虚构数值或性能保证。"
           }
         ]
       }
@@ -1950,7 +2075,7 @@
   "tools-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "4b64d45c818ca28a026c30e77525bf061c7490f9466fd3eec755e139acd8a8c9",
+    "reviewedSourceHash": "a934f3ab43efa84fa50554773f574849ecaf87fd9be2ed9bfb46a46b208e0193",
     "sections": [
       {
         "id": "stack",
@@ -1978,7 +2103,7 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run check; npm run build",
+            "command": "bun run check; bun run build",
             "note": "Biome 格式/lint + vue-tsc 类型检查；build 仅证明可打包"
           },
           {
@@ -2012,7 +2137,7 @@
   "data-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "17d401ee6b030bdc4912578b363c7bdcdf3a3c82a4be542083980fcc5a537acd",
+    "reviewedSourceHash": "863363b54f825af1431e0ab324dc69a979cd4566a050901b3861d3c73725eb47",
     "sections": [
       {
         "id": "stack",
@@ -2040,7 +2165,7 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run build",
+            "command": "bun run build",
             "note": "当前未声明独立 test/lint 脚本"
           },
           {
@@ -2074,7 +2199,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "f3e4c3b135a6eaba18fc721eb7f9b946931470013f586af2d35d872925857997",
+    "reviewedSourceHash": "796d8594e526282a3e45bac2c0694c525a6836a01469bdefd062f3479d8cec25",
     "sections": [
       {
         "id": "stack",
@@ -2106,12 +2231,12 @@
         "items": [
           {
             "title": "web/",
-            "command": "npm run check && npm run build",
-            "note": "在 ranxin-control/web 执行 Biome、vue-tsc 和 Vite。快检用 npm run lint。"
+            "command": "bun run check && bun run build",
+            "note": "在 ranxin-control/web 执行 Biome、vue-tsc 和 Vite。快检用 bun run lint。"
           },
           {
             "title": "Control Web 界面复核",
-            "command": "node scripts/preview-fixtures.mjs",
+            "command": "bun scripts/preview-fixtures.mjs",
             "note": "在 web 目录先构建，再用本机示例接口核对页面、弹窗和错误反馈。"
           },
           {
@@ -2516,7 +2641,7 @@
   "rule-exploration": {
     "kind": "exploration",
     "intro": "先发现可能的约定，再结合现有规则调研和比较。三十个方向供讨论，选定后才形成新的完整规则。",
-    "reviewedSourceHash": "c9c56a6fa76d76456a6ecf632b34069d161953957c1b0fd81448fddf5658658b",
+    "reviewedSourceHash": "9b73387b2bfa13bcac48f04332c867dbd396a6e2130c9176f0cd93fcdc3aa52a",
     "exploration": {
       "schemaVersion": 1,
       "groups": [
@@ -3134,7 +3259,7 @@
           },
           {
             "title": "检查再提交",
-            "body": "校验结构与锚点；本地钩子检查暂存内容"
+            "body": "bun run rules:check 校验结构与锚点；bun run rules:hook 检查暂存内容"
           }
         ]
       }
@@ -3186,7 +3311,7 @@
           },
           {
             "title": "SSH 拉取与解密",
-            "body": "普通账号进入固定目录，口令经标准输入且不落盘"
+            "body": "普通账号进入固定目录，经 SSH 管道向远程 bun env-vault 传入标准输入口令且不落盘"
           },
           {
             "title": "按依赖顺序上线",
@@ -3421,7 +3546,7 @@
           },
           {
             "title": "定向备份",
-            "body": "env:lock -- --root-only → 根 .env.enc，可入库与同步"
+            "body": "bun run env:lock -- --root-only → 根 .env.enc，可入库与同步"
           },
           {
             "title": "新克隆取得口令",
@@ -3429,7 +3554,7 @@
           },
           {
             "title": "定向恢复",
-            "body": "env:unlock -- --root-only --password-stdin → 根 .env，限制权限"
+            "body": "bun run env:unlock -- --root-only --password-stdin → 根 .env，限制权限"
           }
         ]
       },
@@ -3524,7 +3649,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "feb5eac5fff04a868ea757f5bfd2e391a6b6272570fbdd812bad6dc0adbdea4f"
+    "reviewedSourceHash": "4555b6ee9db40867448298f97d1bbd816fa6ee37192f2c7ff73f7dab8993a796"
   },
   "visual-workbench": {
     "kind": "design",
@@ -5392,7 +5517,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "Bun 本地应用浏览任务、命名版本与快照；CLI 登记和管理资源。工作台只在回环地址运行，不连接线上业务。",
-    "reviewedSourceHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d",
+    "reviewedSourceHash": "5fd672f96376aa38735fd0a480c2e11b8cca917d88b65085497d8966c98735bf",
     "sections": [
       {
         "id": "save-by-conversation",
@@ -5445,10 +5570,22 @@
         "title": "命名版本与历史快照",
         "type": "flow",
         "items": [
-          { "title": "登记后实时归组", "body": "仅归组清单里的资源，优先最浅版本目录，其次文件名最后一个 vN；无标记归未分版。" },
-          { "title": "查看当前版本", "body": "版本展示当前任务说明与当前资源；命名轮次不是单件作品的完整历史链。" },
-          { "title": "记录当时内容", "body": "应用追加快照，固定 brief 原文、资源元数据和指纹；不复制文件或覆盖历史。" },
-          { "title": "校验并查看漂移", "body": "保存文件缺失或指纹不一致时记录返回 409；之后文件变化或缺失在快照中提示。" }
+          {
+            "title": "登记后实时归组",
+            "body": "仅归组清单里的资源，优先最浅版本目录，其次文件名最后一个 vN；无标记归未分版。"
+          },
+          {
+            "title": "查看当前版本",
+            "body": "版本展示当前任务说明与当前资源；命名轮次不是单件作品的完整历史链。"
+          },
+          {
+            "title": "记录当时内容",
+            "body": "应用追加快照，固定 brief 原文、资源元数据和指纹；不复制文件或覆盖历史。"
+          },
+          {
+            "title": "校验并查看漂移",
+            "body": "保存文件缺失或指纹不一致时记录返回 409；之后文件变化或缺失在快照中提示。"
+          }
         ]
       },
       {
@@ -5456,9 +5593,21 @@
         "title": "本地应用安全边界",
         "type": "layers",
         "items": [
-          { "title": "Bun 与 Vue", "body": "本地 Bun 应用，开发端口 4311，API 与生产预览端口 4320。", "boundary": "只绑定 127.0.0.1，无鉴权，不部署、不接 Gateway 和业务数据库。" },
-          { "title": "CLI 管理", "body": "创建任务、登记资源和更改状态仍由 CLI 完成。", "boundary": "应用负责浏览和快照；登记后不生成静态页。" },
-          { "title": "HTML 沙箱", "body": "产物以 CSP sandbox 打开。", "boundary": "依赖 fetch、localStorage 或后端的原型使用独立开发服务器。" }
+          {
+            "title": "Bun 与 Vue",
+            "body": "本地 Bun 应用，开发端口 4311，API 与生产预览端口 4320。",
+            "boundary": "只绑定 127.0.0.1，无鉴权，不部署、不接 Gateway 和业务数据库。"
+          },
+          {
+            "title": "CLI 管理",
+            "body": "创建任务、登记资源和更改状态由根目录 Bun CLI 完成。",
+            "boundary": "应用负责浏览和快照；登记后不生成静态页。"
+          },
+          {
+            "title": "HTML 沙箱",
+            "body": "产物以 CSP sandbox 打开。",
+            "boundary": "依赖 fetch、localStorage 或后端的原型使用独立开发服务器。"
+          }
         ]
       },
       {
@@ -5541,27 +5690,27 @@
         "type": "commands",
         "items": [
           {
-            "command": "npm run workbench -- new <任务ID> --title \"名称\"",
+            "command": "bun run workbench -- new <任务ID> --title \"名称\"",
             "title": "创建任务",
             "note": "创建任务目录、说明和清单。"
           },
           {
-            "command": "npm run workbench -- add <任务ID> images/cover-v1.png --source \"本地文件路径\"",
+            "command": "bun run workbench -- add <任务ID> images/cover-v1.png --source \"本地文件路径\"",
             "title": "保存与登记",
             "note": "复制并登记；仅预览时改用 --pending。"
           },
           {
-            "command": "npm run workbench -- status <任务ID> <产物ID或project> archived",
+            "command": "bun run workbench -- status <任务ID> <产物ID或project> archived",
             "title": "归档状态",
             "note": "更新状态、记录事件；应用读取最新清单。"
           },
           {
-            "command": "npm run workbench:check && npm run workbench:dev",
+            "command": "bun run workbench:check && bun run workbench:dev",
             "title": "完整性与入口",
             "note": "交付前检查完整性，启动本地应用查看任务与快照。"
           },
           {
-            "command": "npm run workbench:test",
+            "command": "bun run workbench:test",
             "title": "管理工具测试",
             "note": "管理工具变更时验证路径、落盘、生命周期与备份。"
           }
@@ -5997,7 +6146,7 @@
       },
       {
         "id": "packages",
-        "title": "按用途定位已登记的 npm 条目",
+        "title": "按用途定位已登记依赖",
         "type": "layers",
         "items": [
           {
@@ -6013,7 +6162,7 @@
           {
             "title": "检查与构建",
             "body": "typescript、vue-tsc、vite、@vitejs/plugin-vue、@biomejs/biome、@vue/tsconfig、@types/node",
-            "boundary": "脚手架生成的直接依赖也逐项核对。"
+            "boundary": "Bun 安装并运行检查工具；@types/node 仅提供兼容 API 和 Vite 所需类型，不要求 Node。脚手架直接依赖仍逐项核对。"
           },
           {
             "title": "配置编辑",
@@ -6024,11 +6173,16 @@
             "title": "Rust 运行时",
             "body": "serde_yaml、sha2、aes-gcm、base64",
             "boundary": "YAML 校验、摘要与凭证密文能力；token 哈希须走恒定时间或查表校验。"
+          },
+          {
+            "title": "Rust 记忆后端",
+            "body": "Axum / Tokio / SQLx / reqwest / JWT 与序列化日志依赖；fastembed 7.7.0 CPU ONNX，crate 固定 Rust 1.92.0。",
+            "boundary": "仅批准 memory 迁移用途；原模型缓存与数值兼容须独立验证，不静默替换向量空间。"
           }
         ]
       }
     ],
-    "reviewedSourceHash": "53fca2e2c280d4f5fd0d1c433ffe0df42c8b3644ea1320a51a35c235070403a5"
+    "reviewedSourceHash": "62ca48879c88c973dd3aeed8fc2cad3d172da071d280426cf6e1da533db319cb"
   },
   "fn-component-gen": {
     "kind": "rule",
@@ -6178,9 +6332,9 @@
         "type": "layers",
         "items": [
           {
-            "title": "npm 与 Node",
-            "body": "Node 24；Biome 2.6.4、TypeScript 6.0.3、vue-tsc 3.3.14。",
-            "boundary": "精确版本和锁文件配套，CI 用 npm ci。"
+            "title": "Bun 与锁文件",
+            "body": "Bun 1.4.x（容器构建 oven/bun:1.4.4-slim）；Biome 2.6.4、TypeScript 6.0.3、vue-tsc 3.3.14。",
+            "boundary": "bunfig.toml 集中配置 install.registry 与 run.bun=true；Docker 依赖层复制该配置，bun.lock 冻结安装；根工具 env=false 禁止自动载入凭证。"
           },
           {
             "title": "Biome",
@@ -6189,8 +6343,8 @@
           },
           {
             "title": "TypeScript",
-            "body": "项目入口引用 app 和 node，共享严格选项。",
-            "boundary": "应用和工具使用独立缓存，@/ 与 Vite 解析一致。"
+            "body": "项目入口引用 app 与 tools，tsconfig.tools.json 检查 Vite 配置，使用 ESNext / Bundler。",
+            "boundary": "应用和工具使用独立缓存；@types/node 与 node:* 为 Bun/Vite 兼容类型/API，不要求 Node 运行时；node_modules 是 Bun 依赖目录。"
           },
           {
             "title": "Vite 与 CSS",
@@ -6232,7 +6386,7 @@
           },
           {
             "title": "执行完整检查",
-            "body": "干净安装后执行 npm run check 和 npm run build。"
+            "body": "干净安装后执行 bun run check 和 bun run build。"
           },
           {
             "title": "验证检查能拦住违规",
@@ -6241,6 +6395,6 @@
         ]
       }
     ],
-    "reviewedSourceHash": "8f2e13ec5145b511b8ef58f9401f514a5523efa628315528929e04aac3dc8d79"
+    "reviewedSourceHash": "aa5103fcefd8164bb10a6e67a563c45ebd6a91a8e50f66d52fd2dd54dd993aa9"
   }
 }

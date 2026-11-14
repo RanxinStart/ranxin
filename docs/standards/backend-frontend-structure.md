@@ -51,34 +51,14 @@ server/src/
 
 业务 API 统一使用 `/api/` 前缀；健康检查沿用各项目明确的端点。关键写操作、SQL 查询和导出记录审计日志；新增路由验证实际路径、处理器和预期响应。
 
-### §1.2 Python 后端 — 对应结构
+### §1.2 当前实现与迁移边界
 
-**[REQUIRED]** Python 后端（如 ranxin-agent-memory）应遵循等效的三层结构：
+| 子系统 | 当前结构 | 维护边界 |
+|---|---|---|
+| `ranxin-view/server` | Actix 的等效 handler/service/model 分层，历史重构见 commit `8309891` | 沿用 Actix；不套用 Axum 路由语法 |
+| `ranxin-agent-memory/server` | Rust 1.92 + Axum + SQLx，`modules/{auth,memory,project,policy}/` 四件套 | 保留 24 个 HTTP 方法/路径、分页和 `detail` 错误契约；不合并 MCP 容器或改变共享 Schema |
 
-```
-server/src/
-├── main.py                 # 入口：FastAPI app 初始化、路由挂载、中间件注册
-├── core/
-│   ├── config.py           # 配置加载
-│   └── database.py         # 连接池
-├── api/                    # 对应 handler 层
-│   ├── __init__.py
-│   ├── auth.py             # 鉴权路由
-│   └── <domain>.py         # 业务域路由
-├── services/               # 对应 service 层
-│   ├── __init__.py
-│   └── <domain>_service.py
-└── models/                 # 对应 model 层
-    ├── __init__.py
-    └── <domain>_model.py   # Pydantic 模型 / dataclass
-```
-
-### §1.3 当前不符合标准的子系统
-
-| 子系统 | 问题 | 标准要求 | 状态 |
-|--------|------|---------|------|
-| ~~**ranxin-view/server**~~ | ~~用 `routes/` + `services/` + `models/` 扁平结构~~ | ~~迁移为 `modules/<domain>/` 四件套~~ | ✅ 已完成（commit `8309891`，重构为 modules/auth + category + doc + file 四域，21 个新文件） |
-| **ranxin-agent-memory/server** | `api/` + `services/` 无 `models/` 层，`api/auth.py` 同时承担 handler + service 职责 | 补 `models/` 目录，`api/` 只做请求解析，业务逻辑移至 `services/` | P2 — 待重构 |
+记忆后端的本地向量推理与 LLM HTTP 客户端独立于 handler；阻塞推理采用有界执行，不能阻塞异步 HTTP 处理器。沿用原 512 维 ONNX 产物时仍须核对 tokenizer、截断、pooling 和归一化，模型名称相同不证明历史向量已兼容。目录或运行时替换不授权删除数据库、模型卷和历史归档。
 
 ---
 
@@ -150,10 +130,10 @@ web/src/
 
 | 层 | 首选 | 次选 | 说明 |
 |----|------|------|------|
-| 后端框架 | **Axum 0.8** (Rust) | FastAPI (Python) | 新建后端优先 Rust/Axum；Python 仅用于 AI/MCP 场景 |
+| 后端框架 | **Axum 0.8** (Rust) | 既有 Actix Web | 新建后端使用 Rust/Axum；历史框架按明确迁移范围处理 |
 | 前端技术栈 | [前端技术规范](../preferences/frontend.md) | — | 新建及明确迁移遵守固定选型；ranxin-view 的历史实现见 §2.2 |
 | 样式与 UI | [样式规范](frontend-styles.md) | — | Tailwind v4 与 Reka UI |
-| 数据库驱动 | **sqlx** (Rust) | psycopg2 (Python) | 编译时 SQL 校验 |
+| 数据库驱动 | **sqlx** (Rust) | — | 参数化 SQL 与类型检查；Schema 集中迁移 |
 | 鉴权 | **JWT + Cookie** | — | 统一由 ranxin-control 签发 |
 | 容器 | **nginx:alpine** (前端 Entry) | — | 每个子系统自带轻量 Web Server |
 

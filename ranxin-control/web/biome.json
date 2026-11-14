@@ -7,7 +7,7 @@
       "!!**/coverage",
       "!!**/.cache",
       "!**/*.tsbuildinfo",
-      "!**/package-lock.json"
+      "!**/bun.lock"
     ]
   },
   "vcs": {

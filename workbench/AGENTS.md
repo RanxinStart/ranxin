@@ -1,6 +1,6 @@
 # 本地创作工作台
 
-适用于图片生成、独立 HTML 设计、附件整理及其状态管理。工作台同时提供本地 Bun 应用与 Node CLI：应用浏览任务、版本工作流与快照，CLI 登记资源。本地应用不提供线上服务，不改变业务架构。工作流展示见 [流程图与规则](../docs/rules/html/workbench-local.html)，启动、命令与备份见 [使用说明](README.md)。
+适用于图片生成、独立 HTML 设计、附件整理及其状态管理。工作台同时提供本地 Bun 应用与 Bun CLI：应用浏览任务、版本工作流与快照，CLI 登记资源。本地应用不提供线上服务，不改变业务架构。工作流展示见 [流程图与规则](../docs/rules/html/workbench-local.html)，启动、命令与备份见 [使用说明](README.md)。
 
 ## 本地应用
 
@@ -22,12 +22,12 @@
 
 - 用户没有明确指定其他位置时，日常创作放在本目录；业务源码、正式规则及其派生展示仍归原目录。不要将草稿自动登记为正式设计标准。
 - 先根据对话确定任务；同一轮迭代沿用任务目录，独立目标新建任务。不清楚归属时可暂存 inbox，并在交付说明待归类；不要凭文件名猜测后批量移动旧文件。
-- 从仓库根目录运行 `npm run workbench -- new <任务ID> --title "名称"`，ID 使用小写英文、数字和短横线。在该任务 brief.md 记录需求、用途与已选方向；按实际任务读取设计偏好，不把未选定的风格自行混搭。
+- 从仓库根目录运行 `bun run workbench -- new <任务ID> --title "名称"`，ID 使用小写英文、数字和短横线。在该任务 brief.md 记录需求、用途与已选方向；按实际任务读取设计偏好，不把未选定的风格自行混搭。
 
 ## 保存与登记
 
 - 每次生成图片、HTML 或附件，保存到任务的 images/、html/、attachments/。使用明确版本文件名，如 cover-v1.png、html/v1/index.html；同一版的配套图片和 CSS 与页面放在同一版本目录，并使用相对引用。工作流按这些标记自动归组，不手工编辑版本索引。
-- 工具返回可访问本地文件时，使用 `npm run workbench -- add <任务ID> images/cover-v1.png --source "本地文件路径" --note "用途与生成说明"` 复制并登记；不删除源文件，不覆盖已有目标。
+- 工具返回可访问本地文件时，使用 `bun run workbench -- add <任务ID> images/cover-v1.png --source "本地文件路径" --note "用途与生成说明"` 复制并登记；不删除源文件，不覆盖已有目标。
 - 直接在任务中写出的文件，以 `add <任务ID> <相对路径>` 登记。登记每个配套文件，以便完整性检查发现遗漏。草稿文件有意更新后再次 add；已选用、归档和废稿的内容修订优先另存新版本。
 - 工具仅返回预览或无法保存的 URL 时，以预期相对路径和 `--pending` 登记待落盘，说明原因；不能声称文件已保存。之后取得本地文件，向同一路径 add 完成落盘。生成图片仍遵循已适用的图片工具和技能要求，禁止用不支持的下载方式绕过展示限制。
 - 说明应保留用途、必要的生成提示词或处理步骤、版本关系；不记录凭证或敏感提示内容。清单维护路径、状态、文件指纹与操作事件，不能把业务秘密塞入产物说明。
@@ -43,5 +43,5 @@
 
 - brief、manifest 和精选 HTML 可进 Git；images、attachments、inbox、library 默认忽略，HTML 目录内配套资源随页面版本化。不将大量原图挪进 html 来绕过约定；确需版本化的少量图片显式定向加入并说明原因。
 - 被忽略的文件必须另行备份。用户指定备份位置后运行 `backup --to "工作区之外的新目录绝对路径"`；不得把复制成功描述为已验证可恢复，跨设备恢复后运行检查并试开 HTML。备份只覆盖 workbench，不能作为整个业务仓库或凭证备份。
-- 完成创作后运行 `npm run workbench:check`，启动应用（`npm run workbench:dev` 或 `workbench:start`）确认任务、版本和快照可打开，交付任务路径与可点击预览，说明待落盘、未登记或未备份项。不自动提交、推送或部署。
-- 修改管理工具或应用时运行 `npm run workbench:test` 与 `npm run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改本规则按根规则更新语义展示、目录关联和版本，再运行 rules:render、rules:check 与 git diff --check。
+- 完成创作后运行 `bun run workbench:check`，启动应用（`bun run workbench:dev` 或 `workbench:start`）确认任务、版本和快照可打开，交付任务路径与可点击预览，说明待落盘、未登记或未备份项。不自动提交、推送或部署。
+- 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改本规则按根规则更新语义展示、目录关联和版本，再运行 rules:render、rules:check 与 git diff --check。

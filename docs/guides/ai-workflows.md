@@ -51,12 +51,12 @@
 
 | 命令 | 行为 |
 | --- | --- |
-| `npm run env:lock -- --dir <子系统>` | 加密目标目录的明文；不指定目录时包含根配置与所有子目录 |
-| `npm run env:lock -- --root-only` | 仅把根 `.env` 加密为可入库的根 `.env.enc` |
-| `npm run env:unlock -- --root-only --password-stdin` | 首次克隆时由部署人经标准输入提供口令，恢复根配置 |
-| `npm run env:unlock -- --dir <子系统>` | 解密目标目录；先核查已有明文，避免覆盖本地修改 |
-| `node scripts/env-vault.js unlock --dir <子系统> --password-stdin` | 发布时从安全管道接收口令，不把值拼进远程命令 |
-| `npm run env:rm` | 删除明文环境文件，执行前核对目标与已验证的加密备份 |
+| `bun run env:lock -- --dir <子系统>` | 加密目标目录的明文；不指定目录时包含根配置与所有子目录 |
+| `bun run env:lock -- --root-only` | 仅把根 `.env` 加密为可入库的根 `.env.enc` |
+| `bun run env:unlock -- --root-only --password-stdin` | 首次克隆时由部署人经标准输入提供口令，恢复根配置 |
+| `bun run env:unlock -- --dir <子系统>` | 解密目标目录；先核查已有明文，避免覆盖本地修改 |
+| `bun scripts/env-vault.js unlock --dir <子系统> --password-stdin` | 发布时从安全管道接收口令，不把值拼进远程命令 |
+| `bun run env:rm` | 删除明文环境文件，执行前核对目标与已验证的加密备份 |
 
 只改必需的配置；定向处理子系统时不改根配置，rm 保留根明文。根 `.env.enc` 可入库，根 `.env` 明文仍须被 Git 忽略；新环境首次解密需要外部提供已知口令。运行全仓工具前确认扫描影响，运行后核对变更文件。缺少口令时先完成代码/文档变更并报告加密待办，不索要或输出与任务无关的凭证。密码轮换保留数据库数据。
 
@@ -66,7 +66,7 @@
 
 ## 9. 纯文档与规则
 
-按 [规则编写指南](how-to-write-ai-rules.md)与 [版本及可视化约定](rule-visualization.md)维护完整正文、语义图示和引用。修改后生成独立 HTML 并自动归档版本，执行 `npm run rules:render`、`npm run rules:check` 与 `git diff --check`；交付最新展示链接并打开定位改动区。无需为此执行业务服务构建、真实迁移或部署。
+按 [规则编写指南](how-to-write-ai-rules.md)与 [版本及可视化约定](rule-visualization.md)维护完整正文、语义图示和引用。修改后生成独立 HTML 并自动归档版本，执行 `bun run rules:render`、`bun run rules:check` 与 `git diff --check`；交付最新展示链接并打开定位改动区。无需为此执行业务服务构建、真实迁移或部署。
 
 ## 10. 构建与发布
 

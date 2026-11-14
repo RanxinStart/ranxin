@@ -3,14 +3,14 @@
 # Usage: ./scripts/build-and-commit.sh [--commit] [--push]
 
 set -e
-cd /home/code-project/ranxin-view
+cd /home/ranxin/project/ranxin/ranxin-view
 
 # Token from env var GITEE_ACCESS_TOKEN (required)
 GITEE_TOKEN="${GITEE_ACCESS_TOKEN}"
 REMOTE_URL="https://RanxinStart:${GITEE_TOKEN}@gitee.com/RanxinStart/ranxin-view.git"
 
 echo "=== Building ranxin-view ==="
-pnpm build
+bun run --cwd web build
 
 echo "=== Checking git status ==="
 if [[ -n $(git status --porcelain) ]]; then

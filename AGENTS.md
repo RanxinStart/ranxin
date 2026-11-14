@@ -64,7 +64,7 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 ### 鉴权与关键操作
 
-- **[ALWAYS]** ranxin-control 是统一认证中心；新建或重构登录流程代理 control，禁止新增独立用户表或本地密码登录。历史兼容例外只按统一鉴权标准限定范围处理。
+- **[ALWAYS]** ranxin-control 是统一认证中心；子系统登录代理 control，禁止新增独立用户表或本地密码登录，control 不可达时拒绝新登录，不设置本地账号回退。
 - 采用当前共享 JWT 签名方案的子系统须配置一致的 `JWT_SECRET` 和 `CONTROL_URL=http://ranxin-control-server:80`；不复制凭证到规则文件。
 - **[ALWAYS]** 密码使用现有密码哈希库的验证接口（control 为 `bcrypt::verify`）；需要直接比较密钥字节时，使用对应语言的恒定时间接口，如 Rust `subtle::ConstantTimeEq`。禁止用普通 `==` 校验秘密。
 - **[ALWAYS]** 登录按 IP + 用户名限流，超限返回 429。管理界面要求身份与权限校验，默认只读，限制内网/堡垒机访问。
@@ -87,7 +87,7 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 | 子系统 | 域名 | 实现与局部规则 |
 | --- | --- | --- |
 | ranxin-view | `ranxin.cc` / `blog.ranxin.cc` | [Actix + React + Rust MCP](ranxin-view/AGENTS.md) |
-| ranxin-agent-memory | `memory.ranxin.cc` | [FastAPI + Vue + Rust MCP](ranxin-agent-memory/AGENTS.md) |
+| ranxin-agent-memory | `memory.ranxin.cc` | [Axum + Vue + Rust MCP](ranxin-agent-memory/AGENTS.md) |
 | ranxin-tools | `tools.ranxin.cc` | [Axum + Vue](ranxin-tools/AGENTS.md) |
 | ranxin-data | `data.ranxin.cc` | [PostgreSQL + Axum + Vue](ranxin-data/AGENTS.md) |
 | ranxin-control | `control.ranxin.cc` | [Axum + Vue](ranxin-control/AGENTS.md) |
@@ -97,8 +97,8 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 - 先明确受影响模块，在局部规则规定的目录运行相关构建/检查；API 路由和鉴权变更增加或运行针对成功、拒绝和边界情形的测试，不能仅以编译通过证明行为正确。
 - **[ALWAYS]** 修改 `docs/` 下 Markdown 或任一 `AGENTS.md` 时，同步更新语义可视化与独立 HTML，并在目录登记中复核相关探索主题；不适用时记录具体原因。目录、探索页、提示词和反向入口从同一关联定义生成。按 [版本约定](docs/guides/rule-visualization.md)自动归档，不能仅排版原文或只更新复核哈希。
-- 维护规则的本地仓库运行一次 `npm run rules:hook` 安装提交检查；新克隆需要重新安装。保留已有自定义 hook 并整合检查，不覆盖它。提交时检查暂存区快照，避免工作区通过而实际提交遗漏生成物。
-- 纯文档和 AI 规则变更运行 `npm run rules:render`、`npm run rules:check` 与 `git diff --check`；交付最新 HTML 链接并在可用预览中打开、定位改动区。不要为文档改动启动业务服务或访问生产系统。
+- 维护规则的本地仓库运行一次 `bun run rules:hook` 安装提交检查；新克隆需要重新安装。保留已有自定义 hook 并整合检查，不覆盖它。提交时检查暂存区快照，避免工作区通过而实际提交遗漏生成物。
+- 纯文档和 AI 规则变更运行 `bun run rules:render`、`bun run rules:check` 与 `git diff --check`；交付最新 HTML 链接并在可用预览中打开、定位改动区。不要为文档改动启动业务服务或访问生产系统。
 - 缺少依赖、数据库或运行环境时，准确说明未运行的检查及原因，不把未执行或失败检查报告为通过。
 - 交付说明改了什么、验证结果、未验证项及必要后续操作；未获授权的发布动作列为后续步骤。
 - 经验只在根因有证据且有复用价值时登记到 [排障归档](docs/troubleshooting/lessons-learned.md)，先去重并标注范围、版本与证据；单次正常拒绝或预期失败无需登记。全局规则升级与文档长度约束见规则编写指南。

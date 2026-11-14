@@ -1,6 +1,6 @@
 # Ranxin 本地工作台
 
-用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务与版本工作流找到它们。工作台由 Bun 应用（`workbench/`）与 Node CLI（`scripts/workbench.js`）组成：应用负责浏览、版本归组与记录快照，CLI 负责新建任务、登记资源和修改状态。旧的静态 `index.html` 浏览页已移除，数据实时读取，不再需要 render。
+用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务与版本工作流找到它们。工作台由 Bun 应用（`workbench/`）与 Bun CLI（`scripts/workbench.js`）组成：应用负责浏览、版本归组与记录快照，CLI 负责新建任务、登记资源和修改状态。旧的静态 `index.html` 浏览页已移除，数据实时读取，不再需要 render。
 
 ## 启动应用
 
@@ -19,7 +19,7 @@ bun run build    # 产出 web/dist
 bun run start    # http://127.0.0.1:4320
 ```
 
-也可以从仓库根目录运行 `npm run workbench:dev`、`workbench:build`、`workbench:start`。应用只绑定回环地址，不提供鉴权、不部署、不进 Docker、不接 Gateway。
+也可以从仓库根目录运行 `bun run workbench:dev`、`workbench:build`、`workbench:start`。应用只绑定回环地址，不提供鉴权、不部署、不进 Docker、不接 Gateway。
 
 ## 开始使用
 
@@ -28,19 +28,19 @@ bun run start    # http://127.0.0.1:4320
 以下命令供手动管理或排查时使用：
 
 ```powershell
-npm run workbench -- new personal-home --title "个人主页探索"
+bun run workbench -- new personal-home --title "个人主页探索"
 # 将生成工具返回的实际本地文件路径填入 --source
-npm run workbench -- add personal-home images/cover-v1.png --source "D:\实际输出目录\cover.png" --title "主页背景" --note "用途、生成提示及版本关系"
+bun run workbench -- add personal-home images/cover-v1.png --source "D:\实际输出目录\cover.png" --title "主页背景" --note "用途、生成提示及版本关系"
 # HTML 直接写入 projects/personal-home/html/v1/index.html 后登记
-npm run workbench -- add personal-home html/v1/index.html --title "主页方案一"
-npm run workbench -- list
+bun run workbench -- add personal-home html/v1/index.html --title "主页方案一"
+bun run workbench -- list
 # 用 list 或应用中显示的真实产物 ID 替换 a-...
-npm run workbench -- status personal-home a-... selected
-npm run workbench -- status personal-home project archived
-npm run workbench:check
+bun run workbench -- status personal-home a-... selected
+bun run workbench -- status personal-home project archived
+bun run workbench:check
 ```
 
-add、status 成功后无需重新生成页面，刷新应用即可看到最新清单。所有命令也可在任意目录通过 node 加脚本绝对路径运行；源文件相对路径按当前终端目录解释。
+add、status 成功后无需重新生成页面，刷新应用即可看到最新清单。所有命令也可在任意目录通过 bun 加脚本绝对路径运行；源文件相对路径按当前终端目录解释。
 
 `status` 的四种状态：draft 草稿、selected 已选用、archived 已归档、discarded 废稿。任务和产物分别管理；归档任务不会隐藏或改写其中产物的状态。归档和废稿保留原路径，需要时恢复 draft。CLI 不提供删除命令。
 
@@ -76,7 +76,7 @@ HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套�
 ## 只有预览时
 
 ```powershell
-npm run workbench -- add personal-home images/cover-v2.png --pending --note "工具仅返回预览，等待实际文件"
+bun run workbench -- add personal-home images/cover-v2.png --pending --note "工具仅返回预览，等待实际文件"
 ```
 
 此时清单有记录，应用标为待落盘，不提供虚假文件链接，也不能标记已选用。取得文件后向同一路径 add --source 即可更新为已保存。工具是否能自动落盘取决于它是否提供实际文件；工作台命令本身不调用图片生成服务。
@@ -92,12 +92,12 @@ inbox/ 保存尚未明确归属的文件，目前不在应用中建立索引，�
 指定工作区之外的全新目录，手动运行：
 
 ```powershell
-npm run workbench -- backup --to "E:\RanxinBackups\workbench-2026-10-29"
+bun run workbench -- backup --to "E:\RanxinBackups\workbench-2026-10-29"
 ```
 
 该命令复制完整 workbench（含 Git 忽略素材），拒绝覆盖已有备份目录、工作区内部目标、符号链接、目录联接及 .env 类文件。请替换为实际存在的磁盘或挂载位置；当前仓库未预设备份目的地，也未配置自动备份。
 
-恢复时将备份中的 workbench 放回一个完整仓库的同名目录，先保护已有文件，再运行 `npm run workbench:check`、启动应用并实际打开代表性 HTML 与快照。规则展示、CLI 和业务代码由仓库另行恢复；本备份不是整个仓库备份。复制过程中失败会保留不完整目标目录，排查后使用一个新目录重新备份，不把失败目录当作有效备份。
+恢复时将备份中的 workbench 放回一个完整仓库的同名目录，先保护已有文件，再运行 `bun run workbench:check`、启动应用并实际打开代表性 HTML 与快照。规则展示、CLI 和业务代码由仓库另行恢复；本备份不是整个仓库备份。复制过程中失败会保留不完整目标目录，排查后使用一个新目录重新备份，不把失败目录当作有效备份。
 
 ## 项目结构与验证
 
@@ -119,4 +119,4 @@ bun test         # 版本归组、快照、API、Markdown
 bun run build
 ```
 
-CLI 测试在仓库根目录运行 `npm run workbench:test`，完整性检查运行 `npm run workbench:check`。管理工具仅依赖 Node.js 内置模块；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](../docs/rules/html/workbench-local.html)。
+CLI 测试在仓库根目录运行 `bun run workbench:test`，完整性检查运行 `bun run workbench:check`。管理工具仅依赖内置 `node:*` 兼容模块，由 Bun 直接运行；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](../docs/rules/html/workbench-local.html)。

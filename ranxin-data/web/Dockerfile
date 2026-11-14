@@ -1,16 +1,14 @@
 # ===== 构建阶段 =====
-FROM node:20-alpine AS builder
+FROM oven/bun:1.4.4-slim AS builder
 
 WORKDIR /app
 
-# 复制 package 配置并安装依赖
-COPY package.json package-lock.json* ./
-RUN npm config set registry https://registry.npmmirror.com && \
-    npm ci || npm install
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --frozen-lockfile
 
 # 复制源码并构建
 COPY . .
-RUN npm run build
+RUN bun --bun run build
 
 # ===== 运行阶段 =====
 FROM nginx:alpine

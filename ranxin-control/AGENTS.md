@@ -18,8 +18,8 @@
 
 | 工作目录 | 命令 | 用途 |
 | --- | --- | --- |
-| `web/` | `npm run lint`、`npm run check`、`npm run build` | Biome 快检、增量类型检查和 Vite 生产构建 |
-| `web/` | `node scripts/preview-fixtures.mjs` | 在本机用构建产物和示例接口核对界面 |
+| `web/` | `bun run lint`、`bun run check`、`bun run build` | Biome 快检、增量类型检查和 Vite 生产构建 |
+| `web/` | `bun scripts/preview-fixtures.mjs` | 在本机用构建产物和示例接口核对界面 |
 | `server/` | `cargo check`；`cargo test` | 编译与相关 Rust 测试 |
 | `mcp-runtime/` | `cargo check --locked`；`cargo test --locked` | 协议执行容器检查；完整 PG/HTTP 集成测试位于 server MCP tests |
 

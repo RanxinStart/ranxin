@@ -2,4 +2,3 @@ target/
 **/*.rs.bk
 .git/
 .vscode/
-rewrite_tools.py
