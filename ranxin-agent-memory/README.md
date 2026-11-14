@@ -19,6 +19,8 @@
 
 后端加载原 `models` 卷中的 `model_optimized.onnx` 和配套 `tokenizer.json`、`config.json`、`special_tokens_map.json`、`tokenizer_config.json`。`EMBEDDER_MODEL_DIR` 默认 `/models`；缓存缺失时拒绝就绪，不静默下载替代模型或改写历史向量。保留模型卷和数据库；原向量数值及检索排序需以独立基准验证。
 
+Linux Docker 的 builder/runtime 成对使用 Debian Trixie，以满足 `ort-sys 2.0.0-rc.15` 原生分发的 glibc/C++ ABI 要求；Bookworm 构建已确认缺少 `__isoc23_*` 等链接符号。该系统调整不改变模型产物、Schema 或数据卷，实际镜像验证仍需分别记录。
+
 ## 配置
 
 配置放在本子系统根 `.env`，通过 Compose `env_file` 注入；明文不入库，维护方式见 [凭证规范](../docs/standards/secrets-management.md)。

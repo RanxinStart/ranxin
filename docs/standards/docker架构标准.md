@@ -101,27 +101,42 @@ services:
 
 ## 6. Dockerfile 构建与加速规范
 
-由于国内网络环境原因，构建过程极易遇到拉取外网依赖超时失败（如拉取 `deb.debian.org` 超时）的情况，且由于 Docker 构建的静默失败或阶段忽略，最终可能打包出一个由于缺失基础库（如 `curl`）导致健康检查失败的残缺镜像。
+构建加速复用下载与编译结果，不改变服务边界，也不以缺失运行库换取体积。当前业务构建使用 BuildKit Dockerfile 1.7，普通 Rust 服务固定 `rust:1.92.0-slim-bookworm`、memory 原生推理服务使用 `rust:1.92.0-slim-trixie`，前端使用 `oven/bun:1.4.4-slim`；保持各自独立的 Dockerfile。相同官方基础层及相同系统包安装前缀由 Docker 自然复用，不为共享缓存引入并发业务镜像依赖或立即维护自定义公共基础镜像。
 
-### 规范要求 (多阶段构建防坑指南)
-如果使用 **多阶段构建 (Multi-stage build)** 且基础镜像是 `debian` / `ubuntu` 等：
-* **必须在所有需要执行 `apt-get` 的阶段（包括 builder 和 runtime 阶段），都显式进行镜像源的替换！** 
-* 不同基础镜像阶段不会自动继承前一阶段的源配置；复用已命名阶段时也须核对实际继承关系。Alpine 使用 apk，scratch 及不执行 apt 的阶段不适用此规则。
+### 6.1 国内源按下载渠道分别配置
 
-**必须加入的规范代码：**
-```dockerfile
-RUN \
-    # 1. 替换 Debian 源为中科大源加速
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 更新并安装依赖
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-        ca-certificates \
-        curl && \
-    # 3. 清理缓存减小镜像体积
-    rm -rf /var/lib/apt/lists/*
-```
+- Debian/Ubuntu 的每个 apt 阶段都显式配置中科大源；不同阶段不自动继承配置。使用 HTTPS 时先确认该阶段具备 CA 信任；可从同一 Dockerfile 的 builder 复制 CA bundle；Trixie 精简运行阶段首次 HTTPS apt 的 update/install 显式设置 `Acquire::https::CaInfo=/etc/ssl/certs/ca-certificates.crt`，不假定 OpenSSL 默认路径别名已经存在，不关闭证书校验。Alpine、scratch 及不执行 apt 的阶段不适用。
+- Cargo 以 crate 内 `.cargo/config.toml` 的 rsproxy sparse 配置为事实来源，Dockerfile 不再另写一份覆盖；Bun 安装源由 `bunfig.toml` 的 npmmirror 配置管理。冻结安装和 Cargo `--locked` 仍然必须保留。
+- Cargo 镜像只覆盖包索引和源包下载，不自动覆盖 Docker Hub、构建脚本下载的原生二进制或模型。`ort-sys 2.0.0-rc.15` 使用其原始分发元数据与 SHA-256 校验，并以 `ORT_CACHE_DIR=/app/target/ort-cache-rc15` 复用 CPU ONNX 产物。缺少已验证国内原生镜像时保留源站与校验，不伪造镜像地址、不修改第三方校验或信任同名文件。
+- libwebp 等随 Cargo 包编译的 C 源码由 Cargo 源包缓存与对应 target 缓存覆盖；业务 `/models` 卷不是构建缓存，不装入构建上下文，也不因优化而删除。
+
+原生预编译库必须匹配构建与运行系统 ABI：memory 的 ONNX rc.15 分发引用 `__isoc23_strtol` 等新 glibc 和 C++ 符号，Bookworm 链接失败，因此其 builder/runtime 成对使用 Trixie，并使用 `libssl3t64`。发行版变化同时隔离 apt 与 target 缓存；不能跨系统混用旧链接产物或复制单个新版 libc 掩盖 ABI 差异。普通服务不因此一起升级运行系统。
+
+### 6.2 缓存的共享范围与生命周期
+
+| 缓存 / 产物 | 复用范围 | 必须保留的边界 |
+| --- | --- | --- |
+| apt archives / lists | 同发行版和架构的构建阶段 | `sharing=locked`；禁用镜像内自动删除 deb 包的 docker-clean 设置；缓存挂载不进入最终层 |
+| Cargo registry / git | 兼容目标的源包下载 | 原来源与校验不变；下载缓存与编译缓存分开 |
+| Cargo target | 服务 + Rust 版本 + 架构 + release | 独立命名且锁定；保留 `CARGO_BUILD_JOBS=1`，不把其他服务二进制当输入 |
+| Bun install cache | Bun 1.4.4 + 架构 | `BUN_INSTALL_CACHE_DIR=/var/cache/bun`，冻结安装仍需完整校验依赖 |
+| ORT 原生产物 | 锁定的 ort-sys 分发版本 + 架构 | 版本化子目录位于同一 memory target 缓存内，共享回收生命周期；避免保留编译指纹却丢失绝对链接路径下的原生库，原目标和摘要不变 |
+| 最终可执行文件 | 本次服务真实编译结果 | 在同一编译 RUN 中复制至普通 `/out`，runtime 只复制 `/out`，不跨阶段读取临时 target 挂载 |
+
+清单优先阶段可创建最小入口供 `cargo fetch --locked` 解析后删除，但不预编译 dummy 程序；真实源码、模板及 `include_str!` migration 输入就绪后才编译应用。control 的本地 mcp-runtime path dependency 和 data 的迁移目录必须保留。
+
+缓存只是优化：缓存被回收后必须仍能从锁文件重建。cache mount 与普通镜像层是不同存储，远程导入/导出层缓存不保证同时保存可变 cache mount 内容。使用挂载的 apt 列表和 archives 时，不在该 RUN 中清空挂载来伪装减小最终层；不用挂载时才按普通单层安装方式删除列表。
+
+### 6.3 构建上下文与镜像体积
+
+- `.dockerignore` 放在 Compose 实际 `build.context` 根目录；子目录内的忽略文件不能代替根 context 规则。排除 `target`、`node_modules`、`dist`、coverage、类型缓存、日志、`.git`、`.env` 与 `.env.*`，加密凭证参照也不进入构建上下文；不为检查读取其内容。
+- 前端依赖层先复制 `package.json`、`bun.lock`、`bunfig.toml` 并冻结安装，再复制源码；运行阶段保留独立轻量 Nginx，不带 Bun 下载缓存或开发依赖。
+- Rust 使用 `CARGO_PROFILE_RELEASE_STRIP=symbols` 裁剪符号；不未经测量叠加 LTO 或更换 allocator。apt 使用 `--no-install-recommends`，运行镜像不带编译器和构建缓存。
+- 运行依赖按实际链接与功能保留：control 仍需要 Git、SSH、Docker CLI、Compose 和 Buildx；memory 保留所需 C++ / OpenMP 库；curl 健康检查与低权限 Runtime 不因瘦身被删除。
+
+### 6.4 构建与测量不等于部署
+
+仓库入口与证据格式见 [构建发布规则的缓存与体积测量](../guides/build-release.md#61-独立镜像构建缓存与体积测量)。独立构建、重复构建、最终镜像大小与缓存占用分别记录；未执行项不能宣称通过，不自动执行 prune、容器重启或数据卷清理。
 
 ---
 

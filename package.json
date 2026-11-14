@@ -25,6 +25,11 @@
     "env:lock": "bun scripts/env-vault.js lock",
     "env:unlock": "bun scripts/env-vault.js unlock",
     "env:rm": "bun scripts/env-vault.js rm",
-    "env:test": "bun test --timeout 30000 scripts/tests/env-vault.test.js"
+    "env:test": "bun test --timeout 30000 scripts/tests/env-vault.test.js",
+    "docker:list": "bun scripts/docker-build.js list",
+    "docker:check": "bun scripts/docker-build.js check",
+    "docker:build": "bun scripts/docker-build.js build",
+    "docker:report": "bun scripts/docker-build.js report",
+    "docker:test": "bun test scripts/tests/docker-build.test.js"
   }
 }

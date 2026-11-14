@@ -139,6 +139,32 @@ SSH 自身提供加密传输；发布还必须先完成业务环境文件的静�
 
 ## 6. 版本同步与目标构建
 
+### 6.1 独立镜像构建、缓存与体积测量
+
+只验证 Dockerfile、共享构建缓存或镜像体积时，使用根目录 Bun 入口，不需要业务 `.env`、部署口令、真实数据库或生产 SSH。当前目标清单包含 8 个 Rust 构建与 5 个 Bun 前端，context 和 Dockerfile 由 `scripts/docker-build.js` 维护。缓存和源配置的详细约束见 [Docker 标准 §6](../standards/docker架构标准.md#6-dockerfile-构建与加速规范)。
+
+| 根目录命令 | 行为与边界 |
+| --- | --- |
+| `bun run docker:list` | 列出独立构建目标，不调用业务容器 |
+| `bun run docker:check` | 静态核对 Dockerfile 与实际 context 排除规则，不安装依赖或启动服务 |
+| `bun run docker:test` | 验证构建参数、目标选择、WSL 路径与不部署边界 |
+| `bun run docker:report -- --wsl Ubuntu --output build-report.json` | 读取 Docker 引擎与磁盘/缓存摘要，写入一个不存在的报告文件 |
+| `bun run docker:build -- --target control-web,control-runtime --wsl Ubuntu --repeat 2 --output build-report.json` | 显式选定目标后独立构建并重复测量，加载本地验证镜像；不执行 compose up、镜像推送或业务部署 |
+
+`--builder <名称>` 选择已有的隔离 builder，`--repeat` 限定在 1–5 次；不指定 WSL 时使用当前系统 Docker。报告输出目录必须已存在，文件不得覆盖；目标 ID 以 list 的实际清单为准，不照抄不再存在的目标。
+
+无代理测试会清除调用进程中大小写的 HTTP/HTTPS/ALL/NO_PROXY 环境变量，并把同名 Docker proxy build args 显式设为空；这不卸载代理软件、不修改系统/WSL 全局网络，也不修改 Docker daemon 的代理配置。先核对 daemon 是否配置代理，仅报告 set/unset，不回显地址；daemon 仍有代理时不能声称整条下载链已直连。镜像源、Cargo、Bun、apt 和原生库分发分别验证连通性，不把一个渠道成功当作全部成功。
+
+测量至少区分：
+
+- 首次观察到的构建与相同输入重复构建，分别记录耗时、缓存命中线索、context 传输和退出码。首次观察不自动等于冷构建；`--no-cache` 只禁用层复用，不清空 cache mount。真正冷缓存测试需独立 builder 或新的缓存命名空间，并记录条件。
+- 最终镜像 `imageBytes` 是 Docker inspect 的镜像自身字节数，不是压缩下载大小或唯一磁盘占用。镜像历史、共享层、`buildx du` 缓存占用与 `docker system df` 各自解释；不能把镜像与缓存简单相加，也不能因压缩传输较小宣称运行镜像变小。
+- 源码小改后的增量构建、原生下载是否复用及缓存被回收后的可重建性，按实际执行情况报告。远程层缓存导入/导出不保证保留所有可变 cache mount；没有实测不报告提速比例。
+
+优先以一个标准前端和一个普通 Rust 服务验证，再按磁盘与内存余量扩大目标；不得为测冷缓存自动 prune、删镜像、清数据卷或影响已有容器。构建日志仅收集相关输出，不 dump 完整 inspect Env、Docker 认证文件或秘密参数。镜像构建通过仍不证明业务健康、模型向量兼容、数据库迁移或经 Entry 的功能验证已通过。
+
+### 6.2 已授权发布的版本同步与目标构建
+
 1. 本地检查 diff、相关构建与测试；有文档变更时完成规则展示检查。按第 3、4 节确定发布提交、目标 Compose 服务、迁移及依赖顺序，保存旧容器的实际镜像 ID、旧配置和恢复方式，保留原有数据卷和镜像。构建前为回退镜像保留不会随 latest 改写的引用，不依赖已经指向新镜像的旧标签回退。
 2. 仅在已有授权范围内提交、推送。远程检查工作区干净后进行 fast-forward 拉取，确认 HEAD 与发布提交一致；遇到远程修改或分叉先报告，不使用 reset、clean 或强制覆盖。
 3. 服务器仅拉取和执行，本地准备所有源码改动。核对 Docker/Compose/Buildx、`ranxin-network`、依赖就绪和资源条件；没有环境依赖就报告，不借机安装或升级无关组件。下列命令适用于子系统的 `docker-compose.yaml`；目标为根 Gateway 时，在仓库根使用实际文件名 `docker-compose.yml`。
