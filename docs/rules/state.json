@@ -1368,7 +1368,7 @@
       ]
     },
     "workbench-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.4",
       "history": [
         {
           "version": "1.0",
@@ -1408,6 +1408,32 @@
           "visual": "docs/rules/history/workbench-local/1.2.visual.json",
           "htmlHash": "4051869633a552d4561f2d33cbb94bccd70a99564891d67203415f6b43d2c2a4",
           "snapshotVisualHash": "7ffd8f503a883c2ee68bc309619f17fd4e5674d760f5584ccdd9804e7ad32e8b"
+        },
+        {
+          "version": "1.3",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "52a85654459341f517492855e53fb8d7bdecc4bc3772f2eb789fef87ebf51c95",
+          "mdHash": "52a85654459341f517492855e53fb8d7bdecc4bc3772f2eb789fef87ebf51c95",
+          "visualHash": "51317c12846f1f393ea0bb78a5417cf7fba94536711585a1dda69549480161ed",
+          "createdAt": "2026-11-13T15:08:10.107Z",
+          "md": "docs/rules/history/workbench-local/1.3.md",
+          "html": "docs/rules/history/workbench-local/1.3.html",
+          "visual": "docs/rules/history/workbench-local/1.3.visual.json",
+          "htmlHash": "3e29153d915bde3ea72fc99526a9a1913a24485b0ad741341292e380c4f3c326",
+          "snapshotVisualHash": "da41f084ee1448d0bbde5c0bf70e00972cd3e340235e38a4b62183b05bfdf266"
+        },
+        {
+          "version": "1.4",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d",
+          "mdHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d",
+          "visualHash": "3f82070e0be64a521f6ba2b8d2582f9ff7f0614351ac13d84b056d23f6ea7143",
+          "createdAt": "2026-11-13T18:49:08.783Z",
+          "md": "docs/rules/history/workbench-local/1.4.md",
+          "html": "docs/rules/history/workbench-local/1.4.html",
+          "visual": "docs/rules/history/workbench-local/1.4.visual.json",
+          "htmlHash": "6a4e02a37ad07ae5e3c622672f6e4df647a8e42322b3de814e649a0ada91b29f",
+          "snapshotVisualHash": "8ab72ad4dbd23f9623c97ae56f20858efe91e0be50b789a6d32c59e677dd2a5f"
         }
       ]
     },
@@ -1790,7 +1816,7 @@
       ]
     }
   },
-  "catalogHash": "465deb791f93ee93d59deaf29bd034331046a8ca8ed940c10778d5cc01d2d1e3",
+  "catalogHash": "f6997e97987f9950dc75e7bfb47d607f931fef5c6cedb471a3730bfb13cd71e6",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

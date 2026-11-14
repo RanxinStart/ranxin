@@ -1,0 +1,121 @@
+import { existsSync, lstatSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { join, resolve, sep } from "node:path";
+import { loadConfig, type WorkbenchConfig } from "./config.ts";
+import { AppError } from "./error.ts";
+import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
+import { contentTypeOf } from "./lib/mime.ts";
+import { fileRoutes } from "./modules/files/mod.ts";
+import type { RevealFile } from "./modules/files/service.ts";
+import { projectRoutes } from "./modules/projects/mod.ts";
+import { snapshotRoutes } from "./modules/snapshots/mod.ts";
+import { createRouter, type Route } from "./router.ts";
+
+const APP_CSP =
+  "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
+  "script-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'";
+
+function isInside(base: string, target: string): boolean {
+  return target === base || target.startsWith(base + sep);
+}
+
+function staticResult(webDist: string, pathname: string) {
+  const indexFile = join(webDist, "index.html");
+  if (!existsSync(indexFile)) {
+    return textResult(
+      "前端尚未构建。请运行 bun run build，或用 bun run dev 同时启动开发服务器。",
+      503,
+    );
+  }
+  let relative = "";
+  try {
+    relative = pathname
+      .split("/")
+      .filter(Boolean)
+      .map((segment) => decodeURIComponent(segment))
+      .join("/");
+  } catch {
+    return textResult("Not found", 404);
+  }
+  if (relative) {
+    const segments = relative.split("/");
+    if (segments.some((segment) => segment === ".." || segment === ".")) {
+      return textResult("Not found", 404);
+    }
+    const target = resolve(webDist, relative);
+    if (isInside(resolve(webDist), target) && existsSync(target)) {
+      const stat = lstatSync(target);
+      if (stat.isFile() && !stat.isSymbolicLink()) {
+        return fileResult(target, contentTypeOf(target), { "content-security-policy": APP_CSP });
+      }
+    }
+    if (pathname.startsWith("/assets/")) {
+      return textResult("Not found", 404);
+    }
+  }
+  return fileResult(indexFile, "text/html; charset=utf-8", {
+    "content-security-policy": APP_CSP,
+  });
+}
+
+function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
+  return [
+    {
+      method: "GET",
+      segments: ["api", "health"],
+      handler: () => jsonResult({ ok: true }),
+    },
+    ...projectRoutes(config),
+    ...snapshotRoutes(config),
+    ...fileRoutes(config, reveal),
+  ];
+}
+
+export function createWorkbenchServer(
+  config: WorkbenchConfig = loadConfig(),
+  reveal?: RevealFile,
+): Server {
+  const router = createRouter(routesOf(config, reveal));
+  return createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      const head = req.method === "HEAD";
+      const method = head ? "GET" : (req.method ?? "GET");
+      const match = router.match(method, url.pathname);
+      if (match) {
+        const result = await match.handler({
+          req,
+          url,
+          method,
+          params: match.params,
+          head,
+        });
+        sendResult(req, res, result);
+        return;
+      }
+      if (
+        method === "GET" &&
+        !url.pathname.startsWith("/api/") &&
+        !url.pathname.startsWith("/files/")
+      ) {
+        sendResult(req, res, staticResult(config.webDist, url.pathname));
+        return;
+      }
+      throw new AppError(404, "接口不存在");
+    } catch (error) {
+      const appError = error instanceof AppError ? error : new AppError(500, "服务器内部错误");
+      if (!(error instanceof AppError)) {
+        console.error(error);
+      }
+      if (!res.headersSent) {
+        sendResult(
+          req,
+          res,
+          jsonResult({ error: appError.message, details: appError.details }, appError.status),
+        );
+      } else {
+        res.destroy();
+      }
+    }
+  });
+}

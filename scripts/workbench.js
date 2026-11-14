@@ -6,7 +6,6 @@ const crypto = require('node:crypto');
 
 const STATES = { draft: '草稿', selected: '已选用', archived: '已归档', discarded: '废稿' };
 const FOLDERS = ['images', 'html', 'attachments'];
-const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slash = value => value.replace(/\\/g, '/');
 const now = () => new Date().toISOString();
 function inside(base, target) {
@@ -70,30 +69,34 @@ function fingerprint(file) {
   return { sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), bytes: fs.statSync(file).size };
 }
 function event(manifest, action, detail) { manifest.events.push({ at: now(), action, ...detail }); }
-function href(relative) { return slash(relative).split('/').map(encodeURIComponent).join('/'); }
 
-function render(wb) {
-  const all = projects(wb);
-  const rows = all.map(({ manifest: m }) => {
-    const base = 'projects/' + m.id + '/';
-    const cards = m.artifacts.map(a => {
-      const pending = a.storage === 'pending';
-      const file = base + a.path;
-      const image = !pending && /\.(png|jpe?g|gif|webp|avif)$/i.test(a.path);
-      const preview = image ? '<img loading="lazy" src="' + href(file) + '" alt="' + esc(a.title) + '">' : '<div class="file-icon">' + (pending ? '…' : /\.html?$/i.test(a.path) ? '&lt;/&gt;' : '↗') + '</div>';
-      return '<article class="artifact" data-state="' + a.status + '" data-storage="' + a.storage + '" data-search="' + esc([m.title, m.id, a.title, a.path, a.note || ''].join(' ').toLowerCase()) + '"><div class="preview">' + preview + '</div><div class="detail"><span class="tag">' + STATES[a.status] + (pending ? ' · 待落盘' : '') + '</span><h3>' + esc(a.title) + '</h3><p>' + esc(a.note || a.path) + '</p>' + (pending ? '<span>取得文件后登记完成</span>' : '<a target="_blank" rel="noopener noreferrer" href="' + href(file) + '">打开文件 ↗</a>') + '<small>' + esc(a.id) + '</small></div></article>';
-    }).join('');
-    return '<section class="project" data-state="' + m.status + '" data-search="' + esc((m.title + ' ' + m.id).toLowerCase()) + '"><header><div><small>' + esc(m.id) + '</small><h2>' + esc(m.title) + '</h2></div><div><span class="tag">任务 · ' + STATES[m.status] + '</span> <a href="' + href(base + 'brief.md') + '">任务说明 ↗</a></div></header><div class="grid">' + cards + '</div>' + (!cards ? '<p class="empty-project">任务已创建，等待第一份作品。</p>' : '') + '</section>';
-  }).join('');
-  const html = `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranxin · 工作台</title><style>
-:root{color-scheme:light;--ink:#172b27;--paper:#f4f3ed;--line:#d6ddd5;--green:#205b47}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1200px;margin:auto;padding:48px 28px}a{color:var(--green);text-underline-offset:4px}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c57328;outline-offset:3px}.mast{border-top:5px solid var(--ink);padding-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}.mast small{letter-spacing:.2em}h1{font-size:clamp(40px,7vw,80px);line-height:1.1;letter-spacing:-.05em;margin:16px 0}p{margin:8px 0}.mast p{max-width:440px;color:#52645c}.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:36px 0 16px}input,select{font:inherit;padding:11px 14px;background:white;border:1px solid #a2b3a6;border-radius:4px}input{width:min(440px,100%)}label{display:flex;align-items:center;gap:8px}.toolbar label:first-child{flex:1;min-width:220px}.toolbar input{width:100%}#count{color:#52645c}.project{margin:32px 0 48px}.project>header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:12px;margin-bottom:20px}h2{margin:0;font-size:27px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}.artifact{background:#fff;border:1px solid var(--line);overflow:hidden}.preview{height:180px;background:#e5e9df;display:grid;place-items:center}.preview img{width:100%;height:100%;object-fit:contain}.file-icon{font:48px ui-monospace,monospace;color:#55735a}.detail{padding:18px}.detail h3{margin:10px 0 6px;font-size:20px}.detail p{font-size:14px;color:#52645c;overflow-wrap:anywhere}.detail small{display:block;font:11px ui-monospace,monospace;margin-top:16px;overflow-wrap:anywhere}.tag{font-size:12px;background:#e9efe5;padding:4px 8px;border-radius:3px}#empty,.empty-project{padding:30px;border:1px dashed #a2b3a6}code{background:#e5e9df;padding:3px 6px;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding-top:20px;color:#52645c;font-size:14px}[hidden]{display:none!important}@media(max-width:650px){main{padding:24px 18px}.mast,.project>header{display:block}.toolbar{display:block}.toolbar label{margin:10px 0}.mast p{margin-top:20px}.project>header>div+div{margin-top:10px}}
-</style></head><body><main><div class="mast"><div><small>RANXIN / PERSONAL WORKBENCH</small><h1>把想法，留在这里。</h1></div><p>图片、页面与还没定稿的尝试。按任务收好，也给下一次灵感留下入口。</p></div><div class="toolbar"><label>搜索 <input id="search" type="search" placeholder="任务、作品、路径或说明"></label><label>状态 <select id="state"><option value="">全部状态</option>${Object.entries(STATES).map(([k,v]) => '<option value="'+k+'">'+v+'</option>').join('')}</select></label><label>文件 <select id="storage"><option value="">全部</option><option value="saved">已落盘</option><option value="pending">待落盘</option></select></label></div><p id="count" aria-live="polite"></p>${rows}<div id="empty"${all.length ? ' hidden' : ''}><h2>从第一项创作开始</h2><p>在项目根目录运行：</p><p><code>npm run workbench -- new personal-home --title "个人主页探索"</code></p><p>然后告诉 AI：为这个任务生成图片或制作 HTML，它会按工作台规则保存并登记。</p></div><footer><p>这是本地只读目录。状态修改通过对话或命令完成；修改后自动刷新生成文件，重新载入此页即可。</p><a href="README.md">使用与备份说明</a> · <a href="../docs/rules/html/workbench-local.html">工作台规则与流程图</a> · <a href="library/">素材库</a><p>生成时间：${esc(new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }))}（北京时间）</p></footer></main><script>
-const search=document.querySelector('#search'),state=document.querySelector('#state'),storage=document.querySelector('#storage');
-function filter(){let count=0,groups=0;const q=search.value.trim().toLowerCase();document.querySelectorAll('.project').forEach(p=>{let visible=0;const cards=[...p.querySelectorAll('.artifact')];cards.forEach(a=>{a.hidden=!(a.dataset.search.includes(q)&&(!state.value||a.dataset.state===state.value)&&(!storage.value||a.dataset.storage===storage.value));if(!a.hidden)visible++});p.hidden=cards.length?!visible:!(p.dataset.search.includes(q)&&(!state.value||p.dataset.state===state.value)&&!storage.value);count+=visible;if(!p.hidden)groups++});document.querySelector('#count').textContent=groups+' 个任务 / '+count+' 份产物';const empty=document.querySelector('#empty');empty.hidden=!!groups;if(!groups&&document.querySelector('.project'))empty.innerHTML='<h2>没有符合条件的作品</h2><p>试试其他关键词或状态。</p>'} [search,state,storage].forEach(e=>e.addEventListener('input',filter));filter();
-</script></body></html>\n`;
-  atomic(path.join(wb, 'index.html'), html);
-  return all;
+function checkWorkflow(dir, id, issues) {
+  const file = safe(dir, 'workflow.json');
+  if (!fs.existsSync(file)) return;
+  let workflow;
+  try { workflow = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch { issues.push(id + '/workflow.json: 无法解析'); return; }
+  if (!workflow || workflow.schemaVersion !== 1 || workflow.projectId !== id || !Array.isArray(workflow.snapshots)) { issues.push(id + '/workflow.json: 无效快照文件'); return; }
+  const seen = new Set();
+  for (const snapshot of workflow.snapshots) {
+    const label = id + '/workflow.json#' + (snapshot && snapshot.id || '?');
+    if (!snapshot || !/^s-[a-f0-9-]+$/.test(snapshot.id) || seen.has(snapshot.id)) { issues.push(label + ': 快照 ID 不合法或重复'); continue; }
+    seen.add(snapshot.id);
+    if (typeof snapshot.title !== 'string' || typeof snapshot.note !== 'string' || Number.isNaN(Date.parse(snapshot.createdAt))) { issues.push(label + ': 标题、备注或时间不合法'); continue; }
+    if (!snapshot.project || typeof snapshot.project.title !== 'string' || !Object.hasOwn(STATES, snapshot.project.status)) { issues.push(label + ': 任务信息不合法'); continue; }
+    const brief = snapshot.brief;
+    if (!brief || typeof brief.content !== 'string' || typeof brief.sha256 !== 'string' || !Number.isInteger(brief.bytes) || brief.bytes !== Buffer.byteLength(brief.content) || crypto.createHash('sha256').update(brief.content).digest('hex') !== brief.sha256) { issues.push(label + ': 任务说明指纹不一致'); continue; }
+    if (!Array.isArray(snapshot.artifacts)) { issues.push(label + ': 资源列表不合法'); continue; }
+    const artifactIds = new Set(), artifactPaths = new Set();
+    for (const item of snapshot.artifacts) {
+      if (!item || !/^a-[a-f0-9-]+$/.test(item.id) || artifactIds.has(item.id) || artifactPaths.has(item.path) || !Object.hasOwn(STATES, item.status) || !['pending', 'saved'].includes(item.storage)) { issues.push(label + ': 资源条目不合法或重复'); continue; }
+      try { artifactPath(dir, item.path); }
+      catch (error) { issues.push(label + '/' + item.path + ': ' + error.message); continue; }
+      artifactIds.add(item.id); artifactPaths.add(item.path);
+      if (item.sha256 !== undefined && !/^[a-f0-9]{64}$/.test(item.sha256)) issues.push(label + '/' + item.path + ': 指纹不合法');
+      if (typeof item.title !== 'string' || (item.note !== undefined && typeof item.note !== 'string') || typeof item.updatedAt !== 'string' || Number.isNaN(Date.parse(item.updatedAt)) || (item.bytes !== undefined && (!Number.isInteger(item.bytes) || item.bytes < 0)) || (item.storage === 'saved' && (typeof item.sha256 !== 'string' || !Number.isInteger(item.bytes)))) issues.push(label + '/' + item.path + ': 资源元数据不合法');
+    }
+  }
 }
 
 function parse(argv) {
@@ -126,6 +129,7 @@ function check(wb, projectId) {
       }
     }
     for (const folder of FOLDERS) walk(folder);
+    checkWorkflow(dir, m.id, issues);
   }
   if (issues.length) throw new Error(issues.join('\n'));
 }
@@ -155,10 +159,10 @@ function run(argv, root = path.resolve(__dirname, '..')) {
   const wb = path.join(root, 'workbench');
   if (!fs.existsSync(wb)) throw new Error('缺少 workbench 目录');
   const { args, opts } = parse(argv), [cmd, id, value, state] = args;
-  const arity = { new: 2, add: 3, status: 4, list: 1, render: 1, check: 1, backup: 1, help: 1 };
-  if (!cmd || cmd === 'help') { console.log('workbench new <任务ID> --title <名称>\nworkbench add <任务ID> <相对路径> [--source <本地源文件>] [--title <名称>] [--note <说明>] [--pending]\nworkbench status <任务ID> <产物ID|project> <draft|selected|archived|discarded>\nworkbench list | render | check\nworkbench backup --to <工作区之外的新目录绝对路径>'); return; }
+  const arity = { new: 2, add: 3, status: 4, list: 1, check: 1, backup: 1, help: 1 };
+  if (!cmd || cmd === 'help') { console.log('workbench new <任务ID> --title <名称>\nworkbench add <任务ID> <相对路径> [--source <本地源文件>] [--title <名称>] [--note <说明>] [--pending]\nworkbench status <任务ID> <产物ID|project> <draft|selected|archived|discarded>\nworkbench list | check\nworkbench backup --to <工作区之外的新目录绝对路径>'); return; }
   if (!Object.hasOwn(arity, cmd) || args.length !== arity[cmd]) throw new Error('命令或参数数量错误，运行 help 查看用法');
-  const allowed = { new: ['title'], add: ['source', 'title', 'note', 'pending'], status: [], list: [], render: [], check: [], backup: ['to'] };
+  const allowed = { new: ['title'], add: ['source', 'title', 'note', 'pending'], status: [], list: [], check: [], backup: ['to'] };
   if (Object.keys(opts).some(k => !allowed[cmd].includes(k))) throw new Error('该命令不支持所给选项');
   if (cmd === 'new') {
     validId(id);
@@ -199,8 +203,6 @@ function run(argv, root = path.resolve(__dirname, '..')) {
   } else if (cmd === 'check') { check(wb); console.log('工作台检查通过：路径、登记、文件完整性。'); return;
   } else if (cmd === 'backup') { backup(wb, opts.to); return;
   } else if (cmd === 'list') { console.log(JSON.stringify(projects(wb).map(p => p.manifest), null, 2)); return; }
-  render(wb);
-  console.log('工作台已更新: ' + path.join(wb, 'index.html'));
 }
 if (require.main === module) { try { run(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; } }
-module.exports = { run, safe, render, check, load, backup };
+module.exports = { run, safe, check, load, backup };

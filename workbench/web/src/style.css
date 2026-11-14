@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f4f3ed;
+  --color-paper-deep: #e9e7dd;
+  --color-ink: #172b27;
+  --color-ink-soft: #56665e;
+  --color-line: #d5dcd3;
+  --color-green: #205b47;
+  --color-green-soft: #e4ece4;
+  --color-ochre: #c57328;
+
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Consolas", monospace;
+  --font-sans: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(rgb(23 43 39 / 5%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 35%), transparent 18rem);
+    background-size:
+      22px 22px,
+      100% 100%;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  ::selection {
+    background: rgb(197 115 40 / 24%);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ochre);
+    outline-offset: 3px;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    background: rgb(255 255 255 / 70%);
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--color-ink);
+    border-radius: 0;
+  }
+
+  .field::placeholder {
+    color: color-mix(in srgb, var(--color-ink-soft) 72%, transparent);
+  }
+
+  .field:focus {
+    border-color: var(--color-green);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(32 91 71 / 10%);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border: 1px solid var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 0.55rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition:
+      background 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .btn:hover {
+    background: var(--color-green);
+    border-color: var(--color-green);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--color-line);
+    background: transparent;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    color: var(--color-ink-soft);
+    transition:
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .btn-quiet:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
