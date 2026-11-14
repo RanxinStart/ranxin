@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "projectId": "rust-bun-docker-convergence-20261115",
+  "snapshots": [
+    {
+      "id": "s-1e3401b6-0931-4f97-b001-13e7832f4ad4",
+      "title": "双栈迁移与 Docker 实测收尾 v1",
+      "note": "最终报告、11份压缩原始证据和续接说明已登记；规则与排障36/37已同步。未验证项及未异地备份状态保留。",
+      "createdAt": "2026-11-14T16:14:58.769Z",
+      "project": {
+        "title": "Rust + Bun 双栈收敛与 Docker 构建验证",
+        "status": "draft"
+      },
+      "brief": {
+        "content": "# Rust + Bun 双栈收敛与 Docker 构建验证\n\n## 需求\n\n将个人项目的业务工具链收敛为 Rust + Bun，保留服务边界及数据；优化 Docker 共享下载、独立编译缓存、国内依赖源与运行镜像体积，并在 WSL 中验证。\n\n## 当前方向\n\n- Node/npm 工程入口迁至 Bun；唯一 Python 记忆后端迁至 Rust。迁移提交为 `7ccbabc`。\n- Docker 优化使用官方基础层，不新增业务镜像间构建依赖。普通 Rust 服务使用 Bookworm，memory 因 ONNX ABI 使用配对 Trixie；首个 HTTPS apt 事务显式指定 CA bundle。\n- 实测记录收于 attachments/v1；正式长期约束维护在仓库 Docker 标准和构建发布规则，排障根因维护在 lessons-learned。\n\n## 验证与边界\n\n- 5 个前端及 control-runtime、memory-server 已在 WSL 构建并重复测量；运行镜像的静态入口/动态库与构建工具隔离检查通过。\n- 关闭测试进程代理变量、清空代理 build args，daemon 代理 unset；检测到 Fake-IP 网段，因此不能宣称整个网络路径没有透明路由。\n- 真实模型推理、历史向量一致性、数据库行为、其他六个 Rust 镜像及跨架构构建未验证。\n- Docker 优化尚未提交/推送/部署；不改动业务数据、模型卷或现有运行容器，不清理可复用构建缓存。\n\n## 存储与备份\n\nbrief 与 manifest 可进 Git；attachments 默认被忽略，当前仅本机收录，未配置异地备份。附件登记校验通过不等于已验证恢复。\n",
+        "sha256": "b79a2eae338263a84407891aaaca3905e5a6be1bcb78a791fe0e6513e2cad47b",
+        "bytes": 1523
+      },
+      "artifacts": [
+        {
+          "id": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
+          "path": "attachments/v1/build-report.json",
+          "title": "最终构建测量报告",
+          "note": "WSL实测、大小字段、缓存条件与未验证项；非冷构建结论，不代表部署完成",
+          "status": "draft",
+          "storage": "saved",
+          "sha256": "20f553937f1c94ef19c56dbf9ccf5dde929182f0f1733f9b02a42c75ef8547e8",
+          "bytes": 6264,
+          "updatedAt": "2026-11-14T16:08:52.173Z"
+        },
+        {
+          "id": "a-2a119b53-4c5b-4bef-ae37-445bafc4c8fe",
+          "path": "attachments/v1/build-evidence.json.gz",
+          "title": "完整构建原始证据（gzip）",
+          "note": "11份原始报告含失败阶段、镜像历史、缓存摘要和SHA-256，保留完整证据并压缩重复内容",
+          "status": "draft",
+          "storage": "saved",
+          "sha256": "6e0ae90f0b02ccf0fa7d18b36f5be7b1a77bd72a204f987b9cd5a2f2bd85034f",
+          "bytes": 76423,
+          "updatedAt": "2026-11-14T16:08:52.297Z"
+        },
+        {
+          "id": "a-ffc48a09-18c5-41a7-8b54-9c3c6184878a",
+          "path": "attachments/v1/skills/docker-native-cache-validation/SKILL.md",
+          "title": "Docker原生依赖验证与续接说明",
+          "note": "整理已确认根因、操作边界、测量解释和未完成事项；不是自动执行授权",
+          "status": "draft",
+          "storage": "saved",
+          "sha256": "1b14eb89af7853ba58e76bbef843e26fa982f5f3876d2c7a2bd2ee4f4050336d",
+          "bytes": 5682,
+          "updatedAt": "2026-11-14T16:08:52.422Z"
+        }
+      ]
+    }
+  ]
+}

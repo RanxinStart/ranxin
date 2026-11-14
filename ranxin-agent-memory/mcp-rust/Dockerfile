@@ -1,36 +1,39 @@
-FROM rust:1-slim-bookworm AS builder
-WORKDIR /usr/src/app
-RUN \
-    # 1. 替换 Debian 源为中科大源加速
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装编译依赖
-    apt-get update && \
-    apt-get install -y pkg-config libssl-dev gcc libc6-dev && \
-    # 3. 清理缓存减小体积
-    rm -rf /var/lib/apt/lists/*
-# Copy manifests
+# syntax=docker/dockerfile:1.7
+FROM rust:1.92.0-slim-bookworm AS builder
+ARG TARGETARCH
+ENV CARGO_BUILD_JOBS=1 \
+    CARGO_PROFILE_RELEASE_STRIP=symbols \
+    CARGO_TARGET_DIR=/app/target
+WORKDIR /app
+RUN --mount=type=cache,id=ranxin-apt-bookworm-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=ranxin-apt-bookworm-archives-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean && \
+    printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache && \
+    sed -i 's|http://deb.debian.org|https://mirrors.ustc.edu.cn|g; s|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev gcc g++ libc6-dev
+COPY .cargo/ .cargo/
 COPY Cargo.toml Cargo.lock ./
-RUN mkdir -p .cargo && echo '[source.crates-io]\nreplace-with = "rsproxy-sparse"\n[source.rsproxy]\nregistry = "https://rsproxy.cn/crates.io-index"\n[source.rsproxy-sparse]\nregistry = "sparse+https://rsproxy.cn/index/"\n[net]\ngit-fetch-with-cli = true' > .cargo/config.toml
-# Create a dummy src/main.rs to build dependencies
-RUN mkdir src && echo "fn main() {}" > src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
-# Now copy actual source
-COPY src ./src
-# Touch main.rs to ensure it's rebuilt
-RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
+RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=ranxin-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    mkdir src && printf 'fn main() {}\n' > src/main.rs && printf '' > src/lib.rs && \
+    cargo fetch --locked && rm -rf src
+COPY src/ src/
+RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=ranxin-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=ranxin-target-memory-mcp-rust-rust1.92-release-${TARGETARCH},target=/app/target,sharing=locked \
+    cargo build --release --locked --bin mcp-rust && \
+    mkdir -p /out && cp /app/target/release/mcp-rust /out/mcp-rust
 
 FROM debian:bookworm-slim
-RUN \
-    # 1. 替换 Debian 源为中科大源加速
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装运行时依赖
-    apt-get update && \
-    apt-get install -y ca-certificates curl libssl3 && \
-    # 3. 清理缓存减小体积
-    rm -rf /var/lib/apt/lists/*
+ARG TARGETARCH
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+RUN --mount=type=cache,id=ranxin-apt-bookworm-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=ranxin-apt-bookworm-archives-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean && \
+    printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache && \
+    sed -i 's|http://deb.debian.org|https://mirrors.ustc.edu.cn|g; s|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libssl3
 WORKDIR /app
-COPY --from=builder /usr/src/app/target/release/mcp-rust /usr/local/bin/mcp-rust
-
+COPY --from=builder /out/mcp-rust /usr/local/bin/mcp-rust
 EXPOSE 80
 CMD ["mcp-rust"]

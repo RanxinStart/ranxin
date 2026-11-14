@@ -1,13 +1,16 @@
-# Dependencies
-node_modules/
-dist/
-
-# Environment
-.env
-.env.local
-
-# Logs
-*.log
-
-# OS
-.DS_Store
+**/target
+**/node_modules
+**/dist
+**/dist-ssr
+**/coverage
+**/.cache
+**/.cargo/registry
+**/.cargo/git
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*
+**/.git
+**/.vscode
+**/.idea
+**/.DS_Store

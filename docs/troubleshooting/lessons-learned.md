@@ -12,7 +12,7 @@
 
 | 排查主题 | 历史编号 | 当前规则入口 |
 | --- | --- | --- |
-| 容器、网络、启动与构建 | 1、3、5–8、11–15、17、26 | [Docker](../standards/docker架构标准.md) |
+| 容器、网络、启动与构建 | 1、3、5–8、11–15、17、26、36–37 | [Docker](../standards/docker架构标准.md) |
 | 迁移、数据完整性与 SQL | 16、24、27、33 | [数据库迁移](../standards/database-migrations.md) |
 | 凭证与加密 | 18、19 | [凭证管理](../standards/secrets-management.md) |
 | MCP 与客户端兼容 | 20–23、25、31 | [MCP](../standards/mcp-service.md) |
@@ -67,3 +67,5 @@
 | --- | --- | --- | --- |
 | 34 | 本仓库 AI 规则；2026-10-26 核验 Codex 文档 | 原根文件为 54,828 字节；Codex 默认项目指令预算为 32 KiB，按字节截取会在原经验 #8 附近结束。参见 [官方加载说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)。 | 根规则预算 12 KiB、每个局部规则 8 KiB；按需读取 SOP 与历史记录，运行 `npm run rules:check` 检查文件和项目内指令链大小。 |
 | 35 | 本地规则版本生成器；2026-10-26 | Git `core.autocrlf` 可在检出时转换换行；直接用当前文件字节判断正文修订，会把 CRLF/LF 转换误报为陈旧展示。`scripts/tests/rule-docs.test.js` 的换行等价用例复现并验证修复。 | 归档与生成物以 `.gitattributes -text` 保留字节，渲染模板固定 LF；只有与已校验历史正文逐字换行等价时沿用来源指纹，并单独保存快照字节哈希，不能忽略实际内容变化。 |
+| 36 | memory；fastembed 7.7.0 / ort-sys 2.0.0-rc.15、原生分发 1.31.0；2026-11-15 | Linux 静态库引用 `__isoc23_*` 与 C++ `_M_replace_cold`，Debian Bookworm 链接失败；[memory Dockerfile](../../ranxin-agent-memory/server/Dockerfile) 将 Rust 1.92 builder 与 runtime 成对改为 Trixie、使用 `libssl3t64` 后，镜像构建及动态库检查通过；[构建回归测试](../../scripts/tests/docker-build.test.js) 固定系统配对与缓存隔离。 | 按 [Docker §6.1](../standards/docker架构标准.md#61-国内源按下载渠道分别配置)匹配原生库 ABI，发行版变化同时隔离 apt/target 缓存，不复制单个新版 libc 修补；镜像成功不证明原模型、历史向量或数据库兼容。 |
+| 37 | memory；Debian Trixie slim / apt OpenSSL HTTPS 引导；2026-11-15 | runtime 仅复制可读 CA bundle，仍缺 `/usr/lib/ssl` 默认信任路径别名，首次 HTTPS apt 证书校验失败；[memory Dockerfile](../../ranxin-agent-memory/server/Dockerfile) 在首次 update/install 显式指定 `Acquire::https::CaInfo=/etc/ssl/certs/ca-certificates.crt` 后构建成功，[构建回归测试](../../scripts/tests/docker-build.test.js) 同时拦截关闭校验的写法。 | 按 [Docker §6.1](../standards/docker架构标准.md#61-国内源按下载渠道分别配置)为精简阶段明确 CA 路径；保留 TLS 和包签名校验，不导入未知证书，不把清空代理变量视为排除透明代理的证据。 |

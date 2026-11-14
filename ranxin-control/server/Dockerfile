@@ -1,68 +1,54 @@
-# ===== 构建阶段 =====
-FROM rust:1-slim-bookworm AS builder
-
+# syntax=docker/dockerfile:1.7
+FROM rust:1.92.0-slim-bookworm AS builder
+ARG TARGETARCH
+ENV CARGO_BUILD_JOBS=1 \
+    CARGO_PROFILE_RELEASE_STRIP=symbols \
+    CARGO_TARGET_DIR=/app/target
 WORKDIR /app
-
-RUN \
-    # 1. 替换 Debian 源为中科大源加速
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装编译依赖
-    apt-get update && \
-    apt-get install -y pkg-config libssl-dev gcc libc6-dev && \
-    # 3. 清理缓存减小体积
-    rm -rf /var/lib/apt/lists/*
-
-# 复制 cargo 配置（含 rsproxy 镜像源）
+RUN --mount=type=cache,id=ranxin-apt-bookworm-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=ranxin-apt-bookworm-archives-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean && \
+    printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache && \
+    sed -i 's|http://deb.debian.org|https://mirrors.ustc.edu.cn|g; s|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev gcc g++ libc6-dev
 COPY server/.cargo/ .cargo/
 COPY server/Cargo.toml server/Cargo.lock ./
-# Local protocol harness is a development dependency; its source is resolved during lockfile loading.
-COPY mcp-runtime/ /mcp-runtime/
-
-# 依赖预编译（Docker 缓存优化）
-RUN mkdir src && echo "fn main() {}" > src/main.rs && \
-    CARGO_BUILD_JOBS=1 cargo build --release --locked && rm -rf src
-
-# 复制真正的源代码与 migration 文件（include_str! 编译期依赖）
+COPY mcp-runtime/Cargo.toml mcp-runtime/Cargo.lock /mcp-runtime/
+RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=ranxin-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    mkdir src /mcp-runtime/src && \
+    printf 'fn main() {}\n' > src/main.rs && printf '' > src/lib.rs && \
+    printf 'fn main() {}\n' > /mcp-runtime/src/main.rs && printf '' > /mcp-runtime/src/lib.rs && \
+    cargo fetch --locked && rm -rf src /mcp-runtime/src
 COPY server/src/ src/
-# 模板文件与迁移脚本需要在运行时可用，也复制到构建上下文
-COPY server/src/templates/ src/templates/
-RUN touch src/main.rs && CARGO_BUILD_JOBS=1 cargo build --release --locked
+COPY mcp-runtime/src/ /mcp-runtime/src/
+RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=ranxin-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=ranxin-target-control-server-rust1.92-release-${TARGETARCH},target=/app/target,sharing=locked \
+    cargo build --release --locked --bin ranxin-control-server && \
+    mkdir -p /out && cp /app/target/release/ranxin-control-server /out/ranxin-control-server
 
-# ===== 运行阶段 =====
 FROM debian:bookworm-slim
-
-RUN \
-    # 1. 替换 Debian 源为中科大源加速
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || true && \
-    sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list || true && \
-    # 2. 安装运行时依赖与 Docker CLI/Compose plugin
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-        ca-certificates \
-        curl \
-        git \
-        gnupg \
-        libssl3 \
-        lsb-release \
-        openssh-client && \
-    # 3. 添加 Docker 官方仓库（中科大镜像）并安装 CLI
+ARG TARGETARCH
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+RUN --mount=type=cache,id=ranxin-apt-bookworm-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=ranxin-apt-bookworm-archives-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean && \
+    printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache && \
+    sed -i 's|http://deb.debian.org|https://mirrors.ustc.edu.cn|g; s|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources && \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libssl3
+RUN --mount=type=cache,id=ranxin-apt-control-bookworm-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=ranxin-apt-bookworm-archives-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends git gnupg openssh-client && \
     install -m 0755 -d /etc/apt/keyrings && \
-    curl -fsSL https://mirrors.ustc.edu.cn/docker-ce/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg && \
-    chmod a+r /etc/apt/keyrings/docker.gpg && \
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.ustc.edu.cn/docker-ce/linux/debian $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin docker-buildx-plugin && \
-    # 4. 清理缓存减小体积
-    rm -rf /var/lib/apt/lists/*
-
-# 信任挂载进来的 monorepo 目录，避免 git dubious ownership 错误
+    curl --fail --silent --show-error --location --connect-timeout 20 --max-time 120 https://mirrors.ustc.edu.cn/docker-ce/linux/debian/gpg -o /tmp/docker.gpg && \
+    gpg --batch --yes --dearmor -o /etc/apt/keyrings/docker.gpg /tmp/docker.gpg && \
+    rm /tmp/docker.gpg && chmod a+r /etc/apt/keyrings/docker.gpg && \
+    printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.ustc.edu.cn/docker-ce/linux/debian bookworm stable\n' "$(dpkg --print-architecture)" > /etc/apt/sources.list.d/docker.list && \
+    apt-get update && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin docker-buildx-plugin
 RUN git config --global --add safe.directory /projects
-
 WORKDIR /app
-COPY --from=builder /app/target/release/ranxin-control-server .
-
+COPY --from=builder /out/ranxin-control-server /app/ranxin-control-server
 EXPOSE 80
-
 ENV RUST_LOG=info
 CMD ["./ranxin-control-server"]

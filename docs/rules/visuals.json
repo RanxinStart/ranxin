@@ -172,8 +172,8 @@
   },
   "docker-standard": {
     "kind": "rule",
-    "intro": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
-    "reviewedSourceHash": "a889fb79c7bb2399adb5479f773200d77fa22633cff8caec3bfabaa3adf66cb4",
+    "intro": "独立构建复用官方层；下载、编译与原生产物分层缓存，运行镜像只保留必要产物与依赖。",
+    "reviewedSourceHash": "bf9e4b96fec823360f8761c503fdd3dfde93290fd2933e1f89626cef0f65de3a",
     "sections": [
       {
         "id": "build",
@@ -244,6 +244,113 @@
           {
             "title": "官方构建镜像",
             "body": "前端使用 oven/bun:1.4.4-slim，Rust 示例为 rust:1.92.0-slim-bookworm；不通过参数依赖并发业务镜像。"
+          }
+        ]
+      },
+      {
+        "id": "cache-layers",
+        "title": "哪些可共享，哪些必须隔离",
+        "type": "layers",
+        "items": [
+          {
+            "title": "官方基础与系统包",
+            "body": "普通 Rust 使用1.92.0 Bookworm；memory 的 ONNX ABI 例外成对使用 Trixie，apt/target 缓存按发行版隔离；Bun1.4.4复用自身基础层。",
+            "boundary": "不创建并发业务镜像依赖；每个 apt 阶段核对 USTC 与 CA 信任。"
+          },
+          {
+            "title": "下载缓存",
+            "body": "apt archives/lists、Cargo registry/git、Bun install cache 及 ORT 原生产物缓存。 ORT 原生产物与 memory target 共享缓存生命周期，避免指纹仍在但链接库被单独回收。",
+            "boundary": "锁定并保留来源与校验；挂载内容不进入最终镜像层。"
+          },
+          {
+            "title": "编译缓存",
+            "body": "Cargo target 按服务、Rust版本、架构及 release 命名，sharing=locked。",
+            "boundary": "编译并发仍为1；不混用其他服务产物。"
+          },
+          {
+            "title": "运行产物",
+            "body": "真实源码构建后，在同一 RUN 复制二进制到 /out，再由 runtime COPY。",
+            "boundary": "不复制 target cache 挂载，不运行 dummy 二进制。"
+          }
+        ]
+      },
+      {
+        "id": "source-channels",
+        "title": "国内源不能代替所有下载渠道",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "apt / Cargo / Bun",
+            "action": "分别使用中科大、rsproxy sparse、npmmirror",
+            "evidence": "Cargo配置在crate内，Bun配置在bunfig；不在Dockerfile重复覆盖。"
+          },
+          {
+            "when": "ONNX 原生分发",
+            "action": "ORT_CACHE_DIR=/app/target/ort-cache-rc15 复用锁定目标产物",
+            "evidence": "仍用ort-sys rc.15上游URL及SHA-256；无可信国内镜像时不伪造或关闭校验。"
+          },
+          {
+            "when": "Cargo包内C源码",
+            "action": "源包下载及对应target编译缓存",
+            "evidence": "libwebp等无需另造分发代理；/models业务卷不属于构建缓存。"
+          },
+          {
+            "when": "预编译原生库需要较新 glibc/C++ ABI",
+            "action": "成对匹配 builder/runtime 系统并隔离缓存",
+            "evidence": "memory 的 Bookworm 链接缺 __isoc23_*，改为 Trixie；不拷贝单独 libc 或改变模型。"
+          },
+          {
+            "when": "Trixie slim 首次安装 CA/HTTPS 依赖",
+            "action": "apt update/install 显式指向已复制的 CA bundle",
+            "evidence": "Acquire::https::CaInfo=/etc/ssl/certs/ca-certificates.crt；不依赖缺失的 OpenSSL 默认别名，不关闭校验。"
+          }
+        ]
+      },
+      {
+        "id": "context-size",
+        "title": "上下文和运行镜像都要保持边界",
+        "type": "flow",
+        "items": [
+          {
+            "title": "实际context排除",
+            "body": "target、node_modules、dist、日志、类型缓存、.git、.env与.env.*均不传入。"
+          },
+          {
+            "title": "清单先行",
+            "body": "冻结安装或cargo fetch --locked后再提供真实源码，保留control路径依赖与data迁移输入。"
+          },
+          {
+            "title": "只裁剪可验证内容",
+            "body": "Rust release strip=symbols，apt无推荐包；保留curl、control运维CLI与memory原生运行库。"
+          },
+          {
+            "title": "独立测量",
+            "body": "镜像字节、共享层、下载压缩体积和builder缓存分别报告，不求和伪造收益。"
+          }
+        ]
+      },
+      {
+        "id": "cache-evidence",
+        "title": "缓存是优化，不是正确性前提",
+        "type": "compare",
+        "items": [
+          {
+            "title": "允许 / 应当",
+            "kind": "good",
+            "points": [
+              "缓存回收后仍能从锁文件重建",
+              "远程层缓存与cache mount分别验证持久性",
+              "独立构建和重复构建保留可追溯条件"
+            ]
+          },
+          {
+            "title": "禁止 / 不代表",
+            "kind": "bad",
+            "points": [
+              "--no-cache不等于cache mount也冷",
+              "构建通过不证明部署、模型或数据库行为通过",
+              "不自动prune、删卷、重启容器或降低TLS校验"
+            ]
           }
         ]
       }
@@ -2556,7 +2663,7 @@
   "lessons": {
     "kind": "reference",
     "intro": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
-    "reviewedSourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677",
+    "reviewedSourceHash": "33f56bc98310de37d4d93e2d9980238e4ca84354c8726688b2886d76758e9f76",
     "sections": [
       {
         "id": "causes",
@@ -2633,6 +2740,16 @@
             "when": "#35 换行与快照",
             "action": "只接受与已验证历史等价的换行转换",
             "evidence": "归档保留字节；真实内容变化仍须复核展示"
+          },
+          {
+            "when": "#36 memory ONNX 原生 ABI",
+            "action": "builder/runtime 成对匹配系统并隔离缓存",
+            "evidence": "fastembed 7.7.0 / ort-sys rc.15 的 1.31.0 静态分发在 Bookworm 缺 __isoc23_* 与 C++ 符号；Trixie 镜像及动态库检查通过，不代表模型或数据库等价。"
+          },
+          {
+            "when": "#37 Trixie slim HTTPS apt 引导",
+            "action": "首次 update/install 显式指定可读的 CA bundle",
+            "evidence": "apt OpenSSL 默认信任路径别名未建立；Acquire::https::CaInfo 指向已复制证书后构建通过，保留 TLS 与包签名校验。"
           }
         ]
       }
@@ -3647,9 +3764,81 @@
             "body": "适用门槛、切换与行为验收通过，回退和未验证范围留证即交付；新问题继续处理，不以省 token 跳检"
           }
         ]
+      },
+      {
+        "id": "build-measure",
+        "title": "先选择目标，再构建与测量",
+        "type": "commands",
+        "items": [
+          {
+            "title": "列出与静态检查",
+            "command": "bun run docker:list && bun run docker:check",
+            "note": "8个Rust和5个Bun目标；不消费业务.env，不启动容器。"
+          },
+          {
+            "title": "测量脚本测试",
+            "command": "bun run docker:test",
+            "note": "目标、WSL路径、代理参数与不部署边界。"
+          },
+          {
+            "title": "读取环境摘要",
+            "command": "bun run docker:report -- --wsl Ubuntu --output build-report.json",
+            "note": "输出为新文件；只读引擎、缓存和磁盘摘要。"
+          },
+          {
+            "title": "显式构建并重复",
+            "command": "bun run docker:build -- --target control-web,control-runtime --wsl Ubuntu --repeat 2 --output build-report.json",
+            "note": "加载本地验证镜像；不执行compose up、push或生产部署。"
+          }
+        ]
+      },
+      {
+        "id": "proxy-boundary",
+        "title": "无代理测试只改变本次进程",
+        "type": "flow",
+        "items": [
+          {
+            "title": "先核对daemon",
+            "body": "代理只报告set/unset，不回显地址；daemon有代理就不宣称全链直连。"
+          },
+          {
+            "title": "清除调用环境",
+            "body": "大小写HTTP/HTTPS/ALL/NO_PROXY均移除，Docker同名proxy build args设为空。"
+          },
+          {
+            "title": "分渠道验证",
+            "body": "镜像源、apt、Cargo、Bun、原生分发各自核验；不以一个200替代全部。"
+          },
+          {
+            "title": "保留系统与业务",
+            "body": "不卸载代理、不改全局网络或daemon、不影响现有容器、镜像和数据卷。"
+          }
+        ]
+      },
+      {
+        "id": "size-evidence",
+        "title": "怎样读构建耗时与体积",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "首次观察与同输入重复构建",
+            "action": "记录耗时、命中线索、context传输与退出码",
+            "evidence": "不是自动冷缓存；真正冷测试需隔离builder或新命名空间。"
+          },
+          {
+            "when": "镜像inspect、history、buildx du与system df",
+            "action": "分别解释镜像字节、共享层与构建缓存",
+            "evidence": "imageBytes不是压缩下载或唯一磁盘占用，不能简单相加。"
+          },
+          {
+            "when": "资源不足或构建失败",
+            "action": "停止相关测试并报告，不自动清理",
+            "evidence": "未执行无收益百分比；不把构建成功当健康、模型、PG或上线通过。"
+          }
+        ]
       }
     ],
-    "reviewedSourceHash": "4555b6ee9db40867448298f97d1bbd816fa6ee37192f2c7ff73f7dab8993a796"
+    "reviewedSourceHash": "465c34a84d52d30bf60844ac912aa67b9d082a1067ef977b7f7309ca0794dfd0"
   },
   "visual-workbench": {
     "kind": "design",

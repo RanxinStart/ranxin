@@ -54,9 +54,14 @@
       "associations": {
         "topics": [
           "cross-platform-tooling",
-          "delivery-rollback"
+          "delivery-rollback",
+          "dependencies-upgrades",
+          "testing-evidence",
+          "privacy-retention",
+          "product-constraints",
+          "external-tools"
         ],
-        "reviewedSourceHash": "a889fb79c7bb2399adb5479f773200d77fa22633cff8caec3bfabaa3adf66cb4"
+        "reviewedSourceHash": "bf9e4b96fec823360f8761c503fdd3dfde93290fd2933e1f89626cef0f65de3a"
       }
     },
     {
@@ -278,9 +283,10 @@
           "api-compatibility",
           "debug-observability",
           "progress-delivery",
-          "autonomy-clarification"
+          "autonomy-clarification",
+          "product-constraints"
         ],
-        "reviewedSourceHash": "4555b6ee9db40867448298f97d1bbd816fa6ee37192f2c7ff73f7dab8993a796"
+        "reviewedSourceHash": "465c34a84d52d30bf60844ac912aa67b9d082a1067ef977b7f7309ca0794dfd0"
       }
     },
     {
@@ -606,9 +612,11 @@
           "review-refactoring",
           "debug-observability",
           "privacy-retention",
-          "rule-experiments"
+          "rule-experiments",
+          "dependencies-upgrades",
+          "testing-evidence"
         ],
-        "reviewedSourceHash": "345bcfae6bd7c41105a99f3819ff03a5d68e2b867f296cdb1f0557ac49a28677"
+        "reviewedSourceHash": "33f56bc98310de37d4d93e2d9980238e4ca84354c8726688b2886d76758e9f76"
       }
     },
     {

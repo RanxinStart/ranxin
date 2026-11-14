@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "rust-bun-docker-convergence-20261115",
+  "title": "Rust + Bun 双栈收敛与 Docker 构建验证",
+  "status": "draft",
+  "createdAt": "2026-11-14T16:05:40.434Z",
+  "updatedAt": "2026-11-14T16:08:52.422Z",
+  "artifacts": [
+    {
+      "id": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
+      "path": "attachments/v1/build-report.json",
+      "title": "最终构建测量报告",
+      "note": "WSL实测、大小字段、缓存条件与未验证项；非冷构建结论，不代表部署完成",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T16:08:52.173Z",
+      "sha256": "20f553937f1c94ef19c56dbf9ccf5dde929182f0f1733f9b02a42c75ef8547e8",
+      "bytes": 6264
+    },
+    {
+      "id": "a-2a119b53-4c5b-4bef-ae37-445bafc4c8fe",
+      "path": "attachments/v1/build-evidence.json.gz",
+      "title": "完整构建原始证据（gzip）",
+      "note": "11份原始报告含失败阶段、镜像历史、缓存摘要和SHA-256，保留完整证据并压缩重复内容",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T16:08:52.297Z",
+      "sha256": "6e0ae90f0b02ccf0fa7d18b36f5be7b1a77bd72a204f987b9cd5a2f2bd85034f",
+      "bytes": 76423
+    },
+    {
+      "id": "a-ffc48a09-18c5-41a7-8b54-9c3c6184878a",
+      "path": "attachments/v1/skills/docker-native-cache-validation/SKILL.md",
+      "title": "Docker原生依赖验证与续接说明",
+      "note": "整理已确认根因、操作边界、测量解释和未完成事项；不是自动执行授权",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T16:08:52.422Z",
+      "sha256": "1b14eb89af7853ba58e76bbef843e26fa982f5f3876d2c7a2bd2ee4f4050336d",
+      "bytes": 5682
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-14T16:05:40.434Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-14T16:08:52.173Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
+      "path": "attachments/v1/build-report.json",
+      "storage": "saved",
+      "sha256": "20f553937f1c94ef19c56dbf9ccf5dde929182f0f1733f9b02a42c75ef8547e8"
+    },
+    {
+      "at": "2026-11-14T16:08:52.298Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2a119b53-4c5b-4bef-ae37-445bafc4c8fe",
+      "path": "attachments/v1/build-evidence.json.gz",
+      "storage": "saved",
+      "sha256": "6e0ae90f0b02ccf0fa7d18b36f5be7b1a77bd72a204f987b9cd5a2f2bd85034f"
+    },
+    {
+      "at": "2026-11-14T16:08:52.422Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ffc48a09-18c5-41a7-8b54-9c3c6184878a",
+      "path": "attachments/v1/skills/docker-native-cache-validation/SKILL.md",
+      "storage": "saved",
+      "sha256": "1b14eb89af7853ba58e76bbef843e26fa982f5f3876d2c7a2bd2ee4f4050336d"
+    }
+  ]
+}
