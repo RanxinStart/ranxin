@@ -1,6 +1,25 @@
 # Ranxin 本地工作台
 
-用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务找到它们。首次使用或清单有变后，在仓库根目录运行 `npm run workbench:render`，打开 [工作台](index.html)。浏览页是本地只读页面，可搜索、按状态筛选并打开文件；不执行清单写入，也不会自动生成图片。
+用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务与版本工作流找到它们。工作台由 Bun 应用（`workbench/`）与 Node CLI（`scripts/workbench.js`）组成：应用负责浏览、版本归组与记录快照，CLI 负责新建任务、登记资源和修改状态。旧的静态 `index.html` 浏览页已移除，数据实时读取，不再需要 render。
+
+## 启动应用
+
+Bun 需要先安装并加入 PATH（Windows 默认位于 `%USERPROFILE%\.bun\bin`）。
+
+```powershell
+cd d:\MY-Project\ranxin\workbench
+bun install
+bun run dev      # 前端 http://127.0.0.1:4311，后端 http://127.0.0.1:4320
+```
+
+生产式本地预览：
+
+```powershell
+bun run build    # 产出 web/dist
+bun run start    # http://127.0.0.1:4320
+```
+
+也可以从仓库根目录运行 `npm run workbench:dev`、`workbench:build`、`workbench:start`。应用只绑定回环地址，不提供鉴权、不部署、不进 Docker、不接 Gateway。
 
 ## 开始使用
 
@@ -15,23 +34,44 @@ npm run workbench -- add personal-home images/cover-v1.png --source "D:\实际�
 # HTML 直接写入 projects/personal-home/html/v1/index.html 后登记
 npm run workbench -- add personal-home html/v1/index.html --title "主页方案一"
 npm run workbench -- list
-# 用 list 或浏览页中显示的真实产物 ID 替换 a-...
+# 用 list 或应用中显示的真实产物 ID 替换 a-...
 npm run workbench -- status personal-home a-... selected
 npm run workbench -- status personal-home project archived
 npm run workbench:check
 ```
 
-new、add、status 成功后自动更新 index.html；浏览器重新加载即可。所有命令也可在任意目录通过 node 加脚本绝对路径运行；源文件相对路径按当前终端目录解释。
+add、status 成功后无需重新生成页面，刷新应用即可看到最新清单。所有命令也可在任意目录通过 node 加脚本绝对路径运行；源文件相对路径按当前终端目录解释。
 
 `status` 的四种状态：draft 草稿、selected 已选用、archived 已归档、discarded 废稿。任务和产物分别管理；归档任务不会隐藏或改写其中产物的状态。归档和废稿保留原路径，需要时恢复 draft。CLI 不提供删除命令。
 
-## 文件结构与版本
+## 文件结构与版本归组
 
-projects/<任务ID>/ 下有 brief.md、manifest.json、images/、html/、attachments/。任务说明记录需求和当前选择；manifest 是产物索引，含状态、SHA-256 文件指纹和事件。不要直接覆盖已经确认的旧方案，使用 v1、v2 等明确命名。
+projects/<任务ID>/ 下有 brief.md、manifest.json、images/、html/、attachments/，记录快照后还会出现 workflow.json。任务说明记录需求和当前选择；manifest 是产物索引，含状态、SHA-256 文件指纹和事件。不要直接覆盖已经确认的旧方案，使用 v1、v2 等明确命名。
 
-HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套图片一起放在 v1/；使用相对路径，逐个 add 登记。直接打开普通静态 HTML 即可预览，需要开发服务器或后端的页面仍须其独立运行环境。浏览页仅打开你主动点击的 HTML，不内嵌执行草稿。
+工作流按已登记路径自动归组，不做数据迁移：
+
+- 优先取最浅的版本目录段，如 `html/v1/`、`images/stickers-v2/`；
+- 目录没有标记时，取文件名中最后一个 `vN`，如 `cover-v2.png`、`cover-v1.6.png`；
+- 支持 `v1`、`v1.6`、`v2.1`，`v2.0` 归一为 `v2`，兼容 `TransparentGridV2.cs`；
+- 无标记的产物进入「未分版」（base），排在版本轨道末尾；
+- 目录标记与文件名标记冲突时按目录归组，并在应用内标记冲突。
+
+版本按数字升序；默认选中最近有资源更新的版本。同一任务不同组件的 `v1` 只是命名轮次，不保证是单件作品的完整版本。版本页展示该组资源与**当前** brief；需要固定“当时”的内容时记录快照。
+
+HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套图片一起放在 v1/；使用相对路径，逐个 add 登记。应用内点击 HTML 会在新窗口打开，响应头带 CSP `sandbox`，脚本可运行但处于独立源：不能读取工作台数据、localStorage 或调用工作台 API。需要 fetch/后端/本地存储的原型仍用其独立开发服务器预览。
+
+附件详情中点击文件名，可在运行工作台服务的 Windows 电脑上请求资源管理器定位该文件。仅已登记、已落盘的文件可定位；其他操作系统暂不支持此功能。服务启动成功不代表资源管理器窗口一定已显示。
 
 `add` 不加 --source 时登记现有文件；加 --source 时复制一个普通本地文件，目标存在即拒绝。同一路径再次 add 会刷新草稿指纹、保留 ID 和状态；已确认内容变更应另存新版本。`check` 检查登记遗漏、文件缺失和内容变动，不代替人工打开 HTML 检查布局、功能和引用。
+
+## 快照工作流
+
+在任务页点击「记录当前快照」，应用把当前 brief 原文、任务标题/状态和全部资源的元数据与 SHA-256 追加写入 `workflow.json`：
+
+- 只追加，不复制文件，不删除或覆盖历史；
+- 记录前校验所有已保存文件存在且指纹与 manifest 一致，缺失或漂移时返回 409 并列出路径；
+- 快照详情展示当时的 brief 与资源；文件后来被改动或删除时标记「当前文件已变化/缺失」，这是历史漂移提示，不是校验失败；
+- 存量任务不会自动生成快照，需要固定当前内容时手动记录一次。
 
 ## 只有预览时
 
@@ -39,15 +79,15 @@ HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套�
 npm run workbench -- add personal-home images/cover-v2.png --pending --note "工具仅返回预览，等待实际文件"
 ```
 
-此时清单有记录，页面标为待落盘，不提供虚假文件链接。取得文件后向同一路径 add --source 即可更新为已保存。工具是否能自动落盘取决于它是否提供实际文件；工作台命令本身不调用图片生成服务。
+此时清单有记录，应用标为待落盘，不提供虚假文件链接，也不能标记已选用。取得文件后向同一路径 add --source 即可更新为已保存。工具是否能自动落盘取决于它是否提供实际文件；工作台命令本身不调用图片生成服务。
 
 ## 暂存与复用
 
-inbox/ 保存尚未明确归属的文件，目前不在浏览页建立索引，需主动归类。library/ 保存已确认可复用的素材包，连同来源说明一起复制进去；保留任务原件，包内使用相对引用。第一期没有自动提升或素材库检索命令，入口页提供目录链接。
+inbox/ 保存尚未明确归属的文件，目前不在应用中建立索引，需主动归类。library/ 保存已确认可复用的素材包，连同来源说明一起复制进去；保留任务原件，包内使用相对引用。第一期没有自动提升或素材库检索命令。
 
 ## Git 与备份
 
-任务说明、清单及 HTML 默认可进入 Git。images/、attachments/、inbox/ 和 library/ 下的原始素材默认忽略；HTML 自带的小型资源可随页面入库，超大素材应改用独立存储策略。忽略不代表已备份，Git 克隆不会恢复这些文件。
+任务说明、清单、workflow.json 及 HTML 默认可进入 Git。images/、attachments/、inbox/ 和 library/ 下的原始素材默认忽略；HTML 自带的小型资源可随页面入库，超大素材应改用独立存储策略。忽略不代表已备份，Git 克隆不会恢复这些文件。
 
 指定工作区之外的全新目录，手动运行：
 
@@ -57,14 +97,26 @@ npm run workbench -- backup --to "E:\RanxinBackups\workbench-2026-10-29"
 
 该命令复制完整 workbench（含 Git 忽略素材），拒绝覆盖已有备份目录、工作区内部目标、符号链接、目录联接及 .env 类文件。请替换为实际存在的磁盘或挂载位置；当前仓库未预设备份目的地，也未配置自动备份。
 
-恢复时将备份中的 workbench 放回一个完整仓库的同名目录，先保护已有文件，再运行 workbench:check、workbench:render 并实际打开代表性 HTML。规则展示、CLI 和业务代码由仓库另行恢复；本备份不是整个仓库备份。复制过程中失败会保留不完整目标目录，排查后使用一个新目录重新备份，不把失败目录当作有效备份。
+恢复时将备份中的 workbench 放回一个完整仓库的同名目录，先保护已有文件，再运行 `npm run workbench:check`、启动应用并实际打开代表性 HTML 与快照。规则展示、CLI 和业务代码由仓库另行恢复；本备份不是整个仓库备份。复制过程中失败会保留不完整目标目录，排查后使用一个新目录重新备份，不把失败目录当作有效备份。
 
-## 工具验证
+## 项目结构与验证
 
-```powershell
-npm run workbench:test
-npm run workbench:check
-npm run workbench:render
+```
+workbench/
+  package.json          # Bun 单包项目：依赖与脚本集中在此
+  scripts/dev.mjs       # 同时启动后端与 Vite
+  server/               # node:http + TypeScript，API 与静态托管
+  web/                  # Vue 3 + Vite + Tailwind
+  projects/ inbox/ library/
 ```
 
-管理工具仅依赖 Node.js 内置模块，不启动 Docker、不接触生产数据库或凭证。自动落盘规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](../docs/rules/html/workbench-local.html)。
+`web/`、`server/` 只保留各自的脚本入口，依赖统一安装在根目录。常用检查：
+
+```powershell
+cd workbench
+bun run check    # Biome + vue-tsc + 服务端 tsc
+bun test         # 版本归组、快照、API、Markdown
+bun run build
+```
+
+CLI 测试在仓库根目录运行 `npm run workbench:test`，完整性检查运行 `npm run workbench:check`。管理工具仅依赖 Node.js 内置模块；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](../docs/rules/html/workbench-local.html)。

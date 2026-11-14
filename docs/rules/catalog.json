@@ -716,7 +716,7 @@
       "title": "本地工作台：让每次创作都有去处",
       "category": "局部工作约定",
       "categoryId": "task-workflows",
-      "purpose": "任务组织图片与 HTML；登记文件或待落盘，按状态管理并独立备份原始素材。",
+      "purpose": "本地 Bun 应用浏览任务、命名版本与快照；CLI 登记素材、管理状态并备份。",
       "enabled": true,
       "status": "启用，创作与产物管理时读取",
       "associations": {
@@ -729,7 +729,7 @@
           "autonomy-clarification",
           "conversation-style"
         ],
-        "reviewedSourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022"
+        "reviewedSourceHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d"
       }
     },
     {

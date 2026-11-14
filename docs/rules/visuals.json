@@ -5391,8 +5391,8 @@
   },
   "workbench-local": {
     "kind": "local",
-    "intro": "从一个任务开始，把文件、说明与选择保留在一起。状态变化不搬动文件；工具没有返回实际文件时如实保留待落盘。",
-    "reviewedSourceHash": "df8a9f09926215cb409d199b5c4ee3bf8465e28516689309f5e9dc840deb6022",
+    "intro": "Bun 本地应用浏览任务、命名版本与快照；CLI 登记和管理资源。工作台只在回环地址运行，不连接线上业务。",
+    "reviewedSourceHash": "f543f26efc6d63e7c94cb20c0bd2a930570cd4ac74d188c8fbc0b2d9eaca786d",
     "sections": [
       {
         "id": "save-by-conversation",
@@ -5413,7 +5413,7 @@
           },
           {
             "title": "登记并简短回报",
-            "body": "更新清单和浏览页，提供任务名与文件链接。保存默认草稿或保留原状态；明确说归档、废稿或选用才更改状态。"
+            "body": "更新清单，应用实时读取；提供任务名与文件链接。保存默认草稿或保留原状态；明确说归档、废稿或选用才更改状态。"
           }
         ]
       },
@@ -5436,8 +5436,29 @@
           },
           {
             "title": "检查与交付",
-            "body": "check 检测缺失、变更与漏登记；生成浏览页并打开预览。"
+            "body": "check 检测缺失、变更与漏登记；启动应用打开任务、版本与快照。"
           }
+        ]
+      },
+      {
+        "id": "workflow",
+        "title": "命名版本与历史快照",
+        "type": "flow",
+        "items": [
+          { "title": "登记后实时归组", "body": "仅归组清单里的资源，优先最浅版本目录，其次文件名最后一个 vN；无标记归未分版。" },
+          { "title": "查看当前版本", "body": "版本展示当前任务说明与当前资源；命名轮次不是单件作品的完整历史链。" },
+          { "title": "记录当时内容", "body": "应用追加快照，固定 brief 原文、资源元数据和指纹；不复制文件或覆盖历史。" },
+          { "title": "校验并查看漂移", "body": "保存文件缺失或指纹不一致时记录返回 409；之后文件变化或缺失在快照中提示。" }
+        ]
+      },
+      {
+        "id": "local-app",
+        "title": "本地应用安全边界",
+        "type": "layers",
+        "items": [
+          { "title": "Bun 与 Vue", "body": "本地 Bun 应用，开发端口 4311，API 与生产预览端口 4320。", "boundary": "只绑定 127.0.0.1，无鉴权，不部署、不接 Gateway 和业务数据库。" },
+          { "title": "CLI 管理", "body": "创建任务、登记资源和更改状态仍由 CLI 完成。", "boundary": "应用负责浏览和快照；登记后不生成静态页。" },
+          { "title": "HTML 沙箱", "body": "产物以 CSP sandbox 打开。", "boundary": "依赖 fetch、localStorage 或后端的原型使用独立开发服务器。" }
         ]
       },
       {
@@ -5509,7 +5530,7 @@
           },
           {
             "title": "恢复核验",
-            "body": "恢复到完整仓库，再 check、render 并实际打开代表性 HTML。",
+            "body": "恢复到完整仓库，再 check、启动应用并实际打开代表性 HTML 与快照。",
             "boundary": "复制成功不等于已经验证恢复；备份位置未配置时如实说明。"
           }
         ]
@@ -5532,12 +5553,12 @@
           {
             "command": "npm run workbench -- status <任务ID> <产物ID或project> archived",
             "title": "归档状态",
-            "note": "更新状态、记录事件并生成浏览页。"
+            "note": "更新状态、记录事件；应用读取最新清单。"
           },
           {
-            "command": "npm run workbench:check && npm run workbench:render",
+            "command": "npm run workbench:check && npm run workbench:dev",
             "title": "完整性与入口",
-            "note": "交付前检查完整性并生成入口；浏览页为本地只读。"
+            "note": "交付前检查完整性，启动本地应用查看任务与快照。"
           },
           {
             "command": "npm run workbench:test",
