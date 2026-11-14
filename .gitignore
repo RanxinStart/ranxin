@@ -42,9 +42,10 @@ nginx-generated/
 
 # --- IDE Specific ---
 .trae/
+# Trae HTML 分享产物：每个页面打包一份所在整目录副本，可再生成
+.trae-html-share-packages/
 
 # --- Personal workbench: metadata and HTML are versioned; raw media need backup ---
-workbench/index.html
 workbench/inbox/*
 !workbench/inbox/.gitkeep
 workbench/projects/*/images/**
