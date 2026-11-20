@@ -1,0 +1,4 @@
+app_name = "skill"
+exempt_paths = ["/api/health", "/api/auth/login"]
+public_apps = []
+secured_paths = ["/api/"]

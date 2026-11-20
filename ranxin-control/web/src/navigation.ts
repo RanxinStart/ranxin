@@ -39,6 +39,11 @@ export const pages: Record<string, { title: string; group: string; description: 
     group: "访问与治理",
     description: "维护内部服务身份；轮换前确认调用方配置与恢复流程。",
   },
+  "/files": {
+    title: "文件中心",
+    group: "运行管理",
+    description: "查看最近 100 个文件的项目归属、大小和完整性摘要。",
+  },
   "/git": {
     title: "分支管理",
     group: "运行管理",

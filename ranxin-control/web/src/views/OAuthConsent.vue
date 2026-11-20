@@ -26,6 +26,8 @@ const scopeLabels: Record<string, string> = {
   "photo:read": "读取照片日记",
   "photo:write": "上传、修改与删除照片日记",
   "memory:read": "读取与搜索记忆",
+  "skill:read": "搜索、读取与导出已发布技能",
+  "skill:write": "上传已打包技能为草稿",
   "memory:write": "新增、修改与删除记忆",
 };
 async function load() {

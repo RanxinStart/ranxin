@@ -329,7 +329,7 @@
       ]
     },
     "root-agents": {
-      "currentVersion": "1.11",
+      "currentVersion": "1.12",
       "history": [
         {
           "version": "1.0",
@@ -485,6 +485,19 @@
           "visual": "docs/rules/history/root-agents/1.11.visual.json",
           "htmlHash": "165e2147ef189036cb8521f275b85af92596c8a22a50861b0ac5c614a40439c5",
           "snapshotVisualHash": "82c21b97d0b7081ad8e9534dce2eb5a326ab57c61c3a0d2bd7f3cd5ebe5b11b6"
+        },
+        {
+          "version": "1.12",
+          "source": "AGENTS.md",
+          "sourceHash": "6a046d05a5104372c4e642d519bc0bb7e37528ca7f538e0525c77863c75edfbf",
+          "mdHash": "6a046d05a5104372c4e642d519bc0bb7e37528ca7f538e0525c77863c75edfbf",
+          "visualHash": "7f24268ce6690da50b1824246ef7b9d0004e2591784fddac6f1ee9369f3ee2f4",
+          "createdAt": "2026-11-20T19:52:12.972Z",
+          "md": "docs/rules/history/root-agents/1.12.md",
+          "html": "docs/rules/history/root-agents/1.12.html",
+          "visual": "docs/rules/history/root-agents/1.12.visual.json",
+          "htmlHash": "098229038434d1fc43649d44d27bb05217f484ec331c09460226a51363107046",
+          "snapshotVisualHash": "100f0a89516d05bd79c2fb15340a4685610f0e60cd2337e6169d188d11548ebe"
         }
       ]
     },
@@ -1095,7 +1108,7 @@
       ]
     },
     "control-local": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "history": [
         {
           "version": "1.0",
@@ -1173,6 +1186,19 @@
           "visual": "docs/rules/history/control-local/1.5.visual.json",
           "htmlHash": "67f533526d99045c691aa228fec8aa7bb695576d149164c325d6346b14487a51",
           "snapshotVisualHash": "94351999bfcb9109a28834cb010496d1b6176ce44a5675773ccc79d67526d79a"
+        },
+        {
+          "version": "1.6",
+          "source": "ranxin-control/AGENTS.md",
+          "sourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f",
+          "mdHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f",
+          "visualHash": "0c9a393d69fabd491b8c1f58277e4370c8c1291ee2dd0dc8879c4821e4c0aa5f",
+          "createdAt": "2026-11-20T19:52:12.972Z",
+          "md": "docs/rules/history/control-local/1.6.md",
+          "html": "docs/rules/history/control-local/1.6.html",
+          "visual": "docs/rules/history/control-local/1.6.visual.json",
+          "htmlHash": "4fba37c997065112c84fc6976058cdfc2a26d5188c15bf8866c65dc52fa347ef",
+          "snapshotVisualHash": "d34d1101e6b8f8833fbd7e487a09628930139471d9c787729df5f3845ca699d2"
         }
       ]
     },
@@ -1939,7 +1965,7 @@
       ]
     },
     "dependency-allowlist": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "history": [
         {
           "version": "1.0",
@@ -2018,6 +2044,19 @@
           "visual": "docs/rules/history/dependency-allowlist/1.5.visual.json",
           "htmlHash": "7c6bca288cd5a096ea1cdee7f52de2bf344b0b1bd9bbd522a3f7b2edd7e9d077",
           "snapshotVisualHash": "a4923db1c5777d200b47de6bca4d450e4f74554a14e74c830cd919ab9b5a3aa3"
+        },
+        {
+          "version": "1.6",
+          "source": "docs/standards/dependency-allowlist.md",
+          "sourceHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082",
+          "mdHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082",
+          "visualHash": "c230f450a51696724601fcf69b5b540e7c9e2c95b94897bd5aaddd15846d7c6e",
+          "createdAt": "2026-11-20T19:52:12.972Z",
+          "md": "docs/rules/history/dependency-allowlist/1.6.md",
+          "html": "docs/rules/history/dependency-allowlist/1.6.html",
+          "visual": "docs/rules/history/dependency-allowlist/1.6.visual.json",
+          "htmlHash": "e49afbeb28ae4b67c13d0b2634a49cc2cef3710a05723cf5136322bc19415c4f",
+          "snapshotVisualHash": "7710fa201f9f992145cb080f1e79e2177e470c627b7aad20e48f368c8b1ada6b"
         }
       ]
     },
@@ -2217,9 +2256,53 @@
           "snapshotVisualHash": "a055418cc7cd2aa01f86dfcaddf182dbc4e50aa905c0ec991b24453492a96b26"
         }
       ]
+    },
+    "skill-local": {
+      "currentVersion": "1.2",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "ranxin-skill/AGENTS.md",
+          "sourceHash": "5f494c93a532f842b56a80596bc9be526a0968025350f492c3ccaee503a064f1",
+          "mdHash": "5f494c93a532f842b56a80596bc9be526a0968025350f492c3ccaee503a064f1",
+          "visualHash": "73b30039ed18badf78acf725ea1eb33d4a56c790cc48f7934baa7a02c901552e",
+          "createdAt": "2026-11-20T19:52:12.972Z",
+          "md": "docs/rules/history/skill-local/1.0.md",
+          "html": "docs/rules/history/skill-local/1.0.html",
+          "visual": "docs/rules/history/skill-local/1.0.visual.json",
+          "htmlHash": "5b39ac3ed09cf875e84a23f6a2808ea1a19a3134615d4d470810f9a9b023985f",
+          "snapshotVisualHash": "fd547f4517eb87adfdaa8b69c36cf7c9ed1e0d9d91f3ee9e35ca551ffa5dbbf0"
+        },
+        {
+          "version": "1.1",
+          "source": "ranxin-skill/AGENTS.md",
+          "sourceHash": "4421780cc925564fd84f01873b1c7bc6ba9bfae7be5f3c59e933164f5c769026",
+          "mdHash": "4421780cc925564fd84f01873b1c7bc6ba9bfae7be5f3c59e933164f5c769026",
+          "visualHash": "1d913ade5e8707fe6666e4c4c2d60dde39020ed22a9291061d925509af8e27a0",
+          "createdAt": "2026-11-20T20:06:52.516Z",
+          "md": "docs/rules/history/skill-local/1.1.md",
+          "html": "docs/rules/history/skill-local/1.1.html",
+          "visual": "docs/rules/history/skill-local/1.1.visual.json",
+          "htmlHash": "8954ba456b395083cf0be2f244d530062c8dec97a960637baaafb8e1dd27136f",
+          "snapshotVisualHash": "083a8225b7b9d3aa075facdb7c4d869940ac91e0dcd1ba05a77c3df558677ab5"
+        },
+        {
+          "version": "1.2",
+          "source": "ranxin-skill/AGENTS.md",
+          "sourceHash": "11cf76e539315a61408129d4a1f517783c15b3ec4e2eaa795d7704b111c58d67",
+          "mdHash": "11cf76e539315a61408129d4a1f517783c15b3ec4e2eaa795d7704b111c58d67",
+          "visualHash": "7e4690007b3119fc8f19aeaa34492d9d4717d0da89a7776bc236f82abe51558d",
+          "createdAt": "2026-11-20T20:18:14.755Z",
+          "md": "docs/rules/history/skill-local/1.2.md",
+          "html": "docs/rules/history/skill-local/1.2.html",
+          "visual": "docs/rules/history/skill-local/1.2.visual.json",
+          "htmlHash": "d26bd09a5091bcdc2c13e9a2dd39ddf27336b0446b1d0868d6910b4b2f88bca8",
+          "snapshotVisualHash": "ce1378fb0be46e37d31a9edc3375544367c5e59492c5cc036a6d304195c3c8ef"
+        }
+      ]
     }
   },
-  "catalogHash": "f22fe73b9d4e38743ab4cccf099ca97c5203dcd072f8be4b9081bb2bbbecb913",
+  "catalogHash": "25d208b25e13b1f4b3920c756040461e05c2fa228229f4dacc7504dc823c0b34",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

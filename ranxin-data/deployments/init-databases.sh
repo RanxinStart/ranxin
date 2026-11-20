@@ -11,7 +11,7 @@ set -e
 # ------------------------------------------------------------
 # 1. 创建逻辑隔离的业务库
 # ------------------------------------------------------------
-for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control; do
+for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control db_ranxin_skill; do
   echo "[init] creating business database: $db"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
     CREATE DATABASE $db;
@@ -116,6 +116,18 @@ else
   echo "[init] WARN: CONTROL_DB_USER/PASSWORD not set, skipping app role creation"
 fi
 
+if [ -n "$SKILL_DB_PASSWORD" ]; then
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_skill <<'EOSQL'
+    \getenv skill_password SKILL_DB_PASSWORD
+    SELECT format('CREATE ROLE skill_app LOGIN PASSWORD %L', :'skill_password')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'skill_app') \gexec
+    REVOKE CONNECT ON DATABASE db_ranxin_skill FROM PUBLIC;
+    GRANT CONNECT ON DATABASE db_ranxin_skill TO skill_app;
+    GRANT USAGE ON SCHEMA public TO skill_app;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO skill_app;
+EOSQL
+fi
+
 if [ -n "$VIEW_DB_USER" ] && [ -n "$VIEW_DB_PASSWORD" ]; then
   echo "[init] creating app role: $VIEW_DB_USER (db_ranxin_view)"
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname db_ranxin_view <<-EOSQL
@@ -146,7 +158,7 @@ fi
 # ------------------------------------------------------------
 if [ -n "$DB_ADMIN_DB_USER" ] && [ -n "$DB_ADMIN_DB_PASSWORD" ]; then
   echo "[init] creating db-admin role: $DB_ADMIN_DB_USER (cross-db readonly + admin db readwrite)"
-  for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control; do
+  for db in db_ranxin_common db_ranxin_view db_ranxin_tools db_ranxin_memory db_ranxin_control db_ranxin_skill; do
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname $db <<-EOSQL
       DO \$\$
       BEGIN
@@ -218,5 +230,9 @@ apply_migration db_ranxin_memory  /migrations/memory/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_control /migrations/control/V__1.0.0__init_schema.sql
 apply_migration db_ranxin_control /migrations/control/V__1.0.1__enum_types.sql
 apply_migration db_ranxin_control /migrations/control/V__1.0.2__add_build_action.sql
+
+apply_migration db_ranxin_control /migrations/control/V__1.7.0__file_center.sql
+apply_migration db_ranxin_skill /migrations/skill/V__1.0.0__skill_library.sql
+apply_migration db_ranxin_skill /migrations/skill/V__1.1.0__skill_tags.sql
 
 echo "[init] all databases, extensions, roles, and migrations created."

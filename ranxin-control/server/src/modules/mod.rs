@@ -8,6 +8,7 @@ pub mod auth;
 pub mod config;
 pub mod dashboard;
 pub mod discovery;
+pub mod file_center;
 pub mod git;
 pub mod lifecycle;
 pub mod login_log;
@@ -28,6 +29,7 @@ pub fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/audit", audit::routes())
         .nest("/dashboard", dashboard::routes())
         .nest("/discovery", discovery::routes())
+        .nest("/files", file_center::management_routes())
         .nest("/git", git::routes())
         .nest("/users", user::routes())
         .nest("/api-keys", api_key::management_routes())

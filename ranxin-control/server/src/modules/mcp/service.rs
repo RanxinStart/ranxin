@@ -228,6 +228,7 @@ pub fn configured_targets(resources: &[Resource]) -> Vec<ConnectionTarget> {
             ("blog:read", "doc", "博客文档", ""),
             ("photo:read", "photo", "照片日记", "photo"),
             ("memory:read", "memory", "记忆中枢", ""),
+            ("skill:read", "skill", "Ranxin 技能库", ""),
         ];
         let mut found = false;
         for (scope, name, label, target) in families {

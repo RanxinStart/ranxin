@@ -9,6 +9,7 @@ use sqlx::PgPool;
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+    pub file_io: Arc<tokio::sync::Semaphore>,
     pub config: Config,
     pub rate_limiter: LoginRateLimiter,
     pub config_apply_lock: Arc<tokio::sync::Mutex<()>>,
@@ -19,6 +20,7 @@ impl AppState {
     pub fn new(pool: PgPool, config: Config) -> Self {
         Self {
             pool,
+            file_io: Arc::new(tokio::sync::Semaphore::new(4)),
             config,
             rate_limiter: LoginRateLimiter::new(),
             config_apply_lock: Arc::new(tokio::sync::Mutex::new(())),

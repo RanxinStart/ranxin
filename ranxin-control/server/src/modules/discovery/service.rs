@@ -199,6 +199,7 @@ fn guess_compose_path(entry_service: &str) -> String {
         "data" => "ranxin-data",
         "memory" => "ranxin-agent-memory",
         "tools" => "ranxin-tools",
+        "skill" => "ranxin-skill",
         "ranxinview" | "view" => "ranxin-view",
         _ => base,
     };
@@ -212,6 +213,7 @@ fn display_name_for(name: &str, domain: &str) -> String {
         "data" => "数据基础设施中枢",
         "memory" => "记忆中枢",
         "tools" => "效率工具百宝箱",
+        "skill" => "技能库",
         "ranxinview" | "view" => "视觉展示舱",
         _ => domain,
     }

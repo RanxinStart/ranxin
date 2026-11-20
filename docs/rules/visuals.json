@@ -818,7 +818,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "236acb4033520cc06e9d16ca8f4a66c1ec1db8a0d41453d855f1918cdfc89b7d",
+    "reviewedSourceHash": "6a046d05a5104372c4e642d519bc0bb7e37528ca7f538e0525c77863c75edfbf",
     "sections": [
       {
         "id": "read",
@@ -1005,6 +1005,25 @@
             "title": "独立 MCP",
             "body": "记忆 MCP 保留独立 Rust 容器，通过所属后端 API 访问。",
             "boundary": "不绕过 Entry 或跨库边界"
+          }
+        ]
+      },
+      {
+        "id": "skill-workflow",
+        "title": "技能库任务从哪里进入",
+        "type": "flow",
+        "items": [
+          {
+            "title": "技能与版本",
+            "body": "读 ranxin-skill 局部约定，技能审核和发布留在独立子系统。"
+          },
+          {
+            "title": "共享文件资产",
+            "body": "读 ranxin-control 局部约定，存储服务按项目身份隔离。"
+          },
+          {
+            "title": "结构、凭证与迁移",
+            "body": "按任务继续读架构、数据迁移、鉴权及凭证标准。"
           }
         ]
       }
@@ -2306,7 +2325,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "796d8594e526282a3e45bac2c0694c525a6836a01469bdefd062f3479d8cec25",
+    "reviewedSourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f",
     "sections": [
       {
         "id": "stack",
@@ -2328,6 +2347,10 @@
           {
             "title": "Control Web 前端边界",
             "body": "遵循前端配置基线，业务请求集中在 src/api.ts，弹窗由 FunctionGenView 单宿主与 Reka UI 渲染。"
+          },
+          {
+            "title": "Control 文件中心",
+            "body": "对象卷仅挂载 Control server。Entry 阻断内部路由，服务身份绑定项目，管理列表仅超级管理员可读，上传下载留痕。"
           }
         ]
       },
@@ -6369,9 +6392,28 @@
             "boundary": "仅批准 memory 迁移用途；原模型缓存与数值兼容须独立验证，不静默替换向量空间。"
           }
         ]
+      },
+      {
+        "id": "skill-dependencies",
+        "title": "技能库首版批准范围",
+        "type": "principles",
+        "items": [
+          {
+            "title": "zip 2.x",
+            "body": "限定 deflate，用于生成 .skill 与有界解压，解压前校验相对路径与条目类型。"
+          },
+          {
+            "title": "rmcp 1.7.x",
+            "body": "本机 stdio 模式，复用 SDK 的工具描述派生。"
+          },
+          {
+            "title": "toml 0.8.x",
+            "body": "读明文统一鉴权策略，凭证继续从独立运行时配置注入。"
+          }
+        ]
       }
     ],
-    "reviewedSourceHash": "62ca48879c88c973dd3aeed8fc2cad3d172da071d280426cf6e1da533db319cb"
+    "reviewedSourceHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082"
   },
   "fn-component-gen": {
     "kind": "rule",
@@ -6585,5 +6627,92 @@
       }
     ],
     "reviewedSourceHash": "aa5103fcefd8164bb10a6e67a563c45ebd6a91a8e50f66d52fd2dd54dd993aa9"
+  },
+  "skill-local": {
+    "kind": "local",
+    "intro": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
+    "sections": [
+      {
+        "id": "release-flow",
+        "title": "技能从草稿到发布",
+        "type": "flow",
+        "items": [
+          {
+            "title": "校验和打包",
+            "body": "目录或 ZIP 进入 Skill 后端，验证 SKILL.md 后打包并写入 Control。"
+          },
+          {
+            "title": "按摘要送审",
+            "body": "读取固定候选包，报告绑定此修订。"
+          },
+          {
+            "title": "管理员确认",
+            "body": "写入不可变版本并切换默认指针；回滚选择已有发布。"
+          }
+        ]
+      },
+      {
+        "id": "cache-flow",
+        "title": "本机手动加载",
+        "type": "flow",
+        "items": [
+          {
+            "title": "登录并解析",
+            "body": "stdio MCP 经 Skill API 校验 Control 会话和已发布版本。"
+          },
+          {
+            "title": "按来源和摘要定位",
+            "body": "缓存命中时复核解压文件；否则下载并核验原始包。"
+          },
+          {
+            "title": "原子写入",
+            "body": "暂存目录完成解压后安装；返回 SKILL.md 与资源路径。"
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "title": "隔离环境检查",
+        "type": "principles",
+        "items": [
+          {
+            "title": "Rust",
+            "body": "server/ 执行 cargo +1.92.0 test --locked。"
+          },
+          {
+            "title": "Vue",
+            "body": "web/ 执行 bun run check 与 bun run build。"
+          },
+          {
+            "title": "集成",
+            "body": "隔离 PG、临时卷、测试审核服务，检查路由和权限效果。"
+          }
+        ]
+      },
+      {
+        "id": "web-mcp",
+        "title": "域名与两种客户端入口",
+        "type": "principles",
+        "items": [
+          {
+            "title": "网页",
+            "body": "skill.ranxin.cc 的 Project Entry 将根路径交给前端，/api/ 交给业务后端。"
+          },
+          {
+            "title": "远程 MCP",
+            "body": "/mcp 使用 Streamable HTTP。Control 校验 skill:read（查询及导出）与 skill:write（管理员上传草稿）。"
+          },
+          {
+            "title": "本机 MCP",
+            "body": "stdio 在本机维护下载缓存，远程入口返回正文与下载信息。"
+          },
+          {
+            "title": "文件直传",
+            "body": "MCP 参数只包含路径或元数据。远程工具返回短期传输凭证，本机 HTTP 客户端直接 PUT 或下载 .skill，文件字节不进入会话。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "11cf76e539315a61408129d4a1f517783c15b3ec4e2eaa795d7704b111c58d67"
   }
 }
