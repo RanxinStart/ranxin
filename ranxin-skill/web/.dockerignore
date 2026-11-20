@@ -1,0 +1,16 @@
+**/target
+**/node_modules
+**/dist
+**/dist-ssr
+**/coverage
+**/.cache
+**/.cargo/registry
+**/.cargo/git
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*
+**/.git
+**/.vscode
+**/.idea
+**/.DS_Store

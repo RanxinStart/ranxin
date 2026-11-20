@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5f4ee;
+  --color-ink: #172a27;
+  --color-copy: #425451;
+  --color-line: #d8dcd2;
+  --color-moss: #185e48;
+  --color-leaf: #e3eee6;
+  --color-warn: #a1272f;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink antialiased;
+  }
+
+  button,
+  input,
+  a {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-moss;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+}

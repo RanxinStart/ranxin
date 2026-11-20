@@ -31,6 +31,7 @@ services:
       PROJECTS_ROOT: /projects
       MCP_RUNTIME_AUTH_FILE: /run/ranxin-mcp/runtime.key
     volumes:
+      - control-files:/data/file-center
       - mcp-runtime-auth:/run/ranxin-mcp
       # 与 Gateway 共享生成配置目录（宿主机路径，确保双端挂载一致）
       - ./nginx-generated:/data/nginx-generated
@@ -124,4 +125,5 @@ networks:
     external: true
 
 volumes:
+  control-files:
   mcp-runtime-auth:

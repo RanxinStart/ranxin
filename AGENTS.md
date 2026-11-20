@@ -91,6 +91,7 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 | ranxin-tools | `tools.ranxin.cc` | [Axum + Vue](ranxin-tools/AGENTS.md) |
 | ranxin-data | `data.ranxin.cc` | [PostgreSQL + Axum + Vue](ranxin-data/AGENTS.md) |
 | ranxin-control | `control.ranxin.cc` | [Axum + Vue](ranxin-control/AGENTS.md) |
+| ranxin-skill | `skill.ranxin.cc`（拟用） | [Axum + Vue + 本机 stdio MCP](ranxin-skill/AGENTS.md) |
 | ranxin-vault | `vault.ranxin.cc` | 规划中，尚无已落地技术栈约定 |
 
 ## 6. 验证与交付

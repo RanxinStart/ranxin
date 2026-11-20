@@ -171,7 +171,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "236acb4033520cc06e9d16ca8f4a66c1ec1db8a0d41453d855f1918cdfc89b7d"
+        "reviewedSourceHash": "6a046d05a5104372c4e642d519bc0bb7e37528ca7f538e0525c77863c75edfbf"
       }
     },
     {
@@ -521,9 +521,31 @@
           "testing-evidence",
           "cross-platform-tooling",
           "code-conventions",
-          "interaction-states"
+          "interaction-states",
+          "data-lifecycle"
         ],
-        "reviewedSourceHash": "796d8594e526282a3e45bac2c0694c525a6836a01469bdefd062f3479d8cec25"
+        "reviewedSourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f"
+      }
+    },
+    {
+      "id": "skill-local",
+      "source": "ranxin-skill/AGENTS.md",
+      "title": "skill：技能审核、发布与本机缓存",
+      "category": "子系统规则",
+      "purpose": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "subsystem-contexts",
+      "associations": {
+        "topics": [
+          "architecture-boundaries",
+          "credentials-access",
+          "data-lifecycle",
+          "delivery-rollback",
+          "testing-evidence",
+          "cross-platform-tooling"
+        ],
+        "reviewedSourceHash": "11cf76e539315a61408129d4a1f517783c15b3ec4e2eaa795d7704b111c58d67"
       }
     },
     {
@@ -834,7 +856,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "62ca48879c88c973dd3aeed8fc2cad3d172da071d280426cf6e1da533db319cb"
+        "reviewedSourceHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082"
       }
     },
     {

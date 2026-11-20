@@ -5,6 +5,7 @@ import type { ConfigPreviewDto, ConfigVersionDetailDto, ConfigVersionDto } from 
 import type { ApiKeyDto, IssuedApiKeyDto, RootKeyDto } from "@/types/credentials";
 import type { DashboardStatsDto } from "@/types/dashboard";
 import type { DiscoveredServiceDto } from "@/types/discovery";
+import type { FileObjectDto } from "@/types/files";
 import type { GitPullDto, GitStatusDto } from "@/types/git";
 import type { LifecycleEventDto } from "@/types/lifecycle";
 import type {
@@ -62,6 +63,7 @@ export const getNavigationProjects = async () => (await getProjects()).data;
 export const getGitStatus = () => read<GitStatusDto>("/git/status");
 export const pullGitRepo = () => client.post<unknown, ApiResponse<GitPullDto>>("/git/pull", {});
 export const getDashboard = () => read<DashboardStatsDto>("/dashboard");
+export const getFileObjects = () => read<FileObjectDto[]>("/files");
 export const getAuditLogs = () => read<AuditLogDto[]>("/audit");
 export const getDiscoveredServices = () => read<DiscoveredServiceDto[]>("/discovery");
 export const importDiscoveredServices = (services: string[], status: "registered" | "online") =>

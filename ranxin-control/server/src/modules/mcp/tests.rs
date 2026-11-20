@@ -52,6 +52,8 @@ fn request() -> ServiceRequest {
 }
 fn config() -> Config {
     Config {
+        file_store_dir: std::env::temp_dir(),
+        file_project_keys: Default::default(),
         runtime_auth_file: None,
         database_url: String::new(),
         gateway_config_dir: String::new(),
@@ -1022,4 +1024,17 @@ fn backend_paths_accept_real_slugs_and_reject_reserved_routes_and_encoding_bypas
     assert!(ok("rollback_document","view","POST","/api/docs/cat/item/rollback"));assert!(ok("list_document_versions","view","GET","/api/docs/cat/item/versions"));
     for path in ["/api/docs/recycle-bin","/api/docs/cat/doc/purge","/api/docs/cat/doc/deleted","/api/docs/cat/doc/versions/2","/api/docs/a%2Fb","/api/docs/%252fadmin","/api/docs/%2e%2e/api-keys","/api/docs/%FF"]{assert!(!ok("read_document","view","GET",path),"{path}");assert!(!ok("delete_document","view","DELETE",path));}
     assert!(ok("search_project_knowledge","memory","POST","/api/projects/中文/search"));assert!(!ok("search_project_knowledge","memory","GET","/api/projects/demo/search"));
+}
+
+#[test]
+fn skill_transfer_delegations_are_method_and_tool_specific() {
+    let draft = "/api/skill-transfers/drafts/1.2.3/sample.skill";
+    let release = "/api/skill-transfers/releases/sample/1.2.3";
+    let allowed = super::security::backend_path;
+    assert!(allowed("upload_skill", "skill", "PUT", draft));
+    assert!(allowed("export_skill", "skill", "GET", release));
+    assert!(!allowed("upload_skill", "skill", "GET", release));
+    assert!(!allowed("export_skill", "skill", "PUT", draft));
+    assert!(!allowed("load_skill", "skill", "GET", release));
+    assert!(!allowed("upload_skill", "skill", "POST", "/api/skills/revisions/id/publish"));
 }

@@ -98,6 +98,13 @@ pub async fn subject_oauth(state: &AppState, hash: &str, resource: &str) -> AppR
     })
 }
 pub fn builtin_scope(tool: &str, target: &str, resource: &Resource) -> Option<&'static str> {
+    if target.is_empty() && resource.scopes.iter().any(|scope| scope == "skill:read") {
+        return match tool {
+            "search_skills" | "load_skill" | "export_skill" => Some("skill:read"),
+            "upload_skill" if resource.scopes.iter().any(|scope| scope == "skill:write") => Some("skill:write"),
+            _ => None,
+        };
+    }
     if target == "photo" {
         return match tool {
             "list_photo_diaries" => Some("photo:read"),
@@ -138,6 +145,10 @@ pub fn builtin_scope(tool: &str, target: &str, resource: &Resource) -> Option<&'
     }
 }
 const BUILTIN_TOOLS: &[&str] = &[
+    "search_skills",
+    "upload_skill",
+    "export_skill",
+    "load_skill",
     "list_documents",
     "search_documents",
     "read_document",
@@ -432,6 +443,8 @@ pub async fn backend_verify(state: &AppState, r: BackendRequest) -> AppResult<Va
                 .any(|scope| match r.backend.as_str() {
                     "view" => scope.starts_with("blog:") || scope.starts_with("photo:"),
                     "memory" => scope.starts_with("memory:"),
+                    "skill" => resource.resource == "https://skill.ranxin.cc/mcp"
+                        && scope == "skill:read",
                     _ => false,
                 })
     });
@@ -480,6 +493,13 @@ pub fn backend_path(tool: &str, backend: &str, method: &str, path: &str) -> bool
             "delete_photo_diary" => {
                 method == "DELETE" && p.len() == 3 && p[0] == "api" && p[1] == "photos"
             }
+            _ => false,
+        };
+    }
+    if backend == "skill" {
+        return match (tool, method, p.as_slice()) {
+            ("upload_skill", "PUT", ["api", "skill-transfers", "drafts", _, filename]) => filename.ends_with(".skill"),
+            ("export_skill", "GET", ["api", "skill-transfers", "releases", _, _]) => true,
             _ => false,
         };
     }

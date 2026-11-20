@@ -18,6 +18,8 @@ use tower_cookies::CookieManagerLayer;
 
 fn config() -> Config {
     Config {
+        file_store_dir: std::env::temp_dir(),
+        file_project_keys: Default::default(),
         runtime_auth_file: None,
         database_url: String::new(),
         gateway_config_dir: String::new(),

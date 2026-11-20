@@ -3,6 +3,8 @@ use std::env;
 /// 应用运行时配置
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub file_store_dir: std::path::PathBuf,
+    pub file_project_keys: std::collections::HashMap<String, String>,
     pub runtime_auth_file: Option<String>,
     pub oauth_issuer: String,
     pub oauth_resources: Vec<crate::modules::oauth::model::Resource>,
@@ -40,6 +42,13 @@ impl Config {
         dotenvy::dotenv().ok();
 
         Self {
+            file_store_dir: env::var_os("FILE_STORE_DIR")
+                .map(Into::into)
+                .unwrap_or_else(|| "/data/file-center".into()),
+            file_project_keys: env::var("FILE_PROJECT_KEYS_JSON")
+                .ok()
+                .map(|value| serde_json::from_str(&value).expect("Invalid FILE_PROJECT_KEYS_JSON"))
+                .unwrap_or_default(),
             runtime_auth_file: env::var("MCP_RUNTIME_AUTH_FILE").ok(),
             oauth_issuer: env::var("OAUTH_ISSUER")
                 .unwrap_or_else(|_| "https://control.ranxin.cc".into())

@@ -36,6 +36,7 @@ const BUSINESS_DB_SPECS: &[BusinessDbSpec] = &[
     BusinessDbSpec { db_name: "db_ranxin_view", app_user: "view_app", app_password_env: "VIEW_DB_PASSWORD" },
     BusinessDbSpec { db_name: "db_ranxin_tools", app_user: "tools_app", app_password_env: "TOOLS_DB_PASSWORD" },
     BusinessDbSpec { db_name: "db_ranxin_memory", app_user: "memory_app", app_password_env: "MEMORY_DB_PASSWORD" },
+    BusinessDbSpec { db_name: "db_ranxin_skill", app_user: "skill_app", app_password_env: "SKILL_DB_PASSWORD" },
     BusinessDbSpec { db_name: "db_ranxin_control", app_user: "control_app", app_password_env: "CONTROL_DB_PASSWORD" },
 ];
 
@@ -44,6 +45,8 @@ const BUSINESS_DB_SPECS: &[BusinessDbSpec] = &[
 /// 由 DB-Admin Server 在启动时用超管账号集中执行，确保新表在业务服务
 /// 启动前已存在。配合 init-databases.sh 中的首次初始化，实现幂等升级。
 const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
+    ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.0.0__skill_library.sql"))),
+    ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.1.0__skill_tags.sql"))),
     ("db_ranxin_common", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/common/V__1.0.0__init_schema.sql"
@@ -172,6 +175,7 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/control/V__1.6.0__mcp_governance.sql"
     ))),
+    ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.7.0__file_center.sql"))),
 ];
 
 /// 初始化元数据库连接池

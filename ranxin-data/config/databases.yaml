@@ -61,6 +61,15 @@ databases:
     privileges:
       memory_server: [SELECT, INSERT, UPDATE, DELETE]
 
+  db_ranxin_skill:
+    owner_subsystem: ranxin-skill
+    description: 技能草稿、审核、发布版本和审计
+    migration_dir: migrations/skill
+    access_mode: read_write
+    business_services: [ranxin-skill-server]
+    privileges:
+      skill_app: [SELECT, INSERT, UPDATE, DELETE]
+
   # ---------- DB-Admin 自身元数据库（非业务） ----------
   db_admin:
     owner_subsystem: ranxin-data

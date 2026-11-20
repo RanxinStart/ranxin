@@ -1,0 +1,47 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: ranxin-skill-server
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AUTH_POLICY_FILE: /app/auth-policy.toml
+    volumes:
+      - ./auth-policy.toml:/app/auth-policy.toml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:80/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    networks: [ranxin-network]
+
+  web:
+    build: ./web
+    container_name: ranxin-skill-web
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [ranxin-network]
+
+  nginx:
+    build: ./nginx
+    container_name: skill-entry
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks: [ranxin-network]
+
+networks:
+  ranxin-network:
+    name: ranxin-network
+    external: true

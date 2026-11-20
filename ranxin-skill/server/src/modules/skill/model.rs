@@ -1,0 +1,43 @@
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+#[derive(Deserialize)]
+pub struct Search {
+    pub q: Option<String>,
+    pub tags: Option<String>,
+    pub version: Option<String>,
+}
+
+#[derive(Clone, Serialize, sqlx::FromRow)]
+pub struct Revision {
+    pub id: Uuid,
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub tags: Vec<String>,
+    #[serde(skip_serializing)]
+    pub file_id: Uuid,
+    pub sha256: String,
+    pub author_id: i32,
+    pub review: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Serialize, sqlx::FromRow)]
+pub struct Release {
+    pub name: String,
+    pub version: String,
+    pub description: String,
+    pub tags: Vec<String>,
+    #[serde(skip_serializing)]
+    pub file_id: Uuid,
+    pub sha256: String,
+    pub published_at: DateTime<Utc>,
+    pub active: bool,
+}
+
+#[derive(Deserialize)]
+pub struct Confirm {
+    pub sha256: String,
+}

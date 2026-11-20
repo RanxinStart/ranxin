@@ -4,6 +4,7 @@ import AuditLogs from "@/views/AuditLogs.vue";
 import ConfigCenter from "@/views/ConfigCenter.vue";
 import ControlDashboard from "@/views/ControlDashboard.vue";
 import ControlLogin from "@/views/ControlLogin.vue";
+import FileCenter from "@/views/FileCenter.vue";
 import GitRepository from "@/views/GitRepository.vue";
 import LoginLogs from "@/views/LoginLogs.vue";
 import McpCenter from "@/views/McpCenter.vue";
@@ -31,6 +32,7 @@ const router = createRouter({
     { path: "/lifecycle", component: ProjectLifecycle },
     { path: "/discovery", component: ServiceDiscovery },
     { path: "/audit", component: AuditLogs },
+    { path: "/files", component: FileCenter, meta: { requireSuperAdmin: true } },
     { path: "/git", component: GitRepository },
     { path: "/users", component: UserManagement, meta: { requireSuperAdmin: true } },
     { path: "/login-logs", component: LoginLogs, meta: { requireSuperAdmin: true } },
