@@ -33,8 +33,8 @@ services:
     volumes:
       - control-files:/data/file-center
       - mcp-runtime-auth:/run/ranxin-mcp
-      # 与 Gateway 共享生成配置目录（宿主机路径，确保双端挂载一致）
-      - ./nginx-generated:/data/nginx-generated
+      # 与 Gateway 共享生成配置目录（仓库根 nginx-generated，确保双端挂载一致）
+      - ../nginx-generated:/data/nginx-generated
       # 需要读写项目目录：生命周期控制 + git 拉取代码
       - ..:/projects:rw
       - /var/run/docker.sock:/var/run/docker.sock
