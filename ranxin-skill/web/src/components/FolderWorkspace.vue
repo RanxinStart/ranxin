@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Download, Folder, Upload } from "@lucide/vue";
 import { ref } from "vue";
 import { exportFolder, importFolder, message } from "@/api";
 import SkillTagPicker from "@/components/SkillTagPicker.vue";
@@ -82,7 +81,7 @@ function chooseArchive(event: Event) {
         :disabled="busy || transferring"
         @click="select(folder.id)"
       >
-        <Folder :size="16" /> {{ folder.name }}
+        {{ folder.name }}
       </button>
     </nav>
     <div v-if="selected" class="flex flex-wrap gap-3 text-sm">
@@ -92,14 +91,12 @@ function chooseArchive(event: Event) {
         :disabled="busy || transferring"
         @click="transfer()"
       >
-        <Download :size="16" />
         导出当前文件夹
       </button>
       <label
         v-if="canImport"
         class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-2 focus-within:outline-2 focus-within:outline-moss"
       >
-        <Upload :size="16" />
         导入文件夹
         <input
           class="sr-only"
