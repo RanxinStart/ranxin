@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { usePopupAll } from "@stardev/fn-component-gen";
 import {
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -68,12 +67,13 @@ onBeforeUnmount(() => props.signal.removeEventListener("abort", cancel));
           <AlertDialogCancel class="rounded-lg border border-line px-4 py-2" @click.prevent="cancel"
             >取消</AlertDialogCancel
           >
-          <AlertDialogAction
+          <button
+            type="button"
             class="rounded-lg bg-moss px-4 py-2 font-medium text-white"
-            @click.prevent="accept"
+            @click="accept"
           >
             {{ confirmText }}
-          </AlertDialogAction>
+          </button>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>
