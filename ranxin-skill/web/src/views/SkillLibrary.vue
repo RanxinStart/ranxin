@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Search, Sparkles } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import * as api from "@/api";
@@ -77,6 +76,13 @@ function select(name: string) {
     await nextTick();
     versionHistory.value?.focusHistory();
   });
+}
+function closeHistory() {
+  document
+    .querySelector<HTMLElement>('[aria-controls="skill-versions"][aria-pressed="true"]')
+    ?.focus();
+  selected.value = "";
+  versions.value = [];
 }
 function upload(
   version: string,
@@ -189,15 +195,12 @@ onMounted(() => run(load));
 </script>
 
 <template>
-  <main class="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 sm:py-9" :aria-busy="busy">
+  <main class="mx-auto grid max-w-[100rem] gap-6 px-4 py-6 sm:px-6 sm:py-9" :aria-busy="busy">
     <div
       class="flex flex-wrap items-end justify-between gap-4 rounded-4xl border-2 border-line bg-candy-yellow p-5 shadow-[0_5px_0_var(--color-line)] sm:p-8"
     >
       <div>
-        <h1 class="flex items-center gap-3 text-3xl font-black tracking-tight sm:text-5xl">
-          <Sparkles aria-hidden="true" class="shrink-0 text-moss" :size="30" />
-          技能卡册
-        </h1>
+        <h1 class="text-3xl font-black tracking-tight sm:text-5xl">技能卡册</h1>
         <p class="mt-2 text-copy">按项目查找技能，查看可用版本。</p>
       </div>
       <SkillLibraryTabs
@@ -227,10 +230,7 @@ onMounted(() => run(load));
       @imported="run(load)"
     />
     <AutoPublishSettings v-if="tab === 'drafts' && publisher" />
-    <div
-      v-if="tab === 'catalog'"
-      class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]"
-    >
+    <div v-if="tab === 'catalog'">
       <section
         class="grid min-w-0 gap-4 rounded-3xl border-2 border-line bg-cream p-4 shadow-[0_4px_0_var(--color-line)] sm:p-5"
         aria-label="已发布技能"
@@ -248,7 +248,6 @@ onMounted(() => run(load));
             class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-leaf px-3 py-2 text-sm font-bold text-ink"
             :disabled="busy"
           >
-            <Search :size="16" />
             搜索
           </button>
         </form>
@@ -268,12 +267,14 @@ onMounted(() => run(load));
         />
       </section>
       <SkillVersionHistory
+        v-if="selected"
         ref="versionHistory"
         :selected="selected"
         :versions="versions"
         :publisher="publisher"
         :busy="busy"
         @activate="activate"
+        @close="closeHistory"
         @archive="changeArchive($event, true)"
       />
     </div>

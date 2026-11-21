@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { LibraryBig, LogOut } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
 import { useAsyncState } from "@vueuse/core";
 import { currentUser, logout, message, unauthorized } from "@/api";
@@ -53,13 +52,10 @@ function setUser(value: UserDto | null) {
   <SkillLogin v-else-if="!user" @authenticated="setUser" />
   <template v-else>
     <header class="border-b-2 border-line bg-cream">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <div class="flex items-center gap-2 font-semibold">
-          <span class="rounded-xl border-2 border-line bg-leaf p-1.5"
-            ><LibraryBig :size="20" /></span
-          >
-          燃芯技能库
-        </div>
+      <div
+        class="mx-auto flex max-w-[100rem] flex-wrap items-center justify-between gap-3 px-5 py-3"
+      >
+        <div class="flex items-center gap-2 text-lg font-bold">燃芯技能库</div>
         <div class="flex items-center gap-3 text-sm text-copy">
           <span>{{ user.sub }}</span>
           <button
@@ -67,7 +63,6 @@ function setUser(value: UserDto | null) {
             class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-white px-2.5 py-1.5"
             @click="signOut()"
           >
-            <LogOut :size="15" />
             退出
           </button>
         </div>
