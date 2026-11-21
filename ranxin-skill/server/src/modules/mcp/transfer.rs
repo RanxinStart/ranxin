@@ -97,6 +97,8 @@ pub fn editor_id(role: &str, actor: Option<i32>) -> Option<i32> {
 #[derive(Deserialize)]
 struct UploadQuery {
     tags: Option<String>,
+    #[serde(flatten)]
+    destination: ranxin_skill::folders::Destination,
 }
 
 async fn upload(
@@ -120,6 +122,7 @@ async fn upload(
         ));
     }
     let tags = ranxin_skill::tags::parse(query.tags.as_deref(), true).map_err(Error::bad)?;
+    let destination = query.destination.validate().map_err(Error::bad)?;
     let (parts, body) = request.into_parts();
     let caller = verify(&state, &parts, "upload_skill").await?;
     let actor = editor_id(&caller.role, caller.user_id)
@@ -129,7 +132,7 @@ async fn upload(
         .await
         .map_err(|_| Error(StatusCode::PAYLOAD_TOO_LARGE, "技能包最大 16 MiB".into()))?;
     Ok(Json(json!(
-        service::upload(&state, actor, version, tags, bytes).await?
+        service::upload(&state, actor, version, tags, destination, bytes).await?
     )))
 }
 

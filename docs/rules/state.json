@@ -2258,7 +2258,7 @@
       ]
     },
     "skill-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "history": [
         {
           "version": "1.0",
@@ -2298,11 +2298,24 @@
           "visual": "docs/rules/history/skill-local/1.2.visual.json",
           "htmlHash": "d26bd09a5091bcdc2c13e9a2dd39ddf27336b0446b1d0868d6910b4b2f88bca8",
           "snapshotVisualHash": "ce1378fb0be46e37d31a9edc3375544367c5e59492c5cc036a6d304195c3c8ef"
+        },
+        {
+          "version": "1.3",
+          "source": "ranxin-skill/AGENTS.md",
+          "sourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820",
+          "mdHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820",
+          "visualHash": "4d8a3b10beb64daa4c2e205b67f2cc609592300aeb97bcece03a67910d6d66e1",
+          "createdAt": "2026-11-21T03:53:09.218Z",
+          "md": "docs/rules/history/skill-local/1.3.md",
+          "html": "docs/rules/history/skill-local/1.3.html",
+          "visual": "docs/rules/history/skill-local/1.3.visual.json",
+          "htmlHash": "cfbb55906c3e99dd8c52742dc426bcbecbbd9521d91201945cc9089f2a696465",
+          "snapshotVisualHash": "b2845f2c8caa91468f39e8f1d1e5179e75bda9faa61de2f120e14cbaed6c4927"
         }
       ]
     }
   },
-  "catalogHash": "25d208b25e13b1f4b3920c756040461e05c2fa228229f4dacc7504dc823c0b34",
+  "catalogHash": "fb22d191850fdaf4c16de7f9a0bd631c5abdf394bf14f03da304af8c9a729502",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

@@ -3,11 +3,15 @@ import { Upload } from "@lucide/vue";
 import { ref } from "vue";
 
 import SkillTagPicker from "@/components/SkillTagPicker.vue";
-import type { TagDto } from "@/types/skill";
+import type { DestinationDto, FolderDto, TagDto } from "@/types/skill";
 
-defineProps<{ busy: boolean; options: TagDto[] }>();
+defineProps<{ busy: boolean; options: TagDto[]; folders: FolderDto[] }>();
 const tags = ref<string[]>([]);
-const emit = defineEmits<{ submit: [version: string, file: File | FormData, tags: string[]] }>();
+const folder = ref("");
+const project = ref("");
+const emit = defineEmits<{
+  submit: [version: string, file: File | FormData, tags: string[], destination: DestinationDto];
+}>();
 const version = ref("1.0.0");
 const files = ref<File[]>([]);
 const mode = ref<"zip" | "folder">("zip");
@@ -20,9 +24,17 @@ function select(event: Event) {
 }
 function submit() {
   const first = files.value[0];
-  if (!first || !tags.value.length) return;
+  if (
+    !first ||
+    !tags.value.length ||
+    !folder.value ||
+    (folder.value === "new" && !project.value.trim())
+  )
+    return;
+  const destination =
+    folder.value === "new" ? { create_folder: project.value.trim() } : { folder_id: folder.value };
   if (mode.value === "zip") {
-    emit("submit", version.value, first, tags.value);
+    emit("submit", version.value, first, tags.value, destination);
     return;
   }
   const form = new FormData();
@@ -38,7 +50,7 @@ function submit() {
     const path = file.webkitRelativePath.split("/").slice(1).join("/");
     form.append(path, file);
   }
-  emit("submit", version.value, form, tags.value);
+  emit("submit", version.value, form, tags.value, destination);
 }
 </script>
 
@@ -84,13 +96,32 @@ function submit() {
         required
       >
     </label>
+    <label class="grid gap-1.5 text-sm"
+      >归属文件夹
+      <select v-model="folder" required class="rounded-lg border border-line px-3 py-2">
+        <option disabled value="">请选择共享或项目文件夹</option>
+        <option v-for="item in folders" :key="item.id" :value="item.id">{{ item.name }}</option>
+        <option value="new">创建项目文件夹</option>
+      </select>
+    </label>
+    <label v-if="folder === 'new'" class="grid gap-1.5 text-sm"
+      >项目名
+      <input
+        v-model.trim="project"
+        maxlength="80"
+        required
+        class="rounded-lg border border-line px-3 py-2"
+      >
+    </label>
     <SkillTagPicker v-model="tags" :options="options" legend="标签（至少选择一项）" />
     <p v-if="error" class="text-sm text-warn" role="alert">{{ error }}</p>
     <p class="text-sm leading-5 text-copy">根目录需包含 SKILL.md。上传后生成 .skill 草稿包。</p>
     <button
       type="submit"
       class="inline-flex items-center justify-center gap-2 rounded-lg bg-moss px-4 py-2 text-sm font-semibold text-white"
-      :disabled="busy || !files.length || !tags.length"
+      :disabled="
+        busy || !files.length || !tags.length || !folder || (folder === 'new' && !project.trim())
+      "
     >
       <Upload :size="16" />
       生成草稿

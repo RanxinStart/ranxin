@@ -1038,3 +1038,15 @@ fn skill_transfer_delegations_are_method_and_tool_specific() {
     assert!(!allowed("load_skill", "skill", "GET", release));
     assert!(!allowed("upload_skill", "skill", "POST", "/api/skills/revisions/id/publish"));
 }
+#[test]
+fn skill_registry_uses_canonical_resource_with_trailing_slash_endpoint() {
+    let mut project = project();
+    project.domain = "skill.ranxin.cc".into();
+    let mut input = request();
+    input.endpoint = "https://skill.ranxin.cc/mcp/".into();
+    input.resource = input.endpoint.clone();
+    input.target = String::new();
+    let registered = service::normalize(&input, &project).unwrap();
+    assert_eq!(registered.endpoint, "https://skill.ranxin.cc/mcp/");
+    assert_eq!(registered.resource, "https://skill.ranxin.cc/mcp");
+}

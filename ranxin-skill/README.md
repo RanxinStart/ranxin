@@ -1,15 +1,55 @@
 # Ranxin 技能库
 
-`ranxin-skill` 管理技能草稿、审核、版本与发布。Control 管理账号和文件资产，Ranxin Data 管理两个子系统各自的 Schema。
+`ranxin-skill` 管理技能草稿、版本与发布。Control 管理账号和文件资产，Ranxin Data 管理两个子系统各自的 Schema。
+
+## 上传前确认适用范围
+
+| 技能类型 | 存放位置 | 怎么记录 |
+| --- | --- | --- |
+| 通用技能 | Ranxin 技能库 | 使用通用名称，在 `description` 写清用途和触发场景，上传时选用途标签。 |
+| 项目专属、可共享 | Ranxin 技能库 | 技能名加项目标识前缀，例如 `ranxin-skill-release-check`。`description` 首句注明「仅适用于 ranxin-skill」，正文记录适用仓库或子目录、运行位置、前置条件与副作用。 |
+| 项目专属、访问受限 | 项目自身的受限仓库 | 将 `SKILL.md` 和资源随项目版本维护。若客户端支持项目级技能发现，可用 `.agents/skills/<技能名>/`，具体加载位置按客户端配置。 |
+
+当前共享库的已发布目录对具备读取权限的用户可见。项目名前缀、正文和用途标签只描述适用范围。需要限制给项目成员时，将包保留在受限仓库；可另行提炼一份移除内部信息的共享版本。上传前由上传者自行检查内容是否适合共享。
+
+项目专属且允许共享的 `SKILL.md` 示例：
+
+```markdown
+---
+name: ranxin-skill-release-check
+description: 仅适用于 ranxin-skill。检查技能库发布前的构建和迁移准备情况。
+---
+
+## 适用范围
+
+- 仓库：ranxin
+- 子目录：ranxin-skill/
+- 运行位置：仓库根目录
+- 前置条件：使用项目锁定的工具链
+- 副作用：生成本地构建产物
+```
+
+上传这个示例时，选择 `operations`（运维与部署）和 `testing`（测试与质量）。项目归属写在名称和正文里。
+
+## 共享和项目文件夹
+
+已有技能迁移到「共享」。网页从文件夹视图浏览和筛选，上传表单要求明确选择已有文件夹或填写新项目名。项目文件夹用于组织技能，已发布技能继续遵循统一的读取权限。技能名称在库内唯一，已归属的技能上传新版本时使用同一文件夹。
+
+MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技能适用范围判断归属，有疑问请用户确认。已有文件夹传 `folder_id`（通用技能传共享 ID）；已确认的项目没有文件夹时仅传 `create_folder`，上传成功时创建。搜索可传 `folder_id`。
+
+网页的「导出当前文件夹」打包各技能的默认已发布版本和标签为 ZIP。选择文件夹并「导入文件夹」可一次提交 ZIP，保留版本和标签，逐项显示冲突或失败。旧技能没有标签时可选择补用标签。已有发布版本保留；导入默认生成草稿。开启自动发布后，符合条件的新草稿会自动发布。单个 ZIP 最多 99 个技能、16 MiB。
 
 ## 发布技能
 
-1. 用 Control 账号登录技能库。管理员可以提交草稿和审核，超级管理员可以发布和切换默认版本，Viewer 可以搜索和下载已发布的版本。
+1. 用 Control 账号登录技能库。管理员可以提交草稿，超级管理员可以发布和切换默认版本，Viewer 可以搜索和下载已发布的版本。
 2. 选择目录或 ZIP，并填写形如 `1.0.0` 的版本号。目录需要 UTF‑8 的 `SKILL.md`，YAML 前置元数据包含 `name` 与 `description`。包内可放 `scripts/`、`references/` 等配套资源。ZIP 支持根目录或外层单目录。发布文件形如 `example-1.0.0.skill`，内容是 ZIP。
-3. 下载预览草稿包，确认内容后提交 AI 审核。配置的审核服务会收到大小限制内的文本文件。报告展示纳入审核和省略的文件数量。
-4. 审核报告生成后，由超级管理员确认发布。更换文件会生成新修订，旧修订不能再发布。已发布版本不可覆盖。通过版本历史切换默认版本即可回滚。
+3. 上传前由上传者自行检查 SKILL.md、脚本与资源，核对适用范围、敏感信息及副作用。草稿提交成功后，超级管理员可下载预览并确认发布。更换文件会生成新修订，旧修订不能再发布。已发布版本不可覆盖。通过版本历史切换默认版本即可回滚。
 
 单包最多 16 MiB，最多 256 个条目，单文件展开最多 8 MiB，ZIP 总展开不超过 32 MiB。资源路径使用可跨平台解压的 ASCII 字符。目录上传的文件净体积上限为 16 MiB。
+
+## 自动发布
+
+「草稿」页的全局自动发布开关默认关闭，仅超级管理员可修改。开启后，网页、MCP 和文件夹导入产生的新草稿通过校验即发布为默认版本。开关只影响新草稿，已有草稿可手动发布。设置变更和自动发布都会写入审计。
 
 ## 技能标签
 
@@ -23,7 +63,7 @@
 
 远程 `search_skills` 搜索已发布版本，`load_skill` 返回正文、文件清单、SHA-256 和登录后可用的下载地址。需要在电脑上自动解包并复用缓存时，使用本机 stdio 入口。
 
-- **上传**：管理员使用 `skill:write` 调用 `upload_skill`，只传 `filename`、`version` 和 `tags`。模型不要读取或编码包。工具返回短期 PUT 地址与请求头，由本机 HTTP 客户端直接发送预先打好的 `.skill` 文件。PUT 成功返回草稿 ID 和 SHA-256。
+- **上传**：管理员完成自审后，使用 `skill:write` 调用 `upload_skill`，只传 `filename`、`version`、`tags` 和文件夹参数。模型不要读取或编码包。工具返回短期 PUT 地址与请求头，由本机 HTTP 客户端直接发送预先打好的 `.skill` 文件。PUT 成功返回草稿 ID 和 SHA-256。
 - **导出**：使用 `skill:read` 调用 `export_skill`，传入 `name` 和可选 `version`，再用返回的地址和请求头将包直接保存到本机，按返回的 SHA-256 校验。工具返回传输信息，文件字节走独立 HTTP 下载。
 - 短期传输凭证只在相应 PUT 或 GET 路由使用。凭证不要写入日志、源码或文档。过期后可重新调用工具取得新凭证。
 
@@ -54,13 +94,12 @@ Read-Host 'Control Viewer 密码' -MaskInput | .\target\release\ranxin-skill-mcp
 
 在客户端明确要求「在 ranxin-skill 搜索某技能」或「从 ranxin-skill 加载某技能及版本」。`load_skill` 在线复核已发布版本及会话权限，首次加载会下载、校验并解包。MCP 返回正文、配套文件清单及本机路径。工具是否可自动触发由宿主客户端控制，脚本使用客户端的执行权限。
 
-本机 stdio 可直接调用 `upload_skill(path, version, tags)` 和 `export_skill(name, version?, directory)`。上传路径和导出目录都使用绝对路径。上传通过进程环境变量 `RANXIN_SKILL_MCP_KEY` 使用绑定管理员且授权此资源 `skill:write` 的 Control 客户端 Key，导出使用前述 Viewer 登录会话。模型只传文件路径与元数据，由程序直接传输字节，导出校验摘要后保存且保留已有文件。
+本机 stdio 可直接调用 `upload_skill(path, version, tags, folder_id 或 create_folder)` 和 `export_skill(name, version?, directory)`。上传路径和导出目录都使用绝对路径。上传通过进程环境变量 `RANXIN_SKILL_MCP_KEY` 使用绑定管理员且授权此资源 `skill:write` 的 Control 客户端 Key，导出使用前述 Viewer 登录会话。模型只传文件路径与元数据，由程序直接传输字节，导出校验摘要后保存且保留已有文件。
 
 ## 部署配置
 
 - 在 Data 凭证集中源配置 `SKILL_DB_PASSWORD`；技能服务使用 `skill_app` 连到 `db_ranxin_skill` 的 `DATABASE_URL`。先通过 Data 的集中迁移准备库和权限。
 - Control 与技能服务使用相同 `JWT_SECRET`，技能服务用 `CONTROL_URL=http://ranxin-control-server:80` 访问 Control。
 - Control 的 `FILE_PROJECT_KEYS_JSON` 配置命名空间 `skill`，其值与技能服务的 `SKILL_FILE_TOKEN` 一致。文件服务凭证应独立、随机，且至少 32 字节。
-- 技能服务使用 `SKILL_REVIEW_ENDPOINT`、`SKILL_REVIEW_MODEL`、`SKILL_REVIEW_API_KEY` 配置 HTTPS Chat Completions 审核服务。草稿上传可以先使用，发布需要审核成功。
 - 用 Control 登记域名到 `skill-entry:80`。须核对 Host 和 Gateway 对该域名的请求体上限能覆盖 Entry 的 17 MiB 限制。
 - 备份 Control 文件卷和两个业务库。DB 元数据与卷文件有关联，恢复时验证已发布包的 SHA-256。文件中心目前保留已登记对象，V1 无自动回收。

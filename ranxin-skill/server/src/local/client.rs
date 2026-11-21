@@ -19,6 +19,8 @@ pub struct Release {
     pub version: String,
     pub description: String,
     #[serde(default)]
+    pub folder_id: Option<uuid::Uuid>,
+    #[serde(default)]
     pub tags: Vec<String>,
     pub sha256: String,
 }
@@ -137,18 +139,24 @@ impl Client {
         }
     }
 
+    pub async fn folders(&self) -> Result<String, String> {
+        let response = self.request("/api/skills/catalog/folders", &[]).await?;
+        String::from_utf8(limited(response, 1024 * 1024).await?)
+            .map_err(|_| "技能文件夹响应异常".into())
+    }
+
     pub async fn search(
         &self,
         query: Option<&str>,
         tags: &[String],
+        folder_id: Option<&str>,
     ) -> Result<Vec<Release>, String> {
         let tags = ranxin_skill::tags::validate(tags, false)?.join(",");
-        let response = self
-            .request(
-                "/api/skills",
-                &[("q", query.unwrap_or("")), ("tags", &tags)],
-            )
-            .await?;
+        let mut params = vec![("q", query.unwrap_or("")), ("tags", &tags)];
+        if let Some(id) = folder_id {
+            params.push(("folder_id", id));
+        }
+        let response = self.request("/api/skills", &params).await?;
         serde_json::from_slice(&limited(response, 1024 * 1024).await?)
             .map_err(|_| "技能目录响应异常".into())
     }
@@ -180,9 +188,11 @@ impl Client {
         path: &std::path::Path,
         version: &str,
         tags: &[String],
+        destination: &ranxin_skill::folders::Destination,
     ) -> Result<String, String> {
         use tokio::io::AsyncReadExt;
         let tags = ranxin_skill::tags::validate(tags, true)?.join(",");
+        destination.validate()?;
         let filename = path
             .file_name()
             .and_then(|name| name.to_str())
@@ -216,6 +226,7 @@ impl Client {
             .http
             .put(self.url(&format!("/api/skill-transfers/drafts/{version}/{filename}")))
             .query(&[("tags", tags)])
+            .query(destination)
             .header("x-api-key", key)
             .header("content-type", "application/octet-stream")
             .body(bytes)
@@ -234,7 +245,7 @@ impl Client {
         let draft: serde_json::Value = serde_json::from_slice(&data).map_err(|_| "草稿响应异常")?;
         Ok(serde_json::json!({
             "draft_id": draft["id"], "name": draft["name"],
-            "version": draft["version"], "sha256": draft["sha256"], "tags": draft["tags"]
+            "version": draft["version"], "sha256": draft["sha256"], "tags": draft["tags"], "folder_id": draft["folder_id"], "published": draft["published"]
         })
         .to_string())
     }

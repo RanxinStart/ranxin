@@ -100,7 +100,7 @@ pub async fn subject_oauth(state: &AppState, hash: &str, resource: &str) -> AppR
 pub fn builtin_scope(tool: &str, target: &str, resource: &Resource) -> Option<&'static str> {
     if target.is_empty() && resource.scopes.iter().any(|scope| scope == "skill:read") {
         return match tool {
-            "search_skills" | "load_skill" | "export_skill" => Some("skill:read"),
+            "list_skill_folders" | "search_skills" | "load_skill" | "export_skill" => Some("skill:read"),
             "upload_skill" if resource.scopes.iter().any(|scope| scope == "skill:write") => Some("skill:write"),
             _ => None,
         };
@@ -146,6 +146,7 @@ pub fn builtin_scope(tool: &str, target: &str, resource: &Resource) -> Option<&'
 }
 const BUILTIN_TOOLS: &[&str] = &[
     "search_skills",
+    "list_skill_folders",
     "upload_skill",
     "export_skill",
     "load_skill",

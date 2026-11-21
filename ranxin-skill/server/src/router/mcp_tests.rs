@@ -23,6 +23,10 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
                         "active": true, "allowed_tools": ["search_skills"]
                     })),
                 ),
+                Some("mcpd_catalog_fixture") => (
+                    StatusCode::OK,
+                    Json(json!({"active": true, "allowed_tools": null, "role": "service"})),
+                ),
                 Some("test-forbidden") => (StatusCode::FORBIDDEN, Json(json!({}))),
                 _ => (StatusCode::UNAUTHORIZED, Json(json!({}))),
             }
@@ -50,7 +54,11 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
             builder = builder.header("origin", origin);
         }
         if let Some(key) = key {
-            builder = builder.header("x-api-key", key);
+            builder = if key.starts_with("mcpd_") {
+                builder.header("authorization", format!("Bearer {key}"))
+            } else {
+                builder.header("x-api-key", key)
+            };
         }
         app.clone()
             .oneshot(builder.body(Body::from(rpc.to_string())).unwrap())
@@ -92,6 +100,14 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
             .status(),
         StatusCode::OK
     );
+    let catalog = request(host, None, Some("mcpd_catalog_fixture"), list.clone())
+        .await
+        .unwrap();
+    let catalog: Value =
+        serde_json::from_slice(&to_bytes(catalog.into_body(), 32 * 1024).await.unwrap()).unwrap();
+    let tools = catalog["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 5);
+    assert!(tools.iter().any(|tool| tool["name"] == "upload_skill"));
     let response = request(host, None, Some("test-read"), list).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let content: Value =
@@ -110,6 +126,18 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
             .await
             .unwrap()
             .status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        request(
+            host,
+            None,
+            Some("mcpd_catalog_fixture"),
+            json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"upload_skill"}})
+        )
+        .await
+        .unwrap()
+        .status(),
         StatusCode::FORBIDDEN
     );
     let call = json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"search_skills","arguments":{"query":"x".repeat(257)}}});
@@ -171,7 +199,7 @@ async fn upload_tool_returns_transfer_metadata_and_uses_a_raw_http_body() {
         .header("accept", "application/json, text/event-stream")
         .header("x-api-key", "test-editor")
         .body(Body::from(json!({"jsonrpc":"2.0","id":5,"method":"tools/call",
-            "params":{"name":"upload_skill","arguments":{"filename":"sample.skill","version":"1.0.0","tags":["development","testing"]}}
+            "params":{"name":"upload_skill","arguments":{"filename":"sample.skill","version":"1.0.0","tags":["development","testing"],"folder_id":"00000000-0000-0000-0000-000000000001"}}
         }).to_string())).unwrap();
     let result = app.clone().oneshot(tool_call).await.unwrap();
     assert_eq!(result.status(), StatusCode::OK);
@@ -182,7 +210,7 @@ async fn upload_tool_returns_transfer_metadata_and_uses_a_raw_http_body() {
     assert_eq!(reply["method"], "PUT");
     assert_eq!(
         reply["url"],
-        "https://skill.ranxin.cc/api/skill-transfers/drafts/1.0.0/sample.skill?tags=development,testing"
+        "https://skill.ranxin.cc/api/skill-transfers/drafts/1.0.0/sample.skill?tags=development%2Ctesting&folder_id=00000000-0000-0000-0000-000000000001"
     );
     assert_eq!(reply["headers"]["Content-Type"], "application/octet-stream");
     let upload = |filename: &str, content_type: &str, bearer: &str| {
@@ -190,7 +218,7 @@ async fn upload_tool_returns_transfer_metadata_and_uses_a_raw_http_body() {
             Request::builder()
                 .method("PUT")
                 .uri(format!(
-                    "/api/skill-transfers/drafts/1.0.0/{filename}?tags=development,testing"
+                    "/api/skill-transfers/drafts/1.0.0/{filename}?tags=development,testing&folder_id=00000000-0000-0000-0000-000000000001"
                 ))
                 .header("authorization", bearer)
                 .header("content-type", content_type)

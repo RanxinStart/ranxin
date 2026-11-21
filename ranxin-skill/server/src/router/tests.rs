@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::{Config, Review};
+use crate::config::Config;
 use axum::{
     body::{to_bytes, Body, Bytes},
     extract::{Path, State},
@@ -38,10 +38,6 @@ async fn fixture() -> (String, tokio::task::JoinHandle<()>) {
         .route(
             "/api/auth/verify",
             get(|| async { Json(json!({"data":{"valid":true}})) }),
-        )
-        .route(
-            "/review",
-            post(|| async { Json(json!({"choices":[{"message":{"content":"Test review"}}]})) }),
         )
         .route(
             "/internal/files/skill",
@@ -92,11 +88,6 @@ pub(super) fn config(control_url: String) -> Config {
         jwt_issuer: "test-control".into(),
         oauth_issuer: "https://control.example.org".into(),
         policy: toml::from_str(include_str!("../../../auth-policy.toml")).unwrap(),
-        review: Some(Review {
-            endpoint: format!("{control_url}/review"),
-            key: "test".into(),
-            model: "test".into(),
-        }),
         control_url,
     }
 }
@@ -180,7 +171,7 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
 
 #[tokio::test]
 #[ignore = "requires the isolated db_ranxin_skill_test database with the skill migration"]
-async fn upload_review_publish_rollback_and_version_access() {
+async fn upload_publish_rollback_and_version_access() {
     let database = std::env::var("SKILL_TEST_DATABASE_URL").unwrap();
     let parsed = reqwest::Url::parse(&database).unwrap();
     assert_eq!(parsed.path(), "/db_ranxin_skill_test");
@@ -189,7 +180,7 @@ async fn upload_review_publish_rollback_and_version_access() {
     let (control, server) = fixture().await;
     let app = routes(AppState {
         config: Arc::new(config(control)),
-        pool,
+        pool: pool.clone(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(2)),
     });
@@ -216,7 +207,7 @@ async fn upload_review_publish_rollback_and_version_access() {
             StatusCode::BAD_REQUEST
         );
     }
-    let draft_url = "/api/skills/drafts/1.0.0?tags=development,testing";
+    let draft_url = "/api/skills/drafts/1.0.0?tags=development,testing&folder_id=00000000-0000-0000-0000-000000000001";
     assert_eq!(
         request(
             &app,
@@ -257,6 +248,16 @@ async fn upload_review_publish_rollback_and_version_access() {
     assert_eq!(catalog, json!([]));
     let base = format!("/api/skills/revisions/{}", first["id"].as_str().unwrap());
     let approval = json!({"sha256": first["sha256"]}).to_string();
+    let removed = request(
+        &app,
+        Method::POST,
+        &format!("{base}/review"),
+        Some(&editor),
+        "application/json",
+        "",
+    )
+    .await;
+    assert_eq!(removed.status(), StatusCode::NOT_FOUND);
     assert_eq!(
         request(
             &app,
@@ -264,25 +265,12 @@ async fn upload_review_publish_rollback_and_version_access() {
             &format!("{base}/publish"),
             Some(&publisher),
             "application/json",
-            approval.clone()
+            json!({"sha256":"wrong"}).to_string()
         )
         .await
         .status(),
         StatusCode::CONFLICT
     );
-    let report = data(
-        request(
-            &app,
-            Method::POST,
-            &format!("{base}/review"),
-            Some(&editor),
-            "application/json",
-            "",
-        )
-        .await,
-    )
-    .await;
-    assert!(report["review"].as_str().unwrap().contains("Test review"));
     assert_eq!(
         request(
             &app,
@@ -317,7 +305,7 @@ async fn upload_review_publish_rollback_and_version_access() {
         request(
             &app,
             Method::POST,
-            "/api/skills/drafts/2.0.0?tags=automation,testing",
+            "/api/skills/drafts/2.0.0?tags=automation,testing&folder_id=00000000-0000-0000-0000-000000000001",
             Some(&editor),
             &format!("multipart/form-data; boundary={boundary}"),
             multipart,
@@ -326,18 +314,6 @@ async fn upload_review_publish_rollback_and_version_access() {
     )
     .await;
     let base = format!("/api/skills/revisions/{}", second["id"].as_str().unwrap());
-    data(
-        request(
-            &app,
-            Method::POST,
-            &format!("{base}/review"),
-            Some(&editor),
-            "application/json",
-            "",
-        )
-        .await,
-    )
-    .await;
     assert_eq!(
         request(
             &app,
@@ -424,9 +400,147 @@ async fn upload_review_publish_rollback_and_version_access() {
     );
     let bytes = to_bytes(download.into_body(), 1024 * 1024).await.unwrap();
     assert_eq!(sha256(&bytes), second["sha256"].as_str().unwrap());
+    let shared_id = ranxin_skill::folders::SHARED_ID;
+    assert_eq!(active["folder_id"], shared_id.to_string());
+    let missing_destination = request(
+        &app,
+        Method::POST,
+        "/api/skills/drafts/1.0.0?tags=development",
+        Some(&editor),
+        "application/octet-stream",
+        sample("folder-test", "Missing destination"),
+    )
+    .await;
+    assert_eq!(missing_destination.status(), StatusCode::BAD_REQUEST);
+    let project_name = format!("project-{}", Uuid::new_v4().simple());
+    let project_skill = format!("skill-{}", Uuid::new_v4().simple());
+    let created = request(
+        &app,
+        Method::POST,
+        &format!("/api/skills/drafts/1.0.0?tags=development&create_folder={project_name}"),
+        Some(&editor),
+        "application/octet-stream",
+        sample(&project_skill, "Project upload"),
+    )
+    .await;
+    let created = data(created).await;
+    let draft_id = created["id"].as_str().unwrap();
+    let publish_path = format!("/api/skills/revisions/{draft_id}/publish");
+    assert_eq!(
+        request(
+            &app,
+            Method::POST,
+            &publish_path,
+            Some(&publisher),
+            "application/json",
+            json!({"sha256":created["sha256"]}).to_string()
+        )
+        .await
+        .status(),
+        StatusCode::NO_CONTENT
+    );
+    let folders = data(
+        request(
+            &app,
+            Method::GET,
+            "/api/skills/catalog/folders",
+            Some(&viewer),
+            "application/json",
+            "",
+        )
+        .await,
+    )
+    .await;
+    let folder = folders
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|folder| folder["name"] == project_name)
+        .unwrap();
+    let folder_id = folder["id"].as_str().unwrap();
+    let wrong_folder = request(
+        &app,
+        Method::POST,
+        &format!("/api/skills/drafts/3.0.0?tags=testing&folder_id={folder_id}"),
+        Some(&editor),
+        "application/octet-stream",
+        sample(&name, "Conflicting folder"),
+    )
+    .await;
+    assert_eq!(wrong_folder.status(), StatusCode::CONFLICT);
+    let filtered = data(
+        request(
+            &app,
+            Method::GET,
+            &format!("/api/skills?q={name}&folder_id={folder_id}"),
+            Some(&viewer),
+            "application/json",
+            "",
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(filtered, json!([]));
+    let export_path = format!("/api/skills/catalog/folders/{folder_id}/bundle");
+    let exported_bundle = request(
+        &app,
+        Method::GET,
+        &export_path,
+        Some(&viewer),
+        "application/json",
+        "",
+    )
+    .await;
+    assert_eq!(exported_bundle.status(), StatusCode::OK);
+    let archive = to_bytes(exported_bundle.into_body(), 16 * 1024 * 1024)
+        .await
+        .unwrap();
+    let results = data(
+        request(
+            &app,
+            Method::POST,
+            &export_path,
+            Some(&editor),
+            "application/octet-stream",
+            archive,
+        )
+        .await,
+    )
+    .await;
+    assert!(results
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["name"] == project_skill && item["error"] == "该版本已经发布"));
+    let imported_name = format!("imported-{}", Uuid::new_v4().simple());
+    let package = sample(&imported_name, "Imported draft");
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    zip.start_file("manifest.json", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    serde_json::to_writer(&mut zip, &json!({"format":1,"skills":[{"name":imported_name,"version":"1.0.0","tags":["testing"],"sha256":sha256(&package)}]})).unwrap();
+    zip.start_file(
+        format!("{imported_name}-1.0.0.skill"),
+        zip::write::SimpleFileOptions::default(),
+    )
+    .unwrap();
+    std::io::Write::write_all(&mut zip, &package).unwrap();
+    let archive = zip.finish().unwrap().into_inner();
+    let results = data(
+        request(
+            &app,
+            Method::POST,
+            &format!("/api/skills/catalog/folders/{folder_id}/bundle"),
+            Some(&editor),
+            "application/octet-stream",
+            archive,
+        )
+        .await,
+    )
+    .await;
+    assert!(results[0]["draft_id"].is_string());
     let direct_upload = Request::builder()
         .method("PUT")
-        .uri("/api/skill-transfers/drafts/3.0.0/sample.skill?tags=development,testing")
+        .uri("/api/skill-transfers/drafts/3.0.0/sample.skill?tags=development,testing&folder_id=00000000-0000-0000-0000-000000000001")
         .header(header::AUTHORIZATION, "Bearer mcpd_test")
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .body(Body::from(sample(&name, "Direct upload")))
@@ -439,9 +553,152 @@ async fn upload_review_publish_rollback_and_version_access() {
         .header(header::AUTHORIZATION, "Bearer mcpd_test")
         .body(Body::empty())
         .unwrap();
-    let response = app.oneshot(direct_export).await.unwrap();
+    let response = app.clone().oneshot(direct_export).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let exported = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
     assert_eq!(exported, bytes);
+    drop(exported);
+    drop(bytes);
+    let settings = "/api/skills/settings/auto-publish";
+    let current = data(
+        request(
+            &app,
+            Method::GET,
+            settings,
+            Some(&publisher),
+            "application/json",
+            "",
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(current["auto_publish"], false);
+    let enable = json!({"auto_publish":true}).to_string();
+    assert_eq!(
+        request(
+            &app,
+            Method::PUT,
+            settings,
+            Some(&editor),
+            "application/json",
+            enable.clone()
+        )
+        .await
+        .status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        request(
+            &app,
+            Method::PUT,
+            settings,
+            None,
+            "application/json",
+            enable.clone()
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    let enabled = data(
+        request(
+            &app,
+            Method::PUT,
+            settings,
+            Some(&publisher),
+            "application/json",
+            enable,
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(enabled["auto_publish"], true);
+    let migration =
+        include_str!("../../../../ranxin-data/migrations/skill/V__1.3.0__auto_publish.sql");
+    sqlx::raw_sql(migration).execute(&pool).await.unwrap();
+    let retained = data(
+        request(
+            &app,
+            Method::GET,
+            settings,
+            Some(&publisher),
+            "application/json",
+            "",
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(retained["auto_publish"], true);
+    let before_retry = request(&app, Method::POST,
+        "/api/skills/drafts/3.0.0?tags=development,testing&folder_id=00000000-0000-0000-0000-000000000001",
+        Some(&editor), "application/octet-stream", sample(&name, "Direct upload")).await;
+    assert_eq!(data(before_retry).await["published"], false);
+    let upload_path =
+        "/api/skills/drafts/4.0.0?tags=development&folder_id=00000000-0000-0000-0000-000000000001";
+    let latest = data(
+        request(
+            &app,
+            Method::POST,
+            upload_path,
+            Some(&editor),
+            "application/octet-stream",
+            sample(&name, "Automatic release"),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(latest["published"], true);
+    let retry = data(
+        request(
+            &app,
+            Method::POST,
+            upload_path,
+            Some(&editor),
+            "application/octet-stream",
+            sample(&name, "Automatic release"),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(retry["id"], latest["id"]);
+    assert_eq!(retry["published"], true);
+    let active = data(
+        request(
+            &app,
+            Method::GET,
+            &path,
+            Some(&viewer),
+            "application/json",
+            "",
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(active["version"], "4.0.0");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM skill_audit WHERE action='skill.auto_publish' AND subject LIKE $1",
+    )
+    .bind(format!("{name}/4.0.0 %"))
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
+    let disable = json!({"auto_publish":false}).to_string();
+    data(
+        request(
+            &app,
+            Method::PUT,
+            settings,
+            Some(&publisher),
+            "application/json",
+            disable,
+        )
+        .await,
+    )
+    .await;
+    let disabled = data(request(&app, Method::POST,
+        "/api/skills/drafts/5.0.0?tags=development&folder_id=00000000-0000-0000-0000-000000000001",
+        Some(&editor), "application/octet-stream", sample(&name, "After disabling")).await).await;
+    assert_eq!(disabled["published"], false);
     server.abort();
 }

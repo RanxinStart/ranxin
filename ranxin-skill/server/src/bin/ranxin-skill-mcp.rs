@@ -17,6 +17,7 @@ use std::sync::Arc;
 #[schemars(crate = "schemars")]
 struct Search {
     query: Option<String>,
+    folder_id: Option<String>,
     tags: Option<Vec<String>>,
 }
 
@@ -33,6 +34,8 @@ struct Upload {
     path: std::path::PathBuf,
     version: String,
     tags: Vec<String>,
+    #[serde(flatten)]
+    destination: ranxin_skill::folders::Destination,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -51,10 +54,17 @@ struct Skills {
 
 #[tool_router]
 impl Skills {
+    #[tool(
+        description = "查询共享及项目技能文件夹，返回可用于上传和筛选的 ID。上传前先核对项目，归属不明确时请用户确认。"
+    )]
+    async fn list_skill_folders(&self) -> Result<String, String> {
+        self.client.folders().await
+    }
+
     #[tool]
     async fn upload_skill(&self, Parameters(input): Parameters<Upload>) -> Result<String, String> {
         self.client
-            .upload(&input.path, &input.version, &input.tags)
+            .upload(&input.path, &input.version, &input.tags, &input.destination)
             .await
     }
 
@@ -81,6 +91,7 @@ impl Skills {
             .search(
                 input.query.as_deref(),
                 input.tags.as_deref().unwrap_or_default(),
+                input.folder_id.as_deref(),
             )
             .await?;
         serde_json::to_string_pretty(&releases).map_err(|error| error.to_string())

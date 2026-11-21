@@ -1,5 +1,13 @@
 import axios from "axios";
-import type { ReleaseDto, RevisionDto, TagDto, UserDto } from "@/types/skill";
+import type {
+  DestinationDto,
+  FolderDto,
+  ImportItemDto,
+  ReleaseDto,
+  RevisionDto,
+  TagDto,
+  UserDto,
+} from "@/types/skill";
 
 const client = axios.create({ baseURL: "/api", timeout: 75_000 });
 const encode = encodeURIComponent;
@@ -9,20 +17,52 @@ export const login = async (username: string, password: string) =>
   (await client.post<UserDto>("/auth/login", { username, password })).data;
 export const logout = async () => client.post("/auth/logout");
 export const listTags = async () => (await client.get<TagDto[]>("/skills/catalog/tags")).data;
-export const listSkills = async (q: string, tags: string[]) =>
-  (await client.get<ReleaseDto[]>("/skills", { params: { q, tags: tags.join(",") } })).data;
-export const history = async (name: string) =>
-  (await client.get<ReleaseDto[]>(`/skills/${encode(name)}/versions`)).data;
-export const listRevisions = async () =>
-  (await client.get<RevisionDto[]>("/skills/revisions")).data;
-export const upload = async (version: string, file: File | FormData, tags: string[]) =>
+export const listFolders = async () =>
+  (await client.get<FolderDto[]>("/skills/catalog/folders")).data;
+export const exportFolder = async (id: string) =>
+  (await client.get<Blob>(`/skills/catalog/folders/${encode(id)}/bundle`, { responseType: "blob" }))
+    .data;
+export const importFolder = async (id: string, file: File, fallbackTags: string[]) =>
   (
-    await client.post<RevisionDto>(`/skills/drafts/${encode(version)}`, file, {
-      params: { tags: tags.join(",") },
-      headers: file instanceof File ? { "Content-Type": "application/octet-stream" } : {},
+    await client.post<ImportItemDto[]>(`/skills/catalog/folders/${encode(id)}/bundle`, file, {
+      headers: { "Content-Type": "application/octet-stream" },
+      params: { fallback_tags: fallbackTags.join(",") },
     })
   ).data;
-export const review = async (id: string) => client.post(`/skills/revisions/${encode(id)}/review`);
+export const listSkills = async (q: string, tags: string[], folderId: string) =>
+  (
+    await client.get<ReleaseDto[]>("/skills", {
+      params: { q, tags: tags.join(","), folder_id: folderId },
+    })
+  ).data;
+export const history = async (name: string) =>
+  (await client.get<ReleaseDto[]>(`/skills/${encode(name)}/versions`)).data;
+export const getAutoPublish = async () =>
+  (await client.get<{ auto_publish: boolean }>("/skills/settings/auto-publish")).data;
+export const updateAutoPublish = async (enabled: boolean) =>
+  (
+    await client.put<{ auto_publish: boolean }>("/skills/settings/auto-publish", {
+      auto_publish: enabled,
+    })
+  ).data;
+export const listRevisions = async (folderId: string) =>
+  (await client.get<RevisionDto[]>("/skills/revisions", { params: { folder_id: folderId } })).data;
+export const upload = async (
+  version: string,
+  file: File | FormData,
+  tags: string[],
+  destination: DestinationDto,
+) =>
+  (
+    await client.post<RevisionDto & { folder_id: string; published: boolean }>(
+      `/skills/drafts/${encode(version)}`,
+      file,
+      {
+        params: { tags: tags.join(","), ...destination },
+        headers: file instanceof File ? { "Content-Type": "application/octet-stream" } : {},
+      },
+    )
+  ).data;
 export const publish = async (draft: RevisionDto) =>
   client.post(`/skills/revisions/${encode(draft.id)}/publish`, { sha256: draft.sha256 });
 export const activate = async (release: ReleaseDto) =>

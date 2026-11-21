@@ -5,6 +5,8 @@ use uuid::Uuid;
 #[derive(Deserialize)]
 pub struct Search {
     pub q: Option<String>,
+    pub folder_id: Option<Uuid>,
+    pub create_folder: Option<String>,
     pub tags: Option<String>,
     pub version: Option<String>,
 }
@@ -20,13 +22,21 @@ pub struct Revision {
     pub file_id: Uuid,
     pub sha256: String,
     pub author_id: i32,
-    pub review: Option<String>,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Serialize)]
+pub struct Uploaded {
+    #[serde(flatten)]
+    pub draft: Revision,
+    pub folder_id: Uuid,
+    pub published: bool,
 }
 
 #[derive(Clone, Serialize, sqlx::FromRow)]
 pub struct Release {
     pub name: String,
+    pub folder_id: Uuid,
     pub version: String,
     pub description: String,
     pub tags: Vec<String>,

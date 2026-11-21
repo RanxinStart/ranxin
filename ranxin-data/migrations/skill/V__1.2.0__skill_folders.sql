@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS skill_folders (
+    id UUID PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    name_key TEXT NOT NULL UNIQUE
+);
+INSERT INTO skill_folders (id, name, name_key)
+VALUES ('00000000-0000-0000-0000-000000000001', '共享', '共享')
+ON CONFLICT (id) DO NOTHING;
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS folder_id UUID NOT NULL
+    DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES skill_folders(id);
+CREATE INDEX IF NOT EXISTS idx_skills_folder ON skills(folder_id);

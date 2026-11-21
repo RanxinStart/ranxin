@@ -1,5 +1,5 @@
 use super::{
-    model::{Confirm, Release, Revision, Search},
+    model::{Confirm, Release, Revision, Search, Uploaded},
     service,
 };
 use crate::{
@@ -26,8 +26,12 @@ pub async fn catalog(
 ) -> Result<Json<Vec<Release>>> {
     let tags = ranxin_skill::tags::parse(query.tags.as_deref(), false).map_err(Error::bad)?;
     Ok(Json(
-        service::catalog(&state, query.q.as_deref(), &tags).await?,
+        service::catalog(&state, query.q.as_deref(), &tags, query.folder_id).await?,
     ))
+}
+
+pub async fn folders(State(state): State<AppState>) -> Result<Json<Vec<super::folder::Folder>>> {
+    Ok(Json(super::folder::list(&state.pool).await?))
 }
 
 pub async fn tag_catalog() -> Json<&'static [ranxin_skill::tags::Tag]> {
@@ -54,9 +58,10 @@ pub async fn history(
 pub async fn revisions(
     State(state): State<AppState>,
     Extension(user): Extension<User>,
+    Query(query): Query<Search>,
 ) -> Result<Json<Vec<Revision>>> {
     require_editor(&user)?;
-    Ok(Json(service::revisions(&state).await?))
+    Ok(Json(service::revisions(&state, query.folder_id).await?))
 }
 
 pub async fn upload(
@@ -65,9 +70,15 @@ pub async fn upload(
     Path(version): Path<String>,
     Query(query): Query<Search>,
     request: Request,
-) -> Result<Json<Revision>> {
+) -> Result<Json<Uploaded>> {
     require_editor(&user)?;
     let tags = ranxin_skill::tags::parse(query.tags.as_deref(), true).map_err(Error::bad)?;
+    let destination = ranxin_skill::folders::Destination {
+        folder_id: query.folder_id.map(|id| id.to_string()),
+        create_folder: query.create_folder,
+    }
+    .validate()
+    .map_err(Error::bad)?;
     let _permit = permit(&state)?;
     let is_folder = request
         .headers()
@@ -82,7 +93,7 @@ pub async fn upload(
             .map_err(|_| Error(StatusCode::PAYLOAD_TOO_LARGE, "上传文件最大 16 MiB".into()))?
     };
     Ok(Json(
-        service::upload(&state, user.user_id, version, tags, bytes).await?,
+        service::upload(&state, user.user_id, version, tags, destination, bytes).await?,
     ))
 }
 
@@ -127,16 +138,6 @@ async fn folder(state: &AppState, request: Request) -> Result<axum::body::Bytes>
         .map_err(|_| Error::unavailable("技能目录打包失败"))?
         .map_err(Error::bad)?;
     Ok(zip.into())
-}
-
-pub async fn review(
-    State(state): State<AppState>,
-    Extension(user): Extension<User>,
-    Path(id): Path<Uuid>,
-) -> Result<Json<Revision>> {
-    require_editor(&user)?;
-    let _permit = permit(&state)?;
-    Ok(Json(service::review(&state, user.user_id, id).await?))
 }
 
 pub async fn publish(

@@ -1,6 +1,7 @@
 use super::{
-    model::{Release, Revision},
-    review, storage,
+    folder,
+    model::{Release, Revision, Uploaded},
+    storage,
 };
 use crate::{
     error::{Error, Result},
@@ -10,7 +11,8 @@ use axum::http::StatusCode;
 use ranxin_skill::package::{read_package, repack, sha256, valid_name, valid_version};
 use uuid::Uuid;
 
-const RELEASE_FIELDS: &str = "SELECT r.name, r.version, v.description, v.file_id, v.sha256, s.tags,
+const RELEASE_FIELDS: &str =
+    "SELECT r.name, r.version, v.description, v.file_id, v.sha256, s.tags, s.folder_id,
     r.published_at, COALESCE(s.active_version = r.version, false) AS active
     FROM skill_releases r JOIN skills s ON s.name = r.name
     JOIN skill_revisions v ON v.id = r.revision_id";
@@ -19,6 +21,7 @@ pub async fn catalog(
     state: &AppState,
     query: Option<&str>,
     tags: &[String],
+    folder_id: Option<Uuid>,
 ) -> Result<Vec<Release>> {
     let query = query.unwrap_or("").trim();
     if query.len() > 256 {
@@ -26,9 +29,9 @@ pub async fn catalog(
     }
     Ok(sqlx::query_as(&format!("{RELEASE_FIELDS} WHERE r.version = s.active_version
         AND (strpos(lower(r.name), lower($1)) > 0 OR strpos(lower(v.description), lower($1)) > 0 OR $1 = '')
-        AND s.tags @> $2
+        AND s.tags @> $2 AND ($3::uuid IS NULL OR s.folder_id = $3)
         ORDER BY r.name LIMIT 100"))
-        .bind(query).bind(tags).fetch_all(&state.pool).await?)
+        .bind(query).bind(tags).bind(folder_id).fetch_all(&state.pool).await?)
 }
 
 pub async fn resolve(state: &AppState, name: &str, version: Option<&str>) -> Result<Release> {
@@ -53,18 +56,19 @@ pub async fn history(state: &AppState, name: &str) -> Result<Vec<Release>> {
     .await?)
 }
 
-pub async fn revisions(state: &AppState) -> Result<Vec<Revision>> {
+pub async fn revisions(state: &AppState, folder_id: Option<Uuid>) -> Result<Vec<Revision>> {
     Ok(sqlx::query_as(
         "SELECT * FROM (
             SELECT DISTINCT ON (draft.name, draft.version) draft.*
-            FROM skill_revisions draft
-            WHERE NOT EXISTS (
+            FROM skill_revisions draft JOIN skills s ON s.name = draft.name
+            WHERE ($1::uuid IS NULL OR s.folder_id = $1) AND NOT EXISTS (
                 SELECT 1 FROM skill_releases release
                 WHERE release.name = draft.name AND release.version = draft.version
             )
             ORDER BY draft.name, draft.version, draft.created_at DESC, draft.id DESC
         ) latest ORDER BY created_at DESC, id DESC LIMIT 100",
     )
+    .bind(folder_id)
     .fetch_all(&state.pool)
     .await?)
 }
@@ -89,8 +93,9 @@ pub async fn upload(
     actor: i32,
     version: String,
     tags: Vec<String>,
+    destination: ranxin_skill::folders::Target,
     data: axum::body::Bytes,
-) -> Result<Revision> {
+) -> Result<Uploaded> {
     if !valid_version(&version) {
         return Err(Error::bad("版本需采用 1.2.3 格式"));
     }
@@ -105,11 +110,22 @@ pub async fn upload(
 
     let file = storage::store(state, package, &digest).await?;
     let mut tx = state.pool.begin().await?;
-    sqlx::query("INSERT INTO skills (name) VALUES ($1) ON CONFLICT DO NOTHING")
+    let folder_id = folder::resolve(&mut tx, destination).await?;
+    sqlx::query("INSERT INTO skills (name, folder_id) VALUES ($1, $2) ON CONFLICT DO NOTHING")
         .bind(&info.name)
+        .bind(folder_id)
         .execute(&mut *tx)
         .await?;
     lock_skill(&mut tx, &info.name).await?;
+    let assigned: Uuid = sqlx::query_scalar("SELECT folder_id FROM skills WHERE name = $1")
+        .bind(&info.name)
+        .fetch_one(&mut *tx)
+        .await?;
+    if assigned != folder_id {
+        return Err(conflict(
+            "该技能名称已归属另一文件夹，请确认目标或使用带项目前缀的名称",
+        ));
+    }
     let existing: Option<Revision> = sqlx::query_as(
         "SELECT * FROM skill_revisions WHERE name = $1 AND version = $2 AND sha256 = $3",
     )
@@ -119,8 +135,18 @@ pub async fn upload(
     .fetch_optional(&mut *tx)
     .await?;
     if let Some(existing) = existing.as_ref().filter(|existing| existing.tags == tags) {
+        let published: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM skill_releases WHERE revision_id = $1)",
+        )
+        .bind(existing.id)
+        .fetch_one(&mut *tx)
+        .await?;
         tx.commit().await?;
-        return Ok(existing.clone());
+        return Ok(Uploaded {
+            draft: existing.clone(),
+            folder_id,
+            published,
+        });
     }
     let released: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM skill_releases WHERE name = $1 AND version = $2)",
@@ -142,7 +168,11 @@ pub async fn upload(
                 .await?;
         audit(&mut tx, actor, "skill.tags", &revision.id.to_string()).await?;
         tx.commit().await?;
-        return Ok(revision);
+        return Ok(Uploaded {
+            draft: revision,
+            folder_id,
+            published: false,
+        });
     }
     let revision: Revision = sqlx::query_as(
         "INSERT INTO skill_revisions (id, name, version, description, file_id, sha256, author_id, tags)
@@ -159,47 +189,28 @@ pub async fn upload(
     .fetch_one(&mut *tx)
     .await?;
     audit(&mut tx, actor, "skill.upload", &revision.id.to_string()).await?;
-    tx.commit().await?;
-    Ok(revision)
-}
-
-pub async fn review(state: &AppState, actor: i32, id: Uuid) -> Result<Revision> {
-    let current = revision(state, id).await?;
-    if current.review.is_some() {
-        return Ok(current);
-    }
-    let bytes = storage::load(state, current.file_id, &current.sha256).await?;
-    let report = review::inspect(state, bytes).await?;
-    let mut tx = state.pool.begin().await?;
-    lock_skill(&mut tx, &current.name).await?;
-    require_latest(&mut tx, &current).await?;
-    let changed: Option<Revision> = sqlx::query_as(
-        "UPDATE skill_revisions SET review = $2 WHERE id = $1 AND review IS NULL RETURNING *",
+    // Synchronize with settings updates so a completed disable takes effect for subsequent uploads.
+    let (enabled, configured_by): (bool, Option<i32>) = sqlx::query_as(
+        "SELECT auto_publish, updated_by FROM skill_publish_settings WHERE singleton FOR SHARE",
     )
-    .bind(id)
-    .bind(report)
-    .fetch_optional(&mut *tx)
+    .fetch_one(&mut *tx)
     .await?;
-    let current = if let Some(updated) = changed {
-        audit(&mut tx, actor, "skill.review", &id.to_string()).await?;
-        updated
-    } else {
-        sqlx::query_as("SELECT * FROM skill_revisions WHERE id = $1")
-            .bind(id)
-            .fetch_one(&mut *tx)
-            .await?
-    };
+    if enabled {
+        let configured_by = configured_by.ok_or_else(|| Error::unavailable("自动发布配置无效"))?;
+        release(&mut tx, &revision, actor, Some(configured_by)).await?;
+    }
     tx.commit().await?;
-    Ok(current)
+    Ok(Uploaded {
+        draft: revision,
+        folder_id,
+        published: enabled,
+    })
 }
 
 pub async fn publish(state: &AppState, actor: i32, id: Uuid, digest: &str) -> Result<()> {
     let revision = revision(state, id).await?;
     if revision.sha256 != digest {
         return Err(conflict("确认的包摘要与该草稿不一致"));
-    }
-    if revision.review.is_none() {
-        return Err(conflict("请先完成该包的 AI 审核"));
     }
     let mut tx = state.pool.begin().await?;
     lock_skill(&mut tx, &revision.name).await?;
@@ -218,28 +229,70 @@ pub async fn publish(state: &AppState, actor: i32, id: Uuid, digest: &str) -> Re
         return Ok(());
     }
     require_latest(&mut tx, &revision).await?;
+    release(&mut tx, &revision, actor, None).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn release(
+    tx: &mut sqlx::PgConnection,
+    revision: &Revision,
+    actor: i32,
+    configured_by: Option<i32>,
+) -> Result<()> {
     sqlx::query("INSERT INTO skill_releases (name, version, revision_id) VALUES ($1, $2, $3)")
         .bind(&revision.name)
         .bind(&revision.version)
-        .bind(id)
+        .bind(revision.id)
         .execute(&mut *tx)
         .await?;
-    set_active(&mut tx, &revision.name, &revision.version).await?;
+    set_active(tx, &revision.name, &revision.version).await?;
     sqlx::query(
         "UPDATE skills SET tags = skill_revisions.tags FROM skill_revisions
         WHERE skills.name = skill_revisions.name AND skill_revisions.id = $1
           AND cardinality(skill_revisions.tags) > 0",
     )
-    .bind(id)
+    .bind(revision.id)
     .execute(&mut *tx)
     .await?;
-    audit(
-        &mut tx,
-        actor,
-        "skill.publish",
-        &format!("{}/{} {digest}", revision.name, revision.version),
+    let mut subject = format!("{}/{} {}", revision.name, revision.version, revision.sha256);
+    let action = if let Some(configured_by) = configured_by {
+        subject.push_str(&format!(" configured_by={configured_by}"));
+        "skill.auto_publish"
+    } else {
+        "skill.publish"
+    };
+    audit(tx, actor, action, &subject).await
+}
+
+pub async fn auto_publish_enabled(state: &AppState) -> Result<bool> {
+    Ok(
+        sqlx::query_scalar("SELECT auto_publish FROM skill_publish_settings WHERE singleton")
+            .fetch_one(&state.pool)
+            .await?,
     )
-    .await?;
+}
+
+pub async fn set_auto_publish(state: &AppState, actor: i32, enabled: bool) -> Result<()> {
+    let mut tx = state.pool.begin().await?;
+    let changed = sqlx::query(
+        "UPDATE skill_publish_settings SET auto_publish = $1, updated_by = $2
+        WHERE singleton AND auto_publish IS DISTINCT FROM $1",
+    )
+    .bind(enabled)
+    .bind(actor)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if changed > 0 {
+        audit(
+            &mut tx,
+            actor,
+            "skill.auto_publish.setting",
+            if enabled { "enabled" } else { "disabled" },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(())
 }
@@ -301,7 +354,7 @@ async fn require_latest(tx: &mut sqlx::PgConnection, revision: &Revision) -> Res
     let latest: Uuid = sqlx::query_scalar("SELECT id FROM skill_revisions WHERE name = $1 AND version = $2 ORDER BY created_at DESC, id DESC LIMIT 1")
         .bind(&revision.name).bind(&revision.version).fetch_one(tx).await?;
     if latest != revision.id {
-        return Err(conflict("该草稿已被更新，请审核并发布最新草稿"));
+        return Err(conflict("该草稿已被更新，请选择最新草稿发布"));
     }
     Ok(())
 }

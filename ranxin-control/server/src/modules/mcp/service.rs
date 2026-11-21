@@ -83,6 +83,9 @@ pub fn normalize(request: &ServiceRequest, project: &Project) -> AppResult<Servi
     }
     r.endpoint = validate_url(&r.endpoint, project)?;
     r.resource = validate_url(&r.resource, project)?;
+    if r.resource == "https://skill.ranxin.cc/mcp/" {
+        r.resource.pop();
+    }
     Ok(r)
 }
 fn validate_url(value: &str, project: &Project) -> AppResult<String> {

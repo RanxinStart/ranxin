@@ -8,13 +8,6 @@ pub struct Config {
     pub jwt_issuer: String,
     pub oauth_issuer: String,
     pub policy: Policy,
-    pub review: Option<Review>,
-}
-
-pub struct Review {
-    pub endpoint: String,
-    pub model: String,
-    pub key: String,
 }
 
 #[derive(Deserialize)]
@@ -32,19 +25,6 @@ impl Config {
         let policy = std::env::var_os("AUTH_POLICY_FILE")
             .map(|path| std::fs::read_to_string(path).expect("Read AUTH_POLICY_FILE"))
             .unwrap_or_else(|| include_str!("../../auth-policy.toml").to_string());
-        let review = std::env::var("SKILL_REVIEW_ENDPOINT").ok().map(|endpoint| {
-            let url = reqwest::Url::parse(&endpoint).expect("Valid SKILL_REVIEW_ENDPOINT");
-            assert_eq!(
-                url.scheme(),
-                "https",
-                "SKILL_REVIEW_ENDPOINT requires HTTPS"
-            );
-            Review {
-                endpoint,
-                model: required("SKILL_REVIEW_MODEL"),
-                key: required("SKILL_REVIEW_API_KEY"),
-            }
-        });
         Self {
             database_url: required("DATABASE_URL"),
             control_url: std::env::var("CONTROL_URL")
@@ -58,7 +38,6 @@ impl Config {
                 .trim_end_matches('/')
                 .to_owned(),
             policy: toml::from_str(&policy).expect("Parse auth-policy.toml"),
-            review,
         }
     }
 }
