@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Download, Search } from "@lucide/vue";
+import { Search, Sparkles } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import * as api from "@/api";
+import ArchivedSkillList from "@/components/ArchivedSkillList.vue";
 import AutoPublishSettings from "@/components/AutoPublishSettings.vue";
 import FolderWorkspace from "@/components/FolderWorkspace.vue";
 import SkillDraftList from "@/components/SkillDraftList.vue";
-import SkillTagList from "@/components/SkillTagList.vue";
+import SkillLibraryTabs from "@/components/SkillLibraryTabs.vue";
+import SkillReleaseCards from "@/components/SkillReleaseCards.vue";
 import SkillTagPicker from "@/components/SkillTagPicker.vue";
+import SkillVersionHistory from "@/components/SkillVersionHistory.vue";
 import UploadSkill from "@/components/UploadSkill.vue";
 import ConfirmSkillAction from "@/popup/skill/ConfirmSkillAction.vue";
 import type {
+  ArchivedSkillDto,
   DestinationDto,
   FolderDto,
   ReleaseDto,
@@ -23,7 +27,7 @@ const props = defineProps<{ user: UserDto }>();
 const emit = defineEmits<{ sessionExpired: [] }>();
 const editor = computed(() => props.user.role !== "viewer");
 const publisher = computed(() => props.user.role === "super_admin");
-const tab = ref<"catalog" | "drafts">("catalog");
+const tab = ref<"catalog" | "drafts" | "archived">("catalog");
 const query = ref("");
 const folders = ref<FolderDto[]>([]);
 const folderId = ref("");
@@ -31,8 +35,10 @@ const tags = ref<string[]>([]);
 const tagOptions = ref<TagDto[]>([]);
 const releases = ref<ReleaseDto[]>([]);
 const drafts = ref<RevisionDto[]>([]);
+const archived = ref<ArchivedSkillDto[]>([]);
 const versions = ref<ReleaseDto[]>([]);
 const selected = ref("");
+const versionHistory = ref<InstanceType<typeof SkillVersionHistory> | null>(null);
 const busy = ref(false);
 const error = ref("");
 const notice = ref("");
@@ -60,12 +66,16 @@ async function load() {
   if (folderId.value)
     releases.value = await api.listSkills(query.value, tags.value, folderId.value);
   if (editor.value && folderId.value) drafts.value = await api.listRevisions(folderId.value);
+  if (tab.value === "archived" && folderId.value)
+    archived.value = await api.listArchived(folderId.value);
   if (selected.value) versions.value = await api.history(selected.value);
 }
 function select(name: string) {
   return run(async () => {
     versions.value = await api.history(name);
     selected.value = name;
+    await nextTick();
+    versionHistory.value?.focusHistory();
   });
 }
 function upload(
@@ -111,6 +121,48 @@ function publish(draft: RevisionDto) {
     notice.value = "版本已发布。";
   });
 }
+function deleteDraft(draft: RevisionDto) {
+  return run(async () => {
+    if (
+      !(await confirm(
+        "删除草稿",
+        `删除 ${draft.name} ${draft.version} 的全部草稿修订？此操作无法撤销。`,
+        "删除草稿",
+      ))
+    )
+      return;
+    await api.deleteDraft(draft.id);
+    drafts.value = drafts.value.filter(({ id }) => id !== draft.id);
+    notice.value = "草稿已删除。";
+  });
+}
+function changeArchive(name: string, archive: boolean) {
+  return run(async () => {
+    const title = archive ? "归档整个技能" : "恢复技能";
+    const detail = archive
+      ? `归档 ${name} 的全部版本和草稿？目录及 MCP 将无法访问，恢复后可继续使用。`
+      : `恢复 ${name} 的已发布版本和草稿？原默认版本将重新可用。`;
+    if (!(await confirm(title, detail, title))) return;
+    if (archive) {
+      await api.archiveSkill(name);
+      if (selected.value === name) {
+        selected.value = "";
+        versions.value = [];
+      }
+    } else {
+      await api.restoreSkill(name);
+      archived.value = archived.value.filter((item) => item.name !== name);
+    }
+    await load();
+    notice.value = archive ? "技能已归档。" : "技能已恢复。";
+  });
+}
+function selectTab(next: typeof tab.value) {
+  tab.value = next;
+  if (next !== "archived") return;
+  archived.value = [];
+  return run(load);
+}
 function activate(release: ReleaseDto) {
   return run(async () => {
     if (
@@ -128,6 +180,7 @@ function activate(release: ReleaseDto) {
 }
 function selectFolder(id: string) {
   folderId.value = id;
+  archived.value = [];
   selected.value = "";
   versions.value = [];
   void run(load);
@@ -136,36 +189,24 @@ onMounted(() => run(load));
 </script>
 
 <template>
-  <main class="mx-auto grid max-w-6xl gap-6 px-5 py-8 sm:py-12" :aria-busy="busy">
-    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+  <main class="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 sm:py-9" :aria-busy="busy">
+    <div
+      class="flex flex-wrap items-end justify-between gap-4 rounded-4xl border-2 border-line bg-candy-yellow p-5 shadow-[0_5px_0_var(--color-line)] sm:p-8"
+    >
       <div>
-        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">技能库</h1>
-        <p class="mt-2 text-copy">查找已发布的技能包，查看草稿和版本历史。</p>
+        <h1 class="flex items-center gap-3 text-3xl font-black tracking-tight sm:text-5xl">
+          <Sparkles aria-hidden="true" class="shrink-0 text-moss" :size="30" />
+          技能卡册
+        </h1>
+        <p class="mt-2 text-copy">按项目查找技能，查看可用版本。</p>
       </div>
-      <nav
+      <SkillLibraryTabs
         v-if="editor"
-        class="flex gap-1 rounded-lg border border-line bg-white p-1"
-        aria-label="技能库栏目"
-      >
-        <button
-          type="button"
-          class="rounded-md px-3 py-2 text-sm font-medium"
-          :class="{ 'bg-leaf text-moss': tab === 'catalog' }"
-          :aria-pressed="tab === 'catalog'"
-          @click="tab = 'catalog'"
-        >
-          已发布
-        </button>
-        <button
-          type="button"
-          class="rounded-md px-3 py-2 text-sm font-medium"
-          :class="{ 'bg-leaf text-moss': tab === 'drafts' }"
-          :aria-pressed="tab === 'drafts'"
-          @click="tab = 'drafts'"
-        >
-          草稿
-        </button>
-      </nav>
+        :tab="tab"
+        :publisher="publisher"
+        :busy="busy"
+        @select="selectTab"
+      />
     </div>
     <p
       v-if="error"
@@ -186,19 +227,25 @@ onMounted(() => run(load));
       @imported="run(load)"
     />
     <AutoPublishSettings v-if="tab === 'drafts' && publisher" />
-    <div v-if="tab === 'catalog'" class="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
-      <section class="grid gap-3" aria-label="已发布技能">
+    <div
+      v-if="tab === 'catalog'"
+      class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]"
+    >
+      <section
+        class="grid min-w-0 gap-4 rounded-3xl border-2 border-line bg-cream p-4 shadow-[0_4px_0_var(--color-line)] sm:p-5"
+        aria-label="已发布技能"
+      >
         <SkillTagPicker v-model="tags" :options="tagOptions" legend="按标签筛选（全部匹配）" />
         <form class="flex gap-2" @submit.prevent="run(load)">
           <input
             v-model="query"
-            class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2"
+            class="min-w-0 flex-1 rounded-full border-2 border-line bg-white px-4 py-2"
             aria-label="搜索名称或简介"
             placeholder="搜索名称或简介"
           >
           <button
             type="submit"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-moss px-3 py-2 text-sm font-semibold text-white"
+            class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-leaf px-3 py-2 text-sm font-bold text-ink"
             :disabled="busy"
           >
             <Search :size="16" />
@@ -211,64 +258,32 @@ onMounted(() => run(load));
         >
           {{ busy ? "正在查询…" : "暂无匹配的已发布技能。" }}
         </p>
-        <article
-          v-for="release in releases"
-          :key="release.name"
-          class="rounded-xl border border-line bg-white p-5"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-mono text-lg font-semibold">{{ release.name }}</h2>
-            <span class="rounded bg-leaf px-2 py-1 font-mono text-xs text-moss">{{
-              release.version
-            }}</span>
-          </div>
-          <SkillTagList :tags="release.tags" :options="tagOptions" />
-          <p class="my-3 break-words text-sm leading-6 text-copy">{{ release.description }}</p>
-          <div class="flex flex-wrap gap-3 text-sm font-semibold text-moss">
-            <a :href="api.releaseDownloadUrl(release)" class="inline-flex items-center gap-1.5"
-              ><Download :size="15" />
-              下载 .skill</a
-            >
-            <button
-              class="underline underline-offset-4"
-              type="button"
-              :disabled="busy"
-              @click="select(release.name)"
-            >
-              版本历史
-            </button>
-          </div>
-        </article>
+        <SkillReleaseCards
+          v-else
+          :releases="releases"
+          :tag-options="tagOptions"
+          :selected="selected"
+          :busy="busy"
+          @select="select"
+        />
       </section>
-      <aside class="rounded-xl border border-line bg-white p-5">
-        <h2 class="font-semibold">版本历史</h2>
-        <p v-if="!selected" class="mt-2 text-sm text-copy">选择技能查看已发布版本。</p>
-        <template v-else>
-          <p class="mt-2 break-all font-mono text-sm text-copy">{{ selected }}</p>
-          <ul class="mt-3 divide-y divide-line">
-            <li
-              v-for="release in versions"
-              :key="release.version"
-              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
-            >
-              <span class="font-mono">{{ release.version }}</span>
-              <a :href="api.releaseDownloadUrl(release)" class="font-medium text-moss">下载</a>
-              <span v-if="release.active" class="rounded bg-leaf px-2 py-0.5 text-moss">默认</span>
-              <button
-                v-else-if="publisher"
-                class="rounded-md border border-line px-2 py-1"
-                type="button"
-                :disabled="busy"
-                @click="activate(release)"
-              >
-                设为默认
-              </button>
-            </li>
-          </ul>
-        </template>
-      </aside>
+      <SkillVersionHistory
+        ref="versionHistory"
+        :selected="selected"
+        :versions="versions"
+        :publisher="publisher"
+        :busy="busy"
+        @activate="activate"
+        @archive="changeArchive($event, true)"
+      />
     </div>
 
+    <ArchivedSkillList
+      v-else-if="tab === 'archived'"
+      :skills="archived"
+      :busy="busy"
+      @restore="changeArchive($event, false)"
+    />
     <div v-else class="grid items-start gap-5 lg:grid-cols-[20rem_1fr]">
       <UploadSkill :busy="busy" :options="tagOptions" :folders="folders" @submit="upload" />
       <SkillDraftList
@@ -277,6 +292,8 @@ onMounted(() => run(load));
         :busy="busy"
         :publisher="publisher"
         @publish="publish"
+        @delete="deleteDraft"
+        @archive="changeArchive($event, true)"
       />
     </div>
   </main>

@@ -1,6 +1,6 @@
 use super::{
     folder,
-    model::{Release, Revision, Uploaded},
+    model::{ArchivedSkill, Release, Revision, Uploaded},
     storage,
 };
 use crate::{
@@ -27,7 +27,7 @@ pub async fn catalog(
     if query.len() > 256 {
         return Err(Error::bad("搜索词过长"));
     }
-    Ok(sqlx::query_as(&format!("{RELEASE_FIELDS} WHERE r.version = s.active_version
+    Ok(sqlx::query_as(&format!("{RELEASE_FIELDS} WHERE s.archived_at IS NULL AND r.version = s.active_version
         AND (strpos(lower(r.name), lower($1)) > 0 OR strpos(lower(v.description), lower($1)) > 0 OR $1 = '')
         AND s.tags @> $2 AND ($3::uuid IS NULL OR s.folder_id = $3)
         ORDER BY r.name LIMIT 100"))
@@ -37,7 +37,7 @@ pub async fn catalog(
 pub async fn resolve(state: &AppState, name: &str, version: Option<&str>) -> Result<Release> {
     validate(name, version)?;
     sqlx::query_as(&format!(
-        "{RELEASE_FIELDS} WHERE r.name = $1 AND r.version = COALESCE($2, s.active_version)"
+        "{RELEASE_FIELDS} WHERE s.archived_at IS NULL AND r.name = $1 AND r.version = COALESCE($2, s.active_version)"
     ))
     .bind(name)
     .bind(version)
@@ -49,7 +49,7 @@ pub async fn resolve(state: &AppState, name: &str, version: Option<&str>) -> Res
 pub async fn history(state: &AppState, name: &str) -> Result<Vec<Release>> {
     validate(name, None)?;
     Ok(sqlx::query_as(&format!(
-        "{RELEASE_FIELDS} WHERE r.name = $1 ORDER BY r.published_at DESC LIMIT 100"
+        "{RELEASE_FIELDS} WHERE s.archived_at IS NULL AND r.name = $1 ORDER BY r.published_at DESC LIMIT 100"
     ))
     .bind(name)
     .fetch_all(&state.pool)
@@ -61,7 +61,7 @@ pub async fn revisions(state: &AppState, folder_id: Option<Uuid>) -> Result<Vec<
         "SELECT * FROM (
             SELECT DISTINCT ON (draft.name, draft.version) draft.*
             FROM skill_revisions draft JOIN skills s ON s.name = draft.name
-            WHERE ($1::uuid IS NULL OR s.folder_id = $1) AND NOT EXISTS (
+            WHERE s.archived_at IS NULL AND ($1::uuid IS NULL OR s.folder_id = $1) AND NOT EXISTS (
                 SELECT 1 FROM skill_releases release
                 WHERE release.name = draft.name AND release.version = draft.version
             )
@@ -74,7 +74,7 @@ pub async fn revisions(state: &AppState, folder_id: Option<Uuid>) -> Result<Vec<
 }
 
 pub async fn revision(state: &AppState, id: Uuid) -> Result<Revision> {
-    sqlx::query_as("SELECT * FROM skill_revisions WHERE id = $1")
+    sqlx::query_as("SELECT r.* FROM skill_revisions r JOIN skills s ON s.name = r.name WHERE r.id = $1 AND s.archived_at IS NULL")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -85,6 +85,50 @@ fn validate(name: &str, version: Option<&str>) -> Result<()> {
     if !valid_name(name) || version.is_some_and(|version| !valid_version(version)) {
         return Err(Error::bad("技能名称或版本格式无效"));
     }
+    Ok(())
+}
+
+pub async fn archived(state: &AppState, folder_id: Option<Uuid>) -> Result<Vec<ArchivedSkill>> {
+    Ok(sqlx::query_as(
+        "SELECT name, active_version, archived_at FROM skills
+         WHERE archived_at IS NOT NULL AND ($1::uuid IS NULL OR folder_id = $1)
+         ORDER BY archived_at DESC, name",
+    )
+    .bind(folder_id)
+    .fetch_all(&state.pool)
+    .await?)
+}
+
+pub async fn set_archived(state: &AppState, actor: i32, name: &str, archived: bool) -> Result<()> {
+    validate(name, None)?;
+    let mut tx = state.pool.begin().await?;
+    let current: bool =
+        sqlx::query_scalar("SELECT archived_at IS NOT NULL FROM skills WHERE name = $1 FOR UPDATE")
+            .bind(name)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or_else(Error::missing)?;
+    if current != archived {
+        sqlx::query(
+            "UPDATE skills SET archived_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE name = $1",
+        )
+        .bind(name)
+        .bind(archived)
+        .execute(&mut *tx)
+        .await?;
+        audit(
+            &mut tx,
+            actor,
+            if archived {
+                "skill.archive"
+            } else {
+                "skill.restore"
+            },
+            name,
+        )
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 
@@ -234,6 +278,37 @@ pub async fn publish(state: &AppState, actor: i32, id: Uuid, digest: &str) -> Re
     Ok(())
 }
 
+pub async fn delete_draft(state: &AppState, actor: i32, id: Uuid) -> Result<()> {
+    let revision = revision(state, id).await?;
+    let mut tx = state.pool.begin().await?;
+    lock_skill(&mut tx, &revision.name).await?;
+    let released: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM skill_releases WHERE name = $1 AND version = $2)",
+    )
+    .bind(&revision.name)
+    .bind(&revision.version)
+    .fetch_one(&mut *tx)
+    .await?;
+    if released {
+        return Err(conflict("已发布版本不能作为草稿删除"));
+    }
+    require_latest(&mut tx, &revision).await?;
+    sqlx::query("DELETE FROM skill_revisions WHERE name = $1 AND version = $2")
+        .bind(&revision.name)
+        .bind(&revision.version)
+        .execute(&mut *tx)
+        .await?;
+    audit(
+        &mut tx,
+        actor,
+        "skill.draft.delete",
+        &format!("{}/{} {id}", revision.name, revision.version),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 async fn release(
     tx: &mut sqlx::PgConnection,
     revision: &Revision,
@@ -342,19 +417,23 @@ fn conflict(message: &str) -> Error {
 }
 
 async fn lock_skill(tx: &mut sqlx::PgConnection, name: &str) -> Result<()> {
-    sqlx::query("SELECT name FROM skills WHERE name = $1 FOR UPDATE")
-        .bind(name)
-        .fetch_optional(tx)
-        .await?
-        .ok_or_else(Error::missing)?;
+    let archived: bool =
+        sqlx::query_scalar("SELECT archived_at IS NOT NULL FROM skills WHERE name = $1 FOR UPDATE")
+            .bind(name)
+            .fetch_optional(tx)
+            .await?
+            .ok_or_else(Error::missing)?;
+    if archived {
+        return Err(conflict("技能已归档，请先恢复"));
+    }
     Ok(())
 }
 
 async fn require_latest(tx: &mut sqlx::PgConnection, revision: &Revision) -> Result<()> {
     let latest: Uuid = sqlx::query_scalar("SELECT id FROM skill_revisions WHERE name = $1 AND version = $2 ORDER BY created_at DESC, id DESC LIMIT 1")
-        .bind(&revision.name).bind(&revision.version).fetch_one(tx).await?;
+        .bind(&revision.name).bind(&revision.version).fetch_optional(tx).await?.ok_or_else(Error::missing)?;
     if latest != revision.id {
-        return Err(conflict("该草稿已被更新，请选择最新草稿发布"));
+        return Err(conflict("该草稿已被更新，请刷新后选择最新草稿"));
     }
     Ok(())
 }

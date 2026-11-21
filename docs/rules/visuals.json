@@ -818,7 +818,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "6a046d05a5104372c4e642d519bc0bb7e37528ca7f538e0525c77863c75edfbf",
+    "reviewedSourceHash": "2b1c8a6f8d2c6ced56ad849285e43e2dd9637e3043160f5b4471b51aa99756d2",
     "sections": [
       {
         "id": "read",
@@ -845,18 +845,23 @@
       },
       {
         "id": "selection",
-        "title": "需要选择时才问",
+        "title": "编写样式前确认设计方向",
         "type": "conditions",
         "items": [
           {
-            "when": "多套适用设计已启用且尚未选定",
-            "action": "展示差异，询问本次采用哪套",
+            "when": "新建用户界面或调整整体视觉",
+            "action": "写样式前核对项目或本次任务是否已有明确选择",
+            "evidence": "尚未选定时，先查设计目录和相关理念的适用说明"
+          },
+          {
+            "when": "尚未选定，且同组有多套已启用且适用的理念",
+            "action": "说明差异，附相关 HTML 样张，请用户选择",
             "evidence": "不默默混搭"
           },
           {
             "when": "项目或本次任务已明确选择",
             "action": "继续沿用",
-            "evidence": "不在每次改组件时重复询问"
+            "evidence": "局部维护沿用当前视觉，备用稿仅供展示"
           },
           {
             "when": "兼容的工程约束",

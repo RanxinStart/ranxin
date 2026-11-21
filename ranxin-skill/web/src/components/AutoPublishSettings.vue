@@ -53,7 +53,10 @@ onMounted(load);
 </script>
 
 <template>
-  <section class="grid gap-2 rounded-xl border border-line bg-white p-4" aria-label="发布设置">
+  <section
+    class="grid gap-2 rounded-3xl border-2 border-line bg-candy-mint p-4"
+    aria-label="发布设置"
+  >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-semibold">自动发布新草稿</h2>
@@ -68,7 +71,7 @@ onMounted(load);
         aria-label="自动发布新草稿"
         :aria-checked="enabled"
         :disabled="busy"
-        class="rounded-lg border border-line px-3 py-2 text-sm font-medium"
+        class="rounded-full border border-line bg-cream px-3 py-2 text-sm font-medium"
         :class="{ 'bg-leaf text-moss': enabled }"
         @click="toggle"
       >
@@ -77,7 +80,7 @@ onMounted(load);
       <button
         v-else-if="error"
         type="button"
-        class="rounded-lg border border-line px-3 py-2 text-sm"
+        class="rounded-full border border-line bg-cream px-3 py-2 text-sm"
         :disabled="busy"
         @click="load"
       >

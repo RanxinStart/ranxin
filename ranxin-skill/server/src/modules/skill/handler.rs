@@ -1,5 +1,5 @@
 use super::{
-    model::{Confirm, Release, Revision, Search, Uploaded},
+    model::{ArchivedSkill, Confirm, Release, Revision, Search, Uploaded},
     service,
 };
 use crate::{
@@ -62,6 +62,35 @@ pub async fn revisions(
 ) -> Result<Json<Vec<Revision>>> {
     require_editor(&user)?;
     Ok(Json(service::revisions(&state, query.folder_id).await?))
+}
+
+pub async fn archived(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Query(query): Query<Search>,
+) -> Result<Json<Vec<ArchivedSkill>>> {
+    require_publisher(&user)?;
+    Ok(Json(service::archived(&state, query.folder_id).await?))
+}
+
+pub async fn archive(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(name): Path<String>,
+) -> Result<StatusCode> {
+    require_publisher(&user)?;
+    service::set_archived(&state, user.user_id, &name, true).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn restore(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(name): Path<String>,
+) -> Result<StatusCode> {
+    require_publisher(&user)?;
+    service::set_archived(&state, user.user_id, &name, false).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn upload(
@@ -148,6 +177,16 @@ pub async fn publish(
 ) -> Result<StatusCode> {
     require_publisher(&user)?;
     service::publish(&state, user.user_id, id, &confirm.sha256).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete_draft(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode> {
+    require_editor(&user)?;
+    service::delete_draft(&state, user.user_id, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

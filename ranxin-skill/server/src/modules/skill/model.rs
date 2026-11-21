@@ -47,6 +47,13 @@ pub struct Release {
     pub active: bool,
 }
 
+#[derive(Serialize, sqlx::FromRow)]
+pub struct ArchivedSkill {
+    pub name: String,
+    pub active_version: Option<String>,
+    pub archived_at: DateTime<Utc>,
+}
+
 #[derive(Deserialize)]
 pub struct Confirm {
     pub sha256: String,

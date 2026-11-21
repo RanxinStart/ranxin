@@ -559,6 +559,49 @@ async fn upload_publish_rollback_and_version_access() {
     assert_eq!(exported, bytes);
     drop(exported);
     drop(bytes);
+    let draft_upload =
+        "/api/skills/drafts/8.0.0?tags=development&folder_id=00000000-0000-0000-0000-000000000001";
+    let draft_name = format!("delete-{}", Uuid::new_v4().simple());
+    let mut draft_paths = Vec::new();
+    for description in ["First draft", "Replacement draft"] {
+        let response = request(
+            &app,
+            Method::POST,
+            draft_upload,
+            Some(&editor),
+            "application/octet-stream",
+            sample(&draft_name, description),
+        )
+        .await;
+        let draft = data(response).await;
+        draft_paths.push(format!(
+            "/api/skills/revisions/{}",
+            draft["id"].as_str().unwrap()
+        ));
+    }
+    for (path, user, expected) in [
+        (&draft_paths[1], &viewer, StatusCode::FORBIDDEN),
+        (&draft_paths[0], &editor, StatusCode::CONFLICT),
+        (&draft_paths[1], &editor, StatusCode::NO_CONTENT),
+        (&draft_paths[0], &editor, StatusCode::NOT_FOUND),
+        (&draft_paths[1], &editor, StatusCode::NOT_FOUND),
+    ] {
+        assert_eq!(
+            request(&app, Method::DELETE, path, Some(user), "", Vec::<u8>::new())
+                .await
+                .status(),
+            expected,
+        );
+    }
+    let deleted: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM skill_audit WHERE action = 'skill.draft.delete' AND subject LIKE $1",
+    )
+    .bind(format!("{draft_name}/8.0.0 %"))
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(deleted, 1);
+
     let settings = "/api/skills/settings/auto-publish";
     let current = data(
         request(
@@ -700,5 +743,72 @@ async fn upload_publish_rollback_and_version_access() {
         "/api/skills/drafts/5.0.0?tags=development&folder_id=00000000-0000-0000-0000-000000000001",
         Some(&editor), "application/octet-stream", sample(&name, "After disabling")).await).await;
     assert_eq!(disabled["published"], false);
+    let archive = format!("/api/skills/{name}/archive");
+    let explicit = format!("{path}?version=4.0.0");
+    let catalog = format!("/api/skills?q={name}");
+    let archive_list =
+        "/api/skills/catalog/archived?folder_id=00000000-0000-0000-0000-000000000001";
+    for (method, uri, user, expected) in [
+        (
+            Method::PUT,
+            archive.as_str(),
+            &editor,
+            StatusCode::FORBIDDEN,
+        ),
+        (
+            Method::PUT,
+            archive.as_str(),
+            &publisher,
+            StatusCode::NO_CONTENT,
+        ),
+        (
+            Method::PUT,
+            archive.as_str(),
+            &publisher,
+            StatusCode::NO_CONTENT,
+        ),
+        (Method::GET, path.as_str(), &viewer, StatusCode::NOT_FOUND),
+        (
+            Method::GET,
+            explicit.as_str(),
+            &viewer,
+            StatusCode::NOT_FOUND,
+        ),
+        (Method::GET, archive_list, &viewer, StatusCode::FORBIDDEN),
+    ] {
+        assert_eq!(
+            request(&app, method, uri, Some(user), "", "")
+                .await
+                .status(),
+            expected
+        );
+    }
+    assert_eq!(
+        data(request(&app, Method::GET, &catalog, Some(&viewer), "", "").await).await,
+        json!([])
+    );
+    let archives =
+        data(request(&app, Method::GET, archive_list, Some(&publisher), "", "").await).await;
+    assert!(archives
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["name"] == name && item["active_version"] == "4.0.0"));
+    assert_eq!(
+        request(&app, Method::DELETE, &archive, Some(&publisher), "", "")
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    let restored = data(request(&app, Method::GET, &path, Some(&viewer), "", "").await).await;
+    assert_eq!(restored["version"], "4.0.0");
+    let events: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM skill_audit WHERE subject = $1 AND action IN ('skill.archive', 'skill.restore') ORDER BY action",
+    )
+    .bind(&name)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(events, ["skill.archive", "skill.restore"]);
     server.abort();
 }

@@ -9,7 +9,7 @@ pub(super) mod storage;
 use crate::state::AppState;
 use axum::{
     extract::DefaultBodyLimit,
-    routing::{get, post},
+    routing::{delete, get, post},
     Router,
 };
 
@@ -18,6 +18,7 @@ pub fn routes() -> Router<AppState> {
         .route("/", get(handler::catalog))
         .route("/catalog/tags", get(handler::tag_catalog))
         .route("/catalog/folders", get(handler::folders))
+        .route("/catalog/archived", get(handler::archived))
         .route(
             "/settings/auto-publish",
             get(settings::get).put(settings::update),
@@ -27,10 +28,15 @@ pub fn routes() -> Router<AppState> {
             get(bundle::export).post(bundle::import),
         )
         .route("/revisions", get(handler::revisions))
+        .route("/revisions/{id}", delete(handler::delete_draft))
         .route("/revisions/{id}/download", get(handler::preview))
         .route("/revisions/{id}/publish", post(handler::publish))
         .route("/drafts/{version}", post(handler::upload))
         .route("/{name}", get(handler::resolve))
+        .route(
+            "/{name}/archive",
+            axum::routing::put(handler::archive).delete(handler::restore),
+        )
         .route("/{name}/versions", get(handler::history))
         .route(
             "/{name}/versions/{version}/download",
