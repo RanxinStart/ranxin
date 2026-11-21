@@ -3,11 +3,21 @@ import { Download, Search } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import * as api from "@/api";
+import AutoPublishSettings from "@/components/AutoPublishSettings.vue";
+import FolderWorkspace from "@/components/FolderWorkspace.vue";
+import SkillDraftList from "@/components/SkillDraftList.vue";
 import SkillTagList from "@/components/SkillTagList.vue";
 import SkillTagPicker from "@/components/SkillTagPicker.vue";
 import UploadSkill from "@/components/UploadSkill.vue";
 import ConfirmSkillAction from "@/popup/skill/ConfirmSkillAction.vue";
-import type { ReleaseDto, RevisionDto, TagDto, UserDto } from "@/types/skill";
+import type {
+  DestinationDto,
+  FolderDto,
+  ReleaseDto,
+  RevisionDto,
+  TagDto,
+  UserDto,
+} from "@/types/skill";
 
 const props = defineProps<{ user: UserDto }>();
 const emit = defineEmits<{ sessionExpired: [] }>();
@@ -15,6 +25,8 @@ const editor = computed(() => props.user.role !== "viewer");
 const publisher = computed(() => props.user.role === "super_admin");
 const tab = ref<"catalog" | "drafts">("catalog");
 const query = ref("");
+const folders = ref<FolderDto[]>([]);
+const folderId = ref("");
 const tags = ref<string[]>([]);
 const tagOptions = ref<TagDto[]>([]);
 const releases = ref<ReleaseDto[]>([]);
@@ -43,8 +55,11 @@ async function run(action: () => Promise<void>) {
 }
 async function load() {
   if (!tagOptions.value.length) tagOptions.value = await api.listTags();
-  releases.value = await api.listSkills(query.value, tags.value);
-  if (editor.value) drafts.value = await api.listRevisions();
+  folders.value = await api.listFolders();
+  folderId.value ||= folders.value[0]?.id ?? "";
+  if (folderId.value)
+    releases.value = await api.listSkills(query.value, tags.value, folderId.value);
+  if (editor.value && folderId.value) drafts.value = await api.listRevisions(folderId.value);
   if (selected.value) versions.value = await api.history(selected.value);
 }
 function select(name: string) {
@@ -53,12 +68,20 @@ function select(name: string) {
     selected.value = name;
   });
 }
-function upload(version: string, file: File | FormData, tags: string[]) {
+function upload(
+  version: string,
+  file: File | FormData,
+  tags: string[],
+  destination: DestinationDto,
+) {
   return run(async () => {
-    await api.upload(version, file, tags);
+    const draft = await api.upload(version, file, tags, destination);
+    folderId.value = draft.folder_id;
+    selected.value = "";
+    versions.value = [];
     await load();
     tab.value = "drafts";
-    notice.value = "已生成草稿包，可以下载检查并发起审核。";
+    notice.value = draft.published ? "该版本已发布。" : "已生成草稿包。";
   });
 }
 async function confirm(title: string, detail: string, confirmText: string) {
@@ -72,21 +95,6 @@ async function confirm(title: string, detail: string, confirmText: string) {
     if (reason === "cancel" || reason === "back") return false;
     throw reason;
   }
-}
-function review(draft: RevisionDto) {
-  return run(async () => {
-    if (
-      !(await confirm(
-        "提交 AI 审核",
-        "技能包中符合大小限制的文本会发送给配置的 AI 服务。请先下载核对，确认内容可以送审。",
-        "提交审核",
-      ))
-    )
-      return;
-    await api.review(draft.id);
-    await load();
-    notice.value = "AI 审核意见已记录。";
-  });
 }
 function publish(draft: RevisionDto) {
   return run(async () => {
@@ -118,6 +126,12 @@ function activate(release: ReleaseDto) {
     notice.value = "默认版本已切换。";
   });
 }
+function selectFolder(id: string) {
+  folderId.value = id;
+  selected.value = "";
+  versions.value = [];
+  void run(load);
+}
 onMounted(() => run(load));
 </script>
 
@@ -126,7 +140,7 @@ onMounted(() => run(load));
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div>
         <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">技能库</h1>
-        <p class="mt-2 text-copy">查找已发布的技能包，查看审核和版本历史。</p>
+        <p class="mt-2 text-copy">查找已发布的技能包，查看草稿和版本历史。</p>
       </div>
       <nav
         v-if="editor"
@@ -149,7 +163,7 @@ onMounted(() => run(load));
           :aria-pressed="tab === 'drafts'"
           @click="tab = 'drafts'"
         >
-          草稿与审核
+          草稿
         </button>
       </nav>
     </div>
@@ -162,6 +176,16 @@ onMounted(() => run(load));
     </p>
     <p v-if="notice" role="status" class="rounded-lg bg-leaf p-3 text-sm text-moss">{{ notice }}</p>
 
+    <FolderWorkspace
+      v-model="folderId"
+      :folders="folders"
+      :tag-options="tagOptions"
+      :can-import="editor"
+      :busy="busy"
+      @select="selectFolder"
+      @imported="run(load)"
+    />
+    <AutoPublishSettings v-if="tab === 'drafts' && publisher" />
     <div v-if="tab === 'catalog'" class="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
       <section class="grid gap-3" aria-label="已发布技能">
         <SkillTagPicker v-model="tags" :options="tagOptions" legend="按标签筛选（全部匹配）" />
@@ -246,54 +270,14 @@ onMounted(() => run(load));
     </div>
 
     <div v-else class="grid items-start gap-5 lg:grid-cols-[20rem_1fr]">
-      <UploadSkill :busy="busy" :options="tagOptions" @submit="upload" />
-      <section class="grid gap-3" aria-label="草稿和审核">
-        <p
-          v-if="!drafts.length"
-          class="rounded-xl border border-line bg-white p-5 text-sm text-copy"
-        >
-          暂无草稿。
-        </p>
-        <article
-          v-for="draft in drafts"
-          :key="draft.id"
-          class="grid gap-3 rounded-xl border border-line bg-white p-5"
-        >
-          <h2 class="break-all font-mono text-lg font-semibold">
-            {{ draft.name }} <span class="text-sm text-copy">{{ draft.version }}</span>
-          </h2>
-          <SkillTagList :tags="draft.tags" :options="tagOptions" />
-          <p class="break-all font-mono text-xs text-copy">SHA-256 {{ draft.sha256 }}</p>
-          <p
-            v-if="draft.review"
-            class="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-paper p-3 text-sm leading-6"
-          >
-            {{ draft.review }}
-          </p>
-          <p v-else class="text-sm text-copy">等待 AI 审核</p>
-          <div class="flex flex-wrap items-center gap-3 text-sm">
-            <a :href="api.draftDownloadUrl(draft.id)" class="font-medium text-moss">下载草稿包</a>
-            <button
-              v-if="!draft.review"
-              type="button"
-              class="rounded-lg border border-line px-3 py-1.5"
-              :disabled="busy"
-              @click="review(draft)"
-            >
-              发起审核
-            </button>
-            <button
-              v-else-if="publisher"
-              type="button"
-              class="rounded-lg bg-moss px-3 py-1.5 font-semibold text-white"
-              :disabled="busy"
-              @click="publish(draft)"
-            >
-              发布
-            </button>
-          </div>
-        </article>
-      </section>
+      <UploadSkill :busy="busy" :options="tagOptions" :folders="folders" @submit="upload" />
+      <SkillDraftList
+        :drafts="drafts"
+        :tag-options="tagOptions"
+        :busy="busy"
+        :publisher="publisher"
+        @publish="publish"
+      />
     </div>
   </main>
 </template>

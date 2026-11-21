@@ -30,7 +30,8 @@ const RESOURCE: &str = "https://skill.ranxin.cc/mcp";
 const METADATA: &str = "https://skill.ranxin.cc/.well-known/oauth-protected-resource/mcp";
 mod transfer;
 
-const TOOLS: [&str; 4] = [
+const TOOLS: [&str; 5] = [
+    "list_skill_folders",
     "search_skills",
     "load_skill",
     "upload_skill",
@@ -172,6 +173,8 @@ async fn handle(State(state): State<AppState>, req: Request) -> Response {
     // Control uses a null tool list for catalog-only delegation. Such a
     // delegation cannot call tools; Control rejects it for tools/call.
     let allowed = authorization.allowed_tools;
+    let catalog_listing =
+        method == "tools/list" && credential["kind"] == "delegation" && allowed.is_none();
     if method == "tools/call"
         && !allowed
             .as_ref()
@@ -191,7 +194,7 @@ async fn handle(State(state): State<AppState>, req: Request) -> Response {
         authorization.role.as_deref().unwrap_or_default(),
         authorization.user_id,
     );
-    if actor.is_none() {
+    if actor.is_none() && !catalog_listing {
         tool_router.remove_route("upload_skill");
         if method == "tools/call" && tool == "upload_skill" {
             return denied(StatusCode::FORBIDDEN);
@@ -226,6 +229,7 @@ async fn handle(State(state): State<AppState>, req: Request) -> Response {
 #[schemars(crate = "schemars")]
 struct Search {
     query: Option<String>,
+    folder_id: Option<String>,
     tags: Option<Vec<String>>,
 }
 
@@ -242,6 +246,8 @@ struct Upload {
     filename: String,
     version: String,
     tags: Vec<String>,
+    #[serde(flatten)]
+    destination: ranxin_skill::folders::Destination,
 }
 
 #[derive(Clone)]
@@ -253,6 +259,16 @@ struct SkillTools {
 
 #[tool_router]
 impl SkillTools {
+    #[tool(
+        description = "查询共享及项目技能文件夹，返回可用于上传和筛选的 ID。上传前先用此工具核对项目；归属不明确时请用户确认。"
+    )]
+    async fn list_skill_folders(&self) -> Result<String, String> {
+        let folders = super::skill::folder::list(&self.state.pool)
+            .await
+            .map_err(|error| error.1)?;
+        serde_json::to_string(&folders).map_err(|error| error.to_string())
+    }
+
     #[tool]
     async fn upload_skill(&self, Parameters(input): Parameters<Upload>) -> Result<String, String> {
         if !ranxin_skill::package::valid_filename(&input.filename)
@@ -261,14 +277,28 @@ impl SkillTools {
             return Err("需要 .skill 文件名及 1.2.3 格式的版本".into());
         }
         let tags = ranxin_skill::tags::validate(&input.tags, true)?;
+        let path = format!(
+            "/api/skill-transfers/drafts/{}/{}",
+            input.version, input.filename
+        );
+        let mut url =
+            reqwest::Url::parse(&format!("{ORIGIN}{path}")).map_err(|_| "直传地址无效")?;
+        url.query_pairs_mut().append_pair("tags", &tags.join(","));
+        match input.destination.validate()? {
+            ranxin_skill::folders::Target::Existing(id) => {
+                url.query_pairs_mut()
+                    .append_pair("folder_id", &id.to_string());
+            }
+            ranxin_skill::folders::Target::New(name) => {
+                url.query_pairs_mut().append_pair("create_folder", &name);
+            }
+        }
         self.transfer(
             "PUT",
-            format!(
-                "/api/skill-transfers/drafts/{}/{}?tags={}",
-                input.version,
-                input.filename,
-                tags.join(",")
-            ),
+            url.as_str()
+                .strip_prefix(ORIGIN)
+                .expect("same origin")
+                .to_owned(),
             None,
         )
     }
@@ -296,9 +326,19 @@ impl SkillTools {
     #[tool]
     async fn search_skills(&self, Parameters(input): Parameters<Search>) -> Result<String, String> {
         let tags = ranxin_skill::tags::validate(input.tags.as_deref().unwrap_or_default(), false)?;
-        let releases = service::catalog(&self.state, input.query.as_deref(), &tags)
-            .await
-            .map_err(|error| error.1)?;
+        let releases = service::catalog(
+            &self.state,
+            input.query.as_deref(),
+            &tags,
+            input
+                .folder_id
+                .as_deref()
+                .map(uuid::Uuid::parse_str)
+                .transpose()
+                .map_err(|_| "文件夹 ID 无效")?,
+        )
+        .await
+        .map_err(|error| error.1)?;
         serde_json::to_string_pretty(&releases).map_err(|error| error.to_string())
     }
 

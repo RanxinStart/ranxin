@@ -62,6 +62,10 @@ const statusItems = computed(() => {
           <dd class="m-0 break-words">{{ selected.target || "缺省" }}</dd>
           <dt class="text-rx-muted">resource</dt>
           <dd class="m-0 break-words">{{ selected.resource }}</dd>
+          <template v-if="selected.sync_error">
+            <dt class="text-rx-muted">同步失败原因</dt>
+            <dd class="m-0 break-words font-mono text-rx-danger">{{ selected.sync_error }}</dd>
+          </template>
           <dt class="text-rx-muted">最近成功同步</dt>
           <dd class="m-0 break-words">
             {{

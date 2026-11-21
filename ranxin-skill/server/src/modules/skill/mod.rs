@@ -1,7 +1,9 @@
+mod bundle;
+pub(super) mod folder;
 pub(super) mod handler;
 mod model;
-mod review;
 pub(super) mod service;
+mod settings;
 pub(super) mod storage;
 
 use crate::state::AppState;
@@ -15,9 +17,17 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::catalog))
         .route("/catalog/tags", get(handler::tag_catalog))
+        .route("/catalog/folders", get(handler::folders))
+        .route(
+            "/settings/auto-publish",
+            get(settings::get).put(settings::update),
+        )
+        .route(
+            "/catalog/folders/{id}/bundle",
+            get(bundle::export).post(bundle::import),
+        )
         .route("/revisions", get(handler::revisions))
         .route("/revisions/{id}/download", get(handler::preview))
-        .route("/revisions/{id}/review", post(handler::review))
         .route("/revisions/{id}/publish", post(handler::publish))
         .route("/drafts/{version}", post(handler::upload))
         .route("/{name}", get(handler::resolve))

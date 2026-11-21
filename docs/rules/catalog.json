@@ -530,7 +530,7 @@
     {
       "id": "skill-local",
       "source": "ranxin-skill/AGENTS.md",
-      "title": "skill：技能审核、发布与本机缓存",
+      "title": "skill：技能草稿、发布与本机缓存",
       "category": "子系统规则",
       "purpose": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
       "enabled": true,
@@ -545,7 +545,7 @@
           "testing-evidence",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "11cf76e539315a61408129d4a1f517783c15b3ec4e2eaa795d7704b111c58d67"
+        "reviewedSourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820"
       }
     },
     {
