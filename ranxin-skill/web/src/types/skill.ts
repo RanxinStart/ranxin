@@ -43,3 +43,8 @@ export interface TagDto {
   id: string;
   label: string;
 }
+export type ArchivedSkillDto = {
+  name: string;
+  active_version: string | null;
+  archived_at: string;
+};

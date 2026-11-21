@@ -4,18 +4,25 @@ import SkillTagList from "@/components/SkillTagList.vue";
 import type { RevisionDto, TagDto } from "@/types/skill";
 
 defineProps<{ drafts: RevisionDto[]; tagOptions: TagDto[]; busy: boolean; publisher: boolean }>();
-const emit = defineEmits<{ publish: [draft: RevisionDto] }>();
+const emit = defineEmits<{
+  publish: [draft: RevisionDto];
+  delete: [draft: RevisionDto];
+  archive: [name: string];
+}>();
 </script>
 
 <template>
   <section class="grid gap-3" aria-label="技能草稿">
-    <p v-if="!drafts.length" class="rounded-xl border border-line bg-white p-5 text-sm text-copy">
+    <p
+      v-if="!drafts.length"
+      class="rounded-3xl border-2 border-line bg-cream p-5 text-sm text-copy"
+    >
       暂无草稿。
     </p>
     <article
       v-for="draft in drafts"
       :key="draft.id"
-      class="grid gap-3 rounded-xl border border-line bg-white p-5"
+      class="grid gap-3 rounded-3xl border-2 border-line bg-cream p-5"
     >
       <h2 class="break-all font-mono text-lg font-semibold">
         {{ draft.name }} <span class="text-sm text-copy">{{ draft.version }}</span>
@@ -27,11 +34,28 @@ const emit = defineEmits<{ publish: [draft: RevisionDto] }>();
         <button
           v-if="publisher"
           type="button"
-          class="rounded-lg bg-moss px-3 py-1.5 font-semibold text-white"
+          class="rounded-full bg-moss px-3 py-1.5 font-semibold text-white"
           :disabled="busy"
           @click="emit('publish', draft)"
         >
           发布
+        </button>
+        <button
+          type="button"
+          class="rounded-full border border-warn px-3 py-1.5 font-semibold text-warn"
+          :disabled="busy"
+          @click="emit('delete', draft)"
+        >
+          删除草稿
+        </button>
+        <button
+          v-if="publisher"
+          type="button"
+          class="rounded-full border border-line px-3 py-1.5"
+          :disabled="busy"
+          @click="emit('archive', draft.name)"
+        >
+          归档整个技能
         </button>
       </div>
     </article>

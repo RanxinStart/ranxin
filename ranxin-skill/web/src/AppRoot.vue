@@ -52,17 +52,19 @@ function setUser(value: UserDto | null) {
   </main>
   <SkillLogin v-else-if="!user" @authenticated="setUser" />
   <template v-else>
-    <header class="border-b border-line bg-white">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
+    <header class="border-b-2 border-line bg-cream">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3">
         <div class="flex items-center gap-2 font-semibold">
-          <LibraryBig :size="20" />
-          Ranxin Skill
+          <span class="rounded-xl border-2 border-line bg-leaf p-1.5"
+            ><LibraryBig :size="20" /></span
+          >
+          燃芯技能库
         </div>
         <div class="flex items-center gap-3 text-sm text-copy">
           <span>{{ user.sub }}</span>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5"
+            class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-white px-2.5 py-1.5"
             @click="signOut()"
           >
             <LogOut :size="15" />

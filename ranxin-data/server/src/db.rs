@@ -49,6 +49,7 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
     ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.1.0__skill_tags.sql"))),
     ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.2.0__skill_folders.sql"))),
     ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.3.0__auto_publish.sql"))),
+    ("db_ranxin_skill", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/skill/V__1.4.0__skill_archive.sql"))),
     ("db_ranxin_common", include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../migrations/common/V__1.0.0__init_schema.sql"

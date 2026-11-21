@@ -55,7 +55,10 @@ function submit() {
 </script>
 
 <template>
-  <form class="grid gap-4 rounded-2xl border border-line bg-white p-5" @submit.prevent="submit">
+  <form
+    class="grid gap-4 rounded-3xl border-2 border-line bg-cream p-5 shadow-[0_4px_0_var(--color-line)]"
+    @submit.prevent="submit"
+  >
     <h2 class="text-lg font-semibold">上传新草稿</h2>
     <div class="flex flex-wrap gap-4 text-sm">
       <label class="inline-flex items-center gap-2"

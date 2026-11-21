@@ -1,5 +1,6 @@
 import axios from "axios";
 import type {
+  ArchivedSkillDto,
   DestinationDto,
   FolderDto,
   ImportItemDto,
@@ -17,6 +18,14 @@ export const login = async (username: string, password: string) =>
   (await client.post<UserDto>("/auth/login", { username, password })).data;
 export const logout = async () => client.post("/auth/logout");
 export const listTags = async () => (await client.get<TagDto[]>("/skills/catalog/tags")).data;
+export const listArchived = async (folderId: string) =>
+  (
+    await client.get<ArchivedSkillDto[]>("/skills/catalog/archived", {
+      params: { folder_id: folderId },
+    })
+  ).data;
+export const archiveSkill = (name: string) => client.put(`/skills/${encode(name)}/archive`);
+export const restoreSkill = (name: string) => client.delete(`/skills/${encode(name)}/archive`);
 export const listFolders = async () =>
   (await client.get<FolderDto[]>("/skills/catalog/folders")).data;
 export const exportFolder = async (id: string) =>
@@ -65,6 +74,7 @@ export const upload = async (
   ).data;
 export const publish = async (draft: RevisionDto) =>
   client.post(`/skills/revisions/${encode(draft.id)}/publish`, { sha256: draft.sha256 });
+export const deleteDraft = async (id: string) => client.delete(`/skills/revisions/${encode(id)}`);
 export const activate = async (release: ReleaseDto) =>
   client.post(`/skills/${encode(release.name)}/versions/${encode(release.version)}/activate`);
 export const draftDownloadUrl = (id: string) => `/api/skills/revisions/${encode(id)}/download`;

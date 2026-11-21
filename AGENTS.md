@@ -30,7 +30,7 @@
 
 Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风格](docs/preferences/galgame-style-v1.md)、[tools 计划](docs/plans/ranxin-tools.md)、[control 计划](docs/plans/todo-control-app.md)、[历史修复清单](docs/spac/control-review-fix-spec.md)仅供背景参考。
 
-同一设计选择组有多套已启用且适用的理念，而项目或本次任务尚未选定时，先展示差异并询问采用哪套；已有明确选择则沿用，不重复询问或自行混搭。备用稿保留展示，不自动执行。
+新建界面或调整整体视觉时，写样式前确认选型。未选则查[设计目录](docs/rules/catalog.json)和适用说明；同组多套启用且适用时，附样张比较并请用户选定。已选则沿用；局部维护沿用当前视觉。备用稿仅供展示。
 
 设计理念和样张是按需选用的参考。选定理念后，按实际内容选择构图、组件与动效；五份样张是参考库的展示覆盖，不是业务功能验收清单。涉及视觉判断时，读取对应设计 Markdown 的适用说明及 HTML 样张入口，只预览本任务相关场景；业务需求与工程约束决定功能边界。
 

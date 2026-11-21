@@ -12,7 +12,7 @@ const selected = defineModel<string[]>({ required: true });
       <label
         v-for="tag in options"
         :key="tag.id"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-xs"
+        class="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2 py-1 text-xs"
       >
         <input v-model="selected" type="checkbox" :value="tag.id">
         {{ tag.label }}

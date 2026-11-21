@@ -67,13 +67,16 @@ function chooseArchive(event: Event) {
 </script>
 
 <template>
-  <section class="grid gap-4 rounded-xl border border-line bg-white p-4" aria-label="技能文件夹">
+  <section
+    class="grid gap-4 rounded-3xl border-2 border-line bg-cream p-4 shadow-[0_4px_0_var(--color-line)]"
+    aria-label="技能文件夹"
+  >
     <nav class="flex flex-wrap gap-2" aria-label="切换文件夹">
       <button
         v-for="folder in folders"
         :key="folder.id"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm"
+        class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-sm"
         :class="{ 'bg-leaf text-moss': selected === folder.id }"
         :aria-pressed="selected === folder.id"
         :disabled="busy || transferring"
@@ -85,7 +88,7 @@ function chooseArchive(event: Event) {
     <div v-if="selected" class="flex flex-wrap gap-3 text-sm">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2"
+        class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2"
         :disabled="busy || transferring"
         @click="transfer()"
       >
@@ -94,7 +97,7 @@ function chooseArchive(event: Event) {
       </button>
       <label
         v-if="canImport"
-        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 py-2 focus-within:outline-2 focus-within:outline-moss"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-2 focus-within:outline-2 focus-within:outline-moss"
       >
         <Upload :size="16" />
         导入文件夹

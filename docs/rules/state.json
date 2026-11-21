@@ -329,7 +329,7 @@
       ]
     },
     "root-agents": {
-      "currentVersion": "1.12",
+      "currentVersion": "1.13",
       "history": [
         {
           "version": "1.0",
@@ -498,6 +498,19 @@
           "visual": "docs/rules/history/root-agents/1.12.visual.json",
           "htmlHash": "098229038434d1fc43649d44d27bb05217f484ec331c09460226a51363107046",
           "snapshotVisualHash": "100f0a89516d05bd79c2fb15340a4685610f0e60cd2337e6169d188d11548ebe"
+        },
+        {
+          "version": "1.13",
+          "source": "AGENTS.md",
+          "sourceHash": "2b1c8a6f8d2c6ced56ad849285e43e2dd9637e3043160f5b4471b51aa99756d2",
+          "mdHash": "2b1c8a6f8d2c6ced56ad849285e43e2dd9637e3043160f5b4471b51aa99756d2",
+          "visualHash": "8bfbb78075880cbd3ad53279e93ebab40fc4de6f06f20be7dd617fbf53851b19",
+          "createdAt": "2026-11-21T09:14:05.922Z",
+          "md": "docs/rules/history/root-agents/1.13.md",
+          "html": "docs/rules/history/root-agents/1.13.html",
+          "visual": "docs/rules/history/root-agents/1.13.visual.json",
+          "htmlHash": "509a285abce556c71c8affd4cc270d8fbf4394e0206ef87ad64702fef10280bd",
+          "snapshotVisualHash": "f97d1f9abf5b24c00ea7be345c479f0b2c02a94c08c2986e4b0147c2b27fbd85"
         }
       ]
     },
@@ -2315,7 +2328,7 @@
       ]
     }
   },
-  "catalogHash": "fb22d191850fdaf4c16de7f9a0bd631c5abdf394bf14f03da304af8c9a729502",
+  "catalogHash": "e642e0737f14ec8be5daaee428bd566c6cf800b7c44f9408a250d7b434a3ce1a",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

@@ -9,7 +9,7 @@ pub async fn connect(url: &str) -> PgPool {
             .connect(url)
             .await
         {
-            if sqlx::query("SELECT 1 FROM skill_releases LIMIT 1")
+            if sqlx::query("SELECT archived_at FROM skills LIMIT 1")
                 .execute(&pool)
                 .await
                 .is_ok()

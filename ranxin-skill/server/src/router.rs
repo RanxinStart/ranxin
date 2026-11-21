@@ -25,7 +25,7 @@ pub fn routes(state: AppState) -> Router {
 async fn health(
     axum::extract::State(state): axum::extract::State<AppState>,
 ) -> crate::error::Result<&'static str> {
-    sqlx::query("SELECT 1 FROM skill_releases LIMIT 1")
+    sqlx::query("SELECT archived_at FROM skills LIMIT 1")
         .execute(&state.pool)
         .await?;
     Ok("ok")
