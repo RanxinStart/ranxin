@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "prompt-composer",
+  "title": "提示词构建台",
+  "status": "draft",
+  "createdAt": "2026-11-19T14:56:08.952Z",
+  "updatedAt": "2026-11-19T19:23:03.616Z",
+  "artifacts": [
+    {
+      "id": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "title": "提示词构建台 v1",
+      "note": "角色部位替换：19 个快速方案（单项/组合/整体）、30 个部位逐项选图1/图2，实时生成并复制提示词",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-19T19:23:03.615Z",
+      "sha256": "eb4f7220dbbe4ba9aeb38650ec8ed7a2a49f6bc74ee98b15f480ba2fa599a4ef",
+      "bytes": 53881
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-19T14:56:08.952Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-19T15:04:42.514Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "6389609103987d2b739089f09f78445d6937684aedaf744328dfcec311ef46e6"
+    },
+    {
+      "at": "2026-11-19T15:05:46.715Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "718369410d2c323d5c93c8a9a46d7d1ed6e5bb547eff048abe0aa70fd25c8df1"
+    },
+    {
+      "at": "2026-11-19T19:09:55.309Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "27cf35e8dd557cee5db62ecab1330ff9e1b91b226f23266b651e9673eb5b507b"
+    },
+    {
+      "at": "2026-11-19T19:11:56.311Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "727d64538fff5d1146075072de5a90d312d00848981fc7bf23a9aa5e76211f8a"
+    },
+    {
+      "at": "2026-11-19T19:21:01.398Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "1c517cb45f53925fab972f821812916aeb6a4fa451a5469a83e590934be6610b"
+    },
+    {
+      "at": "2026-11-19T19:22:27.494Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "aebb39acec1c699fd24fd30f30ea173240d70bedb73fcc54768a2bda07eb03eb"
+    },
+    {
+      "at": "2026-11-19T19:23:03.616Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "eb4f7220dbbe4ba9aeb38650ec8ed7a2a49f6bc74ee98b15f480ba2fa599a4ef"
+    }
+  ]
+}

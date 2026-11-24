@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<title>沙盒 · 控制器</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #e8edef;
+    color: #1b1f26;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(120% 92% at 50% 6%, #fdfefe 0%, #f3f7f8 36%, #e8eef0 66%, #dde5e8 100%);
+  }
+  #stage canvas { display: block; }
+
+  /* ---------------- 品牌 ------------- */
+  .brand {
+    position: fixed; top: 20px; left: 22px;
+    display: flex; align-items: center; gap: 11px;
+    pointer-events: none;
+  }
+  .mark {
+    width: 40px; height: 40px; border-radius: 13px;
+    background-color: #f6f5fa;
+    background-repeat: no-repeat; background-position: center; background-size: 34px 34px;
+    box-shadow: 0 8px 20px rgba(88, 62, 150, .18), inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(120,100,180,.10);
+  }
+  .brand h1 {
+    margin: 0; font-size: 14.5px; font-weight: 650; letter-spacing: .015em;
+  }
+  .brand p {
+    margin: 3px 0 0; font-size: 11px; color: #8a93a1; letter-spacing: .04em;
+  }
+
+  /* ---------------- 工具条 ------------- */
+  .toolbar {
+    position: fixed; top: 20px; right: 22px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .count {
+    display: flex; align-items: baseline; gap: 4px;
+    height: 36px; padding: 0 13px; border-radius: 12px;
+    background: rgba(255,255,255,.72);
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 6px 18px rgba(24,40,52,.07);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 600; color: #2b3240;
+    line-height: 34px;
+  }
+  .count em { font-style: normal; font-size: 10.5px; font-weight: 500; color: #98a1ad; letter-spacing: .06em; }
+
+  .icon-btn {
+    width: 36px; height: 36px; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 12px; cursor: pointer;
+    background: rgba(255,255,255,.72);
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 6px 18px rgba(24,40,52,.07);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #59616e;
+    transition: transform .14s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+  }
+  .icon-btn:hover { background: #fff; color: #241d3a; box-shadow: 0 8px 22px rgba(24,40,52,.11); }
+  .icon-btn:active { transform: scale(.95); }
+  .icon-btn:disabled { opacity: .38; cursor: default; box-shadow: 0 6px 18px rgba(24,40,52,.05); }
+  .icon-btn svg { width: 17px; height: 17px; display: block; }
+  .icon-btn.danger { background: #ec5a5a; border-color: #ec5a5a; color: #fff; width: auto; padding: 0 13px; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .icon-btn.danger svg { display: none; }
+
+  /* ---------------- 方块栏 ---------------- */
+  .palette {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 8px;
+    border-radius: 18px;
+    background: rgba(255,255,255,.76);
+    border: 1px solid rgba(255,255,255,.85);
+    box-shadow: 0 16px 40px rgba(24,40,52,.10), 0 1px 0 rgba(255,255,255,.9) inset;
+    backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    max-width: calc(100vw - 32px); overflow-x: auto;
+  }
+  .pal-item {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    width: 68px; padding: 7px 4px 8px;
+    border: 1px solid transparent; border-radius: 13px;
+    background: transparent; cursor: pointer;
+    font-family: inherit; font-size: 10.5px; color: #6b7482; letter-spacing: .02em;
+    transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+  }
+  .pal-item img { width: 38px; height: 38px; display: block; filter: drop-shadow(0 3px 6px rgba(40,30,80,.18)); }
+  .pal-item:hover { background: rgba(123,70,201,.07); transform: translateY(-1px); }
+  .pal-item.active {
+    background: rgba(123,70,201,.11);
+    border-color: rgba(123,70,201,.32);
+    color: #5b2f9e;
+  }
+
+  /* ---------------- 底部提示 ---------------- */
+  .hints {
+    position: fixed; left: 24px; bottom: 30px;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    font-size: 11.5px; color: #7c8694; letter-spacing: .02em;
+    pointer-events: none;
+  }
+  .hints b {
+    font-weight: 600; color: #4d5665;
+    background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9);
+    padding: 2px 6px; border-radius: 6px; margin-right: 3px;
+    box-shadow: 0 2px 6px rgba(24,40,52,.05);
+  }
+  .hints i { width: 3px; height: 3px; border-radius: 50%; background: #c3cad3; display: block; }
+
+  /* ---------------- 空状态 ------------- */
+  .empty {
+    position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%) translateY(4px);
+    font-size: 12px; color: #8b94a2; letter-spacing: .03em;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.8);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+    transition: opacity .4s ease, transform .4s ease;
+    white-space: nowrap;
+  }
+  .empty.hide { opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(-6px); }
+
+  /* ---------------- 帮助面板 ---------------- */
+  .sheet {
+    position: fixed; inset: 0; z-index: 20;
+    display: grid; place-items: center;
+    background: rgba(24,30,40,.16);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease;
+    padding: 20px;
+  }
+  .sheet.open { opacity: 1; pointer-events: auto; }
+  .sheet-card {
+    position: relative;
+    width: min(520px, 100%); max-height: 82vh; overflow: auto;
+    padding: 24px 24px 22px;
+    border-radius: 20px;
+    background: #fdfdfe;
+    box-shadow: 0 30px 70px rgba(20,28,44,.22), 0 0 0 1px rgba(20,28,44,.06);
+    transform: translateY(6px) scale(.99); transition: transform .22s cubic-bezier(.2,.9,.3,1);
+  }
+  .sheet.open .sheet-card { transform: none; }
+  .sheet-card h2 { margin: 0 0 4px; font-size: 15.5px; font-weight: 650; letter-spacing: .01em; }
+  .sheet-card p { margin: 0 0 14px; font-size: 12.5px; line-height: 1.68; color: #69717e; }
+  .sheet-card p code, .sheet-card li code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; background: #f1eefb; color: #5b2f9e;
+    padding: 1px 5px; border-radius: 5px;
+  }
+  .sheet-card ul { margin: 0 0 14px; padding-left: 18px; }
+  .sheet-card li { font-size: 12.5px; line-height: 1.8; color: #69717e; }
+  .sheet-card pre {
+    margin: 0 0 14px; padding: 14px 15px;
+    background: #1b1830; color: #e6e1f5;
+    border-radius: 13px; overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; line-height: 1.68;
+    -webkit-user-select: text; user-select: text;
+  }
+  .sheet-card pre .tk-com { color: #8d7fb5; }
+  .sheet-card pre .tk-str { color: #d9a6e8; }
+  .sheet-card pre .tk-key { color: #9fd0f5; }
+  .sheet-close {
+    position: absolute; top: 14px; right: 14px;
+    width: 28px; height: 28px; border-radius: 9px; border: none;
+    background: #f1f2f5; color: #6b7482; font-size: 17px; line-height: 1;
+    cursor: pointer; display: grid; place-items: center;
+  }
+  .sheet-close:hover { background: #e7e9ee; color: #2b3240; }
+  .copy-btn {
+    border: none; border-radius: 11px; cursor: pointer;
+    background: linear-gradient(140deg, #7b46c9, #a851c9);
+    color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 9px 16px; letter-spacing: .02em;
+    box-shadow: 0 8px 20px rgba(120,70,200,.28);
+    transition: transform .14s ease, box-shadow .16s ease;
+  }
+  .copy-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(120,70,200,.34); }
+  .copy-btn:active { transform: scale(.97); }
+
+  /* ---------------- toast ---------------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 108px; transform: translate(-50%, 8px);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(27,24,48,.90); color: #fff;
+    font-size: 12px; letter-spacing: .03em;
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 720px) {
+    .brand p { display: none; }
+    .hints { display: none; }
+    .palette { bottom: 18px; }
+    .empty { bottom: 100px; font-size: 11.5px; }
+    .toolbar { top: 16px; right: 14px; }
+    .brand { top: 16px; left: 14px; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <header class="brand">
+    <div class="mark" id="brandMark"></div>
+    <div>
+      <h1>沙盒 · 控制器</h1>
+      <p>100 × 100 平面 · 无自然生成</p>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="count"><span id="count">0</span><em>方块</em></div>
+    <button class="icon-btn" id="btnUndo" title="撤销（Ctrl+Z）" aria-label="撤销">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+    </button>
+    <button class="icon-btn" id="btnClear" title="清空场地" aria-label="清空">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.6A1.6 1.6 0 0 1 10.6 3h2.8A1.6 1.6 0 0 1 15 4.6V7"/><path d="M6.5 7l.8 12.2A2 2 0 0 0 9.3 21h5.4a2 2 0 0 0 2-1.8L17.5 7"/></svg>
+    </button>
+    <button class="icon-btn" id="btnHelp" title="自定义方块接口" aria-label="帮助">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+    </button>
+  </div>
+
+  <div class="palette" id="palette"></div>
+
+  <div class="hints">
+    <span><b>左键</b>放置</span><i></i>
+    <span><b>右键</b>移除</span><i></i>
+    <span><b>拖拽</b>旋转</span><i></i>
+    <span><b>滚轮</b>缩放</span><i></i>
+    <span><b>WASD</b>平移</span>
+  </div>
+
+  <div class="empty" id="emptyTip">左键点击地面，放下第一个方块</div>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-card">
+      <button class="sheet-close" id="sheetClose" aria-label="关闭">×</button>
+      <h2>自定义方块接口</h2>
+      <p>在浏览器控制台里执行下面这段，就多了一种可放置的方块，方块栏会自动出现它。</p>
+      <pre id="codeSample"></pre>
+      <ul>
+        <li><code>id</code> / <code>name</code>：唯一标识与显示名</li>
+        <li><code>paint(ctx, info)</code>：用 Canvas 2D 画一面贴图，六个面各画一次</li>
+        <li><code>info.face</code>：0 右 · 1 左 · 2 上 · 3 下 · 4 前 · 5 后</li>
+        <li><code>material</code>：透传给 <code>MeshStandardMaterial</code></li>
+      </ul>
+      <button class="copy-btn" id="btnCopy">复制代码</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

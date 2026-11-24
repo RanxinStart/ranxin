@@ -1,0 +1,1876 @@
+{
+  "schemaVersion": 1,
+  "id": "oc-character-design",
+  "title": "OC 角色设定",
+  "status": "draft",
+  "createdAt": "2026-11-06T15:43:29.449Z",
+  "updatedAt": "2026-11-11T08:20:42.804Z",
+  "artifacts": [
+    {
+      "id": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
+      "path": "attachments/历史版本/OC_角色设定_v0.9.md",
+      "title": "OC 角色设定集 v0.9",
+      "note": "用户提供的角色设定正文，状态为未命名、基础人格已稳定、身份与外观未定稿；按【确定】【推测】【待定】分级，含 Agent 长期使用守则",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:43:51.153056Z",
+      "sha256": "dd3d8d73955ef71ef4e2233038d01c89c78573210fef685c5c9d37de96309ce0",
+      "bytes": 11660
+    },
+    {
+      "id": "a-2beb583d-f2cf-43f9-a74e-154e08e04753",
+      "path": "attachments/历史版本/OC_角色设定_v0.9.yaml",
+      "title": "OC 角色设定结构化版 v0.9",
+      "note": "与 Markdown 设定同版的结构化版本，schema 1.0，供 Agent 或角色编辑器读取；confirmed/candidates/undecided 三级区分",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:43:51.153693Z",
+      "sha256": "8ad857e6000d503d1ac21759ed2ed93c778db7b57234e454b57b1d7898f10552",
+      "bytes": 10183
+    },
+    {
+      "id": "a-a565c5e0-ddef-45e4-a6bf-6a5c432ced80",
+      "path": "attachments/OC_对话压缩上下文.md",
+      "title": "OC 设计对话压缩上下文",
+      "note": "2026-11-06 第九轮访谈后的压缩上下文，记录创作目标、已确认核心、重大修正与严禁擅自封版项，供新对话恢复共识",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-06T15:43:37.283Z",
+      "sha256": "f5cdce54c1996f5bbe4f77cebdcad6eb8a5f4b8a09991342186285865afa1501",
+      "bytes": 9916
+    },
+    {
+      "id": "a-1c58dd4b-9ee8-4ce6-a5fe-177f02ffed65",
+      "path": "attachments/OC_设计需求探索_对话记录_2026-11-10.md",
+      "title": "设计 OC 需求探索对话摘录",
+      "note": "来源接口返回的部分对话；相关 v2.0 原件与图片已从用户提供的压缩包收录",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:39:24.649Z",
+      "sha256": "d3dddaa5839dec2933bf29743b8b246f369016283b5b36bf0ca2727741f80de4",
+      "bytes": 11284
+    },
+    {
+      "id": "a-d2bd2f93-0faf-45a4-a999-ff998fff57bc",
+      "path": "attachments/OC_雾枝_完整主设定_v2.0.yaml",
+      "title": "OC_雾枝_完整主设定_v2.0.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:24.720Z",
+      "sha256": "f7037dac4ec324292e5d3b1c5d56be9e0115362bd7dd1f2e414d7d7882704542",
+      "bytes": 36455
+    },
+    {
+      "id": "a-ce727245-76e7-4380-b134-3fdf3a73491a",
+      "path": "attachments/OC_雾枝_视觉基线与制作清单_v2.0.md",
+      "title": "OC_雾枝_视觉基线与制作清单_v2.0.md",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:24.895Z",
+      "sha256": "49fd36d3abac60c173494ee676f2095c534f649202a628ed42725eaca446f925",
+      "bytes": 4760
+    },
+    {
+      "id": "a-cd90c498-2514-48fe-b5c1-fc012439857f",
+      "path": "attachments/存档来源/README_存档说明.md",
+      "title": "README_存档说明.md",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:24.360Z",
+      "sha256": "a6cfdc203fca063d26b1366d38e6ee91058cdd189b5bb08c08aaf03b428c5b3c",
+      "bytes": 2231
+    },
+    {
+      "id": "a-f1aa8500-430b-470f-81c5-022e76068da6",
+      "path": "attachments/存档来源/清单.csv",
+      "title": "清单.csv",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:24.540Z",
+      "sha256": "a14ab30b0770e48b1466ad93cd84dec525aee5732562afc81b9b9bec58778405",
+      "bytes": 6444
+    },
+    {
+      "id": "a-909638f6-7f0a-45fc-98e5-068808efba6c",
+      "path": "attachments/历史版本/OC_角色设定_v1.0.yaml",
+      "title": "OC_角色设定_v1.0.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:25.071Z",
+      "sha256": "a9de1b15da552d3726fb55653a6b9836463a2229d998b252fd87f1b6359de1aa",
+      "bytes": 17018
+    },
+    {
+      "id": "a-f1f01ed2-c56b-4f17-963a-ba772c687922",
+      "path": "attachments/历史版本/OC_角色设定_v1.1.yaml",
+      "title": "OC_角色设定_v1.1.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:25.242Z",
+      "sha256": "b5243d676a689646b1aea2d8dd7dfb3317583b1964885e2663974843791a53a3",
+      "bytes": 21267
+    },
+    {
+      "id": "a-c1592583-478b-4730-b3c3-7ca486705c6a",
+      "path": "attachments/历史版本/OC_角色设定_v1.2_常服制服区分.yaml",
+      "title": "OC_角色设定_v1.2_常服制服区分.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:25.431Z",
+      "sha256": "8d0f422139072aa3e3fd230eff52264ec876b58a16a90ed3f406382f7eafcec9",
+      "bytes": 23254
+    },
+    {
+      "id": "a-d615243c-a1f2-420b-9dab-a5f8e7504a51",
+      "path": "attachments/历史版本/OC_雾枝_学院制服与校徽定稿_v1.6.md",
+      "title": "OC_雾枝_学院制服与校徽定稿_v1.6.md",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:25.624Z",
+      "sha256": "3d212cb25a966fa7d644e9e886b2e936578b1e5cd36c9a105d4a1cf94bb6e4a3",
+      "bytes": 3624
+    },
+    {
+      "id": "a-9262669e-9435-4cab-bdcd-d1eb6076161e",
+      "path": "attachments/历史版本/OC_雾枝_校徽与年龄双版本_v1.7.md",
+      "title": "OC_雾枝_校徽与年龄双版本_v1.7.md",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:25.837Z",
+      "sha256": "871bcab1fc5d56d47a42247d0ddf47ceffe73e12f0e30feeca943298d8c4ab42",
+      "bytes": 3444
+    },
+    {
+      "id": "a-50491433-b322-4eb1-9a20-965c46a5b438",
+      "path": "attachments/历史版本/OC_雾枝_角色设定_v1.6.yaml",
+      "title": "OC_雾枝_角色设定_v1.6.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:26.027Z",
+      "sha256": "086910f898888f50f95eb767ce2bd6f93b946d714e699c408bd26e7689fb94d7",
+      "bytes": 28764
+    },
+    {
+      "id": "a-0b6f8c7a-ee54-4e5e-88b0-511c8b7a1d79",
+      "path": "attachments/历史版本/OC_雾枝_角色设定_v1.7.yaml",
+      "title": "OC_雾枝_角色设定_v1.7.yaml",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:26.216Z",
+      "sha256": "b942671038b5e9310f041b085a0a932d510976c042b9464fcd40ae026a565b1a",
+      "bytes": 31957
+    },
+    {
+      "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
+      "path": "images/03_用户原始参考图/image(20261106-130535).png",
+      "title": "image(20261106-130535).png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:26.424Z",
+      "sha256": "3691b0f222237e9aadb4b5217f8c1d5c82497d4eafa8afcd46e3d7474699c65e",
+      "bytes": 708085
+    },
+    {
+      "id": "a-89c6a3e4-da00-439d-88be-b44b98bc30f2",
+      "path": "images/03_用户原始参考图/image(20261109-093033).png",
+      "title": "image(20261109-093033).png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:26.612Z",
+      "sha256": "fba6e1663822cb9dde84feaace82542b2e6af6d1f33786d0231dac93b7344eb2",
+      "bytes": 732592
+    },
+    {
+      "id": "a-1551645c-5936-42ca-ac55-dfb651b4874c",
+      "path": "images/03_用户原始参考图/image(20261109-104609).png",
+      "title": "image(20261109-104609).png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:26.834Z",
+      "sha256": "2cf2365e0e9e69cb9acc41d7c66c51ed15772e8c5a2608451f0bed381a5d6f8b",
+      "bytes": 1580704
+    },
+    {
+      "id": "a-55b494fb-841d-4094-a928-5ed5f95a27d0",
+      "path": "images/03_用户原始参考图/万华镜mu(6).jpg",
+      "title": "万华镜mu(6).jpg",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:27.045Z",
+      "sha256": "6542308579d8d2f0707ec440c0ea7257538ca4ed4f26d261472a3c65cbe16946",
+      "bytes": 227232
+    },
+    {
+      "id": "a-47bead3b-94df-4927-8bd0-e8ade560716e",
+      "path": "images/03_用户原始参考图/猫猫睦.png",
+      "title": "猫猫睦.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:27.282Z",
+      "sha256": "a683c28b4d7918c850f447d2da919b42321d7145675ead4c92fd8dcb45b6208b",
+      "bytes": 1307210
+    },
+    {
+      "id": "a-12788b93-6c9f-46e4-990b-8efa7bc8ff72",
+      "path": "images/04_校徽原稿与局部/crest_enlarged_inspection.png",
+      "title": "crest_enlarged_inspection.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:27.503Z",
+      "sha256": "3e940dd4e3cc4d86f6d6ef3f84a6831ca7fa41bbd31d95bdc4a16c8e02600db5",
+      "bytes": 414167
+    },
+    {
+      "id": "a-ecd073c0-398d-4ce1-aa87-519fb8db5e85",
+      "path": "images/04_校徽原稿与局部/校徽_视觉放大参考.png",
+      "title": "校徽_视觉放大参考.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:27.706Z",
+      "sha256": "7f80e0c3677980095bf578989ab0965559593085eb1c582744942bf4844526b1",
+      "bytes": 217917
+    },
+    {
+      "id": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
+      "path": "images/04_校徽原稿与局部/雾枝_校徽定稿原图.png",
+      "title": "雾枝_校徽定稿原图.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:27.925Z",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298",
+      "bytes": 36935
+    },
+    {
+      "id": "a-35456c7e-c8e2-482d-8b05-f828a543397b",
+      "path": "images/05_服装结构与细节/服装下摆校准.png",
+      "title": "服装下摆校准.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:28.150Z",
+      "sha256": "14317d5582eca370dfc9cbecf55e6a6dae8da9132c977d6641bf6cffd7649e76",
+      "bytes": 723266
+    },
+    {
+      "id": "a-b25e6d80-51d8-4abf-818e-86cde45b6856",
+      "path": "images/05_服装结构与细节/衣领与V形结构.png",
+      "title": "衣领与V形结构.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:28.360Z",
+      "sha256": "23399e0cd85bdd62318891b426a659485f7d5b68ef05ac60effe581a93d27f85",
+      "bytes": 489708
+    },
+    {
+      "id": "a-69204476-d9ff-4b2d-83b0-87ffd78850b3",
+      "path": "images/05_服装结构与细节/袜口与校徽细节.png",
+      "title": "袜口与校徽细节.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:28.567Z",
+      "sha256": "85beaecb1a6a983ab3439a14b993e9ebc4d97f6866e1e13c941c350b5bd2fb1a",
+      "bytes": 355192
+    },
+    {
+      "id": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
+      "path": "images/06_已选主参考与配色/雾枝_学院制服主参考_v1.6.png",
+      "title": "雾枝_学院制服主参考_v1.6.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:28.769Z",
+      "sha256": "2047ad9031c9a6570e882a9e4f99a91f96c7dd2246d98097f8672d9b33756dd5",
+      "bytes": 2153055
+    },
+    {
+      "id": "a-1e238ff0-04ff-41b6-936e-4d807bb8d08f",
+      "path": "images/06_已选主参考与配色/雾枝角色配色方案对比表.png",
+      "title": "雾枝角色配色方案对比表.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:28.984Z",
+      "sha256": "e72b80d62c5053adc67faad87dee94f83d01f3cca5996d18d79d30395d1740e5",
+      "bytes": 2266077
+    },
+    {
+      "id": "a-9d07c50a-77e2-477e-b988-654ae7cf1424",
+      "path": "images/07_历次绘图探索/a_detailed_anime_style_character_design_detail_she.png",
+      "title": "a_detailed_anime_style_character_design_detail_she.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:29.263Z",
+      "sha256": "445f5ec8f61d27cc815e8bb4c2c0e5d3dafe52cab2d9d1699e8166c02e5d701b",
+      "bytes": 1899943
+    },
+    {
+      "id": "a-5884465a-81af-4aef-ac0a-8e54d5e7def4",
+      "path": "images/07_历次绘图探索/a_detailed_clean_anime_character_design_board_wit.png",
+      "title": "a_detailed_clean_anime_character_design_board_wit.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:29.715Z",
+      "sha256": "63abddbf155f15d3b3db70b50014b9d86609269638dd734727678f85b7dad024",
+      "bytes": 2205884
+    },
+    {
+      "id": "a-3a8fd531-4536-4b32-9dd3-d365a65fc00e",
+      "path": "images/07_历次绘图探索/a_detailed_clean_anime_style_character_design_she.png",
+      "title": "a_detailed_clean_anime_style_character_design_she.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:30.053Z",
+      "sha256": "51896d7951c4d032df1c211bf01538a884584ef726f7abad4979ba919ae8a695",
+      "bytes": 2269746
+    },
+    {
+      "id": "a-1fda1cc0-10df-4b9d-9e2b-f9d6c7412489",
+      "path": "images/07_历次绘图探索/a_detailed_polished_anime_character_design_shee.png",
+      "title": "a_detailed_polished_anime_character_design_shee.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:30.487Z",
+      "sha256": "3ecddaded5c4e79d1fd7a4cab0e9e469407fa7b988c06257f47f2528db190812",
+      "bytes": 2249798
+    },
+    {
+      "id": "a-2b796196-2fb4-432a-843d-b4b1f0b7ad82",
+      "path": "images/07_历次绘图探索/a_detailed_polished_anime_style_character_desig.png",
+      "title": "a_detailed_polished_anime_style_character_desig.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:30.764Z",
+      "sha256": "7cd51958fd641b06ea893f2fe8c9433ae30680ce55eb17880924435d0ad9d0c1",
+      "bytes": 2404123
+    },
+    {
+      "id": "a-25174193-f299-4311-9961-19571d24a6d8",
+      "path": "images/07_历次绘图探索/a_highly_detailed_anime_character_design_sheet_cl.png",
+      "title": "a_highly_detailed_anime_character_design_sheet_cl.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:31.039Z",
+      "sha256": "5451b26f47d77617b10ab57cad62e4c2feb1dc150fa7a3c31695d027ffdc4b96",
+      "bytes": 2368875
+    },
+    {
+      "id": "a-65cbff3f-3d8c-42b5-b922-b11cfb6bedcb",
+      "path": "images/07_历次绘图探索/a_highly_detailed_anime_style_character_design_com.png",
+      "title": "a_highly_detailed_anime_style_character_design_com.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:31.312Z",
+      "sha256": "ae60ac305cbaf4b3f75d4f8937e6f9a9d975b13373439f5d5ca0070716608631",
+      "bytes": 2115506
+    },
+    {
+      "id": "a-7ee98a54-44d7-4b72-96b1-f2971720ab73",
+      "path": "images/07_历次绘图探索/a_highly_detailed_multi_panel_character_design.png",
+      "title": "a_highly_detailed_multi_panel_character_design.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:31.577Z",
+      "sha256": "a9bf1c3e22f22141bb23f3065396dda43544de6a1943b902f78610cb5869cdb9",
+      "bytes": 2516970
+    },
+    {
+      "id": "a-a6731fc3-92c7-419b-844f-0e2cc49db862",
+      "path": "images/07_历次绘图探索/a_highly_detailed_polished_anime_character_design.png",
+      "title": "a_highly_detailed_polished_anime_character_design.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:31.818Z",
+      "sha256": "7bbab18d74b320f89eb612cddc7b5418dc3472af6f7983926fe1475f8f85a87f",
+      "bytes": 2105353
+    },
+    {
+      "id": "a-f943cdda-244a-46c1-96e0-d55ef441f2f9",
+      "path": "images/07_历次绘图探索/wide_clean_character_design_sheet_in_soft_anime_s.png",
+      "title": "wide_clean_character_design_sheet_in_soft_anime_s.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:32.093Z",
+      "sha256": "7af9ab7f774a220724d75bbd2b5689080750ade4e71e8471a830e2eac34724bd",
+      "bytes": 2113352
+    },
+    {
+      "id": "a-439e1df3-a1ca-4ea7-8443-ab6407995b84",
+      "path": "images/07_历次绘图探索/wide_highly_detailed_anime_character_design_comp.png",
+      "title": "wide_highly_detailed_anime_character_design_comp.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:32.809Z",
+      "sha256": "8077d9030e6fa7324672ebb05ae3c691b451c9116ed8f93567da1a0a661609b7",
+      "bytes": 2613394
+    },
+    {
+      "id": "a-3b762c15-78c9-47f7-ba94-990abfaa3d07",
+      "path": "images/07_历次绘图探索/发型与配色探索设计板.png",
+      "title": "发型与配色探索设计板.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:33.219Z",
+      "sha256": "942782dc964e952655362fb3aae9d64ad169aab560008cadd8e923cda9da059c",
+      "bytes": 2540777
+    },
+    {
+      "id": "a-dbe37112-4aca-468a-aee8-2094694a231a",
+      "path": "images/07_历次绘图探索/淡然疏离系面部设计探索.png",
+      "title": "淡然疏离系面部设计探索.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:33.514Z",
+      "sha256": "b4509ce0c327f0dc3a6d6ce0d7fc288e0c3cb61bdd76e75ca1e9a8676a8db2f4",
+      "bytes": 2655828
+    },
+    {
+      "id": "a-b864c9a0-063b-46b2-8bea-c98ea60519cf",
+      "path": "images/07_历次绘图探索/清冷学院制服设计图.png",
+      "title": "清冷学院制服设计图.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:33.840Z",
+      "sha256": "841efed7249931ca5ec37839c5a591f466595b7a3a5049df90bf7685263614ad",
+      "bytes": 2488540
+    },
+    {
+      "id": "a-282aa40b-1818-4669-a7c3-218926c0eb4b",
+      "path": "images/07_历次绘图探索/清冷学院制服设计探索.png",
+      "title": "清冷学院制服设计探索.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:34.119Z",
+      "sha256": "c7bee6e647a2f53d9a23ac5e15dfa1a69adb691a747bc0b6bf81992eb6292f2a",
+      "bytes": 2414483
+    },
+    {
+      "id": "a-02695077-15fb-4b0a-a8a6-9d6424582493",
+      "path": "images/07_历次绘图探索/清冷少女头饰设计修订板.png",
+      "title": "清冷少女头饰设计修订板.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:34.360Z",
+      "sha256": "be134ce8847558a2dd98d5b0fb7ada6677c8453a029fc1cbb38eee4399f87161",
+      "bytes": 2720004
+    },
+    {
+      "id": "a-e30b1d46-cb36-44f6-add7-e3e2500fabbb",
+      "path": "images/07_历次绘图探索/薰衣草学院制服配饰设定图.png",
+      "title": "薰衣草学院制服配饰设定图.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:34.598Z",
+      "sha256": "9906f34a5b75546b7eb81b43e5949d48d3d16017e3074feedb798f7000555d85",
+      "bytes": 2231909
+    },
+    {
+      "id": "a-8eb44043-72f6-456b-852c-015e6d7e5eb9",
+      "path": "images/07_历次绘图探索/薰衣草学院少女设定集.png",
+      "title": "薰衣草学院少女设定集.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:35.534Z",
+      "sha256": "7319a02b98cf8a75edc91095f15e104b9b0193fdd32b940af1333c4ffb7c8319",
+      "bytes": 2296385
+    },
+    {
+      "id": "a-dadcd7cd-e022-45cb-9b86-23cee34622b7",
+      "path": "images/07_历次绘图探索/角色头部设计探索板.png",
+      "title": "角色头部设计探索板.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:35.816Z",
+      "sha256": "1a2eed8ca95b0df9e1a986b55f49a6faae68d62f22062aeabed0a0ddba74e253",
+      "bytes": 2434219
+    },
+    {
+      "id": "a-120769e5-a995-4360-b65c-c74908ddfe40",
+      "path": "images/07_历次绘图探索/静谧图书馆中的银发少女.png",
+      "title": "静谧图书馆中的银发少女.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:36.087Z",
+      "sha256": "3ce3ebde78b5b5e8b2c5b7c6bc7eba65f05f28f30a9b0744aa96b98ed2938906",
+      "bytes": 1944810
+    },
+    {
+      "id": "a-56c8e9bc-8dd1-44fe-9f5c-4242f7aaa36a",
+      "path": "images/07_历次绘图探索/静谧学院的银发少女.png",
+      "title": "静谧学院的银发少女.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:36.399Z",
+      "sha256": "1fa3410bc640c6868383223617c8d9ad37fc9689d12e8e64d4916bbe403d94bb",
+      "bytes": 2018615
+    },
+    {
+      "id": "a-ddd0240b-a7a9-49a0-8866-df2e7993a410",
+      "path": "images/07_历次绘图探索/静谧星徽学院少女角色立绘.png",
+      "title": "静谧星徽学院少女角色立绘.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:36.673Z",
+      "sha256": "f7cad5eecd3ecf50847bdad2c596f95255eab5e7f3bb62bd76a5a84537b0376f",
+      "bytes": 1796028
+    },
+    {
+      "id": "a-ba9f5a30-a662-4c39-89ed-4630f8dee354",
+      "path": "images/07_历次绘图探索/静谧窗光下的银发少女.png",
+      "title": "静谧窗光下的银发少女.png",
+      "note": "来源：2026-11-10 用户提供的完整存档；历史探索，仅供回溯，不自动视为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:38:36.957Z",
+      "sha256": "99d7d28dc6acf13f85ef645f8335940d135219e8be3a677c0f46960574760f7f",
+      "bytes": 1818710
+    },
+    {
+      "id": "a-b415dff1-d85c-4727-8515-5af021b6613a",
+      "path": "images/08_组件设计/百合头饰专项设计_v1.png",
+      "title": "百合头饰多角度探索 v1",
+      "note": "草稿；以头饰修订板及角色总设定图为参考，单朵白色简化百合、深蓝白边丝带，展示正侧背、拆解与佩戴效果；固定件和左右侧待确认，视图未作工程校准",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:47:51.690Z",
+      "sha256": "1b8bc3e057058f97ec50e344b7a960c6946ae6d70e69fa58217e4c53cc336d13",
+      "bytes": 1900529
+    },
+    {
+      "id": "a-f9862179-486c-4384-ae5a-096be08c841e",
+      "path": "images/08_组件设计/百合头饰专项设计_v2.png",
+      "title": "百合头饰多角度探索 v2",
+      "note": "根据用户反馈修订 v1：拆解仅保留花、蝴蝶结及夹子，不指定连接结构；其余保留原设计。草稿，透明素材待确认后制作",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T17:53:17.336Z",
+      "sha256": "12d0db6066d2621e86fba856eba64a145144bba5d207bee6e4d1cb5996223959",
+      "bytes": 1858547
+    },
+    {
+      "id": "a-36cfafd4-0b28-48fe-a79c-90db42a4ce4c",
+      "path": "images/08_组件设计/百合头饰_正面透明素材_v1.png",
+      "title": "百合头饰正面透明素材 v1",
+      "note": "基于用户认可的头饰设计 v2 生成的完整正面透明 PNG，用于叠加和排版；生成结果存在细微重绘，以设计板为造型参照，连接结构不作规定",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T18:01:30.167Z",
+      "sha256": "dc49676380ef1ca8164e50ccaa2b5fe22e350a36360591963153387b1d6dd17e",
+      "bytes": 872286
+    },
+    {
+      "id": "a-204e693c-abb3-43d6-8bfe-0f77eab92b5a",
+      "path": "images/08_组件设计/校徽_透明清晰化草稿_v1.png",
+      "title": "校徽透明清晰化草稿 v1",
+      "note": "以用户校徽原图为唯一参考生成的清晰化草稿；生成重绘导致花瓣纹理、盾框及枝叶与原图存在差异，不是描摹或正式数字母版，待核对",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T18:02:57.883Z",
+      "sha256": "147113a084b1a529b609ab0f137ddbce8ebe4a89863a45c04b59a5d7af198ef3",
+      "bytes": 1434380
+    },
+    {
+      "id": "a-c10da4ef-ed29-4200-afaa-9eaeba516cff",
+      "path": "images/08_组件设计/学院制服结构探索_v1.png",
+      "title": "学院制服结构探索 v1",
+      "note": "参考制服主图、领口与下摆局部生成；展示正背及各部件草稿，胸前留空以避免重绘校徽；裙摆白色条带偏宽，需对照既有双细线设定核对，不作为版型定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T18:05:34.540Z",
+      "sha256": "946a144e2eeff744b7e6d0016305a6030c40f119c468efe43acceb967ad241e6",
+      "bytes": 1943469
+    },
+    {
+      "id": "a-e7d1d687-691a-40a2-913f-845aaacf1a8e",
+      "path": "images/08_组件设计/深蓝常服结构探索_v1.png",
+      "title": "深蓝常服结构探索 v1",
+      "note": "参考角色服装设定集 v0.2 左侧常服；展示一体连衣裙正背面及细节；袖部蝴蝶结、衣领刺绣和裙摆纹样细节为生成解释，尚待核对确认，非裁剪纸样",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T18:09:14.788Z",
+      "sha256": "be2b36a47a5fe25238ebb8818d420dfc1f1a3a0412f1d682d36fa1c1137b2d67",
+      "bytes": 2106810
+    },
+    {
+      "id": "a-3d8a6b2f-9132-476d-9e80-e87b63ddbd52",
+      "path": "images/08_组件设计/深蓝常服结构探索_v2.png",
+      "title": "深蓝常服结构探索 v2",
+      "note": "根据用户提供的 image(20261109-093033).png 调整常服衣长、腰线、裙摆与袖子比例；沿用 v1 的部分装饰作为待核对草稿，参考人物的动物特征和发型不构成角色设定",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-09T18:13:01.843Z",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0",
+      "bytes": 2064744
+    },
+    {
+      "id": "a-fed20b63-e2be-4873-b765-9fd82fe78a15",
+      "path": "images/08_组件设计/深蓝常服_穿着比例测试_v1.png",
+      "title": "深蓝常服穿着比例测试 v1",
+      "note": "基于常服结构 v2 与人物设定图生成 15 岁视觉比例穿着测试；检验裙长、腰线和宽袖，不是正式立绘；袖饰、刺绣与袜鞋仍待确认，未锁定实际身高",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T01:12:33.487Z",
+      "sha256": "1bf1fe800ff963da39e5956503f89f0414f6f8ad3c5e5747385820b767337d7d",
+      "bytes": 1234133
+    },
+    {
+      "id": "a-aca005d7-8d89-45e1-b77f-acda371464ad",
+      "path": "images/08_组件设计/常服_15岁18岁比例对比_v1.png",
+      "title": "常服 15 岁与 18 岁比例对比 v1",
+      "note": "依用户给出的 15 岁约 148–152 cm、18 岁约 160–165 cm 范围生成的同地面比例探索；画面非精确比例尺，服装饰件待确认",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T05:35:25.970Z",
+      "sha256": "9eb44a73775baa40182c80860dd5dc6f4dc564570740970c5ceef3a424e2822e",
+      "bytes": 1708042
+    },
+    {
+      "id": "a-03914416-36b6-4168-9ae1-710b603ba67e",
+      "path": "images/08_组件设计/15岁_面部发型多视角_v1.png",
+      "title": "15岁面部与发型多视角 v1",
+      "note": "用户指出面部不符合清冷设定，保留历史对照，不作当前面部参考；我误将年龄形态中性理解为中性表情。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T06:07:28.439Z",
+      "sha256": "692bec22183c7675d153916c3c9be28af13e3a14107c512433cebdef31dec1ec",
+      "bytes": 1812560
+    },
+    {
+      "id": "a-1f095641-b52c-4dc6-8535-b55db53fa44b",
+      "path": "images/08_组件设计/15岁_面部发型多视角_v2.png",
+      "title": "15岁面部与发型多视角 v2",
+      "note": "根据用户纠正恢复清冷 C 型眼神；年龄形态暂不细分，清冷神态不可省略。草稿待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T06:07:27.310Z",
+      "sha256": "29a8373887e10175b368cecaa257352a5961c14081495012ed0fb3c7079439b3",
+      "bytes": 1823877
+    },
+    {
+      "id": "a-aac132f0-786a-4812-88f1-378cc10ac0ff",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v1.png",
+      "title": "清冷眼型单幅探索 v1",
+      "note": "依据用户要求探索上眼轮廓不弯、眼角自然弯曲、厚睫毛与清冷神态；单幅草稿，线条精确程度和眼型待用户确认，不作为定稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T13:25:09.406Z",
+      "sha256": "adfd3e97cb6dd90af676f7eaeb1c8a0fe523896c6442a14a177781bb454e5195",
+      "bytes": 2386123
+    },
+    {
+      "id": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
+      "title": "清冷眼型单幅探索 v3",
+      "note": "用户反馈睫毛明显不对、眼睛过窄有眯眼感；保留历史对照，不作眼型参考。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T19:47:19.447Z",
+      "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed",
+      "bytes": 2265586
+    },
+    {
+      "id": "a-ee992a9b-e762-48a3-b2b8-9b5f61d94b60",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v4.png",
+      "title": "清冷眼型单幅探索 v4",
+      "note": "按用户反馈以万华镜mu参考眼型及睫毛，恢复自然睁眼，避免过度眯眼；视觉草稿，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T19:47:18.418Z",
+      "sha256": "74abaadb19f08b77409175e5eadaa01ddb65fc5a9f0627d3d70c9c18a39af415",
+      "bytes": 2250618
+    },
+    {
+      "id": "a-a68cf815-09ca-407c-b1db-fa52c92695bc",
+      "path": "images/08_组件设计/面部发型_多视角探索_v5.png",
+      "title": "面部与发型多视角探索 v5",
+      "note": "基于用户认为接近但未定稿的眼型单幅 v4，并参考万华镜mu眼部画法及总设定形象；正面、四分之三、侧面和背面探索，眼神与多视角一致性待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T19:57:14.515Z",
+      "sha256": "b7e3fee7e7710f84dd4ce1c12c1863715e533e34b475e8dc82e7690786988fde",
+      "bytes": 2306629
+    },
+    {
+      "id": "a-312c78bf-f025-4aac-987f-5e8ace08346d",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v1.png",
+      "title": "学院制服立绘草稿 v1",
+      "note": "原设想为15岁；用户认为视觉效果像18岁，不作为15岁比例参考；仅保留历史草稿，未确认为18岁定稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T20:03:09.670Z",
+      "sha256": "6eb4952464e00e991be6a53abdb3feb8e862aaf7d6becb18512e48ef27e0f73c",
+      "bytes": 1305436
+    },
+    {
+      "id": "a-64802d54-b163-4e92-8234-c5c8bca6f6bd",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v2.png",
+      "title": "15岁学院制服立绘草稿 v2",
+      "note": "用户指出头部大小比例不正确；保留历史对照，不作为15岁头身比例基准。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T20:06:41.726Z",
+      "sha256": "e0b8bc2de11b02d125339203fe08400f91e291599fbbcfb3c4b2f2aa7ef03ae4",
+      "bytes": 1612205
+    },
+    {
+      "id": "a-0510a1ef-de69-4b47-bda7-67f47327481d",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v3.png",
+      "title": "15岁学院制服立绘草稿 v3",
+      "note": "以用户指定的 a_detailed_polished_anime_style_character_desig.png 为15岁形态、头身和脸型基准，并结合最新发瞳色；生成比例和校徽细节待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T20:06:40.549Z",
+      "sha256": "e560c44439b47197e3b8cd4dcbc60df215ee8161b365c162b29e688e533c7375",
+      "bytes": 1330917
+    },
+    {
+      "id": "a-09a45c1d-fcc3-4c28-a40f-5d7989d1e361",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v4.png",
+      "title": "15岁学院制服立绘草稿 v4",
+      "note": "根据用户反馈尝试缩短面部、柔化脸颊及下巴，使15岁脸型长宽比更小；调整幅度较细微，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T20:09:32.692Z",
+      "sha256": "e05a624a492b740cda697d13fb65fa7ec48163b410b510bee41d794ba8f37e82",
+      "bytes": 1556349
+    },
+    {
+      "id": "a-69843fe6-2571-4deb-a967-b2ca487695b2",
+      "path": "images/08_组件设计/15岁_学院制服三分之四立绘_v1.png",
+      "title": "15岁学院制服四分之三立绘 v1",
+      "note": "依据已认可的15岁正面脸型与面部、制服参考制作；用于核对侧面年龄感、头饰和服装，校徽仅示意，尚待用户确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-10T20:12:12.848Z",
+      "sha256": "0c3773b71d051d2c6b66b5fa0b5df52310576652b4806c2c4c5bd6231c998196",
+      "bytes": 1677391
+    },
+    {
+      "id": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "title": "OC_雾枝_完整主设定_v2.1.yaml",
+      "note": "同步15岁面部候选v2脸型认可及独立眼睛参考待核对状态。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T07:52:29.680Z",
+      "sha256": "bc66257b069f42fd078617f40dfdedabec6477a134d9f67b93d1389716fd0835",
+      "bytes": 39719
+    },
+    {
+      "id": "a-bade26c4-cdf8-48ea-9957-947c8e0192f6",
+      "path": "images/08_组件设计/15岁_学院制服背面草稿_v1.png",
+      "title": "15岁_学院制服背面草稿_v1.png",
+      "note": "内置 imagegen：参照15岁制服正面v4与已认可三分之四v1，绘制长发、制服、白色过膝袜与黑色乐福鞋的全身背面；待用户核对，后背结构受头发遮挡不定稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T03:49:51.356Z",
+      "sha256": "966a5181750ef4a9fbfa8b8a364fe7f28055bc4fa01f6ee8fd3975b648ad2d3f",
+      "bytes": 1620638
+    },
+    {
+      "id": "a-0e8bfc7d-b617-4e55-bb2d-109e967a58bf",
+      "path": "images/08_组件设计/15岁_学院制服背面草稿_v2.png",
+      "title": "15岁_学院制服背面草稿_v2.png",
+      "note": "用户指出v1头发层次不对；参照面部发型多视角v5和正面v4，尝试减少重叠发束、调整发尾，原因属推测，待用户核对。内置imagegen编辑。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:06:10.431Z",
+      "sha256": "77a6a297edbc9e2ea3dd6086b105740dfcbbdaecc44fe4822eaa1ce6f902b8bc",
+      "bytes": 1592102
+    },
+    {
+      "id": "a-74bd409d-67bd-4f4b-b98a-e9fce5ae1e4e",
+      "path": "images/03_用户原始参考图/头发前后分布参考_20261111.png",
+      "title": "头发前后分布参考_20261111.png",
+      "note": "用户提供，仅参考长发主要分布在背后，少量或没有头发在前面；不参考图中具体发型及其他设定。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:15:12.264Z",
+      "sha256": "4e391453b2b444b71333b1b778e0558f356457ccbd9acfdc8174e9b4b24723ce",
+      "bytes": 2383850
+    },
+    {
+      "id": "a-1f5e05dd-4f91-4571-9f1c-0339ac266108",
+      "path": "images/08_组件设计/15岁_制服正面_头发前后分布探索_v1.png",
+      "title": "15岁_制服正面_头发前后分布探索_v1.png",
+      "note": "内置imagegen编辑正面v4，仅借鉴用户参考图长发主要垂在肩后、前方少量发丝的分布，不借鉴参考发型；草稿待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:15:25.417Z",
+      "sha256": "e8742a7232747dc01ab8d818770e0d1b816590672a9a8cb9c7ab8e3738b09d1c",
+      "bytes": 1604092
+    },
+    {
+      "id": "a-c398e99d-82b7-4bff-9293-bea4ca71d9cd",
+      "path": "images/08_组件设计/15岁_学院制服四视图探索_v1.png",
+      "title": "15岁_学院制服四视图探索_v1.png",
+      "note": "内置imagegen：以正面分布探索为参考，绘制正面、三分之四、侧面、背面全身，用于核对后发与服装的一致性；待用户确认，校徽为示意。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:20:40.572Z",
+      "sha256": "a0323d866e6734e8d8e54bb94294a11418a4b130717d3fc778139dd37d38a1ba",
+      "bytes": 1741080
+    },
+    {
+      "id": "a-2c01ef52-c28e-4f41-85f7-6fa9ee7b5f34",
+      "path": "images/08_组件设计/18岁_学院制服正面探索_v1.png",
+      "title": "18岁_学院制服正面探索_v1.png",
+      "note": "内置imagegen：以已获认可的15岁四视图及正面为参考，探索同一人物18岁脸型与成长比例；校徽示意，整体待用户确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:23:41.042Z",
+      "sha256": "80972c1529d8f3d2411d4d200199bc1c8fa7375686cb58a2c1b6ec39b4a32002",
+      "bytes": 1601684
+    },
+    {
+      "id": "a-20cad20e-b552-4117-aee0-82991d72d92d",
+      "path": "images/08_组件设计/15岁_深蓝常服正面探索_v1.png",
+      "title": "15岁_深蓝常服正面探索_v1.png",
+      "note": "内置imagegen：沿用15岁人物与头发分布，参考深蓝常服结构探索v2制作正面；袖饰、刺绣、裙摆纹样和袜鞋仍待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:26:20.519Z",
+      "sha256": "25bde873bdcd1b98e493fb3604f928d11ca7f6dc9d1004452d1f59a551c5a2e6",
+      "bytes": 1659329
+    },
+    {
+      "id": "a-b61d50cf-c67a-43fc-a3c5-4c955f6114bd",
+      "path": "images/08_组件设计/15岁_深蓝常服四视图探索_v1.png",
+      "title": "15岁_深蓝常服四视图探索_v1.png",
+      "note": "内置imagegen：参照认可的15岁常服正面生成正面、三分之四、侧面、背面；服装饰纹和袜鞋仍待单独确认，后背结构被头发遮挡，四视图待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:29:10.777Z",
+      "sha256": "ea1a6d41156c1759f8763b5e7c664934954e7b31672bc183fa5f73ade68ec8c4",
+      "bytes": 1709931
+    },
+    {
+      "id": "a-4d761d89-c362-4c22-aa1b-6207431aff45",
+      "path": "images/08_组件设计/18岁_深蓝常服正面探索_v1.png",
+      "title": "18岁_深蓝常服正面探索_v1.png",
+      "note": "内置imagegen：参照18岁制服正面及15岁常服正面，探索18岁常服，同一服装适配成长身形；细节及整体待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T04:31:23.537Z",
+      "sha256": "b6a5c8fce300a92a790daf1745042a5f34175924f8cd2a1a98b9742caf452a57",
+      "bytes": 1640625
+    },
+    {
+      "id": "a-f17c6b6a-d7d6-4b37-b3e5-af698b5cfe9e",
+      "path": "images/08_组件设计/18岁_深蓝常服四视图探索_v1.png",
+      "title": "18岁_深蓝常服四视图探索_v1.png",
+      "note": "内置imagegen：依据18岁常服正面与15岁常服四视图制作；年龄差异较难辨认，待用户核对。背部服装受头发遮挡，细节未单独定稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T05:57:26.866Z",
+      "sha256": "2aaa35479d1ff07b8a66eed4c29015c0656649434c01ed79c5e724da89d8105b",
+      "bytes": 1783297
+    },
+    {
+      "id": "a-a85b195b-046d-40d5-b596-50e9cc081bf6",
+      "path": "images/08_组件设计/18岁_学院制服四视图探索_v1.png",
+      "title": "18岁_学院制服四视图探索_v1.png",
+      "note": "内置imagegen：依据18岁制服正面和15岁制服四视图生成；年龄差异和跨角度细节待核对，校徽为示意，后背受遮挡。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T06:10:39.799Z",
+      "sha256": "64fb0cfc70cc1c1194c77c7c63ba726ba163a70e95cf1b31673dd629108f36c3",
+      "bytes": 1698987
+    },
+    {
+      "id": "a-7f5ec10a-7521-42bd-ac1a-ecc86bc85a21",
+      "path": "images/08_组件设计/15岁_面部固定参考候选_v1.png",
+      "title": "15岁_面部固定参考候选_v1.png",
+      "note": "内置imagegen：以15岁已认可正面为主锚点、制服四视图为辅助，制作正面、三分之四、侧面与背面头肩参考；候选图待用户确认，15岁圆脸及眼型需重点核对，不能保证生成一致。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T07:29:01.661Z",
+      "sha256": "236b550cca8e3eefaf25d900c38429bc1e18e2fa44d791e9efee15eadd824358",
+      "bytes": 1977086
+    },
+    {
+      "id": "a-99659cd2-68eb-4099-9b41-00f733eda2c9",
+      "path": "images/03_用户原始参考图/15岁圆脸年龄感参考_20261111.png",
+      "title": "15岁圆脸年龄感参考_20261111.png",
+      "note": "用户提供，仅参考15岁更圆、更有年龄感的脸型，制服、颜色和校徽不作为设定依据。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T07:36:16.724Z",
+      "sha256": "abb602400d12c6782a6e61e87c1eb3d22d71bdf1b72ce77f683ba6ebe765ac54",
+      "bytes": 1770611
+    },
+    {
+      "id": "a-c0408e79-b611-4664-b240-d0dc792a0b22",
+      "path": "images/08_组件设计/15岁_面部固定参考候选_v2.png",
+      "title": "15岁_面部固定参考候选_v2.png",
+      "note": "内置imagegen：根据用户新参考探索更圆更有年龄感的15岁面部，正面、三分之四和侧面待核对；误用了参考图白色制服和校徽，仅供看脸，服装不作为设定。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T07:36:17.469Z",
+      "sha256": "809268687f162f08cfc8a1166bc9239ade44ed40ceb09cbdd44f55a30b952618",
+      "bytes": 1991428
+    },
+    {
+      "id": "a-6c9fd519-c853-48a6-9805-b58a1e4420eb",
+      "path": "images/08_组件设计/眼睛与睫毛多视角参考候选_v1.png",
+      "title": "眼睛与睫毛多视角参考候选_v1.png",
+      "note": "内置imagegen：参照15岁脸型候选v2与用户指定万华镜mu原图，分离眼睛绘制正面、三分之四、侧面及局部放大；睫毛偏突出，待用户核对，非定稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T07:52:11.210Z",
+      "sha256": "73841e89254eff07cbbd37e9187753d28d87fd041a5d41580c1bd7a1fbc64c4d",
+      "bytes": 1732153
+    },
+    {
+      "id": "a-45e8dc30-4f67-4db2-9770-d21fd7688f18",
+      "path": "images/08_组件设计/眼睛画法_三参考候选_v2.png",
+      "title": "眼睛画法_三参考候选_v2.png",
+      "note": "参考三张用户原图的眼型、上眼睑与睫毛，以已认可15岁脸型为背景；金灰瞳，正面、局部和三分之四角度。候选待核对，正面眼睛偏窄，刘海略有遮挡。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T08:14:46.345Z",
+      "sha256": "955daf4cdb5974f304dcb29d0b9df7b96c053b6719c8e69929d9dd71a453bd43",
+      "bytes": 1889838
+    },
+    {
+      "id": "a-ed8ba5c3-cee4-4ebf-a427-bc099f64c199",
+      "path": "images/08_组件设计/眼睛_三张原图直接参考_v1.png",
+      "title": "眼睛_三张原图直接参考_v1.png",
+      "note": "仅输入三张用户参考图及画一张仅有眼睛的参考图；生成图自行添加了文字、配色和状态，均不代表用户确认；待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T08:17:49.547Z",
+      "sha256": "ab688bd48a4987bf7ea131090ebd702ccd523b1aadf3bc07d27040cfe26a3758",
+      "bytes": 1692392
+    },
+    {
+      "id": "a-bf3d75f3-af4a-4fe1-93bb-c7b2510f944a",
+      "path": "images/08_组件设计/三张原图_眼部逐张重绘_v1.png",
+      "title": "三张原图_眼部逐张重绘_v1.png",
+      "note": "三张原图分别重绘眼部，非原图裁切；用于核对参考的对应关系，细节和线条可能偏离原图，未定稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-11T08:20:42.801Z",
+      "sha256": "88ab91b692a481c11be0b0b3dee70a1c64d48e875827f8e74c817ac7b68f24d0",
+      "bytes": 1710030
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-06T15:43:29.450Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-06T15:43:35.636Z",
+      "action": "artifact-registered",
+      "artifactId": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
+      "path": "attachments/OC_角色设定_v0.9.md",
+      "storage": "saved",
+      "sha256": "dd3d8d73955ef71ef4e2233038d01c89c78573210fef685c5c9d37de96309ce0"
+    },
+    {
+      "at": "2026-11-06T15:43:36.511Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2beb583d-f2cf-43f9-a74e-154e08e04753",
+      "path": "attachments/OC_角色设定_v0.9.yaml",
+      "storage": "saved",
+      "sha256": "8ad857e6000d503d1ac21759ed2ed93c778db7b57234e454b57b1d7898f10552"
+    },
+    {
+      "at": "2026-11-06T15:43:37.285Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a565c5e0-ddef-45e4-a6bf-6a5c432ced80",
+      "path": "attachments/OC_对话压缩上下文.md",
+      "storage": "saved",
+      "sha256": "f5cdce54c1996f5bbe4f77cebdcad6eb8a5f4b8a09991342186285865afa1501"
+    },
+    {
+      "at": "2026-11-09T17:24:44.173Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1c58dd4b-9ee8-4ce6-a5fe-177f02ffed65",
+      "path": "attachments/OC_设计需求探索_对话记录_2026-11-10.md",
+      "storage": "saved",
+      "sha256": "5df2718a48cef052df3420a4c748984726d66937abbc90599e6fca9aaa16e738"
+    },
+    {
+      "at": "2026-11-09T17:24:45.238Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d2bd2f93-0faf-45a4-a999-ff998fff57bc",
+      "path": "attachments/OC_雾枝_完整主设定_v2.0.yaml",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-09T17:24:46.404Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ce727245-76e7-4380-b134-3fdf3a73491a",
+      "path": "attachments/OC_雾枝_视觉基线与制作清单_v2.0.md",
+      "storage": "pending",
+      "sha256": null
+    },
+    {
+      "at": "2026-11-09T17:38:24.362Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cd90c498-2514-48fe-b5c1-fc012439857f",
+      "path": "attachments/存档来源/README_存档说明.md",
+      "storage": "saved",
+      "sha256": "a6cfdc203fca063d26b1366d38e6ee91058cdd189b5bb08c08aaf03b428c5b3c"
+    },
+    {
+      "at": "2026-11-09T17:38:24.541Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f1aa8500-430b-470f-81c5-022e76068da6",
+      "path": "attachments/存档来源/清单.csv",
+      "storage": "saved",
+      "sha256": "a14ab30b0770e48b1466ad93cd84dec525aee5732562afc81b9b9bec58778405"
+    },
+    {
+      "at": "2026-11-09T17:38:24.721Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d2bd2f93-0faf-45a4-a999-ff998fff57bc",
+      "path": "attachments/OC_雾枝_完整主设定_v2.0.yaml",
+      "storage": "saved",
+      "sha256": "f7037dac4ec324292e5d3b1c5d56be9e0115362bd7dd1f2e414d7d7882704542"
+    },
+    {
+      "at": "2026-11-09T17:38:24.896Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ce727245-76e7-4380-b134-3fdf3a73491a",
+      "path": "attachments/OC_雾枝_视觉基线与制作清单_v2.0.md",
+      "storage": "saved",
+      "sha256": "49fd36d3abac60c173494ee676f2095c534f649202a628ed42725eaca446f925"
+    },
+    {
+      "at": "2026-11-09T17:38:25.073Z",
+      "action": "artifact-registered",
+      "artifactId": "a-909638f6-7f0a-45fc-98e5-068808efba6c",
+      "path": "attachments/历史版本/OC_角色设定_v1.0.yaml",
+      "storage": "saved",
+      "sha256": "a9de1b15da552d3726fb55653a6b9836463a2229d998b252fd87f1b6359de1aa"
+    },
+    {
+      "at": "2026-11-09T17:38:25.245Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f1f01ed2-c56b-4f17-963a-ba772c687922",
+      "path": "attachments/历史版本/OC_角色设定_v1.1.yaml",
+      "storage": "saved",
+      "sha256": "b5243d676a689646b1aea2d8dd7dfb3317583b1964885e2663974843791a53a3"
+    },
+    {
+      "at": "2026-11-09T17:38:25.433Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c1592583-478b-4730-b3c3-7ca486705c6a",
+      "path": "attachments/历史版本/OC_角色设定_v1.2_常服制服区分.yaml",
+      "storage": "saved",
+      "sha256": "8d0f422139072aa3e3fd230eff52264ec876b58a16a90ed3f406382f7eafcec9"
+    },
+    {
+      "at": "2026-11-09T17:38:25.626Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d615243c-a1f2-420b-9dab-a5f8e7504a51",
+      "path": "attachments/历史版本/OC_雾枝_学院制服与校徽定稿_v1.6.md",
+      "storage": "saved",
+      "sha256": "3d212cb25a966fa7d644e9e886b2e936578b1e5cd36c9a105d4a1cf94bb6e4a3"
+    },
+    {
+      "at": "2026-11-09T17:38:25.839Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9262669e-9435-4cab-bdcd-d1eb6076161e",
+      "path": "attachments/历史版本/OC_雾枝_校徽与年龄双版本_v1.7.md",
+      "storage": "saved",
+      "sha256": "871bcab1fc5d56d47a42247d0ddf47ceffe73e12f0e30feeca943298d8c4ab42"
+    },
+    {
+      "at": "2026-11-09T17:38:26.029Z",
+      "action": "artifact-registered",
+      "artifactId": "a-50491433-b322-4eb1-9a20-965c46a5b438",
+      "path": "attachments/历史版本/OC_雾枝_角色设定_v1.6.yaml",
+      "storage": "saved",
+      "sha256": "086910f898888f50f95eb767ce2bd6f93b946d714e699c408bd26e7689fb94d7"
+    },
+    {
+      "at": "2026-11-09T17:38:26.218Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0b6f8c7a-ee54-4e5e-88b0-511c8b7a1d79",
+      "path": "attachments/历史版本/OC_雾枝_角色设定_v1.7.yaml",
+      "storage": "saved",
+      "sha256": "b942671038b5e9310f041b085a0a932d510976c042b9464fcd40ae026a565b1a"
+    },
+    {
+      "at": "2026-11-09T17:38:26.426Z",
+      "action": "artifact-registered",
+      "artifactId": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
+      "path": "images/03_用户原始参考图/image(20261106-130535).png",
+      "storage": "saved",
+      "sha256": "3691b0f222237e9aadb4b5217f8c1d5c82497d4eafa8afcd46e3d7474699c65e"
+    },
+    {
+      "at": "2026-11-09T17:38:26.614Z",
+      "action": "artifact-registered",
+      "artifactId": "a-89c6a3e4-da00-439d-88be-b44b98bc30f2",
+      "path": "images/03_用户原始参考图/image(20261109-093033).png",
+      "storage": "saved",
+      "sha256": "fba6e1663822cb9dde84feaace82542b2e6af6d1f33786d0231dac93b7344eb2"
+    },
+    {
+      "at": "2026-11-09T17:38:26.837Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1551645c-5936-42ca-ac55-dfb651b4874c",
+      "path": "images/03_用户原始参考图/image(20261109-104609).png",
+      "storage": "saved",
+      "sha256": "2cf2365e0e9e69cb9acc41d7c66c51ed15772e8c5a2608451f0bed381a5d6f8b"
+    },
+    {
+      "at": "2026-11-09T17:38:27.048Z",
+      "action": "artifact-registered",
+      "artifactId": "a-55b494fb-841d-4094-a928-5ed5f95a27d0",
+      "path": "images/03_用户原始参考图/万华镜mu(6).jpg",
+      "storage": "saved",
+      "sha256": "6542308579d8d2f0707ec440c0ea7257538ca4ed4f26d261472a3c65cbe16946"
+    },
+    {
+      "at": "2026-11-09T17:38:27.285Z",
+      "action": "artifact-registered",
+      "artifactId": "a-47bead3b-94df-4927-8bd0-e8ade560716e",
+      "path": "images/03_用户原始参考图/猫猫睦.png",
+      "storage": "saved",
+      "sha256": "a683c28b4d7918c850f447d2da919b42321d7145675ead4c92fd8dcb45b6208b"
+    },
+    {
+      "at": "2026-11-09T17:38:27.505Z",
+      "action": "artifact-registered",
+      "artifactId": "a-12788b93-6c9f-46e4-990b-8efa7bc8ff72",
+      "path": "images/04_校徽原稿与局部/crest_enlarged_inspection.png",
+      "storage": "saved",
+      "sha256": "3e940dd4e3cc4d86f6d6ef3f84a6831ca7fa41bbd31d95bdc4a16c8e02600db5"
+    },
+    {
+      "at": "2026-11-09T17:38:27.708Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ecd073c0-398d-4ce1-aa87-519fb8db5e85",
+      "path": "images/04_校徽原稿与局部/校徽_视觉放大参考.png",
+      "storage": "saved",
+      "sha256": "7f80e0c3677980095bf578989ab0965559593085eb1c582744942bf4844526b1"
+    },
+    {
+      "at": "2026-11-09T17:38:27.927Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
+      "path": "images/04_校徽原稿与局部/雾枝_校徽定稿原图.png",
+      "storage": "saved",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298"
+    },
+    {
+      "at": "2026-11-09T17:38:28.153Z",
+      "action": "artifact-registered",
+      "artifactId": "a-35456c7e-c8e2-482d-8b05-f828a543397b",
+      "path": "images/05_服装结构与细节/服装下摆校准.png",
+      "storage": "saved",
+      "sha256": "14317d5582eca370dfc9cbecf55e6a6dae8da9132c977d6641bf6cffd7649e76"
+    },
+    {
+      "at": "2026-11-09T17:38:28.363Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b25e6d80-51d8-4abf-818e-86cde45b6856",
+      "path": "images/05_服装结构与细节/衣领与V形结构.png",
+      "storage": "saved",
+      "sha256": "23399e0cd85bdd62318891b426a659485f7d5b68ef05ac60effe581a93d27f85"
+    },
+    {
+      "at": "2026-11-09T17:38:28.569Z",
+      "action": "artifact-registered",
+      "artifactId": "a-69204476-d9ff-4b2d-83b0-87ffd78850b3",
+      "path": "images/05_服装结构与细节/袜口与校徽细节.png",
+      "storage": "saved",
+      "sha256": "85beaecb1a6a983ab3439a14b993e9ebc4d97f6866e1e13c941c350b5bd2fb1a"
+    },
+    {
+      "at": "2026-11-09T17:38:28.773Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
+      "path": "images/06_已选主参考与配色/雾枝_学院制服主参考_v1.6.png",
+      "storage": "saved",
+      "sha256": "2047ad9031c9a6570e882a9e4f99a91f96c7dd2246d98097f8672d9b33756dd5"
+    },
+    {
+      "at": "2026-11-09T17:38:28.988Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1e238ff0-04ff-41b6-936e-4d807bb8d08f",
+      "path": "images/06_已选主参考与配色/雾枝角色配色方案对比表.png",
+      "storage": "saved",
+      "sha256": "e72b80d62c5053adc67faad87dee94f83d01f3cca5996d18d79d30395d1740e5"
+    },
+    {
+      "at": "2026-11-09T17:38:29.269Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9d07c50a-77e2-477e-b988-654ae7cf1424",
+      "path": "images/07_历次绘图探索/a_detailed_anime_style_character_design_detail_she.png",
+      "storage": "saved",
+      "sha256": "445f5ec8f61d27cc815e8bb4c2c0e5d3dafe52cab2d9d1699e8166c02e5d701b"
+    },
+    {
+      "at": "2026-11-09T17:38:29.719Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5884465a-81af-4aef-ac0a-8e54d5e7def4",
+      "path": "images/07_历次绘图探索/a_detailed_clean_anime_character_design_board_wit.png",
+      "storage": "saved",
+      "sha256": "63abddbf155f15d3b3db70b50014b9d86609269638dd734727678f85b7dad024"
+    },
+    {
+      "at": "2026-11-09T17:38:30.058Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3a8fd531-4536-4b32-9dd3-d365a65fc00e",
+      "path": "images/07_历次绘图探索/a_detailed_clean_anime_style_character_design_she.png",
+      "storage": "saved",
+      "sha256": "51896d7951c4d032df1c211bf01538a884584ef726f7abad4979ba919ae8a695"
+    },
+    {
+      "at": "2026-11-09T17:38:30.491Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1fda1cc0-10df-4b9d-9e2b-f9d6c7412489",
+      "path": "images/07_历次绘图探索/a_detailed_polished_anime_character_design_shee.png",
+      "storage": "saved",
+      "sha256": "3ecddaded5c4e79d1fd7a4cab0e9e469407fa7b988c06257f47f2528db190812"
+    },
+    {
+      "at": "2026-11-09T17:38:30.769Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2b796196-2fb4-432a-843d-b4b1f0b7ad82",
+      "path": "images/07_历次绘图探索/a_detailed_polished_anime_style_character_desig.png",
+      "storage": "saved",
+      "sha256": "7cd51958fd641b06ea893f2fe8c9433ae30680ce55eb17880924435d0ad9d0c1"
+    },
+    {
+      "at": "2026-11-09T17:38:31.045Z",
+      "action": "artifact-registered",
+      "artifactId": "a-25174193-f299-4311-9961-19571d24a6d8",
+      "path": "images/07_历次绘图探索/a_highly_detailed_anime_character_design_sheet_cl.png",
+      "storage": "saved",
+      "sha256": "5451b26f47d77617b10ab57cad62e4c2feb1dc150fa7a3c31695d027ffdc4b96"
+    },
+    {
+      "at": "2026-11-09T17:38:31.317Z",
+      "action": "artifact-registered",
+      "artifactId": "a-65cbff3f-3d8c-42b5-b922-b11cfb6bedcb",
+      "path": "images/07_历次绘图探索/a_highly_detailed_anime_style_character_design_com.png",
+      "storage": "saved",
+      "sha256": "ae60ac305cbaf4b3f75d4f8937e6f9a9d975b13373439f5d5ca0070716608631"
+    },
+    {
+      "at": "2026-11-09T17:38:31.581Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7ee98a54-44d7-4b72-96b1-f2971720ab73",
+      "path": "images/07_历次绘图探索/a_highly_detailed_multi_panel_character_design.png",
+      "storage": "saved",
+      "sha256": "a9bf1c3e22f22141bb23f3065396dda43544de6a1943b902f78610cb5869cdb9"
+    },
+    {
+      "at": "2026-11-09T17:38:31.822Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a6731fc3-92c7-419b-844f-0e2cc49db862",
+      "path": "images/07_历次绘图探索/a_highly_detailed_polished_anime_character_design.png",
+      "storage": "saved",
+      "sha256": "7bbab18d74b320f89eb612cddc7b5418dc3472af6f7983926fe1475f8f85a87f"
+    },
+    {
+      "at": "2026-11-09T17:38:32.098Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f943cdda-244a-46c1-96e0-d55ef441f2f9",
+      "path": "images/07_历次绘图探索/wide_clean_character_design_sheet_in_soft_anime_s.png",
+      "storage": "saved",
+      "sha256": "7af9ab7f774a220724d75bbd2b5689080750ade4e71e8471a830e2eac34724bd"
+    },
+    {
+      "at": "2026-11-09T17:38:32.814Z",
+      "action": "artifact-registered",
+      "artifactId": "a-439e1df3-a1ca-4ea7-8443-ab6407995b84",
+      "path": "images/07_历次绘图探索/wide_highly_detailed_anime_character_design_comp.png",
+      "storage": "saved",
+      "sha256": "8077d9030e6fa7324672ebb05ae3c691b451c9116ed8f93567da1a0a661609b7"
+    },
+    {
+      "at": "2026-11-09T17:38:33.225Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3b762c15-78c9-47f7-ba94-990abfaa3d07",
+      "path": "images/07_历次绘图探索/发型与配色探索设计板.png",
+      "storage": "saved",
+      "sha256": "942782dc964e952655362fb3aae9d64ad169aab560008cadd8e923cda9da059c"
+    },
+    {
+      "at": "2026-11-09T17:38:33.520Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dbe37112-4aca-468a-aee8-2094694a231a",
+      "path": "images/07_历次绘图探索/淡然疏离系面部设计探索.png",
+      "storage": "saved",
+      "sha256": "b4509ce0c327f0dc3a6d6ce0d7fc288e0c3cb61bdd76e75ca1e9a8676a8db2f4"
+    },
+    {
+      "at": "2026-11-09T17:38:33.845Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b864c9a0-063b-46b2-8bea-c98ea60519cf",
+      "path": "images/07_历次绘图探索/清冷学院制服设计图.png",
+      "storage": "saved",
+      "sha256": "841efed7249931ca5ec37839c5a591f466595b7a3a5049df90bf7685263614ad"
+    },
+    {
+      "at": "2026-11-09T17:38:34.123Z",
+      "action": "artifact-registered",
+      "artifactId": "a-282aa40b-1818-4669-a7c3-218926c0eb4b",
+      "path": "images/07_历次绘图探索/清冷学院制服设计探索.png",
+      "storage": "saved",
+      "sha256": "c7bee6e647a2f53d9a23ac5e15dfa1a69adb691a747bc0b6bf81992eb6292f2a"
+    },
+    {
+      "at": "2026-11-09T17:38:34.364Z",
+      "action": "artifact-registered",
+      "artifactId": "a-02695077-15fb-4b0a-a8a6-9d6424582493",
+      "path": "images/07_历次绘图探索/清冷少女头饰设计修订板.png",
+      "storage": "saved",
+      "sha256": "be134ce8847558a2dd98d5b0fb7ada6677c8453a029fc1cbb38eee4399f87161"
+    },
+    {
+      "at": "2026-11-09T17:38:34.602Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e30b1d46-cb36-44f6-add7-e3e2500fabbb",
+      "path": "images/07_历次绘图探索/薰衣草学院制服配饰设定图.png",
+      "storage": "saved",
+      "sha256": "9906f34a5b75546b7eb81b43e5949d48d3d16017e3074feedb798f7000555d85"
+    },
+    {
+      "at": "2026-11-09T17:38:35.539Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8eb44043-72f6-456b-852c-015e6d7e5eb9",
+      "path": "images/07_历次绘图探索/薰衣草学院少女设定集.png",
+      "storage": "saved",
+      "sha256": "7319a02b98cf8a75edc91095f15e104b9b0193fdd32b940af1333c4ffb7c8319"
+    },
+    {
+      "at": "2026-11-09T17:38:35.820Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dadcd7cd-e022-45cb-9b86-23cee34622b7",
+      "path": "images/07_历次绘图探索/角色头部设计探索板.png",
+      "storage": "saved",
+      "sha256": "1a2eed8ca95b0df9e1a986b55f49a6faae68d62f22062aeabed0a0ddba74e253"
+    },
+    {
+      "at": "2026-11-09T17:38:36.092Z",
+      "action": "artifact-registered",
+      "artifactId": "a-120769e5-a995-4360-b65c-c74908ddfe40",
+      "path": "images/07_历次绘图探索/静谧图书馆中的银发少女.png",
+      "storage": "saved",
+      "sha256": "3ce3ebde78b5b5e8b2c5b7c6bc7eba65f05f28f30a9b0744aa96b98ed2938906"
+    },
+    {
+      "at": "2026-11-09T17:38:36.402Z",
+      "action": "artifact-registered",
+      "artifactId": "a-56c8e9bc-8dd1-44fe-9f5c-4242f7aaa36a",
+      "path": "images/07_历次绘图探索/静谧学院的银发少女.png",
+      "storage": "saved",
+      "sha256": "1fa3410bc640c6868383223617c8d9ad37fc9689d12e8e64d4916bbe403d94bb"
+    },
+    {
+      "at": "2026-11-09T17:38:36.677Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ddd0240b-a7a9-49a0-8866-df2e7993a410",
+      "path": "images/07_历次绘图探索/静谧星徽学院少女角色立绘.png",
+      "storage": "saved",
+      "sha256": "f7cad5eecd3ecf50847bdad2c596f95255eab5e7f3bb62bd76a5a84537b0376f"
+    },
+    {
+      "at": "2026-11-09T17:38:36.963Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ba9f5a30-a662-4c39-89ed-4630f8dee354",
+      "path": "images/07_历次绘图探索/静谧窗光下的银发少女.png",
+      "storage": "saved",
+      "sha256": "99d7d28dc6acf13f85ef645f8335940d135219e8be3a677c0f46960574760f7f"
+    },
+    {
+      "at": "2026-11-09T17:39:24.651Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1c58dd4b-9ee8-4ce6-a5fe-177f02ffed65",
+      "path": "attachments/OC_设计需求探索_对话记录_2026-11-10.md",
+      "storage": "saved",
+      "sha256": "d3dddaa5839dec2933bf29743b8b246f369016283b5b36bf0ca2727741f80de4"
+    },
+    {
+      "at": "2026-11-09T17:43:51.153056Z",
+      "action": "artifact-moved",
+      "artifactId": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
+      "from": "attachments/OC_角色设定_v0.9.md",
+      "path": "attachments/历史版本/OC_角色设定_v0.9.md"
+    },
+    {
+      "at": "2026-11-09T17:43:51.153693Z",
+      "action": "artifact-moved",
+      "artifactId": "a-2beb583d-f2cf-43f9-a74e-154e08e04753",
+      "from": "attachments/OC_角色设定_v0.9.yaml",
+      "path": "attachments/历史版本/OC_角色设定_v0.9.yaml"
+    },
+    {
+      "at": "2026-11-09T17:47:51.695Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b415dff1-d85c-4727-8515-5af021b6613a",
+      "path": "images/08_组件设计/百合头饰专项设计_v1.png",
+      "storage": "saved",
+      "sha256": "1b8bc3e057058f97ec50e344b7a960c6946ae6d70e69fa58217e4c53cc336d13"
+    },
+    {
+      "at": "2026-11-09T17:53:17.341Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f9862179-486c-4384-ae5a-096be08c841e",
+      "path": "images/08_组件设计/百合头饰专项设计_v2.png",
+      "storage": "saved",
+      "sha256": "12d0db6066d2621e86fba856eba64a145144bba5d207bee6e4d1cb5996223959"
+    },
+    {
+      "at": "2026-11-09T18:01:30.170Z",
+      "action": "artifact-registered",
+      "artifactId": "a-36cfafd4-0b28-48fe-a79c-90db42a4ce4c",
+      "path": "images/08_组件设计/百合头饰_正面透明素材_v1.png",
+      "storage": "saved",
+      "sha256": "dc49676380ef1ca8164e50ccaa2b5fe22e350a36360591963153387b1d6dd17e"
+    },
+    {
+      "at": "2026-11-09T18:02:57.886Z",
+      "action": "artifact-registered",
+      "artifactId": "a-204e693c-abb3-43d6-8bfe-0f77eab92b5a",
+      "path": "images/08_组件设计/校徽_透明清晰化草稿_v1.png",
+      "storage": "saved",
+      "sha256": "147113a084b1a529b609ab0f137ddbce8ebe4a89863a45c04b59a5d7af198ef3"
+    },
+    {
+      "at": "2026-11-09T18:05:34.542Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c10da4ef-ed29-4200-afaa-9eaeba516cff",
+      "path": "images/08_组件设计/学院制服结构探索_v1.png",
+      "storage": "saved",
+      "sha256": "946a144e2eeff744b7e6d0016305a6030c40f119c468efe43acceb967ad241e6"
+    },
+    {
+      "at": "2026-11-09T18:09:14.792Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e7d1d687-691a-40a2-913f-845aaacf1a8e",
+      "path": "images/08_组件设计/深蓝常服结构探索_v1.png",
+      "storage": "saved",
+      "sha256": "be2b36a47a5fe25238ebb8818d420dfc1f1a3a0412f1d682d36fa1c1137b2d67"
+    },
+    {
+      "at": "2026-11-09T18:13:01.846Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3d8a6b2f-9132-476d-9e80-e87b63ddbd52",
+      "path": "images/08_组件设计/深蓝常服结构探索_v2.png",
+      "storage": "saved",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0"
+    },
+    {
+      "at": "2026-11-10T01:12:33.489Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fed20b63-e2be-4873-b765-9fd82fe78a15",
+      "path": "images/08_组件设计/深蓝常服_穿着比例测试_v1.png",
+      "storage": "saved",
+      "sha256": "1bf1fe800ff963da39e5956503f89f0414f6f8ad3c5e5747385820b767337d7d"
+    },
+    {
+      "at": "2026-11-10T05:35:25.973Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aca005d7-8d89-45e1-b77f-acda371464ad",
+      "path": "images/08_组件设计/常服_15岁18岁比例对比_v1.png",
+      "storage": "saved",
+      "sha256": "9eb44a73775baa40182c80860dd5dc6f4dc564570740970c5ceef3a424e2822e"
+    },
+    {
+      "at": "2026-11-10T06:01:21.063Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03914416-36b6-4168-9ae1-710b603ba67e",
+      "path": "images/08_组件设计/15岁_面部发型多视角_v1.png",
+      "storage": "saved",
+      "sha256": "692bec22183c7675d153916c3c9be28af13e3a14107c512433cebdef31dec1ec"
+    },
+    {
+      "at": "2026-11-10T06:07:27.313Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1f095641-b52c-4dc6-8535-b55db53fa44b",
+      "path": "images/08_组件设计/15岁_面部发型多视角_v2.png",
+      "storage": "saved",
+      "sha256": "29a8373887e10175b368cecaa257352a5961c14081495012ed0fb3c7079439b3"
+    },
+    {
+      "at": "2026-11-10T06:07:28.443Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03914416-36b6-4168-9ae1-710b603ba67e",
+      "path": "images/08_组件设计/15岁_面部发型多视角_v1.png",
+      "storage": "saved",
+      "sha256": "692bec22183c7675d153916c3c9be28af13e3a14107c512433cebdef31dec1ec"
+    },
+    {
+      "at": "2026-11-10T13:25:09.411Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aac132f0-786a-4812-88f1-378cc10ac0ff",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v1.png",
+      "storage": "saved",
+      "sha256": "adfd3e97cb6dd90af676f7eaeb1c8a0fe523896c6442a14a177781bb454e5195"
+    },
+    {
+      "at": "2026-11-10T19:44:27.323Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
+      "storage": "saved",
+      "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed"
+    },
+    {
+      "at": "2026-11-10T19:47:18.421Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ee992a9b-e762-48a3-b2b8-9b5f61d94b60",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v4.png",
+      "storage": "saved",
+      "sha256": "74abaadb19f08b77409175e5eadaa01ddb65fc5a9f0627d3d70c9c18a39af415"
+    },
+    {
+      "at": "2026-11-10T19:47:19.451Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
+      "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
+      "storage": "saved",
+      "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed"
+    },
+    {
+      "at": "2026-11-10T19:57:14.518Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68cf815-09ca-407c-b1db-fa52c92695bc",
+      "path": "images/08_组件设计/面部发型_多视角探索_v5.png",
+      "storage": "saved",
+      "sha256": "b7e3fee7e7710f84dd4ce1c12c1863715e533e34b475e8dc82e7690786988fde"
+    },
+    {
+      "at": "2026-11-10T19:59:28.023Z",
+      "action": "artifact-registered",
+      "artifactId": "a-312c78bf-f025-4aac-987f-5e8ace08346d",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v1.png",
+      "storage": "saved",
+      "sha256": "6eb4952464e00e991be6a53abdb3feb8e862aaf7d6becb18512e48ef27e0f73c"
+    },
+    {
+      "at": "2026-11-10T20:03:08.469Z",
+      "action": "artifact-registered",
+      "artifactId": "a-64802d54-b163-4e92-8234-c5c8bca6f6bd",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v2.png",
+      "storage": "saved",
+      "sha256": "e0b8bc2de11b02d125339203fe08400f91e291599fbbcfb3c4b2f2aa7ef03ae4"
+    },
+    {
+      "at": "2026-11-10T20:03:09.674Z",
+      "action": "artifact-registered",
+      "artifactId": "a-312c78bf-f025-4aac-987f-5e8ace08346d",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v1.png",
+      "storage": "saved",
+      "sha256": "6eb4952464e00e991be6a53abdb3feb8e862aaf7d6becb18512e48ef27e0f73c"
+    },
+    {
+      "at": "2026-11-10T20:06:40.552Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0510a1ef-de69-4b47-bda7-67f47327481d",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v3.png",
+      "storage": "saved",
+      "sha256": "e560c44439b47197e3b8cd4dcbc60df215ee8161b365c162b29e688e533c7375"
+    },
+    {
+      "at": "2026-11-10T20:06:41.729Z",
+      "action": "artifact-registered",
+      "artifactId": "a-64802d54-b163-4e92-8234-c5c8bca6f6bd",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v2.png",
+      "storage": "saved",
+      "sha256": "e0b8bc2de11b02d125339203fe08400f91e291599fbbcfb3c4b2f2aa7ef03ae4"
+    },
+    {
+      "at": "2026-11-10T20:09:32.695Z",
+      "action": "artifact-registered",
+      "artifactId": "a-09a45c1d-fcc3-4c28-a40f-5d7989d1e361",
+      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v4.png",
+      "storage": "saved",
+      "sha256": "e05a624a492b740cda697d13fb65fa7ec48163b410b510bee41d794ba8f37e82"
+    },
+    {
+      "at": "2026-11-10T20:12:12.851Z",
+      "action": "artifact-registered",
+      "artifactId": "a-69843fe6-2571-4deb-a967-b2ca487695b2",
+      "path": "images/08_组件设计/15岁_学院制服三分之四立绘_v1.png",
+      "storage": "saved",
+      "sha256": "0c3773b71d051d2c6b66b5fa0b5df52310576652b4806c2c4c5bd6231c998196"
+    },
+    {
+      "at": "2026-11-11T03:49:35.725Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "f6199aa32e2de8fde948ad011c6428195fe22ec4f08ce6d60fa647201e699e86"
+    },
+    {
+      "at": "2026-11-11T03:49:51.359Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bade26c4-cdf8-48ea-9957-947c8e0192f6",
+      "path": "images/08_组件设计/15岁_学院制服背面草稿_v1.png",
+      "storage": "saved",
+      "sha256": "966a5181750ef4a9fbfa8b8a364fe7f28055bc4fa01f6ee8fd3975b648ad2d3f"
+    },
+    {
+      "at": "2026-11-11T04:06:10.436Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0e8bfc7d-b617-4e55-bb2d-109e967a58bf",
+      "path": "images/08_组件设计/15岁_学院制服背面草稿_v2.png",
+      "storage": "saved",
+      "sha256": "77a6a297edbc9e2ea3dd6086b105740dfcbbdaecc44fe4822eaa1ce6f902b8bc"
+    },
+    {
+      "at": "2026-11-11T04:15:12.267Z",
+      "action": "artifact-registered",
+      "artifactId": "a-74bd409d-67bd-4f4b-b98a-e9fce5ae1e4e",
+      "path": "images/03_用户原始参考图/头发前后分布参考_20261111.png",
+      "storage": "saved",
+      "sha256": "4e391453b2b444b71333b1b778e0558f356457ccbd9acfdc8174e9b4b24723ce"
+    },
+    {
+      "at": "2026-11-11T04:15:25.420Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1f5e05dd-4f91-4571-9f1c-0339ac266108",
+      "path": "images/08_组件设计/15岁_制服正面_头发前后分布探索_v1.png",
+      "storage": "saved",
+      "sha256": "e8742a7232747dc01ab8d818770e0d1b816590672a9a8cb9c7ab8e3738b09d1c"
+    },
+    {
+      "at": "2026-11-11T04:15:35.674Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "7864defa4e4cac213d7893b09d7da87be4f2ac1c67f56f48537cb231c9917b95"
+    },
+    {
+      "at": "2026-11-11T04:18:11.173Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "a435fc5620f5bfc3f25210c3e7262b9ff99ca61da651f73e8f493536ea406138"
+    },
+    {
+      "at": "2026-11-11T04:20:40.576Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c398e99d-82b7-4bff-9293-bea4ca71d9cd",
+      "path": "images/08_组件设计/15岁_学院制服四视图探索_v1.png",
+      "storage": "saved",
+      "sha256": "a0323d866e6734e8d8e54bb94294a11418a4b130717d3fc778139dd37d38a1ba"
+    },
+    {
+      "at": "2026-11-11T04:23:41.045Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2c01ef52-c28e-4f41-85f7-6fa9ee7b5f34",
+      "path": "images/08_组件设计/18岁_学院制服正面探索_v1.png",
+      "storage": "saved",
+      "sha256": "80972c1529d8f3d2411d4d200199bc1c8fa7375686cb58a2c1b6ec39b4a32002"
+    },
+    {
+      "at": "2026-11-11T04:23:50.579Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "88cd72db212c86348a59202f930483a236a5b5bf39dacb049417bdde44263cb6"
+    },
+    {
+      "at": "2026-11-11T04:26:20.522Z",
+      "action": "artifact-registered",
+      "artifactId": "a-20cad20e-b552-4117-aee0-82991d72d92d",
+      "path": "images/08_组件设计/15岁_深蓝常服正面探索_v1.png",
+      "storage": "saved",
+      "sha256": "25bde873bdcd1b98e493fb3604f928d11ca7f6dc9d1004452d1f59a551c5a2e6"
+    },
+    {
+      "at": "2026-11-11T04:26:31.907Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "266b76a65ea305f29c02f0c32c5e49a094bc8c3218c23bc41fa538eae468363e"
+    },
+    {
+      "at": "2026-11-11T04:27:40.690Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "7509889b0ac7ed5fa35e08cf7505e507d940da188718c8d45a3868708efbb9b8"
+    },
+    {
+      "at": "2026-11-11T04:29:10.781Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b61d50cf-c67a-43fc-a3c5-4c955f6114bd",
+      "path": "images/08_组件设计/15岁_深蓝常服四视图探索_v1.png",
+      "storage": "saved",
+      "sha256": "ea1a6d41156c1759f8763b5e7c664934954e7b31672bc183fa5f73ade68ec8c4"
+    },
+    {
+      "at": "2026-11-11T04:31:23.541Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4d761d89-c362-4c22-aa1b-6207431aff45",
+      "path": "images/08_组件设计/18岁_深蓝常服正面探索_v1.png",
+      "storage": "saved",
+      "sha256": "b6a5c8fce300a92a790daf1745042a5f34175924f8cd2a1a98b9742caf452a57"
+    },
+    {
+      "at": "2026-11-11T04:31:34.130Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "b0b72b2a86880ae631125f3758fcf919fe4c75c41f0dd320c882a598b4f300c2"
+    },
+    {
+      "at": "2026-11-11T05:57:26.869Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f17c6b6a-d7d6-4b37-b3e5-af698b5cfe9e",
+      "path": "images/08_组件设计/18岁_深蓝常服四视图探索_v1.png",
+      "storage": "saved",
+      "sha256": "2aaa35479d1ff07b8a66eed4c29015c0656649434c01ed79c5e724da89d8105b"
+    },
+    {
+      "at": "2026-11-11T05:57:37.256Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "ef0537bf8b2494d5832c3f8bc5a6ac08f87abf78fb5c3086556b99a4e7d80609"
+    },
+    {
+      "at": "2026-11-11T06:10:39.803Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a85b195b-046d-40d5-b596-50e9cc081bf6",
+      "path": "images/08_组件设计/18岁_学院制服四视图探索_v1.png",
+      "storage": "saved",
+      "sha256": "64fb0cfc70cc1c1194c77c7c63ba726ba163a70e95cf1b31673dd629108f36c3"
+    },
+    {
+      "at": "2026-11-11T06:11:01.025Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "6efbc939765818c3b4b60a852dc42874f17bf517e31ed027395a776299c2e861"
+    },
+    {
+      "at": "2026-11-11T07:29:01.665Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7f5ec10a-7521-42bd-ac1a-ecc86bc85a21",
+      "path": "images/08_组件设计/15岁_面部固定参考候选_v1.png",
+      "storage": "saved",
+      "sha256": "236b550cca8e3eefaf25d900c38429bc1e18e2fa44d791e9efee15eadd824358"
+    },
+    {
+      "at": "2026-11-11T07:29:20.945Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "7a613aad3341fefb036bf1bab073f0707b84bf8cad80bb15740de78299fee420"
+    },
+    {
+      "at": "2026-11-11T07:36:16.727Z",
+      "action": "artifact-registered",
+      "artifactId": "a-99659cd2-68eb-4099-9b41-00f733eda2c9",
+      "path": "images/03_用户原始参考图/15岁圆脸年龄感参考_20261111.png",
+      "storage": "saved",
+      "sha256": "abb602400d12c6782a6e61e87c1eb3d22d71bdf1b72ce77f683ba6ebe765ac54"
+    },
+    {
+      "at": "2026-11-11T07:36:17.472Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c0408e79-b611-4664-b240-d0dc792a0b22",
+      "path": "images/08_组件设计/15岁_面部固定参考候选_v2.png",
+      "storage": "saved",
+      "sha256": "809268687f162f08cfc8a1166bc9239ade44ed40ceb09cbdd44f55a30b952618"
+    },
+    {
+      "at": "2026-11-11T07:52:11.213Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6c9fd519-c853-48a6-9805-b58a1e4420eb",
+      "path": "images/08_组件设计/眼睛与睫毛多视角参考候选_v1.png",
+      "storage": "saved",
+      "sha256": "73841e89254eff07cbbd37e9187753d28d87fd041a5d41580c1bd7a1fbc64c4d"
+    },
+    {
+      "at": "2026-11-11T07:52:29.682Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
+      "storage": "saved",
+      "sha256": "bc66257b069f42fd078617f40dfdedabec6477a134d9f67b93d1389716fd0835"
+    },
+    {
+      "at": "2026-11-11T08:14:46.348Z",
+      "action": "artifact-registered",
+      "artifactId": "a-45e8dc30-4f67-4db2-9770-d21fd7688f18",
+      "path": "images/08_组件设计/眼睛画法_三参考候选_v2.png",
+      "storage": "saved",
+      "sha256": "955daf4cdb5974f304dcb29d0b9df7b96c053b6719c8e69929d9dd71a453bd43"
+    },
+    {
+      "at": "2026-11-11T08:17:49.551Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ed8ba5c3-cee4-4ebf-a427-bc099f64c199",
+      "path": "images/08_组件设计/眼睛_三张原图直接参考_v1.png",
+      "storage": "saved",
+      "sha256": "ab688bd48a4987bf7ea131090ebd702ccd523b1aadf3bc07d27040cfe26a3758"
+    },
+    {
+      "at": "2026-11-11T08:20:42.804Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bf3d75f3-af4a-4fe1-93bb-c7b2510f944a",
+      "path": "images/08_组件设计/三张原图_眼部逐张重绘_v1.png",
+      "storage": "saved",
+      "sha256": "88ab91b692a481c11be0b0b3dee70a1c64d48e875827f8e74c817ac7b68f24d0"
+    }
+  ]
+}

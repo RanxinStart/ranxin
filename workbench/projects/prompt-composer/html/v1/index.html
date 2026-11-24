@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>角色部位替换 · 提示词构建台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F2C3B'/%3E%3Crect x='9' y='9' width='6' height='14' rx='2' fill='%23CBD7E1'/%3E%3Crect x='17' y='9' width='6' height='14' rx='2' fill='%23225D74'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --canvas: #F7F8FA;
+    --surface: #FFFFFF;
+    --soft: #EDF1F5;
+    --soft-2: #F2F5F8;
+    --ink: #1F2C3B;
+    --ink-2: #33475C;
+    --muted: #586B7F;
+    --line: #D8E1E9;
+    --line-soft: #E7EDF2;
+    --accent: #225D74;
+    --accent-ink: #17414F;
+    --accent-soft: #E0F0F5;
+    --good: #246049;
+    --bad: #A72E42;
+    --sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --radius: 12px;
+    --radius-sm: 7px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.65;
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 滚动条：细、冷灰，不与内容争注意力 */
+  * { scrollbar-width: thin; scrollbar-color: #C6D2DC transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: #C6D2DC; border: 3px solid transparent; background-clip: content-box; border-radius: 8px; }
+  *::-webkit-scrollbar-thumb:hover { background: #AEBECD; background-clip: content-box; }
+  *::-webkit-scrollbar-track { background: transparent; }
+
+  .shell {
+    position: relative;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 28px 56px;
+  }
+
+  /* ---------- 页头：一枚编号 + 一句说明 + 一行页签 ---------- */
+  .masthead { padding: 34px 0 0; border-bottom: 1px solid var(--line); }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow .rule { width: 16px; height: 1px; background: var(--accent); }
+  .eyebrow .slash { color: var(--line); }
+
+  h1 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: clamp(28px, 3.2vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    margin: 14px 0 10px;
+    color: var(--ink);
+  }
+
+  .lede {
+    max-width: 70ch;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+  .lede b { font-weight: 600; color: var(--ink-2); }
+  .lede .k1 {
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 rgba(31, 44, 59, .18);
+  }
+  .lede .k2 {
+    color: var(--accent-ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 rgba(34, 93, 116, .3);
+  }
+
+  .tabs { display: flex; gap: 2px; margin-top: 20px; }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px 11px;
+    font-size: 13px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab .idx { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); }
+  .tab.is-active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .tab.is-active .idx { color: var(--accent); }
+  .tab--ghost { color: #8798A8; }
+  .tab--ghost .idx { color: #B4C1CD; }
+
+  /* ---------- 主体：两栏 ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 20px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .panel__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 13px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .panel__head h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: .01em;
+    color: var(--ink);
+  }
+  .num {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    color: var(--accent);
+  }
+  .panel__sub {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .panel__sub b { font-weight: 600; color: var(--ink-2); }
+  .dot-sep { color: #B9C7D3; margin: 0 1px; }
+  .nb { white-space: nowrap; }
+
+  /* ---------- 参考图 ---------- */
+  .refs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px 20px 0;
+  }
+  .ref {
+    position: relative;
+    padding: 11px 12px 10px;
+    background: var(--soft-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .ref::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: var(--ink);
+  }
+  .ref--2::before { background: var(--accent); }
+  .ref--2 { background: rgba(224, 240, 245, .42); border-color: #CFE2EA; }
+  .ref__top { display: flex; align-items: center; gap: 7px; }
+  .ref__badge {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .04em;
+    color: #fff;
+    background: var(--ink);
+    border-radius: 3px;
+  }
+  .ref--2 .ref__badge { background: var(--accent); }
+  .ref__role { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .ref--2 .ref__role { color: var(--accent-ink); }
+  .ref__desc { margin: 6px 0 8px; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .ref__en {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    color: #7A8B9D;
+  }
+
+  .ref-hint {
+    margin: 10px 20px 0;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ---------- 方案与占比 ---------- */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 20px 13px;
+    margin-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .presets__head { display: flex; align-items: center; gap: 10px; min-height: 16px; }
+  .presets__label {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #7C8B9A;
+  }
+  .presets__hint {
+    margin-right: auto;
+    min-width: 0;
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preset-rows { display: flex; flex-direction: column; gap: 6px; }
+  .preset-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 6px;
+    align-items: start;
+  }
+  .preset-row__tag {
+    padding-top: 7px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .04em;
+    color: #8595A4;
+  }
+  .preset-row__chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .chip {
+    height: 26px;
+    padding: 0 9px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ink-2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+  }
+  .chip:hover { background: var(--soft); border-color: #C6D2DC; color: var(--ink); }
+  .chip:active { background: #E3EAF0; }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chip.is-on {
+    background: var(--accent-soft);
+    border-color: #9EBFCE;
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .chip.is-on:hover { background: #D6E9F0; border-color: #86AEBF; }
+
+  .tally { display: flex; align-items: center; gap: 8px; flex: none; }
+  .tally__bar {
+    display: flex;
+    flex: none;
+    width: 84px;
+    height: 5px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--soft);
+  }
+  .tally__seg { height: 100%; transition: width .3s cubic-bezier(.4, 0, .2, 1); }
+  .tally__seg--1 { background: #C0CDD8; }
+  .tally__seg--2 { background: var(--accent); }
+  .tally__nums {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tally__nums b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+  .tally__nums .n2 { color: var(--accent-ink); }
+
+  /* ---------- 分组 ---------- */
+  .groups { padding: 4px 0 0; }
+  .group { border-bottom: 1px solid var(--line-soft); }
+  .group:last-child { border-bottom: 0; }
+
+  .group > summary {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    background: #FCFDFE;
+    border-bottom: 1px solid var(--line-soft);
+    cursor: pointer;
+    list-style: none;
+    transition: background .16s ease;
+  }
+  .group > summary::-webkit-details-marker { display: none; }
+  .group > summary:hover { background: var(--soft); }
+  .group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .group__index {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .08em;
+    color: var(--accent);
+    min-width: 16px;
+  }
+  .group__name { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .group__hint { font-size: 11px; color: var(--muted); }
+  .group__meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .03em;
+    color: #56697C;
+    font-variant-numeric: tabular-nums;
+  }
+  .group__meta::before {
+    content: "";
+    width: 38px;
+    height: 4px;
+    border-radius: 2px;
+    flex: none;
+    background: linear-gradient(90deg, #C0CDD8 0 var(--r1, 100%), var(--accent) var(--r1, 100%) 100%);
+  }
+  .group__quick {
+    position: absolute;
+    right: 38px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s ease;
+  }
+  .group__meta { transition: opacity .16s ease; }
+  .group > summary:hover .group__meta,
+  .group > summary:focus-within .group__meta { opacity: 0; }
+  .group > summary:hover .group__quick,
+  .group > summary:focus-within .group__quick { opacity: 1; pointer-events: auto; }
+  .mini {
+    height: 21px;
+    padding: 0 7px;
+    font-family: inherit;
+    font-size: 10.5px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .mini:hover { color: var(--accent-ink); border-color: #B4CDD8; background: var(--accent-soft); }
+
+  .chev {
+    width: 6px;
+    height: 6px;
+    border-right: 1.3px solid #93A2B1;
+    border-bottom: 1.3px solid #93A2B1;
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform .18s ease;
+    flex: none;
+  }
+  .group[open] .chev { transform: rotate(225deg) translate(-1px, -1px); }
+
+  .rows { padding: 2px 0 6px; }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 118px 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 5px 20px;
+    transition: background .14s ease;
+  }
+  .row + .row { box-shadow: inset 0 1px 0 rgba(216, 225, 233, .55); }
+  .row:hover { background: #F3F7FA; }
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 0;
+    width: 2px;
+    background: transparent;
+    border-radius: 0 2px 2px 0;
+    transition: background .16s ease;
+  }
+  .row[data-src="1"]::before { background: #CBD7E1; }
+  .row[data-src="2"]::before { background: var(--accent); }
+  .row[data-src="2"] { background: linear-gradient(90deg, rgba(34, 93, 116, .055), rgba(34, 93, 116, 0) 46%); }
+
+  .row__name {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row[data-src="2"] .row__name { color: var(--accent-ink); font-weight: 500; }
+
+  .seg {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 2px;
+    width: 92px;
+    background: var(--soft);
+    border-radius: var(--radius-sm);
+  }
+  .seg__btn {
+    height: 24px;
+    padding: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .02em;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+  .seg__btn:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+  .seg__btn[aria-checked="true"] { color: #fff; font-weight: 600; }
+  .seg__btn--1[aria-checked="true"] { background: var(--ink); box-shadow: 0 1px 2px rgba(31, 44, 59, .28); }
+  .seg__btn--2[aria-checked="true"] { background: var(--accent); box-shadow: 0 1px 2px rgba(34, 93, 116, .32); }
+  .seg__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .row__note {
+    width: 100%;
+    height: 26px;
+    padding: 0 6px;
+    font-family: inherit;
+    font-size: 11.5px;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .row__note::placeholder { color: #8B9AA8; }
+  .row__note:hover { background: var(--soft-2); }
+  .row__note:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(34, 93, 116, .12);
+  }
+
+  /* ---------- 补充要求 ---------- */
+  .extra { padding: 14px 20px 4px; border-top: 1px solid var(--line-soft); }
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .field-label span { font-weight: 400; color: var(--muted); font-size: 11px; }
+  textarea {
+    width: 100%;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--soft-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    resize: vertical;
+  }
+  textarea::placeholder { color: #8B9AA8; }
+  textarea:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(34, 93, 116, .12);
+  }
+
+  /* ---------- 高级 ---------- */
+  .advanced { margin: 10px 20px 18px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .advanced > summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  .advanced > summary::-webkit-details-marker { display: none; }
+  .advanced > summary:hover { color: var(--ink); }
+  .advanced[open] > summary { color: var(--ink); font-weight: 600; }
+  .adv-hint { margin: 8px 0; font-size: 10.5px; line-height: 1.8; color: var(--muted); }
+  .adv-hint code {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 4px;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    border-radius: 3px;
+  }
+  #template { min-height: 132px; font-family: var(--mono); font-size: 11.5px; }
+  .adv-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .warn { font-size: 10.5px; color: var(--bad); }
+  .warn[hidden] { display: none; }
+
+  /* ---------- 输出面板 ---------- */
+  .panel--output {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 18px;
+    max-height: calc(100vh - 36px);
+  }
+  .panel--output .panel__head { align-items: flex-start; }
+
+  .live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 3px 7px;
+    background: var(--accent-soft);
+    border-radius: 100px;
+  }
+  .live i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .35; transform: scale(.82); }
+  }
+
+  .out__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    padding: 14px 16px 0;
+  }
+
+  pre.prompt {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 14px 15px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--ink-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #FBFCFD;
+    border: 1px solid var(--line-soft);
+    border-radius: 9px;
+    tab-size: 2;
+  }
+  pre.prompt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .t-head { color: var(--ink); font-weight: 600; }
+  .t-dash { color: #A9B7C4; }
+  .t-p1 {
+    color: var(--ink);
+    background: rgba(31, 44, 59, .085);
+    padding: 0 2px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .t-p2 {
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    padding: 0 2px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 0;
+  }
+  .btn {
+    height: 38px;
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+  }
+  .btn--primary {
+    flex: 1 1 auto;
+    color: #fff;
+    background: var(--ink);
+  }
+  .btn--primary:hover { background: #2A3B4D; }
+  .btn--primary:active { background: #16212C; }
+  .btn--primary.is-done { background: var(--good); }
+  .btn--ghost {
+    flex: none;
+    color: var(--ink-2);
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .btn--ghost:hover { background: var(--soft); border-color: #C6D2DC; }
+  .btn--ghost.is-armed { color: var(--bad); border-color: #E3B5BE; background: #FCF1F3; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .status {
+    margin: 8px 16px 14px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .status.is-err { color: var(--bad); }
+
+  /* ---------- 页脚 ---------- */
+  .foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .foot .mono {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .12em;
+    color: var(--accent);
+  }
+  .foot .sep { color: #C6D2DC; }
+
+  /* ---------- 浮层提示 ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 60;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #F4F8FA;
+    background: rgba(31, 44, 59, .96);
+    box-shadow: 0 16px 34px -18px rgba(31, 44, 59, .8);
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 窄屏浮动复制 */
+  .fab {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 14px 28px -14px rgba(31, 44, 59, .8);
+    cursor: pointer;
+    transition: background .16s ease, transform .16s ease;
+  }
+  .fab:hover { transform: translateY(-1px); }
+  .fab.is-done { background: var(--good); }
+  @media (max-width: 1060px) { .fab { display: inline-flex; } }
+
+  /* ---------- 响应式 ---------- */
+  /* 宽屏：整屏应用布局，左右面板各自滚动 */
+  @media (min-width: 1061px) {
+    html, body { height: 100%; }
+    body { overflow: hidden; }
+    .shell { height: 100vh; display: flex; flex-direction: column; padding-bottom: 0; }
+    .masthead { flex: none; padding: 26px 0 0; }
+    .layout {
+      flex: 1 1 0;
+      min-height: 0;
+      margin-top: 16px;
+      align-items: stretch;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .panel--form { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+    .panel--form::after {
+      content: "";
+      display: block;
+      position: sticky;
+      bottom: 0;
+      height: 22px;
+      margin-top: -22px;
+      background: linear-gradient(to top, var(--surface), rgba(255, 255, 255, 0));
+      pointer-events: none;
+    }
+    .panel--output { position: static; height: 100%; max-height: none; min-height: 0; top: auto; }
+    .foot { flex: none; margin-top: 10px; padding-top: 8px; padding-bottom: 10px; }
+    .masthead .lede { font-size: 13.5px; }
+  }
+
+  @media (hover: none) {
+    .group__quick { opacity: 1; pointer-events: auto; }
+    .group__meta { display: none; }
+  }
+
+  @media (max-width: 1060px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel--output { position: static; max-height: none; min-height: 420px; }
+    pre.prompt { max-height: 58vh; }
+  }
+
+  @media (max-width: 720px) {
+    .panel__head { flex-direction: column; gap: 1px; }
+    .panel__head h2 { white-space: nowrap; }
+    .shell { padding: 0 16px 52px; }
+    .masthead { padding: 28px 0 0; }
+    .refs { grid-template-columns: 1fr; padding: 14px 16px 0; }
+    .ref-hint, .controls, .extra, .advanced { padding-left: 16px; padding-right: 16px; }
+    .ref-hint { margin-left: 16px; margin-right: 16px; }
+    .group > summary { padding: 10px 16px; }
+    .group__hint { display: none; }
+    .row { grid-template-columns: 96px 84px minmax(0, 1fr); gap: 8px; padding: 5px 16px; }
+    .seg { width: 84px; }
+    .out__body { padding: 12px 12px 0; }
+    .actions { padding: 10px 12px 0; }
+    .status { margin: 7px 12px 12px; }
+    .advanced { margin-left: 16px; margin-right: 16px; }
+  }
+
+  @media (max-width: 560px) {
+    .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; padding: 8px 16px; }
+    .row__note { grid-column: 1 / -1; }
+    .presets__hint { display: none; }
+    .tally__bar { width: 56px; }
+    .chip { height: 25px; padding: 0 8px; font-size: 11.5px; }
+    .preset-row { gap: 5px; grid-template-columns: 22px minmax(0, 1fr); }
+    .preset-row__tag { padding-top: 6px; font-size: 8.5px; }
+    .group__meta { display: none; }
+    .tab--ghost { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="masthead">
+    <div class="eyebrow">
+      <span class="rule"></span>
+      Prompt Composer
+      <span class="slash">/</span>
+      工作台工具 01
+    </div>
+    <h1>角色部位替换</h1>
+    <p class="lede">
+      把角色拆成 <b><span id="partCount">30</span> 个部位</b>，逐项决定取自 <span class="k1">图1</span> 还是 <span class="k2">图2</span>。
+      左侧选择，右侧实时生成本轮提示词；参考图由你在生成时按顺序上传，这里只负责把话说清楚。
+    </p>
+    <nav class="tabs" aria-label="工具列表">
+      <span class="tab is-active"><span class="idx">01</span>角色部位替换</span>
+      <span class="tab tab--ghost"><span class="idx">02</span>后续工具待添加</span>
+    </nav>
+  </header>
+
+  <main class="layout">
+
+    <!-- ============ 左：表单 ============ -->
+    <section class="panel panel--form" aria-labelledby="formTitle">
+      <header class="panel__head">
+        <h2 id="formTitle"><span class="num">01</span>参考图与部位归属</h2>
+        <p class="panel__sub">两张参考图由你提供 · 顺序固定 · 工具不接收图片</p>
+      </header>
+
+      <div class="refs">
+        <article class="ref ref--1">
+          <div class="ref__top">
+            <span class="ref__badge">图1</span>
+            <span class="ref__role">主体基底</span>
+          </div>
+          <p class="ref__desc">身份、面容与体型的主来源；未被替换的部位全部沿用<span class="nb">图1</span>。</p>
+          <span class="ref__en">REF 01 · SUBJECT</span>
+        </article>
+        <article class="ref ref--2">
+          <div class="ref__top">
+            <span class="ref__badge">图2</span>
+            <span class="ref__role">替换来源</span>
+          </div>
+          <p class="ref__desc">被替换部位的造型来源；默认只贡献画法，不贡献身份。</p>
+          <span class="ref__en">REF 02 · SOURCE</span>
+        </article>
+      </div>
+      <p class="ref-hint">上传时先放图1、再放图2。默认方案等于“只迁移画风”，其余部位保持图1。</p>
+
+      <div class="controls">
+        <div class="presets__head">
+          <span class="presets__label">快速方案</span>
+          <span class="presets__hint">点一下整组写入，之后仍可逐项微调</span>
+          <div class="tally" aria-hidden="true">
+            <div class="tally__nums"><b class="n1" id="t1">0</b> 图1 <span class="dot-sep">/</span> <b class="n2" id="t2">0</b> 图2</div>
+            <div class="tally__bar">
+              <span class="tally__seg tally__seg--1" id="bar1"></span>
+              <span class="tally__seg tally__seg--2" id="bar2"></span>
+            </div>
+          </div>
+        </div>
+        <div class="preset-rows" id="presetRows"></div>
+      </div>
+
+      <div class="groups" id="groups"></div>
+
+      <div class="extra">
+        <label class="field-label" for="extra">补充要求 <span>可选，会单独成段写进结果</span></label>
+        <textarea id="extra" rows="3" placeholder="例如：整体保持冷色调；瞳色不要改；背景虚化更深；不要加边框和文字。"></textarea>
+      </div>
+
+      <details class="advanced">
+        <summary><span class="chev"></span>高级 · 编辑提示词模板</summary>
+        <p class="adv-hint">
+          占位符：<code>{{COUNT}}</code> 统计 · <code>{{PARTS}}</code> 部位清单 · <code>{{EXTRA}}</code> 补充要求。
+          保留 <code>{{PARTS}}</code> 才会输出部位表。
+        </p>
+        <textarea id="template" spellcheck="false"></textarea>
+        <div class="adv-foot">
+          <button class="chip" type="button" id="resetTemplate">恢复默认模板</button>
+          <span class="warn" id="tplWarn" hidden>模板里没有 {{PARTS}}，部位清单不会出现。</span>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ 右：结果 ============ -->
+    <aside class="panel panel--output" aria-labelledby="outTitle">
+      <header class="panel__head">
+        <div>
+          <h2 id="outTitle"><span class="num">02</span>结果提示词</h2>
+          <p class="panel__sub">
+            <span id="charCount">0</span> 字
+            <span class="dot-sep">·</span> 图1 <b id="c1">0</b> 项
+            <span class="dot-sep">·</span> 图2 <b id="c2">0</b> 项
+          </p>
+        </div>
+        <span class="live"><i></i>实时</span>
+      </header>
+
+      <div class="out__body">
+        <pre class="prompt" id="preview" tabindex="0" aria-label="生成的提示词"></pre>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn--primary" id="copy" type="button">复制提示词</button>
+        <button class="btn btn--ghost" id="reset" type="button" title="重置部位选择、备注与补充要求">重置</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">复制后可直接粘贴到图像生成工具。</p>
+    </aside>
+
+  </main>
+
+  <footer class="foot">
+    <span class="mono">LOCAL ONLY</span>
+    <span class="sep">/</span>
+    <span>本地页面，不联网、不上传图片，提示词只在浏览器内生成。</span>
+    <span class="sep">/</span>
+    <span>选择会记在这台电脑的浏览器里，换设备不跟随。</span>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="fab" id="fab" type="button">复制提示词</button>
+
+<noscript>
+  <p style="padding:16px 26px;color:#A33B3B">这个工具需要 JavaScript 才能生成提示词。</p>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 部位定义 ==================== */
+  var GROUPS = [
+    {
+      id: 'head',
+      name: '头部与面容',
+      hint: '身份识别的核心',
+      parts: [
+        { id: 'hairStyle',  name: '发型',        def: 1, ph: '长度 / 刘海 / 束法' },
+        { id: 'hairColor',  name: '发色',        def: 1, ph: '主色 / 渐变 / 高光' },
+        { id: 'faceShape',  name: '脸型与轮廓',  def: 1, ph: '圆润 / 尖锐 / 下颌线' },
+        { id: 'eyes',       name: '眼睛与瞳孔',  def: 1, ph: '眼型 / 瞳色 / 睫毛' },
+        { id: 'brows',      name: '眉毛',        def: 1, ph: '形状 / 粗细 / 颜色' },
+        { id: 'noseMouth',  name: '鼻与唇',      def: 1, ph: '鼻型 / 唇形 / 唇色' },
+        { id: 'expression', name: '表情与神态',  def: 1, ph: '情绪 / 眼神 / 嘴型' },
+        { id: 'skin',       name: '肤色与肤质',  def: 1, ph: '冷暖 / 明度 / 质感' },
+        { id: 'makeup',     name: '妆容',        def: 1, ph: '眼影 / 腮红 / 唇妆' },
+        { id: 'ageVibe',    name: '年龄感与气质', def: 1, ph: '年龄 / 气质倾向' }
+      ]
+    },
+    {
+      id: 'outfit',
+      name: '服装与配饰',
+      hint: '换装重点',
+      parts: [
+        { id: 'top',         name: '上装',       def: 1, ph: '款式 / 领型 / 长度' },
+        { id: 'bottom',      name: '下装',       def: 1, ph: '裤装 / 裙装 / 长度' },
+        { id: 'outer',       name: '外套与披风', def: 1, ph: '有无 / 版型 / 长度' },
+        { id: 'shoes',       name: '鞋袜',       def: 1, ph: '鞋型 / 跟高 / 袜口' },
+        { id: 'accessories', name: '配饰',       def: 1, ph: '耳饰 / 项链 / 手饰' },
+        { id: 'headwear',    name: '头饰与发饰', def: 1, ph: '发夹 / 帽子 / 头纱' },
+        { id: 'fabric',      name: '材质与纹理', def: 1, ph: '棉布 / 皮革 / 蕾丝' },
+        { id: 'palette',     name: '服装配色',   def: 1, ph: '主色 / 辅色 / 点缀' },
+        { id: 'pattern',     name: '图案与纹样', def: 1, ph: '条纹 / 印花 / 刺绣' }
+      ]
+    },
+    {
+      id: 'body',
+      name: '身体与姿态',
+      hint: '体态与镜头',
+      parts: [
+        { id: 'body',      name: '体型与比例', def: 1, ph: '身高 / 头身比 / 曲线' },
+        { id: 'pose',      name: '姿势与动作', def: 1, ph: '站立 / 坐姿 / 动态' },
+        { id: 'hands',     name: '手部与手势', def: 1, ph: '手势 / 持物 / 手指' },
+        { id: 'direction', name: '朝向与视线', def: 1, ph: '正面 / 侧身 / 回眸' },
+        { id: 'framing',   name: '构图与景别', def: 1, ph: '全身 / 半身 / 特写' }
+      ]
+    },
+    {
+      id: 'render',
+      name: '画面与风格',
+      hint: '画法来源',
+      parts: [
+        { id: 'lineart',    name: '线条与笔触', def: 2, ph: '粗细 / 流畅度 / 草图感' },
+        { id: 'coloring',   name: '上色方式',   def: 2, ph: '平涂 / 厚涂 / 水彩' },
+        { id: 'shading',    name: '光影与明暗', def: 2, ph: '光源 / 对比 / 高光' },
+        { id: 'detail',     name: '细节密度',   def: 2, ph: '繁复 / 概括 / 简化方式' },
+        { id: 'background', name: '背景与环境', def: 1, ph: '纯色 / 场景 / 虚化' },
+        { id: 'props',      name: '道具与手持物', def: 1, ph: '武器 / 乐器 / 无' }
+      ]
+    }
+  ];
+
+  /* ==================== 快速方案 ==================== */
+  /* all 为基准值；groups2 / parts2 取图2；groups1 / parts1 取图1；invert 表示整体反选 */
+  var STYLE_PARTS = ['lineart', 'coloring', 'shading', 'detail'];
+
+  var PRESETS = {
+    /* 单项：只动一处或一组 */
+    style:      { label: '画风迁移', all: 1, parts2: STYLE_PARTS, tip: '线条、上色、光影、细节 4 项换成图2的画法，其余全部沿用图1' },
+    outfit:     { label: '换装',     all: 1, groups2: ['outfit'], parts2: STYLE_PARTS, tip: '上装到下装整套 9 项取图2，画法一并切换' },
+    head:       { label: '换头',     all: 1, groups2: ['head'], parts2: STYLE_PARTS, tip: '发型、脸型、五官、妆容共 10 项取图2，画法一并切换' },
+    face:       { label: '换脸',     all: 1, parts2: ['faceShape', 'eyes', 'brows', 'noseMouth', 'skin', 'makeup'], tip: '只换五官、肤质与妆容 6 项，发型发色仍是图1，保留图1画法' },
+    hair:       { label: '换发型',   all: 1, parts2: ['hairStyle', 'hairColor'], tip: '只换发型与发色 2 项，其余不动，保留图1画法' },
+    pose:       { label: '换姿态',   all: 1, groups2: ['body'], parts2: STYLE_PARTS, tip: '体型、姿势、手势、朝向、景别共 5 项取图2，画法一并切换' },
+    bodyType:   { label: '换体型',   all: 1, parts2: ['body'], tip: '只换身高与头身比，姿势、手势、景别沿用图1' },
+    hand:       { label: '换手部',   all: 1, parts2: ['hands'], tip: '只换手型与手势，保留图1画法' },
+    scene:      { label: '换场景',   all: 1, parts2: ['background', 'props'].concat(STYLE_PARTS), tip: '背景与道具取图2，画法一并切换，人物本身保持图1' },
+    palette:    { label: '换配色',   all: 1, parts2: ['palette', 'pattern'], tip: '只换服装配色与纹样，画法保留图1，相当于给图1重新上色' },
+
+    /* 组合：多组一起换 */
+    outfitHead:  { label: '换装+换头',       all: 1, groups2: ['head', 'outfit'], parts2: STYLE_PARTS, tip: '头部 10 项 + 服装 9 项取自图2，只剩身体与背景留在图1' },
+    headPose:    { label: '换头+姿态',       all: 1, groups2: ['head', 'body'], parts2: STYLE_PARTS, tip: '头部 10 项 + 身体 5 项取自图2，服装仍穿图1的，画法一并切换' },
+    outfitPose:  { label: '换装+姿态',       all: 1, groups2: ['outfit', 'body'], parts2: STYLE_PARTS, tip: '服装 9 项 + 身体 5 项取自图2，脸与发型留在图1，画法一并切换' },
+    outfitScene: { label: '换装+换景',       all: 1, groups2: ['outfit'], parts2: ['background', 'props'].concat(STYLE_PARTS), tip: '服装、背景、道具取图2，头部与体型留在图1，画法一并切换' },
+    threeSet:    { label: '换装+换头+姿态',  all: 1, groups2: ['head', 'outfit', 'body'], parts2: STYLE_PARTS, tip: '除背景与道具外全部取自图2，等于在同一个场景里换个人' },
+    keepFace:    { label: '保留头部',        all: 2, groups1: ['head'], tip: '头部 10 项留在图1，服装、姿态、背景、道具、画法全取图2' },
+
+    /* 整体 */
+    all1:   { label: '全取图1', all: 1, tip: '30 项全部沿用图1，等于不做迁移' },
+    all2:   { label: '全取图2', all: 2, tip: '30 项全部取自图2，等于整套换成另一个人' },
+    invert: { label: '反选', invert: true, tip: '把当前每一项的图1 / 图2 互换' }
+  };
+
+  var PRESET_ROWS = [
+    { tag: '单项', names: ['style', 'outfit', 'head', 'face', 'hair', 'pose', 'bodyType', 'hand', 'scene', 'palette'] },
+    { tag: '组合', names: ['outfitHead', 'headPose', 'outfitPose', 'outfitScene', 'threeSet', 'keepFace'] },
+    { tag: '整体', names: ['all1', 'all2', 'invert'] }
+  ];
+
+  var PRESET_MAP_CACHE = {};
+
+  function presetMap(name) {
+    var p = PRESETS[name];
+    if (!p || p.invert) return null;
+    if (PRESET_MAP_CACHE[name]) return PRESET_MAP_CACHE[name];
+
+    var g2 = p.groups2 || [];
+    var g1 = p.groups1 || [];
+    var s2 = p.parts2 || [];
+    var s1 = p.parts1 || [];
+    var map = {};
+
+    GROUPS.forEach(function (g) {
+      var groupVal = g2.indexOf(g.id) >= 0 ? 2 : (g1.indexOf(g.id) >= 0 ? 1 : (p.all === 2 ? 2 : 1));
+      g.parts.forEach(function (part) {
+        var v = groupVal;
+        if (s2.indexOf(part.id) >= 0) v = 2;
+        if (s1.indexOf(part.id) >= 0) v = 1;
+        map[part.id] = v;
+      });
+    });
+
+    PRESET_MAP_CACHE[name] = map;
+    return map;
+  }
+
+  function presetCount(name) {
+    var map = presetMap(name);
+    if (!map) return '';
+    var c1 = 0;
+    allParts.forEach(function (p) { if (map[p.id] !== 2) c1++; });
+    return '图1 ' + c1 + ' · 图2 ' + (allParts.length - c1);
+  }
+
+  function renderPresets() {
+    var wrap = document.getElementById('presetRows');
+    if (!wrap) return;
+
+    wrap.innerHTML = PRESET_ROWS.map(function (row) {
+      var chips = row.names.map(function (name) {
+        var p = PRESETS[name];
+        if (!p) return '';
+        var counts = presetCount(name);
+        var title = p.tip + (counts ? '（' + counts + '）' : '');
+        return '<button type="button" class="chip" data-preset="' + name + '" title="' + title + '">' + p.label + '</button>';
+      }).join('');
+      return '<div class="preset-row"><span class="preset-row__tag">' + row.tag + '</span>' +
+        '<span class="preset-row__chips">' + chips + '</span></div>';
+    }).join('');
+  }
+
+  function matchingPreset() {
+    for (var i = 0; i < PRESET_ROWS.length; i++) {
+      var names = PRESET_ROWS[i].names;
+      for (var j = 0; j < names.length; j++) {
+        var map = presetMap(names[j]);
+        if (!map) continue;
+        var same = true;
+        for (var k = 0; k < allParts.length; k++) {
+          var id = allParts[k].id;
+          if ((state.choices[id] === 2 ? 2 : 1) !== map[id]) { same = false; break; }
+        }
+        if (same) return names[j];
+      }
+    }
+    return null;
+  }
+
+  function paintPresets() {
+    var active = matchingPreset();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (btn) {
+      var on = btn.getAttribute('data-preset') === active;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  var DEFAULT_TEMPLATE = [
+    '照上传顺序，将两张参考图片分别称为图1、图2。',
+    '以图1的角色为主体，按下面「部位归属」逐项取用参考图，把两张图的部位组合成同一个角色，生成一张独立图片。',
+    '',
+    '【部位归属】{{COUNT}}',
+    '{{PARTS}}',
+    '',
+    '【取用规则】',
+    '① 标注「图1」的部位：完整保留图1的形态、比例、配色、材质与辨识细节，不重新设计。',
+    '② 标注「图2」的部位：只取图2中该部位的设计与画法，换到图1的角色身上；不改变图1的身份、脸型与整体辨识度，不把主体变成图2中的角色。',
+    '③ 跨图组合的部位统一透视、比例、光源方向与画风，让所有部位看起来属于同一个角色，而不是拼接。',
+    '④ 只替换标注为图2的部位，其余保持图1原样，不额外增删元素、不改动未被点名的部位。',
+    '',
+    '【输出要求】',
+    '单张完整画面，不拼接、不做对比排版、不额外添加文字、水印或边框。直接依据参考图生成，无需解释或确认。',
+    '{{EXTRA}}'
+  ].join('\n');
+
+  var STORAGE_KEY = 'ranxin.promptComposer.v1';
+
+  /* ==================== 状态 ==================== */
+  var state = { choices: {}, notes: {}, extra: '', template: DEFAULT_TEMPLATE };
+  var allParts = [];
+  GROUPS.forEach(function (g) {
+    g.parts.forEach(function (p) {
+      allParts.push(p);
+      state.choices[p.id] = p.def;
+    });
+  });
+
+  var previewEl = document.getElementById('preview');
+  var groupsEl = document.getElementById('groups');
+  var statusEl = document.getElementById('status');
+  var copyBtn = document.getElementById('copy');
+  var fabBtn = document.getElementById('fab');
+  var resetBtn = document.getElementById('reset');
+  var toastEl = document.getElementById('toast');
+  var currentText = '';
+
+  /* ==================== 本地记忆 ==================== */
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return;
+      if (data.choices) {
+        allParts.forEach(function (p) {
+          var v = data.choices[p.id];
+          if (v === 1 || v === 2) state.choices[p.id] = v;
+        });
+      }
+      if (data.notes) {
+        allParts.forEach(function (p) {
+          if (typeof data.notes[p.id] === 'string') state.notes[p.id] = data.notes[p.id];
+        });
+      }
+      if (typeof data.extra === 'string') state.extra = data.extra;
+      if (typeof data.template === 'string' && data.template.trim()) state.template = data.template;
+    } catch (err) { /* 沙箱预览里存储不可用，忽略 */ }
+  }
+
+  function save() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+  }
+
+  /* ==================== 渲染表单 ==================== */
+  function renderGroups() {
+    var html = GROUPS.map(function (g, gi) {
+      var rows = g.parts.map(function (p) {
+        return '<div class="row" data-part="' + p.id + '" data-src="1">' +
+            '<div class="row__name" title="' + p.name + '">' + p.name + '</div>' +
+            '<div class="seg" role="radiogroup" aria-label="' + p.name + '取自哪张参考图">' +
+              '<button type="button" role="radio" aria-checked="false" class="seg__btn seg__btn--1" data-pick="1">图1</button>' +
+              '<button type="button" role="radio" aria-checked="false" class="seg__btn seg__btn--2" data-pick="2">图2</button>' +
+            '</div>' +
+            '<input class="row__note" type="text" data-note="' + p.id + '" placeholder="' + p.ph + '" aria-label="' + p.name + ' 补充说明" />' +
+          '</div>';
+      }).join('');
+
+      return '<details class="group" open>' +
+          '<summary>' +
+            '<span class="group__index">' + (gi + 1 < 10 ? '0' : '') + (gi + 1) + '</span>' +
+            '<span class="group__name">' + g.name + '</span>' +
+            '<span class="group__hint">' + g.hint + '</span>' +
+            '<span class="group__meta" data-meta="' + g.id + '"></span>' +
+            '<span class="group__quick">' +
+              '<button type="button" class="mini" data-set="1" data-group="' + g.id + '">全取图1</button>' +
+              '<button type="button" class="mini" data-set="2" data-group="' + g.id + '">全取图2</button>' +
+            '</span>' +
+            '<span class="chev"></span>' +
+          '</summary>' +
+          '<div class="rows">' + rows + '</div>' +
+        '</details>';
+    }).join('');
+
+    groupsEl.innerHTML = html;
+    document.getElementById('partCount').textContent = String(allParts.length);
+  }
+
+  function hydrateForm() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-note]'), function (el) {
+      el.value = state.notes[el.getAttribute('data-note')] || '';
+    });
+    document.getElementById('extra').value = state.extra;
+    document.getElementById('template').value = state.template;
+  }
+
+  function paintRows() {
+    GROUPS.forEach(function (g) {
+      var c1 = 0;
+      var c2 = 0;
+      g.parts.forEach(function (p) {
+        var src = state.choices[p.id] === 2 ? 2 : 1;
+        if (src === 1) { c1++; } else { c2++; }
+        var row = groupsEl.querySelector('.row[data-part="' + p.id + '"]');
+        if (!row) return;
+        row.setAttribute('data-src', String(src));
+        Array.prototype.forEach.call(row.querySelectorAll('[data-pick]'), function (btn) {
+          btn.setAttribute('aria-checked', Number(btn.getAttribute('data-pick')) === src ? 'true' : 'false');
+        });
+      });
+      var meta = groupsEl.querySelector('[data-meta="' + g.id + '"]');
+      if (meta) {
+        meta.textContent = '图1 ' + c1 + ' · 图2 ' + c2;
+        meta.style.setProperty('--r1', (c1 + c2) ? (c1 / (c1 + c2) * 100).toFixed(2) + '%' : '100%');
+      }
+    });
+
+    paintPresets();
+  }
+
+  /* ==================== 生成提示词 ==================== */
+  function buildPrompt() {
+    var counts = { 1: 0, 2: 0 };
+    var lines = [];
+
+    GROUPS.forEach(function (g) {
+      g.parts.forEach(function (p) {
+        var src = state.choices[p.id] === 2 ? 2 : 1;
+        counts[src]++;
+        var note = (state.notes[p.id] || '').trim();
+        lines.push('- ' + p.name + '：图' + src + (note ? '（' + note + '）' : ''));
+      });
+    });
+
+    var total = counts[1] + counts[2];
+    var countLine = '（共 ' + total + ' 项 · 图1 ' + counts[1] + ' 项 · 图2 ' + counts[2] + ' 项）';
+    var tpl = state.template || DEFAULT_TEMPLATE;
+    var extra = state.extra.trim();
+
+    var text = tpl.split('{{COUNT}}').join(countLine);
+    text = text.split('{{PARTS}}').join(lines.join('\n'));
+
+    if (text.indexOf('{{EXTRA}}') !== -1) {
+      text = text.split('{{EXTRA}}').join(extra ? '\n【补充要求】\n' + extra : '');
+    } else if (extra) {
+      text += '\n\n【补充要求】\n' + extra;
+    }
+
+    text = text.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+
+    return { text: text, counts: counts, missingParts: tpl.indexOf('{{PARTS}}') === -1 };
+  }
+
+  function highlight(text) {
+    var html = text.replace(/[&<>]/g, function (c) {
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;';
+    });
+    html = html.replace(/【[^】]+】/g, function (m) { return '<span class="t-head">' + m + '</span>'; });
+    html = html.replace(/图([12])/g, function (m, d) { return '<span class="t-p' + d + '">图' + d + '</span>'; });
+    html = html.replace(/^- /gm, '<span class="t-dash">-</span> ');
+    return html;
+  }
+
+  function render() {
+    var result = buildPrompt();
+    currentText = result.text;
+
+    var top = previewEl.scrollTop;
+    previewEl.innerHTML = highlight(result.text);
+    previewEl.scrollTop = top;
+
+    document.getElementById('charCount').textContent = String(result.text.length);
+    document.getElementById('c1').textContent = String(result.counts[1]);
+    document.getElementById('c2').textContent = String(result.counts[2]);
+    document.getElementById('t1').textContent = String(result.counts[1]);
+    document.getElementById('t2').textContent = String(result.counts[2]);
+
+    var total = result.counts[1] + result.counts[2] || 1;
+    document.getElementById('bar1').style.width = (result.counts[1] / total * 100) + '%';
+    document.getElementById('bar2').style.width = (result.counts[2] / total * 100) + '%';
+
+    document.getElementById('tplWarn').hidden = !result.missingParts;
+
+    save();
+  }
+
+  /* ==================== 交互 ==================== */
+  function setPart(id, src) {
+    state.choices[id] = src === 2 ? 2 : 1;
+    paintRows();
+    render();
+  }
+
+  function applyPreset(name) {
+    var p = PRESETS[name];
+    if (!p) return;
+
+    if (p.invert) {
+      allParts.forEach(function (part) {
+        state.choices[part.id] = state.choices[part.id] === 2 ? 1 : 2;
+      });
+    } else {
+      var map = presetMap(name);
+      allParts.forEach(function (part) { state.choices[part.id] = map[part.id]; });
+    }
+
+    paintRows();
+    render();
+
+    var c1 = 0;
+    allParts.forEach(function (part) { if (state.choices[part.id] !== 2) c1++; });
+    toast('已套用：' + p.label + ' · 图1 ' + c1 + ' / 图2 ' + (allParts.length - c1));
+  }
+
+  /* 输入（含中文输入法）绑定 */
+  function bindText(el, handler) {
+    var composing = false;
+    el.addEventListener('compositionstart', function () { composing = true; });
+    el.addEventListener('compositionend', function () { composing = false; handler(el.value); });
+    el.addEventListener('input', function () { if (!composing) handler(el.value); });
+  }
+
+  function bindEvents() {
+    groupsEl.addEventListener('click', function (e) {
+      var setBtn = e.target.closest('[data-set]');
+      if (setBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        var gid = setBtn.getAttribute('data-group');
+        var val = Number(setBtn.getAttribute('data-set'));
+        for (var i = 0; i < GROUPS.length; i++) {
+          if (GROUPS[i].id === gid) {
+            GROUPS[i].parts.forEach(function (p) { state.choices[p.id] = val; });
+          }
+        }
+        paintRows();
+        render();
+        return;
+      }
+
+      var pick = e.target.closest('[data-pick]');
+      if (pick) {
+        var row = pick.closest('.row');
+        if (!row) return;
+        setPart(row.getAttribute('data-part'), Number(pick.getAttribute('data-pick')));
+      }
+    });
+
+    groupsEl.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var seg = e.target.closest('.seg');
+      if (!seg) return;
+      e.preventDefault();
+      var row = seg.closest('.row');
+      var src = e.key === 'ArrowLeft' ? 1 : 2;
+      setPart(row.getAttribute('data-part'), src);
+      var btn = seg.querySelector('[data-pick="' + src + '"]');
+      if (btn) btn.focus();
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-note]'), function (el) {
+      bindText(el, function (v) {
+        var id = el.getAttribute('data-note');
+        if (v.trim()) { state.notes[id] = v; } else { delete state.notes[id]; }
+        render();
+      });
+    });
+
+    bindText(document.getElementById('extra'), function (v) {
+      state.extra = v;
+      render();
+    });
+
+    bindText(document.getElementById('template'), function (v) {
+      state.template = v.trim() ? v : DEFAULT_TEMPLATE;
+      render();
+    });
+
+    document.getElementById('resetTemplate').addEventListener('click', function () {
+      state.template = DEFAULT_TEMPLATE;
+      document.getElementById('template').value = DEFAULT_TEMPLATE;
+      render();
+      toast('模板已恢复默认');
+    });
+
+    document.getElementById('presetRows').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-preset]');
+      if (btn) applyPreset(btn.getAttribute('data-preset'));
+    });
+
+    copyBtn.addEventListener('click', copyPrompt);
+    fabBtn.addEventListener('click', copyPrompt);
+
+    var resetArmed = false;
+    var resetTimer = null;
+
+    function disarmReset() {
+      resetArmed = false;
+      resetBtn.textContent = '重置';
+      resetBtn.classList.remove('is-armed');
+      clearTimeout(resetTimer);
+    }
+
+    resetBtn.addEventListener('click', function () {
+      if (!resetArmed) {
+        resetArmed = true;
+        resetBtn.textContent = '再点一次确认';
+        resetBtn.classList.add('is-armed');
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(disarmReset, 3200);
+        return;
+      }
+      disarmReset();
+      allParts.forEach(function (p) { state.choices[p.id] = p.def; });
+      state.notes = {};
+      state.extra = '';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-note]'), function (el) { el.value = ''; });
+      document.getElementById('extra').value = '';
+      paintRows();
+      render();
+      toast('已回到默认方案');
+    });
+  }
+
+  /* ==================== 复制 ==================== */
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-2000px;left:-2000px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function copyPrompt() {
+    var text = currentText;
+    var done = function () {
+      [copyBtn, fabBtn].forEach(function (b) {
+        b.textContent = '已复制 ✓';
+        b.classList.add('is-done');
+      });
+      setStatus('已复制 ' + text.length + ' 字，可直接粘贴。');
+      setTimeout(function () {
+        [copyBtn, fabBtn].forEach(function (b) {
+          b.textContent = '复制提示词';
+          b.classList.remove('is-done');
+        });
+      }, 1800);
+    };
+    var fail = function () {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(previewEl);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (err) {}
+      setStatus('浏览器阻止了自动复制，已选中文本，按 Ctrl / ⌘ + C 复制。', true);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        if (legacyCopy(text)) { done(); } else { fail(); }
+      });
+    } else if (legacyCopy(text)) {
+      done();
+    } else {
+      fail();
+    }
+  }
+
+  function setStatus(msg, isErr) {
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('is-err', !!isErr);
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 1900);
+  }
+
+  /* ==================== 启动 ==================== */
+  load();
+  renderGroups();
+  renderPresets();
+  hydrateForm();
+  bindEvents();
+  paintRows();
+  render();
+})();
+</script>
+</body>
+</html>

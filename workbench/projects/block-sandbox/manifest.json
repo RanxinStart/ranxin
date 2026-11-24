@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "id": "block-sandbox",
+  "title": "方块沙盒",
+  "status": "draft",
+  "createdAt": "2026-11-14T17:04:36.492Z",
+  "updatedAt": "2026-11-18T04:46:08.776Z",
+  "artifacts": [
+    {
+      "id": "a-99a2b531-6737-451c-9252-17e4815569b9",
+      "path": "images/controller-reference-v1.png",
+      "title": "控制器材质参考",
+      "note": "用户提供的控制器方块外观参考",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T17:04:53.943Z",
+      "sha256": "f5c7e7af1d2977d5431ce947accbe5d45c7af91c4eb82bb30c35f6f53735aa8d",
+      "bytes": 124232
+    },
+    {
+      "id": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "path": "html/v1/index.html",
+      "title": "方块沙盒 v1",
+      "note": "第一人称交互；工作台安全预览中使用本地 FPS 入口",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T17:21:59.584Z",
+      "sha256": "4faebb00ee14483abd3b0bb51540ea5ad3140fd7a91fe09e9923089df08729ca",
+      "bytes": 16127
+    },
+    {
+      "id": "a-96b63079-2245-43f5-a98f-b55603db654e",
+      "path": "html/v1/server.js",
+      "title": "沙盒本地服务",
+      "note": "仅监听本机并提供 FPS 页面",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-14T17:21:59.772Z",
+      "sha256": "ab5d533d1c6431a02441c732eec74b5719e762f1b17d150217ecb78a9b8792c1",
+      "bytes": 539
+    },
+    {
+      "id": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+      "path": "html/v2/index.html",
+      "title": "方块沙盒 v2 · MOBA 式俯视",
+      "note": "WorkBuddy sandbox3d 另版收录，Shift 拖动平移改为 WASD",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-18T04:46:08.516Z",
+      "sha256": "89004d9e87718b2edbb95bf559ed85b59d9bcd606889eae6a6f1c403fd274556",
+      "bytes": 12044
+    },
+    {
+      "id": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
+      "path": "html/v2/app.js",
+      "title": "MOBA 版场景与交互脚本",
+      "note": "原场景及方块交互，支持 WASD 平移",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-18T04:46:08.649Z",
+      "sha256": "72a2a1e99f0c09cc700d7a27fcc35261493acc1421130d3a144f2fb4c58ca6bd",
+      "bytes": 40787
+    },
+    {
+      "id": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
+      "path": "html/v2/three.min.js",
+      "title": "MOBA 版 Three.js 配套文件",
+      "note": "随原作品提供，原样保留，本地加载",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-18T04:46:08.775Z",
+      "sha256": "72c8a8302444fb39cb8e04be1f556b2fdca798e606a99b4b37c8cfe3e3ee3272",
+      "bytes": 613740
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-14T17:04:36.492Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-14T17:04:53.944Z",
+      "action": "artifact-registered",
+      "artifactId": "a-99a2b531-6737-451c-9252-17e4815569b9",
+      "path": "images/controller-reference-v1.png",
+      "storage": "saved",
+      "sha256": "f5c7e7af1d2977d5431ce947accbe5d45c7af91c4eb82bb30c35f6f53735aa8d"
+    },
+    {
+      "at": "2026-11-14T17:07:30.163Z",
+      "action": "artifact-registered",
+      "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "a8b44b96218d02e5338ec17344e0445bd0533c079724aef62ee4715107b8d6e6"
+    },
+    {
+      "at": "2026-11-14T17:12:47.592Z",
+      "action": "artifact-registered",
+      "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "aa678888749b2e6eb4b42f3786c2f4da7a58f55d6e34de673576f93ac789a1dc"
+    },
+    {
+      "at": "2026-11-14T17:17:53.672Z",
+      "action": "artifact-registered",
+      "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "3b011974073b53758c111b9e41fe0a828fbb9d156560a54ef6e5e9ff3961e98b"
+    },
+    {
+      "at": "2026-11-14T17:17:53.850Z",
+      "action": "artifact-registered",
+      "artifactId": "a-96b63079-2245-43f5-a98f-b55603db654e",
+      "path": "html/v1/server.js",
+      "storage": "saved",
+      "sha256": "42e7b6d418bcdb062ddaafe1cab7a78c9d1d4dde54c02a19698b5ca65dcb85d5"
+    },
+    {
+      "at": "2026-11-14T17:21:59.585Z",
+      "action": "artifact-registered",
+      "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "4faebb00ee14483abd3b0bb51540ea5ad3140fd7a91fe09e9923089df08729ca"
+    },
+    {
+      "at": "2026-11-14T17:21:59.773Z",
+      "action": "artifact-registered",
+      "artifactId": "a-96b63079-2245-43f5-a98f-b55603db654e",
+      "path": "html/v1/server.js",
+      "storage": "saved",
+      "sha256": "ab5d533d1c6431a02441c732eec74b5719e762f1b17d150217ecb78a9b8792c1"
+    },
+    {
+      "at": "2026-11-18T04:46:08.517Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+      "path": "html/v2/index.html",
+      "storage": "saved",
+      "sha256": "89004d9e87718b2edbb95bf559ed85b59d9bcd606889eae6a6f1c403fd274556"
+    },
+    {
+      "at": "2026-11-18T04:46:08.650Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
+      "path": "html/v2/app.js",
+      "storage": "saved",
+      "sha256": "72a2a1e99f0c09cc700d7a27fcc35261493acc1421130d3a144f2fb4c58ca6bd"
+    },
+    {
+      "at": "2026-11-18T04:46:08.776Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
+      "path": "html/v2/three.min.js",
+      "storage": "saved",
+      "sha256": "72c8a8302444fb39cb8e04be1f556b2fdca798e606a99b4b37c8cfe3e3ee3272"
+    }
+  ]
+}

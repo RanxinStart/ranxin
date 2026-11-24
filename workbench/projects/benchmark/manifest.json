@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "benchmark",
+  "title": "基准测试",
+  "status": "draft",
+  "createdAt": "2026-11-13T12:29:59.252Z",
+  "updatedAt": "2026-11-13T12:49:43.154Z",
+  "artifacts": [
+    {
+      "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
+      "path": "images/单车骑鹈鹕-mimo2.6-v1.svg",
+      "title": "单车骑鹈鹕",
+      "note": "基准测试首条样本。SVG 手绘矢量插画，viewBox 960x640，无外部依赖；来源标注 mimo2.6（用户指定）。内容：白鹈鹕骑红色自行车，喉囊鼓起，含太阳、云、速度线与地面。版本 v1。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-13T12:49:43.152Z",
+      "sha256": "7862470ce39fac16113fd6945ef0e12f0766b699b17585c7fbb2dce9c101505b",
+      "bytes": 8728
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-13T12:29:59.253Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-13T12:49:43.154Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
+      "path": "images/单车骑鹈鹕-mimo2.6-v1.svg",
+      "storage": "saved",
+      "sha256": "7862470ce39fac16113fd6945ef0e12f0766b699b17585c7fbb2dce9c101505b"
+    }
+  ]
+}

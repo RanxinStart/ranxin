@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "skill-library-redesign",
+  "title": "技能库界面重设计",
+  "status": "draft",
+  "createdAt": "2026-11-21T09:16:37.136Z",
+  "updatedAt": "2026-11-21T09:19:17.334Z",
+  "artifacts": [
+    {
+      "id": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "path": "html/v1/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-21T09:19:17.021Z",
+      "sha256": "9e97a2fa466e834ce68055435b7eba2e5b608236e4d4ce782d3a9f250bcfde6f",
+      "bytes": 1145
+    },
+    {
+      "id": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "path": "html/v1/album.html",
+      "title": "album.html",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-21T09:19:17.131Z",
+      "sha256": "215253f300dbafe9306b10549cbcb73801671c24d70054acc2592c421f7463c2",
+      "bytes": 1202
+    },
+    {
+      "id": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+      "path": "html/v1/style.css",
+      "title": "style.css",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-21T09:19:17.238Z",
+      "sha256": "cbab435366347c97bac0b99ed717fb339c6241f0a6b15b825ed01b0ee4357c5e",
+      "bytes": 3630
+    },
+    {
+      "id": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+      "path": "html/v1/demo.js",
+      "title": "demo.js",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-11-21T09:19:17.334Z",
+      "sha256": "c98582901dbeafb5307ec07fa48c757f3520479de362aa816a81bcbe05850d02",
+      "bytes": 4776
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-11-21T09:16:37.136Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-11-21T09:19:17.022Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "sha256": "9e97a2fa466e834ce68055435b7eba2e5b608236e4d4ce782d3a9f250bcfde6f"
+    },
+    {
+      "at": "2026-11-21T09:19:17.131Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "path": "html/v1/album.html",
+      "storage": "saved",
+      "sha256": "215253f300dbafe9306b10549cbcb73801671c24d70054acc2592c421f7463c2"
+    },
+    {
+      "at": "2026-11-21T09:19:17.238Z",
+      "action": "artifact-registered",
+      "artifactId": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+      "path": "html/v1/style.css",
+      "storage": "saved",
+      "sha256": "cbab435366347c97bac0b99ed717fb339c6241f0a6b15b825ed01b0ee4357c5e"
+    },
+    {
+      "at": "2026-11-21T09:19:17.334Z",
+      "action": "artifact-registered",
+      "artifactId": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+      "path": "html/v1/demo.js",
+      "storage": "saved",
+      "sha256": "c98582901dbeafb5307ec07fa48c757f3520479de362aa816a81bcbe05850d02"
+    }
+  ]
+}
