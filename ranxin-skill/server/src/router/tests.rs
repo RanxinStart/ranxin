@@ -145,6 +145,7 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
         pool,
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(1)),
+        capability: None,
     });
     for path in ["/api/skills", "/api/skills/revisions", "/api/auth/me"] {
         assert_eq!(
@@ -170,6 +171,83 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
 }
 
 #[tokio::test]
+async fn capability_listing_is_public_and_calls_require_signature() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://localhost:9/unreachable")
+        .unwrap();
+    let app = routes(AppState {
+        config: Arc::new(config("http://127.0.0.1:9".into())),
+        pool: pool.clone(),
+        http: reqwest::Client::new(),
+        package_jobs: Arc::new(Semaphore::new(1)),
+        capability: None,
+    });
+    assert_eq!(
+        request(
+            &app,
+            Method::GET,
+            "/api/capability",
+            None,
+            "application/json",
+            ""
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        request(
+            &app,
+            Method::POST,
+            "/api/capability/unknown",
+            None,
+            "application/json",
+            "{}"
+        )
+        .await
+        .status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(
+            &app,
+            Method::POST,
+            "/api/capability/list_folders",
+            None,
+            "application/json",
+            "{}"
+        )
+        .await
+        .status(),
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+    let signed = routes(AppState {
+        config: Arc::new(config("http://127.0.0.1:9".into())),
+        pool,
+        http: reqwest::Client::new(),
+        package_jobs: Arc::new(Semaphore::new(1)),
+        capability: crate::modules::capability::Verifier::new(
+            "tester ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0ZXN0a2V5Zm9ydGVzdGluZ29ubHk=",
+            "ranxin-skill-test-http",
+        )
+        .map(Arc::new),
+    });
+    assert_eq!(
+        request(
+            &signed,
+            Method::POST,
+            "/api/capability/list_folders",
+            None,
+            "application/json",
+            "{}"
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
 #[ignore = "requires the isolated db_ranxin_skill_test database with the skill migration"]
 async fn upload_publish_rollback_and_version_access() {
     let database = std::env::var("SKILL_TEST_DATABASE_URL").unwrap();
@@ -183,6 +261,7 @@ async fn upload_publish_rollback_and_version_access() {
         pool: pool.clone(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(2)),
+        capability: None,
     });
     let viewer = token("viewer");
     let editor = token("admin");

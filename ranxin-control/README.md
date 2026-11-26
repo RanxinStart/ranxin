@@ -46,6 +46,14 @@ docker compose up -d --build
 
 部署后需在 Nginx Gateway 层添加 `nginx-gateway/conf.d/control.ranxin.cc.conf`。
 
+## 能力签名者
+
+`/api/capability/signers` 维护 ranxin-skill 能力接口的 SSH 签名者，仅超级管理员可写。每条记录包含 principal、单行 `ssh-ed25519` 公钥、映射用户和可选到期时间；停用、到期或删除后，技能库最迟 60 秒内拒绝该 principal。
+
+`/api/capability/allowed` 是公开的只读目录，返回启用且未过期的 principal、公钥、映射用户与到期时间，供 ranxin-skill 启动时拉取并每 60 秒刷新；`/api/capability/allowed/touch` 记录最近一次成功调用。目录不含私钥或会话凭证。
+
+表结构由 `ranxin-data/migrations/control/V__1.8.0__capability_signers.sql` 集中维护，随 `BUSINESS_MIGRATIONS` 重放。
+
 ## 合规说明
 
 - 仅通过域名 `control.ranxin.cc` 接入 Gateway，不配置业务级路径路由。

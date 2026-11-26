@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import ApiKeys from "@/views/ApiKeys.vue";
 import AuditLogs from "@/views/AuditLogs.vue";
+import CapabilitySigners from "@/views/CapabilitySigners.vue";
 import ConfigCenter from "@/views/ConfigCenter.vue";
 import ControlDashboard from "@/views/ControlDashboard.vue";
 import ControlLogin from "@/views/ControlLogin.vue";
@@ -39,6 +40,11 @@ const router = createRouter({
     { path: "/mcp", component: McpCenter },
     { path: "/api-keys", redirect: "/mcp?tab=credentials&credential=keys" },
     { path: "/system-credentials", component: ApiKeys, meta: { requireSuperAdmin: true } },
+    {
+      path: "/capability-signers",
+      component: CapabilitySigners,
+      meta: { requireSuperAdmin: true },
+    },
   ],
 });
 

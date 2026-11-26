@@ -179,6 +179,7 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
         "/../migrations/control/V__1.6.0__mcp_governance.sql"
     ))),
     ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.7.0__file_center.sql"))),
+    ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.8.0__capability_signers.sql"))),
 ];
 
 /// 初始化元数据库连接池

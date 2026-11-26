@@ -8,4 +8,5 @@ pub struct AppState {
     pub pool: PgPool,
     pub http: reqwest::Client,
     pub package_jobs: Arc<tokio::sync::Semaphore>,
+    pub capability: Option<Arc<crate::modules::capability::Verifier>>,
 }
