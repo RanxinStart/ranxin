@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
+import { Download, KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, onMounted, reactive, ref } from "vue";
 import {
   createCapabilitySigner,
   deleteCapabilitySigner,
   getCapabilitySigners,
   getUsers,
+  issueCapabilitySigner,
   updateCapabilitySigner,
 } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";
@@ -27,8 +28,14 @@ const form = reactive({
   expires_at: "",
 });
 
+/** issue：Control 生成密钥对并下发私钥；manual：自行生成后只登记公钥。 */
+const mode = ref<"issue" | "manual">("issue");
+
 const canSubmit = computed(
-  () => form.principal.trim() !== "" && form.public_key.trim() !== "" && form.user_id > 0,
+  () =>
+    form.principal.trim() !== "" &&
+    form.user_id > 0 &&
+    (mode.value === "issue" || form.public_key.trim() !== ""),
 );
 
 const writableUsers = computed(() =>
@@ -60,14 +67,21 @@ async function submit() {
   saving.value = true;
   error.value = "";
   success.value = "";
+  const principal = form.principal.trim();
+  const payload = {
+    principal,
+    user_id: form.user_id,
+    expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
+  };
   try {
-    await createCapabilitySigner({
-      principal: form.principal.trim(),
-      public_key: form.public_key.trim(),
-      user_id: form.user_id,
-      expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
-    });
-    success.value = `已添加 ${form.principal.trim()}`;
+    if (mode.value === "issue") {
+      const issued = await issueCapabilitySigner(payload);
+      download(issued.data.private_key, `${principal}-identity`);
+      success.value = `已生成 ${principal}，私钥已下载，只显示这一次`;
+    } else {
+      await createCapabilitySigner({ ...payload, public_key: form.public_key.trim() });
+      success.value = `已添加 ${principal}`;
+    }
     form.principal = "";
     form.public_key = "";
     form.expires_at = "";
@@ -77,6 +91,15 @@ async function submit() {
   } finally {
     saving.value = false;
   }
+}
+
+function download(content: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: "application/octet-stream" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 async function toggle(signer: CapabilitySignerDto) {
@@ -227,7 +250,33 @@ onMounted(load);
       >
         <div class="flex items-center gap-2 text-rx-text">
           <KeyRound class="w-4 h-4" />
-          <h2 class="text-sm font-medium">添加签名者</h2>
+          <h2 class="text-sm font-medium">
+            {{ mode === "issue" ? "生成签名密钥" : "添加签名者" }}
+          </h2>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button
+            type="button"
+            :class="
+              mode === 'issue'
+                ? 'px-3 py-2 rounded-lg border border-rx-primary bg-rx-primary/10 text-rx-primary'
+                : 'px-3 py-2 rounded-lg border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'
+            "
+            @click="mode = 'issue'"
+          >
+            由 Control 生成
+          </button>
+          <button
+            type="button"
+            :class="
+              mode === 'manual'
+                ? 'px-3 py-2 rounded-lg border border-rx-primary bg-rx-primary/10 text-rx-primary'
+                : 'px-3 py-2 rounded-lg border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'
+            "
+            @click="mode = 'manual'"
+          >
+            使用已有公钥
+          </button>
         </div>
         <label class="block text-sm">
           <span class="text-rx-muted">Principal</span>
@@ -238,7 +287,7 @@ onMounted(load);
             class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border font-mono"
           >
         </label>
-        <label class="block text-sm">
+        <label v-if="mode === 'manual'" class="block text-sm">
           <span class="text-rx-muted">公钥</span>
           <textarea
             v-model="form.public_key"
@@ -271,10 +320,18 @@ onMounted(load);
           class="flex items-center justify-center gap-2 w-full px-3 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors disabled:opacity-50"
           :disabled="saving || !canSubmit"
         >
-          <Plus class="w-4 h-4" />
-          添加
+          <Download v-if="mode === 'issue'" class="w-4 h-4" />
+          <Plus v-else class="w-4 h-4" />
+          {{ mode === "issue" ? "生成并下载" : "添加" }}
         </button>
-        <p class="text-xs text-rx-muted leading-relaxed">
+        <p v-if="mode === 'issue'" class="text-xs text-rx-muted leading-relaxed">
+          私钥只返回一次，不入库、不留存。下载后放到调用方的
+          <span class="font-mono">~/.ranxin/identity</span>
+          ，执行
+          <span class="font-mono">chmod 600</span>
+          。丢失只能删除后重新生成。
+        </p>
+        <p v-else class="text-xs text-rx-muted leading-relaxed">
           停用或删除后，ranxin-skill 最迟 60 秒内拒绝该 principal。公钥只接受单行
           <span class="font-mono">ssh-ed25519</span>
           内容。

@@ -21,6 +21,7 @@ pub fn public_routes() -> Router<AppState> {
 pub fn management_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list).post(handler::create))
+        .route("/issue", post(handler::issue))
         .route(
             "/{id}",
             axum::routing::put(handler::update).delete(handler::delete),

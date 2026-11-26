@@ -10,7 +10,7 @@ use crate::{
     error::AppError, extractors::AuditContext, modules::auth::model::AuthUser, state::AppState,
 };
 
-use super::model::{CreateRequest, TouchRequest, UpdateRequest};
+use super::model::{CreateRequest, IssueRequest, TouchRequest, UpdateRequest};
 use super::service;
 
 pub async fn allowed(State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
@@ -47,6 +47,21 @@ pub async fn create(
     require_super_admin(&current)?;
     let data = service::create(&state.pool, req, &ctx).await?;
     Ok(Json(json!({ "success": true, "data": data })))
+}
+
+/// 由 Control 生成密钥对。私钥只出现在本次响应里，不入库、不写日志。
+pub async fn issue(
+    State(state): State<AppState>,
+    Extension(current): Extension<AuthUser>,
+    ctx: AuditContext,
+    Json(req): Json<IssueRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    require_super_admin(&current)?;
+    let data = service::issue(&state.pool, req, &ctx).await?;
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({ "success": true, "data": data })),
+    ))
 }
 
 pub async fn update(

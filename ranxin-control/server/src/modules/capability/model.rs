@@ -33,6 +33,20 @@ pub struct CreateRequest {
     pub expires_at: Option<DateTime<Utc>>,
 }
 
+/// 由 Control 生成密钥对；私钥只在响应里返回一次，不入库、不写日志。
+#[derive(Debug, Deserialize)]
+pub struct IssueRequest {
+    pub principal: String,
+    pub user_id: i32,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct IssuedSigner {
+    pub signer: Signer,
+    pub private_key: String,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct UpdateRequest {
     pub enabled: Option<bool>,

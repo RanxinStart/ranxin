@@ -2,6 +2,8 @@ import axios, { type AxiosRequestConfig } from "axios";
 import type { AuditLogDto } from "@/types/audit";
 import type { CurrentUserDto, LoginLogPageDto, UserDto } from "@/types/auth";
 import type {
+  CapabilityIssuedDto,
+  CapabilityIssueRequestDto,
   CapabilitySignerDto,
   CapabilitySignerRequestDto,
   CapabilitySignerUpdateDto,
@@ -175,3 +177,5 @@ export const createCapabilitySigner = (body: CapabilitySignerRequestDto) =>
 export const updateCapabilitySigner = (id: number, body: CapabilitySignerUpdateDto) =>
   client.put(`/capability/signers/${id}`, body);
 export const deleteCapabilitySigner = (id: number) => client.delete(`/capability/signers/${id}`);
+export const issueCapabilitySigner = (body: CapabilityIssueRequestDto) =>
+  client.post<unknown, ApiResponse<CapabilityIssuedDto>>("/capability/signers/issue", body);

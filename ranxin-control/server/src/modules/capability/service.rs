@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use chrono::{DateTime, Utc};
 use serde_json::json;
 use sqlx::PgPool;
@@ -8,7 +10,9 @@ use crate::{
     modules::audit::service as audit,
 };
 
-use super::model::{AllowedSigner, CreateRequest, Signer, UpdateRequest};
+use super::model::{
+    AllowedSigner, CreateRequest, IssueRequest, IssuedSigner, Signer, UpdateRequest,
+};
 
 const FIELDS: &str =
     "id, principal, public_key, user_id, enabled, expires_at, last_used_at, created_at";
@@ -46,32 +50,15 @@ pub async fn touch(pool: &PgPool, principal: &str) -> AppResult<()> {
 
 pub async fn create(pool: &PgPool, req: CreateRequest, ctx: &AuditContext) -> AppResult<Signer> {
     validate(&req.principal, &req.public_key)?;
-    let active: Option<(bool, String)> =
-        sqlx::query_as("SELECT is_active, role FROM users WHERE id = $1")
-            .bind(req.user_id)
-            .fetch_optional(pool)
-            .await?;
-    match active {
-        Some((true, role)) if matches!(role.as_str(), "admin" | "super_admin") => {}
-        Some((true, _)) => {
-            return Err(AppError::BadRequest(
-                "签名者只能绑定管理员账号，否则无法执行写操作".into(),
-            ))
-        }
-        Some((false, _)) => return Err(AppError::BadRequest("该用户已被禁用".into())),
-        None => return Err(AppError::BadRequest("用户不存在".into())),
-    }
-    let signer: Signer = sqlx::query_as(&format!(
-        "INSERT INTO capability_signers (principal, public_key, user_id, expires_at)
-         VALUES ($1, $2, $3, $4) RETURNING {FIELDS}"
-    ))
-    .bind(&req.principal)
-    .bind(&req.public_key)
-    .bind(req.user_id)
-    .bind(req.expires_at)
-    .fetch_one(pool)
-    .await
-    .map_err(unique)?;
+    ensure_writable_user(pool, req.user_id).await?;
+    let signer = insert(
+        pool,
+        &req.principal,
+        &req.public_key,
+        req.user_id,
+        req.expires_at,
+    )
+    .await?;
     audit::log(
         pool,
         "capability_signer.create",
@@ -91,6 +78,125 @@ pub async fn create(pool: &PgPool, req: CreateRequest, ctx: &AuditContext) -> Ap
     )
     .await?;
     Ok(signer)
+}
+
+/// 由 Control 生成 Ed25519 密钥对。私钥只在本次响应里返回，库里只留公钥。
+pub async fn issue(
+    pool: &PgPool,
+    req: IssueRequest,
+    ctx: &AuditContext,
+) -> AppResult<IssuedSigner> {
+    if !valid_principal(&req.principal) {
+        return Err(AppError::BadRequest(
+            "principal 只能包含小写字母、数字、连字符和下划线，长度 1-64".into(),
+        ));
+    }
+    ensure_writable_user(pool, req.user_id).await?;
+    let directory = std::env::temp_dir().join(format!("rx-issue-{}", uuid::Uuid::new_v4()));
+    let result = generate(pool, &req, ctx, &directory).await;
+    let _ = tokio::fs::remove_dir_all(&directory).await;
+    result
+}
+
+async fn generate(
+    pool: &PgPool,
+    req: &IssueRequest,
+    ctx: &AuditContext,
+    directory: &Path,
+) -> AppResult<IssuedSigner> {
+    tokio::fs::create_dir_all(directory).await?;
+    let key_path = directory.join("id");
+    let output = tokio::process::Command::new("ssh-keygen")
+        .args([
+            "-t",
+            "ed25519",
+            "-N",
+            "",
+            "-C",
+            "ranxin-capability",
+            "-q",
+            "-f",
+        ])
+        .arg(&key_path)
+        .output()
+        .await?;
+    if !output.status.success() {
+        return Err(AppError::Internal(
+            "生成密钥失败，Control 运行环境缺少 ssh-keygen".into(),
+        ));
+    }
+    let private_key = tokio::fs::read_to_string(&key_path).await?;
+    let public_key = tokio::fs::read_to_string(directory.join("id.pub")).await?;
+    let public_key = public_key.trim().to_owned();
+    if !valid_public_key(&public_key) {
+        return Err(AppError::Internal("生成的公钥格式异常".into()));
+    }
+    let signer = insert(
+        pool,
+        &req.principal,
+        &public_key,
+        req.user_id,
+        req.expires_at,
+    )
+    .await?;
+    audit::log(
+        pool,
+        "capability_signer.issue",
+        "capability_signer",
+        &signer.principal,
+        None,
+        Some(json!({
+            "principal": signer.principal,
+            "user_id": signer.user_id,
+            "expires_at": signer.expires_at,
+            "public_key": signer.public_key,
+        })),
+        ctx.operator.clone(),
+        ctx.ip_address.clone(),
+        true,
+        None,
+    )
+    .await?;
+    Ok(IssuedSigner {
+        signer,
+        private_key,
+    })
+}
+
+async fn ensure_writable_user(pool: &PgPool, user_id: i32) -> AppResult<()> {
+    let active: Option<(bool, String)> =
+        sqlx::query_as("SELECT is_active, role FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(pool)
+            .await?;
+    match active {
+        Some((true, role)) if matches!(role.as_str(), "admin" | "super_admin") => Ok(()),
+        Some((true, _)) => Err(AppError::BadRequest(
+            "签名者只能绑定管理员账号，否则无法执行写操作".into(),
+        )),
+        Some((false, _)) => Err(AppError::BadRequest("该用户已被禁用".into())),
+        None => Err(AppError::BadRequest("用户不存在".into())),
+    }
+}
+
+async fn insert(
+    pool: &PgPool,
+    principal: &str,
+    public_key: &str,
+    user_id: i32,
+    expires_at: Option<DateTime<Utc>>,
+) -> AppResult<Signer> {
+    sqlx::query_as(&format!(
+        "INSERT INTO capability_signers (principal, public_key, user_id, expires_at)
+         VALUES ($1, $2, $3, $4) RETURNING {FIELDS}"
+    ))
+    .bind(principal)
+    .bind(public_key)
+    .bind(user_id)
+    .bind(expires_at)
+    .fetch_one(pool)
+    .await
+    .map_err(unique)
 }
 
 pub async fn update(
