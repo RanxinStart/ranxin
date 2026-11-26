@@ -52,12 +52,16 @@ CANON_B64=$(printf '%s' "$CANON" | b64)
 SIG_B64=$(printf '%s' "$SIGNATURE" | b64)
 
 if [ "${1-}" = "export_skill" ]; then
-  curl -sS -X POST "$BASE$TARGET" -D /dev/stderr \
+  # 通过临时文件传递响应头：curl 在 Windows 下不认 /dev/stderr 这类路径。
+  HEADERS=".rx-headers.$$"
+  trap 'rm -f "$HEADERS"' EXIT INT TERM
+  curl -sS -X POST "$BASE$TARGET" -D "$HEADERS" \
     -H "content-type: $TYPE" \
     -H "x-rx-principal: $PRINCIPAL" \
     -H "x-rx-canon: $CANON_B64" \
     -H "x-rx-sig: $SIG_B64" \
     --data-binary "$SOURCE"
+  cat "$HEADERS" >&2
   exit 0
 fi
 
