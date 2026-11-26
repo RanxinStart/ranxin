@@ -20,3 +20,14 @@ export interface CapabilitySignerUpdateDto {
   enabled?: boolean;
   expires_at?: string | null;
 }
+
+export interface CapabilityIssueRequestDto {
+  principal: string;
+  user_id: number;
+  expires_at: string | null;
+}
+
+export interface CapabilityIssuedDto {
+  signer: CapabilitySignerDto;
+  private_key: string;
+}

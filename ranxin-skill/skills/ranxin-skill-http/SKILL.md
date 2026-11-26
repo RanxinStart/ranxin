@@ -25,21 +25,39 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 ## 调用前确认
 
-1. **本机私钥**：`~/.ranxin/identity`。私钥只在本机参与签名，不进入请求体、不进入对话、不写进技能包。
-   没有就生成一次，**不要复用登录服务器的 SSH 密钥**：
+### 1. 获取签名密钥
 
-   ```bash
-   ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
-   chmod 600 ~/.ranxin/identity
-   ```
+没有 `~/.ranxin/identity` 时，先向 Control 申请，不要随便找一把现成的密钥。
 
-2. **公钥已登记**：把 `~/.ranxin/identity.pub` 的内容交给 Control 的「能力签名者」页面登记，并绑定一个具备相应权限的账号。principal 就是登记时填的名称。
+**推荐：由 Control 生成**
 
-3. **环境变量**（按需设置，括号内为默认值）：
-   - `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`）
-   - `RANXIN_SKILL_PRINCIPAL`（`ranxin`）
-   - `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
-   - `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
+1. 登录 <https://control.ranxin.cc/capability-signers>
+2. 右侧表单选「由 Control 生成」，填 principal、选择映射账号，点「生成并下载」
+3. 把下载到的 `<principal>-identity` 放到 `~/.ranxin/identity`，执行 `chmod 600`
+
+私钥只在生成时返回一次，Control 不保存副本。丢失只能删除登记后重新生成。
+
+**或者：使用已有密钥**
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
+chmod 600 ~/.ranxin/identity
+```
+
+打开同一页面，切到「使用已有公钥」，粘贴 `~/.ranxin/identity.pub` 的内容后登记。**不要复用登录服务器的 SSH 密钥。**
+
+### 2. 确认公钥已登记
+
+页面上能看到对应的 principal，状态为「生效」。principal 就是登记时填的名字，调用时通过 `RANXIN_SKILL_PRINCIPAL` 指定。
+
+### 3. 环境变量
+
+按需设置，括号内为默认值：
+
+- `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`）
+- `RANXIN_SKILL_PRINCIPAL`（`ranxin`）
+- `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
+- `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
 
 ## 能力与用法
 
