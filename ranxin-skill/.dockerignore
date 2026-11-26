@@ -1,5 +1,7 @@
 **
 !auth-policy.toml
+!scripts/
+!scripts/capability-call.sh
 !server/
 !server/Cargo.toml
 !server/Cargo.lock

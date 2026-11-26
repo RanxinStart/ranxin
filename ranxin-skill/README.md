@@ -71,6 +71,21 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 
 同一组能力除 MCP 外还通过 `/api/capability/{name}` 提供。调用方用本机 SSH 密钥对请求签名，私钥不出网。能力清单公开可读：`GET /api/capability`。
 
+### 下载本体技能（不依赖 MCP）
+
+`GET /api/capability/skill` 返回一份 `SKILL.md`，可直接放进任意客户端的技能目录；`GET /api/capability/skill/script` 返回配套的调用脚本。文档按当前部署注入服务地址、签名命名空间，并列出服务端实际启用的能力。两个地址都公开、不含凭证，只描述调用方式。
+
+```bash
+BASE=https://skill.ranxin.cc
+DIR=~/.workbuddy/skills/ranxin-skill-http
+mkdir -p "$DIR/scripts"
+curl -fsSL "$BASE/api/capability/skill"        -o "$DIR/SKILL.md"
+curl -fsSL "$BASE/api/capability/skill/script" -o "$DIR/scripts/capability-call.sh"
+chmod +x "$DIR/scripts/capability-call.sh"
+```
+
+装好后不需要配置 MCP，按文档调用 `./scripts/capability-call.sh` 即可。`GET /api/capability` 返回的 `skill` 字段给出文档地址。
+
 签名串固定为五段，以 `|` 分隔：
 
 ```
