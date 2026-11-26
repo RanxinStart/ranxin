@@ -73,18 +73,21 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 
 ### 下载本体技能（不依赖 MCP）
 
-`GET /api/capability/skill` 返回一份 `SKILL.md`，可直接放进任意客户端的技能目录；`GET /api/capability/skill/script` 返回配套的调用脚本。文档按当前部署注入服务地址、签名命名空间，并列出服务端实际启用的能力。两个地址都公开、不含凭证，只描述调用方式。
+`web/public/ranxin-skill-http.skill` 是一份独立技能包，在前端「技能卡册」页可以直接下载。解压到客户端技能目录后，不配置 MCP 也能通过 `scripts/capability-call.sh` 调用全部能力。
 
 ```bash
-BASE=https://skill.ranxin.cc
-DIR=~/.workbuddy/skills/ranxin-skill-http
-mkdir -p "$DIR/scripts"
-curl -fsSL "$BASE/api/capability/skill"        -o "$DIR/SKILL.md"
-curl -fsSL "$BASE/api/capability/skill/script" -o "$DIR/scripts/capability-call.sh"
-chmod +x "$DIR/scripts/capability-call.sh"
+mkdir -p ~/.workbuddy/skills/ranxin-skill-http
+unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
+chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/capability-call.sh
 ```
 
-装好后不需要配置 MCP，按文档调用 `./scripts/capability-call.sh` 即可。`GET /api/capability` 返回的 `skill` 字段给出文档地址。
+包内是 `SKILL.md` 和 `scripts/capability-call.sh`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/capability-call.sh`，不另存副本。改完源文件后重新打包，产物随源码一起提交：
+
+```bash
+python scripts/build-http-skill.py
+```
+
+`SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `CAPABILITY_NAMESPACE` 时，要同步改这份文档并重新打包，`server/src/package.rs` 的测试会校验产物仍能被服务端解析。
 
 签名串固定为五段，以 `|` 分隔：
 

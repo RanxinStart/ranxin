@@ -159,10 +159,6 @@ impl Verifier {
         self.source.is_some()
     }
 
-    pub fn namespace(&self) -> &str {
-        &self.namespace
-    }
-
     /// 上报最近一次成功调用。缺少远程目录时静默跳过。
     pub async fn touch(&self, http: &reqwest::Client, principal: &str) {
         let Some(source) = self.source.as_deref() else {

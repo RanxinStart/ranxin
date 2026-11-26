@@ -263,6 +263,20 @@ mod tests {
         assert!(!safe_path("scripts\\escape"));
         assert!(!safe_path("C:/escape"));
     }
+
+    /// web/public 下那份可下载的技能包必须能被服务端自己的解析器接受。
+    #[test]
+    fn published_http_skill_package_is_valid() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../web/public/ranxin-skill-http.skill"
+        );
+        let bytes = std::fs::read(path).expect("先运行 python scripts/build-http-skill.py");
+        let package = read_package(&bytes).expect("下载包必须通过 read_package 校验");
+        assert_eq!(package.info.name, "ranxin-skill-http");
+        assert!(package.files.contains_key("scripts/capability-call.sh"));
+        assert!(package.files["SKILL.md"].starts_with(b"---\nname: ranxin-skill-http"));
+    }
 }
 pub fn valid_filename(filename: &str) -> bool {
     filename.len() <= 128

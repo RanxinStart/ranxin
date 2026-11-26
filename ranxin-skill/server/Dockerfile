@@ -10,7 +10,6 @@ COPY server/Cargo.toml server/Cargo.lock ./
 RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     mkdir src && touch src/lib.rs && printf 'fn main() {}\n' > src/main.rs && cargo fetch --locked
 COPY auth-policy.toml /app/
-COPY scripts/capability-call.sh /app/scripts/capability-call.sh
 COPY server/src/ src/
 RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=ranxin-target-skill-server-rust1.92-release-${TARGETARCH},target=/app/target,sharing=locked \
