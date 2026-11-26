@@ -1,6 +1,11 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type { AuditLogDto } from "@/types/audit";
 import type { CurrentUserDto, LoginLogPageDto, UserDto } from "@/types/auth";
+import type {
+  CapabilitySignerDto,
+  CapabilitySignerRequestDto,
+  CapabilitySignerUpdateDto,
+} from "@/types/capability";
 import type { ConfigPreviewDto, ConfigVersionDetailDto, ConfigVersionDto } from "@/types/config";
 import type { ApiKeyDto, IssuedApiKeyDto, RootKeyDto } from "@/types/credentials";
 import type { DashboardStatsDto } from "@/types/dashboard";
@@ -163,3 +168,10 @@ export const queueMcpSync = (id: number) => client.post(`/mcp/services/${id}/syn
 export const saveMcpProfile = (id: number, body: Omit<McpProfileDto, "id" | "endpoint">) =>
   id ? client.put(`/mcp/profiles/${id}`, body) : client.post("/mcp/profiles", body);
 export const deleteMcpProfile = (id: number) => client.delete(`/mcp/profiles/${id}`);
+
+export const getCapabilitySigners = () => read<CapabilitySignerDto[]>("/capability/signers");
+export const createCapabilitySigner = (body: CapabilitySignerRequestDto) =>
+  client.post("/capability/signers", body);
+export const updateCapabilitySigner = (id: number, body: CapabilitySignerUpdateDto) =>
+  client.put(`/capability/signers/${id}`, body);
+export const deleteCapabilitySigner = (id: number) => client.delete(`/capability/signers/${id}`);

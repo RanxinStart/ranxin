@@ -74,15 +74,21 @@ fn config() -> Config {
         }],
     }
 }
-fn lazy_state() -> AppState {
+pub(crate) fn lazy_state() -> AppState {
     AppState::new(
         PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(500))
             .connect_lazy("postgres://test@127.0.0.1:9/unreachable")
             .unwrap(),
         config(),
     )
 }
-async fn send(app: &Router, method: &str, uri: &str, body: Value) -> axum::response::Response {
+pub(crate) async fn send(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: Value,
+) -> axum::response::Response {
     app.clone()
         .oneshot(
             Request::builder()
@@ -673,22 +679,130 @@ async fn governance_scope_revocation_snapshot_and_audit_contracts() {
             .is_err()
     );
     policy::revoke(&pool, profilekey.id, &ctx).await.unwrap();
-    let root=keys::rotate_root_key(&pool,Some(uid as i64),None,&ctx).await.unwrap();
-    let source=sec::subject(&state,&sec::Credential{kind:"api_key".into(),value:root.api_key.clone()},&r.resource,"").await.unwrap();
-    let mut bootstrap=r.clone();bootstrap.endpoint=format!("https://{domain}/mcp/bootstrap");bootstrap.resource=bootstrap.endpoint.clone();bootstrap.server_name=format!("bootstrap-{suffix}");
-    let bootstrap=service::create(&pool,bootstrap,&ctx).await.unwrap();
-    let probe=sec::mint(&state,&source,Some(bootstrap.id),None,&bootstrap.resource,"","",&[],"catalog").await.unwrap();
-    let catalog_only=sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:probe.clone()},resource:bootstrap.resource.clone(),target:"".into(),method:"tools/list".into(),tool:"".into()}).await.unwrap();assert!(catalog_only["allowed_tools"].is_null());assert!(catalog_only["backend_token"].is_null());
-    assert!(sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:probe},resource:bootstrap.resource.clone(),target:"".into(),method:"tools/call".into(),tool:"unknown_tool".into()}).await.is_err());
-    assert!(auth(&state,&root.api_key,&bootstrap.resource,"","unknown_tool").await.is_err());
-    service::unregister(&pool,bootstrap.id,&ctx).await.unwrap();
-    let catalog=sec::mint(&state,&source,Some(service.id),None,&r.resource,"","",&[],"catalog").await.unwrap();
-    assert!(sec::authorize(&state,sec::AuthorizeRequest{credential:sec::Credential{kind:"delegation".into(),value:catalog.clone()},resource:r.resource.clone(),target:"".into(),method:"tools/call".into(),tool:"list_documents".into()}).await.is_err());
-    assert!(keys::rotate_root_key(&pool,Some(uid as i64),None,&badctx).await.is_err());
-    assert!(keys::authenticate_key(&pool,&root.api_key,None,None).await.unwrap().is_some());
-    let _=keys::rotate_root_key(&pool,Some(uid as i64),None,&ctx).await.unwrap();
-    assert!(sec::delegation(&state,&catalog).await.is_err(),"Root rotation invalidates catalog delegations");
-    assert!(keys::authenticate_key(&pool,&root.api_key,None,None).await.unwrap().is_none());
+    let root = keys::rotate_root_key(&pool, Some(uid as i64), None, &ctx)
+        .await
+        .unwrap();
+    let source = sec::subject(
+        &state,
+        &sec::Credential {
+            kind: "api_key".into(),
+            value: root.api_key.clone(),
+        },
+        &r.resource,
+        "",
+    )
+    .await
+    .unwrap();
+    let mut bootstrap = r.clone();
+    bootstrap.endpoint = format!("https://{domain}/mcp/bootstrap");
+    bootstrap.resource = bootstrap.endpoint.clone();
+    bootstrap.server_name = format!("bootstrap-{suffix}");
+    let bootstrap = service::create(&pool, bootstrap, &ctx).await.unwrap();
+    let probe = sec::mint(
+        &state,
+        &source,
+        Some(bootstrap.id),
+        None,
+        &bootstrap.resource,
+        "",
+        "",
+        &[],
+        "catalog",
+    )
+    .await
+    .unwrap();
+    let catalog_only = sec::authorize(
+        &state,
+        sec::AuthorizeRequest {
+            credential: sec::Credential {
+                kind: "delegation".into(),
+                value: probe.clone(),
+            },
+            resource: bootstrap.resource.clone(),
+            target: "".into(),
+            method: "tools/list".into(),
+            tool: "".into(),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(catalog_only["allowed_tools"].is_null());
+    assert!(catalog_only["backend_token"].is_null());
+    assert!(sec::authorize(
+        &state,
+        sec::AuthorizeRequest {
+            credential: sec::Credential {
+                kind: "delegation".into(),
+                value: probe
+            },
+            resource: bootstrap.resource.clone(),
+            target: "".into(),
+            method: "tools/call".into(),
+            tool: "unknown_tool".into()
+        }
+    )
+    .await
+    .is_err());
+    assert!(auth(
+        &state,
+        &root.api_key,
+        &bootstrap.resource,
+        "",
+        "unknown_tool"
+    )
+    .await
+    .is_err());
+    service::unregister(&pool, bootstrap.id, &ctx)
+        .await
+        .unwrap();
+    let catalog = sec::mint(
+        &state,
+        &source,
+        Some(service.id),
+        None,
+        &r.resource,
+        "",
+        "",
+        &[],
+        "catalog",
+    )
+    .await
+    .unwrap();
+    assert!(sec::authorize(
+        &state,
+        sec::AuthorizeRequest {
+            credential: sec::Credential {
+                kind: "delegation".into(),
+                value: catalog.clone()
+            },
+            resource: r.resource.clone(),
+            target: "".into(),
+            method: "tools/call".into(),
+            tool: "list_documents".into()
+        }
+    )
+    .await
+    .is_err());
+    assert!(
+        keys::rotate_root_key(&pool, Some(uid as i64), None, &badctx)
+            .await
+            .is_err()
+    );
+    assert!(keys::authenticate_key(&pool, &root.api_key, None, None)
+        .await
+        .unwrap()
+        .is_some());
+    let _ = keys::rotate_root_key(&pool, Some(uid as i64), None, &ctx)
+        .await
+        .unwrap();
+    assert!(
+        sec::delegation(&state, &catalog).await.is_err(),
+        "Root rotation invalidates catalog delegations"
+    );
+    assert!(keys::authenticate_key(&pool, &root.api_key, None, None)
+        .await
+        .unwrap()
+        .is_none());
     service::unregister(&pool, service.id, &ctx).await.unwrap();
     sqlx::query("DELETE FROM projects WHERE id=$1")
         .bind(pid)
@@ -1017,13 +1131,65 @@ async fn runtime_real_postgres_sync_list_sse_call_and_revocation() {
 }
 
 #[test]
-fn backend_paths_accept_real_slugs_and_reject_reserved_routes_and_encoding_bypasses(){
+fn backend_paths_accept_real_slugs_and_reject_reserved_routes_and_encoding_bypasses() {
     use super::security::backend_path as ok;
-    for path in ["/api/docs/rust/hello-world","/api/docs/web/vue3-%E6%A1%86%E6%9E%B6","/api/docs/分类/中文文档"]{assert!(ok("read_document","view","GET",path),"{path}");assert!(ok("update_document","view","PUT",path));}
-    assert!(ok("restore_document","view","PUT","/api/docs/分类/文章/restore"));assert!(!ok("restore_document","view","POST","/api/docs/x/restore"));
-    assert!(ok("rollback_document","view","POST","/api/docs/cat/item/rollback"));assert!(ok("list_document_versions","view","GET","/api/docs/cat/item/versions"));
-    for path in ["/api/docs/recycle-bin","/api/docs/cat/doc/purge","/api/docs/cat/doc/deleted","/api/docs/cat/doc/versions/2","/api/docs/a%2Fb","/api/docs/%252fadmin","/api/docs/%2e%2e/api-keys","/api/docs/%FF"]{assert!(!ok("read_document","view","GET",path),"{path}");assert!(!ok("delete_document","view","DELETE",path));}
-    assert!(ok("search_project_knowledge","memory","POST","/api/projects/中文/search"));assert!(!ok("search_project_knowledge","memory","GET","/api/projects/demo/search"));
+    for path in [
+        "/api/docs/rust/hello-world",
+        "/api/docs/web/vue3-%E6%A1%86%E6%9E%B6",
+        "/api/docs/分类/中文文档",
+    ] {
+        assert!(ok("read_document", "view", "GET", path), "{path}");
+        assert!(ok("update_document", "view", "PUT", path));
+    }
+    assert!(ok(
+        "restore_document",
+        "view",
+        "PUT",
+        "/api/docs/分类/文章/restore"
+    ));
+    assert!(!ok(
+        "restore_document",
+        "view",
+        "POST",
+        "/api/docs/x/restore"
+    ));
+    assert!(ok(
+        "rollback_document",
+        "view",
+        "POST",
+        "/api/docs/cat/item/rollback"
+    ));
+    assert!(ok(
+        "list_document_versions",
+        "view",
+        "GET",
+        "/api/docs/cat/item/versions"
+    ));
+    for path in [
+        "/api/docs/recycle-bin",
+        "/api/docs/cat/doc/purge",
+        "/api/docs/cat/doc/deleted",
+        "/api/docs/cat/doc/versions/2",
+        "/api/docs/a%2Fb",
+        "/api/docs/%252fadmin",
+        "/api/docs/%2e%2e/api-keys",
+        "/api/docs/%FF",
+    ] {
+        assert!(!ok("read_document", "view", "GET", path), "{path}");
+        assert!(!ok("delete_document", "view", "DELETE", path));
+    }
+    assert!(ok(
+        "search_project_knowledge",
+        "memory",
+        "POST",
+        "/api/projects/中文/search"
+    ));
+    assert!(!ok(
+        "search_project_knowledge",
+        "memory",
+        "GET",
+        "/api/projects/demo/search"
+    ));
 }
 
 #[test]
@@ -1036,7 +1202,12 @@ fn skill_transfer_delegations_are_method_and_tool_specific() {
     assert!(!allowed("upload_skill", "skill", "GET", release));
     assert!(!allowed("export_skill", "skill", "PUT", draft));
     assert!(!allowed("load_skill", "skill", "GET", release));
-    assert!(!allowed("upload_skill", "skill", "POST", "/api/skills/revisions/id/publish"));
+    assert!(!allowed(
+        "upload_skill",
+        "skill",
+        "POST",
+        "/api/skills/revisions/id/publish"
+    ));
 }
 #[test]
 fn skill_registry_uses_canonical_resource_with_trailing_slash_endpoint() {

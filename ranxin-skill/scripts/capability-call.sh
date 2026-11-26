@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# 通过 SSH 签名调用 ranxin-skill 的 HTTP 能力接口。
+# 用法：capability-call.sh --list
+#       capability-call.sh <能力名> ['{"json":"body"}']
+#       capability-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
+#       capability-call.sh upload_skill <文件> <版本> <标签> <folder_id>
+#       capability-call.sh upload_skill <文件> <版本> <标签> create:项目名
+set -euo pipefail
+
+BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
+KEY="${RANXIN_SKILL_KEY:-$HOME/.ranxin/identity}"
+PRINCIPAL="${RANXIN_SKILL_PRINCIPAL:-ranxin}"
+NAMESPACE="${RANXIN_SKILL_NAMESPACE:-ranxin-skill}"
+
+b64() { base64 | tr -d '\n'; }
+b64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
+
+if [ "${1-}" = "--list" ]; then
+  curl -sS "$BASE/api/capability"
+  exit 0
+fi
+
+if [ "${1-}" = "upload_skill" ]; then
+  FILE="${2:?用法: capability-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
+  VERSION="${3:?缺少版本号}"
+  TAGS="${4:?缺少标签}"
+  FOLDER="${5:?缺少 folder_id 或 create:项目名}"
+  case "$FOLDER" in
+    create:*)
+      TARGET="/api/capability/upload_skill?version=$VERSION&tags=$TAGS&create_folder=$(printf '%s' "${FOLDER#create:}" | b64url)"
+      ;;
+    *)
+      TARGET="/api/capability/upload_skill?version=$VERSION&tags=$TAGS&folder_id=$FOLDER"
+      ;;
+  esac
+  DIGEST=$(sha256sum "$FILE" | cut -d' ' -f1)
+  TYPE='application/octet-stream'
+  SOURCE="@$FILE"
+else
+  NAME="${1:?用法: capability-call.sh <能力名> [JSON 请求体]}"
+  BODY="${2-}"
+  [ -z "$BODY" ] && BODY='{}'
+  TARGET="/api/capability/$NAME"
+  DIGEST=$(printf '%s' "$BODY" | sha256sum | cut -d' ' -f1)
+  TYPE='application/json'
+  SOURCE="$BODY"
+fi
+
+CANON="v1|POST|$TARGET|$DIGEST|$(date +%s)"
+SIGNATURE=$(printf '%s' "$CANON" | ssh-keygen -Y sign -f "$KEY" -n "$NAMESPACE" - 2>/dev/null)
+CANON_B64=$(printf '%s' "$CANON" | b64)
+SIG_B64=$(printf '%s' "$SIGNATURE" | b64)
+
+if [ "${1-}" = "export_skill" ]; then
+  curl -sS -X POST "$BASE$TARGET" -D /dev/stderr \
+    -H "content-type: $TYPE" \
+    -H "x-rx-principal: $PRINCIPAL" \
+    -H "x-rx-canon: $CANON_B64" \
+    -H "x-rx-sig: $SIG_B64" \
+    --data-binary "$SOURCE"
+  exit 0
+fi
+
+curl -sS -X POST "$BASE$TARGET" \
+  -H "content-type: $TYPE" \
+  -H "x-rx-principal: $PRINCIPAL" \
+  -H "x-rx-canon: $CANON_B64" \
+  -H "x-rx-sig: $SIG_B64" \
+  --data-binary "$SOURCE"
+echo
