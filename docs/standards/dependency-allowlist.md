@@ -58,5 +58,6 @@
 | `zip` | ranxin-skill 2.x，仅启用 deflate，用于技能包打包和有界校验解压。 |
 | `rmcp` | ranxin-skill 1.7.x，用于本机 stdio 服务，复用 SDK 的 schema 派生。 |
 | `toml` | ranxin-skill 0.8.x，用于读取明文统一鉴权策略。 |
+| `utoipa` / `utoipa-axum` | Agent 能力的 OpenAPI 3.1 描述，6 / 0.3 系列。只做描述与路由收集，不参与鉴权；参数 schema 由 serde 类型派生。 |
 
 `create-vite` 可作为一次性初始化工具运行。生成的 `package.json` 经审阅后再安装。其他生态或用途尚无批准条目时按缺项流程处理。

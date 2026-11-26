@@ -123,56 +123,32 @@ printf '%s\n' <登记时的名字> > ~/.ranxin/principal
 
 **为什么缓存可以、安装不行：** 缓存是运行时的私有工作区，只有当前这次调用会读它，删掉没有任何副作用。技能目录不一样，里面的内容会在之后每个会话被自动加载，等于把一份还没审过的指令长期注入上下文。技能库是共享内容源，装不装由用户决定，不能从「这次用得上」推导出来。
 
-## 能力与用法
+## 发现能力
 
-### list_folders
+能力的唯一事实源是 OpenAPI 文档，本文件不重复列举：
 
-请求体 `{}`，返回 `{"folders":[...]}`。上传时用的 `folder_id` 从这里取。
+```bash
+curl -sS https://skill.ranxin.cc/api/agent/openapi.json
+```
+
+返回 OpenAPI 3.1。`paths` 下每个键就是一个能力，末段即调用名；`requestBody` 的 schema 给出参数类型、必填字段与默认值。服务端新增能力时这里立刻可见，比抄一份清单可靠。
+
+几个常用调用：
 
 ```bash
 ./scripts/capability-call.sh list_folders
-```
-
-### search_skills
-
-请求体字段全部可选：`query`（关键词）、`folder_id`（UUID）、`tags`（字符串数组）。返回 `{"skills":[...]}`。
-
-```bash
 ./scripts/capability-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
-./scripts/capability-call.sh search_skills '{"folder_id":"<uuid>"}'
-```
-
-### load_skill
-
-请求体 `{"name":"<技能名>","version":"<版本，省略则取最新>"}`。返回 `document`（SKILL.md 正文）、`resources`（资源文件名列表）、`sha256`、`version`。
-
-```bash
 ./scripts/capability-call.sh load_skill '{"name":"example"}'
 ```
 
-### export_skill
-
-参数同 `load_skill`，直接返回 `.skill` 字节，响应头 `x-rx-sha256` 是摘要。结果必须重定向到文件，不要打印到终端。
+`export_skill` 返回 `.skill` 字节，必须重定向到文件；`upload_skill` 的请求体是包的原始字节，元数据在查询参数，脚本已封装好：
 
 ```bash
 ./scripts/capability-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example-1.0.0.skill
-```
-
-拿到后可用 `sha256sum example-1.0.0.skill` 与响应头比对。
-
-### upload_skill
-
-请求体是 `.skill` 文件的原始字节，元数据放在查询参数：`version`（必填）、`tags`（逗号分隔，可为空），目标二选一：
-
-- `folder_id=<uuid>`：放进已有文件夹
-- `create:<项目名>`：新建文件夹，脚本内部转成 base64url，项目名可以含中文
-
-```bash
 ./scripts/capability-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>
-./scripts/capability-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing create:我的项目
 ```
 
-签名者对应的账号需要具备编辑权限，否则返回 403。文件内容和所有查询参数被同一次签名覆盖，任何一项被改动都会验签失败。
+写操作（`upload_skill`）要求签名者具备写权限，否则返回 403。
 
 ## 签名规则（不要自行实现）
 

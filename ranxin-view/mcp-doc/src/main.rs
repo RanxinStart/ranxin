@@ -48,13 +48,41 @@ async fn origin_middleware(
 // ─── target 分发 ──────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
-struct McpTargets { client: BackendClient, config: rmcp::transport::streamable_http_server::StreamableHttpServerConfig }
-async fn mcp_dispatch(axum::extract::State(targets):axum::extract::State<McpTargets>,req:Request)->Response {
-    let token=req.extensions().get::<auth::CallerContext>().and_then(|c|c.backend_token.clone());
-    let client=targets.client.with_delegation(token);
-    let photo=req.headers().get("target").and_then(|v|v.to_str().ok())==Some("photo");
-    if photo {StreamableHttpService::new(move||Ok(PhotoServer::new(client.clone())),Arc::new(LocalSessionManager::default()),targets.config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}
-    else {StreamableHttpService::new(move||Ok(DocServer::new(client.clone())),Arc::new(LocalSessionManager::default()),targets.config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}
+struct McpTargets {
+    client: BackendClient,
+    config: rmcp::transport::streamable_http_server::StreamableHttpServerConfig,
+}
+async fn mcp_dispatch(
+    axum::extract::State(targets): axum::extract::State<McpTargets>,
+    req: Request,
+) -> Response {
+    let token = req
+        .extensions()
+        .get::<auth::CallerContext>()
+        .and_then(|c| c.backend_token.clone());
+    let client = targets.client.with_delegation(token);
+    let photo = req.headers().get("target").and_then(|v| v.to_str().ok()) == Some("photo");
+    if photo {
+        StreamableHttpService::new(
+            move || Ok(PhotoServer::new(client.clone())),
+            Arc::new(LocalSessionManager::default()),
+            targets.config,
+        )
+        .oneshot(req)
+        .await
+        .unwrap_or_else(|never| match never {})
+        .map(axum::body::Body::new)
+    } else {
+        StreamableHttpService::new(
+            move || Ok(DocServer::new(client.clone())),
+            Arc::new(LocalSessionManager::default()),
+            targets.config,
+        )
+        .oneshot(req)
+        .await
+        .unwrap_or_else(|never| match never {})
+        .map(axum::body::Body::new)
+    }
 }
 
 // ─── 路由 ─────────────────────────────────────────────────────────────────────
@@ -89,7 +117,6 @@ async fn main() -> anyhow::Result<()> {
     // axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作 401。
     let doc_client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
 
-
     tracing::info!("Backend server URL: {}", config.server_url);
     tracing::info!("Allowed origins: {:?}", config.allowed_origins);
     if config.api_key.is_empty() {
@@ -120,7 +147,10 @@ async fn main() -> anyhow::Result<()> {
         .with_stateful_mode(false)
         .with_json_response(true);
 
-    let targets=McpTargets{client:doc_client.clone(),config:mcp_config};
+    let targets = McpTargets {
+        client: doc_client.clone(),
+        config: mcp_config,
+    };
 
     let mcp_app: Router<()> = Router::new()
         .route(
@@ -167,12 +197,11 @@ async fn main() -> anyhow::Result<()> {
             "capability signing disabled: 未配置 CAPABILITY_SIGNERS_URL 或 CAPABILITY_SIGNER"
         ),
     }
-    let capability_app: Router<()> =
-        capability::routes().with_state(capability::CapabilityState {
-            verifier,
-            client: doc_client,
-            http: reqwest::Client::new(),
-        });
+    let capability_app: Router<()> = capability::routes().with_state(capability::CapabilityState {
+        verifier,
+        client: doc_client,
+        http: reqwest::Client::new(),
+    });
 
     let app = mcp_app.merge(capability_app);
 
@@ -185,14 +214,43 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]mod identity_tests{
- use super::*;use axum::{Json,extract::Query,http::HeaderMap,routing::post};use serde_json::{json,Value};
- #[tokio::test]async fn simultaneous_callers_keep_their_own_backend_delegation(){
-  let backend=Router::new().route("/api/mcp/authorize",post(|Json(v):Json<Value>|async move{let key=v["credential"]["value"].as_str().unwrap();Json(json!({"active":true,"allowed_tools":["list_documents"],"backend_token":format!("delegated-{key}")}))})).route("/api/docs",get(|headers:HeaderMap,Query(q):Query<std::collections::HashMap<String,String>>|async move{assert_eq!(headers["x-mcp-delegation"].to_str().unwrap(),format!("delegated-{}",q.get("category").unwrap()));Json(json!([]))}));
-  let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();let base=format!("http://{}",listener.local_addr().unwrap());let task=tokio::spawn(async move{axum::serve(listener,backend).await.unwrap()});
-  let gate=auth::AuthGate::new(base.clone(),"https://control.example.test".into(),"https://blog.example.test/mcp/".into(),"test-service".into(),false);
-  let config=rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default().with_allowed_hosts(Vec::<String>::new()).with_stateful_mode(false).with_json_response(true);
-  let app=Router::new().route("/mcp/",any(mcp_dispatch)).layer(axum::middleware::from_fn_with_state(gate,auth::authorize)).with_state(McpTargets{client:BackendClient::new(base,"test-service".into()),config});
-  let mut calls=tokio::task::JoinSet::new();for i in 0..16{let app=app.clone();calls.spawn(async move{let key=format!("client-{i}");let request=Request::builder().method("POST").uri("/mcp/").header("host","localhost").header("x-api-key",&key).header("content-type","application/json").header("accept","application/json, text/event-stream").body(axum::body::Body::from(json!({"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":"list_documents","arguments":{"category":key}}}).to_string())).unwrap();let response=app.oneshot(request).await.unwrap();assert_eq!(response.status(),StatusCode::OK);let bytes=axum::body::to_bytes(response.into_body(),1048576).await.unwrap();let v:Value=serde_json::from_slice(&bytes).unwrap();assert_ne!(v["result"]["isError"],true,"{v}");});}while let Some(result)=calls.join_next().await{result.unwrap();}task.abort();
- }
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    use axum::{extract::Query, http::HeaderMap, routing::post, Json};
+    use serde_json::{json, Value};
+    #[tokio::test]
+    async fn simultaneous_callers_keep_their_own_backend_delegation() {
+        let backend=Router::new().route("/api/mcp/authorize",post(|Json(v):Json<Value>|async move{let key=v["credential"]["value"].as_str().unwrap();Json(json!({"active":true,"allowed_tools":["list_documents"],"backend_token":format!("delegated-{key}")}))})).route("/api/docs",get(|headers:HeaderMap,Query(q):Query<std::collections::HashMap<String,String>>|async move{assert_eq!(headers["x-mcp-delegation"].to_str().unwrap(),format!("delegated-{}",q.get("category").unwrap()));Json(json!([]))}));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+        let gate = auth::AuthGate::new(
+            base.clone(),
+            "https://control.example.test".into(),
+            "https://blog.example.test/mcp/".into(),
+            "test-service".into(),
+            false,
+        );
+        let config = rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
+            .with_allowed_hosts(Vec::<String>::new())
+            .with_stateful_mode(false)
+            .with_json_response(true);
+        let app = Router::new()
+            .route("/mcp/", any(mcp_dispatch))
+            .layer(axum::middleware::from_fn_with_state(gate, auth::authorize))
+            .with_state(McpTargets {
+                client: BackendClient::new(base, "test-service".into()),
+                config,
+            });
+        let mut calls = tokio::task::JoinSet::new();
+        for i in 0..16 {
+            let app = app.clone();
+            calls.spawn(async move{let key=format!("client-{i}");let request=Request::builder().method("POST").uri("/mcp/").header("host","localhost").header("x-api-key",&key).header("content-type","application/json").header("accept","application/json, text/event-stream").body(axum::body::Body::from(json!({"jsonrpc":"2.0","id":i,"method":"tools/call","params":{"name":"list_documents","arguments":{"category":key}}}).to_string())).unwrap();let response=app.oneshot(request).await.unwrap();assert_eq!(response.status(),StatusCode::OK);let bytes=axum::body::to_bytes(response.into_body(),1048576).await.unwrap();let v:Value=serde_json::from_slice(&bytes).unwrap();assert_ne!(v["result"]["isError"],true,"{v}");});
+        }
+        while let Some(result) = calls.join_next().await {
+            result.unwrap();
+        }
+        task.abort();
+    }
 }

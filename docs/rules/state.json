@@ -329,7 +329,7 @@
       ]
     },
     "root-agents": {
-      "currentVersion": "1.13",
+      "currentVersion": "1.15",
       "history": [
         {
           "version": "1.0",
@@ -511,6 +511,32 @@
           "visual": "docs/rules/history/root-agents/1.13.visual.json",
           "htmlHash": "509a285abce556c71c8affd4cc270d8fbf4394e0206ef87ad64702fef10280bd",
           "snapshotVisualHash": "f97d1f9abf5b24c00ea7be345c479f0b2c02a94c08c2986e4b0147c2b27fbd85"
+        },
+        {
+          "version": "1.14",
+          "source": "AGENTS.md",
+          "sourceHash": "435532694b8336c3a31e11d8cc2f4eaf3d1976d2d0a9daecad293b96a50d565f",
+          "mdHash": "435532694b8336c3a31e11d8cc2f4eaf3d1976d2d0a9daecad293b96a50d565f",
+          "visualHash": "63825cab42afc4985b2b925b1eb117cb6f2e0a75711579686bcb7ebc06322aea",
+          "createdAt": "2026-11-26T21:44:54.632Z",
+          "md": "docs/rules/history/root-agents/1.14.md",
+          "html": "docs/rules/history/root-agents/1.14.html",
+          "visual": "docs/rules/history/root-agents/1.14.visual.json",
+          "htmlHash": "6dc1fc67b62c29ea23d252fa65985f3f67522cc219a9e412ea893a06bee879e2",
+          "snapshotVisualHash": "9cbd042f4b3d9ddc0cb90f5196baa5c522de5dfad1cca89276003ebc3577fdaa"
+        },
+        {
+          "version": "1.15",
+          "source": "AGENTS.md",
+          "sourceHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255",
+          "mdHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255",
+          "visualHash": "aa580ab3f940c046d6034e14b5cc0190e1a23560093f89d5796fd235fa6d5699",
+          "createdAt": "2026-11-26T21:45:30.548Z",
+          "md": "docs/rules/history/root-agents/1.15.md",
+          "html": "docs/rules/history/root-agents/1.15.html",
+          "visual": "docs/rules/history/root-agents/1.15.visual.json",
+          "htmlHash": "ffa56209d2c85d28d3da1706786ca330fdc51e7a19f043475698dfae45cf0d22",
+          "snapshotVisualHash": "19fff7e13668227b1560fd108aafc94e8059f2aede7a9d96735bec52e0d3850d"
         }
       ]
     },
@@ -1978,7 +2004,7 @@
       ]
     },
     "dependency-allowlist": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "history": [
         {
           "version": "1.0",
@@ -2070,6 +2096,19 @@
           "visual": "docs/rules/history/dependency-allowlist/1.6.visual.json",
           "htmlHash": "e49afbeb28ae4b67c13d0b2634a49cc2cef3710a05723cf5136322bc19415c4f",
           "snapshotVisualHash": "7710fa201f9f992145cb080f1e79e2177e470c627b7aad20e48f368c8b1ada6b"
+        },
+        {
+          "version": "1.7",
+          "source": "docs/standards/dependency-allowlist.md",
+          "sourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e",
+          "mdHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e",
+          "visualHash": "b5c5cc90b670818e7212f373cbc7b7de41a08482d7d3e3bfbafbf9037b4e94f6",
+          "createdAt": "2026-11-26T21:54:12.629Z",
+          "md": "docs/rules/history/dependency-allowlist/1.7.md",
+          "html": "docs/rules/history/dependency-allowlist/1.7.html",
+          "visual": "docs/rules/history/dependency-allowlist/1.7.visual.json",
+          "htmlHash": "20920d435ca7562d470ccc37d918f8db37d98aa2cb0834586f1d38343fd38eda",
+          "snapshotVisualHash": "7bca25cff19132137dc2d69d319cc092ff1025b7f15a87fc46fa096aad12e39c"
         }
       ]
     },
@@ -2326,9 +2365,27 @@
           "snapshotVisualHash": "b2845f2c8caa91468f39e8f1d1e5179e75bda9faa61de2f120e14cbaed6c4927"
         }
       ]
+    },
+    "http-agent": {
+      "currentVersion": "1.0",
+      "history": [
+        {
+          "version": "1.0",
+          "source": "docs/standards/http-agent.md",
+          "sourceHash": "3bede4440086e4c80be3b6cd4fa5f63f9d4baf0f1d10ac5f6d6bebc1dbbb780f",
+          "mdHash": "3bede4440086e4c80be3b6cd4fa5f63f9d4baf0f1d10ac5f6d6bebc1dbbb780f",
+          "visualHash": "73801e7bb3e414c0dcad35743b5e7c44a914e88951d03242161905cd6a905b82",
+          "createdAt": "2026-11-26T21:44:54.632Z",
+          "md": "docs/rules/history/http-agent/1.0.md",
+          "html": "docs/rules/history/http-agent/1.0.html",
+          "visual": "docs/rules/history/http-agent/1.0.visual.json",
+          "htmlHash": "5b61c6e38ef750d4af3a478e875e26e24de5c70396bce8fa51ff36ffa63296d6",
+          "snapshotVisualHash": "dd9bc73357b1aec631adc8d64b1a24aafbb4e3187f88cb576d675c5eeb8e4f3b"
+        }
+      ]
     }
   },
-  "catalogHash": "e642e0737f14ec8be5daaee428bd566c6cf800b7c44f9408a250d7b434a3ce1a",
+  "catalogHash": "4e155d01bf66ec70a03a4fce3bca94b77ebdeb3a5b731be103cf746af8cc2a4c",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

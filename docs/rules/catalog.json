@@ -145,6 +145,24 @@
       }
     },
     {
+      "id": "http-agent",
+      "source": "docs/standards/http-agent.md",
+      "title": "HTTP Agent：业务用 REST，能力用 RPC",
+      "category": "工程约束",
+      "purpose": "Agent 能力统一挂在 /api/agent；OpenAPI 描述能力，SSH 签名确认身份，与业务 REST 分开。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "build-protocols",
+      "associations": {
+        "topics": [
+          "api-compatibility",
+          "credentials-access",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "3bede4440086e4c80be3b6cd4fa5f63f9d4baf0f1d10ac5f6d6bebc1dbbb780f"
+      }
+    },
+    {
       "id": "root-agents",
       "source": "AGENTS.md",
       "title": "全局入口：本次任务先读什么",
@@ -171,7 +189,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "2b1c8a6f8d2c6ced56ad849285e43e2dd9637e3043160f5b4471b51aa99756d2"
+        "reviewedSourceHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255"
       }
     },
     {
@@ -856,7 +874,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082"
+        "reviewedSourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e"
       }
     },
     {

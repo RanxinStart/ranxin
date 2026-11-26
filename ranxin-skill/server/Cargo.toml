@@ -25,3 +25,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 rmcp = { version = "=1.7.0", features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
 
 tower = { version = "0.5", features = ["util"] }
+
+# Agent 能力描述：编译期生成 OpenAPI 3.1
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-axum = "0.3"

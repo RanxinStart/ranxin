@@ -69,7 +69,7 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 
 ## 签名 HTTP 能力接口
 
-同一组能力除 MCP 外还通过 `/api/capability/{name}` 提供。调用方用本机 SSH 密钥对请求签名，私钥不出网。能力清单公开可读：`GET /api/capability`。
+同一组能力除 MCP 外还通过 `/api/agent/{name}` 提供，一个能力一条路径。调用方用本机 SSH 密钥对请求签名，私钥不出网。能力描述公开可读：`GET /api/agent/openapi.json`，OpenAPI 3.1，由 utoipa 从 handler 与 serde 类型生成。
 
 ### 下载本体技能（不依赖 MCP）
 
@@ -164,5 +164,5 @@ Read-Host 'Control Viewer 密码' -MaskInput | .\target\release\ranxin-skill-mcp
 - Control 与技能服务使用相同 `JWT_SECRET`，技能服务用 `CONTROL_URL=http://ranxin-control-server:80` 访问 Control。
 - Control 的 `FILE_PROJECT_KEYS_JSON` 配置命名空间 `skill`，其值与技能服务的 `SKILL_FILE_TOKEN` 一致。文件服务凭证应独立、随机，且至少 32 字节。
 - 用 Control 登记域名到 `skill-entry:80`。须核对 Host 和 Gateway 对该域名的请求体上限能覆盖 Entry 的 17 MiB 限制。
-- 能力接口默认关闭。启用时在技能服务配置 `CAPABILITY_SIGNERS_URL=http://ranxin-control-server:80/api/capability/allowed`，启动即拉取签名者目录，之后每 60 秒刷新；离线或单机环境可改用 `CAPABILITY_SIGNER`。两者都不配置时 `/api/capability/*` 返回 503，`/mcp` 不受影响。
+- 能力接口默认关闭。启用时在技能服务配置 `CAPABILITY_SIGNERS_URL=http://ranxin-control-server:80/api/capability/allowed`，启动即拉取签名者目录，之后每 60 秒刷新；离线或单机环境可改用 `CAPABILITY_SIGNER`。两者都不配置时 `/api/agent/*` 返回 503，`/mcp` 不受影响。
 - 备份 Control 文件卷和两个业务库。DB 元数据与卷文件有关联，恢复时验证已发布包的 SHA-256。文件中心目前保留已登记对象，V1 无自动回收。
