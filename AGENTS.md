@@ -24,7 +24,7 @@
 | 新建或重构前后端、API 模块 | [结构规范](docs/standards/backend-frontend-structure.md) |
 | 前端项目 | [前端规范及分项入口](docs/preferences/frontend.md) |
 | 新增直接依赖 | [依赖白名单](docs/standards/dependency-allowlist.md) |
-| 新增或修改 MCP 服务 | [MCP 规范](docs/standards/mcp-service.md) |
+| 新增或修改 MCP 服务或 Agent 能力接口 | [MCP 规范](docs/standards/mcp-service.md)、[HTTP Agent 规范](docs/standards/http-agent.md) |
 | 新增子系统或执行常见工程流程 | [任务流程](docs/guides/ai-workflows.md)，以及涉及的领域标准 |
 | 修改 AI 规则、登记经验或更新文档展示 | [规则编写指南](docs/guides/how-to-write-ai-rules.md)与 [版本及可视化约定](docs/guides/rule-visualization.md) |
 
@@ -32,7 +32,7 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 新建界面或调整整体视觉时，写样式前确认选型。未选则查[设计目录](docs/rules/catalog.json)和适用说明；同组多套启用且适用时，附样张比较并请用户选定。已选则沿用；局部维护沿用当前视觉。备用稿仅供展示。
 
-设计理念和样张是按需选用的参考。选定理念后，按实际内容选择构图、组件与动效；五份样张是参考库的展示覆盖，不是业务功能验收清单。涉及视觉判断时，读取对应设计 Markdown 的适用说明及 HTML 样张入口，只预览本任务相关场景；业务需求与工程约束决定功能边界。
+设计理念和样张是按需选用的参考。选定理念后，按实际内容选择构图、组件与动效。涉及视觉判断时，读取对应设计 Markdown 的适用说明及 HTML 样张入口，只预览本任务相关场景；业务需求与工程约束决定功能边界。
 
 设计创作优先追求鲜明表达与探索空间，MD 和 HTML 都不套固定配方；大胆延展主题、重构场景与构图，按[创作自由约定](docs/guides/rule-visualization.md#设计创作自由与反同质化)执行。可靠性约束用于操作与数据，不用于把视觉磨成同一种安全模板。
 

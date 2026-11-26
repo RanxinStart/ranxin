@@ -186,7 +186,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         request(
             &app,
             Method::GET,
-            "/api/capability",
+            "/api/agent/openapi.json",
             None,
             "application/json",
             ""
@@ -199,7 +199,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         request(
             &app,
             Method::POST,
-            "/api/capability/unknown",
+            "/api/agent/unknown",
             None,
             "application/json",
             "{}"
@@ -212,7 +212,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         request(
             &app,
             Method::POST,
-            "/api/capability/list_folders",
+            "/api/agent/list_folders",
             None,
             "application/json",
             "{}"
@@ -236,7 +236,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         request(
             &signed,
             Method::POST,
-            "/api/capability/list_folders",
+            "/api/agent/list_folders",
             None,
             "application/json",
             "{}"

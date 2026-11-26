@@ -4,105 +4,83 @@ use crate::{
     state::AppState,
 };
 use axum::{
-    body::Body,
-    extract::{Path, Query, State},
-    http::{header, HeaderMap, HeaderValue, Method, StatusCode, Uri},
+    body::{Body, Bytes},
+    extract::{Query, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode, Uri},
     response::{IntoResponse, Response},
     Json,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ranxin_skill::package::read_package;
-use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use uuid::Uuid;
 
-const CAPABILITIES: [(&str, &str); 5] = [
-    ("list_folders", "查询共享及项目技能文件夹"),
-    ("search_skills", "按关键词、文件夹和标签搜索已发布技能"),
-    ("load_skill", "读取已发布技能的 SKILL.md 与资源清单"),
-    (
-        "export_skill",
-        "导出已发布版本，直接返回 .skill 字节；响应头 x-rx-sha256 为摘要",
-    ),
-    (
-        "upload_skill",
-        "上传预先打好的 .skill 草稿；查询参数 version、tags、folder_id 或 create_folder",
-    ),
-];
+use super::schema::{SearchSkills, SkillRef};
+use super::sign::{Principal, Verifier};
 
-pub async fn index() -> Json<Value> {
-    Json(json!({
-        "version": "v1",
-        "capabilities": CAPABILITIES
-            .iter()
-            .map(|(name, description)| json!({
-                "name": name,
-                "description": description,
-                "method": "POST",
-                "path": format!("/api/capability/{name}"),
-                "headers": ["x-rx-principal", "x-rx-canon", "x-rx-sig"],
-            }))
-            .collect::<Vec<_>>(),
-    }))
+// ─── 原始请求体 ───────────────────────────────────────────────────────────
+
+/// 原始请求体。验签需要字节原文，不能先反序列化；实现 ToSchema 只是为了让
+/// utoipa 能从 handler 签名推导路径文档（upload_skill 的体是二进制）。
+#[derive(utoipa::ToSchema)]
+pub struct RawBody(pub Vec<u8>);
+
+impl<S: Send + Sync> axum::extract::FromRequest<S> for RawBody {
+    type Rejection = Error;
+
+    async fn from_request(
+        req: axum::extract::Request,
+        state: &S,
+    ) -> std::result::Result<Self, Self::Rejection> {
+        let bytes = Bytes::from_request(req, state)
+            .await
+            .map_err(|_| Error::bad("无法读取请求体"))?;
+        Ok(RawBody(bytes.to_vec()))
+    }
 }
 
-pub async fn call(
-    State(state): State<AppState>,
-    uri: Uri,
-    Path(name): Path<String>,
-    method: Method,
-    headers: HeaderMap,
-    Query(query): Query<HashMap<String, String>>,
-    body: axum::body::Bytes,
-) -> Result<Response> {
-    if !CAPABILITIES
-        .iter()
-        .any(|(capability, _)| *capability == name)
-    {
-        return Err(Error::missing());
-    }
-    let verifier = state
+// ─── 验签 ─────────────────────────────────────────────────────────────────
+
+/// 拿原始请求体验签，再交给能力实现。签名覆盖字节，不能先解析。
+async fn authorize(
+    state: &AppState,
+    headers: &HeaderMap,
+    uri: &Uri,
+    body: &[u8],
+) -> Result<Principal> {
+    let verifier: &Verifier = state
         .capability
         .as_deref()
         .ok_or_else(|| Error(StatusCode::SERVICE_UNAVAILABLE, "能力签名未配置".into()))?;
-    let principal = header(&headers, "x-rx-principal")?;
-    let canon = header(&headers, "x-rx-canon")?;
-    let signature = header(&headers, "x-rx-sig")?;
+    let principal = header(headers, "x-rx-principal")?;
+    let canon = header(headers, "x-rx-canon")?;
+    let signature = header(headers, "x-rx-sig")?;
+    // 查询串参与签名：upload_skill 的版本、标签与目标文件夹都在里面。
     let target = uri
         .path_and_query()
         .map(|value| value.as_str())
         .unwrap_or_else(|| uri.path());
-    let caller = verifier.verify(principal, method.as_str(), target, &body, canon, signature)?;
-    if let Some(verifier) = state.capability.clone() {
-        let http = state.http.clone();
-        let principal = caller.name.clone();
-        tokio::spawn(async move {
-            verifier.touch(&http, &principal).await;
-        });
-    }
+    let caller = verifier.verify(principal, "POST", target, body, canon, signature)?;
+    let http = state.http.clone();
+    let who = caller.name.clone();
+    let toucher = verifier_clone(state);
+    tokio::spawn(async move {
+        if let Some(toucher) = toucher {
+            toucher.touch(&http, &who).await;
+        }
+    });
     tracing::info!(
         principal = %caller.name,
         user_id = caller.user_id,
-        capability = %name,
-        "capability call accepted"
+        path = %target,
+        "agent call accepted"
     );
-    match name.as_str() {
-        "list_folders" => {
-            let folders = folder::list(&state.pool).await?;
-            Ok(Json(json!({ "folders": folders })).into_response())
-        }
-        "search_skills" => search(&state, &body).await,
-        "load_skill" => load(&state, &body).await,
-        "export_skill" => export(&state, &body).await,
-        "upload_skill" => {
-            if !caller.can_write {
-                return Err(Error(StatusCode::FORBIDDEN, "该签名者没有上传权限".into()));
-            }
-            upload(&state, &query, body, caller.user_id).await
-        }
-        _ => Err(Error::missing()),
-    }
+    Ok(caller)
+}
+
+fn verifier_clone(state: &AppState) -> Option<std::sync::Arc<Verifier>> {
+    state.capability.clone()
 }
 
 fn header<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str> {
@@ -113,21 +91,71 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str> {
         .ok_or_else(|| Error(StatusCode::UNAUTHORIZED, "缺少签名请求头".into()))
 }
 
-#[derive(Deserialize)]
-struct Search {
-    query: Option<String>,
-    folder_id: Option<String>,
-    tags: Option<Vec<String>>,
+fn parse<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T> {
+    let raw: &[u8] = if body.is_empty() { b"{}" } else { body };
+    serde_json::from_slice(raw).map_err(|error| Error::bad(format!("参数无效: {error}")))
 }
 
-#[derive(Deserialize)]
-struct Load {
-    name: String,
-    version: Option<String>,
+fn decode_folder(value: &str) -> Result<String> {
+    let mut raw = value.replace('-', "+").replace('_', "/");
+    while raw.len() % 4 != 0 {
+        raw.push('=');
+    }
+    let bytes = STANDARD
+        .decode(raw)
+        .map_err(|_| Error::bad("create_folder 编码无效"))?;
+    String::from_utf8(bytes).map_err(|_| Error::bad("create_folder 不是有效文本"))
 }
 
-async fn search(state: &AppState, body: &[u8]) -> Result<Response> {
-    let input: Search = serde_json::from_slice(body).map_err(|_| Error::bad("请求体格式无效"))?;
+// ─── 能力 ─────────────────────────────────────────────────────────────────
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/list_folders",
+    tag = "skill",
+    summary = "列出技能文件夹",
+    description = "返回共享与项目文件夹。上传时用的 folder_id 从这里取。",
+    request_body = super::schema::ListFolders,
+    responses(
+        (status = 200, description = "文件夹数组"),
+        (status = 401, description = "签名缺失、无效或过期"),
+        (status = 503, description = "服务端未配置签名者"),
+    ),
+    security(("rxSignature" = []))
+)]
+pub async fn list_folders(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Value>> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let folders = folder::list(&state.pool).await?;
+    Ok(Json(json!({ "folders": folders })))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/search_skills",
+    tag = "skill",
+    summary = "搜索已发布技能",
+    request_body = SearchSkills,
+    responses(
+        (status = 200, description = "技能数组"),
+        (status = 400, description = "参数无效"),
+        (status = 401, description = "签名缺失、无效或过期"),
+        (status = 503, description = "服务端未配置签名者"),
+    ),
+    security(("rxSignature" = []))
+)]
+pub async fn search_skills(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Value>> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let input: SearchSkills = parse(&body.0)?;
     let tags = ranxin_skill::tags::validate(input.tags.as_deref().unwrap_or_default(), false)
         .map_err(Error::bad)?;
     let folder_id = input
@@ -136,19 +164,42 @@ async fn search(state: &AppState, body: &[u8]) -> Result<Response> {
         .map(Uuid::parse_str)
         .transpose()
         .map_err(|_| Error::bad("文件夹 ID 无效"))?;
-    let releases = service::catalog(state, input.query.as_deref(), &tags, folder_id).await?;
-    Ok(Json(json!({ "skills": releases })).into_response())
+    let releases = service::catalog(&state, input.query.as_deref(), &tags, folder_id).await?;
+    Ok(Json(json!({ "skills": releases })))
 }
 
-async fn load(state: &AppState, body: &[u8]) -> Result<Response> {
-    let input: Load = serde_json::from_slice(body).map_err(|_| Error::bad("请求体格式无效"))?;
-    let release = service::resolve(state, &input.name, input.version.as_deref()).await?;
+#[utoipa::path(
+    post,
+    path = "/api/agent/load_skill",
+    tag = "skill",
+    summary = "读取技能正文",
+    description = "返回 SKILL.md 正文、资源文件清单与包摘要。",
+    request_body = SkillRef,
+    responses(
+        (status = 200, description = "技能正文与资源清单"),
+        (status = 400, description = "参数无效"),
+        (status = 401, description = "签名缺失、无效或过期"),
+        (status = 404, description = "技能或版本不存在"),
+        (status = 422, description = "技能包无法解析"),
+        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+    ),
+    security(("rxSignature" = []))
+)]
+pub async fn load_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Value>> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let input: SkillRef = parse(&body.0)?;
+    let release = service::resolve(&state, &input.name, input.version.as_deref()).await?;
     let _permit = state
         .package_jobs
         .clone()
         .try_acquire_owned()
         .map_err(|_| Error::unavailable("技能包处理繁忙"))?;
-    let bytes = storage::load(state, release.file_id, &release.sha256).await?;
+    let bytes = storage::load(&state, release.file_id, &release.sha256).await?;
     let package = tokio::task::spawn_blocking(move || read_package(&bytes))
         .await
         .map_err(|_| Error::unavailable("技能包处理失败"))?
@@ -170,30 +221,51 @@ async fn load(state: &AppState, body: &[u8]) -> Result<Response> {
         "sha256": release.sha256,
         "document": document,
         "resources": resources,
-    }))
-    .into_response())
+    })))
 }
 
-async fn export(state: &AppState, body: &[u8]) -> Result<Response> {
-    let input: Load = serde_json::from_slice(body).map_err(|_| Error::bad("请求体格式无效"))?;
-    let release = service::resolve(state, &input.name, input.version.as_deref()).await?;
+#[utoipa::path(
+    post,
+    path = "/api/agent/export_skill",
+    tag = "skill",
+    summary = "导出技能包",
+    description = "直接返回 .skill 字节，响应头 x-rx-sha256 为摘要。结果必须落盘，不要按文本读取。",
+    request_body = SkillRef,
+    responses(
+        (status = 200, description = ".skill 文件字节", content_type = "application/octet-stream"),
+        (status = 400, description = "参数无效"),
+        (status = 401, description = "签名缺失、无效或过期"),
+        (status = 404, description = "技能或版本不存在"),
+        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+    ),
+    security(("rxSignature" = []))
+)]
+pub async fn export_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Response> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let input: SkillRef = parse(&body.0)?;
+    let release = service::resolve(&state, &input.name, input.version.as_deref()).await?;
     let _permit = state
         .package_jobs
         .clone()
         .try_acquire_owned()
         .map_err(|_| Error::unavailable("技能包处理繁忙"))?;
-    let bytes = storage::load(state, release.file_id, &release.sha256).await?;
+    let bytes = storage::load(&state, release.file_id, &release.sha256).await?;
     let mut response = Body::from(bytes).into_response();
-    let headers = response.headers_mut();
-    headers.insert(
+    let out = response.headers_mut();
+    out.insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/octet-stream"),
     );
-    headers.insert(
+    out.insert(
         "x-rx-sha256",
         HeaderValue::from_str(&release.sha256).map_err(|_| Error::unavailable("摘要格式异常"))?,
     );
-    headers.insert(
+    out.insert(
         header::CONTENT_DISPOSITION,
         HeaderValue::from_str(&format!(
             "attachment; filename=\"{}-{}.skill\"",
@@ -204,12 +276,40 @@ async fn export(state: &AppState, body: &[u8]) -> Result<Response> {
     Ok(response)
 }
 
-async fn upload(
-    state: &AppState,
-    query: &HashMap<String, String>,
-    body: axum::body::Bytes,
-    actor: i32,
-) -> Result<Response> {
+#[utoipa::path(
+    post,
+    path = "/api/agent/upload_skill",
+    tag = "skill",
+    summary = "上传技能包",
+    description = "请求体是 .skill 文件原始字节，元数据在查询参数。签名串含完整查询串，\
+                   任何一项被改动都会验签失败。需要签名者具备写权限。",
+    params(
+        ("version" = String, Query, description = "语义化版本，如 1.2.0"),
+        ("tags" = Option<String>, Query, description = "逗号分隔的标签，可为空"),
+        ("folder_id" = Option<String>, Query, description = "目标文件夹 UUID"),
+        ("create_folder" = Option<String>, Query, description = "新建文件夹名的 base64url"),
+    ),
+    responses(
+        (status = 200, description = "上传结果，含版本与摘要"),
+        (status = 400, description = "查询参数或技能包无效"),
+        (status = 401, description = "签名缺失、无效或过期"),
+        (status = 403, description = "签名者没有写权限"),
+        (status = 422, description = "技能包无法解析"),
+        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+    ),
+    security(("rxSignature" = []))
+)]
+pub async fn upload_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
+    body: RawBody,
+) -> Result<Json<Value>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    if !caller.can_write {
+        return Err(Error(StatusCode::FORBIDDEN, "该签名者没有上传权限".into()));
+    }
     let _permit = state
         .package_jobs
         .clone()
@@ -238,18 +338,14 @@ async fn upload(
             .transpose()?,
     };
     let target = destination.validate().map_err(Error::bad)?;
-    let uploaded = service::upload(state, actor, version, tags, target, body).await?;
-    Ok(Json(json!(uploaded)).into_response())
-}
-
-/// 项目名可能含非 ASCII 字符，用 base64url 放在查询参数里，保证签名串是 ASCII。
-fn decode_folder(value: &str) -> Result<String> {
-    let mut raw = value.replace('-', "+").replace('_', "/");
-    while raw.len() % 4 != 0 {
-        raw.push('=');
-    }
-    let bytes = STANDARD
-        .decode(raw)
-        .map_err(|_| Error::bad("create_folder 编码无效"))?;
-    String::from_utf8(bytes).map_err(|_| Error::bad("create_folder 不是有效文本"))
+    let uploaded = service::upload(
+        &state,
+        caller.user_id,
+        version,
+        tags,
+        target,
+        Bytes::from(body.0),
+    )
+    .await?;
+    Ok(Json(json!(uploaded)))
 }

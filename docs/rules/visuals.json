@@ -818,7 +818,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "2b1c8a6f8d2c6ced56ad849285e43e2dd9637e3043160f5b4471b51aa99756d2",
+    "reviewedSourceHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255",
     "sections": [
       {
         "id": "read",
@@ -6418,7 +6418,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "9136470ae6635c120d4892a176af529d3a53427e16b50870e478560c8ed92082"
+    "reviewedSourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e"
   },
   "fn-component-gen": {
     "kind": "rule",
@@ -6719,5 +6719,114 @@
       }
     ],
     "reviewedSourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820"
+  },
+  "http-agent": {
+    "kind": "rule",
+    "intro": "业务接口保留资源语义，Agent 能力走 RPC 前缀；描述来自 OpenAPI，身份来自 SSH 签名。",
+    "reviewedSourceHash": "3bede4440086e4c80be3b6cd4fa5f63f9d4baf0f1d10ac5f6d6bebc1dbbb780f",
+    "sections": [
+      {
+        "id": "split",
+        "title": "两类接口各归各位",
+        "type": "compare",
+        "items": [
+          {
+            "title": "业务 API",
+            "kind": "good",
+            "points": [
+              "资源路径 + HTTP 方法语义",
+              "前端、其它服务按资源读写",
+              "既有资源名不为对齐规范改名"
+            ]
+          },
+          {
+            "title": "Agent 能力",
+            "kind": "bad",
+            "points": [
+              "全部 POST，路径写动作，一个能力一条路径",
+              "必须暴露 OpenAPI，供 agent 发现",
+              "不把资源语义塞进能力路径"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "discovery",
+        "title": "描述与行为同源",
+        "type": "flow",
+        "items": [
+          {
+            "title": "serde struct",
+            "body": "参数类型、必填与默认值由类型定义"
+          },
+          {
+            "title": "utoipa 注解",
+            "body": "编译期生成 OpenAPI 3.1"
+          },
+          {
+            "title": "GET /api/agent/openapi.json",
+            "body": "唯一事实源，公开可读"
+          },
+          {
+            "title": "运行时分发",
+            "body": "与 OpenAPI 读取同一张能力表"
+          }
+        ]
+      },
+      {
+        "id": "verify",
+        "title": "一次能力调用的校验顺序",
+        "type": "flow",
+        "items": [
+          {
+            "title": "principal",
+            "body": "在签名者目录中存在"
+          },
+          {
+            "title": "canonical",
+            "body": "五段可解析，方法与路径一致"
+          },
+          {
+            "title": "时间与正文",
+            "body": "±60 秒，正文哈希一致"
+          },
+          {
+            "title": "ssh-keygen -Y verify",
+            "body": "namespace 按服务区分"
+          },
+          {
+            "title": "权限",
+            "body": "写能力再校验 can_write"
+          }
+        ]
+      },
+      {
+        "id": "boundaries",
+        "title": "实现上不能省的约束",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "参数是 serde_json::Value",
+            "action": "改为 serde struct 并由 ToSchema 描述",
+            "evidence": "schema 与校验不能靠 handler 手工拼"
+          },
+          {
+            "when": "能力路由与业务路由并存",
+            "action": "分别构建再合并，Agent 侧不过 OAuth 中间件",
+            "evidence": "签名身份与 OAuth 身份不混用"
+          },
+          {
+            "when": "代理层转发",
+            "action": "为 /api/agent 配置精确前缀规则",
+            "evidence": "否则被业务 /api/ 规则接走"
+          },
+          {
+            "when": "同一能力 MCP 与 HTTP 并存",
+            "action": "共用一个 service 层",
+            "evidence": "禁止两套实现漂移"
+          }
+        ]
+      }
+    ]
   }
 }

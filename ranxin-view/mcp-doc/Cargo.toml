@@ -45,3 +45,7 @@ base64 = "0.22"
 sha2 = "0.10"
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
+
+# Agent 能力描述：编译期生成 OpenAPI 3.1
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-axum = "0.3"

@@ -86,7 +86,8 @@ impl Verifier {
     }
 
     pub fn from_env() -> Option<Self> {
-        let namespace = std::env::var("CAPABILITY_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into());
+        let namespace =
+            std::env::var("CAPABILITY_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into());
         if let Ok(signer) = std::env::var("CAPABILITY_SIGNER") {
             if !signer.trim().is_empty() {
                 return Self::new(&signer, &namespace);
@@ -112,7 +113,12 @@ impl Verifier {
         let Some(source) = self.source.as_deref() else {
             return false;
         };
-        let Ok(response) = http.get(source).timeout(Duration::from_secs(8)).send().await else {
+        let Ok(response) = http
+            .get(source)
+            .timeout(Duration::from_secs(8))
+            .send()
+            .await
+        else {
             return false;
         };
         if !response.status().is_success() {

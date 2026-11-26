@@ -19,10 +19,7 @@ impl Error {
         Self(StatusCode::NOT_FOUND, "未知能力".into())
     }
     pub fn write_required() -> Self {
-        Self(
-            StatusCode::FORBIDDEN,
-            "该签名者没有写入权限".into(),
-        )
+        Self(StatusCode::FORBIDDEN, "该签名者没有写入权限".into())
     }
 }
 

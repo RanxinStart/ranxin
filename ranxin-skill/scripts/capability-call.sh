@@ -20,7 +20,7 @@ b64() { base64 | tr -d '\n'; }
 b64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
 
 if [ "${1-}" = "--list" ]; then
-  curl -sS "$BASE/api/capability"
+  curl -sS "$BASE/api/agent/openapi.json"
   exit 0
 fi
 
@@ -49,10 +49,10 @@ if [ "${1-}" = "upload_skill" ]; then
   FOLDER="${5:?缺少 folder_id 或 create:项目名}"
   case "$FOLDER" in
     create:*)
-      TARGET="/api/capability/upload_skill?version=$VERSION&tags=$TAGS&create_folder=$(printf '%s' "${FOLDER#create:}" | b64url)"
+      TARGET="/api/agent/upload_skill?version=$VERSION&tags=$TAGS&create_folder=$(printf '%s' "${FOLDER#create:}" | b64url)"
       ;;
     *)
-      TARGET="/api/capability/upload_skill?version=$VERSION&tags=$TAGS&folder_id=$FOLDER"
+      TARGET="/api/agent/upload_skill?version=$VERSION&tags=$TAGS&folder_id=$FOLDER"
       ;;
   esac
   DIGEST=$(sha256sum "$FILE" | cut -d' ' -f1)
@@ -62,7 +62,7 @@ else
   NAME="${1:?用法: capability-call.sh <能力名> [JSON 请求体]}"
   BODY="${2-}"
   [ -z "$BODY" ] && BODY='{}'
-  TARGET="/api/capability/$NAME"
+  TARGET="/api/agent/$NAME"
   DIGEST=$(printf '%s' "$BODY" | sha256sum | cut -d' ' -f1)
   TYPE='application/json'
   SOURCE="$BODY"
