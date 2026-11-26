@@ -360,7 +360,7 @@ mod tests {
         let namespace = "ranxin-view-test";
         let verifier = Verifier::new(&format!("tester {public}"), namespace).unwrap();
         let key = dir.join("id");
-        let path = "/api/capability/list_documents";
+        let path = "/api/agent/list_documents";
         let body = b"{}";
         let canon = format!("v1|POST|{path}|{}|{}", sha256(body), now());
         let signature = sign(&key, namespace, &canon);
@@ -390,7 +390,7 @@ mod tests {
             .verify(
                 "tester",
                 "POST",
-                "/api/capability/read_document",
+                "/api/agent/read_document",
                 body,
                 &b64(canon.as_bytes()),
                 &b64(&signature)

@@ -171,6 +171,53 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
 }
 
 #[tokio::test]
+async fn openapi_describes_capabilities_and_signature() {
+    let pool = PgPoolOptions::new()
+        .connect_lazy("postgres://localhost:9/unreachable")
+        .unwrap();
+    let app = routes(AppState {
+        config: Arc::new(config("http://127.0.0.1:9".into())),
+        pool,
+        http: reqwest::Client::new(),
+        package_jobs: Arc::new(Semaphore::new(1)),
+        capability: None,
+    });
+    let response = request(
+        &app,
+        Method::GET,
+        "/api/agent/openapi.json",
+        None,
+        "application/json",
+        "",
+    )
+    .await;
+    assert_eq!(
+        response.headers().get(header::CACHE_CONTROL).unwrap(),
+        "no-store"
+    );
+    let spec = data(response).await;
+    assert_eq!(spec["openapi"], "3.1.0");
+    assert_eq!(spec["servers"][0]["url"], "https://skill.ranxin.cc");
+    let schemes = spec["components"]["securitySchemes"].as_object().unwrap();
+    assert!(schemes.contains_key("RxPrincipal"));
+    assert!(schemes.contains_key("RxCanonical"));
+    assert!(schemes.contains_key("RxSignature"));
+    let upload = &spec["paths"]["/api/agent/upload_skill"]["post"];
+    assert_eq!(upload["operationId"], "upload_skill");
+    assert!(upload["requestBody"]["content"]
+        .get("application/octet-stream")
+        .is_some());
+    let params = upload["parameters"].as_array().unwrap();
+    assert_eq!(params.len(), 4);
+    let version = params
+        .iter()
+        .find(|param| param["name"] == "version")
+        .unwrap();
+    assert_eq!(version["required"], true);
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 5);
+}
+
+#[tokio::test]
 async fn capability_listing_is_public_and_calls_require_signature() {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://localhost:9/unreachable")

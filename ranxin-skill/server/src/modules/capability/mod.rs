@@ -6,8 +6,11 @@ pub use sign::Verifier;
 
 use std::sync::Arc;
 
-use axum::{extract::DefaultBodyLimit, routing::get, Json, Router};
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
+use axum::{extract::DefaultBodyLimit, http::header, routing::get, Json, Router};
+use utoipa::openapi::{
+    security::{ApiKey, ApiKeyValue, SecurityScheme},
+    server::Server,
+};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::state::AppState;
@@ -32,16 +35,34 @@ pub fn routes() -> Router<AppState> {
     api.info.version = env!("CARGO_PKG_VERSION").into();
     api.info.description = Some(
         "技能库的 Agent 能力接口。每个能力一条 POST 路径；除 upload_skill 外参数都在 JSON 请求体里。\
-         身份由 SSH 请求签名确认：需要同时提供 x-rx-principal、x-rx-canon、x-rx-sig 三个头，\
+         身份由 SSH 请求签名确认：x-rx-principal、x-rx-canon、x-rx-sig 三个头必须同时提供，\
          canonical string 为 `v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>`。"
             .into(),
     );
-    if let Some(components) = api.components.as_mut() {
-        components.add_security_scheme(
-            "rxSignature",
-            SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("x-rx-sig"))),
-        );
-    }
+    api.servers = Some(vec![Server::new("https://skill.ranxin.cc")]);
+
+    let components = api.components.get_or_insert_with(Default::default);
+    components.add_security_scheme(
+        "RxPrincipal",
+        SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
+            "x-rx-principal",
+            "在 Control 登记过的签名者名称，如 ranxin",
+        ))),
+    );
+    components.add_security_scheme(
+        "RxCanonical",
+        SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
+            "x-rx-canon",
+            "签名串的 base64：v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>",
+        ))),
+    );
+    components.add_security_scheme(
+        "RxSignature",
+        SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
+            "x-rx-sig",
+            "ssh-keygen -Y sign -n ranxin-skill 输出（base64），对 x-rx-canon 解码后的字符串签名",
+        ))),
+    );
 
     let spec = Arc::new(api);
     router
@@ -49,7 +70,8 @@ pub fn routes() -> Router<AppState> {
             "/api/agent/openapi.json",
             get(move || {
                 let spec = spec.clone();
-                async move { Json(spec) }
+                // 清单公开可读，但随代码发布变化，不允许中间层缓存。
+                async move { ([(header::CACHE_CONTROL, "no-store")], Json(spec)) }
             }),
         )
         // 上传整包，请求体上限沿用包限制加余量；其余能力体量小，放宽无副作用。

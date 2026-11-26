@@ -5,18 +5,18 @@ use crate::{
 };
 use axum::{
     body::{Body, Bytes},
-    extract::{Query, State},
-    http::{header, HeaderMap, HeaderValue, StatusCode, Uri},
+    extract::{FromRequestParts, Query, State},
+    http::{header, request::Parts, HeaderMap, HeaderValue, StatusCode, Uri},
     response::{IntoResponse, Response},
     Json,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ranxin_skill::package::read_package;
+use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
-use std::collections::HashMap;
 use uuid::Uuid;
 
-use super::schema::{SearchSkills, SkillRef};
+use super::schema::{SearchSkills, SkillRef, UploadSkillQuery};
 use super::sign::{Principal, Verifier};
 
 // ─── 原始请求体 ───────────────────────────────────────────────────────────
@@ -37,6 +37,27 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for RawBody {
             .await
             .map_err(|_| Error::bad("无法读取请求体"))?;
         Ok(RawBody(bytes.to_vec()))
+    }
+}
+
+/// 查询参数。解析失败时返回统一的 `{"error": ...}`，而不是 axum 默认的纯文本 400。
+pub struct ApiQuery<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiQuery<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = Error;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &S,
+    ) -> std::result::Result<Self, Self::Rejection> {
+        let Query(value) = Query::<T>::from_request_parts(parts, state)
+            .await
+            .map_err(|error| Error::bad(format!("参数无效: {error}")))?;
+        Ok(ApiQuery(value))
     }
 }
 
@@ -121,7 +142,7 @@ fn decode_folder(value: &str) -> Result<String> {
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 503, description = "服务端未配置签名者"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_folders(
     State(state): State<AppState>,
@@ -146,7 +167,7 @@ pub async fn list_folders(
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 503, description = "服务端未配置签名者"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn search_skills(
     State(state): State<AppState>,
@@ -183,7 +204,7 @@ pub async fn search_skills(
         (status = 422, description = "技能包无法解析"),
         (status = 503, description = "服务端未配置签名者或处理繁忙"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn load_skill(
     State(state): State<AppState>,
@@ -238,7 +259,7 @@ pub async fn load_skill(
         (status = 404, description = "技能或版本不存在"),
         (status = 503, description = "服务端未配置签名者或处理繁忙"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn export_skill(
     State(state): State<AppState>,
@@ -283,11 +304,11 @@ pub async fn export_skill(
     summary = "上传技能包",
     description = "请求体是 .skill 文件原始字节，元数据在查询参数。签名串含完整查询串，\
                    任何一项被改动都会验签失败。需要签名者具备写权限。",
-    params(
-        ("version" = String, Query, description = "语义化版本，如 1.2.0"),
-        ("tags" = Option<String>, Query, description = "逗号分隔的标签，可为空"),
-        ("folder_id" = Option<String>, Query, description = "目标文件夹 UUID"),
-        ("create_folder" = Option<String>, Query, description = "新建文件夹名的 base64url"),
+    params(UploadSkillQuery),
+    request_body(
+        content = Vec<u8>,
+        content_type = "application/octet-stream",
+        description = "`.skill` 包的原始字节"
     ),
     responses(
         (status = 200, description = "上传结果，含版本与摘要"),
@@ -297,13 +318,13 @@ pub async fn export_skill(
         (status = 422, description = "技能包无法解析"),
         (status = 503, description = "服务端未配置签名者或处理繁忙"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn upload_skill(
     State(state): State<AppState>,
     uri: Uri,
     headers: HeaderMap,
-    Query(query): Query<HashMap<String, String>>,
+    ApiQuery(query): ApiQuery<UploadSkillQuery>,
     body: RawBody,
 ) -> Result<Json<Value>> {
     let caller = authorize(&state, &headers, &uri, &body.0).await?;
@@ -315,26 +336,25 @@ pub async fn upload_skill(
         .clone()
         .try_acquire_owned()
         .map_err(|_| Error::unavailable("技能包处理繁忙"))?;
-    let version = query
-        .get("version")
-        .ok_or_else(|| Error::bad("缺少 version 查询参数"))?
-        .clone();
+    let version = query.version.trim().to_owned();
+    if version.is_empty() {
+        return Err(Error::bad("version 不能为空"));
+    }
     let tags = query
-        .get("tags")
-        .map(|value| {
-            value
-                .split(',')
-                .filter(|item| !item.is_empty())
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+        .tags
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .filter(|item| !item.is_empty())
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
     let tags = ranxin_skill::tags::validate(&tags, true).map_err(Error::bad)?;
     let destination = ranxin_skill::folders::Destination {
-        folder_id: query.get("folder_id").cloned(),
+        folder_id: query.folder_id,
         create_folder: query
-            .get("create_folder")
-            .map(|value| decode_folder(value))
+            .create_folder
+            .as_deref()
+            .map(decode_folder)
             .transpose()?,
     };
     let target = destination.validate().map_err(Error::bad)?;

@@ -92,7 +92,7 @@ fn slug(input: &str) -> Result<&str> {
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn create_document(
     State(state): State<CapabilityState>,
@@ -131,7 +131,7 @@ pub async fn create_document(
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_documents(
     State(state): State<CapabilityState>,
@@ -170,7 +170,7 @@ pub async fn list_documents(
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn search_documents(
     State(state): State<CapabilityState>,
@@ -201,7 +201,7 @@ pub async fn search_documents(
         (status = 404, description = "文档不存在"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn read_document(
     State(state): State<CapabilityState>,
@@ -233,7 +233,7 @@ pub async fn read_document(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn update_document(
     State(state): State<CapabilityState>,
@@ -284,7 +284,7 @@ pub async fn update_document(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn delete_document(
     State(state): State<CapabilityState>,
@@ -315,7 +315,7 @@ pub async fn delete_document(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn restore_document(
     State(state): State<CapabilityState>,
@@ -346,7 +346,7 @@ pub async fn restore_document(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn rollback_document(
     State(state): State<CapabilityState>,
@@ -381,7 +381,7 @@ pub async fn rollback_document(
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_document_versions(
     State(state): State<CapabilityState>,
@@ -416,7 +416,7 @@ pub async fn list_document_versions(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn create_photo_upload(
     State(state): State<CapabilityState>,
@@ -451,7 +451,7 @@ pub async fn create_photo_upload(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn register_photo_diary(
     State(state): State<CapabilityState>,
@@ -499,7 +499,7 @@ pub async fn register_photo_diary(
         (status = 401, description = "签名缺失、无效或过期"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_photo_diaries(
     State(state): State<CapabilityState>,
@@ -535,7 +535,7 @@ pub async fn list_photo_diaries(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn update_photo_diary(
     State(state): State<CapabilityState>,
@@ -585,7 +585,7 @@ pub async fn update_photo_diary(
         (status = 403, description = "签名者没有写权限"),
         (status = 502, description = "后端拒绝或不可达"),
     ),
-    security(("rxSignature" = []))
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn delete_photo_diary(
     State(state): State<CapabilityState>,

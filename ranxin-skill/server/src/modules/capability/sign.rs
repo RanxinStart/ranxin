@@ -366,7 +366,7 @@ mod tests {
         let namespace = "ranxin-skill-test";
         let verifier = Verifier::new(&format!("tester {public}"), namespace).unwrap();
         let key = dir.join("id");
-        let path = "/api/capability/list_folders";
+        let path = "/api/agent/list_folders";
         let body = b"{}";
         let canon = format!("v1|POST|{path}|{}|{}", sha256(body), now());
         let signature = sign(&key, namespace, &canon);
@@ -394,7 +394,7 @@ mod tests {
             .verify(
                 "tester",
                 "POST",
-                "/api/capability/search_skills",
+                "/api/agent/search_skills",
                 body,
                 &b64(canon.as_bytes()),
                 &b64(&signature)
@@ -433,7 +433,7 @@ mod tests {
                 &b64(&wrong_namespace)
             )
             .is_err());
-        let upload = "/api/capability/upload_skill?version=1.0.0&tags=operations&folder_id=abc";
+        let upload = "/api/agent/upload_skill?version=1.0.0&tags=operations&folder_id=abc";
         let upload_canon = format!("v1|POST|{upload}|{}|{}", sha256(b"pkg"), now());
         let upload_signature = sign(&key, namespace, &upload_canon);
         assert!(verifier
@@ -450,7 +450,7 @@ mod tests {
             .verify(
                 "tester",
                 "POST",
-                "/api/capability/upload_skill?version=1.0.0&tags=operations&folder_id=xyz",
+                "/api/agent/upload_skill?version=1.0.0&tags=operations&folder_id=xyz",
                 b"pkg",
                 &b64(upload_canon.as_bytes()),
                 &b64(&upload_signature)
