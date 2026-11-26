@@ -1,6 +1,8 @@
 mod auth;
+mod capability;
 mod client;
 mod config;
+mod error;
 mod photo_tools;
 mod tools;
 
@@ -118,9 +120,9 @@ async fn main() -> anyhow::Result<()> {
         .with_stateful_mode(false)
         .with_json_response(true);
 
-    let targets=McpTargets{client:doc_client,config:mcp_config};
+    let targets=McpTargets{client:doc_client.clone(),config:mcp_config};
 
-    let app = Router::new()
+    let mcp_app: Router<()> = Router::new()
         .route(
             "/.well-known/oauth-protected-resource",
             get(auth::metadata).with_state(auth_gate.clone()),
@@ -143,6 +145,36 @@ async fn main() -> anyhow::Result<()> {
             auth::authorize,
         ))
         .with_state(targets);
+
+    // 签名能力接口：不经过 OAuth 中间件，身份由 SSH 签名者目录决定。
+    let verifier = capability::Verifier::from_env().map(Arc::new);
+    match &verifier {
+        Some(verifier) => {
+            let http = reqwest::Client::new();
+            let refresher = verifier.clone();
+            tokio::spawn(async move {
+                loop {
+                    refresher.refresh(&http).await;
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                }
+            });
+            tracing::info!(
+                namespace = %std::env::var("CAPABILITY_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into()),
+                "capability signing enabled"
+            );
+        }
+        None => tracing::warn!(
+            "capability signing disabled: 未配置 CAPABILITY_SIGNERS_URL 或 CAPABILITY_SIGNER"
+        ),
+    }
+    let capability_app: Router<()> =
+        capability::routes().with_state(capability::CapabilityState {
+            verifier,
+            client: doc_client,
+            http: reqwest::Client::new(),
+        });
+
+    let app = mcp_app.merge(capability_app);
 
     let addr = format!("0.0.0.0:{}", config.port);
     tracing::info!("MCP server listening on http://{} (default: doc tools, `target: photo` header: photo tools)", addr);
