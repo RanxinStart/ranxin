@@ -39,3 +39,9 @@ anyhow = "1.0"
 # 日志
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# SSH 签名能力接口：base64 编解码、请求摘要、时间与临时文件名
+base64 = "0.22"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }

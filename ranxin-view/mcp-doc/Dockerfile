@@ -32,7 +32,7 @@ RUN --mount=type=cache,id=ranxin-apt-bookworm-lists-${TARGETARCH},target=/var/li
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     printf 'APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache && \
     sed -i 's|http://deb.debian.org|https://mirrors.ustc.edu.cn|g; s|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources && \
-    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libssl3
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libssl3 openssh-client
 WORKDIR /app
 COPY --from=builder /out/mcp-doc /usr/local/bin/mcp-doc
 EXPOSE 80
