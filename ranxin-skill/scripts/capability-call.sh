@@ -24,11 +24,15 @@ if [ ! -f "$KEY" ]; then
   cat >&2 <<EOF
 未找到签名密钥：$KEY
 
-  1. 登录 https://control.ranxin.cc/capability-signers
-  2. 选「由 Control 生成」，填 principal 和映射账号，点「生成并下载」
-  3. 把下载到的文件放到 $KEY，执行 chmod 600
+  1. 打开 Ranxin Control（能力签名者页面）
+     https://control.ranxin.cc/capability-signers
+  2. 右侧表单选「由 Control 生成」，principal 填 "${PRINCIPAL}"，
+     映射账号选自己的管理员账号，点「生成并下载」
+  3. 把下载到的 ${PRINCIPAL}-identity 放到 $KEY
+     （交给我保存也行，告诉我文件下载到哪了）
   4. 重新运行本条命令
 
+私钥只在生成时返回一次，Control 不保存副本。
 密钥已在别处时，设置 RANXIN_SKILL_KEY 指向它。
 EOF
   exit 1
