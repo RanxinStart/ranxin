@@ -54,9 +54,14 @@ def main() -> int:
         fail("SKILL.md 超过 64 KiB")
     name, _ = metadata(text)
 
+    # 技能包必须使用 LF：Windows 工作区的 CRLF 会让 SKILL.md 首行判定失败，
+    # shell 脚本带 CRLF 更会直接无法执行。
+    def lf(data: bytes) -> bytes:
+        return data.replace(b"\r\n", b"\n")
+
     entries = {
-        "SKILL.md": document.read_bytes(),
-        "scripts/capability-call.sh": SCRIPT.read_bytes(),
+        "SKILL.md": lf(text.encode("utf-8")),
+        "scripts/capability-call.sh": lf(SCRIPT.read_bytes()),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     # 固定时间戳，保证同样输入产出同样的字节。

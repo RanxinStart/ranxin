@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 
 /// 列出文件夹，无参数。
 #[derive(Debug, Default, Deserialize, ToSchema)]
@@ -32,9 +32,11 @@ pub struct SkillRef {
 }
 
 /// 上传技能包的查询参数。请求体是 `.skill` 文件的原始字节。
-#[derive(Debug, Default, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct UploadSkillQuery {
     /// 语义化版本，如 1.2.0
+    #[schema(example = "1.2.0")]
     pub version: String,
     /// 逗号分隔的标签，可为空
     #[serde(default)]
