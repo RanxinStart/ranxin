@@ -159,14 +159,12 @@ impl Verifier {
         self.source.is_some()
     }
 
-    /// 上报最近一次成功调用。缺少远程目录时静默跳过。
+    /// 上报最近一次成功调用。目录地址即 `.../allowed`，上报地址是它的 `/touch` 子路径。
     pub async fn touch(&self, http: &reqwest::Client, principal: &str) {
         let Some(source) = self.source.as_deref() else {
             return;
         };
-        let Some(base) = source.strip_suffix("/allowed") else {
-            return;
-        };
+        let base = source.trim_end_matches('/');
         let _ = http
             .post(format!("{base}/touch"))
             .timeout(Duration::from_secs(3))
