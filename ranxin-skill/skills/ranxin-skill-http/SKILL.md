@@ -5,9 +5,23 @@ description: 通过 HTTP 能力接口访问 Ranxin 技能库（ranxin-skill）�
 
 # Ranxin 技能库（HTTP 能力接口）
 
-服务地址：`{{BASE_URL}}`。本技能只描述 HTTP 调用方式，不需要 MCP 连接，也不读取任何 MCP 配置。
+服务地址默认 `https://skill.ranxin.cc`。本技能只描述 HTTP 调用方式，不需要 MCP 连接，也不会读取 MCP 配置。
 
 如果环境里同时装有 ranxin-skill 的 MCP 工具（`mcp__ranxin-skill__*`），两套入口操作的是同一个技能库，选一套用即可，不要在同一次操作里混用。
+
+## 安装
+
+`.skill` 是 ZIP 包，解压到客户端能发现技能的位置即可。以 WorkBuddy 为例（Claude Code 用 `~/.claude/skills/` 或项目的 `.claude/skills/`，其它客户端按各自约定）：
+
+```bash
+mkdir -p ~/.workbuddy/skills/ranxin-skill-http
+unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
+chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/capability-call.sh
+```
+
+Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zip` 解压，或用 7-Zip 打开。
+
+装好后 `./scripts/capability-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
 
 ## 调用前确认
 
@@ -25,28 +39,9 @@ description: 通过 HTTP 能力接口访问 Ranxin 技能库（ranxin-skill）�
    - `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`）
    - `RANXIN_SKILL_PRINCIPAL`（`ranxin`）
    - `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
-   - `RANXIN_SKILL_NAMESPACE`（`{{NAMESPACE}}`，必须与服务端一致）
+   - `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
 
-## 安装
-
-把技能放到客户端能发现的位置。以 WorkBuddy 为例（Claude Code 用 `.claude/skills/`，其它客户端按各自约定）。`BASE` 填实际服务地址，脚本默认访问 `https://skill.ranxin.cc`：
-
-```bash
-BASE={{BASE_URL}}
-DIR=~/.workbuddy/skills/ranxin-skill-http
-mkdir -p "$DIR/scripts"
-curl -fsSL "$BASE/api/capability/skill"        -o "$DIR/SKILL.md"
-curl -fsSL "$BASE/api/capability/skill/script" -o "$DIR/scripts/capability-call.sh"
-chmod +x "$DIR/scripts/capability-call.sh"
-```
-
-两个地址都是公开只读的，不含凭证。`./scripts/capability-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
-
-## 当前启用的能力
-
-{{CAPABILITIES}}
-
-## 能力用法
+## 能力与用法
 
 ### list_folders
 
@@ -105,7 +100,7 @@ chmod +x "$DIR/scripts/capability-call.sh"
 v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
 ```
 
-请求头三个：`x-rx-principal`、`x-rx-canon`（签名串的 base64）、`x-rx-sig`（`ssh-keygen -Y sign -n {{NAMESPACE}}` 输出的 base64）。签名串由客户端提供、服务端逐字段比对，因此用脚本调用不会出现字段顺序和空白问题。
+请求头三个：`x-rx-principal`、`x-rx-canon`（签名串的 base64）、`x-rx-sig`（`ssh-keygen -Y sign -n ranxin-skill` 输出的 base64）。签名串由客户端提供、服务端逐字段比对，因此用脚本调用不会出现字段顺序和空白问题。
 
 **不要手写签名串，也不要临时拼 `curl`。** canonical string 必须字节精确，手拼容易在查询参数顺序、JSON 空格、换行上出错，而服务端只会返回 401，很难定位是哪一段不一致。
 

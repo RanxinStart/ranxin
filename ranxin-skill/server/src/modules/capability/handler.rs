@@ -31,16 +31,9 @@ const CAPABILITIES: [(&str, &str); 5] = [
     ),
 ];
 
-const SKILL_TEMPLATE: &str = include_str!("skill_template.md");
-const CALL_SCRIPT: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../scripts/capability-call.sh"
-));
-
 pub async fn index() -> Json<Value> {
     Json(json!({
         "version": "v1",
-        "skill": "/api/capability/skill",
         "capabilities": CAPABILITIES
             .iter()
             .map(|(name, description)| json!({
@@ -52,97 +45,6 @@ pub async fn index() -> Json<Value> {
             }))
             .collect::<Vec<_>>(),
     }))
-}
-
-/// 下发「本体技能」：一份不依赖 MCP 的 SKILL.md。
-///
-/// 域名、命名空间与能力清单按当前部署注入，避免文档里写死的值与实际环境不一致。
-pub async fn skill(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    let namespace = state
-        .capability
-        .as_deref()
-        .map(|verifier| verifier.namespace().to_owned())
-        .or_else(|| {
-            std::env::var("CAPABILITY_NAMESPACE")
-                .ok()
-                .filter(|value| !value.trim().is_empty())
-        })
-        .unwrap_or_else(|| "ranxin-skill".into());
-    let capabilities = CAPABILITIES
-        .iter()
-        .map(|(name, description)| format!("- `{name}` — {description}"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let document = SKILL_TEMPLATE
-        .replace("{{CAPABILITIES}}", &capabilities)
-        .replace("{{NAMESPACE}}", &namespace)
-        .replace("{{BASE_URL}}", &base_url(&headers));
-    let mut response = document.into_response();
-    let headers = response.headers_mut();
-    headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/markdown; charset=utf-8"),
-    );
-    headers.insert(
-        header::CONTENT_DISPOSITION,
-        HeaderValue::from_static("inline; filename=\"SKILL.md\""),
-    );
-    headers.insert(
-        "x-content-type-options",
-        HeaderValue::from_static("nosniff"),
-    );
-    response
-}
-
-/// 本体技能附带的调用脚本，与仓库里的 `scripts/capability-call.sh` 同源。
-pub async fn skill_script() -> Response {
-    let mut response = Body::from(CALL_SCRIPT).into_response();
-    let headers = response.headers_mut();
-    headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/x-shellscript; charset=utf-8"),
-    );
-    headers.insert(
-        header::CONTENT_DISPOSITION,
-        HeaderValue::from_static("attachment; filename=\"capability-call.sh\""),
-    );
-    headers.insert(
-        "x-content-type-options",
-        HeaderValue::from_static("nosniff"),
-    );
-    response
-}
-
-/// 从请求推断对外的服务地址。只接受常规主机名字符，避免把异常 Host 写进文档。
-fn base_url(headers: &HeaderMap) -> String {
-    let host = headers
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok())
-        .map(str::trim)
-        .filter(|value| {
-            !value.is_empty()
-                && value.len() <= 128
-                && value
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || b".-[]:".contains(&byte))
-        })
-        .unwrap_or("skill.ranxin.cc");
-    let forwarded = headers
-        .get("x-forwarded-proto")
-        .and_then(|value| value.to_str().ok())
-        .map(str::trim)
-        .filter(|value| *value == "http" || *value == "https");
-    let scheme = forwarded.unwrap_or_else(|| {
-        if host.starts_with("localhost")
-            || host.starts_with("127.0.0.1")
-            || host.starts_with("[::1]")
-        {
-            "http"
-        } else {
-            "https"
-        }
-    });
-    format!("{scheme}://{host}")
 }
 
 pub async fn call(
