@@ -46,7 +46,7 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 1. 确认 `~/.ranxin/identity` 存在且非空，不存在就回到上面的提示
 2. 直接重试原命令。401 时先等 60 秒再试一次——服务端每 60 秒拉一次签名者目录，刚签发完可能还没同步
-3. 仍然 401，核对 principal：页面填的名字与 `RANXIN_SKILL_PRINCIPAL` 必须完全一致，不一致时用环境变量指定
+3. 仍然 401，看错误里的「未知签名者：xxx」，把 `xxx` 对齐页面上的 principal：写进 `~/.ranxin/principal`（一行）或设 `RANXIN_SKILL_PRINCIPAL`
 
 ## 调用前确认
 
@@ -74,9 +74,17 @@ ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
 按需设置，括号内为默认值：
 
 - `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`）
-- `RANXIN_SKILL_PRINCIPAL`（`ranxin`）
+- `RANXIN_SKILL_PRINCIPAL`（默认 `ranxin`）
 - `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
 - `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
+
+principal 的取值顺序：环境变量 → 密钥同目录下的 `principal` 文件 → `ranxin`。和登记时填的名字不一致会返回 401「未知签名者」，错误信息里带的就是实际发出的名字，照着改即可。
+
+想把名字固定下来，避免每次 export：
+
+```bash
+printf '%s\n' <登记时的名字> > ~/.ranxin/principal
+```
 
 ## 默认只读，不把技能装进当前程序
 
