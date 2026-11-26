@@ -9,6 +9,10 @@ set -euo pipefail
 
 BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
 KEY="${RANXIN_SKILL_KEY:-$HOME/.ranxin/identity}"
+KEY_DIR="$(dirname "$KEY")"
+if [ -z "${RANXIN_SKILL_PRINCIPAL:-}" ] && [ -f "$KEY_DIR/principal" ]; then
+  RANXIN_SKILL_PRINCIPAL="$(tr -d '[:space:]' < "$KEY_DIR/principal")"
+fi
 PRINCIPAL="${RANXIN_SKILL_PRINCIPAL:-ranxin}"
 NAMESPACE="${RANXIN_SKILL_NAMESPACE:-ranxin-skill}"
 

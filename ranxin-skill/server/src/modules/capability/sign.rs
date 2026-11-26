@@ -187,10 +187,11 @@ impl Verifier {
                 .signers
                 .read()
                 .map_err(|_| Error::unavailable("签名目录不可用"))?;
-            signers
-                .get(principal)
-                .cloned()
-                .ok_or_else(|| denied("未知签名者"))?
+            signers.get(principal).cloned().ok_or_else(|| {
+                denied(&format!(
+                    "未知签名者：{principal}，请核对 RANXIN_SKILL_PRINCIPAL"
+                ))
+            })?
         };
         let canon = STANDARD
             .decode(canon.trim())
