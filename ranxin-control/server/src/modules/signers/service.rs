@@ -19,7 +19,7 @@ const FIELDS: &str =
 
 pub async fn list(pool: &PgPool) -> AppResult<Vec<Signer>> {
     Ok(sqlx::query_as(&format!(
-        "SELECT {FIELDS} FROM capability_signers ORDER BY created_at DESC"
+        "SELECT {FIELDS} FROM signers ORDER BY created_at DESC"
     ))
     .fetch_all(pool)
     .await?)
@@ -31,7 +31,7 @@ pub async fn allowed(pool: &PgPool) -> AppResult<Vec<AllowedSigner>> {
     Ok(sqlx::query_as(
         "SELECT s.principal, s.public_key, s.user_id, s.expires_at,
                 (u.role IN ('admin', 'super_admin') AND u.is_active) AS can_write
-         FROM capability_signers s JOIN users u ON u.id = s.user_id
+         FROM signers s JOIN users u ON u.id = s.user_id
          WHERE s.enabled AND (s.expires_at IS NULL OR s.expires_at > NOW())
          ORDER BY s.principal",
     )
@@ -41,7 +41,7 @@ pub async fn allowed(pool: &PgPool) -> AppResult<Vec<AllowedSigner>> {
 
 /// 记录最近一次成功调用。只更新已知 principal，未知名字静默忽略。
 pub async fn touch(pool: &PgPool, principal: &str) -> AppResult<()> {
-    sqlx::query("UPDATE capability_signers SET last_used_at = NOW() WHERE principal = $1")
+    sqlx::query("UPDATE signers SET last_used_at = NOW() WHERE principal = $1")
         .bind(principal)
         .execute(pool)
         .await?;
@@ -61,8 +61,8 @@ pub async fn create(pool: &PgPool, req: CreateRequest, ctx: &AuditContext) -> Ap
     .await?;
     audit::log(
         pool,
-        "capability_signer.create",
-        "capability_signer",
+        "signer.create",
+        "signer",
         &signer.principal,
         None,
         Some(json!({
@@ -107,16 +107,7 @@ async fn generate(
     tokio::fs::create_dir_all(directory).await?;
     let key_path = directory.join("id");
     let output = tokio::process::Command::new("ssh-keygen")
-        .args([
-            "-t",
-            "ed25519",
-            "-N",
-            "",
-            "-C",
-            "ranxin-capability",
-            "-q",
-            "-f",
-        ])
+        .args(["-t", "ed25519", "-N", "", "-C", "ranxin-signer", "-q", "-f"])
         .arg(&key_path)
         .output()
         .await?;
@@ -141,8 +132,8 @@ async fn generate(
     .await?;
     audit::log(
         pool,
-        "capability_signer.issue",
-        "capability_signer",
+        "signer.issue",
+        "signer",
         &signer.principal,
         None,
         Some(json!({
@@ -187,7 +178,7 @@ async fn insert(
     expires_at: Option<DateTime<Utc>>,
 ) -> AppResult<Signer> {
     sqlx::query_as(&format!(
-        "INSERT INTO capability_signers (principal, public_key, user_id, expires_at)
+        "INSERT INTO signers (principal, public_key, user_id, expires_at)
          VALUES ($1, $2, $3, $4) RETURNING {FIELDS}"
     ))
     .bind(principal)
@@ -213,7 +204,7 @@ pub async fn update(
         req.expires_at.or(before.expires_at)
     };
     let signer: Signer = sqlx::query_as(&format!(
-        "UPDATE capability_signers
+        "UPDATE signers
          SET enabled = $2, expires_at = $3, updated_at = NOW()
          WHERE id = $1 RETURNING {FIELDS}"
     ))
@@ -224,8 +215,8 @@ pub async fn update(
     .await?;
     audit::log(
         pool,
-        "capability_signer.update",
-        "capability_signer",
+        "signer.update",
+        "signer",
         &signer.principal,
         Some(json!({"enabled": before.enabled, "expires_at": before.expires_at})),
         Some(json!({"enabled": signer.enabled, "expires_at": signer.expires_at})),
@@ -240,14 +231,14 @@ pub async fn update(
 
 pub async fn delete(pool: &PgPool, id: i32, ctx: &AuditContext) -> AppResult<()> {
     let signer = find(pool, id).await?;
-    sqlx::query("DELETE FROM capability_signers WHERE id = $1")
+    sqlx::query("DELETE FROM signers WHERE id = $1")
         .bind(id)
         .execute(pool)
         .await?;
     audit::log(
         pool,
-        "capability_signer.delete",
-        "capability_signer",
+        "signer.delete",
+        "signer",
         &signer.principal,
         Some(json!({
             "principal": signer.principal,
@@ -266,7 +257,7 @@ pub async fn delete(pool: &PgPool, id: i32, ctx: &AuditContext) -> AppResult<()>
 
 async fn find(pool: &PgPool, id: i32) -> AppResult<Signer> {
     sqlx::query_as(&format!(
-        "SELECT {FIELDS} FROM capability_signers WHERE id = $1"
+        "SELECT {FIELDS} FROM signers WHERE id = $1"
     ))
     .bind(id)
     .fetch_optional(pool)
@@ -318,7 +309,7 @@ fn valid_public_key(value: &str) -> bool {
 
 fn unique(error: sqlx::Error) -> AppError {
     if let sqlx::Error::Database(ref database) = error {
-        if database.constraint() == Some("uq_capability_signers_principal") {
+        if database.constraint() == Some("uq_signers_principal") {
             return AppError::Conflict("该 principal 已存在".into());
         }
     }

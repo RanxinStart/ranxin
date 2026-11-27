@@ -32,8 +32,8 @@ pub struct Principal {
 
 /// Verifies OpenSSH signatures over the canonical request string.
 ///
-/// The signer directory is either a single static line (`CAPABILITY_SIGNER`)
-/// or pulled from control (`CAPABILITY_SIGNERS_URL`). Every request names its
+/// The signer directory is either a single static line (`SIGNER`)
+/// or pulled from control (`SIGNERS_URL`). Every request names its
 /// principal; the matching public key is looked up, never taken from the request.
 pub struct Verifier {
     namespace: String,
@@ -62,7 +62,7 @@ impl Verifier {
             "" => "ranxin-skill",
             value => value,
         };
-        let path = std::env::temp_dir().join(format!("ranxin-capability-signers-{namespace}"));
+        let path = std::env::temp_dir().join(format!("ranxin-signers-{namespace}"));
         let mut entries = BTreeMap::new();
         entries.insert(
             principal,
@@ -75,7 +75,7 @@ impl Verifier {
         write(&path, &entries).ok()?;
         Some(Self {
             namespace: namespace.to_owned(),
-            source: std::env::var("CAPABILITY_SIGNERS_URL")
+            source: std::env::var("SIGNERS_URL")
                 .ok()
                 .filter(|value| !value.trim().is_empty()),
             signers: RwLock::new(entries),
@@ -84,15 +84,15 @@ impl Verifier {
     }
 
     pub fn from_env() -> Option<Self> {
-        let namespace = std::env::var("CAPABILITY_NAMESPACE")
+        let namespace = std::env::var("SIGNER_NAMESPACE")
             .ok()
             .unwrap_or_else(|| "ranxin-skill".into());
-        if let Ok(signer) = std::env::var("CAPABILITY_SIGNER") {
+        if let Ok(signer) = std::env::var("SIGNER") {
             if !signer.trim().is_empty() {
                 return Self::new(&signer, &namespace);
             }
         }
-        let source = std::env::var("CAPABILITY_SIGNERS_URL")
+        let source = std::env::var("SIGNERS_URL")
             .ok()
             .filter(|value| !value.trim().is_empty())?;
         let namespace = match namespace.trim() {
@@ -100,7 +100,7 @@ impl Verifier {
             value => value.to_owned(),
         };
         Some(Self {
-            path: std::env::temp_dir().join(format!("ranxin-capability-signers-{namespace}")),
+            path: std::env::temp_dir().join(format!("ranxin-signers-{namespace}")),
             namespace,
             source: Some(source),
             signers: RwLock::new(BTreeMap::new()),
@@ -325,7 +325,7 @@ mod tests {
         let status = Command::new("ssh-keygen")
             .args(["-t", "ed25519", "-f"])
             .arg(&key)
-            .args(["-N", "", "-C", "ranxin-capability-test", "-q"])
+            .args(["-N", "", "-C", "ranxin-agent-test", "-q"])
             .status()
             .expect("ssh-keygen is required for this test");
         assert!(status.success());

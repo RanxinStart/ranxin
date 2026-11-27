@@ -77,7 +77,7 @@ impl Verifier {
         write(&path, &entries).ok()?;
         Some(Self {
             namespace: namespace.to_owned(),
-            source: std::env::var("CAPABILITY_SIGNERS_URL")
+            source: std::env::var("SIGNERS_URL")
                 .ok()
                 .filter(|value| !value.trim().is_empty()),
             signers: RwLock::new(entries),
@@ -86,14 +86,13 @@ impl Verifier {
     }
 
     pub fn from_env() -> Option<Self> {
-        let namespace =
-            std::env::var("CAPABILITY_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into());
-        if let Ok(signer) = std::env::var("CAPABILITY_SIGNER") {
+        let namespace = std::env::var("SIGNER_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into());
+        if let Ok(signer) = std::env::var("SIGNER") {
             if !signer.trim().is_empty() {
                 return Self::new(&signer, &namespace);
             }
         }
-        let source = std::env::var("CAPABILITY_SIGNERS_URL")
+        let source = std::env::var("SIGNERS_URL")
             .ok()
             .filter(|value| !value.trim().is_empty())?;
         let namespace = match namespace.trim() {

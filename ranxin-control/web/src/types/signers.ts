@@ -1,4 +1,4 @@
-export interface CapabilitySignerDto {
+export interface SignerDto {
   id: number;
   principal: string;
   public_key: string;
@@ -9,25 +9,25 @@ export interface CapabilitySignerDto {
   created_at: string;
 }
 
-export interface CapabilitySignerRequestDto {
+export interface SignerRequestDto {
   principal: string;
   public_key: string;
   user_id: number;
   expires_at: string | null;
 }
 
-export interface CapabilitySignerUpdateDto {
+export interface SignerUpdateDto {
   enabled?: boolean;
   expires_at?: string | null;
 }
 
-export interface CapabilityIssueRequestDto {
+export interface IssueSignerRequestDto {
   principal: string;
   user_id: number;
   expires_at: string | null;
 }
 
-export interface CapabilityIssuedDto {
-  signer: CapabilitySignerDto;
+export interface IssuedSignerDto {
+  signer: SignerDto;
   private_key: string;
 }

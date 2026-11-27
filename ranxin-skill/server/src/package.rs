@@ -274,7 +274,7 @@ mod tests {
         let bytes = std::fs::read(path).expect("先运行 python scripts/build-http-skill.py");
         let package = read_package(&bytes).expect("下载包必须通过 read_package 校验");
         assert_eq!(package.info.name, "ranxin-skill-http");
-        assert!(package.files.contains_key("scripts/capability-call.sh"));
+        assert!(package.files.contains_key("scripts/agent-call.sh"));
         assert!(package.files["SKILL.md"].starts_with(b"---\nname: ranxin-skill-http"));
     }
 }

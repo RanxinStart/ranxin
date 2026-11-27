@@ -73,21 +73,21 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 
 ### 下载本体技能（不依赖 MCP）
 
-`web/public/ranxin-skill-http.skill` 是一份独立技能包，在前端「技能卡册」页可以直接下载。解压到客户端技能目录后，不配置 MCP 也能通过 `scripts/capability-call.sh` 调用全部能力。
+`web/public/ranxin-skill-http.skill` 是一份独立技能包，在前端「技能卡册」页可以直接下载。解压到客户端技能目录后，不配置 MCP 也能通过 `scripts/agent-call.sh` 调用全部能力。
 
 ```bash
 mkdir -p ~/.workbuddy/skills/ranxin-skill-http
 unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
-chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/capability-call.sh
+chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/agent-call.sh
 ```
 
-包内是 `SKILL.md` 和 `scripts/capability-call.sh`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/capability-call.sh`，不另存副本。改完源文件后重新打包，产物随源码一起提交：
+包内是 `SKILL.md` 和 `scripts/agent-call.sh`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`，不另存副本。改完源文件后重新打包，产物随源码一起提交：
 
 ```bash
 python scripts/build-http-skill.py
 ```
 
-`SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `CAPABILITY_NAMESPACE` 时，要同步改这份文档并重新打包，`server/src/package.rs` 的测试会校验产物仍能被服务端解析。
+`SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `SIGNER_NAMESPACE` 时，要同步改这份文档并重新打包，`server/src/package.rs` 的测试会校验产物仍能被服务端解析。
 
 签名串固定为五段，以 `|` 分隔：
 
@@ -97,11 +97,11 @@ v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
 
 三个请求头：`X-RX-Principal` 声明签名者，`X-RX-Canon` 是签名串的 base64，`X-RX-Sig` 是 `ssh-keygen -Y sign -n <namespace>` 输出的 base64。服务端按 principal 查公钥，依次校验版本、方法、路径、正文哈希和 ±60 秒时间窗，最后交给 `ssh-keygen -Y verify` 验签。签名串由客户端提供再逐项比对，服务端不复刻 JSON 规范化规则。
 
-签名者目录由 Control 提供：`GET /api/capability/allowed` 返回启用且未过期的 principal、公钥、映射用户与写权限标记。ranxin-skill 通过 `CAPABILITY_SIGNERS_URL` 指向该地址，启动时拉取一次并每 60 秒刷新；网络或解析失败保留旧目录，拉取成功则整体替换，因此删除和停用会在一分钟内生效。离线环境可用 `CAPABILITY_SIGNER` 配置单个静态签名者（`principal ssh-ed25519 <公钥>`），静态签名者默认具备上传权限。两者都没有时能力调用返回 503，清单仍可读。
+签名者目录由 Control 提供：`GET /api/signers/allowed` 返回启用且未过期的 principal、公钥、映射用户与写权限标记。ranxin-skill 通过 `SIGNERS_URL` 指向该地址，启动时拉取一次并每 60 秒刷新；网络或解析失败保留旧目录，拉取成功则整体替换，因此删除和停用会在一分钟内生效。离线环境可用 `SIGNER` 配置单个静态签名者（`principal ssh-ed25519 <公钥>`），静态签名者默认具备上传权限。两者都没有时能力调用返回 503，清单仍可读。
 
-`CAPABILITY_NAMESPACE` 默认 `ranxin-skill`，客户端签名时必须一致。验签通过后，映射的 `user_id` 作为上传等写操作的操作者，每次调用写入 tracing 日志。
+`SIGNER_NAMESPACE` 默认 `ranxin-skill`，客户端签名时必须一致。验签通过后，映射的 `user_id` 作为上传等写操作的操作者，每次调用写入 tracing 日志。
 
-签名者在 Control 的 `/api/capability/signers` 管理，仅超级管理员可写：创建时需要 principal、`ssh-ed25519` 公钥和目标用户；支持启用/停用、设置到期时间和删除。停用或到期后，ranxin-skill 最迟 60 秒内拒绝该 principal。
+签名者在 Control 的 `/api/signers` 管理，仅超级管理员可写：创建时需要 principal、`ssh-ed25519` 公钥和目标用户；支持启用/停用、设置到期时间和删除。停用或到期后，ranxin-skill 最迟 60 秒内拒绝该 principal。
 
 本机生成专用密钥，不要复用登录服务器的密钥：
 
@@ -112,10 +112,10 @@ ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
 把 `~/.ranxin/identity.pub` 的内容连同 principal 填进 Control，然后用脚本调用：
 
 ```bash
-./scripts/capability-call.sh --list
-./scripts/capability-call.sh list_folders
-./scripts/capability-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
-./scripts/capability-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example.skill
+./scripts/agent-call.sh --list
+./scripts/agent-call.sh list_folders
+./scripts/agent-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
+./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example.skill
 ```
 
 `export_skill` 直接返回包字节，响应头 `x-rx-sha256` 给出摘要，客户端应自行校验。能力调用不经过 JWT 中间件，也不占用 MCP 会话。
@@ -123,8 +123,8 @@ ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
 `upload_skill` 把 `.skill` 文件的字节作为请求体，元数据放在查询参数里，顺序固定为 `version`、`tags`，然后 `folder_id` 或 `create_folder` 二选一。`create_folder` 的值是项目名的 base64url 编码，用于避免非 ASCII 字符在查询串里编码不一致。签名串的路径段包含完整查询串，因此文件内容、版本、标签和目标文件夹被同一次签名覆盖，改动任何一项都会验签失败。上传要求签名者映射到 `admin` 或 `super_admin` 账号；角色降级后最迟 60 秒失去写权限。
 
 ```bash
-./scripts/capability-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>
-./scripts/capability-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing create:新项目
+./scripts/agent-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>
+./scripts/agent-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing create:新项目
 ```
 
 请求体上限沿用包限制（16 MiB 加余量），服务端会缓冲整个包再验签，单次上传的内存占用与包大小相当，并与 `load_skill`、`export_skill` 共用四个并发位。
@@ -164,5 +164,5 @@ Read-Host 'Control Viewer 密码' -MaskInput | .\target\release\ranxin-skill-mcp
 - Control 与技能服务使用相同 `JWT_SECRET`，技能服务用 `CONTROL_URL=http://ranxin-control-server:80` 访问 Control。
 - Control 的 `FILE_PROJECT_KEYS_JSON` 配置命名空间 `skill`，其值与技能服务的 `SKILL_FILE_TOKEN` 一致。文件服务凭证应独立、随机，且至少 32 字节。
 - 用 Control 登记域名到 `skill-entry:80`。须核对 Host 和 Gateway 对该域名的请求体上限能覆盖 Entry 的 17 MiB 限制。
-- 能力接口默认关闭。启用时在技能服务配置 `CAPABILITY_SIGNERS_URL=http://ranxin-control-server:80/api/capability/allowed`，启动即拉取签名者目录，之后每 60 秒刷新；离线或单机环境可改用 `CAPABILITY_SIGNER`。两者都不配置时 `/api/agent/*` 返回 503，`/mcp` 不受影响。
+- 能力接口默认关闭。启用时在技能服务配置 `SIGNERS_URL=http://ranxin-control-server:80/api/signers/allowed`，启动即拉取签名者目录，之后每 60 秒刷新；离线或单机环境可改用 `SIGNER`。两者都不配置时 `/api/agent/*` 返回 503，`/mcp` 不受影响。
 - 备份 Control 文件卷和两个业务库。DB 元数据与卷文件有关联，恢复时验证已发布包的 SHA-256。文件中心目前保留已登记对象，V1 无自动回收。

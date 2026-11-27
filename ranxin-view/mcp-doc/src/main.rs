@@ -1,5 +1,5 @@
 mod auth;
-mod capability;
+mod agent;
 mod client;
 mod config;
 mod error;
@@ -177,7 +177,7 @@ async fn main() -> anyhow::Result<()> {
         .with_state(targets);
 
     // 签名能力接口：不经过 OAuth 中间件，身份由 SSH 签名者目录决定。
-    let verifier = capability::Verifier::from_env().map(Arc::new);
+    let verifier = agent::Verifier::from_env().map(Arc::new);
     match &verifier {
         Some(verifier) => {
             let http = reqwest::Client::new();
@@ -189,21 +189,21 @@ async fn main() -> anyhow::Result<()> {
                 }
             });
             tracing::info!(
-                namespace = %std::env::var("CAPABILITY_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into()),
-                "capability signing enabled"
+                namespace = %std::env::var("SIGNER_NAMESPACE").unwrap_or_else(|_| "ranxin-view".into()),
+                "agent signing enabled"
             );
         }
         None => tracing::warn!(
-            "capability signing disabled: 未配置 CAPABILITY_SIGNERS_URL 或 CAPABILITY_SIGNER"
+            "agent signing disabled: 未配置 SIGNERS_URL 或 SIGNER"
         ),
     }
-    let capability_app: Router<()> = capability::routes().with_state(capability::CapabilityState {
+    let agent_app: Router<()> = agent::routes().with_state(agent::AgentState {
         verifier,
         client: doc_client,
         http: reqwest::Client::new(),
     });
 
-    let app = mcp_app.merge(capability_app);
+    let app = mcp_app.merge(agent_app);
 
     let addr = format!("0.0.0.0:{}", config.port);
     tracing::info!("MCP server listening on http://{} (default: doc tools, `target: photo` header: photo tools)", addr);

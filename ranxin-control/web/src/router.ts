@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import ApiKeys from "@/views/ApiKeys.vue";
 import AuditLogs from "@/views/AuditLogs.vue";
-import CapabilitySigners from "@/views/CapabilitySigners.vue";
 import ConfigCenter from "@/views/ConfigCenter.vue";
 import ControlDashboard from "@/views/ControlDashboard.vue";
 import ControlLogin from "@/views/ControlLogin.vue";
@@ -15,6 +14,7 @@ import ProjectForm from "@/views/ProjectForm.vue";
 import ProjectLifecycle from "@/views/ProjectLifecycle.vue";
 import ProjectList from "@/views/ProjectList.vue";
 import ServiceDiscovery from "@/views/ServiceDiscovery.vue";
+import Signers from "@/views/Signers.vue";
 import UserManagement from "@/views/UserManagement.vue";
 import { checkAuth, currentUser } from "./auth";
 
@@ -41,8 +41,8 @@ const router = createRouter({
     { path: "/api-keys", redirect: "/mcp?tab=credentials&credential=keys" },
     { path: "/system-credentials", component: ApiKeys, meta: { requireSuperAdmin: true } },
     {
-      path: "/capability-signers",
-      component: CapabilitySigners,
+      path: "/signers",
+      component: Signers,
       meta: { requireSuperAdmin: true },
     },
   ],

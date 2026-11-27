@@ -19,20 +19,18 @@ async fn main() {
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .expect("HTTP client");
-    let capability = modules::capability::Verifier::from_env().map(Arc::new);
-    if capability.is_none() {
-        tracing::warn!(
-            "capability signing is disabled: set CAPABILITY_SIGNER or CAPABILITY_SIGNERS_URL"
-        );
+    let signer = modules::agent::Verifier::from_env().map(Arc::new);
+    if signer.is_none() {
+        tracing::warn!("agent signing is disabled: set SIGNER or SIGNERS_URL");
     }
     let state = AppState {
         config,
         pool,
         http,
         package_jobs: Arc::new(tokio::sync::Semaphore::new(4)),
-        capability: capability.clone(),
+        signer: signer.clone(),
     };
-    if let Some(verifier) = capability {
+    if let Some(verifier) = signer {
         if verifier.is_remote() {
             let http = state.http.clone();
             verifier.refresh(&http).await;
@@ -40,7 +38,7 @@ async fn main() {
                 loop {
                     tokio::time::sleep(Duration::from_secs(60)).await;
                     if !verifier.refresh(&http).await {
-                        tracing::warn!("capability signer directory refresh failed");
+                        tracing::warn!("signer directory refresh failed");
                     }
                 }
             });

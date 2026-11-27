@@ -145,7 +145,7 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
         pool,
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(1)),
-        capability: None,
+        signer: None,
     });
     for path in ["/api/skills", "/api/skills/revisions", "/api/auth/me"] {
         assert_eq!(
@@ -180,7 +180,7 @@ async fn openapi_describes_capabilities_and_signature() {
         pool,
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(1)),
-        capability: None,
+        signer: None,
     });
     let response = request(
         &app,
@@ -218,7 +218,7 @@ async fn openapi_describes_capabilities_and_signature() {
 }
 
 #[tokio::test]
-async fn capability_listing_is_public_and_calls_require_signature() {
+async fn agent_listing_is_public_and_calls_require_signature() {
     let pool = PgPoolOptions::new()
         .connect_lazy("postgres://localhost:9/unreachable")
         .unwrap();
@@ -227,7 +227,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         pool: pool.clone(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(1)),
-        capability: None,
+        signer: None,
     });
     assert_eq!(
         request(
@@ -273,7 +273,7 @@ async fn capability_listing_is_public_and_calls_require_signature() {
         pool,
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(1)),
-        capability: crate::modules::capability::Verifier::new(
+        signer: crate::modules::agent::Verifier::new(
             "tester ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx0ZXN0a2V5Zm9ydGVzdGluZ29ubHk=",
             "ranxin-skill-test-http",
         )
@@ -308,7 +308,7 @@ async fn upload_publish_rollback_and_version_access() {
         pool: pool.clone(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(Semaphore::new(2)),
-        capability: None,
+        signer: None,
     });
     let viewer = token("viewer");
     let editor = token("admin");

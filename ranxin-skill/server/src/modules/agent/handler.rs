@@ -71,7 +71,7 @@ async fn authorize(
     body: &[u8],
 ) -> Result<Principal> {
     let verifier: &Verifier = state
-        .capability
+        .signer
         .as_deref()
         .ok_or_else(|| Error(StatusCode::SERVICE_UNAVAILABLE, "能力签名未配置".into()))?;
     let principal = header(headers, "x-rx-principal")?;
@@ -101,7 +101,7 @@ async fn authorize(
 }
 
 fn verifier_clone(state: &AppState) -> Option<std::sync::Arc<Verifier>> {
-    state.capability.clone()
+    state.signer.clone()
 }
 
 fn header<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str> {

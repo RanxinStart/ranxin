@@ -1,13 +1,6 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type { AuditLogDto } from "@/types/audit";
 import type { CurrentUserDto, LoginLogPageDto, UserDto } from "@/types/auth";
-import type {
-  CapabilityIssuedDto,
-  CapabilityIssueRequestDto,
-  CapabilitySignerDto,
-  CapabilitySignerRequestDto,
-  CapabilitySignerUpdateDto,
-} from "@/types/capability";
 import type { ConfigPreviewDto, ConfigVersionDetailDto, ConfigVersionDto } from "@/types/config";
 import type { ApiKeyDto, IssuedApiKeyDto, RootKeyDto } from "@/types/credentials";
 import type { DashboardStatsDto } from "@/types/dashboard";
@@ -30,6 +23,13 @@ import type {
   ProjectSummaryDto,
   ProjectWriteRequestDto,
 } from "@/types/project";
+import type {
+  IssuedSignerDto,
+  IssueSignerRequestDto,
+  SignerDto,
+  SignerRequestDto,
+  SignerUpdateDto,
+} from "@/types/signers";
 
 const client = axios.create({
   baseURL: "/api",
@@ -171,11 +171,10 @@ export const saveMcpProfile = (id: number, body: Omit<McpProfileDto, "id" | "end
   id ? client.put(`/mcp/profiles/${id}`, body) : client.post("/mcp/profiles", body);
 export const deleteMcpProfile = (id: number) => client.delete(`/mcp/profiles/${id}`);
 
-export const getCapabilitySigners = () => read<CapabilitySignerDto[]>("/capability/signers");
-export const createCapabilitySigner = (body: CapabilitySignerRequestDto) =>
-  client.post("/capability/signers", body);
-export const updateCapabilitySigner = (id: number, body: CapabilitySignerUpdateDto) =>
-  client.put(`/capability/signers/${id}`, body);
-export const deleteCapabilitySigner = (id: number) => client.delete(`/capability/signers/${id}`);
-export const issueCapabilitySigner = (body: CapabilityIssueRequestDto) =>
-  client.post<unknown, ApiResponse<CapabilityIssuedDto>>("/capability/signers/issue", body);
+export const getSigners = () => read<SignerDto[]>("/signers");
+export const createSigner = (body: SignerRequestDto) => client.post("/signers", body);
+export const updateSigner = (id: number, body: SignerUpdateDto) =>
+  client.put(`/signers/${id}`, body);
+export const deleteSigner = (id: number) => client.delete(`/signers/${id}`);
+export const issueSigner = (body: IssueSignerRequestDto) =>
+  client.post<unknown, ApiResponse<IssuedSignerDto>>("/signers/issue", body);

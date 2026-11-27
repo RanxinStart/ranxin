@@ -16,12 +16,12 @@ description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接�
 ```bash
 mkdir -p ~/.workbuddy/skills/ranxin-skill-http
 unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
-chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/capability-call.sh
+chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/agent-call.sh
 ```
 
 Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zip` 解压，或用 7-Zip 打开。
 
-装好后 `./scripts/capability-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
+装好后 `./scripts/agent-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
 
 ## 缺少签名密钥时（照这段回复用户）
 
@@ -31,7 +31,7 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 > 当前 Ranxin 技能库调用还需要一次签名授权，请按以下步骤操作：
 >
-> 1. 打开 [Ranxin Control · 能力签名者](https://control.ranxin.cc/capability-signers)
+> 1. 打开 [Ranxin Control · 签名者](https://control.ranxin.cc/signers)
 > 2. 右侧表单选「由 Control 生成」，principal 填 `<principal>`，映射账号选你自己的管理员账号
 > 3. 点「生成并下载」，浏览器会存成 `<principal>-identity`
 > 4. 把文件放到 `~/.ranxin/identity`（Windows 为 `C:\Users\<用户名>\.ranxin\identity`）：
@@ -136,16 +136,16 @@ curl -sS https://skill.ranxin.cc/api/agent/openapi.json
 几个常用调用：
 
 ```bash
-./scripts/capability-call.sh list_folders
-./scripts/capability-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
-./scripts/capability-call.sh load_skill '{"name":"example"}'
+./scripts/agent-call.sh list_folders
+./scripts/agent-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
+./scripts/agent-call.sh load_skill '{"name":"example"}'
 ```
 
 `export_skill` 返回 `.skill` 字节，必须重定向到文件；`upload_skill` 的请求体是包的原始字节，元数据在查询参数，脚本已封装好：
 
 ```bash
-./scripts/capability-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example-1.0.0.skill
-./scripts/capability-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>
+./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example-1.0.0.skill
+./scripts/agent-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>
 ```
 
 写操作（`upload_skill`）要求签名者具备写权限，否则返回 403。
@@ -171,7 +171,7 @@ v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
 | 403 | 签名者没有上传权限 | 换用具备编辑权限的账号登记，或请管理员调整角色 |
 | 404 | 能力名或技能不存在 | 先跑 `--list`，或用 `search_skills` 确认名称 |
 | 422 | 技能包无法解析 | 确认传入的是 `.skill` 包，不是 `.zip` 或目录 |
-| 503 | 服务端未配置签名者，或包处理繁忙 | 稍后重试；持续出现时检查服务端 `CAPABILITY_SIGNERS_URL` |
+| 503 | 服务端未配置签名者，或包处理繁忙 | 稍后重试；持续出现时检查服务端 `SIGNERS_URL` |
 
 ## 边界
 

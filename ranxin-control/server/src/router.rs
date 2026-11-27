@@ -12,8 +12,8 @@ pub fn app_routes(state: AppState) -> Router<AppState> {
         .merge(crate::modules::oauth::public_routes())
         .merge(crate::modules::mcp::public_routes())
         .nest(
-            "/api/capability/allowed",
-            crate::modules::capability::public_routes(),
+            "/api/signers/allowed",
+            crate::modules::signers::public_routes(),
         )
         .route("/api/health", get(health))
         .nest("/api/auth", crate::modules::auth::routes())
