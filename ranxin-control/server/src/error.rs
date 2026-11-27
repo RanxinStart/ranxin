@@ -35,6 +35,9 @@ pub enum AppError {
     #[error("资源冲突: {0}")]
     Conflict(String),
 
+    #[error("资源已过期: {0}")]
+    Gone(String),
+
     #[error("未授权: {0}")]
     Unauthorized(String),
 
@@ -54,6 +57,7 @@ impl IntoResponse for AppError {
             AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.clone()),
+            AppError::Gone(msg) => (StatusCode::GONE, msg.clone()),
             AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg.clone()),
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone()),
             AppError::TooManyRequests(msg) => (StatusCode::TOO_MANY_REQUESTS, msg.clone()),

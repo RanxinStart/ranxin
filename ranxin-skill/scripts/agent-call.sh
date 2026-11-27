@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 通过 SSH 签名调用 ranxin-skill 的 HTTP 能力接口。
 # 用法：agent-call.sh --list
+#       agent-call.sh --register   # 已有密钥时重新登记并获取认领链接
 #       agent-call.sh <能力名> ['{"json":"body"}']
 #       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
 #       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
@@ -24,22 +25,55 @@ if [ "${1-}" = "--list" ]; then
   exit 0
 fi
 
-if [ ! -f "$KEY" ]; then
+json_field() {
+  printf '%s' "$1" | sed -n 's/.*"'"$2"'":"\([^"]*\)".*/\1/p'
+}
+
+register_key() {
+  if [ ! -f "$KEY" ]; then
+    mkdir -p "$KEY_DIR"
+    chmod 700 "$KEY_DIR" 2>/dev/null || true
+    ssh-keygen -t ed25519 -N "" -C ranxin-agent -q -f "$KEY"
+    echo "已在本机生成密钥：$KEY" >&2
+  fi
+  local pub host os body response keyid principal claim_url
+  pub="$(cat "$KEY.pub")"
+  host="$(hostname 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+  os="$(uname -srm 2>/dev/null | tr -cd 'A-Za-z0-9._ -')"
+  body="$(printf '{"public_key":"%s","device":{"hostname":"%s","os":"%s"}}' "$pub" "${host:-unknown}" "${os:-unknown}")"
+  if ! response="$(curl -sS -X POST "$BASE/api/signers/register" \
+    -H 'content-type: application/json' -d "$body")"; then
+    echo "注册失败：无法连接 $BASE" >&2
+    exit 1
+  fi
+  keyid="$(json_field "$response" keyid)"
+  principal="$(json_field "$response" principal)"
+  claim_url="$(json_field "$response" claim_url)"
+  if [ -z "$keyid" ] || [ -z "$principal" ] || [ -z "$claim_url" ]; then
+    echo "注册失败：$response" >&2
+    exit 1
+  fi
+  printf '%s' "$principal" > "$KEY_DIR/principal"
+  printf '%s' "$keyid" > "$KEY_DIR/claim"
+  PRINCIPAL="$principal"
   cat >&2 <<EOF
-未找到签名密钥：$KEY
+已登记本机公钥，等待认领。
 
-  1. 打开 Ranxin Control（能力签名者页面）
-     https://control.ranxin.cc/signers
-  2. 右侧表单选「由 Control 生成」，principal 填 "${PRINCIPAL}"，
-     映射账号选自己的管理员账号，点「生成并下载」
-  3. 把下载到的 ${PRINCIPAL}-identity 放到 $KEY
-     （交给我保存也行，告诉我文件下载到哪了）
-  4. 重新运行本条命令
+  principal: $principal
+  认领链接：$claim_url
 
-私钥只在生成时返回一次，Control 不保存副本。
-密钥已在别处时，设置 RANXIN_SKILL_KEY 指向它。
+链接 5 分钟内有效。请打开链接登录并点「确认启用」，
+完成后重新运行本命令。私钥只保存在本机，不会上传。
 EOF
   exit 1
+}
+
+if [ "${1-}" = "--register" ]; then
+  register_key
+fi
+
+if [ ! -f "$KEY" ]; then
+  register_key
 fi
 
 if [ "${1-}" = "upload_skill" ]; then
@@ -68,7 +102,13 @@ else
   SOURCE="$BODY"
 fi
 
-CANON="v1|POST|$TARGET|$DIGEST|$(date +%s)"
+# 128 bit 随机 nonce：服务端在验签成功后登记，重复使用会被拒绝。
+NONCE=$(openssl rand -hex 16 2>/dev/null || od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+if [ "${#NONCE}" -ne 32 ]; then
+  echo "无法生成 128 bit nonce" >&2
+  exit 1
+fi
+CANON="v1|POST|$TARGET|$DIGEST|$(date +%s)|$NONCE"
 SIGNATURE=$(printf '%s' "$CANON" | ssh-keygen -Y sign -f "$KEY" -n "$NAMESPACE" - 2>/dev/null)
 CANON_B64=$(printf '%s' "$CANON" | b64)
 SIG_B64=$(printf '%s' "$SIGNATURE" | b64)

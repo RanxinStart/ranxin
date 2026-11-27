@@ -41,6 +41,7 @@ async fn file_center_is_idempotent_and_project_scoped() {
         jwt_issuer: "test-control".into(),
         aes_key: None,
         oauth_issuer: "https://control.example.org".into(),
+        public_url: "https://control.example.org".into(),
         oauth_resources: vec![],
     };
     let state = AppState::new(pool.clone(), config);

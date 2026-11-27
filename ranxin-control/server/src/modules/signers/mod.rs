@@ -1,4 +1,5 @@
 pub mod handler;
+pub mod limiter;
 pub mod model;
 pub mod service;
 
@@ -21,7 +22,9 @@ pub fn public_routes() -> Router<AppState> {
 pub fn management_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list).post(handler::create))
-        .route("/issue", post(handler::issue))
+        .route("/claims/{keyid}", get(handler::claim_info))
+        .route("/claims/{keyid}/claim", post(handler::claim))
+        .route("/{id}/activate", post(handler::activate))
         .route(
             "/{id}",
             axum::routing::put(handler::update).delete(handler::delete),
@@ -52,6 +55,28 @@ mod tests {
             send(&app, "GET", "/api/signers", Value::Null)
                 .await
                 .status(),
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            send(
+                &app,
+                "POST",
+                "/api/signers/register",
+                serde_json::json!({ "public_key": "ssh-rsa AAAAB3Nza" })
+            )
+            .await
+            .status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            send(
+                &app,
+                "GET",
+                "/api/signers/claims/019ab123-4567-7890-abcd-ef0123456789",
+                Value::Null
+            )
+            .await
+            .status(),
             StatusCode::UNAUTHORIZED
         );
         assert_eq!(

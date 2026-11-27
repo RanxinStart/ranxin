@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Download, KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
+import { KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, onMounted, reactive, ref } from "vue";
-import { createSigner, deleteSigner, getSigners, getUsers, issueSigner, updateSigner } from "@/api";
+import { createSigner, deleteSigner, getSigners, getUsers, updateSigner } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";
 import type { UserDto } from "@/types/auth";
 import type { SignerDto } from "@/types/signers";
@@ -13,6 +13,8 @@ const saving = ref(false);
 const error = ref("");
 const success = ref("");
 const confirming = ref<number | null>(null);
+const editingName = ref<number | null>(null);
+const nameDraft = ref("");
 
 const form = reactive({
   principal: "",
@@ -21,14 +23,8 @@ const form = reactive({
   expires_at: "",
 });
 
-/** issue：Control 生成密钥对并下发私钥；manual：自行生成后只登记公钥。 */
-const mode = ref<"issue" | "manual">("issue");
-
 const canSubmit = computed(
-  () =>
-    form.principal.trim() !== "" &&
-    form.user_id > 0 &&
-    (mode.value === "issue" || form.public_key.trim() !== ""),
+  () => form.principal.trim() !== "" && form.public_key.trim() !== "" && form.user_id > 0,
 );
 
 const writableUsers = computed(() =>
@@ -61,20 +57,14 @@ async function submit() {
   error.value = "";
   success.value = "";
   const principal = form.principal.trim();
-  const payload = {
-    principal,
-    user_id: form.user_id,
-    expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
-  };
   try {
-    if (mode.value === "issue") {
-      const issued = await issueSigner(payload);
-      download(issued.data.private_key, `${principal}-identity`);
-      success.value = `已生成 ${principal}，私钥已下载，只显示这一次`;
-    } else {
-      await createSigner({ ...payload, public_key: form.public_key.trim() });
-      success.value = `已添加 ${principal}`;
-    }
+    await createSigner({
+      principal,
+      public_key: form.public_key.trim(),
+      user_id: form.user_id,
+      expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
+    });
+    success.value = `已添加 ${principal}`;
     form.principal = "";
     form.public_key = "";
     form.expires_at = "";
@@ -86,13 +76,19 @@ async function submit() {
   }
 }
 
-function download(content: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "application/octet-stream" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+function startName(signer: SignerDto) {
+  editingName.value = signer.id;
+  nameDraft.value = signer.display_name || "";
+}
+
+async function saveName(signer: SignerDto) {
+  try {
+    await updateSigner(signer.id, { display_name: nameDraft.value });
+    editingName.value = null;
+    await load();
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "保存失败";
+  }
 }
 
 async function toggle(signer: SignerDto) {
@@ -164,6 +160,7 @@ onMounted(load);
           <thead class="bg-rx-bg border-b border-rx-border text-rx-muted">
             <tr>
               <th class="px-4 py-3 font-medium">Principal</th>
+              <th class="px-4 py-3 font-medium">设备</th>
               <th class="px-4 py-3 font-medium">映射用户</th>
               <th class="px-4 py-3 font-medium">状态</th>
               <th class="px-4 py-3 font-medium">到期</th>
@@ -177,7 +174,39 @@ onMounted(load);
               :key="signer.id"
               class="border-b border-rx-border last:border-0 hover:bg-rx-panel-elevated/50"
             >
-              <td class="px-4 py-3 font-mono text-rx-text">{{ signer.principal }}</td>
+              <td class="px-4 py-3 font-mono text-rx-text break-all">{{ signer.principal }}</td>
+              <td class="px-4 py-3">
+                <div v-if="editingName === signer.id" class="flex items-center gap-1">
+                  <input
+                    v-model="nameDraft"
+                    class="w-32 rounded border border-rx-border bg-rx-bg px-2 py-1 text-xs"
+                    maxlength="128"
+                    @keyup.enter="saveName(signer)"
+                  >
+                  <button
+                    type="button"
+                    class="rounded bg-rx-primary px-2 py-1 text-xs text-rx-on-primary"
+                    @click="saveName(signer)"
+                  >
+                    保存
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded border border-rx-border px-2 py-1 text-xs"
+                    @click="editingName = null"
+                  >
+                    取消
+                  </button>
+                </div>
+                <button
+                  v-else
+                  type="button"
+                  class="text-left text-rx-muted hover:text-rx-primary"
+                  @click="startName(signer)"
+                >
+                  {{ signer.display_name || "设置名称" }}
+                </button>
+              </td>
               <td class="px-4 py-3">{{ username(signer.user_id) }}</td>
               <td class="px-4 py-3">
                 <span
@@ -243,33 +272,7 @@ onMounted(load);
       >
         <div class="flex items-center gap-2 text-rx-text">
           <KeyRound class="w-4 h-4" />
-          <h2 class="text-sm font-medium">
-            {{ mode === "issue" ? "生成签名密钥" : "添加签名者" }}
-          </h2>
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <button
-            type="button"
-            :class="
-              mode === 'issue'
-                ? 'px-3 py-2 rounded-lg border border-rx-primary bg-rx-primary/10 text-rx-primary'
-                : 'px-3 py-2 rounded-lg border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'
-            "
-            @click="mode = 'issue'"
-          >
-            由 Control 生成
-          </button>
-          <button
-            type="button"
-            :class="
-              mode === 'manual'
-                ? 'px-3 py-2 rounded-lg border border-rx-primary bg-rx-primary/10 text-rx-primary'
-                : 'px-3 py-2 rounded-lg border border-rx-border text-rx-muted hover:bg-rx-panel-elevated'
-            "
-            @click="mode = 'manual'"
-          >
-            使用已有公钥
-          </button>
+          <h2 class="text-sm font-medium">添加签名者</h2>
         </div>
         <label class="block text-sm">
           <span class="text-rx-muted">Principal</span>
@@ -280,7 +283,7 @@ onMounted(load);
             class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border font-mono"
           >
         </label>
-        <label v-if="mode === 'manual'" class="block text-sm">
+        <label class="block text-sm">
           <span class="text-rx-muted">公钥</span>
           <textarea
             v-model="form.public_key"
@@ -313,19 +316,12 @@ onMounted(load);
           class="flex items-center justify-center gap-2 w-full px-3 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors disabled:opacity-50"
           :disabled="saving || !canSubmit"
         >
-          <Download v-if="mode === 'issue'" class="w-4 h-4" />
-          <Plus v-else class="w-4 h-4" />
-          {{ mode === "issue" ? "生成并下载" : "添加" }}
+          <Plus class="w-4 h-4" />
+          添加
         </button>
-        <p v-if="mode === 'issue'" class="text-xs text-rx-muted leading-relaxed">
-          私钥只返回一次，不入库、不留存。下载后放到调用方的
-          <span class="font-mono">~/.ranxin/identity</span>
-          ，执行
-          <span class="font-mono">chmod 600</span>
-          。丢失只能删除后重新生成。
-        </p>
-        <p v-else class="text-xs text-rx-muted leading-relaxed">
-          停用或删除后，ranxin-skill 最迟 60 秒内拒绝该 principal。公钥只接受单行
+        <p class="text-xs text-rx-muted leading-relaxed">
+          客户端自行生成密钥后在此登记公钥；私钥不会离开客户端。停用或删除后，
+          ranxin-skill 最迟 60 秒内拒绝该 principal。公钥只接受单行
           <span class="font-mono">ssh-ed25519</span>
           内容。
         </p>

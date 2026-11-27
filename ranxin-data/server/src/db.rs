@@ -181,6 +181,7 @@ const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[
     ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.7.0__file_center.sql"))),
     ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.8.0__capability_signers.sql"))),
     ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.9.0__signers.sql"))),
+    ("db_ranxin_control", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../migrations/control/V__1.10.0__signer_claims.sql"))),
 ];
 
 /// 初始化元数据库连接池

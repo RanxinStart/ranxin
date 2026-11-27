@@ -2367,7 +2367,7 @@
       ]
     },
     "http-agent": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "history": [
         {
           "version": "1.0",
@@ -2381,11 +2381,24 @@
           "visual": "docs/rules/history/http-agent/1.0.visual.json",
           "htmlHash": "5b61c6e38ef750d4af3a478e875e26e24de5c70396bce8fa51ff36ffa63296d6",
           "snapshotVisualHash": "dd9bc73357b1aec631adc8d64b1a24aafbb4e3187f88cb576d675c5eeb8e4f3b"
+        },
+        {
+          "version": "1.1",
+          "source": "docs/standards/http-agent.md",
+          "sourceHash": "9cb003953ba8c0463c798f582fd4de3648ebd35ee57bc2d07ae71b574a7a3ad1",
+          "mdHash": "9cb003953ba8c0463c798f582fd4de3648ebd35ee57bc2d07ae71b574a7a3ad1",
+          "visualHash": "aa98a3e508e9e8d221603c7449f5bec5aa49f52ab8e9906a6344f668bfd33884",
+          "createdAt": "2026-11-27T15:49:31.248Z",
+          "md": "docs/rules/history/http-agent/1.1.md",
+          "html": "docs/rules/history/http-agent/1.1.html",
+          "visual": "docs/rules/history/http-agent/1.1.visual.json",
+          "htmlHash": "2a3f872f4353c104cd4797918a5a27e060940ed9dc3d7b984cc3a5c890bf9152",
+          "snapshotVisualHash": "dba8c4dfc6a16792865908e6c9fe9e84af9746d0ea55cf64987c061b5e1ac8de"
         }
       ]
     }
   },
-  "catalogHash": "4e155d01bf66ec70a03a4fce3bca94b77ebdeb3a5b731be103cf746af8cc2a4c",
+  "catalogHash": "7ef6191b657d73eb6c808067c80d49b20bc83c157d1e22be97c955f36734ba0e",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
