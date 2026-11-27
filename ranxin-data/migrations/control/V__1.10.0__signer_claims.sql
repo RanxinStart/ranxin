@@ -48,3 +48,14 @@ BEGIN
         CHECK (principal ~ '^[a-z0-9][a-z0-9._@-]{0,127}$');
 END
 $$;
+
+-- V__1.8.0 每次重放都会重建空的 capability_signers，这里清掉，
+-- 保证库里只保留 signers 一种命名；仅在确认无数据时删除。
+DO $$
+BEGIN
+    IF to_regclass('public.capability_signers') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.capability_signers) THEN
+        DROP TABLE public.capability_signers;
+    END IF;
+END
+$$;
