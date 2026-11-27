@@ -30,6 +30,24 @@ BEGIN
         ALTER TABLE public.signers
             RENAME CONSTRAINT chk_capability_signers_principal TO chk_signers_principal;
     END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM pg_constraint c
+        JOIN pg_class t ON t.oid = c.conrelid
+        WHERE t.relname = 'signers' AND c.conname = 'capability_signers_pkey'
+    ) THEN
+        ALTER TABLE public.signers
+            RENAME CONSTRAINT capability_signers_pkey TO signers_pkey;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM pg_constraint c
+        JOIN pg_class t ON t.oid = c.conrelid
+        WHERE t.relname = 'signers' AND c.conname = 'capability_signers_user_id_fkey'
+    ) THEN
+        ALTER TABLE public.signers
+            RENAME CONSTRAINT capability_signers_user_id_fkey TO signers_user_id_fkey;
+    END IF;
 END
 $$;
 
