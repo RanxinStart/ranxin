@@ -4,17 +4,21 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use ranxin_skill::package::sha256;
 use serde::Deserialize;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::RwLock,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::{Mutex, RwLock},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
 
 const VERSION: &str = "v1";
 const WINDOW_SECONDS: i64 = 60;
+/// nonce 为 128 bit，用 32 位小写十六进制表示。
+const NONCE_LEN: usize = 32;
+/// nonce 至少覆盖时间窗；留到 3 分钟，允许客户端时钟略慢。
+const NONCE_TTL: Duration = Duration::from_secs(180);
 
 #[derive(Clone)]
 struct Entry {
@@ -40,6 +44,33 @@ pub struct Verifier {
     source: Option<String>,
     signers: RwLock<BTreeMap<String, Entry>>,
     path: PathBuf,
+    nonces: NonceStore,
+}
+
+/// 已用 nonce 的内存表。只适用于单实例部署；多实例需要换成共享存储。
+struct NonceStore {
+    seen: Mutex<HashMap<String, Instant>>,
+}
+
+impl NonceStore {
+    fn new() -> Self {
+        Self {
+            seen: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// 首次出现返回 true 并登记，重放返回 false。顺手清理过期条目。
+    fn accept(&self, principal: &str, nonce: &str) -> bool {
+        let now = Instant::now();
+        let mut seen = self.seen.lock().unwrap_or_else(|error| error.into_inner());
+        seen.retain(|_, expires| *expires > now);
+        let key = format!("{principal}:{nonce}");
+        if seen.contains_key(&key) {
+            return false;
+        }
+        seen.insert(key, now + NONCE_TTL);
+        true
+    }
 }
 
 impl Verifier {
@@ -80,6 +111,7 @@ impl Verifier {
                 .filter(|value| !value.trim().is_empty()),
             signers: RwLock::new(entries),
             path,
+            nonces: NonceStore::new(),
         })
     }
 
@@ -104,6 +136,7 @@ impl Verifier {
             namespace,
             source: Some(source),
             signers: RwLock::new(BTreeMap::new()),
+            nonces: NonceStore::new(),
         })
     }
 
@@ -201,7 +234,7 @@ impl Verifier {
             .map_err(|_| bad("签名编码无效"))?;
         let canon = String::from_utf8(canon).map_err(|_| bad("签名串不是有效文本"))?;
         let fields: Vec<&str> = canon.split('|').collect();
-        if fields.len() != 5 || fields[0] != VERSION {
+        if fields.len() != 6 || fields[0] != VERSION {
             return Err(bad("签名串格式无效"));
         }
         if !fields[1].eq_ignore_ascii_case(method) || fields[2] != path {
@@ -218,7 +251,18 @@ impl Verifier {
         if fields[3] != sha256(body) {
             return Err(denied("请求内容与签名不符"));
         }
+        let nonce = fields[5];
+        if nonce.len() != NONCE_LEN
+            || !nonce
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        {
+            return Err(bad("签名 nonce 格式无效"));
+        }
         self.open_ssh(principal, &canon, &signature)?;
+        if !self.nonces.accept(principal, nonce) {
+            return Err(denied("签名已被使用"));
+        }
         Ok(Principal {
             name: principal.to_owned(),
             user_id: entry.user_id,
@@ -293,10 +337,12 @@ fn valid_principal(value: &str) -> bool {
     let Some(first) = bytes.next() else {
         return false;
     };
-    value.len() <= 64
+    value.len() <= 128
         && (first.is_ascii_lowercase() || first.is_ascii_digit())
         && bytes.all(|byte| {
-            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+            byte.is_ascii_lowercase()
+                || byte.is_ascii_digit()
+                || matches!(byte, b'-' | b'_' | b'.' | b'@')
         })
 }
 
@@ -359,20 +405,33 @@ mod tests {
     }
 
     #[test]
+    fn accepts_generated_signer_principals() {
+        assert!(valid_principal(
+            "signer-019ab123-4567-7890-abcd-ef0123456789@signers.ranxin.cc"
+        ));
+        assert!(!valid_principal(
+            "Signer-019ab123-4567-7890-abcd-ef0123456789@signers.ranxin.cc"
+        ));
+        assert!(!valid_principal("with space@signers.ranxin.cc"));
+    }
+
+    #[test]
     fn accepts_valid_signature_and_rejects_tampering() {
         let dir = std::env::temp_dir().join(format!("rx-sign-test-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let public = keygen(&dir);
+        let principal = "signer-019ab123-4567-7890-abcd-ef0123456789@signers.ranxin.cc";
         let namespace = "ranxin-skill-test";
-        let verifier = Verifier::new(&format!("tester {public}"), namespace).unwrap();
+        let verifier = Verifier::new(&format!("{principal} {public}"), namespace).unwrap();
         let key = dir.join("id");
         let path = "/api/agent/list_folders";
         let body = b"{}";
-        let canon = format!("v1|POST|{path}|{}|{}", sha256(body), now());
+        let nonce = "0123456789abcdef0123456789abcdef";
+        let canon = format!("v1|POST|{path}|{}|{}|{nonce}", sha256(body), now());
         let signature = sign(&key, namespace, &canon);
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 path,
                 body,
@@ -380,9 +439,21 @@ mod tests {
                 &b64(&signature)
             )
             .is_ok());
+        // 同一个 canon 再发一次：SSHSIG 仍有效，但 nonce 已用过。
+        match verifier.verify(
+            principal,
+            "POST",
+            path,
+            body,
+            &b64(canon.as_bytes()),
+            &b64(&signature),
+        ) {
+            Err(error) => assert_eq!(error.1, "签名已被使用"),
+            Ok(_) => panic!("replay accepted"),
+        }
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 path,
                 b"{\"x\":1}",
@@ -392,7 +463,7 @@ mod tests {
             .is_err());
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 "/api/agent/search_skills",
                 body,
@@ -410,11 +481,11 @@ mod tests {
                 &b64(&signature)
             )
             .is_err());
-        let stale = format!("v1|POST|{path}|{}|{}", sha256(body), now() - 120);
+        let stale = format!("v1|POST|{path}|{}|{}|{nonce}", sha256(body), now() - 120);
         let stale_signature = sign(&key, namespace, &stale);
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 path,
                 body,
@@ -425,7 +496,7 @@ mod tests {
         let wrong_namespace = sign(&key, "other-service", &canon);
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 path,
                 body,
@@ -434,11 +505,16 @@ mod tests {
             )
             .is_err());
         let upload = "/api/agent/upload_skill?version=1.0.0&tags=operations&folder_id=abc";
-        let upload_canon = format!("v1|POST|{upload}|{}|{}", sha256(b"pkg"), now());
+        let upload_nonce = "fedcba9876543210fedcba9876543210";
+        let upload_canon = format!(
+            "v1|POST|{upload}|{}|{}|{upload_nonce}",
+            sha256(b"pkg"),
+            now()
+        );
         let upload_signature = sign(&key, namespace, &upload_canon);
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 upload,
                 b"pkg",
@@ -448,7 +524,7 @@ mod tests {
             .is_ok());
         assert!(verifier
             .verify(
-                "tester",
+                principal,
                 "POST",
                 "/api/agent/upload_skill?version=1.0.0&tags=operations&folder_id=xyz",
                 b"pkg",

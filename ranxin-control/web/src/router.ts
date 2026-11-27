@@ -14,6 +14,7 @@ import ProjectForm from "@/views/ProjectForm.vue";
 import ProjectLifecycle from "@/views/ProjectLifecycle.vue";
 import ProjectList from "@/views/ProjectList.vue";
 import ServiceDiscovery from "@/views/ServiceDiscovery.vue";
+import SignerClaim from "@/views/SignerClaim.vue";
 import Signers from "@/views/Signers.vue";
 import UserManagement from "@/views/UserManagement.vue";
 import { checkAuth, currentUser } from "./auth";
@@ -40,6 +41,7 @@ const router = createRouter({
     { path: "/mcp", component: McpCenter },
     { path: "/api-keys", redirect: "/mcp?tab=credentials&credential=keys" },
     { path: "/system-credentials", component: ApiKeys, meta: { requireSuperAdmin: true } },
+    { path: "/signers/claim", component: SignerClaim },
     {
       path: "/signers",
       component: Signers,
@@ -73,7 +75,7 @@ router.beforeEach(async (to, _from, next) => {
     return next();
   }
 
-  return next({ path: "/login", query: to.path === "/oauth/approve" ? { next: to.fullPath } : {} });
+  return next({ path: "/login", query: { next: to.fullPath } });
 });
 
 export default router;

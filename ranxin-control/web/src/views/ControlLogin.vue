@@ -29,6 +29,7 @@ async function submit() {
     const next = typeof route.query.next === "string" ? route.query.next : "";
     if (next.startsWith("/oauth/authorize?") || next.startsWith("/oauth/approve?"))
       window.location.assign(next);
+    else if (next.startsWith("/") && !next.startsWith("//")) await router.replace(next);
     else await router.replace("/dashboard");
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "登录失败";

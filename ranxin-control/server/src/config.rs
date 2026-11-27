@@ -7,6 +7,8 @@ pub struct Config {
     pub file_project_keys: std::collections::HashMap<String, String>,
     pub runtime_auth_file: Option<String>,
     pub oauth_issuer: String,
+    /// Control 对外地址，用于拼认领链接
+    pub public_url: String,
     pub oauth_resources: Vec<crate::modules::oauth::model::Resource>,
     /// 元数据库连接 URL
     pub database_url: String,
@@ -51,6 +53,10 @@ impl Config {
                 .unwrap_or_default(),
             runtime_auth_file: env::var("MCP_RUNTIME_AUTH_FILE").ok(),
             oauth_issuer: env::var("OAUTH_ISSUER")
+                .unwrap_or_else(|_| "https://control.ranxin.cc".into())
+                .trim_end_matches('/')
+                .to_string(),
+            public_url: env::var("CONTROL_PUBLIC_URL")
                 .unwrap_or_else(|_| "https://control.ranxin.cc".into())
                 .trim_end_matches('/')
                 .to_string(),

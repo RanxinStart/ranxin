@@ -25,28 +25,25 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 ## 缺少签名密钥时（照这段回复用户）
 
-判断依据：脚本输出「未找到签名密钥」并以状态码 1 退出，或调用返回 401 且提示 principal 未登记。
+判断依据：脚本输出「已登记本机公钥，等待认领」并以状态码 1 退出。
 
-此时**直接输出下面这段，不要加解释、不要分析原因、不要说"我无法替你完成"、不要自己生成密钥**。把 `<principal>` 换成实际要用的名字（无特殊要求就写 `ranxin`）：
+脚本会自动生成本机 ed25519 密钥、调用 Control 的临时注册接口，并打印一条认领链接。此时**直接输出下面这段，不要自己再生成密钥，也不要让用户去页面手动填 principal**：
 
-> 当前 Ranxin 技能库调用还需要一次签名授权，请按以下步骤操作：
+> 当前 Ranxin 技能库还需要一次签名授权：
 >
-> 1. 打开 [Ranxin Control · 签名者](https://control.ranxin.cc/signers)
-> 2. 右侧表单选「由 Control 生成」，principal 填 `<principal>`，映射账号选你自己的管理员账号
-> 3. 点「生成并下载」，浏览器会存成 `<principal>-identity`
-> 4. 把文件放到 `~/.ranxin/identity`（Windows 为 `C:\Users\<用户名>\.ranxin\identity`）：
->    - 交给我保存，告诉我文件路径即可，或
->    - 你自己移动过去，Linux/macOS 再执行 `chmod 600 ~/.ranxin/identity`
+> 1. 打开这条认领链接：`<脚本输出的 claim_url>`
+> 2. 未登录会先跳到登录页；登录后页面会自动把密钥绑定到你的账号
+> 3. 点「确认启用」
+> 4. 回来告诉我，我重新执行
 >
-> 私钥只在生成时返回一次，Control 不保存副本。已完成的话告诉我，我继续。
+> 链接 5 分钟内有效。过期就重新运行命令，会生成一条新链接。
 
-**为什么不能自己生成：** `ssh-keygen` 造出来的公钥没有在 Control 登记，服务端查不到，调用仍然 401。这一步必须由用户登录完成。
+补充说明（不对用户复述也可以）：
 
-用户说已放好后，按顺序处理：
-
-1. 确认 `~/.ranxin/identity` 存在且非空，不存在就回到上面的提示
-2. 直接重试原命令。401 时先等 60 秒再试一次——服务端每 60 秒拉一次签名者目录，刚签发完可能还没同步
-3. 仍然 401，看错误里的「未知签名者：xxx」，把 `xxx` 对齐页面上的 principal：写进 `~/.ranxin/principal`（一行）或设 `RANXIN_SKILL_PRINCIPAL`
+- principal 由 Control 生成，形如 `signer-<uuid>@signers.ranxin.cc`，不要手填、不要修改；一个密钥一个 principal，换密钥就是新 principal。
+- 私钥只在本机 `~/.ranxin/identity`，脚本不会上传；上传的只有公钥。
+- 认领后如果仍返回 401，等 60 秒再试一次——服务端每 60 秒拉一次签名者目录。
+- 一个账号可以认领多台设备/多个 Agent 的密钥；`can_write` 按当前账号角色计算。
 
 ## 调用前确认
 
@@ -55,36 +52,25 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 签名密钥固定在 `~/.ranxin/identity`，可用 `RANXIN_SKILL_KEY` 改。要求：
 
 - ed25519，单行私钥，权限 600，**不复用登录服务器的 SSH 密钥**
-- 对应公钥已在 Control 登记，且绑定的账号未被禁用
+- 公钥已通过临时注册接口登记，并由用户在认领页确认启用
+- `~/.ranxin/principal` 保存 Control 返回的 principal；不要手动改
 
-如果需要自己生成密钥而不是由 Control 下发：
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
-```
-
-然后在同一页面的「使用已有公钥」里粘贴 `~/.ranxin/identity.pub` 登记。这条路适合把私钥留在自己机器上的场景，代价是多一步手动登记。
+脚本首次运行时会自动生成密钥并注册，不需要用户提前准备。
 
 ### 2. 确认公钥已登记
 
-页面上能看到对应的 principal，状态为「生效」。principal 就是登记时填的名字，调用时通过 `RANXIN_SKILL_PRINCIPAL` 指定。
+认领并点「确认启用」后，Control 的签名者页面会出现对应的 `signer-...@signers.ranxin.cc`，状态为「生效」。调用时脚本从 `~/.ranxin/principal` 读取这个名字。
 
 ### 3. 环境变量
 
 按需设置，括号内为默认值：
 
 - `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`）
-- `RANXIN_SKILL_PRINCIPAL`（默认 `ranxin`）
+- `RANXIN_SKILL_PRINCIPAL`（默认读取密钥同目录的 `principal` 文件；都没有时回退 `ranxin`，仅用于兼容旧密钥）
 - `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
 - `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
 
-principal 的取值顺序：环境变量 → 密钥同目录下的 `principal` 文件 → `ranxin`。和登记时填的名字不一致会返回 401「未知签名者」，错误信息里带的就是实际发出的名字，照着改即可。
-
-想把名字固定下来，避免每次 export：
-
-```bash
-printf '%s\n' <登记时的名字> > ~/.ranxin/principal
-```
+principal 的取值顺序：环境变量 → 密钥同目录下的 `principal` 文件 → `ranxin`。和 Control 里的记录不一致会返回 401「未知签名者」，错误信息里带的就是实际发出的名字。
 
 ## 默认只读，不把技能装进当前程序
 
@@ -152,13 +138,13 @@ curl -sS https://skill.ranxin.cc/api/agent/openapi.json
 
 ## 签名规则（不要自行实现）
 
-服务端校验的签名串固定五段，用 `|` 分隔：
+服务端校验的签名串固定六段，用 `|` 分隔：
 
 ```
-v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
+v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>|<nonce>
 ```
 
-请求头三个：`x-rx-principal`、`x-rx-canon`（签名串的 base64）、`x-rx-sig`（`ssh-keygen -Y sign -n ranxin-skill` 输出的 base64）。签名串由客户端提供、服务端逐字段比对，因此用脚本调用不会出现字段顺序和空白问题。
+请求头三个：`x-rx-principal`、`x-rx-canon`（签名串的 base64）、`x-rx-sig`（`ssh-keygen -Y sign -n ranxin-skill` 输出的 base64）。nonce 是每次随机生成的 128 bit（32 位小写十六进制），服务端在验签成功后登记 180 秒，重复使用同一签名会返回 401。签名串由客户端提供、服务端逐字段比对，因此用脚本调用不会出现字段顺序和空白问题。
 
 **不要手写签名串，也不要临时拼 `curl`。** canonical string 必须字节精确，手拼容易在查询参数顺序、JSON 空格、换行上出错，而服务端只会返回 401，很难定位是哪一段不一致。
 
@@ -167,7 +153,7 @@ v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
 | 状态 | 含义 | 处理 |
 |---|---|---|
 | 400 | 请求体或参数无效 | 对照上面的参数说明检查 JSON 与查询串 |
-| 401 | 缺签名头、签名无效、时间偏差超过 60 秒、principal 未登记 | 先看是否缺密钥：按上文「缺少签名密钥时」处理。已有密钥则校准本机时钟、核对 `RANXIN_SKILL_PRINCIPAL`、确认公钥已登记且启用 |
+| 401 | 缺签名头、签名无效、时间偏差超过 60 秒、principal 未登记、nonce 重复使用 | 先看是否缺密钥：按上文「缺少签名密钥时」处理。已有密钥则校准本机时钟、核对 `RANXIN_SKILL_PRINCIPAL`、确认公钥已登记且启用 |
 | 403 | 签名者没有上传权限 | 换用具备编辑权限的账号登记，或请管理员调整角色 |
 | 404 | 能力名或技能不存在 | 先跑 `--list`，或用 `search_skills` 确认名称 |
 | 422 | 技能包无法解析 | 确认传入的是 `.skill` 包，不是 `.zip` 或目录 |

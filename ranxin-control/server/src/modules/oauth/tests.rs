@@ -33,6 +33,7 @@ fn config() -> Config {
         jwt_issuer: "test-control".into(),
         aes_key: None,
         oauth_issuer: "https://control.example.org".into(),
+        public_url: "https://control.example.test".into(),
         oauth_resources: serde_json::from_str(include_str!("resources.json")).unwrap(),
     }
 }

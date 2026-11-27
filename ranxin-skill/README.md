@@ -89,27 +89,28 @@ python scripts/build-http-skill.py
 
 `SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `SIGNER_NAMESPACE` 时，要同步改这份文档并重新打包，`server/src/package.rs` 的测试会校验产物仍能被服务端解析。
 
-签名串固定为五段，以 `|` 分隔：
+签名串固定为六段，以 `|` 分隔：
 
 ```
-v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>
+v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>|<nonce>
 ```
 
-三个请求头：`X-RX-Principal` 声明签名者，`X-RX-Canon` 是签名串的 base64，`X-RX-Sig` 是 `ssh-keygen -Y sign -n <namespace>` 输出的 base64。服务端按 principal 查公钥，依次校验版本、方法、路径、正文哈希和 ±60 秒时间窗，最后交给 `ssh-keygen -Y verify` 验签。签名串由客户端提供再逐项比对，服务端不复刻 JSON 规范化规则。
+三个请求头：`X-RX-Principal` 声明签名者，`X-RX-Canon` 是签名串的 base64，`X-RX-Sig` 是 `ssh-keygen -Y sign -n <namespace>` 输出的 base64。服务端按 principal 查公钥，依次校验版本、方法、路径、正文哈希和 ±60 秒时间窗；`ssh-keygen -Y verify` 通过后再检查 nonce 是否用过，未用过才登记并执行业务。nonce 是每次随机生成的 128 bit（32 位小写十六进制），保留 180 秒，重复提交同一签名返回 401。签名串由客户端提供再逐项比对，服务端不复刻 JSON 规范化规则。
 
 签名者目录由 Control 提供：`GET /api/signers/allowed` 返回启用且未过期的 principal、公钥、映射用户与写权限标记。ranxin-skill 通过 `SIGNERS_URL` 指向该地址，启动时拉取一次并每 60 秒刷新；网络或解析失败保留旧目录，拉取成功则整体替换，因此删除和停用会在一分钟内生效。离线环境可用 `SIGNER` 配置单个静态签名者（`principal ssh-ed25519 <公钥>`），静态签名者默认具备上传权限。两者都没有时能力调用返回 503，清单仍可读。
 
 `SIGNER_NAMESPACE` 默认 `ranxin-skill`，客户端签名时必须一致。验签通过后，映射的 `user_id` 作为上传等写操作的操作者，每次调用写入 tracing 日志。
 
-签名者在 Control 的 `/api/signers` 管理，仅超级管理员可写：创建时需要 principal、`ssh-ed25519` 公钥和目标用户；支持启用/停用、设置到期时间和删除。停用或到期后，ranxin-skill 最迟 60 秒内拒绝该 principal。
+签名者在 Control 的 `/api/signers` 管理，仅超级管理员可写：支持启用/停用、设置到期时间和删除。另有一条面向客户端的自注册链路：`POST /api/signers/register`（公开、按 IP 限速）→ `GET /api/signers/claims/{keyid}`（登录）→ `POST /api/signers/claims/{keyid}/claim`（自动绑定）→ `POST /api/signers/{id}/activate`（确认启用）。停用或到期后，ranxin-skill 最迟 60 秒内拒绝该 principal。
 
-本机生成专用密钥，不要复用登录服务器的密钥：
+密钥由客户端在本机生成，私钥不出机器：
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ranxin/identity -C "ranxin-api" -N ""
-```
+1. 首次运行脚本时，如果 `~/.ranxin/identity` 不存在，脚本自动执行 `ssh-keygen -t ed25519`，只把公钥 `POST` 到 Control 的 `/api/signers/register`。
+2. Control 返回 `keyid`、`principal`（形如 `signer-<uuid>@signers.ranxin.cc`）和一条 5 分钟有效的认领链接；脚本把 principal 写入 `~/.ranxin/principal`。
+3. 用户打开认领链接，登录后页面自动把密钥绑定到当前账号（第一步），点「确认启用」完成第二步；之后签名者状态为生效。
+4. 重新运行调用命令即可。临时登记按 IP 限制每分钟 10 次，5 分钟后未认领会清空公钥，只保留 IP、UA、设备与时间留痕。
 
-把 `~/.ranxin/identity.pub` 的内容连同 principal 填进 Control，然后用脚本调用：
+principal 由 Control 生成且不可修改；换密钥就是新的 principal。一个账号可以认领多台设备/多个 Agent 的密钥，`can_write` 按账号角色计算。
 
 ```bash
 ./scripts/agent-call.sh --list

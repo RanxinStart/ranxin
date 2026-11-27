@@ -54,6 +54,14 @@ docker compose up -d --build
 
 表结构由 `ranxin-data/migrations/control/` 集中维护：`V__1.8.0__capability_signers.sql` 建表，`V__1.9.0__signers.sql` 将表更名为 `signers`，随 `BUSINESS_MIGRATIONS` 重放。
 
+## 密钥登记与认领
+
+客户端首次调用前在本地生成 ed25519 密钥，只把公钥提交到 `POST /api/signers/register`（公开、按 IP 每分钟 10 次）。Control 生成 `keyid`（5 分钟有效）与永久 principal（`signer-<uuid>@signers.ranxin.cc`），返回一条 `/signers/claim?name=<keyid>` 认领链接。
+
+用户打开链接后：未登录先登录；页面自动把 keyid 绑定到当前账号（第一步），点「确认启用」把签名的 `enabled` 置为 true（第二步）。第一步完成后即使链接过期，绑定关系仍保留。5 分钟未认领会清空公钥，只保留 IP、User-Agent、设备与时间留痕。
+
+认领接口：`GET /api/signers/claims/{keyid}`、`POST /api/signers/claims/{keyid}/claim`、`POST /api/signers/{id}/activate`，均需登录；任何启用用户可认领，`can_write` 按角色计算；设备显示名称可改，principal 不可改。
+
 ## 合规说明
 
 - 仅通过域名 `control.ranxin.cc` 接入 Gateway，不配置业务级路径路由。

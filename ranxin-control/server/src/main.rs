@@ -49,6 +49,20 @@ async fn main() {
         std::fs::rename(temp, path).expect("publish runtime grant");
     }
 
+    // 每分钟清理过期的临时注册：清空公钥，保留 IP / UA / 设备留痕。
+    let cleanup_pool = state.pool.clone();
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+        loop {
+            ticker.tick().await;
+            match crate::modules::signers::service::cleanup_expired(&cleanup_pool).await {
+                Ok(0) => {}
+                Ok(count) => tracing::info!(count, "expired signer requests cleaned"),
+                Err(error) => tracing::warn!(%error, "signer request cleanup failed"),
+            }
+        }
+    });
+
     tokio::spawn(crate::modules::lifecycle::service::status_patrol(
         state.pool.clone(),
         state.config.clone(),

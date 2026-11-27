@@ -23,13 +23,7 @@ import type {
   ProjectSummaryDto,
   ProjectWriteRequestDto,
 } from "@/types/project";
-import type {
-  IssuedSignerDto,
-  IssueSignerRequestDto,
-  SignerDto,
-  SignerRequestDto,
-  SignerUpdateDto,
-} from "@/types/signers";
+import type { SignerClaimDto, SignerDto, SignerRequestDto, SignerUpdateDto } from "@/types/signers";
 
 const client = axios.create({
   baseURL: "/api",
@@ -176,5 +170,8 @@ export const createSigner = (body: SignerRequestDto) => client.post("/signers", 
 export const updateSigner = (id: number, body: SignerUpdateDto) =>
   client.put(`/signers/${id}`, body);
 export const deleteSigner = (id: number) => client.delete(`/signers/${id}`);
-export const issueSigner = (body: IssueSignerRequestDto) =>
-  client.post<unknown, ApiResponse<IssuedSignerDto>>("/signers/issue", body);
+export const getSignerClaim = (keyid: string) => read<SignerClaimDto>(`/signers/claims/${keyid}`);
+export const claimSigner = (keyid: string) =>
+  client.post<unknown, ApiResponse<SignerDto>>(`/signers/claims/${keyid}/claim`);
+export const activateSigner = (id: number) =>
+  client.post<unknown, ApiResponse<SignerDto>>(`/signers/${id}/activate`);

@@ -67,6 +67,7 @@ fn config() -> Config {
         jwt_issuer: "mcp-test".into(),
         aes_key: None,
         oauth_issuer: "https://control.example.test".into(),
+        public_url: "https://control.example.test".into(),
         oauth_resources: vec![Resource {
             name: "Blog".into(),
             resource: "https://blog.example.test/mcp/".into(),

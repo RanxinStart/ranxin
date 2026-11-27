@@ -6723,7 +6723,7 @@
   "http-agent": {
     "kind": "rule",
     "intro": "业务接口保留资源语义，Agent 能力走 RPC 前缀；描述来自 OpenAPI，身份来自 SSH 签名。",
-    "reviewedSourceHash": "3bede4440086e4c80be3b6cd4fa5f63f9d4baf0f1d10ac5f6d6bebc1dbbb780f",
+    "reviewedSourceHash": "9cb003953ba8c0463c798f582fd4de3648ebd35ee57bc2d07ae71b574a7a3ad1",
     "sections": [
       {
         "id": "split",
@@ -6774,6 +6774,29 @@
         ]
       },
       {
+        "id": "enroll",
+        "title": "密钥登记与认领",
+        "type": "flow",
+        "items": [
+          {
+            "title": "本机生成密钥",
+            "body": "ed25519 私钥不出机器，只上传公钥"
+          },
+          {
+            "title": "POST /api/signers/register",
+            "body": "按 IP 限速，5 分钟有效，返回 keyid"
+          },
+          {
+            "title": "登录后认领",
+            "body": "打开 claim_url，自动绑定当前用户"
+          },
+          {
+            "title": "确认启用",
+            "body": "绑定后即使链接过期也不丢，启用即可调用"
+          }
+        ]
+      },
+      {
         "id": "verify",
         "title": "一次能力调用的校验顺序",
         "type": "flow",
@@ -6784,7 +6807,7 @@
           },
           {
             "title": "canonical",
-            "body": "五段可解析，方法与路径一致"
+            "body": "六段可解析，方法与路径一致"
           },
           {
             "title": "时间与正文",
@@ -6793,6 +6816,10 @@
           {
             "title": "ssh-keygen -Y verify",
             "body": "namespace 按服务区分"
+          },
+          {
+            "title": "nonce",
+            "body": "验签通过后登记，重复使用即 401"
           },
           {
             "title": "权限",

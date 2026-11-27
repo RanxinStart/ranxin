@@ -1,4 +1,7 @@
-use axum::{routing::get, Router};
+use axum::{
+    routing::{get, post},
+    Router,
+};
 
 use crate::state::AppState;
 
@@ -14,6 +17,10 @@ pub fn app_routes(state: AppState) -> Router<AppState> {
         .nest(
             "/api/signers/allowed",
             crate::modules::signers::public_routes(),
+        )
+        .route(
+            "/api/signers/register",
+            post(crate::modules::signers::handler::register),
         )
         .route("/api/health", get(health))
         .nest("/api/auth", crate::modules::auth::routes())

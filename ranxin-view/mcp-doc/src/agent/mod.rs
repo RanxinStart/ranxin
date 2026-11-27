@@ -43,7 +43,7 @@ pub fn routes() -> Router<AgentState> {
     api.info.description = Some(
         "博客文档与照片日记的 Agent 能力接口。每个能力一条 POST 路径，请求体为该能力的参数对象。\
          身份由 SSH 请求签名确认：x-rx-principal、x-rx-canon、x-rx-sig 三个头必须同时提供，\
-         canonical string 为 `v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>`。"
+         canonical string 为 `v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>|<nonce>`，nonce 为 32 位小写十六进制且只能用一次。"
             .into(),
     );
     api.servers = Some(vec![Server::new("https://ranxin.cc")]);
@@ -60,7 +60,7 @@ pub fn routes() -> Router<AgentState> {
         "RxCanonical",
         SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
             "x-rx-canon",
-            "签名串的 base64：v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>",
+            "签名串的 base64：v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>|<nonce>",
         ))),
     );
     components.add_security_scheme(

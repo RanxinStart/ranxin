@@ -234,6 +234,7 @@ apply_migration db_ranxin_control /migrations/control/V__1.0.2__add_build_action
 apply_migration db_ranxin_control /migrations/control/V__1.7.0__file_center.sql
 apply_migration db_ranxin_control /migrations/control/V__1.8.0__capability_signers.sql
 apply_migration db_ranxin_control /migrations/control/V__1.9.0__signers.sql
+apply_migration db_ranxin_control /migrations/control/V__1.10.0__signer_claims.sql
 apply_migration db_ranxin_skill /migrations/skill/V__1.0.0__skill_library.sql
 apply_migration db_ranxin_skill /migrations/skill/V__1.1.0__skill_tags.sql
 apply_migration db_ranxin_skill /migrations/skill/V__1.2.0__skill_folders.sql
