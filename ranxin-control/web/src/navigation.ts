@@ -39,10 +39,10 @@ export const pages: Record<string, { title: string; group: string; description: 
     group: "访问与治理",
     description: "维护内部服务身份；轮换前确认调用方配置与恢复流程。",
   },
-  "/capability-signers": {
-    title: "能力签名者",
+  "/signers": {
+    title: "签名者",
     group: "访问与治理",
-    description: "登记本机 SSH 公钥，控制 ranxin-skill 能力接口的调用身份。",
+    description: "登记本机 SSH 公钥，控制 ranxin-skill 与 ranxin-view Agent 接口的调用身份。",
   },
   "/files": {
     title: "文件中心",

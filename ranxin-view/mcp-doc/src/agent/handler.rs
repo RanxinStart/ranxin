@@ -15,7 +15,7 @@ use crate::client::BackendClient;
 use crate::error::{Error, Result};
 
 #[derive(Clone)]
-pub struct CapabilityState {
+pub struct AgentState {
     pub verifier: Option<Arc<Verifier>>,
     pub client: BackendClient,
     pub http: reqwest::Client,
@@ -25,7 +25,7 @@ pub struct CapabilityState {
 
 /// 读原始请求体、验签、再反序列化。签名覆盖的是字节，不能先解析再校验。
 async fn authorize<T: DeserializeOwned>(
-    state: &CapabilityState,
+    state: &AgentState,
     headers: &HeaderMap,
     path: &str,
     body: &[u8],
@@ -45,7 +45,7 @@ async fn authorize<T: DeserializeOwned>(
     tracing::info!(
         principal = %caller.name,
         user_id = caller.user_id,
-        capability = %path,
+        agent = %path,
         "agent call"
     );
     let http = state.http.clone();
@@ -95,7 +95,7 @@ fn slug(input: &str) -> Result<&str> {
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn create_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -134,7 +134,7 @@ pub async fn create_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_documents(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -173,7 +173,7 @@ pub async fn list_documents(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn search_documents(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -204,7 +204,7 @@ pub async fn search_documents(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn read_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -236,7 +236,7 @@ pub async fn read_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn update_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -287,7 +287,7 @@ pub async fn update_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn delete_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -318,7 +318,7 @@ pub async fn delete_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn restore_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -349,7 +349,7 @@ pub async fn restore_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn rollback_document(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -384,7 +384,7 @@ pub async fn rollback_document(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_document_versions(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -419,7 +419,7 @@ pub async fn list_document_versions(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn create_photo_upload(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -454,7 +454,7 @@ pub async fn create_photo_upload(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn register_photo_diary(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -502,7 +502,7 @@ pub async fn register_photo_diary(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn list_photo_diaries(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -538,7 +538,7 @@ pub async fn list_photo_diaries(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn update_photo_diary(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,
@@ -588,7 +588,7 @@ pub async fn update_photo_diary(
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
 pub async fn delete_photo_diary(
-    State(state): State<CapabilityState>,
+    State(state): State<AgentState>,
     matched: MatchedPath,
     headers: HeaderMap,
     body: Bytes,

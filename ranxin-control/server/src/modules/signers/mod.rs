@@ -9,7 +9,7 @@ use axum::{
 
 use crate::state::AppState;
 
-/// 公开的验签目录，挂载点为 `/api/capability/allowed`，不经 auth_middleware。
+/// 公开的验签目录，挂载点为 `/api/signers/allowed`，不经 auth_middleware。
 /// 只返回启用且未过期的 principal、公钥、映射用户与到期时间。
 pub fn public_routes() -> Router<AppState> {
     Router::new()
@@ -17,7 +17,7 @@ pub fn public_routes() -> Router<AppState> {
         .route("/touch", axum::routing::post(handler::touch))
 }
 
-/// 管理接口，挂载点为 `/api/capability/signers`，由 auth_middleware 保护。
+/// 管理接口，挂载点为 `/api/signers`，由 auth_middleware 保护。
 pub fn management_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(handler::list).post(handler::create))
@@ -42,14 +42,14 @@ mod tests {
             .with_state(state.clone())
             .layer(CookieManagerLayer::new());
         assert_eq!(
-            send(&app, "GET", "/api/capability/allowed", Value::Null)
+            send(&app, "GET", "/api/signers/allowed", Value::Null)
                 .await
                 .status(),
             StatusCode::INTERNAL_SERVER_ERROR,
             "allowed route must reach the handler (database unavailable)"
         );
         assert_eq!(
-            send(&app, "GET", "/api/capability/signers", Value::Null)
+            send(&app, "GET", "/api/signers", Value::Null)
                 .await
                 .status(),
             StatusCode::UNAUTHORIZED
@@ -58,7 +58,7 @@ mod tests {
             send(
                 &app,
                 "POST",
-                "/api/capability/allowed/touch",
+                "/api/signers/allowed/touch",
                 serde_json::json!({ "principal": "someone" })
             )
             .await

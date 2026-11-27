@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "skills" / "ranxin-skill-http"
-SCRIPT = ROOT / "scripts" / "capability-call.sh"
+SCRIPT = ROOT / "scripts" / "agent-call.sh"
 OUTPUT = ROOT / "web" / "public" / "ranxin-skill-http.skill"
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -48,7 +48,7 @@ def metadata(document: str) -> tuple[str, str]:
 def main() -> int:
     document = SOURCE / "SKILL.md"
     if not document.is_file() or not SCRIPT.is_file():
-        fail("缺少 skills/ranxin-skill-http/SKILL.md 或 scripts/capability-call.sh")
+        fail("缺少 skills/ranxin-skill-http/SKILL.md 或 scripts/agent-call.sh")
     text = document.read_text(encoding="utf-8")
     if len(text.encode()) > 64 * 1024:
         fail("SKILL.md 超过 64 KiB")
@@ -61,7 +61,7 @@ def main() -> int:
 
     entries = {
         "SKILL.md": lf(text.encode("utf-8")),
-        "scripts/capability-call.sh": lf(SCRIPT.read_bytes()),
+        "scripts/agent-call.sh": lf(SCRIPT.read_bytes()),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     # 固定时间戳，保证同样输入产出同样的字节。

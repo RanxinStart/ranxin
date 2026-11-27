@@ -18,7 +18,7 @@ pub fn routes(state: AppState) -> Router {
             state.clone(),
             auth::middleware::require_auth,
         ))
-        .merge(crate::modules::capability::routes())
+        .merge(crate::modules::agent::routes())
         .merge(crate::modules::mcp::routes())
         .with_state(state)
 }

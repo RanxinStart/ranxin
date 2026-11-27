@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 通过 SSH 签名调用 ranxin-skill 的 HTTP 能力接口。
-# 用法：capability-call.sh --list
-#       capability-call.sh <能力名> ['{"json":"body"}']
-#       capability-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
-#       capability-call.sh upload_skill <文件> <版本> <标签> <folder_id>
-#       capability-call.sh upload_skill <文件> <版本> <标签> create:项目名
+# 用法：agent-call.sh --list
+#       agent-call.sh <能力名> ['{"json":"body"}']
+#       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
+#       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
+#       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
 set -euo pipefail
 
 BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
@@ -29,7 +29,7 @@ if [ ! -f "$KEY" ]; then
 未找到签名密钥：$KEY
 
   1. 打开 Ranxin Control（能力签名者页面）
-     https://control.ranxin.cc/capability-signers
+     https://control.ranxin.cc/signers
   2. 右侧表单选「由 Control 生成」，principal 填 "${PRINCIPAL}"，
      映射账号选自己的管理员账号，点「生成并下载」
   3. 把下载到的 ${PRINCIPAL}-identity 放到 $KEY
@@ -43,7 +43,7 @@ EOF
 fi
 
 if [ "${1-}" = "upload_skill" ]; then
-  FILE="${2:?用法: capability-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
+  FILE="${2:?用法: agent-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
   VERSION="${3:?缺少版本号}"
   TAGS="${4:?缺少标签}"
   FOLDER="${5:?缺少 folder_id 或 create:项目名}"
@@ -59,7 +59,7 @@ if [ "${1-}" = "upload_skill" ]; then
   TYPE='application/octet-stream'
   SOURCE="@$FILE"
 else
-  NAME="${1:?用法: capability-call.sh <能力名> [JSON 请求体]}"
+  NAME="${1:?用法: agent-call.sh <能力名> [JSON 请求体]}"
   BODY="${2-}"
   [ -z "$BODY" ] && BODY='{}'
   TARGET="/api/agent/$NAME"

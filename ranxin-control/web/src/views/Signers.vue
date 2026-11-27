@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { Download, KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
 import { computed, onMounted, reactive, ref } from "vue";
-import {
-  createCapabilitySigner,
-  deleteCapabilitySigner,
-  getCapabilitySigners,
-  getUsers,
-  issueCapabilitySigner,
-  updateCapabilitySigner,
-} from "@/api";
+import { createSigner, deleteSigner, getSigners, getUsers, issueSigner, updateSigner } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";
 import type { UserDto } from "@/types/auth";
-import type { CapabilitySignerDto } from "@/types/capability";
+import type { SignerDto } from "@/types/signers";
 
-const signers = ref<CapabilitySignerDto[]>([]);
+const signers = ref<SignerDto[]>([]);
 const users = ref<UserDto[]>([]);
 const loading = ref(false);
 const saving = ref(false);
@@ -50,7 +43,7 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const [signerResult, userResult] = await Promise.all([getCapabilitySigners(), getUsers()]);
+    const [signerResult, userResult] = await Promise.all([getSigners(), getUsers()]);
     signers.value = signerResult.data;
     users.value = userResult.data;
     const first = writableUsers.value[0];
@@ -75,11 +68,11 @@ async function submit() {
   };
   try {
     if (mode.value === "issue") {
-      const issued = await issueCapabilitySigner(payload);
+      const issued = await issueSigner(payload);
       download(issued.data.private_key, `${principal}-identity`);
       success.value = `已生成 ${principal}，私钥已下载，只显示这一次`;
     } else {
-      await createCapabilitySigner({ ...payload, public_key: form.public_key.trim() });
+      await createSigner({ ...payload, public_key: form.public_key.trim() });
       success.value = `已添加 ${principal}`;
     }
     form.principal = "";
@@ -102,10 +95,10 @@ function download(content: string, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-async function toggle(signer: CapabilitySignerDto) {
+async function toggle(signer: SignerDto) {
   error.value = "";
   try {
-    await updateCapabilitySigner(signer.id, { enabled: !signer.enabled });
+    await updateSigner(signer.id, { enabled: !signer.enabled });
     await load();
   } catch (cause) {
     error.value = message(cause);
@@ -115,7 +108,7 @@ async function toggle(signer: CapabilitySignerDto) {
 async function remove(id: number) {
   error.value = "";
   try {
-    await deleteCapabilitySigner(id);
+    await deleteSigner(id);
     confirming.value = null;
     await load();
   } catch (cause) {
@@ -237,7 +230,7 @@ onMounted(load);
             </tr>
             <tr v-if="signers.length === 0 && !loading">
               <td colspan="6" class="px-4 py-8 text-center text-rx-muted">
-                尚未登记签名者，ranxin-skill 的能力接口会拒绝所有调用
+                尚未登记签名者，ranxin-skill 与 ranxin-view 的 Agent 接口会拒绝所有调用
               </td>
             </tr>
           </tbody>

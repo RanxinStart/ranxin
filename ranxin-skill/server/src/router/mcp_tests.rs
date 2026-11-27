@@ -42,7 +42,7 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
             .unwrap(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(tokio::sync::Semaphore::new(1)),
-        capability: None,
+        signer: None,
     });
     let request = |host: &str, origin: Option<&str>, key: Option<&str>, rpc: Value| {
         let mut builder = Request::builder()
@@ -192,7 +192,7 @@ async fn upload_tool_returns_transfer_metadata_and_uses_a_raw_http_body() {
             .unwrap(),
         http: reqwest::Client::new(),
         package_jobs: Arc::new(tokio::sync::Semaphore::new(1)),
-        capability: None,
+        signer: None,
     });
 
     let tool_call = Request::builder().method("POST").uri("/mcp")

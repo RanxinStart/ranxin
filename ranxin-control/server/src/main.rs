@@ -37,16 +37,16 @@ async fn main() {
         std::fs::create_dir_all(path.parent().expect("runtime key parent"))
             .expect("runtime key directory");
         let temp = path.with_extension("pending");
-        std::fs::write(&temp, state.runtime_key.as_bytes()).expect("runtime capability");
+        std::fs::write(&temp, state.runtime_key.as_bytes()).expect("runtime grant");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::os::unix::fs::chown(&temp, Some(10001), Some(10001))
-                .expect("runtime capability owner");
+                .expect("runtime grant owner");
             std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o400))
-                .expect("runtime capability mode");
+                .expect("runtime grant mode");
         }
-        std::fs::rename(temp, path).expect("publish runtime capability");
+        std::fs::rename(temp, path).expect("publish runtime grant");
     }
 
     tokio::spawn(crate::modules::lifecycle::service::status_patrol(

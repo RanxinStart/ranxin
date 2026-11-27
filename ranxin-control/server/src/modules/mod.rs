@@ -5,7 +5,7 @@ use crate::state::AppState;
 pub mod api_key;
 pub mod audit;
 pub mod auth;
-pub mod capability;
+pub mod signers;
 pub mod config;
 pub mod dashboard;
 pub mod discovery;
@@ -37,7 +37,7 @@ pub fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/login-logs", login_log::routes())
         .nest("/oauth/grants", oauth::management_routes())
         .nest("/mcp", mcp::routes())
-        .nest("/capability/signers", capability::management_routes())
+        .nest("/signers", signers::management_routes())
         .layer(middleware::from_fn_with_state(
             state,
             auth::middleware::auth_middleware,

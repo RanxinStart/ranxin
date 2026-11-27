@@ -2,7 +2,7 @@ pub mod handler;
 pub mod schema;
 pub mod sign;
 
-pub use handler::CapabilityState;
+pub use handler::AgentState;
 pub use sign::Verifier;
 
 use std::sync::Arc;
@@ -18,7 +18,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 ///
 /// 一个能力一条路径：OpenAPI 一个路径只能描述一个操作，带变量的单入口会让
 /// 所有 schema 挤成 oneOf，也让网关侧的按能力限流与审计失去抓手。
-pub fn routes() -> Router<CapabilityState> {
+pub fn routes() -> Router<AgentState> {
     // 每个能力一条路径，逐个注册：routes! 返回的是单个 MethodRouter，
     // 一次传多个 handler 只会合并到同一条路径上。
     let (router, mut api) = OpenApiRouter::new()
