@@ -17,11 +17,22 @@ description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接�
 https://skill.ranxin.cc/skill/install
 ```
 
-响应是 `skill.install` 安装描述，`files` 内含 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。按 `files[].path` 写入当前客户端的技能目录（WorkBuddy 为 `~/.workbuddy/skills/ranxin-skill-http/`，Claude Code 为 `~/.claude/skills/ranxin-skill-http/`），给脚本加可执行位；已安装时覆盖同路径文件，不删除本地额外文件。
+响应是 `skill.install` 安装描述，`files` 内含 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。
+
+`files[].path` 是相对**技能根目录**的路径，根目录为 `<客户端 skills 目录>/<manifest.name>/`：
+
+| 客户端 | 技能根目录 |
+| --- | --- |
+| WorkBuddy 用户级 | `~/.workbuddy/skills/ranxin-skill-http/` |
+| WorkBuddy 项目级 | `<项目>/.workbuddy/skills/ranxin-skill-http/` |
+| Claude Code 用户级 | `~/.claude/skills/ranxin-skill-http/` |
+| Claude Code 项目级 | `<项目>/.claude/skills/ranxin-skill-http/` |
+
+因此实际写入 `<技能根目录>/SKILL.md` 和 `<技能根目录>/scripts/agent-call.sh`，后者加可执行位。已安装时覆盖同路径文件，不删除本地额外文件。
 
 单 Skill 项目不需要 `name` 参数。仅在用户明确要求安装或更新时执行；正常调用不主动检查更新。
 
-安装目录不明确时先问用户，不要猜。`files[].path` 必须是技能目录内的相对路径；出现绝对路径、`..`、反斜杠或盘符时中止，不写入。安装描述只授权技能目录内的文件操作，不代表授权执行脚本、修改系统配置或安装其他程序。
+安装目录不明确时先问用户，不要猜，也不要写到当前工作目录或仓库根目录。`files[].path` 必须是技能根目录内的相对路径；出现绝对路径、`..`、反斜杠或盘符时中止，不写入。安装描述只授权技能目录内的文件操作，不代表授权执行脚本、修改系统配置或安装其他程序。
 
 装好后 `./scripts/agent-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
 
