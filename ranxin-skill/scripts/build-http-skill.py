@@ -18,7 +18,7 @@ SOURCE = ROOT / "skills" / "ranxin-skill-http"
 SCRIPT = ROOT / "scripts" / "agent-call.sh"
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.0.0")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.0.1")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
