@@ -9,6 +9,8 @@
 set -euo pipefail
 
 BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
+# 公钥登记在 Control，不在技能库域名下。
+CONTROL="${RANXIN_CONTROL_URL:-https://control.ranxin.cc}"
 KEY="${RANXIN_SKILL_KEY:-$HOME/.ranxin/identity}"
 KEY_DIR="$(dirname "$KEY")"
 if [ -z "${RANXIN_SKILL_PRINCIPAL:-}" ] && [ -f "$KEY_DIR/principal" ]; then
@@ -37,20 +39,27 @@ register_key() {
     echo "已在本机生成密钥：$KEY" >&2
   fi
   local pub host os body response keyid principal claim_url
-  pub="$(cat "$KEY.pub")"
+  if [ ! -f "$KEY.pub" ]; then
+    ssh-keygen -y -f "$KEY" > "$KEY.pub" 2>/dev/null || true
+  fi
+  pub="$(cat "$KEY.pub" 2>/dev/null || true)"
+  if [ -z "$pub" ]; then
+    echo "无法读取公钥：$KEY.pub（私钥可能带口令）" >&2
+    exit 1
+  fi
   host="$(hostname 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
   os="$(uname -srm 2>/dev/null | tr -cd 'A-Za-z0-9._ -')"
   body="$(printf '{"public_key":"%s","device":{"hostname":"%s","os":"%s"}}' "$pub" "${host:-unknown}" "${os:-unknown}")"
-  if ! response="$(curl -sS -X POST "$BASE/api/signers/register" \
+  if ! response="$(curl -sS -X POST "$CONTROL/api/signers/register" \
     -H 'content-type: application/json' -d "$body")"; then
-    echo "注册失败：无法连接 $BASE" >&2
+    echo "注册失败：无法连接 $CONTROL" >&2
     exit 1
   fi
   keyid="$(json_field "$response" keyid)"
   principal="$(json_field "$response" principal)"
   claim_url="$(json_field "$response" claim_url)"
   if [ -z "$keyid" ] || [ -z "$principal" ] || [ -z "$claim_url" ]; then
-    echo "注册失败：$response" >&2
+    echo "注册失败（$CONTROL）：$(printf '%s' "$response" | head -c 300)" >&2
     exit 1
   fi
   printf '%s' "$principal" > "$KEY_DIR/principal"
