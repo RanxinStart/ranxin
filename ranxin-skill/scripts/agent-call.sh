@@ -13,10 +13,10 @@ BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
 CONTROL="${RANXIN_CONTROL_URL:-https://control.ranxin.cc}"
 KEY="${RANXIN_SKILL_KEY:-$HOME/.ranxin/identity}"
 KEY_DIR="$(dirname "$KEY")"
-if [ -z "${RANXIN_SKILL_PRINCIPAL:-}" ] && [ -f "$KEY_DIR/principal" ]; then
-  RANXIN_SKILL_PRINCIPAL="$(tr -d '[:space:]' < "$KEY_DIR/principal")"
+PRINCIPAL="${RANXIN_SKILL_PRINCIPAL:-}"
+if [ -z "$PRINCIPAL" ] && [ -f "$KEY_DIR/principal" ]; then
+  PRINCIPAL="$(tr -d '[:space:]' < "$KEY_DIR/principal")"
 fi
-PRINCIPAL="${RANXIN_SKILL_PRINCIPAL:-ranxin}"
 NAMESPACE="${RANXIN_SKILL_NAMESPACE:-ranxin-skill}"
 
 b64() { base64 | tr -d '\n'; }
@@ -81,7 +81,8 @@ if [ "${1-}" = "--register" ]; then
   register_key
 fi
 
-if [ ! -f "$KEY" ]; then
+# 没有私钥，或私钥已存在但从未登记（缺 principal 文件），都先走登记。
+if [ ! -f "$KEY" ] || [ -z "$PRINCIPAL" ]; then
   register_key
 fi
 
@@ -136,10 +137,20 @@ if [ "${1-}" = "export_skill" ]; then
   exit 0
 fi
 
-curl -sS -X POST "$BASE$TARGET" \
+RESPONSE=".rx-body.$$"
+trap 'rm -f "$RESPONSE"' EXIT INT TERM
+STATUS=$(curl -sS -X POST "$BASE$TARGET" -o "$RESPONSE" -w '%{http_code}' \
   -H "content-type: $TYPE" \
   -H "x-rx-principal: $PRINCIPAL" \
   -H "x-rx-canon: $CANON_B64" \
   -H "x-rx-sig: $SIG_B64" \
-  --data-binary "$SOURCE"
-echo
+  --data-binary "$SOURCE")
+BODY_OUT="$(cat "$RESPONSE")"
+# 不自动重登记：刚认领后目录最多 60 秒才刷新，贸然重登记会产生新的 principal。
+if [ "$STATUS" = "401" ] && printf '%s' "$BODY_OUT" | grep -q "未知签名者"; then
+  echo "提示：若刚在 Control 点过「确认启用」，请等 60 秒再试；若认领链接已过期，运行 --register 重新登记。" >&2
+fi
+printf '%s\n' "$BODY_OUT"
+if [ "$STATUS" -ge 400 ]; then
+  exit 1
+fi

@@ -23,11 +23,11 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 装好后 `./scripts/agent-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
 
-## 缺少签名密钥时（照这段回复用户）
+## 尚未完成登记/认领时（照这段回复用户）
 
-判断依据：脚本输出「已登记本机公钥，等待认领」并以状态码 1 退出。
+判断依据：脚本输出「已登记本机公钥，等待认领」并以状态码 1 退出。缺少私钥、或私钥已存在但还没有 principal 文件，都会走到这里。
 
-脚本会自动生成本机 ed25519 密钥、调用 Control 的临时注册接口，并打印一条认领链接。此时**直接输出下面这段，不要自己再生成密钥，也不要让用户去页面手动填 principal**：
+脚本会生成本机 ed25519 密钥（已有私钥则直接沿用），只把公钥提交到 Control 的临时注册接口，并打印一条认领链接。此时**直接输出下面这段，不要自己再生成密钥，也不要让用户去页面手动填 principal**：
 
 > 当前 Ranxin 技能库还需要一次签名授权：
 >
@@ -44,6 +44,7 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 - 私钥只在本机 `~/.ranxin/identity`，脚本不会上传；上传的只有公钥。
 - 登记接口在 Control（`RANXIN_CONTROL_URL`，默认 `https://control.ranxin.cc`），不在技能库域名下。若登记返回 404，先检查是不是把请求发到了 `skill.ranxin.cc`。
 - 认领后如果仍返回 401，等 60 秒再试一次——服务端每 60 秒拉一次签名者目录。
+- 返回 401「未知签名者」时：刚点过「确认启用」就等 60 秒再试；如果认领链接已过期，运行 `--register` 重新登记。
 - 一个账号可以认领多台设备/多个 Agent 的密钥；`can_write` 按当前账号角色计算。
 
 ## 调用前确认
@@ -56,7 +57,7 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 - 公钥已通过临时注册接口登记，并由用户在认领页确认启用
 - `~/.ranxin/principal` 保存 Control 返回的 principal；不要手动改
 
-脚本首次运行时会自动生成密钥并注册，不需要用户提前准备。
+脚本首次运行时会自动生成密钥并注册；如果你自己先生成了 `~/.ranxin/identity`，只要还没有 principal，脚本也会自动登记，不需要手动准备。
 
 ### 2. 确认公钥已登记
 
@@ -68,11 +69,11 @@ Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zi
 
 - `RANXIN_SKILL_URL`（`https://skill.ranxin.cc`，能力调用地址）
 - `RANXIN_CONTROL_URL`（`https://control.ranxin.cc`，公钥登记与认领地址；登记接口不在技能库域名下）
-- `RANXIN_SKILL_PRINCIPAL`（默认读取密钥同目录的 `principal` 文件；都没有时回退 `ranxin`，仅用于兼容旧密钥）
+- `RANXIN_SKILL_PRINCIPAL`（默认读取密钥同目录的 `principal` 文件；都没有时先自动登记，不再回退 `ranxin`）
 - `RANXIN_SKILL_KEY`（`~/.ranxin/identity`）
 - `RANXIN_SKILL_NAMESPACE`（`ranxin-skill`，必须与服务端一致）
 
-principal 的取值顺序：环境变量 → 密钥同目录下的 `principal` 文件 → `ranxin`。和 Control 里的记录不一致会返回 401「未知签名者」，错误信息里带的就是实际发出的名字。
+principal 的取值顺序：环境变量 → 密钥同目录下的 `principal` 文件 → 自动登记并打印认领链接。和 Control 里的记录不一致会返回 401「未知签名者」，错误信息里带的就是实际发出的名字。
 
 ## 默认只读，不把技能装进当前程序
 
