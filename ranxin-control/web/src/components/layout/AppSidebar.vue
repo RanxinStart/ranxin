@@ -40,7 +40,7 @@ const groups = [
       { path: "/config", label: "配置中心", icon: FileJson, admin: true },
       { path: "/lifecycle", label: "生命周期", icon: Activity },
       { path: "/discovery", label: "服务发现", icon: ScanLine },
-      { path: "/mcp", label: "MCP 中心", icon: Boxes },
+      { path: "/http-api", label: "HTTP API", icon: Boxes },
       { path: "/files", label: "文件中心", icon: FolderArchive, admin: true },
       { path: "/git", label: "分支管理", icon: GitBranch },
     ],
@@ -48,7 +48,7 @@ const groups = [
   {
     label: "访问与治理",
     items: [
-      { path: "/oauth", label: "MCP 授权", icon: ShieldCheck },
+      { path: "/signers", label: "签名者", icon: ShieldCheck, admin: true },
       { path: "/users", label: "用户管理", icon: Users, admin: true },
       { path: "/audit", label: "审计日志", icon: ClipboardList },
       { path: "/login-logs", label: "登录日志", icon: ScrollText, admin: true },

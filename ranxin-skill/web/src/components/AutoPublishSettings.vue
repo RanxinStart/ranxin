@@ -34,7 +34,7 @@ async function toggle() {
         props: {
           title: "启用自动发布",
           detail:
-            "启用后，所有管理员通过网页、MCP 或批量导入提交的新草稿，都将在校验通过后自动发布为默认版本。已有草稿仍需手动发布。",
+            "启用后，所有管理员通过网页、HTTP API 或批量导入提交的新草稿，都将在校验通过后自动发布为默认版本。已有草稿仍需手动发布。",
           confirmText: "启用自动发布",
           signal: lifetime.signal,
         },

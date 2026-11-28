@@ -38,3 +38,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 tower = { version = "0.5", features = ["util"] }
+
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-axum = "0.3"

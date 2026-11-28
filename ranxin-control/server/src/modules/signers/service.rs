@@ -38,9 +38,9 @@ pub async fn list(pool: &PgPool) -> AppResult<Vec<Signer>> {
 pub async fn allowed(pool: &PgPool) -> AppResult<Vec<AllowedSigner>> {
     Ok(sqlx::query_as(
         "SELECT s.principal, s.public_key, s.user_id, s.expires_at,
-                (u.role IN ('admin', 'super_admin') AND u.is_active) AS can_write
+                (u.role IN ('admin', 'super_admin')) AS can_write
          FROM signers s JOIN users u ON u.id = s.user_id
-         WHERE s.enabled AND (s.expires_at IS NULL OR s.expires_at > NOW())
+         WHERE s.enabled AND u.is_active AND (s.expires_at IS NULL OR s.expires_at > NOW())
          ORDER BY s.principal",
     )
     .fetch_all(pool)

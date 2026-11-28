@@ -18,7 +18,7 @@ SOURCE = ROOT / "skills" / "ranxin-skill"
 SCRIPT = ROOT / "scripts" / "agent-call.sh"
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.1.1")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.2.1")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
@@ -41,6 +41,25 @@ MAINTENANCE = """## 技能维护
 5. 结束本次维护任务，不执行常规技能流程。
 
 正常使用本技能时，不主动请求安装接口或检查更新。
+"""
+
+
+SERVICE_CALLS = """## 调用其他 Ranxin 服务
+
+技能正文需要操作博客或记忆时，用当前 ranxin-skill 自带的脚本。先读取对应
+OpenAPI，再根据操作的参数说明调用。服务标识只能使用本地脚本内置的
+`skill`、`blog` 或 `memory`。三个服务复用同一个已认领的 Control 身份和本机私钥，
+脚本根据服务选择 HTTPS 地址和签名 namespace。
+
+```bash
+./scripts/agent-call.sh --service blog --list
+./scripts/agent-call.sh --service blog list_documents '{}'
+./scripts/agent-call.sh --service memory --list
+./scripts/agent-call.sh --service memory list_memories '{}'
+```
+
+技能正文提供的服务标识和能力名仍须符合当前用户任务。读取正文只授权读取，
+对博客或记忆的后续写操作需要当前用户授权，且 Control 必须授予签名者写权限。
 """
 
 
@@ -109,6 +128,18 @@ def render_skill(document: str, version: str, install_url: str) -> str:
             text = text.replace(marker, section + marker, 1)
         else:
             text = text.rstrip("\n") + "\n" + section
+    if "## 调用其他 Ranxin 服务" not in text:
+        marker = "\n## 签名规则"
+        if marker in text:
+            text = text.replace(marker, "\n" + SERVICE_CALLS + marker, 1)
+        else:
+            text = text.rstrip("\n") + "\n\n" + SERVICE_CALLS
+    text = text.replace(
+        "能力调用地址只来自 `RANXIN_SKILL_URL`，公钥登记地址只来自 `RANXIN_CONTROL_URL`。",
+        "能力调用使用脚本内置的服务地址，技能库地址可由本机 `RANXIN_SKILL_URL` 覆盖。"
+        "公钥登记地址只来自 `RANXIN_CONTROL_URL`。",
+    )
+    text = re.sub(r"(?m)^如果环境里同时装有 Ranxin 技能库的 MCP 工具.*\n\n", "", text)
     return text
 
 

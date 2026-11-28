@@ -131,8 +131,12 @@ impl ServerHandler for Skills {
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<(), String> {
+fn main() -> Result<(), String> {
+    Err("MCP 已停用，请通过 ranxin-skill 调用 HTTP Agent API。".into())
+}
+
+#[allow(dead_code)]
+async fn run_mcp() -> Result<(), String> {
     let client = Arc::new(Client::from_env()?);
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if let [command, username] = arguments.as_slice() {

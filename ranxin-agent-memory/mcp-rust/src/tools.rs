@@ -5,6 +5,7 @@ use rmcp::model::{
 };
 use rmcp::handler::server::wrapper::Parameters;
 use schemars::JsonSchema;
+use utoipa::ToSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -63,7 +64,7 @@ fn default_50() -> u32 { 50 }
 
 // ─── 工具参数结构体 ───────────────────────────────────────────────────────────
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct RememberUserFactInput {
     /// 要记住的文本或陈述
     pub text: String,
@@ -75,7 +76,7 @@ pub struct RememberUserFactInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct StoreProjectKnowledgeInput {
     /// 文档的完整 Markdown 文本
     pub content: String,
@@ -86,7 +87,7 @@ pub struct StoreProjectKnowledgeInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct SearchUserMemoryInput {
     /// 自然语言搜索查询
     pub query: String,
@@ -98,7 +99,7 @@ pub struct SearchUserMemoryInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct SearchProjectKnowledgeInput {
     /// 自然语言搜索查询
     pub query: String,
@@ -109,7 +110,7 @@ pub struct SearchProjectKnowledgeInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct LoadDesignPhilosophyInput {
     /// 要加载的项目名称（可选）
     #[serde(default)]
@@ -119,7 +120,7 @@ pub struct LoadDesignPhilosophyInput {
     pub limit: u32,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct RememberDesignPhilosophyInput {
     /// 设计哲学的描述
     pub text: String,
@@ -128,7 +129,7 @@ pub struct RememberDesignPhilosophyInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct RecordArchitectureDecisionInput {
     /// 决策内容（如 "使用 pgvector 而非 Pinecone"）
     pub decision: String,
@@ -143,7 +144,7 @@ pub struct RecordArchitectureDecisionInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct SearchArchitectureDecisionInput {
     /// 自然语言搜索查询
     pub query: String,
@@ -155,7 +156,7 @@ pub struct SearchArchitectureDecisionInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct RememberEpisodicInput {
     /// 短期上下文的描述
     pub text: String,
@@ -164,7 +165,7 @@ pub struct RememberEpisodicInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct ListMemoriesInput {
     /// 返回的最大结果数（默认 50）
     #[serde(default = "default_50")]
@@ -177,7 +178,7 @@ pub struct ListMemoriesInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct DeleteMemoriesInput {
     /// 要删除的记忆 ID 列表（从 list_memories 或搜索结果中获取）
     pub memory_ids: Vec<String>,
@@ -186,7 +187,7 @@ pub struct DeleteMemoriesInput {
     pub project_name: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema, ToSchema)]
 pub struct FeedbackMemoryInput {
     /// 记忆 ID（从 list_memories 或搜索结果中获取）
     pub memory_id: String,
@@ -221,7 +222,7 @@ impl MemoryServer {
         let result = self._remember_user_fact(input).await;
         Ok(text_result(result))
     }
-    async fn _remember_user_fact(&self, input: RememberUserFactInput) -> String {
+    pub(crate) async fn _remember_user_fact(&self, input: RememberUserFactInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.post("/api/memories", serde_json::json!({
             "content": input.text,
@@ -248,7 +249,7 @@ impl MemoryServer {
         let result = self._store_project_knowledge(input).await;
         Ok(text_result(result))
     }
-    async fn _store_project_knowledge(&self, input: StoreProjectKnowledgeInput) -> String {
+    pub(crate) async fn _store_project_knowledge(&self, input: StoreProjectKnowledgeInput) -> String {
         if input.project_name.is_empty() {
             return "错误: 项目文档必须指定 project_name（memoryName）。命名规则：git 地址最后名称（去 .git）+ \"-\" + git 第一个 commit 短 hash；没有 git 地址的项目不记录。".to_string();
         }
@@ -273,7 +274,7 @@ impl MemoryServer {
         let result = self._search_user_memory(input).await;
         Ok(text_result(result))
     }
-    async fn _search_user_memory(&self, input: SearchUserMemoryInput) -> String {
+    pub(crate) async fn _search_user_memory(&self, input: SearchUserMemoryInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.get("/api/memories/search", vec![
             ("q".to_string(), input.query),
@@ -294,7 +295,7 @@ impl MemoryServer {
         let result = self._search_project_knowledge(input).await;
         Ok(text_result(result))
     }
-    async fn _search_project_knowledge(&self, input: SearchProjectKnowledgeInput) -> String {
+    pub(crate) async fn _search_project_knowledge(&self, input: SearchProjectKnowledgeInput) -> String {
         if input.project_name.is_empty() {
             return "错误: 项目知识搜索必须指定 project_name。".to_string();
         }
@@ -317,7 +318,7 @@ impl MemoryServer {
         let result = self._load_design_philosophy(input).await;
         Ok(text_result(result))
     }
-    async fn _load_design_philosophy(&self, input: LoadDesignPhilosophyInput) -> String {
+    pub(crate) async fn _load_design_philosophy(&self, input: LoadDesignPhilosophyInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.get("/api/memories", vec![
             ("limit".to_string(), input.limit.to_string()),
@@ -339,7 +340,7 @@ impl MemoryServer {
         let result = self._remember_design_philosophy(input).await;
         Ok(text_result(result))
     }
-    async fn _remember_design_philosophy(&self, input: RememberDesignPhilosophyInput) -> String {
+    pub(crate) async fn _remember_design_philosophy(&self, input: RememberDesignPhilosophyInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.post("/api/memories/philosophy", serde_json::json!({
             "content": input.text,
@@ -357,7 +358,7 @@ impl MemoryServer {
         let result = self._record_architecture_decision(input).await;
         Ok(text_result(result))
     }
-    async fn _record_architecture_decision(&self, input: RecordArchitectureDecisionInput) -> String {
+    pub(crate) async fn _record_architecture_decision(&self, input: RecordArchitectureDecisionInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.post("/api/memories/decision", serde_json::json!({
             "decision": input.decision,
@@ -376,7 +377,7 @@ impl MemoryServer {
         let result = self._search_architecture_decision(input).await;
         Ok(text_result(result))
     }
-    async fn _search_architecture_decision(&self, input: SearchArchitectureDecisionInput) -> String {
+    pub(crate) async fn _search_architecture_decision(&self, input: SearchArchitectureDecisionInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.get("/api/memories/search", vec![
             ("q".to_string(), input.query),
@@ -399,7 +400,7 @@ impl MemoryServer {
         let result = self._remember_episodic(input).await;
         Ok(text_result(result))
     }
-    async fn _remember_episodic(&self, input: RememberEpisodicInput) -> String {
+    pub(crate) async fn _remember_episodic(&self, input: RememberEpisodicInput) -> String {
         let pn = pname(&input.project_name).to_string();
         match self.client.post("/api/memories/episodic", serde_json::json!({
             "content": input.text,
@@ -417,7 +418,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
         let result = self._list_memories(input).await;
         Ok(text_result(result))
     }
-    async fn _list_memories(&self, input: ListMemoriesInput) -> String {
+    pub(crate) async fn _list_memories(&self, input: ListMemoriesInput) -> String {
         let pn = pname(&input.project_name).to_string();
 
         if input.list_project {
@@ -478,7 +479,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
         let result = self._delete_memories(input).await;
         Ok(text_result(result))
     }
-    async fn _delete_memories(&self, input: DeleteMemoriesInput) -> String {
+    pub(crate) async fn _delete_memories(&self, input: DeleteMemoriesInput) -> String {
         let pn = pname(&input.project_name).to_string();
         let mut deleted = 0usize;
 
@@ -513,7 +514,7 @@ list_project=true 时列出项目文档列表，false 时列出用户记忆。")
         let result = self._feedback_memory(input).await;
         Ok(text_result(result))
     }
-    async fn _feedback_memory(&self, input: FeedbackMemoryInput) -> String {
+    pub(crate) async fn _feedback_memory(&self, input: FeedbackMemoryInput) -> String {
         let path = format!("/api/memories/{}/feedback", input.memory_id);
         match self.client.post(&path, serde_json::json!({
             "rating": input.rating,

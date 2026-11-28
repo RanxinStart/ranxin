@@ -29,10 +29,10 @@ export const pages: Record<string, { title: string; group: string; description: 
     group: "运行管理",
     description: "发现已有服务，并核对它们与注册项目的对应关系。",
   },
-  "/mcp": {
-    title: "MCP 中心",
+  "/http-api": {
+    title: "HTTP API",
     group: "运行管理",
-    description: "登记 MCP 服务、查阅工具目录，并集中管理客户端访问凭证。",
+    description: "查阅 Ranxin 各服务的 OpenAPI 能力，管理统一 SSH 签名身份。",
   },
   "/system-credentials": {
     title: "服务凭证维护",
@@ -42,7 +42,7 @@ export const pages: Record<string, { title: string; group: string; description: 
   "/signers": {
     title: "签名者",
     group: "访问与治理",
-    description: "登记本机 SSH 公钥，控制 ranxin-skill 与 ranxin-view Agent 接口的调用身份。",
+    description: "登记本机 SSH 公钥，控制技能库、博客和记忆接口的调用身份。",
   },
   "/files": {
     title: "文件中心",
@@ -67,12 +67,7 @@ export const pages: Record<string, { title: string; group: string; description: 
   "/api-keys": {
     title: "API Key 管理",
     group: "访问与治理",
-    description: "管理客户端密钥，查看使用记录与 MCP 接入方式。",
-  },
-  "/oauth": {
-    title: "MCP 授权",
-    group: "访问与治理",
-    description: "查看 MCP 资源和你授予客户端的访问权限，随时撤销授权。",
+    description: "维护内部服务使用的 API Key。",
   },
   "/login-logs": {
     title: "登录日志",

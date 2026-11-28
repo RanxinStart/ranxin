@@ -171,7 +171,7 @@ function changeArchive(name: string, archive: boolean) {
   return run(async () => {
     const title = archive ? "归档整个技能" : "恢复技能";
     const detail = archive
-      ? `归档 ${name} 的全部版本和草稿？目录及 MCP 将无法访问，恢复后可继续使用。`
+      ? `归档 ${name} 的全部版本和草稿？目录及 HTTP Agent API 将无法访问，恢复后可继续使用。`
       : `恢复 ${name} 的已发布版本和草稿？原默认版本将重新可用。`;
     if (!(await confirm(title, detail, title))) return;
     if (archive) {

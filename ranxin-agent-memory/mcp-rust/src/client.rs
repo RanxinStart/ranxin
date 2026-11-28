@@ -19,6 +19,7 @@ impl BackendClient {
     pub fn new(base_url: String, api_key: String) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("failed to build reqwest client");
         Self {

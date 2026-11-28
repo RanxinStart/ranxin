@@ -14,12 +14,11 @@ pub fn routes(state: AppState) -> Router {
         .route("/api/health", get(health))
         .merge(auth::routes())
         .nest("/api/skills", skill::routes())
-        .layer(middleware::from_fn_with_state(
+        .route_layer(middleware::from_fn_with_state(
             state.clone(),
             auth::middleware::require_auth,
         ))
         .merge(crate::modules::agent::routes())
-        .merge(crate::modules::mcp::routes())
         .with_state(state)
 }
 

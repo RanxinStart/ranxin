@@ -12,6 +12,7 @@ use sqlx::PgPool;
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+    pub http_agent_catalog: crate::modules::http_agent::Catalog,
     pub file_io: Arc<tokio::sync::Semaphore>,
     pub config: Config,
     pub rate_limiter: LoginRateLimiter,
@@ -24,6 +25,7 @@ impl AppState {
     pub fn new(pool: PgPool, config: Config) -> Self {
         Self {
             pool,
+            http_agent_catalog: Default::default(),
             file_io: Arc::new(tokio::sync::Semaphore::new(4)),
             config,
             rate_limiter: LoginRateLimiter::new(),

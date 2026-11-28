@@ -19,12 +19,18 @@ const WINDOW_SECONDS: i64 = 60;
 const NONCE_LEN: usize = 32;
 /// nonce 至少覆盖时间窗；留到 3 分钟，允许客户端时钟略慢。
 const NONCE_TTL: Duration = Duration::from_secs(180);
+const DIRECTORY_TTL: Duration = Duration::from_secs(120);
 
-#[derive(Clone)]
 struct Entry {
     public_key: String,
     user_id: i32,
     can_write: bool,
+    expires_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+struct DirectorySnapshot {
+    entries: BTreeMap<String, Entry>,
+    valid_until: Option<Instant>,
 }
 
 /// 通过验签的调用者，`user_id` 来自 control 的签名者目录。
@@ -42,7 +48,7 @@ pub struct Principal {
 pub struct Verifier {
     namespace: String,
     source: Option<String>,
-    signers: RwLock<BTreeMap<String, Entry>>,
+    signers: RwLock<DirectorySnapshot>,
     path: PathBuf,
     nonces: NonceStore,
 }
@@ -101,15 +107,17 @@ impl Verifier {
                 public_key,
                 user_id: 1,
                 can_write: true,
+                expires_at: None,
             },
         );
         write(&path, &entries).ok()?;
         Some(Self {
             namespace: namespace.to_owned(),
-            source: std::env::var("SIGNERS_URL")
-                .ok()
-                .filter(|value| !value.trim().is_empty()),
-            signers: RwLock::new(entries),
+            source: None,
+            signers: RwLock::new(DirectorySnapshot {
+                entries,
+                valid_until: None,
+            }),
             path,
             nonces: NonceStore::new(),
         })
@@ -119,14 +127,12 @@ impl Verifier {
         let namespace = std::env::var("SIGNER_NAMESPACE")
             .ok()
             .unwrap_or_else(|| "ranxin-skill".into());
-        if let Ok(signer) = std::env::var("SIGNER") {
-            if !signer.trim().is_empty() {
-                return Self::new(&signer, &namespace);
-            }
-        }
-        let source = std::env::var("SIGNERS_URL")
+        let Some(source) = std::env::var("SIGNERS_URL")
             .ok()
-            .filter(|value| !value.trim().is_empty())?;
+            .filter(|value| !value.trim().is_empty())
+        else {
+            return Self::new(&std::env::var("SIGNER").ok()?, &namespace);
+        };
         let namespace = match namespace.trim() {
             "" => "ranxin-skill".to_owned(),
             value => value.to_owned(),
@@ -135,16 +141,20 @@ impl Verifier {
             path: std::env::temp_dir().join(format!("ranxin-signers-{namespace}")),
             namespace,
             source: Some(source),
-            signers: RwLock::new(BTreeMap::new()),
+            signers: RwLock::new(DirectorySnapshot {
+                entries: BTreeMap::new(),
+                valid_until: Some(Instant::now()),
+            }),
             nonces: NonceStore::new(),
         })
     }
 
-    /// 从 control 拉取签名者目录。失败时保留旧目录，不清空。
+    /// 拉取成功后整体替换目录，失败时仅在原快照有效期内继续使用。
     pub async fn refresh(&self, http: &reqwest::Client) -> bool {
         let Some(source) = self.source.as_deref() else {
             return false;
         };
+        let refreshed_at = Instant::now();
         let Ok(response) = http
             .get(source)
             .timeout(Duration::from_secs(8))
@@ -174,17 +184,22 @@ impl Verifier {
                     public_key: item.public_key,
                     user_id: item.user_id,
                     can_write: item.can_write,
+                    expires_at: item.expires_at,
                 },
             );
         }
         // 拉取成功即信任结果，包括空目录：撤销必须立即生效。
         // 网络或解析失败才保留旧目录。
+        let Ok(mut signers) = self.signers.write() else {
+            return false;
+        };
         if write(&self.path, &entries).is_err() {
             return false;
         }
-        if let Ok(mut signers) = self.signers.write() {
-            *signers = entries;
-        }
+        *signers = DirectorySnapshot {
+            entries,
+            valid_until: Some(refreshed_at + DIRECTORY_TTL),
+        };
         true
     }
 
@@ -215,17 +230,27 @@ impl Verifier {
         canon: &str,
         signature: &str,
     ) -> Result<Principal> {
-        let entry = {
-            let signers = self
-                .signers
-                .read()
-                .map_err(|_| Error::unavailable("签名目录不可用"))?;
-            signers.get(principal).cloned().ok_or_else(|| {
-                denied(&format!(
-                    "未知签名者：{principal}，请核对 RANXIN_SKILL_PRINCIPAL"
-                ))
-            })?
-        };
+        let signers = self
+            .signers
+            .read()
+            .map_err(|_| Error::unavailable("签名目录不可用"))?;
+        if signers
+            .valid_until
+            .is_some_and(|until| Instant::now() >= until)
+        {
+            return Err(Error::unavailable("签名者目录已过期"));
+        }
+        let entry = signers.entries.get(principal).ok_or_else(|| {
+            denied(&format!(
+                "未知签名者：{principal}，请核对 RANXIN_SKILL_PRINCIPAL"
+            ))
+        })?;
+        if entry
+            .expires_at
+            .is_some_and(|expires| chrono::Utc::now() >= expires)
+        {
+            return Err(denied("签名者已过期"));
+        }
         let canon = STANDARD
             .decode(canon.trim())
             .map_err(|_| bad("签名串编码无效"))?;
@@ -245,7 +270,7 @@ impl Verifier {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::unavailable("系统时间异常"))?
             .as_secs() as i64;
-        if (now - issued).abs() > WINDOW_SECONDS {
+        if now.abs_diff(issued) > WINDOW_SECONDS as u64 {
             return Err(denied("签名已过期"));
         }
         if fields[3] != sha256(body) {
@@ -429,16 +454,34 @@ mod tests {
         let nonce = "0123456789abcdef0123456789abcdef";
         let canon = format!("v1|POST|{path}|{}|{}|{nonce}", sha256(body), now());
         let signature = sign(&key, namespace, &canon);
-        assert!(verifier
-            .verify(
+        let verify = || {
+            verifier.verify(
                 principal,
                 "POST",
                 path,
                 body,
                 &b64(canon.as_bytes()),
-                &b64(&signature)
+                &b64(&signature),
             )
-            .is_ok());
+        };
+        verifier.signers.write().unwrap().valid_until = Some(Instant::now());
+        assert_eq!(verify().err().unwrap().0, StatusCode::SERVICE_UNAVAILABLE);
+
+        {
+            let mut directory = verifier.signers.write().unwrap();
+            directory.valid_until = Some(Instant::now() + DIRECTORY_TTL);
+            directory.entries.get_mut(principal).unwrap().expires_at = Some(chrono::Utc::now());
+        }
+        assert_eq!(verify().err().unwrap().0, StatusCode::UNAUTHORIZED);
+        verifier
+            .signers
+            .write()
+            .unwrap()
+            .entries
+            .get_mut(principal)
+            .unwrap()
+            .expires_at = None;
+        assert!(verify().is_ok());
         // 同一个 canon 再发一次：SSHSIG 仍有效，但 nonce 已用过。
         match verifier.verify(
             principal,

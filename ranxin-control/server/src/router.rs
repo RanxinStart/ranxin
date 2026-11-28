@@ -12,8 +12,7 @@ use crate::state::AppState;
 pub fn app_routes(state: AppState) -> Router<AppState> {
     Router::new()
         .merge(crate::modules::file_center::internal_routes())
-        .merge(crate::modules::oauth::public_routes())
-        .merge(crate::modules::mcp::public_routes())
+        .merge(crate::modules::signers::memory_agent::routes())
         .nest(
             "/api/signers/allowed",
             crate::modules::signers::public_routes(),

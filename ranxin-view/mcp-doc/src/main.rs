@@ -14,7 +14,6 @@ use axum::{
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::{any, get},
     Router,
 };
 use rmcp::transport::streamable_http_server::{
@@ -125,57 +124,6 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("API Key configured (len={})", config.api_key.len());
     }
 
-    let allowed_origins: Arc<HashSet<String>> =
-        Arc::new(config.allowed_origins.into_iter().collect());
-
-    let auth_gate = auth::AuthGate::new(
-        config.control_url.clone(),
-        config.oauth_issuer.clone(),
-        config.resource_url.clone(),
-        config.api_key.clone(),
-        false,
-    );
-
-    // MCP Streamable HTTP Service（无状态模式：每请求临时会话，POST 直接返回 JSON）
-    // - allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
-    // - stateful_mode(false)：忽略客户端 Mcp-Session-Id 头，容器重建/会话过期后客户端
-    //   复用旧 session id 也不会 404（TRAE 0.1.51 收到 404 不会重新 initialize，会永久失败）
-    // - json_response(true)：POST 响应用 application/json 而非 SSE，规避客户端
-    //   对 SSE priming 空事件（data:\nid:0/N\nretry:3000）的解析缺陷导致的空 [] 问题
-    let mcp_config = rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
-        .with_allowed_hosts(config.allowed_hosts.clone())
-        .with_stateful_mode(false)
-        .with_json_response(true);
-
-    let targets = McpTargets {
-        client: doc_client.clone(),
-        config: mcp_config,
-    };
-
-    let mcp_app: Router<()> = Router::new()
-        .route(
-            "/.well-known/oauth-protected-resource",
-            get(auth::metadata).with_state(auth_gate.clone()),
-        )
-        .route(
-            "/.well-known/oauth-protected-resource/mcp",
-            get(auth::metadata).with_state(auth_gate.clone()),
-        )
-        .route("/mcp/version", get(version_handler))
-        // 同一 /mcp 端点按 target header 分发到 doc / photo 工具集
-        .route("/mcp", any(mcp_dispatch))
-        .route("/mcp/", any(mcp_dispatch))
-        .route("/mcp/{*rest}", any(mcp_dispatch))
-        .layer(axum::middleware::from_fn_with_state(
-            allowed_origins,
-            origin_middleware,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            auth_gate,
-            auth::authorize,
-        ))
-        .with_state(targets);
-
     // 签名能力接口：不经过 OAuth 中间件，身份由 SSH 签名者目录决定。
     let verifier = agent::Verifier::from_env().map(Arc::new);
     match &verifier {
@@ -203,10 +151,10 @@ async fn main() -> anyhow::Result<()> {
         http: reqwest::Client::new(),
     });
 
-    let app = mcp_app.merge(agent_app);
+    let app = agent_app;
 
     let addr = format!("0.0.0.0:{}", config.port);
-    tracing::info!("MCP server listening on http://{} (default: doc tools, `target: photo` header: photo tools)", addr);
+    tracing::info!("Blog HTTP Agent listening on http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, app).await?;
@@ -217,7 +165,7 @@ async fn main() -> anyhow::Result<()> {
 #[cfg(test)]
 mod identity_tests {
     use super::*;
-    use axum::{extract::Query, http::HeaderMap, routing::post, Json};
+    use axum::{extract::Query, http::HeaderMap, routing::{any, get, post}, Json};
     use serde_json::{json, Value};
     #[tokio::test]
     async fn simultaneous_callers_keep_their_own_backend_delegation() {

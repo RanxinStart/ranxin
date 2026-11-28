@@ -39,6 +39,14 @@ fn config() -> Config {
 }
 fn app(state: AppState) -> Router {
     crate::router::app_routes(state.clone())
+        .merge(super::public_routes())
+        .nest(
+            "/api/oauth/grants",
+            super::management_routes().layer(axum::middleware::from_fn_with_state(
+                state.clone(),
+                crate::modules::auth::middleware::auth_middleware,
+            )),
+        )
         .with_state(state)
         .layer(CookieManagerLayer::new())
 }

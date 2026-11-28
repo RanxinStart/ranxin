@@ -147,6 +147,20 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
         package_jobs: Arc::new(Semaphore::new(1)),
         signer: None,
     });
+    for path in [
+        "/mcp",
+        "/mcp/",
+        "/.well-known/oauth-protected-resource/mcp",
+        "/api/skill-transfers/releases/example/1.0.0",
+    ] {
+        assert_eq!(
+            request(&app, Method::GET, path, None, "application/json", "")
+                .await
+                .status(),
+            StatusCode::NOT_FOUND,
+            "{path}"
+        );
+    }
     for path in ["/api/skills", "/api/skills/revisions", "/api/auth/me"] {
         assert_eq!(
             request(&app, Method::GET, path, None, "application/json", "")

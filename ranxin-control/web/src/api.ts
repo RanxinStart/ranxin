@@ -7,6 +7,7 @@ import type { DashboardStatsDto } from "@/types/dashboard";
 import type { DiscoveredServiceDto } from "@/types/discovery";
 import type { FileObjectDto } from "@/types/files";
 import type { GitPullDto, GitStatusDto } from "@/types/git";
+import type { HttpAgentServiceDto } from "@/types/http-agent";
 import type { LifecycleEventDto } from "@/types/lifecycle";
 import type {
   McpCallDto,
@@ -66,6 +67,11 @@ export const pullGitRepo = () => client.post<unknown, ApiResponse<GitPullDto>>("
 export const getDashboard = () => read<DashboardStatsDto>("/dashboard");
 export const getFileObjects = () => read<FileObjectDto[]>("/files");
 export const getAuditLogs = () => read<AuditLogDto[]>("/audit");
+export const getHttpAgentCatalog = () => read<HttpAgentServiceDto[]>("/http-agent/catalog");
+export const refreshHttpAgentCatalog = () =>
+  client.post<unknown, ApiResponse<HttpAgentServiceDto[]>>("/http-agent/catalog");
+export const getHttpAgentSignerAudit = () => read<AuditLogDto[]>("/http-agent/signer-audit");
+
 export const getDiscoveredServices = () => read<DiscoveredServiceDto[]>("/discovery");
 export const importDiscoveredServices = (services: string[], status: "registered" | "online") =>
   client.post("/discovery/import", { services, status });

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 通过 SSH 签名调用 ranxin-skill 的 HTTP 能力接口。
-# 用法：agent-call.sh --list
+# 用法：agent-call.sh [--service skill|blog|memory] --list
 #       agent-call.sh --register   # 已有密钥时重新登记并获取认领链接
 #       agent-call.sh <能力名> ['{"json":"body"}']
 #       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
@@ -8,7 +8,29 @@
 #       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
 set -euo pipefail
 
-BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
+SERVICE=skill
+if [ "${1-}" = "--service" ]; then
+  SERVICE="${2:?缺少服务标识：skill、blog 或 memory}"
+  shift 2
+fi
+case "$SERVICE" in
+  skill)
+    BASE="${RANXIN_SKILL_URL:-https://skill.ranxin.cc}"
+    NAMESPACE="${RANXIN_SKILL_NAMESPACE:-ranxin-skill}"
+    ;;
+  blog)
+    BASE='https://blog.ranxin.cc'
+    NAMESPACE='ranxin-view'
+    ;;
+  memory)
+    BASE='https://memory.ranxin.cc'
+    NAMESPACE='ranxin-agent-memory'
+    ;;
+  *)
+    printf '不支持的 Ranxin 服务：%s\n' "$SERVICE" >&2
+    exit 2
+    ;;
+esac
 # 公钥登记在 Control，不在技能库域名下。
 CONTROL="${RANXIN_CONTROL_URL:-https://control.ranxin.cc}"
 KEY="${RANXIN_SKILL_KEY:-$HOME/.ranxin/identity}"
@@ -17,13 +39,12 @@ PRINCIPAL="${RANXIN_SKILL_PRINCIPAL:-}"
 if [ -z "$PRINCIPAL" ] && [ -f "$KEY_DIR/principal" ]; then
   PRINCIPAL="$(tr -d '[:space:]' < "$KEY_DIR/principal")"
 fi
-NAMESPACE="${RANXIN_SKILL_NAMESPACE:-ranxin-skill}"
 
 b64() { base64 | tr -d '\n'; }
 b64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
 
 if [ "${1-}" = "--list" ]; then
-  curl -sS "$BASE/api/agent/openapi.json"
+  curl -fsS "$BASE/api/agent/openapi.json"
   exit 0
 fi
 
@@ -81,12 +102,17 @@ if [ "${1-}" = "--register" ]; then
   register_key
 fi
 
+NAME="${1:?用法: agent-call.sh [--service skill|blog|memory] <能力名> [JSON 请求体]}"
+case "$NAME" in
+  *[!a-z0-9_]*) echo '能力名只能包含小写字母、数字和下划线。' >&2; exit 2 ;;
+esac
+
 # 没有私钥，或私钥已存在但从未登记（缺 principal 文件），都先走登记。
 if [ ! -f "$KEY" ] || [ -z "$PRINCIPAL" ]; then
   register_key
 fi
 
-if [ "${1-}" = "upload_skill" ]; then
+if [ "$SERVICE" = "skill" ] && [ "${1-}" = "upload_skill" ]; then
   FILE="${2:?用法: agent-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
   VERSION="${3:?缺少版本号}"
   TAGS="${4:?缺少标签}"
@@ -103,7 +129,6 @@ if [ "${1-}" = "upload_skill" ]; then
   TYPE='application/octet-stream'
   SOURCE="@$FILE"
 else
-  NAME="${1:?用法: agent-call.sh <能力名> [JSON 请求体]}"
   BODY="${2-}"
   [ -z "$BODY" ] && BODY='{}'
   TARGET="/api/agent/$NAME"
@@ -123,34 +148,31 @@ SIGNATURE=$(printf '%s' "$CANON" | ssh-keygen -Y sign -f "$KEY" -n "$NAMESPACE" 
 CANON_B64=$(printf '%s' "$CANON" | b64)
 SIG_B64=$(printf '%s' "$SIGNATURE" | b64)
 
-if [ "${1-}" = "export_skill" ]; then
-  # 通过临时文件传递响应头：curl 在 Windows 下不认 /dev/stderr 这类路径。
-  HEADERS=".rx-headers.$$"
-  trap 'rm -f "$HEADERS"' EXIT INT TERM
-  curl -sS -X POST "$BASE$TARGET" -D "$HEADERS" \
-    -H "content-type: $TYPE" \
-    -H "x-rx-principal: $PRINCIPAL" \
-    -H "x-rx-canon: $CANON_B64" \
-    -H "x-rx-sig: $SIG_B64" \
-    --data-binary "$SOURCE"
-  cat "$HEADERS" >&2
-  exit 0
+# Keep the response binary until the HTTP status is known.
+RESPONSE=$(mktemp .rx-body.XXXXXXXX)
+HEADERS="$RESPONSE.headers"
+trap 'rm -f "$RESPONSE" "$HEADERS"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+CURL_HEADERS=()
+if [ "$SERVICE" = "skill" ] && [ "${1-}" = "export_skill" ]; then
+  CURL_HEADERS=(-D "$HEADERS")
 fi
-
-RESPONSE=".rx-body.$$"
-trap 'rm -f "$RESPONSE"' EXIT INT TERM
-STATUS=$(curl -sS -X POST "$BASE$TARGET" -o "$RESPONSE" -w '%{http_code}' \
+STATUS=$(curl -sS "${CURL_HEADERS[@]}" -X POST "$BASE$TARGET" -o "$RESPONSE" -w '%{http_code}' \
   -H "content-type: $TYPE" \
   -H "x-rx-principal: $PRINCIPAL" \
   -H "x-rx-canon: $CANON_B64" \
   -H "x-rx-sig: $SIG_B64" \
   --data-binary "$SOURCE")
-BODY_OUT="$(cat "$RESPONSE")"
-# 不自动重登记：刚认领后目录最多 60 秒才刷新，贸然重登记会产生新的 principal。
-if [ "$STATUS" = "401" ] && printf '%s' "$BODY_OUT" | grep -q "未知签名者"; then
-  echo "提示：若刚在 Control 点过「确认启用」，请等 60 秒再试；若认领链接已过期，运行 --register 重新登记。" >&2
-fi
-printf '%s\n' "$BODY_OUT"
-if [ "$STATUS" -ge 400 ]; then
+if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+  if [ "$STATUS" = "401" ] && grep -q "未知签名者" "$RESPONSE"; then
+    echo "提示：若刚在 Control 点过「确认启用」，请等 60 秒再试；若认领链接已过期，运行 --register 重新登记。" >&2
+  fi
+  printf '请求失败（HTTP %s）\n' "$STATUS" >&2
+  cat "$RESPONSE" >&2
   exit 1
 fi
+if [ "$SERVICE" = "skill" ] && [ "${1-}" = "export_skill" ]; then
+  cat "$HEADERS" >&2
+fi
+cat "$RESPONSE"

@@ -157,7 +157,7 @@ fn legacy_connection_targets_follow_authorization_resource_configuration() {
     assert!(service::configured_targets(&[]).is_empty());
 }
 #[tokio::test]
-async fn management_routes_require_authentication_and_viewers_cannot_write() {
+async fn production_management_routes_are_hidden_and_legacy_handlers_reject_writes() {
     let state = lazy_state();
     let app = crate::router::app_routes(state.clone())
         .with_state(state.clone())
@@ -170,7 +170,7 @@ async fn management_routes_require_authentication_and_viewers_cannot_write() {
     ] {
         assert_eq!(
             send(&app, "GET", path, Value::Null).await.status(),
-            StatusCode::UNAUTHORIZED,
+            StatusCode::NOT_FOUND,
             "{path}"
         );
     }

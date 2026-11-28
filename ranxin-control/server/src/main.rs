@@ -32,23 +32,6 @@ async fn main() {
 
     let reconcile_pool = pool.clone();
     let state = AppState::new(pool, config);
-    if let Some(path) = &state.config.runtime_auth_file {
-        let path = std::path::Path::new(&path);
-        std::fs::create_dir_all(path.parent().expect("runtime key parent"))
-            .expect("runtime key directory");
-        let temp = path.with_extension("pending");
-        std::fs::write(&temp, state.runtime_key.as_bytes()).expect("runtime grant");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::os::unix::fs::chown(&temp, Some(10001), Some(10001))
-                .expect("runtime grant owner");
-            std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o400))
-                .expect("runtime grant mode");
-        }
-        std::fs::rename(temp, path).expect("publish runtime grant");
-    }
-
     // 每分钟清理过期的临时注册：清空公钥，保留 IP / UA / 设备留痕。
     let cleanup_pool = state.pool.clone();
     tokio::spawn(async move {
