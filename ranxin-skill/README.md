@@ -71,23 +71,23 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 
 同一组能力除 MCP 外还通过 `/api/agent/{name}` 提供，一个能力一条路径。调用方用本机 SSH 密钥对请求签名，私钥不出网。能力描述公开可读：`GET /api/agent/openapi.json`，OpenAPI 3.1，由 utoipa 从 handler 与 serde 类型生成。
 
-### 下载本体技能（不依赖 MCP）
+### 安装本体技能（不依赖 MCP）
 
-`web/public/ranxin-skill-http.skill` 是一份独立技能包，在前端「技能卡册」页可以直接下载。解压到客户端技能目录后，不配置 MCP 也能通过 `scripts/agent-call.sh` 调用全部能力。
+安装和更新使用同一个接口：
 
 ```bash
-mkdir -p ~/.workbuddy/skills/ranxin-skill-http
-unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
-chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/agent-call.sh
+curl -sS https://skill.ranxin.cc/skill/install
 ```
 
-包内是 `SKILL.md` 和 `scripts/agent-call.sh`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`，不另存副本。改完源文件后重新打包，产物随源码一起提交：
+返回 `skill.install` 安装描述（`application/json`），`files` 里是 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。Agent 按 `files[].path` 写入当前客户端的技能目录，给脚本加可执行位即可；已安装时覆盖同路径文件，不删除本地额外文件。单 Skill 项目不需要 `name` 参数。
+
+安装描述由 `scripts/build-http-skill.py` 生成到 `web/public/skill/install`，版本号在脚本的 `SKILL_VERSION`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`；构建时会自动注入 `metadata.version`、`metadata.install-url` 和维护指令，原始 Skill 不需要手写这些内容。改完源文件后重新生成，产物随源码一起提交：
 
 ```bash
 python scripts/build-http-skill.py
 ```
 
-`SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `SIGNER_NAMESPACE` 时，要同步改这份文档并重新打包，`server/src/package.rs` 的测试会校验产物仍能被服务端解析。
+`SKILL.md` 里的服务地址、签名命名空间和能力清单是静态文本。服务端新增能力、修改默认域名或 `SIGNER_NAMESPACE` 时，要同步改这份文档并重新生成，`server/src/package.rs` 的测试会校验安装描述与 Skill 内容一致。
 
 签名串固定为六段，以 `|` 分隔：
 

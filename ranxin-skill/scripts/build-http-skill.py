@@ -1,20 +1,47 @@
 #!/usr/bin/env python3
-"""把 skills/ranxin-skill-http 与调用脚本打成 web/public 下可下载的 .skill 包。
+"""生成技能安装描述，供 Agent 自行安装与更新。
+
+产物：web/public/skill/install（JSON，无扩展名，由 web 容器 nginx 以
+application/json 返回）。安装和更新使用同一个地址，不再产出 .skill 包。
 
 用法：python scripts/build-http-skill.py
 """
 
+import json
+import os
 import pathlib
 import re
 import sys
-import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "skills" / "ranxin-skill-http"
 SCRIPT = ROOT / "scripts" / "agent-call.sh"
-OUTPUT = ROOT / "web" / "public" / "ranxin-skill-http.skill"
+OUTPUT = ROOT / "web" / "public" / "skill" / "install"
+
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.0.0")
+PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
+INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+INSTALL_INSTRUCTIONS = [
+    "识别当前 Agent 支持的 Skill 安装规范与目录。",
+    "检查目标 Skill 是否已经安装。",
+    "根据 files 中的路径和内容创建技能文件。",
+    "如果已经安装，则在原有位置更新。",
+    "验证文件完整性并报告安装结果。",
+]
+MAINTENANCE = """## 技能维护
+
+当用户明确要求更新、升级或重新安装本技能时：
+
+1. 请求 `metadata.install-url` 指定的接口。
+2. 识别返回的 `skill.install` 安装描述。
+3. 根据 `files` 中的路径和内容更新当前技能的完整文件。
+4. 验证更新结果并向用户报告。
+5. 结束本次维护任务，不执行常规技能流程。
+
+正常使用本技能时，不主动请求安装接口或检查更新。
+"""
 
 
 def fail(message: str) -> None:
@@ -22,7 +49,11 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def metadata(document: str) -> tuple[str, str]:
+def lf(text: str) -> str:
+    return text.replace("\r\n", "\n")
+
+
+def frontmatter(document: str) -> tuple[list[str], list[str]]:
     lines = document.splitlines()
     if not lines or lines[0] != "---":
         fail("SKILL.md 缺少 YAML frontmatter")
@@ -30,8 +61,12 @@ def metadata(document: str) -> tuple[str, str]:
         end = lines.index("---", 1)
     except ValueError:
         fail("SKILL.md 的 frontmatter 没有结束标记")
+    return lines[1:end], lines[end + 1 :]
+
+
+def metadata(front: list[str]) -> tuple[str, str]:
     name = description = ""
-    for line in lines[1:end]:
+    for line in front:
         if line.startswith("name:"):
             name = line[len("name:") :].strip()
         elif line.startswith("description:"):
@@ -45,34 +80,92 @@ def metadata(document: str) -> tuple[str, str]:
     return name, description
 
 
+def render_skill(document: str, version: str, install_url: str) -> str:
+    """注入 metadata 与维护指令；原始 Skill 不需要感知安装协议。"""
+    front, body = frontmatter(document)
+    cleaned: list[str] = []
+    skipping = False
+    for line in front:
+        if line.startswith("metadata:"):
+            skipping = True
+            continue
+        if skipping:
+            if line.startswith((" ", "\t")):
+                continue
+            skipping = False
+        cleaned.append(line)
+    cleaned.extend(
+        [
+            "metadata:",
+            f'  version: "{version}"',
+            f'  install-url: "{install_url}"',
+        ]
+    )
+    text = "\n".join(["---", *cleaned, "---", *body]).rstrip("\n") + "\n"
+    if "## 技能维护" not in text:
+        marker = "\n## 安装\n"
+        section = "\n" + MAINTENANCE.rstrip("\n") + "\n"
+        if marker in text:
+            text = text.replace(marker, section + marker, 1)
+        else:
+            text = text.rstrip("\n") + "\n" + section
+    return text
+
+
+def safe_path(path: str) -> bool:
+    if not path or path.startswith(("/", "\\")) or "\\" in path:
+        return False
+    if re.match(r"^[A-Za-z]:", path):
+        return False
+    parts = path.split("/")
+    return all(part not in ("", ".", "..") for part in parts)
+
+
 def main() -> int:
     document = SOURCE / "SKILL.md"
     if not document.is_file() or not SCRIPT.is_file():
         fail("缺少 skills/ranxin-skill-http/SKILL.md 或 scripts/agent-call.sh")
-    text = document.read_text(encoding="utf-8")
-    if len(text.encode()) > 64 * 1024:
+
+    source_text = lf(document.read_text(encoding="utf-8"))
+    front, _ = frontmatter(source_text)
+    name, description = metadata(front)
+
+    skill = render_skill(source_text, SKILL_VERSION, INSTALL_URL)
+    if len(skill.encode()) > 64 * 1024:
         fail("SKILL.md 超过 64 KiB")
-    name, _ = metadata(text)
+    if f'install-url: "{INSTALL_URL}"' not in skill:
+        fail("SKILL.md 未写入 install-url")
 
-    # 技能包必须使用 LF：Windows 工作区的 CRLF 会让 SKILL.md 首行判定失败，
-    # shell 脚本带 CRLF 更会直接无法执行。
-    def lf(data: bytes) -> bytes:
-        return data.replace(b"\r\n", b"\n")
+    files = [
+        {"path": "SKILL.md", "content": skill},
+        {"path": "scripts/agent-call.sh", "content": lf(SCRIPT.read_text(encoding="utf-8"))},
+    ]
+    for entry in files:
+        if not safe_path(entry["path"]):
+            fail(f"文件路径不合法：{entry['path']}")
 
-    entries = {
-        "SKILL.md": lf(text.encode("utf-8")),
-        "scripts/agent-call.sh": lf(SCRIPT.read_bytes()),
+    manifest = {
+        "type": "skill.install",
+        "schemaVersion": "1.0",
+        "name": name,
+        "version": SKILL_VERSION,
+        "description": description,
+        "source": INSTALL_URL,
+        "instructions": INSTALL_INSTRUCTIONS,
+        "files": files,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    # 固定时间戳，保证同样输入产出同样的字节。
-    with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path, data in entries.items():
-            info = zipfile.ZipInfo(path, date_time=(1980, 1, 1, 0, 0, 0))
-            info.external_attr = (0o100755 if path.endswith(".sh") else 0o100644) << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, data)
+    OUTPUT.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
-    print(f"{OUTPUT.relative_to(ROOT)}  {name}  {OUTPUT.stat().st_size} 字节")
+    legacy = ROOT / "web" / "public" / "ranxin-skill-http.skill"
+    if legacy.exists():
+        legacy.unlink()
+
+    print(f"{OUTPUT.relative_to(ROOT)}  {name}@{SKILL_VERSION}  {OUTPUT.stat().st_size} 字节")
     return 0
 
 
