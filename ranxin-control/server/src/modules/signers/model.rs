@@ -29,16 +29,6 @@ pub struct AllowedSigner {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct CreateRequest {
-    pub principal: String,
-    #[serde(default)]
-    pub display_name: Option<String>,
-    pub public_key: String,
-    pub user_id: i32,
-    pub expires_at: Option<DateTime<Utc>>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct UpdateRequest {
     pub enabled: Option<bool>,
     #[serde(default)]

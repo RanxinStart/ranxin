@@ -22,7 +22,7 @@ pub fn public_routes() -> Router<AppState> {
 /// 管理接口，挂载点为 `/api/signers`，由 auth_middleware 保护。
 pub fn management_routes() -> Router<AppState> {
     Router::new()
-        .route("/", get(handler::list).post(handler::create))
+        .route("/", get(handler::list))
         .route("/claims/{keyid}", get(handler::claim_info))
         .route("/claims/{keyid}/claim", post(handler::claim))
         .route("/{id}/activate", post(handler::activate))
@@ -38,6 +38,15 @@ mod tests {
     use axum::http::StatusCode;
     use serde_json::Value;
     use tower_cookies::CookieManagerLayer;
+
+    #[tokio::test]
+    async fn management_router_rejects_direct_creation() {
+        let app = super::management_routes().with_state(lazy_state());
+        assert_eq!(
+            send(&app, "POST", "/", Value::Null).await.status(),
+            StatusCode::METHOD_NOT_ALLOWED,
+        );
+    }
 
     #[tokio::test]
     async fn allowed_signers_is_mounted_publicly_and_management_requires_login() {

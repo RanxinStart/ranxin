@@ -10,13 +10,6 @@ export interface SignerDto {
   created_at: string;
 }
 
-export interface SignerRequestDto {
-  principal: string;
-  public_key: string;
-  user_id: number;
-  expires_at: string | null;
-}
-
 export interface SignerUpdateDto {
   enabled?: boolean;
   display_name?: string;
