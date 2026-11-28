@@ -205,12 +205,13 @@ onMounted(() => run(load));
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <a
-          href="/ranxin-skill-http.skill"
-          download
+          href="/skill/install"
+          target="_blank"
+          rel="noreferrer"
           class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-candy-mint px-3 py-2 text-sm font-bold text-ink shadow-[0_2px_0_var(--color-line)]"
-          title="不依赖 MCP 的 HTTP 调用技能包，解压后放入客户端技能目录"
+          title="GET /skill/install，返回完整技能文件；安装与更新使用同一地址"
         >
-          下载 HTTP 技能
+          安装 / 更新 HTTP 技能
         </a>
         <SkillLibraryTabs
           v-if="editor"

@@ -1,6 +1,6 @@
 ---
 name: ranxin-skill-http
-description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接口：列出项目文件夹、搜索已发布技能、读取技能正文、导出 .skill 包、上传新版本或新建项目文件夹。不依赖 MCP，用本机 SSH 密钥对每个请求签名。默认只读使用，不把库里的技能安装到本机技能目录。需要浏览、检索、临时使用或发布 Ranxin 技能时使用。
+description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接口：列出项目文件夹、搜索已发布技能、读取技能正文、导出 .skill 包、上传新版本或新建项目文件夹。不依赖 MCP，用本机 SSH 密钥对每个请求签名。默认只读使用，不把库里的技能安装到本机技能目录。需要浏览、检索、临时使用或发布 Ranxin 技能时使用。当用户明确要求安装、更新或重新安装本技能时，也适用本技能。
 ---
 
 # Ranxin 技能库（HTTP 能力接口）
@@ -11,15 +11,15 @@ description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接�
 
 ## 安装
 
-`.skill` 是 ZIP 包，解压到客户端能发现技能的位置即可。以 WorkBuddy 为例（Claude Code 用 `~/.claude/skills/` 或项目的 `.claude/skills/`，其它客户端按各自约定）：
+安装和更新都请求同一个地址（`GET`，返回 `application/json`）：
 
-```bash
-mkdir -p ~/.workbuddy/skills/ranxin-skill-http
-unzip -o ranxin-skill-http.skill -d ~/.workbuddy/skills/ranxin-skill-http
-chmod +x ~/.workbuddy/skills/ranxin-skill-http/scripts/agent-call.sh
+```
+https://skill.ranxin.cc/skill/install
 ```
 
-Windows 资源管理器不认 `.skill` 后缀，可把扩展名临时改成 `.zip` 解压，或用 7-Zip 打开。
+响应是 `skill.install` 安装描述，`files` 内含 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。按 `files[].path` 写入当前客户端的技能目录（WorkBuddy 为 `~/.workbuddy/skills/ranxin-skill-http/`，Claude Code 为 `~/.claude/skills/ranxin-skill-http/`），给脚本加可执行位；已安装时覆盖同路径文件，不删除本地额外文件。
+
+单 Skill 项目不需要 `name` 参数。仅在用户明确要求安装或更新时执行；正常调用不主动检查更新。
 
 装好后 `./scripts/agent-call.sh --list` 打印服务端当前启用的能力，这一步不需要签名。
 

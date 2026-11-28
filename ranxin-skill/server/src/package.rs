@@ -264,18 +264,37 @@ mod tests {
         assert!(!safe_path("C:/escape"));
     }
 
-    /// web/public 下那份可下载的技能包必须能被服务端自己的解析器接受。
+    /// web/public 下的安装描述必须包含完整 Skill，并与 SKILL.md 的 metadata 一致。
     #[test]
-    fn published_http_skill_package_is_valid() {
+    fn published_http_skill_install_manifest_is_valid() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../web/public/ranxin-skill-http.skill"
+            "/../web/public/skill/install"
         );
-        let bytes = std::fs::read(path).expect("先运行 python scripts/build-http-skill.py");
-        let package = read_package(&bytes).expect("下载包必须通过 read_package 校验");
-        assert_eq!(package.info.name, "ranxin-skill-http");
-        assert!(package.files.contains_key("scripts/agent-call.sh"));
-        assert!(package.files["SKILL.md"].starts_with(b"---\nname: ranxin-skill-http"));
+        let text =
+            std::fs::read_to_string(path).expect("先运行 python scripts/build-http-skill.py");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("安装描述必须是 JSON");
+        assert_eq!(value["type"], "skill.install");
+        assert_eq!(value["schemaVersion"], "1.0");
+        assert_eq!(value["name"], "ranxin-skill-http");
+
+        let version = value["version"].as_str().unwrap();
+        let source = value["source"].as_str().unwrap();
+        assert!(source.ends_with("/skill/install"));
+
+        let files = value["files"].as_array().unwrap();
+        let skill = files
+            .iter()
+            .find(|file| file["path"] == "SKILL.md")
+            .expect("安装描述缺少 SKILL.md");
+        let content = skill["content"].as_str().unwrap();
+        assert!(content.starts_with("---\nname: ranxin-skill-http"));
+        assert!(content.contains(&format!("version: \"{version}\"")));
+        assert!(content.contains(&format!("install-url: \"{source}\"")));
+        assert!(content.contains("## 技能维护"));
+        assert!(files
+            .iter()
+            .any(|file| file["path"] == "scripts/agent-call.sh"));
     }
 }
 pub fn valid_filename(filename: &str) -> bool {
