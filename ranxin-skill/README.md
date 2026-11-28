@@ -105,7 +105,7 @@ v1|POST|<路径与查询串>|<请求体的 SHA-256>|<Unix 秒>|<nonce>
 
 密钥由客户端在本机生成，私钥不出机器：
 
-1. 首次运行脚本时，如果 `~/.ranxin/identity` 不存在，脚本自动执行 `ssh-keygen -t ed25519`，只把公钥 `POST` 到 Control 的 `/api/signers/register`。
+1. 首次运行脚本时，如果 `~/.ranxin/identity` 不存在，脚本自动执行 `ssh-keygen -t ed25519`，只把公钥 `POST` 到 Control 的 `/api/signers/register`。登记地址由 `RANXIN_CONTROL_URL` 决定（默认 `https://control.ranxin.cc`），不要发到技能库域名。
 2. Control 返回 `keyid`、`principal`（形如 `signer-<uuid>@signers.ranxin.cc`）和一条 5 分钟有效的认领链接；脚本把 principal 写入 `~/.ranxin/principal`。
 3. 用户打开认领链接，登录后页面自动把密钥绑定到当前账号（第一步），点「确认启用」完成第二步；之后签名者状态为生效。
 4. 重新运行调用命令即可。临时登记按 IP 限制每分钟 10 次，5 分钟后未认领会清空公钥，只保留 IP、UA、设备与时间留痕。
