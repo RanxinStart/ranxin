@@ -7,7 +7,7 @@ description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接�
 
 服务地址默认 `https://skill.ranxin.cc`。本技能只描述 HTTP 调用方式，不需要 MCP 连接，也不会读取 MCP 配置。
 
-如果环境里同时装有 ranxin-skill 的 MCP 工具（`mcp__ranxin-skill__*`），两套入口操作的是同一个技能库，选一套用即可，不要在同一次操作里混用。
+如果环境里同时装有 Ranxin 技能库的 MCP 工具（`mcp__ranxin-skill__*`），两套入口操作的是同一个技能库，选一套用即可，不要在同一次操作里混用；那是库的另一种接入方式，不是本技能的另一个版本。
 
 ## 安装
 
