@@ -10,7 +10,8 @@ COPY package.json bun.lock bunfig.toml ./
 RUN --mount=type=cache,id=ranxin-bun-1.4.4-${TARGETARCH},target=/var/cache/bun,sharing=locked bun install --frozen-lockfile
 
 COPY . .
-RUN bun --bun run check && bun --bun run build
+RUN bun --bun run check && bun --bun run build \
+    && chmod 0644 /app/dist/skill/install
 
 # ===== 运行阶段 =====
 FROM nginx:alpine
