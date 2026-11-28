@@ -13,7 +13,7 @@ RUN --mount=type=cache,id=ranxin-apt-trixie-lists-${TARGETARCH},target=/var/lib/
     apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev gcc g++ libc6-dev
 ENV ORT_CACHE_DIR=/app/target/ort-cache-rc15
 COPY .cargo/ .cargo/
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY Cargo.toml Cargo.lock ./
 RUN --mount=type=cache,id=ranxin-cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=ranxin-cargo-git-${TARGETARCH},target=/usr/local/cargo/git,sharing=locked \
     mkdir src && printf 'fn main() {}\n' > src/main.rs && printf '' > src/lib.rs && \
