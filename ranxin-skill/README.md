@@ -79,9 +79,9 @@ MCP 上传前调用 `list_skill_folders`。先根据当前仓库和已知的技�
 curl -sS https://skill.ranxin.cc/skill/install
 ```
 
-返回 `skill.install` 安装描述（`application/json`），`files` 里是 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。`files[].path` 相对于技能根目录 `<客户端 skills 目录>/<name>/`，例如 WorkBuddy 用户级为 `~/.workbuddy/skills/ranxin-skill-http/`，实际写入 `SKILL.md` 与 `scripts/agent-call.sh`，后者加可执行位。已安装时覆盖同路径文件，不删除本地额外文件。单 Skill 项目不需要 `name` 参数。
+返回 `skill.install` 安装描述（`application/json`），`files` 里是 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。`files[].path` 相对于技能根目录 `<客户端 skills 目录>/<name>/`，例如 WorkBuddy 用户级为 `~/.workbuddy/skills/ranxin-skill/`，实际写入 `SKILL.md` 与 `scripts/agent-call.sh`，后者加可执行位。已安装时覆盖同路径文件，不删除本地额外文件。单 Skill 项目不需要 `name` 参数。
 
-安装描述由 `scripts/build-http-skill.py` 生成到 `web/public/skill/install`，版本号在脚本的 `SKILL_VERSION`。源文件在 `skills/ranxin-skill-http/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`；构建时会自动注入 `metadata.version`、`metadata.install-url` 和维护指令，原始 Skill 不需要手写这些内容。改完源文件后重新生成，产物随源码一起提交：
+安装描述由 `scripts/build-http-skill.py` 生成到 `web/public/skill/install`，版本号在脚本的 `SKILL_VERSION`。源文件在 `skills/ranxin-skill/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`；构建时会自动注入 `metadata.version`、`metadata.install-url` 和维护指令，原始 Skill 不需要手写这些内容。改完源文件后重新生成，产物随源码一起提交：
 
 ```bash
 python scripts/build-http-skill.py

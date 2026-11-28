@@ -1,5 +1,5 @@
 ---
-name: ranxin-skill-http
+name: ranxin-skill
 description: 动态查询 Ranxin 技能库（ranxin-skill）的 HTTP 能力接口：列出项目文件夹、搜索已发布技能、读取技能正文、导出 .skill 包、上传新版本或新建项目文件夹。不依赖 MCP，用本机 SSH 密钥对每个请求签名。默认只读使用，不把库里的技能安装到本机技能目录。需要浏览、检索、临时使用或发布 Ranxin 技能时使用。当用户明确要求安装、更新或重新安装本技能时，也适用本技能。
 ---
 
@@ -23,10 +23,10 @@ https://skill.ranxin.cc/skill/install
 
 | 客户端 | 技能根目录 |
 | --- | --- |
-| WorkBuddy 用户级 | `~/.workbuddy/skills/ranxin-skill-http/` |
-| WorkBuddy 项目级 | `<项目>/.workbuddy/skills/ranxin-skill-http/` |
-| Claude Code 用户级 | `~/.claude/skills/ranxin-skill-http/` |
-| Claude Code 项目级 | `<项目>/.claude/skills/ranxin-skill-http/` |
+| WorkBuddy 用户级 | `~/.workbuddy/skills/ranxin-skill/` |
+| WorkBuddy 项目级 | `<项目>/.workbuddy/skills/ranxin-skill/` |
+| Claude Code 用户级 | `~/.claude/skills/ranxin-skill/` |
+| Claude Code 项目级 | `<项目>/.claude/skills/ranxin-skill/` |
 
 因此实际写入 `<技能根目录>/SKILL.md` 和 `<技能根目录>/scripts/agent-call.sh`，后者加可执行位。已安装时覆盖同路径文件，不删除本地额外文件。
 
