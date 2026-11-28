@@ -10,7 +10,7 @@ use crate::{
 };
 
 use super::model::{
-    AllowedSigner, ClaimInfo, CreateRequest, RegisterRequest, RegisterResponse, Signer,
+    AllowedSigner, ClaimInfo, RegisterRequest, RegisterResponse, Signer,
     SignerRequest, UpdateRequest,
 };
 
@@ -54,84 +54,6 @@ pub async fn touch(pool: &PgPool, principal: &str) -> AppResult<()> {
         .execute(pool)
         .await?;
     Ok(())
-}
-
-pub async fn create(pool: &PgPool, req: CreateRequest, ctx: &AuditContext) -> AppResult<Signer> {
-    validate(&req.principal, &req.public_key)?;
-    ensure_writable_user(pool, req.user_id).await?;
-    let signer = insert(
-        pool,
-        &req.principal,
-        req.display_name.as_deref(),
-        &req.public_key,
-        req.user_id,
-        req.expires_at,
-    )
-    .await?;
-    audit::log(
-        pool,
-        "signer.create",
-        "signer",
-        &signer.principal,
-        None,
-        Some(json!({
-            "principal": signer.principal,
-            "user_id": signer.user_id,
-            "enabled": signer.enabled,
-            "expires_at": signer.expires_at,
-        })),
-        ctx.operator.clone(),
-        ctx.ip_address.clone(),
-        true,
-        None,
-    )
-    .await?;
-    Ok(signer)
-}
-
-async fn ensure_writable_user(pool: &PgPool, user_id: i32) -> AppResult<()> {
-    let active: Option<(bool, String)> =
-        sqlx::query_as("SELECT is_active, role FROM users WHERE id = $1")
-            .bind(user_id)
-            .fetch_optional(pool)
-            .await?;
-    match active {
-        Some((true, role)) if matches!(role.as_str(), "admin" | "super_admin") => Ok(()),
-        Some((true, _)) => Err(AppError::BadRequest(
-            "签名者只能绑定管理员账号，否则无法执行写操作".into(),
-        )),
-        Some((false, _)) => Err(AppError::BadRequest("该用户已被禁用".into())),
-        None => Err(AppError::BadRequest("用户不存在".into())),
-    }
-}
-
-async fn insert(
-    pool: &PgPool,
-    principal: &str,
-    display_name: Option<&str>,
-    public_key: &str,
-    user_id: i32,
-    expires_at: Option<DateTime<Utc>>,
-) -> AppResult<Signer> {
-    let display_name = match display_name.map(str::trim) {
-        None | Some("") => None,
-        Some(value) if value.chars().count() > 128 => {
-            return Err(AppError::BadRequest("设备名称最多 128 个字符".into()));
-        }
-        Some(value) => Some(value.to_string()),
-    };
-    sqlx::query_as(&format!(
-        "INSERT INTO signers (principal, display_name, public_key, user_id, expires_at)
-         VALUES ($1, $2, $3, $4, $5) RETURNING {FIELDS}"
-    ))
-    .bind(principal)
-    .bind(display_name)
-    .bind(public_key)
-    .bind(user_id)
-    .bind(expires_at)
-    .fetch_one(pool)
-    .await
-    .map_err(unique)
 }
 
 pub async fn update(
@@ -475,20 +397,7 @@ async fn ensure_active_user(pool: &PgPool, user_id: i32) -> AppResult<()> {
     }
 }
 
-fn validate(principal: &str, public_key: &str) -> AppResult<()> {
-    if !valid_principal(principal) {
-        return Err(AppError::BadRequest(
-            "principal 只能包含小写字母、数字、点、@、连字符和下划线，长度 1-128".into(),
-        ));
-    }
-    if !valid_public_key(public_key) {
-        return Err(AppError::BadRequest(
-            "公钥需为 ssh-ed25519 格式的单行内容".into(),
-        ));
-    }
-    Ok(())
-}
-
+#[cfg(test)]
 fn valid_principal(value: &str) -> bool {
     let mut bytes = value.bytes();
     let Some(first) = bytes.next() else {

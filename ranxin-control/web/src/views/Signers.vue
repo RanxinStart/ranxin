@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { KeyRound, Plus, RefreshCw, Trash2 } from "@lucide/vue";
-import { computed, onMounted, reactive, ref } from "vue";
-import { createSigner, deleteSigner, getSigners, getUsers, updateSigner } from "@/api";
+import { KeyRound, RefreshCw, Trash2 } from "@lucide/vue";
+import { onMounted, ref } from "vue";
+import { deleteSigner, getSigners, getUsers, updateSigner } from "@/api";
 import PageHeading from "@/components/base/PageHeading.vue";
 import type { UserDto } from "@/types/auth";
 import type { SignerDto } from "@/types/signers";
@@ -11,27 +11,10 @@ defineProps<{ embedded?: boolean }>();
 const signers = ref<SignerDto[]>([]);
 const users = ref<UserDto[]>([]);
 const loading = ref(false);
-const saving = ref(false);
 const error = ref("");
-const success = ref("");
 const confirming = ref<number | null>(null);
 const editingName = ref<number | null>(null);
 const nameDraft = ref("");
-
-const form = reactive({
-  principal: "",
-  public_key: "",
-  user_id: 0,
-  expires_at: "",
-});
-
-const canSubmit = computed(
-  () => form.principal.trim() !== "" && form.public_key.trim() !== "" && form.user_id > 0,
-);
-
-const writableUsers = computed(() =>
-  users.value.filter((user) => user.role === "admin" || user.role === "super_admin"),
-);
 
 function message(cause: unknown) {
   return cause instanceof Error ? cause.message : "请求失败";
@@ -44,37 +27,10 @@ async function load() {
     const [signerResult, userResult] = await Promise.all([getSigners(), getUsers()]);
     signers.value = signerResult.data;
     users.value = userResult.data;
-    const first = writableUsers.value[0];
-    if (!form.user_id && first) form.user_id = first.id;
   } catch (cause) {
     error.value = message(cause);
   } finally {
     loading.value = false;
-  }
-}
-
-async function submit() {
-  if (!canSubmit.value) return;
-  saving.value = true;
-  error.value = "";
-  success.value = "";
-  const principal = form.principal.trim();
-  try {
-    await createSigner({
-      principal,
-      public_key: form.public_key.trim(),
-      user_id: form.user_id,
-      expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
-    });
-    success.value = `已添加 ${principal}`;
-    form.principal = "";
-    form.public_key = "";
-    form.expires_at = "";
-    await load();
-  } catch (cause) {
-    error.value = message(cause);
-  } finally {
-    saving.value = false;
   }
 }
 
@@ -157,13 +113,6 @@ onMounted(load);
     >
       {{ error }}
     </div>
-    <div
-      v-if="success"
-      class="mb-4 p-4 rounded-lg bg-rx-success/10 text-rx-success border border-rx-success/20"
-    >
-      {{ success }}
-    </div>
-
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="bg-rx-panel border border-rx-border rounded-xl overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -272,73 +221,25 @@ onMounted(load);
             </tr>
             <tr v-if="signers.length === 0 && !loading">
               <td colspan="7" class="px-4 py-8 text-center text-rx-muted">
-                尚未登记签名者，ranxin-skill 与 ranxin-view 的 Agent 接口会拒绝所有调用
+                尚无签名者，请在发起调用的设备上登记并认领。
               </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <form
-        class="bg-rx-panel border border-rx-border rounded-xl p-5 space-y-4 self-start"
-        @submit.prevent="submit"
-      >
-        <div class="flex items-center gap-2 text-rx-text">
-          <KeyRound class="w-4 h-4" />
-          <h2 class="text-sm font-medium">添加签名者</h2>
+      <aside class="self-start space-y-3 rounded-xl border border-rx-border bg-rx-panel p-5">
+        <div class="flex items-center gap-2">
+          <KeyRound class="h-4 w-4" aria-hidden="true" />
+          <h2 class="text-sm font-medium">认领设备签名者</h2>
         </div>
-        <label class="block text-sm">
-          <span class="text-rx-muted">Principal</span>
-          <input
-            v-model="form.principal"
-            type="text"
-            placeholder="ranxin"
-            class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border font-mono"
-          >
-        </label>
-        <label class="block text-sm">
-          <span class="text-rx-muted">公钥</span>
-          <textarea
-            v-model="form.public_key"
-            rows="3"
-            placeholder="ssh-ed25519 AAAA..."
-            class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border font-mono text-xs"
-          />
-        </label>
-        <label class="block text-sm">
-          <span class="text-rx-muted">映射用户</span>
-          <select
-            v-model.number="form.user_id"
-            class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border"
-          >
-            <option v-for="user in writableUsers" :key="user.id" :value="user.id">
-              {{ user.username }}（{{ user.role }}）
-            </option>
-          </select>
-        </label>
-        <label class="block text-sm">
-          <span class="text-rx-muted">到期时间（可选）</span>
-          <input
-            v-model="form.expires_at"
-            type="datetime-local"
-            class="mt-1 w-full px-3 py-2 rounded-lg bg-rx-bg border border-rx-border"
-          >
-        </label>
-        <button
-          type="submit"
-          class="flex items-center justify-center gap-2 w-full px-3 py-2 bg-rx-primary text-rx-on-primary hover:bg-rx-primary-hover rounded-lg transition-colors disabled:opacity-50"
-          :disabled="saving || !canSubmit"
-        >
-          <Plus class="w-4 h-4" />
-          添加
-        </button>
-        <p class="text-xs text-rx-muted leading-relaxed">
-          客户端自行生成密钥后在此登记公钥；私钥不会离开客户端。停用或删除后，
-          ranxin-skill 最迟 60 秒内拒绝该 principal。公钥只接受单行
-          <span class="font-mono">ssh-ed25519</span>
-          内容。
+        <p class="text-sm text-rx-muted">
+          在发起调用的设备上运行以下命令，打开返回的链接，登录后确认启用。
         </p>
-      </form>
+        <code class="block break-all rounded-lg bg-rx-bg p-3 text-xs"
+          >./scripts/agent-call.sh --register</code
+        >
+      </aside>
     </div>
   </div>
 </template>

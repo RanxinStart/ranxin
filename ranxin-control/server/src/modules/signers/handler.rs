@@ -11,7 +11,7 @@ use crate::{
     error::AppError, extractors::AuditContext, modules::auth::model::AuthUser, state::AppState,
 };
 
-use super::model::{CreateRequest, RegisterRequest, TouchRequest, UpdateRequest};
+use super::model::{RegisterRequest, TouchRequest, UpdateRequest};
 use super::service;
 
 pub async fn allowed(State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
@@ -107,17 +107,6 @@ pub async fn list(
 ) -> Result<impl IntoResponse, AppError> {
     require_super_admin(&current)?;
     let data = service::list(&state.pool).await?;
-    Ok(Json(json!({ "success": true, "data": data })))
-}
-
-pub async fn create(
-    State(state): State<AppState>,
-    Extension(current): Extension<AuthUser>,
-    ctx: AuditContext,
-    Json(req): Json<CreateRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    require_super_admin(&current)?;
-    let data = service::create(&state.pool, req, &ctx).await?;
     Ok(Json(json!({ "success": true, "data": data })))
 }
 

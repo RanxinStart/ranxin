@@ -24,7 +24,7 @@ import type {
   ProjectSummaryDto,
   ProjectWriteRequestDto,
 } from "@/types/project";
-import type { SignerClaimDto, SignerDto, SignerRequestDto, SignerUpdateDto } from "@/types/signers";
+import type { SignerClaimDto, SignerDto, SignerUpdateDto } from "@/types/signers";
 
 const client = axios.create({
   baseURL: "/api",
@@ -172,7 +172,6 @@ export const saveMcpProfile = (id: number, body: Omit<McpProfileDto, "id" | "end
 export const deleteMcpProfile = (id: number) => client.delete(`/mcp/profiles/${id}`);
 
 export const getSigners = () => read<SignerDto[]>("/signers");
-export const createSigner = (body: SignerRequestDto) => client.post("/signers", body);
 export const updateSigner = (id: number, body: SignerUpdateDto) =>
   client.put(`/signers/${id}`, body);
 export const deleteSigner = (id: number) => client.delete(`/signers/${id}`);
