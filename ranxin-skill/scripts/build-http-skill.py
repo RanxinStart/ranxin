@@ -14,11 +14,11 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "skills" / "ranxin-skill-http"
+SOURCE = ROOT / "skills" / "ranxin-skill"
 SCRIPT = ROOT / "scripts" / "agent-call.sh"
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.0.2")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.1.0")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
@@ -124,7 +124,7 @@ def safe_path(path: str) -> bool:
 def main() -> int:
     document = SOURCE / "SKILL.md"
     if not document.is_file() or not SCRIPT.is_file():
-        fail("缺少 skills/ranxin-skill-http/SKILL.md 或 scripts/agent-call.sh")
+        fail("缺少 skills/ranxin-skill/SKILL.md 或 scripts/agent-call.sh")
 
     source_text = lf(document.read_text(encoding="utf-8"))
     front, _ = frontmatter(source_text)
@@ -161,9 +161,10 @@ def main() -> int:
         newline="\n",
     )
 
-    legacy = ROOT / "web" / "public" / "ranxin-skill-http.skill"
-    if legacy.exists():
-        legacy.unlink()
+    for stale in ("ranxin-skill-http.skill", "ranxin-skill.skill"):
+        path = ROOT / "web" / "public" / stale
+        if path.exists():
+            path.unlink()
 
     print(f"{OUTPUT.relative_to(ROOT)}  {name}@{SKILL_VERSION}  {OUTPUT.stat().st_size} 字节")
     return 0

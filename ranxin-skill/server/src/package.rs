@@ -276,7 +276,7 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(&text).expect("安装描述必须是 JSON");
         assert_eq!(value["type"], "skill.install");
         assert_eq!(value["schemaVersion"], "1.0");
-        assert_eq!(value["name"], "ranxin-skill-http");
+        assert_eq!(value["name"], "ranxin-skill");
 
         let version = value["version"].as_str().unwrap();
         let source = value["source"].as_str().unwrap();
@@ -288,7 +288,7 @@ mod tests {
             .find(|file| file["path"] == "SKILL.md")
             .expect("安装描述缺少 SKILL.md");
         let content = skill["content"].as_str().unwrap();
-        assert!(content.starts_with("---\nname: ranxin-skill-http"));
+        assert!(content.starts_with("---\nname: ranxin-skill"));
         assert!(content.contains(&format!("version: \"{version}\"")));
         assert!(content.contains(&format!("install-url: \"{source}\"")));
         assert!(content.contains("## 技能维护"));

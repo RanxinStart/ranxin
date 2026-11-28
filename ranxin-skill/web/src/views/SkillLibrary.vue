@@ -41,6 +41,31 @@ const versionHistory = ref<InstanceType<typeof SkillVersionHistory> | null>(null
 const busy = ref(false);
 const error = ref("");
 const notice = ref("");
+const INSTALL_URL = `${window.location.origin}/skill/install`;
+const INSTALL_HINT = `请安装 Ranxin 技能库主技能（ranxin-skill）：
+GET ${INSTALL_URL}
+响应是 type=skill.install 的安装描述：按 files[].path 写入当前客户端技能目录下的 ranxin-skill/ 根目录，SKILL.md 与 scripts/agent-call.sh 全文写入，脚本加可执行位。已安装则覆盖同路径文件，不删除本地额外文件；路径含绝对路径、.. 或盘符时中止。`;
+
+async function copyInstall() {
+  error.value = "";
+  notice.value = "";
+  try {
+    await navigator.clipboard.writeText(INSTALL_HINT);
+    notice.value = "安装指令已复制，粘贴给 Agent 即可安装或更新主技能。";
+  } catch {
+    // 非安全上下文没有 clipboard API，退回隐藏文本框选中复制。
+    const area = document.createElement("textarea");
+    area.value = INSTALL_HINT;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    document.body.removeChild(area);
+    if (copied) notice.value = "安装指令已复制，粘贴给 Agent 即可安装或更新主技能。";
+    else error.value = `复制失败，请手动请求 ${INSTALL_URL}`;
+  }
+}
 const lifetime = new AbortController();
 onBeforeUnmount(() => lifetime.abort());
 
@@ -204,15 +229,14 @@ onMounted(() => run(load));
         <p class="mt-2 text-copy">按项目查找技能，查看可用版本。</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a
-          href="/skill/install"
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
           class="inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-candy-mint px-3 py-2 text-sm font-bold text-ink shadow-[0_2px_0_var(--color-line)]"
-          title="GET /skill/install，返回完整技能文件；安装与更新使用同一地址"
+          title="复制安装指令；GET /skill/install 返回完整技能文件，安装与更新使用同一地址"
+          @click="copyInstall"
         >
-          安装 / 更新 HTTP 技能
-        </a>
+          复制到AGENT安装主技能
+        </button>
         <SkillLibraryTabs
           v-if="editor"
           :tab="tab"
