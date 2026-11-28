@@ -1,3 +1,4 @@
+mod agent;
 mod auth;
 mod client;
 mod config;
@@ -11,17 +12,9 @@ use axum::{
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
-    routing::{get,any},
-    Router,
-};
-use rmcp::transport::streamable_http_server::{
-    session::local::LocalSessionManager, StreamableHttpService,
 };
 
-use client::BackendClient;
 use config::Config;
-use tools::MemoryServer;
-use tower::ServiceExt;
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
@@ -64,64 +57,10 @@ async fn main() -> anyhow::Result<()> {
 
     let config = Config::from_env();
 
-    // BackendClient 持有 api_key（来自 MCP_API_KEY），所有请求自动附带 X-API-Key 头。
-    // 不再用 task_local：rmcp StreamableHttpService 执行工具时会 spawn 新 task，
-    // axum middleware 注入的 task_local 在新 task 中访问不到，导致写操作 401。
-    let client = BackendClient::new(config.server_url.clone(), config.api_key.clone());
-
-    tracing::info!("Backend server URL: {}", config.server_url);
-    tracing::info!("Allowed origins: {:?}", config.allowed_origins);
-    if config.api_key.is_empty() {
-        tracing::warn!("MCP_API_KEY 未配置，所有需要鉴权的接口将返回 401");
-    } else {
-        tracing::info!("API Key configured (len={})", config.api_key.len());
-    }
-
-    let allowed_origins: Arc<HashSet<String>> =
-        Arc::new(config.allowed_origins.into_iter().collect());
-
-    let auth_gate = auth::AuthGate::new(
-        config.control_url.clone(),
-        config.oauth_issuer.clone(),
-        config.resource_url.clone(),
-        config.api_key.clone(),
-        true,
-    );
-
-    // MCP Streamable HTTP Service（无状态模式：每请求临时会话，POST 直接返回 JSON）
-    // - allowed_hosts 缺失时为空 => 关闭 Host 校验（rmcp 默认只放行 localhost，公网代理必须显式放行）
-    // - stateful_mode(false)：忽略客户端 Mcp-Session-Id 头，容器重建/会话过期后客户端
-    //   复用旧 session id 也不会 404（TRAE 0.1.51 收到 404 不会重新 initialize，会永久失败）
-    // - json_response(true)：POST 响应用 application/json 而非 SSE，规避客户端
-    //   对 SSE priming 空事件（data:\nid:0/N\nretry:3000）的解析缺陷导致的空 [] 问题
-    let mcp_config = rmcp::transport::streamable_http_server::StreamableHttpServerConfig::default()
-        .with_allowed_hosts(config.allowed_hosts.clone())
-        .with_stateful_mode(false)
-        .with_json_response(true);
-    let mcp_handler=move |req:Request| {let client=client.clone().with_delegation(req.extensions().get::<auth::CallerContext>().and_then(|c|c.backend_token.clone()));let config=mcp_config.clone();async move {StreamableHttpService::new(move||Ok(MemoryServer::new(client.clone())),Arc::new(LocalSessionManager::default()),config).oneshot(req).await.unwrap_or_else(|never|match never{}).map(axum::body::Body::new)}};
-
-    let app = Router::new()
-        .route(
-            "/.well-known/oauth-protected-resource",
-            get(auth::metadata).with_state(auth_gate.clone()),
-        )
-        .route(
-            "/.well-known/oauth-protected-resource/mcp",
-            get(auth::metadata).with_state(auth_gate.clone()),
-        )
-        .route("/mcp/version", get(version_handler))
-        .route("/mcp",any(mcp_handler.clone())).route("/mcp/",any(mcp_handler))
-        .layer(axum::middleware::from_fn_with_state(
-            allowed_origins,
-            origin_middleware,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            auth_gate,
-            auth::authorize,
-        ));
+    let app = agent::router(&config.control_url, &config.server_url)?;
 
     let addr = format!("0.0.0.0:{}", config.port);
-    tracing::info!("MCP Rust server listening on http://{}", addr);
+    tracing::info!("Memory HTTP Agent listening on http://{}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, app).await?;

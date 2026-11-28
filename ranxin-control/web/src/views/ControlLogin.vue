@@ -27,9 +27,7 @@ async function submit() {
     password.value = "";
     if (!(await checkAuth())) throw new Error("登录状态验证失败，请重试");
     const next = typeof route.query.next === "string" ? route.query.next : "";
-    if (next.startsWith("/oauth/authorize?") || next.startsWith("/oauth/approve?"))
-      window.location.assign(next);
-    else if (next.startsWith("/") && !next.startsWith("//")) await router.replace(next);
+    if (next.startsWith("/") && !next.startsWith("//")) await router.replace(next);
     else await router.replace("/dashboard");
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "登录失败";

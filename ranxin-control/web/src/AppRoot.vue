@@ -6,7 +6,7 @@ import AppHeader from "@/components/layout/AppHeader.vue";
 import AppSidebar from "@/components/layout/AppSidebar.vue";
 
 const route = useRoute();
-const isLoginPage = computed(() => route.path === "/login" || route.path === "/oauth/approve");
+const isLoginPage = computed(() => route.path === "/login");
 const menuOpen = ref(false);
 </script>
 

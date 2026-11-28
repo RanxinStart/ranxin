@@ -6,6 +6,8 @@ import PageHeading from "@/components/base/PageHeading.vue";
 import type { UserDto } from "@/types/auth";
 import type { SignerDto } from "@/types/signers";
 
+defineProps<{ embedded?: boolean }>();
+
 const signers = ref<SignerDto[]>([]);
 const users = ref<UserDto[]>([]);
 const loading = ref(false);
@@ -116,6 +118,14 @@ function username(id: number) {
   return users.value.find((user) => user.id === id)?.username ?? `#${id}`;
 }
 
+function accessLabel(signer: SignerDto) {
+  const user = users.value.find(({ id }) => id === signer.user_id);
+  if (!signer.enabled || expired(signer.expires_at) || user?.is_active === false)
+    return "无访问权限";
+  if (!user) return "账号状态未知";
+  return user.role === "admin" || user.role === "super_admin" ? "读取与写入" : "仅读取";
+}
+
 function expired(value: string | null) {
   return value !== null && new Date(value).getTime() <= Date.now();
 }
@@ -130,7 +140,7 @@ onMounted(load);
 <template>
   <div>
     <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-      <PageHeading />
+      <PageHeading v-if="!embedded" />
       <button
         type="button"
         class="flex items-center gap-2 px-3 py-2 rounded-lg border border-rx-border hover:bg-rx-panel-elevated"
@@ -162,7 +172,7 @@ onMounted(load);
               <th class="px-4 py-3 font-medium">Principal</th>
               <th class="px-4 py-3 font-medium">设备</th>
               <th class="px-4 py-3 font-medium">映射用户</th>
-              <th class="px-4 py-3 font-medium">状态</th>
+              <th class="px-4 py-3 font-medium">状态 / API 权限</th>
               <th class="px-4 py-3 font-medium">到期</th>
               <th class="px-4 py-3 font-medium">最近使用</th>
               <th class="px-4 py-3 font-medium">操作</th>
@@ -218,6 +228,9 @@ onMounted(load);
                 <span v-else class="px-2 py-0.5 rounded bg-rx-danger/10 text-rx-danger text-xs">
                   {{ signer.enabled ? "已到期" : "已停用" }}
                 </span>
+                <span class="mt-1 block whitespace-nowrap text-xs text-rx-muted">{{
+                  accessLabel(signer)
+                }}</span>
               </td>
               <td class="px-4 py-3 text-rx-muted">{{ date(signer.expires_at) }}</td>
               <td class="px-4 py-3 text-rx-muted">{{ date(signer.last_used_at) }}</td>
@@ -258,7 +271,7 @@ onMounted(load);
               </td>
             </tr>
             <tr v-if="signers.length === 0 && !loading">
-              <td colspan="6" class="px-4 py-8 text-center text-rx-muted">
+              <td colspan="7" class="px-4 py-8 text-center text-rx-muted">
                 尚未登记签名者，ranxin-skill 与 ranxin-view 的 Agent 接口会拒绝所有调用
               </td>
             </tr>

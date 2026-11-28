@@ -41,10 +41,10 @@ const entries = computed(() => [
     description: "域名、入口与健康检查",
   },
   {
-    to: "/oauth",
+    to: "/http-api",
     icon: ShieldCheck,
-    title: "管理 MCP 授权",
-    description: "客户端访问范围与授权记录",
+    title: "管理 HTTP API",
+    description: "OpenAPI 能力与 SSH 签名身份",
   },
   ...(currentUser.value?.role === "super_admin"
     ? [
@@ -61,7 +61,7 @@ const architectureNodes = [
   { title: "Host", detail: "TLS · 域名分发" },
   { title: "Gateway", detail: "项目入口映射" },
   { title: "Project Entry", detail: "项目内部路由" },
-  { title: "Services", detail: "API · MCP · Web" },
+  { title: "Services", detail: "HTTP API · Web" },
 ];
 async function load() {
   loading.value = true;

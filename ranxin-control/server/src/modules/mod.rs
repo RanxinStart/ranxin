@@ -11,6 +11,7 @@ pub mod dashboard;
 pub mod discovery;
 pub mod file_center;
 pub mod git;
+pub mod http_agent;
 pub mod lifecycle;
 pub mod login_log;
 pub mod mcp;
@@ -35,10 +36,9 @@ pub fn api_routes(state: AppState) -> Router<AppState> {
         .nest("/users", user::routes())
         .nest("/api-keys", api_key::management_routes())
         .nest("/login-logs", login_log::routes())
-        .nest("/oauth/grants", oauth::management_routes())
-        .nest("/mcp", mcp::routes())
         .nest("/signers", signers::management_routes())
-        .layer(middleware::from_fn_with_state(
+        .nest("/http-agent", http_agent::routes())
+        .route_layer(middleware::from_fn_with_state(
             state,
             auth::middleware::auth_middleware,
         ))

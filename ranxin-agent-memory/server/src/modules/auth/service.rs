@@ -123,7 +123,7 @@ impl AuthService {
     ) -> Result<AuthIdentity, AppError> {
         let response = self
             .client
-            .post(format!("{}/api/mcp/backend/verify", self.control_url))
+            .post(format!("{}/internal/agent/memory/verify", self.control_url))
             .json(&json!({"token":token,"backend":"memory","method":method,"path":path}))
             .send()
             .await
@@ -370,7 +370,7 @@ mod tests {
         }
         let state = Arc::new(MockState::default());
         let app = Router::new()
-            .route("/api/mcp/backend/verify", post(delegation))
+            .route("/internal/agent/memory/verify", post(delegation))
             .route("/api/api-keys/verify", post(key))
             .route("/api/auth/login", post(login))
             .with_state(state.clone());

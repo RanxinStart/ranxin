@@ -1,5 +1,5 @@
 use super::tests::config;
-use crate::{router::routes, state::AppState};
+use crate::state::AppState;
 use axum::{
     body::{to_bytes, Body},
     http::{Request, StatusCode},
@@ -35,7 +35,7 @@ async fn remote_mcp_checks_identity_origin_and_tool_access() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let service = tokio::spawn(async move { axum::serve(listener, control).await.unwrap() });
-    let app = routes(AppState {
+    let app = crate::modules::mcp::routes().with_state(AppState {
         config: Arc::new(config(format!("http://{address}"))),
         pool: sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://localhost:9/unreachable")
@@ -185,7 +185,7 @@ async fn upload_tool_returns_transfer_metadata_and_uses_a_raw_http_body() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let service = tokio::spawn(async move { axum::serve(listener, control).await.unwrap() });
-    let app = routes(AppState {
+    let app = crate::modules::mcp::routes().with_state(AppState {
         config: Arc::new(config(format!("http://{address}"))),
         pool: sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://localhost:9/unreachable")

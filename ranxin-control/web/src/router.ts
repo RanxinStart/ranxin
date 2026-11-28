@@ -6,10 +6,8 @@ import ControlDashboard from "@/views/ControlDashboard.vue";
 import ControlLogin from "@/views/ControlLogin.vue";
 import FileCenter from "@/views/FileCenter.vue";
 import GitRepository from "@/views/GitRepository.vue";
+import HttpApiCenter from "@/views/HttpApiCenter.vue";
 import LoginLogs from "@/views/LoginLogs.vue";
-import McpCenter from "@/views/McpCenter.vue";
-import OAuthCenter from "@/views/OAuthCenter.vue";
-import OAuthConsent from "@/views/OAuthConsent.vue";
 import ProjectForm from "@/views/ProjectForm.vue";
 import ProjectLifecycle from "@/views/ProjectLifecycle.vue";
 import ProjectList from "@/views/ProjectList.vue";
@@ -25,8 +23,6 @@ const router = createRouter({
     { path: "/", redirect: "/dashboard" },
     { path: "/login", component: ControlLogin, meta: { public: true } },
     { path: "/dashboard", component: ControlDashboard },
-    { path: "/oauth", component: OAuthCenter },
-    { path: "/oauth/approve", component: OAuthConsent },
     { path: "/projects", component: ProjectList },
     { path: "/projects/new", component: ProjectForm },
     { path: "/projects/:id/edit", component: ProjectForm, props: true },
@@ -38,8 +34,8 @@ const router = createRouter({
     { path: "/git", component: GitRepository },
     { path: "/users", component: UserManagement, meta: { requireSuperAdmin: true } },
     { path: "/login-logs", component: LoginLogs, meta: { requireSuperAdmin: true } },
-    { path: "/mcp", component: McpCenter },
-    { path: "/api-keys", redirect: "/mcp?tab=credentials&credential=keys" },
+    { path: "/http-api", component: HttpApiCenter },
+    { path: "/api-keys", redirect: "/system-credentials" },
     { path: "/system-credentials", component: ApiKeys, meta: { requireSuperAdmin: true } },
     { path: "/signers/claim", component: SignerClaim },
     {
@@ -54,14 +50,6 @@ router.beforeEach(async (to, _from, next) => {
   const isPublic = to.meta?.public === true;
   if (isPublic) {
     if (to.path === "/login" && to.query.reauth !== "1" && (await checkAuth())) {
-      const destination = typeof to.query.next === "string" ? to.query.next : "";
-      if (
-        destination.startsWith("/oauth/authorize?") ||
-        destination.startsWith("/oauth/approve?")
-      ) {
-        window.location.assign(destination);
-        return;
-      }
       return next("/dashboard");
     }
     return next();

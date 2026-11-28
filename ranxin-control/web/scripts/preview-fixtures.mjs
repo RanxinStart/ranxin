@@ -89,6 +89,36 @@ const service = {
   protocol_version: null,
   sync_error: null,
 };
+const httpAgentCatalog = [
+  ["skill", "技能库", "ranxin-skill", "search_skills", "搜索已发布技能", "read"],
+  ["blog", "博客", "ranxin-view", "create_document", "创建博客文档", "write"],
+  ["memory", "记忆服务", "ranxin-agent-memory", "list_memories", "列出记忆", "read"],
+].map(([id, name, namespace, operation, summary, access]) => ({
+  id,
+  name,
+  openapi_url: `https://${id}.example.test/api/agent/openapi.json`,
+  namespace,
+  checked_at: now,
+  synced_at: now,
+  error: id === "memory" ? "项目入口不可达" : null,
+  version: "1.0.0",
+  operations: [
+    {
+      id: operation,
+      path: `/api/agent/${operation}`,
+      summary,
+      description: "本地预览的接口说明。",
+      access,
+      request_body: {
+        content: { "application/json": { schema: { $ref: "#/components/schemas/Input" } } },
+      },
+      parameters: null,
+      responses: { 200: { description: "执行成功" }, 401: { description: "签名无效" } },
+    },
+  ],
+  schemas: { Input: { type: "object", properties: { query: { type: "string" } } } },
+}));
+
 const data = {
   "/api/mcp/services": [service],
   "/api/mcp/tools": [],
@@ -114,6 +144,30 @@ const data = {
   "/api/users": [{ ...user, id: 1, is_active: true, created_at: now, last_login_at: now }],
   "/api/login-logs": { items: [], total: 0, page: 1, size: 20 },
   "/api/audit": [],
+  "/api/http-agent/catalog": httpAgentCatalog,
+  "/api/http-agent/signer-audit": [
+    {
+      id: 1,
+      action: "signer.activate",
+      target_type: "signer",
+      target_id: "preview-device",
+      operator: user.username,
+      success: true,
+      created_at: now,
+    },
+  ],
+  "/api/signers": [
+    {
+      id: 1,
+      principal: "preview-device",
+      display_name: "预览设备",
+      user_id: user.user_id,
+      enabled: true,
+      expires_at: null,
+      last_used_at: now,
+      created_at: now,
+    },
+  ],
   "/api/discovery": [],
   "/api/config/preview": {
     content:
@@ -178,6 +232,10 @@ http
     if (pathname === "/api/oauth/grants/preview-grant/revoke" && req.method === "POST") {
       grants[0].revoked = true;
       json(res, 200, { success: true });
+      return;
+    }
+    if (pathname === "/api/http-agent/catalog" && req.method === "POST") {
+      json(res, 200, { success: true, data: httpAgentCatalog });
       return;
     }
     if (pathname.startsWith("/api/") || pathname === "/oauth/consent") {
