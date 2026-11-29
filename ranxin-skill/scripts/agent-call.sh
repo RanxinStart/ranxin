@@ -3,7 +3,8 @@
 # 用法：agent-call.sh [--service skill|blog|memory] --list
 #       agent-call.sh --register   # 已有密钥时重新登记并获取认领链接
 #       agent-call.sh <能力名> ['{"json":"body"}']
-#       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' > x.skill
+#       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' --output x.skill
+#       agent-call.sh --prepare <技能名> [版本]
 #       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
 #       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
 set -euo pipefail
@@ -42,6 +43,32 @@ fi
 
 b64() { base64 | tr -d '\n'; }
 b64url() { base64 | tr '+/' '-_' | tr -d '=\n'; }
+
+find_python() {
+  local candidate
+  for candidate in python3 python; do
+    if "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  echo '该操作需要可用的 Python 3.9 或更高版本。' >&2
+  return 2
+}
+
+if [ "${1-}" = "--prepare" ]; then
+  if [ "$SERVICE" != "skill" ]; then
+    echo '只可从技能库准备技能包。' >&2
+    exit 2
+  fi
+  shift
+  PYTHON=$(find_python)
+  SIGNING_SHELL="$BASH"
+  if command -v cygpath >/dev/null; then
+    SIGNING_SHELL=$(cygpath -w "$BASH")
+  fi
+  exec "$PYTHON" "$(dirname "$0")/prepare-skill.py" "$SIGNING_SHELL" "$@"
+fi
 
 if [ "${1-}" = "--list" ]; then
   curl -fsS "$BASE/api/agent/openapi.json"
@@ -149,7 +176,30 @@ CANON_B64=$(printf '%s' "$CANON" | b64)
 SIG_B64=$(printf '%s' "$SIGNATURE" | b64)
 
 # Keep the response binary until the HTTP status is known.
-RESPONSE=$(mktemp .rx-body.XXXXXXXX)
+OUTPUT=''
+if [ "$SERVICE" = "skill" ] && [ "$NAME" = "export_skill" ]; then
+  case "$#" in
+    1|2) ;;
+    4)
+      if [ "$3" != "--output" ]; then
+        echo '用法：export_skill JSON [--output 文件]' >&2
+        exit 2
+      fi
+      OUTPUT="$4"
+      [ -n "$OUTPUT" ] && [ ! -e "$OUTPUT" ] && [ ! -L "$OUTPUT" ] || {
+        echo '请选择一个不存在的输出文件路径。' >&2
+        exit 2
+      }
+      ;;
+    *) echo '用法：export_skill JSON [--output 文件]' >&2; exit 2 ;;
+  esac
+fi
+if [ -n "$OUTPUT" ]; then
+  PYTHON=$(find_python)
+  RESPONSE=$(mktemp -- "$(dirname -- "$OUTPUT")/.rx-body.XXXXXXXX")
+else
+  RESPONSE=$(mktemp .rx-body.XXXXXXXX)
+fi
 HEADERS="$RESPONSE.headers"
 trap 'rm -f "$RESPONSE" "$HEADERS"' EXIT
 trap 'exit 130' INT
@@ -172,7 +222,20 @@ if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
   cat "$RESPONSE" >&2
   exit 1
 fi
-if [ "$SERVICE" = "skill" ] && [ "${1-}" = "export_skill" ]; then
+if [ "$SERVICE" = "skill" ] && [ "$NAME" = "export_skill" ]; then
+  EXPECTED=$(awk 'tolower($1) == "x-rx-sha256:" { sub(/\r$/, "", $2); hash=$2 } END { print hash }' "$HEADERS")
+  ACTUAL=$(sha256sum "$RESPONSE" | cut -d' ' -f1)
+  if [[ ! "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || [ "$EXPECTED" != "$ACTUAL" ]; then
+    echo '导出失败：包摘要缺失或不匹配。' >&2
+    exit 1
+  fi
+  if [ -n "$OUTPUT" ]; then
+    # 同目录 hard link 原子发布文件，也不会覆盖执行期间新出现的目标。
+    "$PYTHON" -c 'import os, sys; os.link(sys.argv[1], sys.argv[2])' "$RESPONSE" "$OUTPUT" ||
+      { echo '导出失败：无法创建目标文件。' >&2; exit 1; }
+    printf '%s\n' "$OUTPUT"
+    exit 0
+  fi
   cat "$HEADERS" >&2
 fi
 cat "$RESPONSE"

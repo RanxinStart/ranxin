@@ -3,8 +3,9 @@ use ranxin_skill::folders::Target;
 use serde::Serialize;
 use uuid::Uuid;
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
 pub struct Folder {
+    #[schema(value_type = String, format = "uuid")]
     pub id: Uuid,
     pub name: String,
 }

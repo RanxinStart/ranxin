@@ -1,6 +1,10 @@
 use crate::{
-    error::{Error, Result},
-    modules::skill::{folder, service, storage},
+    error::{Error, ErrorBody, Result},
+    modules::skill::{
+        folder,
+        model::{Release, Uploaded},
+        service, storage,
+    },
     state::AppState,
 };
 use axum::{
@@ -13,10 +17,12 @@ use axum::{
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ranxin_skill::package::read_package;
 use serde::de::DeserializeOwned;
-use serde_json::{json, Value};
 use uuid::Uuid;
 
-use super::schema::{SearchSkills, SkillRef, UploadSkillQuery};
+use super::schema::{
+    FolderList, LoadedSkill, SearchSkills, SkillPackageBytes, SkillRef, SkillSearchResult,
+    UploadSkillQuery,
+};
 use super::sign::{Principal, Verifier};
 
 // ─── 原始请求体 ───────────────────────────────────────────────────────────
@@ -138,9 +144,9 @@ fn decode_folder(value: &str) -> Result<String> {
     description = "返回共享与项目文件夹。上传时用的 folder_id 从这里取。",
     request_body = super::schema::ListFolders,
     responses(
-        (status = 200, description = "文件夹数组"),
-        (status = 401, description = "签名缺失、无效或过期"),
-        (status = 503, description = "服务端未配置签名者"),
+        (status = 200, description = "技能文件夹", body = FolderList),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 503, description = "服务端未配置签名者", body = ErrorBody),
     ),
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
@@ -149,10 +155,10 @@ pub async fn list_folders(
     uri: Uri,
     headers: HeaderMap,
     body: RawBody,
-) -> Result<Json<Value>> {
+) -> Result<Json<FolderList>> {
     authorize(&state, &headers, &uri, &body.0).await?;
     let folders = folder::list(&state.pool).await?;
-    Ok(Json(json!({ "folders": folders })))
+    Ok(Json(FolderList { folders }))
 }
 
 #[utoipa::path(
@@ -160,12 +166,13 @@ pub async fn list_folders(
     path = "/api/agent/search_skills",
     tag = "skill",
     summary = "搜索已发布技能",
+    description = "每个技能只返回当前默认发布版，按技能名排序，最多 100 条。",
     request_body = SearchSkills,
     responses(
-        (status = 200, description = "技能数组"),
-        (status = 400, description = "参数无效"),
-        (status = 401, description = "签名缺失、无效或过期"),
-        (status = 503, description = "服务端未配置签名者"),
+        (status = 200, description = "当前默认发布版列表", body = SkillSearchResult),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 503, description = "服务端未配置签名者", body = ErrorBody),
     ),
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
@@ -174,7 +181,7 @@ pub async fn search_skills(
     uri: Uri,
     headers: HeaderMap,
     body: RawBody,
-) -> Result<Json<Value>> {
+) -> Result<Json<SkillSearchResult>> {
     authorize(&state, &headers, &uri, &body.0).await?;
     let input: SearchSkills = parse(&body.0)?;
     let tags = ranxin_skill::tags::validate(input.tags.as_deref().unwrap_or_default(), false)
@@ -186,7 +193,36 @@ pub async fn search_skills(
         .transpose()
         .map_err(|_| Error::bad("文件夹 ID 无效"))?;
     let releases = service::catalog(&state, input.query.as_deref(), &tags, folder_id).await?;
-    Ok(Json(json!({ "skills": releases })))
+    Ok(Json(SkillSearchResult { skills: releases }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/resolve_skill",
+    tag = "skill",
+    summary = "解析技能发布版本",
+    description = "只返回发布元数据，不读取技能包。省略版本取当前默认发布版。缓存命中按来源、技能名、版本和 SHA-256 判断。",
+    request_body = SkillRef,
+    responses(
+        (status = 200, description = "已发布技能元数据", body = Release),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 404, description = "技能或版本不存在", body = ErrorBody),
+        (status = 503, description = "签名者目录或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn resolve_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Release>> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let input: SkillRef = parse(&body.0)?;
+    service::resolve(&state, &input.name, input.version.as_deref())
+        .await
+        .map(Json)
 }
 
 #[utoipa::path(
@@ -194,15 +230,15 @@ pub async fn search_skills(
     path = "/api/agent/load_skill",
     tag = "skill",
     summary = "读取技能正文",
-    description = "返回 SKILL.md 正文、资源文件清单与包摘要。",
+    description = "返回正文、资源文件名和包摘要。仅需版本和摘要时使用 resolve_skill；需要文件内容时按明确版本导出技能包。",
     request_body = SkillRef,
     responses(
-        (status = 200, description = "技能正文与资源清单"),
-        (status = 400, description = "参数无效"),
-        (status = 401, description = "签名缺失、无效或过期"),
-        (status = 404, description = "技能或版本不存在"),
-        (status = 422, description = "技能包无法解析"),
-        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+        (status = 200, description = "技能正文与资源清单", body = LoadedSkill),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 404, description = "技能或版本不存在", body = ErrorBody),
+        (status = 422, description = "技能包无法解析", body = ErrorBody),
+        (status = 503, description = "服务端未配置签名者或处理繁忙", body = ErrorBody),
     ),
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
@@ -211,7 +247,7 @@ pub async fn load_skill(
     uri: Uri,
     headers: HeaderMap,
     body: RawBody,
-) -> Result<Json<Value>> {
+) -> Result<Json<LoadedSkill>> {
     authorize(&state, &headers, &uri, &body.0).await?;
     let input: SkillRef = parse(&body.0)?;
     let release = service::resolve(&state, &input.name, input.version.as_deref()).await?;
@@ -236,13 +272,13 @@ pub async fn load_skill(
         .filter(|name| name.as_str() != "SKILL.md")
         .cloned()
         .collect::<Vec<_>>();
-    Ok(Json(json!({
-        "name": release.name,
-        "version": release.version,
-        "sha256": release.sha256,
-        "document": document,
-        "resources": resources,
-    })))
+    Ok(Json(LoadedSkill {
+        name: release.name,
+        version: release.version,
+        sha256: release.sha256,
+        document: document.to_owned(),
+        resources,
+    }))
 }
 
 #[utoipa::path(
@@ -253,11 +289,16 @@ pub async fn load_skill(
     description = "直接返回 .skill 字节，响应头 x-rx-sha256 为摘要。结果必须落盘，不要按文本读取。",
     request_body = SkillRef,
     responses(
-        (status = 200, description = ".skill 文件字节", content_type = "application/octet-stream"),
-        (status = 400, description = "参数无效"),
-        (status = 401, description = "签名缺失、无效或过期"),
-        (status = 404, description = "技能或版本不存在"),
-        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+        (status = 200, description = ".skill 文件字节", body = inline(SkillPackageBytes), content_type = "application/octet-stream",
+            headers(
+                ("x-rx-sha256" = String, description = "包文件的 SHA-256"),
+                ("Content-Disposition" = String, description = "包含技能名和发布版本的文件名")
+            )
+        ),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 404, description = "技能或版本不存在", body = ErrorBody),
+        (status = 503, description = "服务端未配置签名者或处理繁忙", body = ErrorBody),
     ),
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
@@ -306,17 +347,17 @@ pub async fn export_skill(
                    任何一项被改动都会验签失败。需要签名者具备写权限。",
     params(UploadSkillQuery),
     request_body(
-        content = Vec<u8>,
+        content = inline(SkillPackageBytes),
         content_type = "application/octet-stream",
         description = "`.skill` 包的原始字节"
     ),
     responses(
-        (status = 200, description = "上传结果，含版本与摘要"),
-        (status = 400, description = "查询参数或技能包无效"),
-        (status = 401, description = "签名缺失、无效或过期"),
-        (status = 403, description = "签名者没有写权限"),
-        (status = 422, description = "技能包无法解析"),
-        (status = 503, description = "服务端未配置签名者或处理繁忙"),
+        (status = 200, description = "上传结果。published 为 true 时已自动发布，否则为草稿", body = Uploaded),
+        (status = 400, description = "查询参数或技能包无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 409, description = "版本冲突或技能状态冲突", body = ErrorBody),
+        (status = 503, description = "服务端未配置签名者或处理繁忙", body = ErrorBody),
     ),
     security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
 )]
@@ -326,7 +367,7 @@ pub async fn upload_skill(
     headers: HeaderMap,
     ApiQuery(query): ApiQuery<UploadSkillQuery>,
     body: RawBody,
-) -> Result<Json<Value>> {
+) -> Result<Json<Uploaded>> {
     let caller = authorize(&state, &headers, &uri, &body.0).await?;
     if !caller.can_write {
         return Err(Error(StatusCode::FORBIDDEN, "该签名者没有上传权限".into()));
@@ -342,8 +383,6 @@ pub async fn upload_skill(
     }
     let tags = query
         .tags
-        .as_deref()
-        .unwrap_or_default()
         .split(',')
         .filter(|item| !item.is_empty())
         .map(str::to_owned)
@@ -367,5 +406,5 @@ pub async fn upload_skill(
         Bytes::from(body.0),
     )
     .await?;
-    Ok(Json(json!(uploaded)))
+    Ok(Json(uploaded))
 }

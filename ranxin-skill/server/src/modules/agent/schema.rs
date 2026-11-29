@@ -1,4 +1,5 @@
-use serde::Deserialize;
+use crate::modules::skill::{folder::Folder, model::Release};
+use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 /// 列出文件夹，无参数。
@@ -25,7 +26,7 @@ pub struct SkillRef {
     /// 技能名，小写字母、数字与连字符
     #[schema(example = "cyberpunk-web-design")]
     pub name: String,
-    /// 版本号，省略时取最新
+    /// 已发布的版本号，省略或 null 时取当前默认发布版（也可能是回滚后的旧版本）
     #[serde(default)]
     #[schema(example = "1.0.0")]
     pub version: Option<String>,
@@ -35,12 +36,12 @@ pub struct SkillRef {
 #[derive(Debug, Deserialize, ToSchema, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct UploadSkillQuery {
-    /// 语义化版本，如 1.2.0
+    /// 三段无前导零的数字版本号，如 1.2.0。
     #[schema(example = "1.2.0")]
     pub version: String,
-    /// 逗号分隔的标签，可为空
-    #[serde(default)]
-    pub tags: Option<String>,
+    /// 至少一个预设标签，多个标签用半角逗号分隔。
+    #[schema(example = "development,testing")]
+    pub tags: String,
     /// 目标文件夹 UUID，与 create_folder 二选一
     #[serde(default)]
     pub folder_id: Option<String>,
@@ -48,3 +49,27 @@ pub struct UploadSkillQuery {
     #[serde(default)]
     pub create_folder: Option<String>,
 }
+
+#[derive(Serialize, ToSchema)]
+pub struct FolderList {
+    pub folders: Vec<Folder>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct SkillSearchResult {
+    pub skills: Vec<Release>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct LoadedSkill {
+    pub name: String,
+    pub version: String,
+    pub sha256: String,
+    pub document: String,
+    /// 技能包内的路径清单。
+    pub resources: Vec<String>,
+}
+
+#[derive(ToSchema)]
+#[schema(format = "binary")]
+pub struct SkillPackageBytes(String);

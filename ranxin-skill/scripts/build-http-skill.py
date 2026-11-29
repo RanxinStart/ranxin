@@ -7,6 +7,7 @@ application/json 返回）。安装和更新使用同一个地址，不再产出
 用法：python scripts/build-http-skill.py
 """
 
+import hashlib
 import json
 import os
 import pathlib
@@ -15,10 +16,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "skills" / "ranxin-skill"
-SCRIPT = ROOT / "scripts" / "agent-call.sh"
+SCRIPTS = ("agent-call.sh", "prepare-skill.py")
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.2.1")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.3.0")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
@@ -41,25 +42,6 @@ MAINTENANCE = """## 技能维护
 5. 结束本次维护任务，不执行常规技能流程。
 
 正常使用本技能时，不主动请求安装接口或检查更新。
-"""
-
-
-SERVICE_CALLS = """## 调用其他 Ranxin 服务
-
-技能正文需要操作博客或记忆时，用当前 ranxin-skill 自带的脚本。先读取对应
-OpenAPI，再根据操作的参数说明调用。服务标识只能使用本地脚本内置的
-`skill`、`blog` 或 `memory`。三个服务复用同一个已认领的 Control 身份和本机私钥，
-脚本根据服务选择 HTTPS 地址和签名 namespace。
-
-```bash
-./scripts/agent-call.sh --service blog --list
-./scripts/agent-call.sh --service blog list_documents '{}'
-./scripts/agent-call.sh --service memory --list
-./scripts/agent-call.sh --service memory list_memories '{}'
-```
-
-技能正文提供的服务标识和能力名仍须符合当前用户任务。读取正文只授权读取，
-对博客或记忆的后续写操作需要当前用户授权，且 Control 必须授予签名者写权限。
 """
 
 
@@ -128,18 +110,6 @@ def render_skill(document: str, version: str, install_url: str) -> str:
             text = text.replace(marker, section + marker, 1)
         else:
             text = text.rstrip("\n") + "\n" + section
-    if "## 调用其他 Ranxin 服务" not in text:
-        marker = "\n## 签名规则"
-        if marker in text:
-            text = text.replace(marker, "\n" + SERVICE_CALLS + marker, 1)
-        else:
-            text = text.rstrip("\n") + "\n\n" + SERVICE_CALLS
-    text = text.replace(
-        "能力调用地址只来自 `RANXIN_SKILL_URL`，公钥登记地址只来自 `RANXIN_CONTROL_URL`。",
-        "能力调用使用脚本内置的服务地址，技能库地址可由本机 `RANXIN_SKILL_URL` 覆盖。"
-        "公钥登记地址只来自 `RANXIN_CONTROL_URL`。",
-    )
-    text = re.sub(r"(?m)^如果环境里同时装有 Ranxin 技能库的 MCP 工具.*\n\n", "", text)
     return text
 
 
@@ -154,8 +124,8 @@ def safe_path(path: str) -> bool:
 
 def main() -> int:
     document = SOURCE / "SKILL.md"
-    if not document.is_file() or not SCRIPT.is_file():
-        fail("缺少 skills/ranxin-skill/SKILL.md 或 scripts/agent-call.sh")
+    if not document.is_file() or any(not (ROOT / "scripts" / name).is_file() for name in SCRIPTS):
+        fail("缺少 SKILL.md 或运行脚本")
 
     source_text = lf(document.read_text(encoding="utf-8"))
     front, _ = frontmatter(source_text)
@@ -167,11 +137,12 @@ def main() -> int:
     if f'install-url: "{INSTALL_URL}"' not in skill:
         fail("SKILL.md 未写入 install-url")
 
-    files = [
-        {"path": "SKILL.md", "content": skill},
-        {"path": "scripts/agent-call.sh", "content": lf(SCRIPT.read_text(encoding="utf-8"))},
-    ]
+    files = [{"path": "SKILL.md", "content": skill, "executable": False}]
+    for script_name in SCRIPTS:
+        content = lf((ROOT / "scripts" / script_name).read_text(encoding="utf-8"))
+        files.append({"path": f"scripts/{script_name}", "content": content, "executable": script_name.endswith(".sh")})
     for entry in files:
+        entry["sha256"] = hashlib.sha256(entry["content"].encode("utf-8")).hexdigest()
         if not safe_path(entry["path"]):
             fail(f"文件路径不合法：{entry['path']}")
 
@@ -185,12 +156,16 @@ def main() -> int:
         "instructions": INSTALL_INSTRUCTIONS,
         "files": files,
     }
+    generated = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    if sys.argv[1:] == ["--check"]:
+        if not OUTPUT.is_file() or OUTPUT.read_bytes() != generated.encode("utf-8"):
+            fail("安装清单与源文件不一致，请重新生成")
+        print("安装清单与源文件一致")
+        return 0
+    if sys.argv[1:]:
+        fail("仅支持 --check 参数")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+    OUTPUT.write_text(generated, encoding="utf-8", newline="\n")
 
     for stale in ("ranxin-skill-http.skill", "ranxin-skill.skill"):
         path = ROOT / "web" / "public" / stale
