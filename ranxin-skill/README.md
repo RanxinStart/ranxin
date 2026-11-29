@@ -69,12 +69,13 @@ HTTP 上传前调用 `list_folders`。先根据当前仓库和已知的技能适
 curl -sS https://skill.ranxin.cc/skill/install
 ```
 
-返回 `skill.install` 安装描述（`application/json`），`files` 里是 `SKILL.md` 与 `scripts/agent-call.sh` 的完整文本。`files[].path` 相对于技能根目录 `<客户端 skills 目录>/<name>/`，例如 WorkBuddy 用户级为 `~/.workbuddy/skills/ranxin-skill/`，实际写入 `SKILL.md` 与 `scripts/agent-call.sh`，后者加可执行位。已安装时覆盖同路径文件，不删除本地额外文件。单 Skill 项目不需要 `name` 参数。
+返回 `skill.install` 安装描述（`application/json`），`files` 里提供 `SKILL.md` 和运行脚本的完整文本、SHA-256 及执行权限标记。`files[].path` 相对于技能根目录 `<客户端 skills 目录>/<name>/`，例如 WorkBuddy 用户级为 `~/.workbuddy/skills/ranxin-skill/`，按相对路径写入清单中的文件，并按 `executable` 设置执行权限。已安装时覆盖同路径文件，不删除本地额外文件。单 Skill 项目不需要 `name` 参数。
 
-安装描述由 `scripts/build-http-skill.py` 生成到 `web/public/skill/install`，版本号在脚本的 `SKILL_VERSION`。源文件在 `skills/ranxin-skill/SKILL.md`，脚本直接复用 `scripts/agent-call.sh`；构建时会自动注入 `metadata.version`、`metadata.install-url` 和维护指令，原始 Skill 不需要手写这些内容。改完源文件后重新生成，产物随源码一起提交：
+安装描述由 `scripts/build-http-skill.py` 生成到 `web/public/skill/install`，版本号在脚本的 `SKILL_VERSION`。源文件在 `skills/ranxin-skill/SKILL.md`，调用和缓存脚本复用 `scripts/agent-call.sh` 与 `scripts/prepare-skill.py`；构建时会自动注入 `metadata.version`、`metadata.install-url` 和维护指令，原始 Skill 不需要手写这些内容。改完源文件后重新生成，产物随源码一起提交：
 
 ```bash
 python scripts/build-http-skill.py
+python scripts/build-http-skill.py --check
 ```
 
 能力清单直接读取服务端生成的 OpenAPI。修改默认域名或签名 namespace 时，要同步更新本机调用脚本并重新生成安装描述。`server/src/package.rs` 的测试会校验安装描述与 Skill 内容一致。
@@ -106,10 +107,15 @@ principal 由 Control 生成且不可修改；换密钥就是新的 principal。
 ./scripts/agent-call.sh --list
 ./scripts/agent-call.sh list_folders
 ./scripts/agent-call.sh search_skills '{"query":"deploy","tags":["operations"]}'
-./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' > example.skill
+./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' --output example.skill
 ```
 
-`export_skill` 直接返回包字节，响应头 `x-rx-sha256` 给出摘要，客户端应自行校验。能力调用不经过 JWT 中间件。
+`export_skill` 返回包字节。客户端核验 HTTP 状态和响应头 `x-rx-sha256`，`--output` 使用 Python 3.9+，只在验证成功后创建目标文件。旧版的二进制标准输出仍可使用。
+
+带脚本和资源的技能用 `bash ./scripts/agent-call.sh --prepare <技能名> [版本]`。
+脚本使用 Python 3.9+，先调用签名的 `resolve_skill`，省略版本时查当前默认发布版。
+按来源、版本和摘要复用本地包。缓存未命中时，按明确版本下载、校验和解压。
+同一任务使用返回的同一目录，新任务重新解析默认版。
 
 `upload_skill` 把 `.skill` 文件的字节作为请求体，元数据放在查询参数里，顺序固定为 `version`、`tags`，然后 `folder_id` 或 `create_folder` 二选一。`create_folder` 的值是项目名的 base64url 编码，用于避免非 ASCII 字符在查询串里编码不一致。签名串的路径段包含完整查询串，因此文件内容、版本、标签和目标文件夹被同一次签名覆盖，改动任何一项都会验签失败。上传要求签名者映射到 `admin` 或 `super_admin` 账号；角色降级后最迟 60 秒失去写权限。
 

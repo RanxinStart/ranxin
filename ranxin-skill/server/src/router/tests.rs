@@ -228,7 +228,15 @@ async fn openapi_describes_capabilities_and_signature() {
         .find(|param| param["name"] == "version")
         .unwrap();
     assert_eq!(version["required"], true);
-    assert_eq!(spec["paths"].as_object().unwrap().len(), 5);
+    let tags = params.iter().find(|param| param["name"] == "tags").unwrap();
+    assert_eq!(tags["required"], true);
+    assert!(tags["description"].as_str().unwrap().contains("development"));
+    let binary = &upload["requestBody"]["content"]["application/octet-stream"]["schema"];
+    assert_eq!(binary["type"], "string");
+    assert_eq!(binary["format"], "binary");
+    let resolve = &spec["paths"]["/api/agent/resolve_skill"]["post"]["responses"];
+    assert!(resolve["200"]["content"]["application/json"]["schema"].is_object());
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 6);
 }
 
 #[tokio::test]

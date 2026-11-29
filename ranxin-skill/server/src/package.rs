@@ -295,6 +295,17 @@ mod tests {
         assert!(files
             .iter()
             .any(|file| file["path"] == "scripts/agent-call.sh"));
+        assert!(files.iter().any(|file| file["path"] == "scripts/prepare-skill.py"));
+        for file in files {
+            let content = file["content"].as_str().unwrap();
+            let path = file["path"].as_str().unwrap();
+            if path.starts_with("scripts/") {
+                let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
+                assert_eq!(content, std::fs::read_to_string(source).unwrap().replace("\r\n", "\n"));
+            }
+            assert_eq!(file["sha256"].as_str().unwrap(), sha256(content.as_bytes()));
+            assert_eq!(file["executable"].as_bool().unwrap(), file["path"] == "scripts/agent-call.sh");
+        }
     }
 }
 pub fn valid_filename(filename: &str) -> bool {

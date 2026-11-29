@@ -1,7 +1,7 @@
 mod bundle;
 pub(super) mod folder;
 pub(super) mod handler;
-mod model;
+pub(super) mod model;
 pub(super) mod service;
 mod settings;
 pub(super) mod storage;

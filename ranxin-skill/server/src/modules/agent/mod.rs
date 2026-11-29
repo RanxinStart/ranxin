@@ -26,12 +26,15 @@ pub fn routes() -> Router<AppState> {
     let (router, mut api) = OpenApiRouter::new()
         .routes(routes!(handler::list_folders))
         .routes(routes!(handler::search_skills))
+        .routes(routes!(handler::resolve_skill))
         .routes(routes!(handler::load_skill))
         .routes(routes!(handler::export_skill))
         .routes(routes!(handler::upload_skill))
         .split_for_parts();
 
     api.info.title = "Ranxin 技能库 Agent API".into();
+    api.info.contact = None;
+    api.info.license = None;
     api.info.version = env!("CARGO_PKG_VERSION").into();
     api.info.description = Some(
         "技能库的 Agent 能力接口。每个能力一条 POST 路径；除 upload_skill 外参数都在 JSON 请求体里。\
@@ -46,7 +49,7 @@ pub fn routes() -> Router<AppState> {
         "RxPrincipal",
         SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
             "x-rx-principal",
-            "在 Control 登记过的签名者名称，如 ranxin",
+            "在 Control 认领并启用的签名者名称",
         ))),
     );
     components.add_security_scheme(
@@ -63,6 +66,29 @@ pub fn routes() -> Router<AppState> {
             "ssh-keygen -Y sign -n ranxin-skill 输出（base64），对 x-rx-canon 解码后的字符串签名",
         ))),
     );
+
+    let labels = ranxin_skill::tags::TAGS
+        .iter()
+        .map(|tag| format!("{}（{}）", tag.id, tag.label))
+        .collect::<Vec<_>>()
+        .join("、");
+    if let Some(upload) = api
+        .paths
+        .paths
+        .get_mut("/api/agent/upload_skill")
+        .and_then(|path| path.post.as_mut())
+    {
+        if let Some(tags) = upload.parameters.as_mut().and_then(|params| {
+            params.iter_mut().find_map(|param| match param {
+                utoipa::openapi::RefOr::T(value) if value.name == "tags" => Some(value),
+                _ => None,
+            })
+        }) {
+            tags.description = Some(format!(
+                "至少一个预设标签，多个标签用半角逗号分隔。可选值：{labels}。"
+            ));
+        }
+    }
 
     let spec = Arc::new(api);
     router
