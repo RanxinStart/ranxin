@@ -7,6 +7,8 @@
 #       agent-call.sh --prepare <技能名> [版本]
 #       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
 #       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
+#       agent-call.sh import_folder_bundle <ZIP 文件> <folder_id> [补用标签]
+#       agent-call.sh export_folder_bundle '{"folder_id":"..."}' --output folder.zip
 set -euo pipefail
 
 SERVICE=skill
@@ -139,7 +141,7 @@ if [ ! -f "$KEY" ] || [ -z "$PRINCIPAL" ]; then
   register_key
 fi
 
-if [ "$SERVICE" = "skill" ] && [ "${1-}" = "upload_skill" ]; then
+if [ "$SERVICE" = "skill" ] && [ "$NAME" = "upload_skill" ]; then
   FILE="${2:?用法: agent-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
   VERSION="${3:?缺少版本号}"
   TAGS="${4:?缺少标签}"
@@ -154,6 +156,19 @@ if [ "$SERVICE" = "skill" ] && [ "${1-}" = "upload_skill" ]; then
   esac
   DIGEST=$(sha256sum "$FILE" | cut -d' ' -f1)
   TYPE='application/octet-stream'
+  SOURCE="@$FILE"
+elif [ "$SERVICE" = "skill" ] && [ "$NAME" = "import_folder_bundle" ]; then
+  FILE="${2:?用法: agent-call.sh import_folder_bundle <ZIP 文件> <folder_id> [补用标签]}"
+  FOLDER="${3:?缺少 folder_id}"
+  TAGS="${4-}"
+  if [[ ! "$FOLDER" =~ ^[0-9a-fA-F-]{36}$ || ! "$TAGS" =~ ^[a-z0-9,-]*$ || "$#" -gt 4 ]]; then
+    echo '文件夹 ID 或补用标签格式无效。' >&2
+    exit 2
+  fi
+  TARGET="/api/agent/import_folder_bundle?folder_id=$FOLDER"
+  [ -z "$TAGS" ] || TARGET="$TARGET&fallback_tags=$TAGS"
+  DIGEST=$(sha256sum -- "$FILE" | cut -d' ' -f1)
+  TYPE='application/zip'
   SOURCE="@$FILE"
 else
   BODY="${2-}"
@@ -177,12 +192,14 @@ SIG_B64=$(printf '%s' "$SIGNATURE" | b64)
 
 # Keep the response binary until the HTTP status is known.
 OUTPUT=''
-if [ "$SERVICE" = "skill" ] && [ "$NAME" = "export_skill" ]; then
+BINARY_EXPORT=false
+if [ "$SERVICE" = "skill" ] && { [ "$NAME" = "export_skill" ] || [ "$NAME" = "export_folder_bundle" ]; }; then
+  BINARY_EXPORT=true
   case "$#" in
     1|2) ;;
     4)
       if [ "$3" != "--output" ]; then
-        echo '用法：export_skill JSON [--output 文件]' >&2
+        echo "用法：$NAME JSON [--output 文件]" >&2
         exit 2
       fi
       OUTPUT="$4"
@@ -191,7 +208,7 @@ if [ "$SERVICE" = "skill" ] && [ "$NAME" = "export_skill" ]; then
         exit 2
       }
       ;;
-    *) echo '用法：export_skill JSON [--output 文件]' >&2; exit 2 ;;
+    *) echo "用法：$NAME JSON [--output 文件]" >&2; exit 2 ;;
   esac
 fi
 if [ -n "$OUTPUT" ]; then
@@ -205,7 +222,7 @@ trap 'rm -f "$RESPONSE" "$HEADERS"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 CURL_HEADERS=()
-if [ "$SERVICE" = "skill" ] && [ "${1-}" = "export_skill" ]; then
+if "$BINARY_EXPORT"; then
   CURL_HEADERS=(-D "$HEADERS")
 fi
 STATUS=$(curl -sS "${CURL_HEADERS[@]}" -X POST "$BASE$TARGET" -o "$RESPONSE" -w '%{http_code}' \
@@ -222,7 +239,7 @@ if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
   cat "$RESPONSE" >&2
   exit 1
 fi
-if [ "$SERVICE" = "skill" ] && [ "$NAME" = "export_skill" ]; then
+if "$BINARY_EXPORT"; then
   EXPECTED=$(awk 'tolower($1) == "x-rx-sha256:" { sub(/\r$/, "", $2); hash=$2 } END { print hash }' "$HEADERS")
   ACTUAL=$(sha256sum "$RESPONSE" | cut -d' ' -f1)
   if [[ ! "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || [ "$EXPECTED" != "$ACTUAL" ]; then

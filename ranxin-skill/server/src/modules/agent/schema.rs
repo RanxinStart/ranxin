@@ -6,6 +6,75 @@ use utoipa::{IntoParams, ToSchema};
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct ListFolders {}
 
+#[derive(Deserialize, ToSchema)]
+pub struct SkillName {
+    pub name: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FolderFilter {
+    #[schema(value_type = Option<String>, format = "uuid")]
+    pub folder_id: Option<uuid::Uuid>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FolderRef {
+    #[schema(value_type = String, format = "uuid")]
+    pub folder_id: uuid::Uuid,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct RenameFolder {
+    #[schema(value_type = String, format = "uuid")]
+    pub folder_id: uuid::Uuid,
+    /// 新名称，去掉首尾空白后为 1–80 个字符。
+    pub name: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct DraftRef {
+    #[schema(value_type = String, format = "uuid")]
+    pub draft_id: uuid::Uuid,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct PublishDraft {
+    #[schema(value_type = String, format = "uuid")]
+    pub draft_id: uuid::Uuid,
+    /// list_drafts 返回的草稿摘要。
+    pub sha256: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ActivateVersion {
+    pub name: String,
+    pub version: String,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ImportBundleQuery {
+    #[param(value_type = String, format = "uuid")]
+    pub folder_id: uuid::Uuid,
+    /// 可选。旧技能缺少标签时使用的预设标签，多个标签以半角逗号分隔。
+    pub fallback_tags: Option<String>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CreateFolder {
+    /// 项目文件夹名称，去掉首尾空白后为 1–80 个字符。
+    #[schema(example = "ranxin")]
+    pub name: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CreatedFolder {
+    /// 用于上传或移动技能的文件夹。
+    pub folder: Folder,
+    /// 本次是否新建文件夹。同名已存在时为 false。
+    pub created: bool,
+}
+
 /// 搜索已发布技能。
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct SearchSkills {

@@ -1,8 +1,9 @@
 use crate::{
     error::{Error, ErrorBody, Result},
     modules::skill::{
-        folder,
-        model::{Release, Uploaded},
+        bundle::{self, ImportItem},
+        folder::{self, Folder},
+        model::{ArchivedSkill, Release, Revision, Uploaded},
         service, storage,
     },
     state::AppState,
@@ -20,8 +21,9 @@ use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
 use super::schema::{
-    FolderList, LoadedSkill, MoveSkill, MovedSkill, SearchSkills, SkillPackageBytes, SkillRef, SkillSearchResult,
-    UploadSkillQuery,
+    ActivateVersion, CreateFolder, CreatedFolder, DraftRef, FolderFilter, FolderList, FolderRef,
+    ImportBundleQuery, LoadedSkill, MoveSkill, MovedSkill, PublishDraft, RenameFolder,
+    SearchSkills, SkillName, SkillPackageBytes, SkillRef, SkillSearchResult, UploadSkillQuery,
 };
 use super::sign::{Principal, Verifier};
 
@@ -39,9 +41,13 @@ impl<S: Send + Sync> axum::extract::FromRequest<S> for RawBody {
         req: axum::extract::Request,
         state: &S,
     ) -> std::result::Result<Self, Self::Rejection> {
-        let bytes = Bytes::from_request(req, state)
-            .await
-            .map_err(|_| Error::bad("无法读取请求体"))?;
+        let bytes = Bytes::from_request(req, state).await.map_err(|error| {
+            if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                Error(StatusCode::PAYLOAD_TOO_LARGE, "请求体超过大小限制".into())
+            } else {
+                Error::bad("无法读取请求体")
+            }
+        })?;
         Ok(RawBody(bytes.to_vec()))
     }
 }
@@ -110,6 +116,50 @@ fn verifier_clone(state: &AppState) -> Option<std::sync::Arc<Verifier>> {
     state.signer.clone()
 }
 
+fn require_write(caller: &Principal) -> Result<()> {
+    if !caller.can_write {
+        return Err(Error(StatusCode::FORBIDDEN, "签名者没有写权限".into()));
+    }
+    Ok(())
+}
+
+fn require_publish(caller: &Principal) -> Result<()> {
+    if !caller.can_publish {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "此能力需要超级管理员签名权限".into(),
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod permission_tests {
+    use super::*;
+
+    #[test]
+    fn publisher_permissions_are_distinct_from_editor_permissions() {
+        let mut caller = Principal {
+            name: "test".into(),
+            user_id: 1,
+            can_write: false,
+            can_publish: false,
+        };
+        assert_eq!(
+            require_write(&caller).err().unwrap().0,
+            StatusCode::FORBIDDEN
+        );
+        caller.can_write = true;
+        assert!(require_write(&caller).is_ok());
+        assert_eq!(
+            require_publish(&caller).err().unwrap().0,
+            StatusCode::FORBIDDEN
+        );
+        caller.can_publish = true;
+        assert!(require_publish(&caller).is_ok());
+    }
+}
+
 fn header<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str> {
     headers
         .get(name)
@@ -138,6 +188,377 @@ fn decode_folder(value: &str) -> Result<String> {
 
 #[utoipa::path(
     post,
+    path = "/api/agent/list_skill_versions",
+    tag = "skill",
+    summary = "列出已发布版本",
+    description = "返回最多 100 个版本，active 标记当前启用版本。",
+    request_body = SkillName,
+    responses(
+        (status = 200, description = "列出已发布版本成功", body = [Release]),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn list_skill_versions(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Vec<Release>>> {
+    authorize(&state, &headers, &uri, &body.0).await?;
+    let input: SkillName = parse(&body.0)?;
+    Ok(Json(service::history(&state, &input.name).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/list_drafts",
+    tag = "skill",
+    summary = "列出待发布草稿",
+    description = "返回最多 100 条最新草稿，发布时使用草稿 id 与 SHA-256。",
+    request_body = FolderFilter,
+    responses(
+        (status = 200, description = "列出待发布草稿成功", body = [Revision]),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn list_drafts(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Vec<Revision>>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: FolderFilter = parse(&body.0)?;
+    Ok(Json(service::revisions(&state, input.folder_id).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/publish_draft",
+    tag = "skill",
+    summary = "发布草稿",
+    description = "要求超级管理员签名权限。仅发布指定 id 与摘要匹配的最新草稿。",
+    request_body = PublishDraft,
+    responses(
+        (status = 204, description = "发布草稿成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn publish_draft(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_publish(&caller)?;
+    let input: PublishDraft = parse(&body.0)?;
+    service::publish(&state, caller.user_id, input.draft_id, &input.sha256).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/activate_skill_version",
+    tag = "skill",
+    summary = "启用已发布版本",
+    description = "要求超级管理员签名权限。可启用历史发布版以完成回滚。",
+    request_body = ActivateVersion,
+    responses(
+        (status = 204, description = "启用已发布版本成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn activate_skill_version(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_publish(&caller)?;
+    let input: ActivateVersion = parse(&body.0)?;
+    service::activate(&state, caller.user_id, &input.name, &input.version).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/rename_folder",
+    tag = "skill",
+    summary = "重命名项目文件夹",
+    description = "文件夹 UUID 保持不变。共享文件夹受保护。",
+    request_body = RenameFolder,
+    responses(
+        (status = 200, description = "重命名项目文件夹成功", body = Folder),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn rename_folder(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Folder>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: RenameFolder = parse(&body.0)?;
+    Ok(Json(
+        service::rename_folder(&state, input.folder_id, &input.name, caller.user_id).await?,
+    ))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/delete_empty_folder",
+    tag = "skill",
+    summary = "删除空项目文件夹",
+    description = "仅允许删除无技能、无草稿且无归档技能的项目文件夹。共享文件夹受保护。",
+    request_body = FolderRef,
+    responses(
+        (status = 204, description = "删除空项目文件夹成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn delete_empty_folder(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: FolderRef = parse(&body.0)?;
+    service::delete_empty_folder(&state, input.folder_id, caller.user_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/archive_skill",
+    tag = "skill",
+    summary = "归档技能",
+    description = "要求超级管理员签名权限。归档后从发布目录隐藏，保留历史。",
+    request_body = SkillName,
+    responses(
+        (status = 204, description = "归档技能成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn archive_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_publish(&caller)?;
+    let input: SkillName = parse(&body.0)?;
+    service::set_archived(&state, caller.user_id, &input.name, true).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/list_archived_skills",
+    tag = "skill",
+    summary = "列出已归档技能",
+    description = "要求超级管理员签名权限。可按文件夹过滤。",
+    request_body = FolderFilter,
+    responses(
+        (status = 200, description = "列出已归档技能成功", body = [ArchivedSkill]),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn list_archived_skills(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Vec<ArchivedSkill>>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_publish(&caller)?;
+    let input: FolderFilter = parse(&body.0)?;
+    Ok(Json(service::archived(&state, input.folder_id).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/restore_skill",
+    tag = "skill",
+    summary = "恢复归档技能",
+    description = "要求超级管理员签名权限。恢复技能原有版本和文件夹归属。",
+    request_body = SkillName,
+    responses(
+        (status = 204, description = "恢复归档技能成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn restore_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_publish(&caller)?;
+    let input: SkillName = parse(&body.0)?;
+    service::set_archived(&state, caller.user_id, &input.name, false).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/delete_draft",
+    tag = "skill",
+    summary = "删除待发布草稿",
+    description = "只允许删除该版本最新的未发布草稿。",
+    request_body = DraftRef,
+    responses(
+        (status = 204, description = "删除待发布草稿成功"),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 404, description = "目标记录不存在", body = ErrorBody),
+        (status = 409, description = "目标状态冲突", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn delete_draft(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<StatusCode> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: DraftRef = parse(&body.0)?;
+    service::delete_draft(&state, caller.user_id, input.draft_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/export_folder_bundle",
+    tag = "skill",
+    summary = "导出文件夹 ZIP",
+    description = "导出当前启用的发布版本，最多 99 个技能及 16 MiB。ZIP 附带 x-rx-sha256 响应头。",
+    request_body = FolderRef,
+    responses(
+        (status = 200, description = "文件夹 ZIP", body = inline(SkillPackageBytes), content_type = "application/zip",
+            headers(("x-rx-sha256" = String, description = "ZIP 文件的 SHA-256"))
+        ),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 429, description = "技能包处理繁忙", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn export_folder_bundle(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Response> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    let input: FolderRef = parse(&body.0)?;
+    bundle::export_bundle(&state, caller.user_id, input.folder_id).await
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/import_folder_bundle",
+    tag = "skill",
+    summary = "导入文件夹 ZIP",
+    description = "请求体为 ZIP 原始字节。按技能报告成功或失败，返回 200 时仍须检查每项 error 和 published。",
+    params(ImportBundleQuery),
+    request_body(content = inline(SkillPackageBytes), content_type = "application/zip"),
+    responses(
+        (status = 200, description = "导入结果，逐项检查错误与发布状态", body = [ImportItem]),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者权限不足", body = ErrorBody),
+        (status = 429, description = "技能包处理繁忙", body = ErrorBody),
+        (status = 413, description = "ZIP 超过 16 MiB", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn import_folder_bundle(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Vec<ImportItem>>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let Query(input) = Query::<ImportBundleQuery>::try_from_uri(&uri)
+        .map_err(|error| Error::bad(format!("参数无效: {error}")))?;
+    let _permit = crate::modules::skill::handler::permit(&state)?;
+    Ok(Json(
+        bundle::import_bundle(
+            &state,
+            caller.user_id,
+            input.folder_id,
+            input.fallback_tags.as_deref(),
+            Bytes::from(body.0),
+        )
+        .await?,
+    ))
+}
+
+#[utoipa::path(
+    post,
     path = "/api/agent/list_folders",
     tag = "skill",
     summary = "列出技能文件夹",
@@ -159,6 +580,37 @@ pub async fn list_folders(
     authorize(&state, &headers, &uri, &body.0).await?;
     let folders = folder::list(&state.pool).await?;
     Ok(Json(FolderList { folders }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/create_folder",
+    tag = "skill",
+    summary = "独立创建项目文件夹",
+    description = "无需上传技能。忽略名称首尾空白与大小写；同名已存在时返回原文件夹及 created=false。后续上传或移动使用返回的 folder.id。",
+    request_body = CreateFolder,
+    responses(
+        (status = 200, description = "新建或已存在的项目文件夹", body = CreatedFolder),
+        (status = 400, description = "参数无效或名称为共享文件夹保留名", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn create_folder(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<CreatedFolder>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    if !caller.can_write {
+        return Err(Error(StatusCode::FORBIDDEN, "签名者没有写权限".into()));
+    }
+    let input: CreateFolder = parse(&body.0)?;
+    let (folder, created) = service::create_folder(&state, &input.name, caller.user_id).await?;
+    Ok(Json(CreatedFolder { folder, created }))
 }
 
 #[utoipa::path(

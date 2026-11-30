@@ -240,7 +240,34 @@ async fn openapi_describes_capabilities_and_signature() {
     assert_eq!(move_skill["operationId"], "move_skill");
     assert!(move_skill["responses"]["403"].is_object());
     assert!(move_skill["responses"]["409"].is_object());
-    assert_eq!(spec["paths"].as_object().unwrap().len(), 7);
+    let create_folder = &spec["paths"]["/api/agent/create_folder"]["post"];
+    assert_eq!(create_folder["operationId"], "create_folder");
+    assert!(create_folder["responses"]["403"].is_object());
+    assert!(create_folder["responses"]["400"].is_object());
+    for operation in [
+        "list_skill_versions",
+        "list_drafts",
+        "publish_draft",
+        "activate_skill_version",
+        "rename_folder",
+        "delete_empty_folder",
+        "archive_skill",
+        "list_archived_skills",
+        "restore_skill",
+        "delete_draft",
+        "export_folder_bundle",
+        "import_folder_bundle",
+    ] {
+        let path = format!("/api/agent/{operation}");
+        let method = &spec["paths"][path.as_str()]["post"];
+        assert_eq!(method["operationId"], operation);
+        assert!(method["responses"]["401"].is_object());
+    }
+    let import = &spec["paths"]["/api/agent/import_folder_bundle"]["post"];
+    assert!(import["requestBody"]["content"]["application/zip"]["schema"].is_object());
+    let export = &spec["paths"]["/api/agent/export_folder_bundle"]["post"];
+    assert!(export["responses"]["200"]["content"]["application/zip"]["schema"].is_object());
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 20);
 }
 
 #[tokio::test]
@@ -305,6 +332,42 @@ async fn agent_listing_is_public_and_calls_require_signature() {
         )
         .map(Arc::new),
     });
+    for operation in [
+        "list_skill_versions",
+        "list_drafts",
+        "publish_draft",
+        "activate_skill_version",
+        "rename_folder",
+        "delete_empty_folder",
+        "archive_skill",
+        "list_archived_skills",
+        "restore_skill",
+        "delete_draft",
+        "export_folder_bundle",
+        "import_folder_bundle",
+    ] {
+        let uri = format!("/api/agent/{operation}");
+        assert_eq!(
+            request(&signed, Method::POST, &uri, None, "application/json", "{}")
+                .await
+                .status(),
+            StatusCode::UNAUTHORIZED,
+            "{operation}"
+        );
+    }
+    assert_eq!(
+        request(
+            &signed,
+            Method::POST,
+            "/api/agent/create_folder",
+            None,
+            "application/json",
+            r#"{"name":"example"}"#,
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
     assert_eq!(
         request(
             &signed,
