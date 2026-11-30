@@ -11,6 +11,20 @@ pub const MAX_PACKAGE: usize = 16 * 1024 * 1024;
 const MAX_FILES: usize = 256;
 const MAX_EXPANDED: usize = 32 * 1024 * 1024;
 const MAX_FILE: usize = 8 * 1024 * 1024;
+pub const UPLOAD_RULES_VERSION: &str = "1.0.0";
+
+pub fn upload_rules() -> String {
+    format!(
+        "包规范 {UPLOAD_RULES_VERSION}。请求体为 .skill ZIP 原始字节。ZIP 上限 {} MiB，最多 {MAX_FILES} 个条目，解压总量上限 {} MiB，单文件上限 {} MiB。\
+         根目录须有 UTF-8 SKILL.md（允许统一外层目录），最多 64 KiB，含非空正文和 YAML name、description。\
+         name 最长 64 字符，只用小写 ASCII 字母、数字和连接分段的连字符；description 非空且最长 1024 字符。\
+         路径使用 ASCII 字母、数字、下划线、连字符或点，分段最长 100 字符，总长上限 240；拒绝隐藏路径、Windows 保留名、链接、大小写重名及路径冲突。\
+         拒绝常见私钥文本标记。",
+        MAX_PACKAGE / (1024 * 1024),
+        MAX_EXPANDED / (1024 * 1024),
+        MAX_FILE / (1024 * 1024),
+    )
+}
 
 #[derive(Debug, Deserialize)]
 pub struct Metadata {
@@ -204,6 +218,13 @@ pub fn repack(package: &Package) -> Result<Vec<u8>, String> {
     pack_files(&package.files)
 }
 
+/// Validates a package and produces the normalized bytes used by upload.
+pub fn prepare_upload(bytes: &[u8]) -> Result<(Metadata, usize, Vec<u8>), String> {
+    let package = read_package(bytes)?;
+    let normalized = repack(&package)?;
+    Ok((package.info, package.files.len(), normalized))
+}
+
 fn pack_files(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     let mut out = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -237,6 +258,21 @@ pub fn unpack(package: &Package, directory: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upload_preflight_reports_normalized_package_metadata() {
+        let files = BTreeMap::from([(
+            "SKILL.md".into(),
+            b"---\nname: example\ndescription: Sample\n---\n# Example".to_vec(),
+        )]);
+        let original = pack_files(&files).unwrap();
+        let (metadata, count, normalized) = prepare_upload(&original).unwrap();
+        assert_eq!(metadata.name, "example");
+        assert_eq!(count, 1);
+        assert_eq!(normalized, original);
+
+        assert!(prepare_upload(b"not a zip").is_err());
+    }
 
     #[test]
     fn round_trip_and_reject_unsafe_paths() {

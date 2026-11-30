@@ -8,7 +8,7 @@ use crate::{
     state::AppState,
 };
 use axum::http::StatusCode;
-use ranxin_skill::package::{read_package, repack, sha256, valid_name, valid_version};
+use ranxin_skill::package::{prepare_upload, sha256, valid_name, valid_version, Metadata};
 use uuid::Uuid;
 
 const RELEASE_FIELDS: &str =
@@ -132,6 +132,16 @@ pub async fn set_archived(state: &AppState, actor: i32, name: &str, archived: bo
     Ok(())
 }
 
+pub async fn inspect_upload(data: axum::body::Bytes) -> Result<(Metadata, usize, Vec<u8>, String)> {
+    tokio::task::spawn_blocking(move || {
+        let (info, file_count, package) = prepare_upload(&data).map_err(Error::bad)?;
+        let digest = sha256(&package);
+        Ok((info, file_count, package, digest))
+    })
+    .await
+    .map_err(|_| Error::unavailable("技能包处理失败"))?
+}
+
 pub async fn upload(
     state: &AppState,
     actor: i32,
@@ -143,14 +153,7 @@ pub async fn upload(
     if !valid_version(&version) {
         return Err(Error::bad("版本需采用 1.2.3 格式"));
     }
-    let (info, package, digest) = tokio::task::spawn_blocking(move || {
-        let parsed = read_package(&data).map_err(Error::bad)?;
-        let package = repack(&parsed).map_err(Error::bad)?;
-        let digest = sha256(&package);
-        Ok::<_, Error>((parsed.info, package, digest))
-    })
-    .await
-    .map_err(|_| Error::unavailable("技能包处理失败"))??;
+    let (info, _, package, digest) = inspect_upload(data).await?;
 
     let file = storage::store(state, package, &digest).await?;
     let mut tx = state.pool.begin().await?;

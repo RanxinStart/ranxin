@@ -6,6 +6,17 @@ use utoipa::{IntoParams, ToSchema};
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct ListFolders {}
 
+#[derive(Serialize, ToSchema)]
+pub struct CheckedSkill {
+    /// 生效的上传包规范版本。
+    pub rules_version: &'static str,
+    pub name: String,
+    pub description: String,
+    pub file_count: usize,
+    /// 服务端规范化打包后的 SHA-256，与实际上传使用同一算法。
+    pub sha256: String,
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct SkillName {
     pub name: String,

@@ -21,7 +21,7 @@ use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
 use super::schema::{
-    ActivateVersion, CreateFolder, CreatedFolder, DraftRef, FolderFilter, FolderList, FolderRef,
+    ActivateVersion, CheckedSkill, CreateFolder, CreatedFolder, DraftRef, FolderFilter, FolderList, FolderRef,
     ImportBundleQuery, LoadedSkill, MoveSkill, MovedSkill, PublishDraft, RenameFolder,
     SearchSkills, SkillName, SkillPackageBytes, SkillRef, SkillSearchResult, UploadSkillQuery,
 };
@@ -788,6 +788,43 @@ pub async fn export_skill(
         .map_err(|_| Error::unavailable("文件名格式异常"))?,
     );
     Ok(response)
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/check_skill",
+    tag = "skill",
+    summary = "按当前上传规范预检技能包",
+    description = "复用上传时的包解析和规范化步骤。只校验包，不写入文件中心或数据库，不检查文件夹、标签或版本冲突。",
+    request_body(content = inline(SkillPackageBytes), content_type = "application/octet-stream"),
+    responses(
+        (status = 200, description = "技能包通过当前上传规范", body = CheckedSkill),
+        (status = 400, description = "技能包不符合规范，error 包含拒绝原因", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 413, description = "请求体超过大小限制", body = ErrorBody),
+        (status = 429, description = "技能包处理繁忙", body = ErrorBody),
+        (status = 503, description = "签名或技能包处理不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn check_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<CheckedSkill>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let _permit = crate::modules::skill::handler::permit(&state)?;
+    let (info, file_count, _, sha256) = service::inspect_upload(Bytes::from(body.0)).await?;
+    Ok(Json(CheckedSkill {
+        rules_version: ranxin_skill::package::UPLOAD_RULES_VERSION,
+        name: info.name,
+        description: info.description,
+        file_count,
+        sha256,
+    }))
 }
 
 #[utoipa::path(
