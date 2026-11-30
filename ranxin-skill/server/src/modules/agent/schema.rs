@@ -73,3 +73,23 @@ pub struct LoadedSkill {
 #[derive(ToSchema)]
 #[schema(format = "binary")]
 pub struct SkillPackageBytes(String);
+
+
+#[derive(Deserialize, ToSchema)]
+pub struct MoveSkill {
+    /// 要移动的技能名。
+    pub name: String,
+    /// 目标文件夹 UUID，由 list_folders 提供。
+    pub folder_id: String,
+    /// 可选的原文件夹 UUID。当前归属已变更时返回 409。
+    pub from_folder_id: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct MovedSkill {
+    pub name: String,
+    #[schema(value_type = String, format = "uuid")]
+    pub folder_id: uuid::Uuid,
+    /// 本次调用是否实际移动了技能。
+    pub moved: bool,
+}

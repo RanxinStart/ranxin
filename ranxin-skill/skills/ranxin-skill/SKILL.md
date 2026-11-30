@@ -43,6 +43,16 @@ bash ./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}'
 bash ./scripts/agent-call.sh upload_skill example.skill 1.0.0 operations,testing <folder_id>
 ```
 
+## 移动技能到文件夹
+
+用户要求移动技能时，先用 `list_folders` 取得目标文件夹 UUID，再用 `resolve_skill` 查询技能当前的 `folder_id`（未发布的草稿可直接按确切技能名移动）。确认本次移动的目标后，调用 `move_skill`。该操作需要写权限，移动整个技能及其草稿和历史版本。
+
+```bash
+bash ./scripts/agent-call.sh move_skill '{"name":"example","folder_id":"00000000-0000-0000-0000-000000000001"}'
+```
+
+需要防止覆盖其他人的移动时，传入确认过的 `from_folder_id`。若返回 `409`，重新查询来源和目标后再决定。若返回 `moved: false`，技能已在目标文件夹。
+
 ## 调用其他 Ranxin 服务
 
 博客和照片使用 [博客 OpenAPI](https://blog.ranxin.cc/api/agent/openapi.json)，分别选择 `doc` 和 `photo` 能力。记忆使用 [记忆 OpenAPI](https://memory.ranxin.cc/api/agent/openapi.json)。签名脚本用单次环境变量选择目标与 namespace，旧版脚本也支持这种调用。只有当前任务授权的操作才可执行。

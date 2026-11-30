@@ -30,6 +30,7 @@ pub fn routes() -> Router<AppState> {
         .routes(routes!(handler::load_skill))
         .routes(routes!(handler::export_skill))
         .routes(routes!(handler::upload_skill))
+        .routes(routes!(handler::move_skill))
         .split_for_parts();
 
     api.info.title = "Ranxin 技能库 Agent API".into();
