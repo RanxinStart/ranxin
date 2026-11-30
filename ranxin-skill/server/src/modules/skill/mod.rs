@@ -1,4 +1,4 @@
-mod bundle;
+pub(super) mod bundle;
 pub(super) mod folder;
 pub(super) mod handler;
 pub(super) mod model;

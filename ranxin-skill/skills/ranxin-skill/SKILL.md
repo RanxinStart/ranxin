@@ -1,6 +1,6 @@
 ---
 name: ranxin-skill
-description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能，按需准备本地配套文件。用户要求导出、上传、安装或更新 Ranxin 技能时也使用。
+description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能，按需准备本地配套文件。也用于上传和管理技能、发布版本、项目文件夹及 ZIP 备份。
 ---
 
 # Ranxin 技能库
@@ -43,7 +43,13 @@ bash ./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}'
 bash ./scripts/agent-call.sh upload_skill example.skill 1.0.0 operations,testing <folder_id>
 ```
 
-## 移动技能到文件夹
+## 创建文件夹和移动技能
+
+用户要求单独创建项目文件夹时，调用 `create_folder`。用返回的 `folder.id` 上传或移动技能。若返回 `created: false`，表示同名文件夹已存在，直接使用返回的文件夹。
+
+```bash
+bash ./scripts/agent-call.sh create_folder '{"name":"ranxin"}'
+```
 
 用户要求移动技能时，先用 `list_folders` 取得目标文件夹 UUID，再用 `resolve_skill` 查询技能当前的 `folder_id`（未发布的草稿可直接按确切技能名移动）。确认本次移动的目标后，调用 `move_skill`。该操作需要写权限，移动整个技能及其草稿和历史版本。
 
@@ -52,6 +58,17 @@ bash ./scripts/agent-call.sh move_skill '{"name":"example","folder_id":"00000000
 ```
 
 需要防止覆盖其他人的移动时，传入确认过的 `from_folder_id`。若返回 `409`，重新查询来源和目标后再决定。若返回 `moved: false`，技能已在目标文件夹。
+
+## 管理版本、草稿和文件夹
+
+按 [OpenAPI](https://skill.ranxin.cc/api/agent/openapi.json) 选择管理操作。手动发布时，从草稿列表取得同一条记录的 ID 和 SHA-256。回滚前先列出已发布版本，确认要启用的版本。发布、回滚和归档管理需要由 Control 认领启用的超级管理员签名。删除文件夹前应先核对内容，草稿和归档技能也计入。
+
+导出目录 ZIP 时使用新文件路径。ZIP 包含当前启用的发布版本。导入前明确目标文件夹，逐项检查返回的 `error` 和 `published`，有失败项时报告部分成功。
+
+```bash
+bash ./scripts/agent-call.sh export_folder_bundle '{"folder_id":"<文件夹 UUID>"}' --output folder.zip
+bash ./scripts/agent-call.sh import_folder_bundle folder.zip <folder_id>
+```
 
 ## 调用其他 Ranxin 服务
 

@@ -18,7 +18,7 @@ pub struct Signer {
 }
 
 /// 下发给 ranxin-skill 的最小字段集合。
-/// `can_write` 由 Control 按当前用户角色计算，避免技能库自行解释角色。
+/// 写入与发布权限由 Control 按当前用户角色计算。
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct AllowedSigner {
     pub principal: String,
@@ -26,6 +26,7 @@ pub struct AllowedSigner {
     pub user_id: i32,
     pub expires_at: Option<DateTime<Utc>>,
     pub can_write: bool,
+    pub can_publish: bool,
 }
 
 #[derive(Debug, Deserialize)]

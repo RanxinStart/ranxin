@@ -53,10 +53,11 @@ pub struct Release {
     pub active: bool,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize, sqlx::FromRow, utoipa::ToSchema)]
 pub struct ArchivedSkill {
     pub name: String,
     pub active_version: Option<String>,
+    #[schema(value_type = String, format = "date-time")]
     pub archived_at: DateTime<Utc>,
 }
 

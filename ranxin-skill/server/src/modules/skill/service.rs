@@ -399,6 +399,21 @@ pub async fn activate(state: &AppState, actor: i32, name: &str, version: &str) -
     Ok(())
 }
 
+pub async fn create_folder(
+    state: &AppState,
+    name: &str,
+    actor: i32,
+) -> Result<(folder::Folder, bool)> {
+    let name = ranxin_skill::folders::validate_project_name(name).map_err(Error::bad)?;
+    let mut tx = state.pool.begin().await?;
+    let (folder, created) = folder::create(&mut tx, name).await?;
+    if created {
+        audit(&mut tx, actor, "folder.create", &folder.id.to_string()).await?;
+    }
+    tx.commit().await?;
+    Ok((folder, created))
+}
+
 pub async fn move_skill(
     state: &AppState,
     actor: i32,
@@ -439,6 +454,75 @@ pub async fn move_skill(
     .await?;
     tx.commit().await?;
     Ok(true)
+}
+
+pub async fn rename_folder(
+    state: &AppState,
+    id: Uuid,
+    name: &str,
+    actor: i32,
+) -> Result<folder::Folder> {
+    let name = ranxin_skill::folders::validate_project_name(name).map_err(Error::bad)?;
+    let mut tx = state.pool.begin().await?;
+    let mut folder = folder::lock_project(&mut tx, id).await?;
+    if folder.name != name {
+        sqlx::query("UPDATE skill_folders SET name = $2, name_key = $3 WHERE id = $1")
+            .bind(id)
+            .bind(name)
+            .bind(name.to_lowercase())
+            .execute(&mut *tx)
+            .await
+            .map_err(|error| match &error {
+                sqlx::Error::Database(db) if db.is_unique_violation() => {
+                    Error(StatusCode::CONFLICT, "同名文件夹已存在".into())
+                }
+                _ => Error::from(error),
+            })?;
+        audit(
+            &mut tx,
+            actor,
+            "folder.rename",
+            &format!("{id}: {} -> {name}", folder.name),
+        )
+        .await?;
+        folder.name = name.to_owned();
+    }
+    tx.commit().await?;
+    Ok(folder)
+}
+
+pub async fn delete_empty_folder(state: &AppState, id: Uuid, actor: i32) -> Result<()> {
+    let mut tx = state.pool.begin().await?;
+    folder::lock_project(&mut tx, id).await?;
+    // Deleting the last draft can leave its name reserved without any package.
+    // Clear only those reservations, within the same transaction as the folder.
+    sqlx::query(
+        "DELETE FROM skills s WHERE s.folder_id = $1
+         AND s.archived_at IS NULL AND s.active_version IS NULL
+         AND NOT EXISTS (SELECT 1 FROM skill_revisions r WHERE r.name = s.name)
+         AND NOT EXISTS (SELECT 1 FROM skill_releases r WHERE r.name = s.name)",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
+    let occupied: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM skills WHERE folder_id = $1)")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if occupied {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            "文件夹仍有技能（包括草稿和归档）".into(),
+        ));
+    }
+    sqlx::query("DELETE FROM skill_folders WHERE id = $1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    audit(&mut tx, actor, "folder.delete", &id.to_string()).await?;
+    tx.commit().await?;
+    Ok(())
 }
 
 pub async fn download(

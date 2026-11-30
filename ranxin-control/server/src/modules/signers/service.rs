@@ -34,11 +34,12 @@ pub async fn list(pool: &PgPool) -> AppResult<Vec<Signer>> {
 }
 
 /// 公开给 ranxin-skill 的验签目录：只含启用且未过期的条目。
-/// `can_write` 跟随用户当前角色，角色降级会在下一次刷新时生效。
+/// 权限跟随用户当前角色，角色降级会在下一次刷新时生效。
 pub async fn allowed(pool: &PgPool) -> AppResult<Vec<AllowedSigner>> {
     Ok(sqlx::query_as(
         "SELECT s.principal, s.public_key, s.user_id, s.expires_at,
-                (u.role IN ('admin', 'super_admin')) AS can_write
+                (u.role IN ('admin', 'super_admin')) AS can_write,
+                (u.role = 'super_admin') AS can_publish
          FROM signers s JOIN users u ON u.id = s.user_id
          WHERE s.enabled AND u.is_active AND (s.expires_at IS NULL OR s.expires_at > NOW())
          ORDER BY s.principal",

@@ -25,12 +25,25 @@ pub fn routes() -> Router<AppState> {
 
     let (router, mut api) = OpenApiRouter::new()
         .routes(routes!(handler::list_folders))
+        .routes(routes!(handler::create_folder))
         .routes(routes!(handler::search_skills))
         .routes(routes!(handler::resolve_skill))
         .routes(routes!(handler::load_skill))
         .routes(routes!(handler::export_skill))
         .routes(routes!(handler::upload_skill))
         .routes(routes!(handler::move_skill))
+        .routes(routes!(handler::list_skill_versions))
+        .routes(routes!(handler::list_drafts))
+        .routes(routes!(handler::publish_draft))
+        .routes(routes!(handler::activate_skill_version))
+        .routes(routes!(handler::rename_folder))
+        .routes(routes!(handler::delete_empty_folder))
+        .routes(routes!(handler::archive_skill))
+        .routes(routes!(handler::list_archived_skills))
+        .routes(routes!(handler::restore_skill))
+        .routes(routes!(handler::delete_draft))
+        .routes(routes!(handler::export_folder_bundle))
+        .routes(routes!(handler::import_folder_bundle))
         .split_for_parts();
 
     api.info.title = "Ranxin 技能库 Agent API".into();
@@ -38,7 +51,7 @@ pub fn routes() -> Router<AppState> {
     api.info.license = None;
     api.info.version = env!("CARGO_PKG_VERSION").into();
     api.info.description = Some(
-        "技能库的 Agent 能力接口。每个能力一条 POST 路径；除 upload_skill 外参数都在 JSON 请求体里。\
+        "技能库的 Agent 能力接口。每个能力一条 POST 路径。upload_skill 和 import_folder_bundle 使用二进制请求体及查询参数，其余使用 JSON。\
          身份由 SSH 请求签名确认：x-rx-principal、x-rx-canon、x-rx-sig 三个头必须同时提供，\
          canonical string 为 `v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>|<nonce>`，nonce 为 32 位小写十六进制且只能用一次。"
             .into(),

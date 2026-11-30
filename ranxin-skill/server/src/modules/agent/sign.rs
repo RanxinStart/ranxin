@@ -25,6 +25,7 @@ struct Entry {
     public_key: String,
     user_id: i32,
     can_write: bool,
+    can_publish: bool,
     expires_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -38,6 +39,7 @@ pub struct Principal {
     pub name: String,
     pub user_id: i32,
     pub can_write: bool,
+    pub can_publish: bool,
 }
 
 /// Verifies OpenSSH signatures over the canonical request string.
@@ -107,6 +109,7 @@ impl Verifier {
                 public_key,
                 user_id: 1,
                 can_write: true,
+                can_publish: false,
                 expires_at: None,
             },
         );
@@ -184,6 +187,7 @@ impl Verifier {
                     public_key: item.public_key,
                     user_id: item.user_id,
                     can_write: item.can_write,
+                    can_publish: item.can_write && item.can_publish,
                     expires_at: item.expires_at,
                 },
             );
@@ -292,6 +296,7 @@ impl Verifier {
             name: principal.to_owned(),
             user_id: entry.user_id,
             can_write: entry.can_write,
+            can_publish: entry.can_publish,
         })
     }
 
@@ -345,6 +350,8 @@ struct DirectoryItem {
     expires_at: Option<chrono::DateTime<chrono::Utc>>,
     #[serde(default)]
     can_write: bool,
+    #[serde(default)]
+    can_publish: bool,
 }
 
 fn write(path: &Path, entries: &BTreeMap<String, Entry>) -> std::io::Result<()> {

@@ -3,7 +3,7 @@ use std::io::{Cursor, Read, Write};
 use axum::{
     body::to_bytes,
     extract::{Path, Query, Request, State},
-    http::{header, StatusCode},
+    http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     Extension, Json,
 };
@@ -44,10 +44,11 @@ impl Entry {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct ImportItem {
     name: String,
     version: String,
+    #[schema(value_type = Option<String>, format = "uuid")]
     draft_id: Option<Uuid>,
     published: bool,
     error: Option<String>,
@@ -58,8 +59,12 @@ pub async fn export(
     Extension(user): Extension<User>,
     Path(id): Path<Uuid>,
 ) -> Result<Response> {
-    let _permit = permit(&state)?;
-    let releases = service::catalog(&state, None, &[], Some(id)).await?;
+    export_bundle(&state, user.user_id, id).await
+}
+
+pub async fn export_bundle(state: &AppState, actor: i32, id: Uuid) -> Result<Response> {
+    let _permit = permit(state)?;
+    let releases = service::catalog(state, None, &[], Some(id)).await?;
     if releases.is_empty() {
         return Err(Error::bad("此文件夹没有已发布技能"));
     }
@@ -79,14 +84,8 @@ pub async fn export(
             tags: release.tags,
             sha256: release.sha256,
         };
-        let bytes = service::download(
-            &state,
-            user.user_id,
-            release.file_id,
-            &entry.sha256,
-            &entry.path(),
-        )
-        .await?;
+        let bytes =
+            service::download(state, actor, release.file_id, &entry.sha256, &entry.path()).await?;
         remaining = remaining
             .checked_sub(bytes.len())
             .ok_or_else(|| Error::bad("文件夹导出包超过 16 MiB"))?;
@@ -99,7 +98,8 @@ pub async fn export(
         .map_err(bundle_error)?;
     serde_json::to_writer(&mut zip, &manifest).map_err(bundle_error)?;
     let archive = zip.finish().map_err(bundle_error)?.into_inner();
-    Ok((
+    let digest = sha256(&archive);
+    let mut response = (
         [
             (header::CONTENT_TYPE, "application/zip"),
             (
@@ -110,7 +110,13 @@ pub async fn export(
         ],
         archive,
     )
-        .into_response())
+        .into_response();
+    response.headers_mut().insert(
+        "x-rx-sha256",
+        HeaderValue::from_str(&digest)
+            .map_err(|_| Error::unavailable("无法生成文件夹导出包摘要"))?,
+    );
+    Ok(response)
 }
 
 #[derive(Deserialize)]
@@ -135,16 +141,40 @@ pub async fn import(
                 "文件夹导入包最多 16 MiB".into(),
             )
         })?;
-    let fallback_tags =
-        ranxin_skill::tags::parse(query.fallback_tags.as_deref(), false).map_err(Error::bad)?;
+    Ok(Json(
+        import_bundle(
+            &state,
+            user.user_id,
+            id,
+            query.fallback_tags.as_deref(),
+            bytes,
+        )
+        .await?,
+    ))
+}
+
+pub async fn import_bundle(
+    state: &AppState,
+    actor: i32,
+    id: Uuid,
+    fallback_tags: Option<&str>,
+    bytes: axum::body::Bytes,
+) -> Result<Vec<ImportItem>> {
+    if bytes.len() > MAX_PACKAGE {
+        return Err(Error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "文件夹导入包最多 16 MiB".into(),
+        ));
+    }
+    let fallback_tags = ranxin_skill::tags::parse(fallback_tags, false).map_err(Error::bad)?;
     let packages = tokio::task::spawn_blocking(move || parse(bytes, &fallback_tags))
         .await
         .map_err(|_| Error::unavailable("无法读取文件夹导入包"))??;
     let mut items = Vec::new();
     for (entry, bytes) in packages {
         let result = import_entry(
-            &state,
-            user.user_id,
+            state,
+            actor,
             id,
             &entry.name,
             entry.version.clone(),
@@ -164,7 +194,7 @@ pub async fn import(
             error,
         });
     }
-    Ok(Json(items))
+    Ok(items)
 }
 
 async fn import_entry(
