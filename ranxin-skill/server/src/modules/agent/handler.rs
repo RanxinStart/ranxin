@@ -20,7 +20,7 @@ use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
 use super::schema::{
-    FolderList, LoadedSkill, SearchSkills, SkillPackageBytes, SkillRef, SkillSearchResult,
+    FolderList, LoadedSkill, MoveSkill, MovedSkill, SearchSkills, SkillPackageBytes, SkillRef, SkillSearchResult,
     UploadSkillQuery,
 };
 use super::sign::{Principal, Verifier};
@@ -407,4 +407,57 @@ pub async fn upload_skill(
     )
     .await?;
     Ok(Json(uploaded))
+}
+
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/move_skill",
+    tag = "skill",
+    summary = "移动技能到目标文件夹",
+    description = "移动整个技能的归属，包括草稿和所有已发布版本。目标必须是已有文件夹。重复移动到当前文件夹返回 moved=false。",
+    request_body = MoveSkill,
+    responses(
+        (status = 200, description = "移动结果", body = MovedSkill),
+        (status = 400, description = "技能名或文件夹 UUID 无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 404, description = "技能或目标文件夹不存在", body = ErrorBody),
+        (status = 409, description = "技能已归档或原文件夹已变更", body = ErrorBody),
+        (status = 503, description = "签名者目录或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn move_skill(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<MovedSkill>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    if !caller.can_write {
+        return Err(Error(StatusCode::FORBIDDEN, "该签名者没有移动权限".into()));
+    }
+    let input: MoveSkill = parse(&body.0)?;
+    let folder_id =
+        Uuid::parse_str(&input.folder_id).map_err(|_| Error::bad("目标文件夹 UUID 无效"))?;
+    let from_folder_id = input
+        .from_folder_id
+        .as_deref()
+        .map(Uuid::parse_str)
+        .transpose()
+        .map_err(|_| Error::bad("原文件夹 UUID 无效"))?;
+    let moved = service::move_skill(
+        &state,
+        caller.user_id,
+        &input.name,
+        folder_id,
+        from_folder_id,
+    )
+    .await?;
+    Ok(Json(MovedSkill {
+        name: input.name,
+        folder_id,
+        moved,
+    }))
 }

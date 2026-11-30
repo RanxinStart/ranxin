@@ -399,6 +399,48 @@ pub async fn activate(state: &AppState, actor: i32, name: &str, version: &str) -
     Ok(())
 }
 
+pub async fn move_skill(
+    state: &AppState,
+    actor: i32,
+    name: &str,
+    folder_id: Uuid,
+    from_folder_id: Option<Uuid>,
+) -> Result<bool> {
+    validate(name, None)?;
+    let mut tx = state.pool.begin().await?;
+    sqlx::query_scalar::<_, Uuid>("SELECT id FROM skill_folders WHERE id = $1 FOR KEY SHARE")
+        .bind(folder_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(Error::missing)?;
+    lock_skill(&mut tx, name).await?;
+    let current: Uuid = sqlx::query_scalar("SELECT folder_id FROM skills WHERE name = $1")
+        .bind(name)
+        .fetch_one(&mut *tx)
+        .await?;
+    if current == folder_id {
+        tx.commit().await?;
+        return Ok(false);
+    }
+    if from_folder_id.is_some_and(|expected| expected != current) {
+        return Err(conflict("技能的原文件夹已变更，请重新查询"));
+    }
+    sqlx::query("UPDATE skills SET folder_id = $2 WHERE name = $1")
+        .bind(name)
+        .bind(folder_id)
+        .execute(&mut *tx)
+        .await?;
+    audit(
+        &mut tx,
+        actor,
+        "skill.move",
+        &format!("{name}: {current} -> {folder_id}"),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
 pub async fn download(
     state: &AppState,
     actor: i32,

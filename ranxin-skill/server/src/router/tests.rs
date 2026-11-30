@@ -236,7 +236,11 @@ async fn openapi_describes_capabilities_and_signature() {
     assert_eq!(binary["format"], "binary");
     let resolve = &spec["paths"]["/api/agent/resolve_skill"]["post"]["responses"];
     assert!(resolve["200"]["content"]["application/json"]["schema"].is_object());
-    assert_eq!(spec["paths"].as_object().unwrap().len(), 6);
+    let move_skill = &spec["paths"]["/api/agent/move_skill"]["post"];
+    assert_eq!(move_skill["operationId"], "move_skill");
+    assert!(move_skill["responses"]["403"].is_object());
+    assert!(move_skill["responses"]["409"].is_object());
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 7);
 }
 
 #[tokio::test]
@@ -301,6 +305,19 @@ async fn agent_listing_is_public_and_calls_require_signature() {
         )
         .map(Arc::new),
     });
+    assert_eq!(
+        request(
+            &signed,
+            Method::POST,
+            "/api/agent/move_skill",
+            None,
+            "application/json",
+            json!({"name":"example","folder_id":Uuid::nil()}).to_string(),
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
     assert_eq!(
         request(
             &signed,
