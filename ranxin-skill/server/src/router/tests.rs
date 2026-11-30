@@ -267,7 +267,13 @@ async fn openapi_describes_capabilities_and_signature() {
     assert!(import["requestBody"]["content"]["application/zip"]["schema"].is_object());
     let export = &spec["paths"]["/api/agent/export_folder_bundle"]["post"];
     assert!(export["responses"]["200"]["content"]["application/zip"]["schema"].is_object());
-    assert_eq!(spec["paths"].as_object().unwrap().len(), 20);
+    let check = &spec["paths"]["/api/agent/check_skill"]["post"];
+    assert_eq!(check["operationId"], "check_skill");
+    assert!(check["requestBody"]["content"]["application/octet-stream"]["schema"].is_object());
+    assert!(check["description"].as_str().unwrap().contains(
+        ranxin_skill::package::UPLOAD_RULES_VERSION
+    ));
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 21);
 }
 
 #[tokio::test]
@@ -333,6 +339,7 @@ async fn agent_listing_is_public_and_calls_require_signature() {
         .map(Arc::new),
     });
     for operation in [
+        "check_skill",
         "list_skill_versions",
         "list_drafts",
         "publish_draft",

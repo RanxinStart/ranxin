@@ -1,11 +1,18 @@
 ---
 name: ranxin-skill
-description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能，按需准备本地配套文件。也用于上传和管理技能、发布版本、项目文件夹及 ZIP 备份。
+description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能，按需准备本地配套文件。也用于编写、修改、审阅拟入库的 Ranxin 技能，以及上传和管理技能、发布版本、项目文件夹及 ZIP 备份。
 ---
 
 # Ranxin 技能库
 
 读取公开的 [OpenAPI](https://skill.ranxin.cc/api/agent/openapi.json) 选择能力和参数。签名请求在已安装的 **ranxin-skill 技能根目录**运行 `bash ./scripts/agent-call.sh`。Windows 可用 Git Bash。脚本使用本机的 SSH 签名身份，执行 `--prepare` 或 `export_skill --output` 时另外需要 Python 3.9 或更高版本。
+
+## 技能编写与使用规范
+
+1. **编写或修改时，从独立配置文件读取参数。** 将可配置参数、功能开关和 FFmpeg、ffprobe 等第三方依赖的路径放在技能根目录的 `config/` 下。脚本以技能根目录为基准定位配置及其中的相对路径。若本次修改涉及硬编码的依赖路径，将它移到配置文件，并修改原调用以读取配置值。审阅时核对脚本确实读取了这些值。
+2. **运行依赖外部工具的步骤前，先读配置并确认工具可用。** 在该技能自己的 `SKILL.md` 的首条运行命令前写明如何检查依赖、工具用途和参考下载链接。路径失效时，先检查本机是否已有可用工具。有则更新配置后重试。确需下载时，核实链接仍有效且适合当前平台，优先使用官方来源。告知用户要下载的工具和来源，获得授权后再下载。等待期间暂停需要该工具的步骤。
+
+通过 `--prepare` 使用时，如需修改配置，把技能复制到缓存外的任务目录，保留目录结构，在副本的 `config/` 中修改并从副本运行。
 
 ## 找到技能并开始使用
 
@@ -29,7 +36,7 @@ bash ./scripts/agent-call.sh --prepare example
 
 签名身份使用独立的 Ed25519 密钥。默认私钥在 `~/.ranxin/identity`，principal 在密钥同目录。私钥由本机 `ssh-keygen` 使用。Control 管理账号及授权，写操作要求具备对应权限。
 
-## 导出与上传
+## 导出、预检与上传
 
 用户需要可交付的包文件时，使用 `--output` 指定一个尚不存在的文件路径。脚本检查 HTTP 状态与 `x-rx-sha256` 后才写入目标。
 
@@ -37,9 +44,12 @@ bash ./scripts/agent-call.sh --prepare example
 bash ./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' --output example.skill
 ```
 
-上传前先审阅技能正文、脚本和附件，再打包为根目录包含 `SKILL.md` 的 `.skill` 文件。调用 `list_folders` 核对归属。目标文件夹提供已有 ID，或用 `create:<项目名>` 创建明确指定的项目文件夹。上传至少一个 OpenAPI 中列出的预设标签，版本用三段数字。上传后读取返回值的 `published`，为 `true` 时报告已发布，为 `false` 时报告已保存为草稿。
+上传前先审阅技能正文、脚本和附件，再打包为根目录包含 `SKILL.md` 的 `.skill` 文件。用 `check_skill` 按 OpenAPI 公布的当前包规范预检，失败时根据返回原因修复。预检通过表示包结构和文件符合规范。脚本行为、内容准确性、未识别的敏感数据及上传归属仍需检查。用户只要求预检时，到此结束。
+
+上传时调用 `list_folders` 核对归属。目标文件夹提供已有 ID，或用 `create:<项目名>` 创建明确指定的项目文件夹。上传至少一个 OpenAPI 中列出的预设标签，版本用三段数字。上传后读取返回值的 `published`，为 `true` 时报告已发布，为 `false` 时报告已保存为草稿。
 
 ```bash
+bash ./scripts/agent-call.sh check_skill example.skill
 bash ./scripts/agent-call.sh upload_skill example.skill 1.0.0 operations,testing <folder_id>
 ```
 

@@ -31,6 +31,7 @@ pub fn routes() -> Router<AppState> {
         .routes(routes!(handler::load_skill))
         .routes(routes!(handler::export_skill))
         .routes(routes!(handler::upload_skill))
+        .routes(routes!(handler::check_skill))
         .routes(routes!(handler::move_skill))
         .routes(routes!(handler::list_skill_versions))
         .routes(routes!(handler::list_drafts))
@@ -51,7 +52,7 @@ pub fn routes() -> Router<AppState> {
     api.info.license = None;
     api.info.version = env!("CARGO_PKG_VERSION").into();
     api.info.description = Some(
-        "技能库的 Agent 能力接口。每个能力一条 POST 路径。upload_skill 和 import_folder_bundle 使用二进制请求体及查询参数，其余使用 JSON。\
+        "技能库的 Agent 能力接口。每个能力一条 POST 路径。check_skill、upload_skill 和 import_folder_bundle 使用二进制请求体，其余使用 JSON。\
          身份由 SSH 请求签名确认：x-rx-principal、x-rx-canon、x-rx-sig 三个头必须同时提供，\
          canonical string 为 `v1|POST|<路径与查询串>|<请求体 SHA-256>|<Unix 秒>|<nonce>`，nonce 为 32 位小写十六进制且只能用一次。"
             .into(),
@@ -86,6 +87,14 @@ pub fn routes() -> Router<AppState> {
         .map(|tag| format!("{}（{}）", tag.id, tag.label))
         .collect::<Vec<_>>()
         .join("、");
+    let rules = ranxin_skill::package::upload_rules();
+    for path in ["/api/agent/check_skill", "/api/agent/upload_skill"] {
+        if let Some(operation) = api.paths.paths.get_mut(path).and_then(|path| path.post.as_mut()) {
+            let description = operation.description.get_or_insert_with(String::new);
+            description.push_str("\n\n");
+            description.push_str(&rules);
+        }
+    }
     if let Some(upload) = api
         .paths
         .paths

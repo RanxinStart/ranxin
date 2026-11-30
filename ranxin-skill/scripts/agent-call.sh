@@ -7,6 +7,7 @@
 #       agent-call.sh --prepare <技能名> [版本]
 #       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
 #       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
+#       agent-call.sh check_skill <文件>
 #       agent-call.sh import_folder_bundle <ZIP 文件> <folder_id> [补用标签]
 #       agent-call.sh export_folder_bundle '{"folder_id":"..."}' --output folder.zip
 set -euo pipefail
@@ -155,6 +156,16 @@ if [ "$SERVICE" = "skill" ] && [ "$NAME" = "upload_skill" ]; then
       ;;
   esac
   DIGEST=$(sha256sum "$FILE" | cut -d' ' -f1)
+  TYPE='application/octet-stream'
+  SOURCE="@$FILE"
+elif [ "$SERVICE" = "skill" ] && [ "$NAME" = "check_skill" ]; then
+  FILE="${2:?用法: agent-call.sh check_skill <文件>}"
+  if [ "$#" -ne 2 ] || [ ! -f "$FILE" ]; then
+    echo '请指定一个存在的 .skill 文件。' >&2
+    exit 2
+  fi
+  TARGET="/api/agent/check_skill"
+  DIGEST=$(sha256sum -- "$FILE" | cut -d' ' -f1)
   TYPE='application/octet-stream'
   SOURCE="@$FILE"
 elif [ "$SERVICE" = "skill" ] && [ "$NAME" = "import_folder_bundle" ]; then
