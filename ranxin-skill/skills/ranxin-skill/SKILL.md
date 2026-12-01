@@ -9,10 +9,28 @@ description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能�
 
 ## 技能编写与使用规范
 
-1. **把默认配置和本机配置分开。** 技能有可配置参数、功能开关或第三方依赖路径时，从独立配置文件读取。每个 `config/xxx.json` 对应随包发布的 `config/xxx.default.json`。默认文件提供可共享的值，本机专用路径留空，且不得包含凭证。打包时排除本机的 `xxx.json`。若本次修改涉及硬编码的依赖路径，把它移到配置文件，并让原调用读取配置值。
-2. **运行依赖外部工具的步骤前，先读配置并确认工具可用。** 在该技能自己的 `SKILL.md` 的首条运行命令前写明如何检查依赖、工具用途和参考下载链接。路径失效时，先检查本机是否已有可用工具。有则更新配置后重试。确需下载时，核实链接仍有效且适合当前平台，优先使用官方来源。告知用户要下载的工具和来源，获得授权后再下载。等待期间暂停需要该工具的步骤。
+技能有参数、开关或依赖路径时，在它自己的 `SKILL.md` 首条运行命令前加入以下小节。将示例字段换成该技能实际读取的字段。有外部依赖时，在表后注明工具用途、检查方法及参考下载链接。
 
-脚本先读默认文件，再按顶层键应用本机配置。未设置的键沿用默认值，已设置的键整体替换对应值。校验合并结果的必填字段和类型，出错时指出具体文件和字段。路径以技能根目录为基准；本机依赖路径可以使用绝对路径。
+````markdown
+## 运行前配置
+
+1. 加载本技能后，先检查技能工作目录的 `config/config.json`。如果当前目录是版本缓存，先复制到可写的任务目录，再在那里配置和运行。
+2. 文件不存在时，按下方字段表和示例创建。已有文件时复用，保留已有值，只补当前任务需要的字段。
+3. 必填值未知时，向用户询问具体字段，暂停依赖该值的步骤。
+4. 配置齐全后，检查本次需要的外部工具，再运行对应命令。
+
+| 字段 | 类型 | 必填 | 默认值 | 用途 |
+| --- | --- | --- | --- | --- |
+| `ffmpeg_path` | 字符串 | 是 | 无 | 本机 FFmpeg 可执行文件路径 |
+
+```json
+{"ffmpeg_path": "<本机 FFmpeg 路径>"}
+```
+
+如果配置的工具不可用，先检查本机是否已有可用版本。确需下载时，核实参考链接和适用平台，告知用户工具及来源，获得授权后再下载。等待期间暂停依赖该工具的步骤。
+````
+
+脚本读取 `config/config.json`，校验必填字段和类型，出错时指出具体文件和字段。可选字段缺省时采用技能正文声明的默认值。升级后按新版正文补齐所需字段。相对路径以技能根目录为基准，本机依赖路径可以使用绝对路径。
 
 使用 `--prepare` 时，从版本缓存外读取本机配置。需要跨版本保留时，按库来源和技能名使用稳定的本地配置目录；任务专用配置也可存放在工作副本的 `config/`。如需工作副本，复制到缓存外并保留目录结构。安装或升级时，只更新随包文件，保留已有本机配置。
 
@@ -21,11 +39,13 @@ description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能�
 用户要求「按最新规范检查并修正」或说 `review_and_fix_skill <技能名>` 时，按以下流程处理。用户只要求检查和报告时，完成前两步后报告发现。对具体 `.skill` 文件运行脚本的 `check_skill` 时，走下文的包预检流程。
 
 1. 从公开的 [安装清单](https://skill.ranxin.cc/skill/install) 中读取 `SKILL.md` 的现行编写、配置和上传规则。若清单版本早于当前说明，沿用当前说明。这一步只读取规则。用 `--prepare` 取得目标技能的当前发布版及配套文件。用户指定版本时使用指定版本。
-2. 审阅 `SKILL.md`、脚本、配置和附件。重点核对默认与本机配置的分离、脚本是否实际读取配置、依赖路径及运行前检查、参考下载链接与下载授权说明。检查本机配置和凭证是否误入包。
+2. 审阅 `SKILL.md`、脚本、配置和附件。有配置时逐项验收：首条运行命令前有「运行前配置」小节，字段表和 JSON 示例与脚本实际读取的键一致，步骤明确说明创建或复用 `config/config.json`。有外部依赖时核对运行前检查、参考下载链接和下载授权步骤。检查本机配置和凭证是否误入包。
 3. 发现不符合的地方，在缓存外的工作副本中修正说明及相关脚本、配置。保留技能原有功能和用户配置。重新打包，用服务端 `check_skill` 验证包并修复预检发现的问题。
 4. 报告检查的版本、修正项和预检结果。发现问题时交付修正后的副本或包；符合规范时直接报告。用户同时要求上传或发布时，再执行相应流程。
 
 ## 找到技能并开始使用
+
+处理博客、照片或记忆任务时，从库中读取对应的 `ranxin-blog`、`ranxin-photo` 或 `ranxin-memory`，按该技能的说明操作。
 
 1. 不知道准确技能名时，调用 `search_skills` 按关键词、文件夹或标签搜索。结果在 `skills` 字段，每项是当前默认发布版。
 2. 只需要正文时，调用 `load_skill`。用户指定历史版本时才在首次加载时传 `version`。省略时服务端取当前默认发布版，包括回滚后启用的版本。
@@ -34,7 +54,8 @@ description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能�
 ```bash
 bash ./scripts/agent-call.sh search_skills '{"query":"deploy"}'
 bash ./scripts/agent-call.sh load_skill '{"name":"example"}'
-bash ./scripts/agent-call.sh --prepare example
+# 假设 load_skill 返回的版本为 1.0.0
+bash ./scripts/agent-call.sh --prepare example 1.0.0
 ```
 
 `--prepare` 先在线验签并解析发布元数据，再按来源、技能名、版本和 SHA-256 查本地缓存。未命中时按解析出的版本下载包，核验摘要并解压。可以为当前任务自动准备缓存。用同一个 `directory` 完成整项任务，新任务重新解析默认版。脚本在 Agent 的本地执行环境运行，按当前任务的授权范围使用。
@@ -55,7 +76,7 @@ bash ./scripts/agent-call.sh --prepare example
 bash ./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}' --output example.skill
 ```
 
-上传前先审阅技能正文、脚本和附件。有配置时，确认默认文件是可解析的 JSON 对象、默认值类型正确、脚本实际读取配置，并确认包内只包含默认配置。再打包为根目录包含 `SKILL.md` 的 `.skill` 文件。用 `check_skill` 按 OpenAPI 的包规则做服务端预检，失败时根据返回原因修复。配置约定由 Agent 审阅，生效配置由技能脚本校验。用户只要求预检时，到此结束。
+上传前先审阅技能正文、脚本和附件。有配置时，确认正文列出配置项、给出 JSON 示例及首次创建步骤，脚本实际读取 `config/config.json`。配置示例随正文发布。打包后检查归档条目，排除本机 `config/config.json` 和独立的默认配置模板。根目录须包含 `SKILL.md`。用 `check_skill` 按 OpenAPI 的包规则做服务端预检，失败时根据返回原因修复。配置约定由 Agent 审阅，生效配置由技能脚本校验。用户只要求预检时，到此结束。
 
 上传时调用 `list_folders` 核对归属。目标文件夹提供已有 ID，或用 `create:<项目名>` 创建明确指定的项目文件夹。上传至少一个 OpenAPI 中列出的预设标签，版本用三段数字。上传后读取返回值的 `published`，为 `true` 时报告已发布，为 `false` 时报告已保存为草稿。
 
@@ -89,15 +110,6 @@ bash ./scripts/agent-call.sh move_skill '{"name":"example","folder_id":"00000000
 ```bash
 bash ./scripts/agent-call.sh export_folder_bundle '{"folder_id":"<文件夹 UUID>"}' --output folder.zip
 bash ./scripts/agent-call.sh import_folder_bundle folder.zip <folder_id>
-```
-
-## 调用其他 Ranxin 服务
-
-博客和照片使用 [博客 OpenAPI](https://blog.ranxin.cc/api/agent/openapi.json)，分别选择 `doc` 和 `photo` 能力。记忆使用 [记忆 OpenAPI](https://memory.ranxin.cc/api/agent/openapi.json)。签名脚本用单次环境变量选择目标与 namespace，旧版脚本也支持这种调用。只有当前任务授权的操作才可执行。
-
-```bash
-RANXIN_SKILL_URL=https://blog.ranxin.cc RANXIN_SKILL_NAMESPACE=ranxin-view bash ./scripts/agent-call.sh list_documents '{}'
-RANXIN_SKILL_URL=https://memory.ranxin.cc RANXIN_SKILL_NAMESPACE=ranxin-agent-memory bash ./scripts/agent-call.sh list_memories '{}'
 ```
 
 ## 安装
