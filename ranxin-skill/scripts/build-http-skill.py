@@ -19,7 +19,7 @@ SOURCE = ROOT / "skills" / "ranxin-skill"
 SCRIPTS = ("agent-call.sh", "prepare-skill.py")
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.5.0")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.5.1")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 
@@ -28,7 +28,7 @@ INSTALL_INSTRUCTIONS = [
     "识别当前 Agent 支持的 Skill 安装规范与目录。",
     "检查目标 Skill 是否已经安装。",
     "根据 files 中的路径和内容创建技能文件。",
-    "如果已经安装，则在原有位置更新。",
+    "如果已经安装，则在原有位置逐个更新随包文件，保留本机配置和其他未列入 files 的本地文件。",
     "验证文件完整性并报告安装结果。",
 ]
 MAINTENANCE = """## 技能维护
@@ -37,11 +37,11 @@ MAINTENANCE = """## 技能维护
 
 1. 请求 `metadata.install-url` 指定的接口。
 2. 识别返回的 `skill.install` 安装描述。
-3. 根据 `files` 中的路径和内容更新当前技能的完整文件。
+3. 根据 `files` 逐个更新随包文件，保留本机配置和其他未列入 `files` 的本地文件。
 4. 验证更新结果并向用户报告。
 5. 结束本次维护任务，不执行常规技能流程。
 
-正常使用本技能时，不主动请求安装接口或检查更新。
+日常调用无需请求安装接口。按最新规范复检已有技能时，可以从安装清单读取规则。
 """
 
 
