@@ -52,67 +52,84 @@ defineExpose({ focusHistory });
 <template>
   <aside
     id="skill-versions"
-    class="fixed inset-x-3 bottom-3 z-20 max-h-[min(70dvh,36rem)] overflow-y-auto rounded-3xl border-2 border-line bg-cream p-5 shadow-xl sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-auto sm:w-[min(48rem,calc(100vw-2.5rem))] sm:max-h-[calc(100dvh-6rem)]"
+    class="fixed inset-x-2 bottom-2 z-20 flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden rounded-2xl border border-line/45 bg-white shadow-2xl sm:inset-x-auto sm:top-5 sm:right-5 sm:bottom-5 sm:w-[min(52rem,calc(100vw-2.5rem))] sm:max-h-none"
     aria-labelledby="skill-versions-title"
     @keydown.esc.stop="emit('close')"
   >
-    <div class="flex items-center justify-between gap-3">
-      <h2
-        id="skill-versions-title"
-        ref="versionHeading"
-        tabindex="-1"
-        class="rounded-md text-lg font-bold"
-      >
-        技能详情
-      </h2>
-      <button
-        type="button"
-        class="rounded-full border border-line px-3 py-1 text-sm"
-        @click="emit('close')"
-      >
-        关闭
-      </button>
-    </div>
-    <p class="mt-2 wrap-anywhere text-2xl font-black tracking-tight">{{ selected }}</p>
-    <button
-      v-if="publisher"
-      type="button"
-      class="mt-2 rounded-full border border-warn px-3 py-1.5 text-sm text-warn"
-      :disabled="busy"
-      @click="emit('archive', selected)"
+    <header class="shrink-0 border-b border-line/15 bg-cream px-5 py-4 sm:px-8">
+      <div class="flex items-start justify-between gap-3">
+        <h2
+          id="skill-versions-title"
+          ref="versionHeading"
+          tabindex="-1"
+          class="min-w-0 wrap-anywhere text-2xl font-black tracking-tight sm:text-3xl"
+        >
+          {{ selected }}
+        </h2>
+        <button
+          type="button"
+          class="shrink-0 rounded-full border border-line/30 px-3 py-1.5 text-sm hover:bg-leaf/60"
+          @click="emit('close')"
+        >
+          关闭
+        </button>
+      </div>
+      <div v-if="visibleRelease" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <label class="flex items-center gap-2 text-copy">
+          版本
+          <select
+            :value="visibleRelease.version"
+            class="max-w-full rounded-lg border border-line/30 bg-white px-2 py-1.5 font-mono text-xs text-ink focus-visible:outline-moss"
+            @change="chosenVersion = ($event.target as HTMLSelectElement).value"
+          >
+            <option v-for="release in versions" :key="release.version" :value="release.version">
+              {{ release.version }}{{ release.active ? "（默认）" : "" }}
+            </option>
+          </select>
+        </label>
+        <a
+          :href="releaseDownloadUrl(visibleRelease)"
+          class="rounded-lg bg-moss px-3 py-1.5 font-semibold text-white hover:bg-ink"
+          >下载 .skill</a
+        >
+        <details v-if="publisher" class="relative">
+          <summary class="cursor-pointer rounded-lg px-2 py-1.5 text-copy hover:bg-leaf/60">
+            管理
+          </summary>
+          <div
+            class="absolute left-0 z-10 mt-1 grid min-w-36 gap-1 rounded-xl border border-line/25 bg-white p-2 shadow-lg"
+          >
+            <button
+              v-if="!visibleRelease.active"
+              type="button"
+              class="rounded-md px-2.5 py-2 text-left hover:bg-leaf/50"
+              :disabled="busy"
+              @click="emit('activate', visibleRelease)"
+            >
+              设为默认版本
+            </button>
+            <button
+              type="button"
+              class="rounded-md px-2.5 py-2 text-left text-warn hover:bg-leaf/50"
+              :disabled="busy"
+              @click="emit('archive', selected)"
+            >
+              归档整个技能
+            </button>
+          </div>
+        </details>
+      </div>
+    </header>
+    <section
+      v-if="visibleRelease"
+      class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-9 sm:px-8 sm:pt-7"
+      aria-label="技能说明"
     >
-      归档整个技能
-    </button>
-    <ul class="mt-3 divide-y divide-line">
-      <li
-        v-for="release in versions"
-        :key="release.version"
-        class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+      <p
+        class="mb-6 border-l-2 border-moss/35 bg-cream/60 py-2 pr-3 pl-4 text-sm leading-7 text-copy sm:text-base"
       >
-        <button
-          type="button"
-          class="rounded border border-line px-2 py-1 font-mono"
-          :class="{ 'bg-leaf': visibleRelease?.version === release.version }"
-          :aria-pressed="visibleRelease?.version === release.version"
-          @click="chosenVersion = release.version"
-        >
-          {{ release.version }}
-        </button>
-        <a :href="releaseDownloadUrl(release)" class="font-medium text-moss">下载</a>
-        <span v-if="release.active" class="rounded bg-leaf px-2 py-0.5 text-moss">默认</span>
-        <button
-          v-else-if="publisher"
-          class="rounded-md border border-line px-2 py-1"
-          type="button"
-          :disabled="busy"
-          @click="emit('activate', release)"
-        >
-          设为默认
-        </button>
-      </li>
-    </ul>
-    <section v-if="visibleRelease" class="mt-4 border-t border-line pt-4" aria-label="技能说明">
-      <p class="mb-4 text-sm leading-6 text-copy">{{ visibleRelease.description }}</p>
+        {{ visibleRelease.description }}
+      </p>
       <p v-if="error" class="text-sm text-warn" role="alert">{{ error }}</p>
       <p v-else-if="!document" class="text-sm text-copy" role="status">正在读取技能说明…</p>
       <SkillDocument v-else :source="document.document" :resources="document.resources" />

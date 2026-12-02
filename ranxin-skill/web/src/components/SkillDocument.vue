@@ -20,15 +20,32 @@ const cells = (line: string) =>
     .map((cell) => cell.trim());
 
 function inline(text: string) {
-  return text
-    .split(/(`[^`]+`|\*\*[^*]+\*\*)/)
-    .map((part) =>
-      part.startsWith("`") && part.endsWith("`") && part.length > 2
-        ? { tag: "code", text: part.slice(1, -1) }
-        : part.startsWith("**") && part.endsWith("**") && part.length > 4
-          ? { tag: "strong", text: part.slice(2, -2) }
-          : { tag: "span", text: part },
-    );
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]\n]+\]\([^\s)]+\))/).map((part) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return { tag: "code", text: part.slice(1, -1) };
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return { tag: "strong", text: part.slice(2, -2) };
+    }
+
+    const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+    if (!link) return { tag: "span", text: part };
+    const [, label, target] = link;
+    if (!target) return { tag: "span", text: label };
+    const url = URL.canParse(target) ? new URL(target) : undefined;
+    if (url && ["https:", "http:"].includes(url.protocol) && !url.username && !url.password) {
+      return {
+        tag: "a",
+        text: label,
+        attrs: { href: url.href, target: "_blank", rel: "noopener noreferrer" },
+      };
+    }
+    return {
+      tag: "span",
+      text: label,
+      attrs: { title: target, class: "decoration-dotted underline underline-offset-4" },
+    };
+  });
 }
 
 const blocks = computed(() => {
@@ -98,55 +115,117 @@ const blocks = computed(() => {
 </script>
 
 <template>
-  <article class="grid gap-3 wrap-anywhere text-sm leading-6">
+  <article class="skill-prose grid min-w-0 gap-4 text-[0.9375rem] leading-7 text-ink">
     <template v-for="(block, index) in blocks" :key="index">
       <component
         :is="`h${block.level}`"
         v-if="block.kind === 'heading'"
-        class="mt-2 text-lg font-bold"
+        class="wrap-break-word font-bold tracking-tight"
+        :class="
+          block.level === 3
+            ? 'mt-1 text-2xl leading-tight'
+            : 'mt-3 border-b border-line/15 pb-1 text-lg leading-snug'
+        "
       >
         {{ block.text }}
       </component>
       <pre
         v-else-if="block.kind === 'code'"
-        class="overflow-x-auto rounded-lg bg-white p-3"
+        class="min-w-0 overflow-x-auto rounded-xl border border-line/15 bg-cream px-4 py-3 text-[0.8125rem] leading-6"
       ><code>{{ block.text }}</code></pre>
       <component
         :is="block.ordered ? 'ol' : 'ul'"
         v-else-if="block.kind === 'list'"
-        class="pl-6"
+        class="space-y-1 pl-6 marker:text-moss"
         :class="block.ordered ? 'list-decimal' : 'list-disc'"
       >
         <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
-          <component :is="part.tag" v-for="(part, i) in inline(item)" :key="i">{{
-            part.text
-          }}</component>
+          <component
+            :is="part.tag"
+            v-for="(part, i) in inline(item)"
+            :key="i"
+            v-bind="part.attrs ?? {}"
+            >{{
+              part.text
+            }}</component
+          >
         </li>
       </component>
-      <div v-else-if="block.kind === 'table'" class="overflow-x-auto rounded-lg border border-line">
-        <table class="w-full border-collapse text-left">
-          <thead class="bg-leaf">
+      <div
+        v-else-if="block.kind === 'table'"
+        class="min-w-0 overflow-x-auto rounded-xl border border-line/20"
+      >
+        <table class="w-full border-collapse text-left text-sm leading-6">
+          <thead class="bg-leaf/55">
             <tr>
-              <th v-for="(cell, i) in block.header" :key="i" scope="col" class="p-2">{{ cell }}</th>
+              <th
+                v-for="(cell, i) in block.header"
+                :key="i"
+                scope="col"
+                class="px-3 py-2 whitespace-nowrap"
+              >
+                {{ cell }}
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(row, i) in block.rows" :key="i" class="border-t border-line">
-              <td v-for="(cell, j) in row" :key="j" class="p-2 align-top">
-                <component :is="part.tag" v-for="(part, k) in inline(cell)" :key="k">{{
-                  part.text
-                }}</component>
+            <tr
+              v-for="(row, i) in block.rows"
+              :key="i"
+              class="border-t border-line/15 even:bg-cream/55"
+            >
+              <td v-for="(cell, j) in row" :key="j" class="px-3 py-2 align-top">
+                <component
+                  :is="part.tag"
+                  v-for="(part, k) in inline(cell)"
+                  :key="k"
+                  v-bind="part.attrs ?? {}"
+                  >{{
+                    part.text
+                  }}</component
+                >
               </td>
             </tr>
           </tbody>
         </table>
       </div>
       <p v-else class="whitespace-pre-line">
-        <component :is="part.tag" v-for="(part, i) in inline(block.text)" :key="i">{{
-          part.text
-        }}</component>
+        <component
+          :is="part.tag"
+          v-for="(part, i) in inline(block.text)"
+          :key="i"
+          v-bind="part.attrs ?? {}"
+          >{{
+            part.text
+          }}</component
+        >
       </p>
     </template>
+
+    <style scoped>
+    @reference "../style.css";
+
+    .skill-prose :deep(a) {
+      @apply font-medium text-moss underline decoration-moss/45 underline-offset-4 hover:decoration-moss;
+    }
+
+    .skill-prose :deep(:not(pre) > code) {
+      @apply rounded bg-leaf/35 px-1 py-0.5 text-[0.875em];
+    }
+
+    .skill-prose :deep(td:not(:last-child) code) {
+      @apply whitespace-nowrap;
+    }
+
+    .skill-prose :deep(td:last-child) {
+      min-width: 11rem;
+    }
+
+    .skill-prose p,
+    .skill-prose li {
+      overflow-wrap: anywhere;
+    }
+    </style>
     <details v-if="resources.length" class="rounded-lg border border-line p-3">
       <summary class="cursor-pointer font-semibold">包内文件</summary>
       <ul class="mt-2 list-disc pl-5">
@@ -159,3 +238,28 @@ const blocks = computed(() => {
     </details>
   </article>
 </template>
+
+<style scoped>
+@reference "../style.css";
+
+.skill-prose :deep(a) {
+  @apply font-medium text-moss underline decoration-moss/45 underline-offset-4 hover:decoration-moss;
+}
+
+.skill-prose :deep(:not(pre) > code) {
+  @apply rounded bg-leaf/35 px-1 py-0.5 text-[0.875em];
+}
+
+.skill-prose :deep(td:not(:last-child) code) {
+  @apply whitespace-nowrap;
+}
+
+.skill-prose :deep(td:last-child) {
+  min-width: 11rem;
+}
+
+.skill-prose p,
+.skill-prose li {
+  overflow-wrap: anywhere;
+}
+</style>
