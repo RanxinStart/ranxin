@@ -18,6 +18,8 @@ pub fn routes() -> Router<AppState> {
         .route("/", get(handler::catalog))
         .route("/catalog/tags", get(handler::tag_catalog))
         .route("/catalog/folders", get(handler::folders))
+        .route("/catalog/folders/{id}/description", axum::routing::put(handler::update_folder_description))
+        .route("/{name}/tags", axum::routing::put(handler::update_skill_tags))
         .route("/catalog/archived", get(handler::archived))
         .route(
             "/settings/auto-publish",

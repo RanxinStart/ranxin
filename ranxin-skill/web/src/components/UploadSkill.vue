@@ -9,6 +9,7 @@ defineProps<{ busy: boolean; options: TagDto[]; folders: FolderDto[] }>();
 const tags = ref<string[]>([]);
 const folder = ref("");
 const project = ref("");
+const projectDescription = ref("");
 const emit = defineEmits<{
   submit: [version: string, file: File | FormData, tags: string[], destination: DestinationDto];
 }>();
@@ -28,11 +29,13 @@ function submit() {
     !first ||
     !tags.value.length ||
     !folder.value ||
-    (folder.value === "new" && !project.value.trim())
+    (folder.value === "new" && (!project.value.trim() || !projectDescription.value.trim()))
   )
     return;
   const destination =
-    folder.value === "new" ? { create_folder: project.value.trim() } : { folder_id: folder.value };
+    folder.value === "new"
+      ? { create_folder: project.value.trim(), folder_description: projectDescription.value.trim() }
+      : { folder_id: folder.value };
   if (mode.value === "zip") {
     emit("submit", version.value, first, tags.value, destination);
     return;
@@ -114,6 +117,16 @@ function submit() {
         maxlength="80"
         required
         class="rounded-lg border border-line px-3 py-2"
+      >
+    </label>
+    <label v-if="folder === 'new'" class="grid gap-1.5 text-sm">
+      文件夹描述
+      <input
+        v-model.trim="projectDescription"
+        maxlength="240"
+        required
+        class="rounded-lg border border-line px-3 py-2"
+        placeholder="说明收录哪些技能"
       >
     </label>
     <SkillTagPicker v-model="tags" :options="options" legend="标签（至少选择一项）" />

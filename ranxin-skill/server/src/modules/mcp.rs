@@ -289,8 +289,8 @@ impl SkillTools {
                 url.query_pairs_mut()
                     .append_pair("folder_id", &id.to_string());
             }
-            ranxin_skill::folders::Target::New(name) => {
-                url.query_pairs_mut().append_pair("create_folder", &name);
+            ranxin_skill::folders::Target::New { name, description } => {
+                url.query_pairs_mut().append_pair("create_folder", &name).append_pair("folder_description", &description);
             }
         }
         self.transfer(

@@ -7,6 +7,7 @@ pub struct Search {
     pub q: Option<String>,
     pub folder_id: Option<Uuid>,
     pub create_folder: Option<String>,
+    pub folder_description: Option<String>,
     pub tags: Option<String>,
     pub version: Option<String>,
 }

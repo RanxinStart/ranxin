@@ -34,6 +34,31 @@ pub async fn folders(State(state): State<AppState>) -> Result<Json<Vec<super::fo
     Ok(Json(super::folder::list(&state.pool).await?))
 }
 
+pub async fn update_folder_description(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<FolderDescription>,
+) -> Result<Json<super::folder::Folder>> {
+    require_editor(&user)?;
+    Ok(Json(service::update_folder_description(&state, id, &input.description, user.user_id).await?))
+}
+
+#[derive(serde::Deserialize)]
+pub struct FolderDescription {
+    description: String,
+}
+
+pub async fn update_skill_tags(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(name): Path<String>,
+    Json(tags): Json<Vec<String>>,
+) -> Result<Json<Vec<String>>> {
+    require_editor(&user)?;
+    Ok(Json(service::update_skill_tags(&state, &name, &tags, user.user_id).await?))
+}
+
 pub async fn tag_catalog() -> Json<&'static [ranxin_skill::tags::Tag]> {
     Json(ranxin_skill::tags::TAGS)
 }
@@ -105,6 +130,7 @@ pub async fn upload(
     let destination = ranxin_skill::folders::Destination {
         folder_id: query.folder_id.map(|id| id.to_string()),
         create_folder: query.create_folder,
+        folder_description: query.folder_description,
     }
     .validate()
     .map_err(Error::bad)?;

@@ -38,6 +38,8 @@ pub fn routes() -> Router<AppState> {
         .routes(routes!(handler::publish_draft))
         .routes(routes!(handler::activate_skill_version))
         .routes(routes!(handler::rename_folder))
+        .routes(routes!(handler::update_folder_description))
+        .routes(routes!(handler::update_skill_tags))
         .routes(routes!(handler::delete_empty_folder))
         .routes(routes!(handler::archive_skill))
         .routes(routes!(handler::list_archived_skills))

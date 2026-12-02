@@ -8,34 +8,37 @@ pub struct Folder {
     #[schema(value_type = String, format = "uuid")]
     pub id: Uuid,
     pub name: String,
+    /// 收录范围，供浏览和上传时判断归属。
+    pub description: String,
 }
 
 pub async fn list(pool: &sqlx::PgPool) -> Result<Vec<Folder>> {
     Ok(
-        sqlx::query_as("SELECT id, name FROM skill_folders ORDER BY (id = $1) DESC, name, id")
+        sqlx::query_as("SELECT id, name, description FROM skill_folders ORDER BY (id = $1) DESC, name, id")
             .bind(ranxin_skill::folders::SHARED_ID)
             .fetch_all(pool)
             .await?,
     )
 }
 
-pub async fn create(tx: &mut sqlx::PgConnection, name: &str) -> Result<(Folder, bool)> {
+pub async fn create(tx: &mut sqlx::PgConnection, name: &str, description: &str) -> Result<(Folder, bool)> {
     let key = name.to_lowercase();
     loop {
         let inserted = sqlx::query_as(
-            "INSERT INTO skill_folders (id, name, name_key) VALUES ($1, $2, $3)
-         ON CONFLICT (name_key) DO NOTHING RETURNING id, name",
+            "INSERT INTO skill_folders (id, name, name_key, description) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (name_key) DO NOTHING RETURNING id, name, description",
         )
         .bind(Uuid::new_v4())
         .bind(name)
         .bind(&key)
+        .bind(description)
         .fetch_optional(&mut *tx)
         .await?;
         if let Some(folder) = inserted {
             return Ok((folder, true));
         }
         let existing =
-            sqlx::query_as("SELECT id, name FROM skill_folders WHERE name_key = $1 FOR KEY SHARE")
+            sqlx::query_as("SELECT id, name, description FROM skill_folders WHERE name_key = $1 FOR KEY SHARE")
                 .bind(&key)
                 .fetch_optional(&mut *tx)
                 .await?;
@@ -50,7 +53,7 @@ pub async fn lock_project(tx: &mut sqlx::PgConnection, id: Uuid) -> Result<Folde
     if id == ranxin_skill::folders::SHARED_ID {
         return Err(Error::bad("共享文件夹不能重命名或删除"));
     }
-    sqlx::query_as("SELECT id, name FROM skill_folders WHERE id = $1 FOR UPDATE")
+    sqlx::query_as("SELECT id, name, description FROM skill_folders WHERE id = $1 FOR UPDATE")
         .bind(id)
         .fetch_optional(tx)
         .await?
@@ -66,7 +69,7 @@ pub async fn resolve(tx: &mut sqlx::PgConnection, target: Target) -> Result<Uuid
                 .await?
                 .ok_or_else(|| Error::bad("技能文件夹不存在，请重新查询"))
         }
-        Target::New(name) => Ok(create(tx, &name).await?.0.id),
+        Target::New { name, description } => Ok(create(tx, &name, &description).await?.0.id),
     }
 }
 
@@ -84,14 +87,14 @@ mod tests {
         let pool = sqlx::PgPool::connect(&url).await.unwrap();
         let mut tx = pool.begin().await.unwrap();
         let name = format!("Test-{}", Uuid::new_v4());
-        let (folder, created) = create(&mut tx, &name).await.ok().unwrap();
+        let (folder, created) = create(&mut tx, &name, "Test scope").await.ok().unwrap();
         assert!(created);
         let lowercase = name.to_lowercase();
-        let (existing, created) = create(&mut tx, &lowercase).await.ok().unwrap();
+        let (existing, created) = create(&mut tx, &lowercase, "Other scope").await.ok().unwrap();
         assert!(!created);
         assert_eq!(existing.id, folder.id);
         assert_eq!(existing.name, name);
-        let resolved = resolve(&mut tx, Target::New(lowercase)).await.ok().unwrap();
+        let resolved = resolve(&mut tx, Target::New { name: lowercase, description: "Test scope".into() }).await.ok().unwrap();
         assert_eq!(resolved, folder.id);
         tx.rollback().await.unwrap();
     }

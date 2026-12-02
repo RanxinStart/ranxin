@@ -222,7 +222,8 @@ async fn openapi_describes_capabilities_and_signature() {
         .get("application/octet-stream")
         .is_some());
     let params = upload["parameters"].as_array().unwrap();
-    assert_eq!(params.len(), 4);
+    assert_eq!(params.len(), 5);
+    assert!(params.iter().any(|param| param["name"] == "folder_description"));
     let version = params
         .iter()
         .find(|param| param["name"] == "version")
@@ -244,12 +245,18 @@ async fn openapi_describes_capabilities_and_signature() {
     assert_eq!(create_folder["operationId"], "create_folder");
     assert!(create_folder["responses"]["403"].is_object());
     assert!(create_folder["responses"]["400"].is_object());
+    for schema in ["CreateFolder", "UpdateFolderDescription"] {
+        assert!(spec["components"]["schemas"][schema]["required"]
+            .as_array().unwrap().iter().any(|field| field == "description"));
+    }
     for operation in [
         "list_skill_versions",
         "list_drafts",
         "publish_draft",
         "activate_skill_version",
         "rename_folder",
+        "update_folder_description",
+        "update_skill_tags",
         "delete_empty_folder",
         "archive_skill",
         "list_archived_skills",
@@ -273,7 +280,7 @@ async fn openapi_describes_capabilities_and_signature() {
     assert!(check["description"].as_str().unwrap().contains(
         ranxin_skill::package::UPLOAD_RULES_VERSION
     ));
-    assert_eq!(spec["paths"].as_object().unwrap().len(), 21);
+    assert_eq!(spec["paths"].as_object().unwrap().len(), 23);
 }
 
 #[tokio::test]
@@ -345,6 +352,8 @@ async fn agent_listing_is_public_and_calls_require_signature() {
         "publish_draft",
         "activate_skill_version",
         "rename_folder",
+        "update_folder_description",
+        "update_skill_tags",
         "delete_empty_folder",
         "archive_skill",
         "list_archived_skills",
@@ -652,7 +661,7 @@ async fn upload_publish_rollback_and_version_access() {
     let created = request(
         &app,
         Method::POST,
-        &format!("/api/skills/drafts/1.0.0?tags=development&create_folder={project_name}"),
+        &format!("/api/skills/drafts/1.0.0?tags=development&create_folder={project_name}&folder_description=Project%20skills"),
         Some(&editor),
         "application/octet-stream",
         sample(&project_skill, "Project upload"),
@@ -692,7 +701,43 @@ async fn upload_publish_rollback_and_version_access() {
         .iter()
         .find(|folder| folder["name"] == project_name)
         .unwrap();
+    assert_eq!(folder["description"], "Project skills");
     let folder_id = folder["id"].as_str().unwrap();
+    let description_path = format!("/api/skills/catalog/folders/{folder_id}/description");
+    for (token, description, status) in [
+        (&viewer, "New scope", StatusCode::FORBIDDEN),
+        (&editor, "  ", StatusCode::BAD_REQUEST),
+        (&editor, "New scope", StatusCode::OK),
+    ] {
+        let response = request(
+            &app, Method::PUT, &description_path, Some(token), "application/json",
+            json!({"description": description}).to_string(),
+        ).await;
+        assert_eq!(response.status(), status);
+        if status == StatusCode::OK {
+            assert_eq!(data(response).await["description"], "New scope");
+        }
+    }
+    let tags_path = format!("/api/skills/{project_skill}/tags");
+    for (token, tags, status) in [
+        (&viewer, json!(["data"]), StatusCode::FORBIDDEN),
+        (&editor, json!(["unknown"]), StatusCode::BAD_REQUEST),
+        (&editor, json!(["data"]), StatusCode::OK),
+    ] {
+        let response = request(
+            &app, Method::PUT, &tags_path, Some(token), "application/json", tags.to_string(),
+        ).await;
+        assert_eq!(response.status(), status);
+        if status == StatusCode::OK {
+            assert_eq!(data(response).await, tags);
+        }
+    }
+    let revised_catalog = data(request(
+        &app, Method::GET,
+        &format!("/api/skills?q={project_skill}&folder_id={folder_id}&tags=data"),
+        Some(&viewer), "application/json", "",
+    ).await).await;
+    assert_eq!(revised_catalog[0]["tags"], json!(["data"]));
     let wrong_folder = request(
         &app,
         Method::POST,
@@ -780,19 +825,28 @@ async fn upload_publish_rollback_and_version_access() {
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .body(Body::from(sample(&name, "Direct upload")))
         .unwrap();
-    let draft = data(app.clone().oneshot(direct_upload).await.unwrap()).await;
-    assert_eq!(draft["version"], "3.0.0");
-    assert_eq!(draft["author_id"], 1);
+    assert_eq!(
+        app.clone().oneshot(direct_upload).await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+    let initial = request(
+        &app,
+        Method::POST,
+        "/api/skills/drafts/3.0.0?tags=development,testing&folder_id=00000000-0000-0000-0000-000000000001",
+        Some(&editor),
+        "application/octet-stream",
+        sample(&name, "Direct upload"),
+    ).await;
+    assert_eq!(data(initial).await["published"], false);
     let direct_export = Request::builder()
         .uri(format!("/api/skill-transfers/releases/{name}/2.0.0"))
         .header(header::AUTHORIZATION, "Bearer mcpd_test")
         .body(Body::empty())
         .unwrap();
-    let response = app.clone().oneshot(direct_export).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let exported = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
-    assert_eq!(exported, bytes);
-    drop(exported);
+    assert_eq!(
+        app.clone().oneshot(direct_export).await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
     drop(bytes);
     let draft_upload =
         "/api/skills/drafts/8.0.0?tags=development&folder_id=00000000-0000-0000-0000-000000000001";
