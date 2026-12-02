@@ -21,6 +21,13 @@ export const updateFolderDescription = (id: string, description: string) =>
   client.put<FolderDto>(`/skills/catalog/folders/${encode(id)}/description`, { description });
 export const updateSkillTags = (name: string, tags: string[]) =>
   client.put<string[]>(`/skills/${encode(name)}/tags`, tags);
+export const skillDocument = async (name: string, version: string, signal: AbortSignal) =>
+  (
+    await client.get<{ version: string; document: string; resources: string[] }>(
+      `/skills/${encode(name)}/versions/${encode(version)}/document`,
+      { signal },
+    )
+  ).data;
 export const listTags = async () => (await client.get<TagDto[]>("/skills/catalog/tags")).data;
 export const listArchived = async (folderId: string) =>
   (

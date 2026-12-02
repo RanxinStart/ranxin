@@ -161,7 +161,12 @@ async fn protected_routes_reject_missing_credentials_without_a_database() {
             "{path}"
         );
     }
-    for path in ["/api/skills", "/api/skills/revisions", "/api/auth/me"] {
+    for path in [
+        "/api/skills",
+        "/api/skills/revisions",
+        "/api/skills/example/versions/1.0.0/document",
+        "/api/auth/me",
+    ] {
         assert_eq!(
             request(&app, Method::GET, path, None, "application/json", "")
                 .await
@@ -628,6 +633,23 @@ async fn upload_publish_rollback_and_version_access() {
     .await;
     assert_eq!(active["version"], "1.0.0");
     assert_eq!(active["tags"], json!(["testing", "automation"]));
+    let document = data(
+        request(
+            &app, Method::GET, &format!("{path}/versions/2.0.0/document"),
+            Some(&viewer), "application/json", "",
+        ).await,
+    ).await;
+    assert_eq!(document["version"], "2.0.0");
+    assert_ne!(document["version"], active["version"]);
+    assert_eq!(document["document"], skill_markdown);
+    assert_eq!(document["resources"], json!([]));
+    assert_eq!(
+        request(
+            &app, Method::GET, &format!("{path}/versions/99.0.0/document"),
+            Some(&viewer), "application/json", "",
+        ).await.status(),
+        StatusCode::NOT_FOUND,
+    );
     let download = request(
         &app,
         Method::GET,

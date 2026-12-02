@@ -1,9 +1,46 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { releaseDownloadUrl } from "@/api";
+import { computed, ref, watch } from "vue";
+import { message, releaseDownloadUrl, skillDocument } from "@/api";
+import SkillDocument from "@/components/SkillDocument.vue";
 import type { ReleaseDto } from "@/types/skill";
 
-defineProps<{ selected: string; versions: ReleaseDto[]; publisher: boolean; busy: boolean }>();
+const props = defineProps<{
+  selected: string;
+  versions: ReleaseDto[];
+  publisher: boolean;
+  busy: boolean;
+}>();
+const chosenVersion = ref("");
+const visibleRelease = computed(
+  () =>
+    props.versions.find((release) => release.version === chosenVersion.value) ??
+    props.versions.find((release) => release.active),
+);
+const document = ref<Awaited<ReturnType<typeof skillDocument>>>();
+const error = ref("");
+watch(
+  () => props.selected,
+  () => {
+    chosenVersion.value = "";
+  },
+);
+watch(
+  () => [props.selected, visibleRelease.value?.version] as const,
+  async ([name, version], _, cleanup) => {
+    document.value = undefined;
+    error.value = "";
+    if (!version) return;
+    const request = new AbortController();
+    cleanup(() => request.abort());
+    try {
+      const response = await skillDocument(name, version, request.signal);
+      if (!request.signal.aborted) document.value = response;
+    } catch (reason) {
+      if (!request.signal.aborted) error.value = message(reason);
+    }
+  },
+  { immediate: true },
+);
 const emit = defineEmits<{ activate: [release: ReleaseDto]; archive: [name: string]; close: [] }>();
 const versionHeading = ref<HTMLElement | null>(null);
 function focusHistory() {
@@ -15,7 +52,7 @@ defineExpose({ focusHistory });
 <template>
   <aside
     id="skill-versions"
-    class="fixed inset-x-3 bottom-3 z-20 max-h-[min(70dvh,36rem)] overflow-y-auto rounded-3xl border-2 border-line bg-cream p-5 shadow-xl sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-auto sm:w-96 sm:max-h-[calc(100dvh-6rem)]"
+    class="fixed inset-x-3 bottom-3 z-20 max-h-[min(70dvh,36rem)] overflow-y-auto rounded-3xl border-2 border-line bg-cream p-5 shadow-xl sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-auto sm:w-[min(48rem,calc(100vw-2.5rem))] sm:max-h-[calc(100dvh-6rem)]"
     aria-labelledby="skill-versions-title"
     @keydown.esc.stop="emit('close')"
   >
@@ -26,7 +63,7 @@ defineExpose({ focusHistory });
         tabindex="-1"
         class="rounded-md text-lg font-bold"
       >
-        版本历史
+        技能详情
       </h2>
       <button
         type="button"
@@ -52,7 +89,15 @@ defineExpose({ focusHistory });
         :key="release.version"
         class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
       >
-        <span class="font-mono">{{ release.version }}</span>
+        <button
+          type="button"
+          class="rounded border border-line px-2 py-1 font-mono"
+          :class="{ 'bg-leaf': visibleRelease?.version === release.version }"
+          :aria-pressed="visibleRelease?.version === release.version"
+          @click="chosenVersion = release.version"
+        >
+          {{ release.version }}
+        </button>
         <a :href="releaseDownloadUrl(release)" class="font-medium text-moss">下载</a>
         <span v-if="release.active" class="rounded bg-leaf px-2 py-0.5 text-moss">默认</span>
         <button
@@ -66,5 +111,11 @@ defineExpose({ focusHistory });
         </button>
       </li>
     </ul>
+    <section v-if="visibleRelease" class="mt-4 border-t border-line pt-4" aria-label="技能说明">
+      <p class="mb-4 text-sm leading-6 text-copy">{{ visibleRelease.description }}</p>
+      <p v-if="error" class="text-sm text-warn" role="alert">{{ error }}</p>
+      <p v-else-if="!document" class="text-sm text-copy" role="status">正在读取技能说明…</p>
+      <SkillDocument v-else :source="document.document" :resources="document.resources" />
+    </section>
   </aside>
 </template>

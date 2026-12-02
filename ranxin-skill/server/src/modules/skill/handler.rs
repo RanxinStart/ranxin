@@ -226,6 +226,22 @@ pub async fn activate(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(serde::Serialize)]
+pub struct SkillDocument {
+    version: String,
+    document: String,
+    resources: Vec<String>,
+}
+
+pub async fn document(
+    State(state): State<AppState>,
+    Path((name, version)): Path<(String, String)>,
+) -> Result<Json<SkillDocument>> {
+    let release = service::resolve(&state, &name, Some(&version)).await?;
+    let (document, resources) = service::read_document(&state, &release).await?;
+    Ok(Json(SkillDocument { version: release.version, document, resources }))
+}
+
 pub async fn download(
     State(state): State<AppState>,
     Extension(user): Extension<User>,
