@@ -775,7 +775,7 @@
       "title": "本地工作台：让每次创作都有去处",
       "category": "局部工作约定",
       "categoryId": "task-workflows",
-      "purpose": "本地 Bun 应用浏览任务、命名版本与快照；CLI 登记素材、管理状态并备份。",
+      "purpose": "从任务总览进入命名版本与快照，按资源类型浏览作品；CLI 登记素材、管理状态并备份。",
       "enabled": true,
       "status": "启用，创作与产物管理时读取",
       "associations": {
@@ -786,9 +786,10 @@
           "testing-evidence",
           "progress-delivery",
           "autonomy-clarification",
-          "conversation-style"
+          "conversation-style",
+          "interaction-states"
         ],
-        "reviewedSourceHash": "5fd672f96376aa38735fd0a480c2e11b8cca917d88b65085497d8966c98735bf"
+        "reviewedSourceHash": "80e8e81154705b9c4bb151f0d9b7f0232439a5e3b6e03e280da77055bde5aa28"
       }
     },
     {

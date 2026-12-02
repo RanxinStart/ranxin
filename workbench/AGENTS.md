@@ -7,6 +7,7 @@
 - 应用位于 workbench/。Bun 是用户明确要求的本地包管理、运行、测试与构建工具；前端仍使用固定 Vue/Vite/Tailwind/Biome 栈，不因 Bun 引入线上架构或新业务依赖。
 - 只绑定 127.0.0.1，无鉴权、不部署、不进 Docker、不接 Gateway，不接触业务数据库或凭证。开发端口 4311，API/生产端口 4320。
 - 浏览与记录快照由应用完成；新建任务、登记资源、修改状态仍用 CLI。应用实时读取 manifest 与 brief，登记后不再生成静态页。
+- 浏览按「任务总览 → 任务 → 命名版本或历史快照 → 资源或说明」展开。总览按清单显示任务状态分布、资源与快照计数；待落盘计入已登记资源，可直接筛选相关任务。资源支持图览与列表，分为图片、HTML 页面、页面配套文件和附件。状态、命名冲突和快照漂移须给出文字提示；待落盘或快照中已确认缺失的文件不提供打开操作。
 - 版本由已登记路径自动归组：优先最浅版本目录段，其次文件名最后一个 vN；无标记归「未分版」。版本页的 brief 是当前内容，只有 workflow.json 快照固定当时内容。文件名归组不是完整历史链，不据此推断单件作品版本。
 - 产物 HTML 以 CSP sandbox 打开；依赖 fetch、localStorage 或后端的原型使用其独立开发服务器，不修改工作台安全头规避限制。
 
@@ -44,4 +45,4 @@
 - brief、manifest 和精选 HTML 可进 Git；images、attachments、inbox、library 默认忽略，HTML 目录内配套资源随页面版本化。不将大量原图挪进 html 来绕过约定；确需版本化的少量图片显式定向加入并说明原因。
 - 被忽略的文件必须另行备份。用户指定备份位置后运行 `backup --to "工作区之外的新目录绝对路径"`；不得把复制成功描述为已验证可恢复，跨设备恢复后运行检查并试开 HTML。备份只覆盖 workbench，不能作为整个业务仓库或凭证备份。
 - 完成创作后运行 `bun run workbench:check`，启动应用（`bun run workbench:dev` 或 `workbench:start`）确认任务、版本和快照可打开，交付任务路径与可点击预览，说明待落盘、未登记或未备份项。不自动提交、推送或部署。
-- 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改本规则按根规则更新语义展示、目录关联和版本，再运行 rules:render、rules:check 与 git diff --check。
+- 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改浏览层级或交互时在桌面和窄屏核对总览、版本与快照入口、资源分组及相关状态。修改本规则按根规则更新语义展示、目录关联和版本，再运行 rules:render、rules:check 与 git diff --check。

@@ -9,7 +9,7 @@ export const STATUS_LABELS: Record<ArtifactStatus, string> = {
 
 export const STATUS_CLASSES: Record<ArtifactStatus, string> = {
   draft: "bg-paper-deep text-ink-soft",
-  selected: "bg-green-soft text-green",
+  selected: "bg-accent-soft text-accent",
   archived: "bg-[#e9e3d5] text-[#6f5c34]",
   discarded: "bg-[#f0e2de] text-[#8d4b3a]",
 };

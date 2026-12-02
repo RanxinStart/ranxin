@@ -36,7 +36,7 @@ function isExternal(href: string): boolean {
         :href="hrefOf(token.href) ?? undefined"
         :target="isExternal(token.href) ? '_blank' : undefined"
         :rel="isExternal(token.href) ? 'noopener noreferrer' : undefined"
-        class="text-green underline decoration-green/35 underline-offset-2 transition-colors hover:decoration-green"
+        class="text-accent underline decoration-accent/35 underline-offset-2 transition-colors hover:decoration-accent"
       >
         <MarkdownInline :tokens="token.children" :resolve-href="resolveHref" />
       </a>

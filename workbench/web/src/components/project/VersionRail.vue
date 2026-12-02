@@ -20,34 +20,33 @@ function versionActive(key: string): boolean {
 </script>
 
 <template>
-  <aside class="lg:sticky lg:top-6">
-    <div class="flex items-center justify-between border-b border-ink pb-2">
-      <p class="font-mono text-[10px] tracking-[0.24em] text-ink-soft">WORKFLOW / VERSIONS</p>
+  <nav aria-label="版本与快照">
+    <div class="flex items-center justify-between px-1 pb-2">
+      <h2 class="text-sm font-semibold">命名版本</h2>
       <span class="font-mono text-[10px] text-ink-soft">{{ versions.length }}</span>
     </div>
-    <ol class="mt-1">
-      <li v-for="version in versions" :key="version.key" class="border-b border-line/70">
+    <ol v-if="versions.length" class="panel divide-y divide-line/70 p-1">
+      <li v-for="version in versions" :key="version.key">
         <button
           type="button"
-          class="flex w-full items-start gap-2 py-2.5 text-left transition-colors"
-          :class="versionActive(version.key) ? 'text-ink' : 'text-ink-soft hover:text-ink'"
+          class="flex w-full items-start gap-2 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-accent-soft/60"
+          :class="versionActive(version.key) ? 'bg-accent-soft text-accent' : 'text-ink-soft'"
+          :aria-pressed="versionActive(version.key)"
           @click="$emit('selectVersion', version.key)"
         >
           <span
             class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
-            :class="versionActive(version.key) ? 'bg-green' : 'bg-line'"
+            :class="versionActive(version.key) ? 'bg-accent' : 'bg-line'"
           />
           <span class="min-w-0 flex-1">
             <span class="flex items-baseline gap-1.5 font-mono text-xs">
               {{ version.label }}
-              <span v-if="version.conflict" class="text-ochre" title="目录与文件名版本标记不一致"
-                >!</span
-              >
+              <span v-if="version.conflict" class="text-ochre" title="版本标记冲突">!</span>
               <span
                 v-if="versionActive(version.key)"
-                class="ml-auto font-mono text-[9px] uppercase tracking-widest text-green"
+                class="ml-auto font-mono text-[9px] uppercase tracking-widest text-accent"
               >
-                当前
+                查看中
               </span>
             </span>
             <span class="mt-0.5 block font-mono text-[10px] text-ink-soft">
@@ -58,17 +57,19 @@ function versionActive(key: string): boolean {
         </button>
       </li>
     </ol>
+    <p v-if="!versions.length" class="py-3 text-xs text-ink-soft">还没有已登记的版本资源。</p>
 
-    <div class="mt-6 flex items-center justify-between border-b border-ink pb-2">
-      <p class="font-mono text-[10px] tracking-[0.24em] text-ink-soft">SNAPSHOTS</p>
+    <div class="mt-6 flex items-center justify-between px-1 pb-2">
+      <h2 class="text-sm font-semibold">历史快照</h2>
       <span class="font-mono text-[10px] text-ink-soft">{{ snapshots.length }}</span>
     </div>
-    <ol class="mt-1">
-      <li v-for="snapshot in snapshots" :key="snapshot.id" class="border-b border-line/70">
+    <ol v-if="snapshots.length" class="panel divide-y divide-line/70 p-1">
+      <li v-for="snapshot in snapshots" :key="snapshot.id">
         <button
           type="button"
-          class="flex w-full items-start gap-2 py-2.5 text-left transition-colors"
-          :class="activeSnapshot === snapshot.id ? 'text-ink' : 'text-ink-soft hover:text-ink'"
+          class="flex w-full items-start gap-2 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-paper-deep/70"
+          :class="activeSnapshot === snapshot.id ? 'bg-paper-deep text-ink' : 'text-ink-soft'"
+          :aria-pressed="activeSnapshot === snapshot.id"
           @click="$emit('selectSnapshot', snapshot.id)"
         >
           <span
@@ -76,13 +77,13 @@ function versionActive(key: string): boolean {
             :class="activeSnapshot === snapshot.id ? 'bg-ochre' : 'bg-line'"
           />
           <span class="min-w-0 flex-1">
-            <span class="flex items-baseline gap-1.5 font-serif text-xs">
+            <span class="flex items-baseline gap-1.5 text-xs">
               <span class="truncate">{{ snapshot.title }}</span>
               <span
                 v-if="activeSnapshot === snapshot.id"
                 class="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-widest text-ochre"
               >
-                查看
+                查看中
               </span>
             </span>
             <span class="mt-0.5 block font-mono text-[10px] text-ink-soft">
@@ -92,9 +93,7 @@ function versionActive(key: string): boolean {
           </span>
         </button>
       </li>
-      <li v-if="snapshots.length === 0" class="py-3 text-[11px] leading-5 text-ink-soft">
-        还没有快照。记录一次，即可固定当前说明与资源指纹。
-      </li>
     </ol>
-  </aside>
+    <p v-else class="py-3 text-xs leading-5 text-ink-soft">记录快照可固定当时的说明与资源指纹。</p>
+  </nav>
 </template>

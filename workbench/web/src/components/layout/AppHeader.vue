@@ -10,14 +10,14 @@ import { RouterLink } from "vue-router";
       <div>
         <RouterLink
           to="/"
-          class="font-mono text-[10px] tracking-[0.32em] text-ink-soft transition-colors hover:text-green"
+          class="font-mono text-[10px] tracking-[0.32em] text-ink-soft transition-colors hover:text-accent"
         >
           RANXIN / PERSONAL WORKBENCH
         </RouterLink>
-        <div class="mt-1.5 font-serif text-xl tracking-tight text-ink">本地创作工作台</div>
+        <div class="mt-1.5 text-xl tracking-tight text-ink">本地创作工作台</div>
       </div>
       <div class="flex items-center gap-5 font-mono text-[11px] text-ink-soft">
-        <RouterLink to="/" class="transition-colors hover:text-green">任务索引</RouterLink>
+        <RouterLink to="/" class="transition-colors hover:text-accent">任务索引</RouterLink>
         <span class="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
         <span class="hidden sm:inline">127.0.0.1</span>
       </div>

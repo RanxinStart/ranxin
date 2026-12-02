@@ -17,15 +17,12 @@ const resolveHref = (href: string) => resolveMarkdownHref(href, props.projectId)
     <template v-for="(block, index) in blocks" :key="index">
       <h2
         v-if="block.type === 'heading' && block.level <= 2"
-        class="flex items-baseline gap-3 pt-1 font-serif text-lg leading-snug text-ink"
+        class="flex items-baseline gap-3 pt-1 text-lg leading-snug text-ink"
       >
         <span class="font-mono text-[10px] tracking-widest text-ochre">0{{ block.level }}</span>
         <MarkdownInline :tokens="block.children" :resolve-href="resolveHref" />
       </h2>
-      <h3
-        v-else-if="block.type === 'heading'"
-        class="pt-1 font-serif text-base leading-snug text-ink"
-      >
+      <h3 v-else-if="block.type === 'heading'" class="pt-1 text-base leading-snug text-ink">
         <MarkdownInline :tokens="block.children" :resolve-href="resolveHref" />
       </h3>
       <p v-else-if="block.type === 'paragraph'" class="whitespace-pre-line">

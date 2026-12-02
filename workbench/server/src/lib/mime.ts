@@ -45,6 +45,14 @@ export function isPreviewImage(filePath: string): boolean {
   return PREVIEW_IMAGE.test(filePath);
 }
 
+export function isSvg(filePath: string): boolean {
+  return /\.svg$/i.test(filePath);
+}
+
+export function isJson(filePath: string): boolean {
+  return /\.json$/i.test(filePath);
+}
+
 export function isHtml(filePath: string): boolean {
   return HTML_FILE.test(filePath);
 }

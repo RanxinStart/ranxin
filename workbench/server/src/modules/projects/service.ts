@@ -1,5 +1,5 @@
 import { type Artifact, listProjects, loadProject, readBrief } from "../../lib/manifest.ts";
-import { isHtml, isPreviewImage } from "../../lib/mime.ts";
+import { isHtml, isJson, isPreviewImage, isSvg } from "../../lib/mime.ts";
 import { groupByVersion, type VersionGroup, versionKeyOfPath } from "../../lib/versioning.ts";
 import { readWorkflow, snapshotSummary, snapshotsByRecent } from "../../lib/workflow.ts";
 import type {
@@ -21,6 +21,8 @@ export function fileUrl(projectId: string, relativePath: string): string {
 
 function kindOf(path: string): ArtifactKind {
   if (isPreviewImage(path)) return "image";
+  if (isSvg(path)) return "svg";
+  if (isJson(path)) return "json";
   if (isHtml(path)) return "html";
   return "file";
 }
@@ -36,7 +38,7 @@ export function artifactView(projectId: string, artifact: Artifact): ArtifactVie
     versionConflict: conflict,
     kind,
     fileUrl: url,
-    previewUrl: kind === "image" ? url : null,
+    previewUrl: kind === "image" || kind === "svg" ? url : null,
   };
 }
 
@@ -53,7 +55,10 @@ function versionView(group: VersionGroup): VersionView {
 
 function coverOf(projectId: string, artifacts: Artifact[]): CoverView | null {
   const candidates = artifacts
-    .filter((artifact) => artifact.storage === "saved" && isPreviewImage(artifact.path))
+    .filter(
+      (artifact) =>
+        artifact.storage === "saved" && (isPreviewImage(artifact.path) || isSvg(artifact.path)),
+    )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const cover = candidates[0];
   if (!cover) return null;

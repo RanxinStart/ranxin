@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Code2, FileText, Image } from "@lucide/vue";
+import { Braces, Code2, FileText, Image } from "@lucide/vue";
 import { computed } from "vue";
 import StatusTag from "@/components/base/StatusTag.vue";
+import { canPreviewArtifact } from "@/lib/artifact-preview";
 import type { ArtifactView, DriftState } from "@/types/workbench";
 
 const props = defineProps<{
@@ -9,17 +10,20 @@ const props = defineProps<{
   drift?: DriftState;
 }>();
 
-defineEmits<{ open: [artifact: ArtifactView] }>();
+defineEmits<{
+  open: [artifact: ArtifactView, trigger: EventTarget | null];
+  inspect: [artifact: ArtifactView];
+}>();
 
 const icon = computed(() => {
   if (props.artifact.kind === "html") return Code2;
+  if (props.artifact.kind === "json") return Braces;
   if (props.artifact.kind === "file") return FileText;
   return Image;
 });
 
 const actionLabel = computed(() => {
   if (props.artifact.kind === "html") return "打开页面";
-  if (props.artifact.kind === "file") return "打开附件";
   return "原图";
 });
 
@@ -32,15 +36,17 @@ const driftTag = computed(() => {
 
 <template>
   <article
-    class="group flex flex-col border border-line bg-white/55 transition-colors hover:border-ink/35"
+    class="panel group flex min-w-0 flex-col overflow-hidden transition-colors hover:border-accent/30"
   >
-    <div class="relative aspect-[4/3] overflow-hidden bg-paper-deep/70">
+    <div
+      v-if="artifact.previewUrl && drift !== 'missing'"
+      class="relative aspect-[4/3] overflow-hidden bg-paper-deep/70"
+    >
       <button
-        v-if="artifact.previewUrl"
         type="button"
         class="block h-full w-full cursor-zoom-in"
         :aria-label="`查看 ${artifact.title}`"
-        @click="$emit('open', artifact)"
+        @click="$emit('open', artifact, $event.currentTarget)"
       >
         <img
           :src="artifact.previewUrl"
@@ -49,10 +55,27 @@ const driftTag = computed(() => {
           class="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.015]"
         >
       </button>
-      <div v-else class="flex h-full items-center justify-center">
-        <component :is="icon" :size="34" :stroke-width="1.25" class="text-ink/30" />
+    </div>
+    <div class="flex flex-1 flex-col gap-2 p-3">
+      <div class="flex items-start gap-2">
+        <component
+          v-if="!artifact.previewUrl || drift === 'missing'"
+          :is="icon"
+          :size="16"
+          class="mt-0.5 shrink-0 text-accent"
+          aria-hidden="true"
+        />
+        <h4 class="min-w-0 flex-1 break-words text-sm leading-snug text-ink">
+          <button
+            type="button"
+            class="text-left hover:text-accent hover:underline"
+            @click="$emit('inspect', artifact)"
+          >
+            {{ artifact.title }}
+          </button>
+        </h4>
       </div>
-      <div class="absolute left-2 top-2 flex flex-wrap gap-1">
+      <div class="flex flex-wrap gap-1.5">
         <StatusTag :status="artifact.status" :pending="artifact.storage === 'pending'" small />
         <span
           v-if="driftTag"
@@ -62,15 +85,10 @@ const driftTag = computed(() => {
           {{ driftTag.label }}
         </span>
       </div>
-    </div>
-    <div class="flex flex-1 flex-col gap-1.5 p-3">
-      <h4 class="font-serif text-sm leading-snug text-ink">{{ artifact.title }}</h4>
       <p v-if="artifact.note" class="line-clamp-2 text-[11px] leading-5 text-ink-soft">
         {{ artifact.note }}
       </p>
-      <p v-if="artifact.versionConflict" class="font-mono text-[10px] text-ochre">
-        目录与文件名版本标记不一致
-      </p>
+      <p v-if="artifact.versionConflict" class="font-mono text-[10px] text-ochre">版本标记冲突</p>
       <div class="mt-auto flex items-end justify-between gap-2 pt-2">
         <p
           class="min-w-0 flex-1 truncate font-mono text-[10px] text-ink-soft"
@@ -78,17 +96,41 @@ const driftTag = computed(() => {
         >
           {{ artifact.path }}
         </p>
+        <button
+          v-if="
+            canPreviewArtifact(artifact) &&
+            (artifact.kind === 'json' || artifact.kind === 'svg') &&
+            drift !== 'missing'
+          "
+          type="button"
+          class="shrink-0 text-xs font-medium text-accent hover:underline"
+          @click="$emit('open', artifact, $event.currentTarget)"
+        >
+          {{ artifact.kind === "json" ? "预览 JSON" : "预览 SVG" }}
+        </button>
         <a
-          v-if="artifact.fileUrl"
+          v-else-if="
+            artifact.fileUrl &&
+            (artifact.kind === 'html' || artifact.kind === 'image') &&
+            drift !== 'missing'
+          "
           :href="artifact.fileUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="shrink-0 font-mono text-[10px] text-green underline decoration-green/30 underline-offset-2 hover:decoration-green"
+          class="shrink-0 font-mono text-[10px] text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
         >
           {{ actionLabel }}
           ↗
         </a>
-        <span v-else class="shrink-0 font-mono text-[10px] text-ink-soft">待落盘</span>
+        <button
+          v-else
+          type="button"
+          class="shrink-0 text-xs text-accent hover:underline"
+          :aria-label="`查看 ${artifact.title} 的详情`"
+          @click="$emit('inspect', artifact)"
+        >
+          详情
+        </button>
       </div>
     </div>
   </article>

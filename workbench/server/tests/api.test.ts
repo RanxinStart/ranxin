@@ -186,6 +186,41 @@ describe("project api", () => {
 });
 
 describe("file api", () => {
+  test("serves SVG images in a restrictive sandbox and registered JSON as original text", async () => {
+    const { root, dir } = workspace();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Hello</text></svg>';
+    const json = '{ "id": 9007199254740993 }\n';
+    writeManifest(dir, [
+      saved(dir, "images/图案.SVG", svg),
+      saved(dir, "attachments/data.json", json),
+      pending("attachments/wait.json"),
+    ]);
+    const base = await serve(root);
+    const detail = (await (await fetch(`${base}/api/projects/home`)).json()) as {
+      project: {
+        artifacts: Array<{ kind: string; previewUrl: string | null; fileUrl: string | null }>;
+      };
+    };
+    expect(detail.project.artifacts.map(({ kind }) => kind)).toEqual(["svg", "json", "json"]);
+    expect(detail.project.artifacts[0]?.previewUrl).toContain("%E5%9B%BE%E6%A1%88.SVG");
+    expect(detail.project.artifacts[2]?.fileUrl).toBeNull();
+
+    const vector = await fetch(`${base}/files/projects/home/images/%E5%9B%BE%E6%A1%88.SVG`);
+    expect(vector.status).toBe(200);
+    expect(vector.headers.get("content-type")).toBe("image/svg+xml");
+    expect(vector.headers.get("content-disposition")).toBe("inline");
+    expect(vector.headers.get("content-security-policy")).toBe(
+      "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+    );
+    expect(await vector.text()).toBe(svg);
+
+    const data = await fetch(`${base}/files/projects/home/attachments/data.json`);
+    expect(data.status).toBe(200);
+    expect(data.headers.get("content-type")).toContain("application/json");
+    expect(await data.text()).toBe(json);
+    expect((await fetch(`${base}/files/projects/home/attachments/wait.json`)).status).toBe(404);
+  });
+
   test("serves only registered saved files with safe headers", async () => {
     const { root, dir } = workspace();
     writeManifest(dir, [

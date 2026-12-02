@@ -19,7 +19,7 @@ const tone = computed(() =>
 
 <template>
   <span
-    class="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide"
+    class="inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-1 text-[10px] leading-none"
     :class="[tone, small ? 'text-[9px]' : 'text-[10px]']"
   >
     {{ label }}
