@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, lstatSync } from "node:fs";
 import { AppError } from "../../error.ts";
 import { loadProject } from "../../lib/manifest.ts";
-import { contentTypeOf, isHtml, isPreviewImage } from "../../lib/mime.ts";
+import { contentTypeOf, isHtml, isPreviewImage, isSvg } from "../../lib/mime.ts";
 import { artifactPath, toSlash } from "../../lib/paths.ts";
 
 export interface RegisteredFile {
@@ -12,6 +12,7 @@ export interface RegisteredFile {
 }
 
 const HTML_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads";
+const SVG_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
 export type RevealFile = (file: string) => Promise<void>;
 
@@ -66,6 +67,8 @@ export function resolveRegisteredFile(
   const headers: Record<string, string> = { "content-disposition": "inline" };
   if (isHtml(normalized)) {
     headers["content-security-policy"] = HTML_CSP;
+  } else if (isSvg(normalized)) {
+    headers["content-security-policy"] = SVG_CSP;
   } else if (!isPreviewImage(normalized) && !/\.(?:css|m?js)$/i.test(normalized)) {
     headers["content-disposition"] = "attachment";
   }

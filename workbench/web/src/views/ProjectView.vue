@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchProject, fetchSnapshot } from "@/api";
 import EmptyState from "@/components/base/EmptyState.vue";
 import StatusTag from "@/components/base/StatusTag.vue";
@@ -24,6 +24,7 @@ const snapshotError = ref("");
 const snapshotLoading = ref(false);
 const formOpen = ref(false);
 const mobileContent = ref(false);
+const contentPanel = ref<HTMLElement | null>(null);
 
 let requestToken = 0;
 let projectRequestToken = 0;
@@ -90,14 +91,16 @@ function applyRouteQuery(data: ProjectDetail): void {
   const queryVersion = typeof route.query.version === "string" ? route.query.version : null;
   const querySnapshot = typeof route.query.snapshot === "string" ? route.query.snapshot : null;
   if (querySnapshot && data.snapshots.some((entry) => entry.id === querySnapshot)) {
-    activateSnapshot(querySnapshot, false);
+    if (activeSnapshotId.value !== querySnapshot) activateSnapshot(querySnapshot, false);
+    mobileContent.value = true;
     return;
   }
-  if (queryVersion && data.versions.some((entry) => entry.key === queryVersion)) {
-    activateVersion(queryVersion, false);
-    return;
+  const matchedVersion = data.versions.find((entry) => entry.key === queryVersion);
+  const key = matchedVersion?.key ?? latestVersion(data)?.key ?? null;
+  if (activeSnapshotId.value || activeVersionKey.value !== key) {
+    activateVersion(key, false);
   }
-  activateVersion(latestVersion(data)?.key ?? null, false);
+  if (matchedVersion || !key) mobileContent.value = true;
 }
 
 async function load(): Promise<void> {
@@ -145,7 +148,7 @@ watch(
   id,
   () => {
     formOpen.value = false;
-    mobileContent.value = Boolean(route.query.version || route.query.snapshot);
+    mobileContent.value = false;
     if (id.value) void load();
     else {
       projectRequestToken += 1;
@@ -161,26 +164,15 @@ watch(
   () => [route.query.version, route.query.snapshot],
   () => {
     if (!project.value || loading.value) return;
-    const queryVersion = typeof route.query.version === "string" ? route.query.version : null;
-    const querySnapshot = typeof route.query.snapshot === "string" ? route.query.snapshot : null;
-    if (querySnapshot && querySnapshot !== activeSnapshotId.value) {
-      activateSnapshot(querySnapshot, false);
-    } else if (!querySnapshot && queryVersion && queryVersion !== activeVersionKey.value) {
-      activateVersion(queryVersion, false);
-    } else if (!querySnapshot && !queryVersion && activeVersionKey.value === null) {
-      activateVersion(latestVersion(project.value)?.key ?? null, false);
-    }
+    applyRouteQuery(project.value);
   },
 );
+watch([activeVersionKey, activeSnapshotId], () => contentPanel.value?.scrollTo(0, 0));
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div v-if="!id" class="m-auto max-w-sm px-8 text-center">
-      <h2 class="font-serif text-2xl">选择一个任务</h2>
-      <p class="mt-2 text-sm text-ink-soft">从左侧开始，依次查看版本和作品。</p>
-    </div>
-    <div v-else-if="loading" class="m-auto text-sm text-ink-soft">正在读取任务…</div>
+    <div v-if="loading" class="m-auto text-sm text-ink-soft">正在读取任务…</div>
     <EmptyState
       v-else-if="error || !project"
       class="m-auto"
@@ -190,22 +182,24 @@ watch(
     >
     <template v-else>
       <header
-        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/65 px-4 py-3 sm:px-5"
       >
         <div class="min-w-0">
-          <RouterLink to="/" class="text-xs text-green md:hidden">← 返回任务</RouterLink>
           <div class="flex items-center gap-2">
-            <h1 class="truncate font-serif text-lg">{{ project.title }}</h1>
+            <h1 class="min-w-0 break-words text-xl font-semibold tracking-tight">
+              {{ project.title }}
+            </h1>
             <StatusTag :status="project.status" />
           </div>
           <p class="text-xs text-ink-soft">
-            {{ project.id }} · {{ project.artifacts.length }} 件资源 · 更新于
-            {{ formatDateTime(project.updatedAt) }}
+            {{ project.versions.length }} 组版本 · {{ project.artifacts.length }} 件资源 · 更新于
+            <time :datetime="project.updatedAt">{{ formatDateTime(project.updatedAt) }}</time>
           </p>
         </div>
         <button
           type="button"
           class="btn-quiet"
+          :aria-expanded="formOpen"
           @click="
             formOpen = !formOpen;
             if (formOpen) mobileContent = true;
@@ -216,7 +210,7 @@ watch(
       </header>
       <div class="flex min-h-0 flex-1">
         <div
-          class="min-h-0 w-full shrink-0 overflow-y-auto border-r border-line p-4 md:w-48 lg:w-56"
+          class="min-h-0 w-full shrink-0 overflow-y-auto p-4 md:w-48 md:border-r md:border-line lg:w-56"
           :class="mobileContent ? 'hidden md:block' : 'block'"
         >
           <VersionRail
@@ -229,15 +223,16 @@ watch(
           />
         </div>
         <div
-          class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4"
+          ref="contentPanel"
+          class="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface/35 p-4 sm:p-5"
           :class="mobileContent ? 'block' : 'hidden md:block'"
         >
           <button
             type="button"
-            class="mb-3 text-xs text-green md:hidden"
+            class="mb-3 text-xs text-accent md:hidden"
             @click="mobileContent = false"
           >
-            ← 返回版本
+            ← 返回版本与快照
           </button>
           <RecordSnapshotForm
             v-if="formOpen"

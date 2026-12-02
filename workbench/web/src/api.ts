@@ -40,6 +40,29 @@ export async function revealArtifact(projectId: string, artifactId: string): Pro
   );
 }
 
+export async function fetchArtifactSource(url: string, signal: AbortSignal): Promise<string> {
+  const limit = 512 * 1024;
+  const response = await fetch(url, { signal });
+  if (!response.ok || !response.body) throw new Error("无法读取源码，请检查文件是否仍在工作台。");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let source = "";
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return source + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > limit) throw new Error("源码超过 512 KiB，可通过打开原文件查看完整内容。");
+      source += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
 interface ApiErrorBody {
   error?: string;
   details?: { issues?: unknown };

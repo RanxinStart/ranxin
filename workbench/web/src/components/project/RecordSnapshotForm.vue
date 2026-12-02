@@ -46,7 +46,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="border border-ink/25 bg-white/60" @submit.prevent="submit">
+  <form class="panel overflow-hidden" @submit.prevent="submit">
     <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
       <p class="flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-ink">
         <Camera :size="13" :stroke-width="1.5" />

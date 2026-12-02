@@ -1758,7 +1758,7 @@
       ]
     },
     "workbench-local": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "history": [
         {
           "version": "1.0",
@@ -1837,6 +1837,19 @@
           "visual": "docs/rules/history/workbench-local/1.5.visual.json",
           "htmlHash": "6383554737632f3d7eaf9b1bb293b07cfe9baa87d9d8b8c2527327f6b6d6c566",
           "snapshotVisualHash": "9b91181394c883c9a2a8d99c3752ae9c5d8e1c3ece6d96a89cd161119fd091a4"
+        },
+        {
+          "version": "1.6",
+          "source": "workbench/AGENTS.md",
+          "sourceHash": "80e8e81154705b9c4bb151f0d9b7f0232439a5e3b6e03e280da77055bde5aa28",
+          "mdHash": "80e8e81154705b9c4bb151f0d9b7f0232439a5e3b6e03e280da77055bde5aa28",
+          "visualHash": "5e98b83b08cd47e20b49c4f20d1e893dafc3bbd13e923296f2c159c73970fbb6",
+          "createdAt": "2026-12-02T16:18:48.019Z",
+          "md": "docs/rules/history/workbench-local/1.6.md",
+          "html": "docs/rules/history/workbench-local/1.6.html",
+          "visual": "docs/rules/history/workbench-local/1.6.visual.json",
+          "htmlHash": "89ef0193e169c0074e00c059c5552ffd5089e5448c4d9903a2cc494402431072",
+          "snapshotVisualHash": "97dc2d8373e6f3fada2c02752a010ad4a6f3af435bb17632fa81451736412b30"
         }
       ]
     },
@@ -2398,7 +2411,7 @@
       ]
     }
   },
-  "catalogHash": "7ef6191b657d73eb6c808067c80d49b20bc83c157d1e22be97c955f36734ba0e",
+  "catalogHash": "e93347a744c34b7f0725474a28de592a0a0b7e2c9e4cca8d0e112c26763175c6",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

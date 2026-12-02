@@ -11,10 +11,10 @@ defineProps<{
 </script>
 
 <template>
-  <section class="border border-line bg-white/45">
+  <section class="panel overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
       <p class="font-mono text-[10px] tracking-[0.24em] text-ink-soft">BRIEF / 任务说明</p>
-      <span class="font-mono text-[10px]" :class="historical ? 'text-ochre' : 'text-green'">
+      <span class="font-mono text-[10px]" :class="historical ? 'text-ochre' : 'text-accent'">
         <template v-if="historical"
           >快照原文 · {{ recordedAt ? formatDateTime(recordedAt) : "" }}</template
         >

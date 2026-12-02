@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f4f3ed;
-  --color-paper-deep: #e9e7dd;
-  --color-ink: #172b27;
-  --color-ink-soft: #56665e;
-  --color-line: #d5dcd3;
-  --color-green: #205b47;
-  --color-green-soft: #e4ece4;
-  --color-ochre: #c57328;
+  --color-paper: #f3f5f9;
+  --color-paper-deep: #e9edf4;
+  --color-surface: #fff;
+  --color-ink: #182135;
+  --color-ink-soft: #526078;
+  --color-line: #dce2eb;
+  --color-accent: #145bc7;
+  --color-accent-soft: #e7efff;
+  --color-ochre: #945516;
 
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Consolas", monospace;
-  --font-sans: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui,
+    sans-serif;
 }
 
 @layer base {
@@ -25,12 +27,6 @@
     margin: 0;
     min-width: 320px;
     background-color: var(--color-paper);
-    background-image:
-      radial-gradient(rgb(23 43 39 / 5%) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 35%), transparent 18rem);
-    background-size:
-      22px 22px,
-      100% 100%;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -38,11 +34,11 @@
   }
 
   ::selection {
-    background: rgb(197 115 40 / 24%);
+    background: var(--color-accent-soft);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ochre);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
 
@@ -56,14 +52,21 @@
 }
 
 @layer components {
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgb(28 43 76 / 4%);
+  }
+
   .field {
     width: 100%;
     border: 1px solid var(--color-line);
-    background: rgb(255 255 255 / 70%);
-    padding: 0.55rem 0.75rem;
+    background: var(--color-surface);
+    padding: 0.6rem 0.75rem;
     font-size: 0.8125rem;
     color: var(--color-ink);
-    border-radius: 0;
+    border-radius: 8px;
   }
 
   .field::placeholder {
@@ -71,9 +74,9 @@
   }
 
   .field:focus {
-    border-color: var(--color-green);
+    border-color: var(--color-accent);
     outline: none;
-    box-shadow: 0 0 0 3px rgb(32 91 71 / 10%);
+    box-shadow: 0 0 0 3px rgb(20 91 199 / 11%);
   }
 
   .btn {
@@ -81,14 +84,13 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    border: 1px solid var(--color-ink);
-    background: var(--color-ink);
-    color: var(--color-paper);
+    border: 1px solid var(--color-accent);
+    border-radius: 8px;
+    background: var(--color-accent);
+    color: var(--color-surface);
     padding: 0.55rem 0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: 600;
     transition:
       background 150ms ease,
       color 150ms ease,
@@ -96,8 +98,8 @@
   }
 
   .btn:hover {
-    background: var(--color-green);
-    border-color: var(--color-green);
+    background: #114ca6;
+    border-color: #114ca6;
   }
 
   .btn:disabled {
@@ -110,20 +112,49 @@
     align-items: center;
     gap: 0.35rem;
     border: 1px solid var(--color-line);
-    background: transparent;
+    border-radius: 8px;
+    background: var(--color-surface);
     padding: 0.5rem 0.8rem;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--color-ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-accent);
     transition:
       border-color 150ms ease,
       color 150ms ease;
   }
 
   .btn-quiet:hover {
-    border-color: var(--color-ink);
+    background: var(--color-accent-soft);
+    border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-line));
+  }
+
+  .segmented {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 3px;
+    padding: 3px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--color-paper-deep);
+  }
+
+  .segment {
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    color: var(--color-ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .segment:hover {
+    color: var(--color-accent);
+  }
+
+  .segment[aria-pressed="true"] {
+    background: var(--color-surface);
     color: var(--color-ink);
+    box-shadow: 0 1px 3px rgb(38 55 88 / 16%);
   }
 }
 
