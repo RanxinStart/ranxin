@@ -40,6 +40,7 @@ pub fn routes() -> Router<AppState> {
             axum::routing::put(handler::archive).delete(handler::restore),
         )
         .route("/{name}/versions", get(handler::history))
+        .route("/{name}/versions/{version}/document", get(handler::document))
         .route(
             "/{name}/versions/{version}/download",
             get(handler::download),

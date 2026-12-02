@@ -42,7 +42,7 @@ const emit = defineEmits<{ select: [name: string] }>();
           :disabled="busy"
           @click="emit('select', release.name)"
         >
-          版本历史
+          查看技能
         </button>
       </div>
       <footer v-if="release.tags.length" class="mt-4 border-t border-dashed border-line/40 pt-3">

@@ -46,6 +46,25 @@ pub async fn resolve(state: &AppState, name: &str, version: Option<&str>) -> Res
     .ok_or_else(Error::missing)
 }
 
+pub async fn read_document(state: &AppState, release: &Release) -> Result<(String, Vec<String>)> {
+    let _permit = state
+        .package_jobs
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| Error::unavailable("技能包处理繁忙"))?;
+    let bytes = storage::load(state, release.file_id, &release.sha256).await?;
+    tokio::task::spawn_blocking(move || {
+        let mut package = ranxin_skill::package::read_package(&bytes)
+            .map_err(|error| Error(StatusCode::UNPROCESSABLE_ENTITY, error))?;
+        let document = package.files.remove("SKILL.md")
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .ok_or_else(|| Error(StatusCode::UNPROCESSABLE_ENTITY, "无法读取 SKILL.md".into()))?;
+        Ok((document, package.files.into_keys().collect()))
+    })
+    .await
+    .map_err(|_| Error::unavailable("技能包处理失败"))?
+}
+
 pub async fn history(state: &AppState, name: &str) -> Result<Vec<Release>> {
     validate(name, None)?;
     Ok(sqlx::query_as(&format!(

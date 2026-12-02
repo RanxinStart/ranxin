@@ -16,7 +16,7 @@ use axum::{
     Json,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
-use ranxin_skill::package::read_package;
+
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
@@ -764,32 +764,12 @@ pub async fn load_skill(
     authorize(&state, &headers, &uri, &body.0).await?;
     let input: SkillRef = parse(&body.0)?;
     let release = service::resolve(&state, &input.name, input.version.as_deref()).await?;
-    let _permit = state
-        .package_jobs
-        .clone()
-        .try_acquire_owned()
-        .map_err(|_| Error::unavailable("技能包处理繁忙"))?;
-    let bytes = storage::load(&state, release.file_id, &release.sha256).await?;
-    let package = tokio::task::spawn_blocking(move || read_package(&bytes))
-        .await
-        .map_err(|_| Error::unavailable("技能包处理失败"))?
-        .map_err(|error| Error(StatusCode::UNPROCESSABLE_ENTITY, error))?;
-    let document = package
-        .files
-        .get("SKILL.md")
-        .and_then(|bytes| std::str::from_utf8(bytes).ok())
-        .ok_or_else(|| Error(StatusCode::UNPROCESSABLE_ENTITY, "无法读取 SKILL.md".into()))?;
-    let resources = package
-        .files
-        .keys()
-        .filter(|name| name.as_str() != "SKILL.md")
-        .cloned()
-        .collect::<Vec<_>>();
+    let (document, resources) = service::read_document(&state, &release).await?;
     Ok(Json(LoadedSkill {
         name: release.name,
         version: release.version,
         sha256: release.sha256,
-        document: document.to_owned(),
+        document,
         resources,
     }))
 }
