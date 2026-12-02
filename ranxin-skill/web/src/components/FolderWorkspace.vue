@@ -10,7 +10,13 @@ const props = defineProps<{
   canImport: boolean;
   busy: boolean;
 }>();
-const emit = defineEmits<{ select: [id: string]; imported: [] }>();
+const emit = defineEmits<{
+  select: [id: string];
+  imported: [];
+  describe: [id: string, description: string];
+}>();
+const editingDescription = ref(false);
+const description = ref("");
 const selected = defineModel<string>({ required: true });
 const transferring = ref(false);
 const status = ref("");
@@ -19,6 +25,7 @@ const failed = ref(false);
 
 function select(id: string) {
   status.value = "";
+  editingDescription.value = false;
   emit("select", id);
 }
 
@@ -84,7 +91,44 @@ function chooseArchive(event: Event) {
         {{ folder.name }}
       </button>
     </nav>
+    <p v-if="selected" class="text-sm text-copy">
+      {{ folders.find((folder) => folder.id === selected)?.description }}
+    </p>
+    <form
+      v-if="editingDescription"
+      class="grid gap-2 text-sm"
+      @submit.prevent="
+        emit('describe', selected, description.trim());
+        editingDescription = false;
+      "
+    >
+      <label class="grid gap-1">
+        文件夹描述
+        <input
+          v-model.trim="description"
+          required
+          maxlength="240"
+          class="rounded-lg border border-line px-3 py-2"
+        >
+      </label>
+      <div class="flex gap-3">
+        <button type="submit" :disabled="busy || !description.trim()">保存描述</button>
+        <button type="button" @click="editingDescription = false">取消</button>
+      </div>
+    </form>
     <div v-if="selected" class="flex flex-wrap gap-3 text-sm">
+      <button
+        v-if="canImport && !editingDescription"
+        type="button"
+        class="rounded-full border border-line px-3 py-2"
+        :disabled="busy"
+        @click="
+          description = folders.find((folder) => folder.id === selected)?.description ?? '';
+          editingDescription = true;
+        "
+      >
+        编辑描述
+      </button>
       <button
         type="button"
         class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2"

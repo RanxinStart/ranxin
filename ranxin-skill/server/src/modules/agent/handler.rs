@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 use super::schema::{
     ActivateVersion, CheckedSkill, CreateFolder, CreatedFolder, DraftRef, FolderFilter, FolderList, FolderRef,
-    ImportBundleQuery, LoadedSkill, MoveSkill, MovedSkill, PublishDraft, RenameFolder,
+    UpdateFolderDescription, UpdateSkillTags, ImportBundleQuery, LoadedSkill, MoveSkill, MovedSkill, PublishDraft, RenameFolder,
     SearchSkills, SkillName, SkillPackageBytes, SkillRef, SkillSearchResult, UploadSkillQuery,
 };
 use super::sign::{Principal, Verifier};
@@ -334,6 +334,67 @@ pub async fn rename_folder(
     ))
 }
 
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/update_folder_description",
+    tag = "skill",
+    summary = "编辑文件夹描述",
+    description = "填写文件夹的收录范围，包括共享文件夹。",
+    request_body = UpdateFolderDescription,
+    responses(
+        (status = 200, description = "保存后的值", body = Folder),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 404, description = "目标不存在", body = ErrorBody),
+        (status = 409, description = "技能已归档或未发布", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn update_folder_description(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Folder>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: UpdateFolderDescription = parse(&body.0)?;
+    Ok(Json(service::update_folder_description(&state, input.folder_id, &input.description, caller.user_id).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/agent/update_skill_tags",
+    tag = "skill",
+    summary = "编辑已发布技能标签",
+    description = "全量替换技能的目录标签。至少选一个预设标签，修改立即用于搜索。",
+    request_body = UpdateSkillTags,
+    responses(
+        (status = 200, description = "保存后的值", body = Vec<String>),
+        (status = 400, description = "参数无效", body = ErrorBody),
+        (status = 401, description = "签名缺失、无效或过期", body = ErrorBody),
+        (status = 403, description = "签名者没有写权限", body = ErrorBody),
+        (status = 404, description = "目标不存在", body = ErrorBody),
+        (status = 409, description = "技能已归档或未发布", body = ErrorBody),
+        (status = 503, description = "签名或数据库不可用", body = ErrorBody),
+    ),
+    security(("RxPrincipal" = [], "RxCanonical" = [], "RxSignature" = []))
+)]
+pub async fn update_skill_tags(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: RawBody,
+) -> Result<Json<Vec<String>>> {
+    let caller = authorize(&state, &headers, &uri, &body.0).await?;
+    require_write(&caller)?;
+    let input: UpdateSkillTags = parse(&body.0)?;
+    Ok(Json(service::update_skill_tags(&state, &input.name, &input.tags, caller.user_id).await?))
+}
+
 #[utoipa::path(
     post,
     path = "/api/agent/delete_empty_folder",
@@ -609,7 +670,7 @@ pub async fn create_folder(
         return Err(Error(StatusCode::FORBIDDEN, "签名者没有写权限".into()));
     }
     let input: CreateFolder = parse(&body.0)?;
-    let (folder, created) = service::create_folder(&state, &input.name, caller.user_id).await?;
+    let (folder, created) = service::create_folder(&state, &input.name, &input.description, caller.user_id).await?;
     Ok(Json(CreatedFolder { folder, created }))
 }
 
@@ -884,6 +945,7 @@ pub async fn upload_skill(
             .as_deref()
             .map(decode_folder)
             .transpose()?,
+        folder_description: query.folder_description.as_deref().map(decode_folder).transpose()?,
     };
     let target = destination.validate().map_err(Error::bad)?;
     let uploaded = service::upload(

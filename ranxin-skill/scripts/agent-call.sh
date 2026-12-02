@@ -6,7 +6,7 @@
 #       agent-call.sh export_skill '{"name":"x","version":"1.0.0"}' --output x.skill
 #       agent-call.sh --prepare <技能名> [版本]
 #       agent-call.sh upload_skill <文件> <版本> <标签> <folder_id>
-#       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名
+#       agent-call.sh upload_skill <文件> <版本> <标签> create:项目名 描述
 #       agent-call.sh check_skill <文件>
 #       agent-call.sh import_folder_bundle <ZIP 文件> <folder_id> [补用标签]
 #       agent-call.sh export_folder_bundle '{"folder_id":"..."}' --output folder.zip
@@ -143,13 +143,14 @@ if [ ! -f "$KEY" ] || [ -z "$PRINCIPAL" ]; then
 fi
 
 if [ "$SERVICE" = "skill" ] && [ "$NAME" = "upload_skill" ]; then
-  FILE="${2:?用法: agent-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名>}"
+  FILE="${2:?用法: agent-call.sh upload_skill <文件> <版本> <标签> <folder_id|create:项目名 描述>}"
   VERSION="${3:?缺少版本号}"
   TAGS="${4:?缺少标签}"
-  FOLDER="${5:?缺少 folder_id 或 create:项目名}"
+  FOLDER="${5:?缺少 folder_id 或 create:项目名 描述}"
   case "$FOLDER" in
     create:*)
-      TARGET="/api/agent/upload_skill?version=$VERSION&tags=$TAGS&create_folder=$(printf '%s' "${FOLDER#create:}" | b64url)"
+      DESCRIPTION="${6:?新建项目文件夹时必须填写收录范围}"
+      TARGET="/api/agent/upload_skill?version=$VERSION&tags=$TAGS&create_folder=$(printf '%s' "${FOLDER#create:}" | b64url)&folder_description=$(printf '%s' "$DESCRIPTION" | b64url)"
       ;;
     *)
       TARGET="/api/agent/upload_skill?version=$VERSION&tags=$TAGS&folder_id=$FOLDER"

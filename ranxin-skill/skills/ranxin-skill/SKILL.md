@@ -78,7 +78,7 @@ bash ./scripts/agent-call.sh export_skill '{"name":"example","version":"1.0.0"}'
 
 上传前先审阅技能正文、脚本和附件。有配置时，确认正文列出配置项、给出 JSON 示例及首次创建步骤，脚本实际读取 `config/config.json`。配置示例随正文发布。打包后检查归档条目，排除本机 `config/config.json` 和独立的默认配置模板。根目录须包含 `SKILL.md`。用 `check_skill` 按 OpenAPI 的包规则做服务端预检，失败时根据返回原因修复。配置约定由 Agent 审阅，生效配置由技能脚本校验。用户只要求预检时，到此结束。
 
-上传时调用 `list_folders` 核对归属。目标文件夹提供已有 ID，或用 `create:<项目名>` 创建明确指定的项目文件夹。上传至少一个 OpenAPI 中列出的预设标签，版本用三段数字。上传后读取返回值的 `published`，为 `true` 时报告已发布，为 `false` 时报告已保存为草稿。
+上传时调用 `list_folders` 核对归属。目标文件夹提供已有 ID，或用 `create:<项目名> '<收录范围>'` 创建明确指定的项目文件夹。上传至少一个 OpenAPI 中列出的预设标签，版本用三段数字。上传后读取返回值的 `published`，为 `true` 时报告已发布，为 `false` 时报告已保存为草稿。
 
 ```bash
 bash ./scripts/agent-call.sh check_skill example.skill
@@ -90,7 +90,7 @@ bash ./scripts/agent-call.sh upload_skill example.skill 1.0.0 operations,testing
 用户要求单独创建项目文件夹时，调用 `create_folder`。用返回的 `folder.id` 上传或移动技能。若返回 `created: false`，表示同名文件夹已存在，直接使用返回的文件夹。
 
 ```bash
-bash ./scripts/agent-call.sh create_folder '{"name":"ranxin"}'
+bash ./scripts/agent-call.sh create_folder '{"name":"ranxin","description":"收录依赖 Ranxin 服务接口或工作流程的技能。"}'
 ```
 
 用户要求移动技能时，先用 `list_folders` 取得目标文件夹 UUID，再用 `resolve_skill` 查询技能当前的 `folder_id`（未发布的草稿可直接按确切技能名移动）。确认本次移动的目标后，调用 `move_skill`。该操作需要写权限，移动整个技能及其草稿和历史版本。

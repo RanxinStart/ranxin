@@ -405,11 +405,13 @@ pub async fn activate(state: &AppState, actor: i32, name: &str, version: &str) -
 pub async fn create_folder(
     state: &AppState,
     name: &str,
+    description: &str,
     actor: i32,
 ) -> Result<(folder::Folder, bool)> {
     let name = ranxin_skill::folders::validate_project_name(name).map_err(Error::bad)?;
     let mut tx = state.pool.begin().await?;
-    let (folder, created) = folder::create(&mut tx, name).await?;
+    let description = ranxin_skill::folders::validate_description(description).map_err(Error::bad)?;
+    let (folder, created) = folder::create(&mut tx, name, description).await?;
     if created {
         audit(&mut tx, actor, "folder.create", &folder.id.to_string()).await?;
     }
@@ -457,6 +459,52 @@ pub async fn move_skill(
     .await?;
     tx.commit().await?;
     Ok(true)
+}
+
+pub async fn update_folder_description(
+    state: &AppState,
+    id: Uuid,
+    description: &str,
+    actor: i32,
+) -> Result<folder::Folder> {
+    let description = ranxin_skill::folders::validate_description(description).map_err(Error::bad)?;
+    let mut tx = state.pool.begin().await?;
+    let folder = sqlx::query_as(
+        "UPDATE skill_folders SET description = $2 WHERE id = $1 RETURNING id, name, description",
+    )
+    .bind(id)
+    .bind(description)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(Error::missing)?;
+    audit(&mut tx, actor, "folder.description", &id.to_string()).await?;
+    tx.commit().await?;
+    Ok(folder)
+}
+
+pub async fn update_skill_tags(
+    state: &AppState,
+    name: &str,
+    tags: &[String],
+    actor: i32,
+) -> Result<Vec<String>> {
+    validate(name, None)?;
+    let tags = ranxin_skill::tags::validate(tags, true).map_err(Error::bad)?;
+    let mut tx = state.pool.begin().await?;
+    lock_skill(&mut tx, name).await?;
+    let result = sqlx::query(
+        "UPDATE skills SET tags = $2 WHERE name = $1 AND active_version IS NOT NULL",
+    )
+    .bind(name)
+    .bind(&tags)
+    .execute(&mut *tx)
+    .await?;
+    if result.rows_affected() == 0 {
+        return Err(conflict("技能尚未发布"));
+    }
+    audit(&mut tx, actor, "skill.tags", &format!("{name}: {}", tags.join(","))).await?;
+    tx.commit().await?;
+    Ok(tags)
 }
 
 pub async fn rename_folder(

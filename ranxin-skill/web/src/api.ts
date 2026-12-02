@@ -17,6 +17,10 @@ export const currentUser = async () => (await client.get<UserDto>("/auth/me")).d
 export const login = async (username: string, password: string) =>
   (await client.post<UserDto>("/auth/login", { username, password })).data;
 export const logout = async () => client.post("/auth/logout");
+export const updateFolderDescription = (id: string, description: string) =>
+  client.put<FolderDto>(`/skills/catalog/folders/${encode(id)}/description`, { description });
+export const updateSkillTags = (name: string, tags: string[]) =>
+  client.put<string[]>(`/skills/${encode(name)}/tags`, tags);
 export const listTags = async () => (await client.get<TagDto[]>("/skills/catalog/tags")).data;
 export const listArchived = async (folderId: string) =>
   (

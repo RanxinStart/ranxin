@@ -35,7 +35,7 @@ description: 仅适用于 ranxin-skill。检查技能库发布前的构建和迁
 
 已有技能迁移到「共享」。网页从文件夹视图浏览和筛选，上传表单要求明确选择已有文件夹或填写新项目名。项目文件夹用于组织技能，已发布技能继续遵循统一的读取权限。技能名称在库内唯一，已归属的技能上传新版本时使用同一文件夹。
 
-HTTP 上传前调用 `list_folders`。先根据当前仓库和已知的技能适用范围判断归属，有疑问请用户确认。已有文件夹传 `folder_id`（通用技能传共享 ID）；已确认的项目没有文件夹时仅传 `create_folder`，上传成功时创建。搜索可传 `folder_id`。
+HTTP 上传前调用 `list_folders`。先根据当前仓库和已知的技能适用范围判断归属，有疑问请用户确认。已有文件夹传 `folder_id`（通用技能传共享 ID）；已确认的项目没有文件夹时传 `create_folder` 和必填的 `folder_description`，上传成功时创建。搜索可传 `folder_id`。
 
 网页的「导出当前文件夹」打包各技能的默认已发布版本和标签为 ZIP。选择文件夹并「导入文件夹」可一次提交 ZIP，保留版本和标签，逐项显示冲突或失败。旧技能没有标签时可选择补用标签。已有发布版本保留；导入默认生成草稿。开启自动发布后，符合条件的新草稿会自动发布。单个 ZIP 最多 99 个技能、16 MiB。
 
@@ -117,7 +117,7 @@ principal 由 Control 生成且不可修改；换密钥就是新的 principal。
 按来源、版本和摘要复用本地包。缓存未命中时，按明确版本下载、校验和解压。
 同一任务使用返回的同一目录，新任务重新解析默认版。
 
-`upload_skill` 把 `.skill` 文件的字节作为请求体，元数据放在查询参数里，顺序固定为 `version`、`tags`，然后 `folder_id` 或 `create_folder` 二选一。`create_folder` 的值是项目名的 base64url 编码，用于避免非 ASCII 字符在查询串里编码不一致。签名串的路径段包含完整查询串，因此文件内容、版本、标签和目标文件夹被同一次签名覆盖，改动任何一项都会验签失败。上传要求签名者映射到 `admin` 或 `super_admin` 账号；角色降级后最迟 60 秒失去写权限。
+`upload_skill` 把 `.skill` 文件的字节作为请求体，元数据放在查询参数里，顺序固定为 `version`、`tags`，然后 `folder_id` 或 `create_folder` 二选一。`create_folder` 的值是项目名的 base64url 编码。新建时还需提供 base64url 编码的 `folder_description`，用于避免非 ASCII 字符在查询串里编码不一致。签名串的路径段包含完整查询串，因此文件内容、版本、标签和目标文件夹被同一次签名覆盖，改动任何一项都会验签失败。上传要求签名者映射到 `admin` 或 `super_admin` 账号；角色降级后最迟 60 秒失去写权限。
 
 ```bash
 ./scripts/agent-call.sh upload_skill example-1.0.0.skill 1.0.0 operations,testing <folder_id>

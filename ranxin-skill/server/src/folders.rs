@@ -13,11 +13,14 @@ pub struct Destination {
     /// Name of a confirmed project to create when list_skill_folders finds no match.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub create_folder: Option<String>,
+    /// Required when creating a project folder. Describes its scope.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folder_description: Option<String>,
 }
 
 pub enum Target {
     Existing(Uuid),
-    New(String),
+    New { name: String, description: String },
 }
 
 pub fn validate_project_name(name: &str) -> Result<&str, String> {
@@ -35,14 +38,25 @@ pub fn validate_project_name(name: &str) -> Result<&str, String> {
 
 impl Destination {
     pub fn validate(&self) -> Result<Target, String> {
-        match (self.folder_id.as_deref(), self.create_folder.as_deref()) {
-            (Some(id), None) => Uuid::parse_str(id)
+        match (self.folder_id.as_deref(), self.create_folder.as_deref(), self.folder_description.as_deref()) {
+            (Some(id), None, None) => Uuid::parse_str(id)
                 .map(Target::Existing)
                 .map_err(|_| "技能文件夹 ID 无效".into()),
-            (None, Some(name)) => validate_project_name(name).map(|name| Target::New(name.into())),
+            (None, Some(name), description) => Ok(Target::New {
+                name: validate_project_name(name)?.into(),
+                description: validate_description(description.unwrap_or_default())?.into(),
+            }),
             _ => Err("请先查询文件夹并确认归属；填写 folder_id 或 create_folder（二选一）".into()),
         }
     }
+}
+
+pub fn validate_description(description: &str) -> Result<&str, String> {
+    let description = description.trim();
+    if description.is_empty() || description.chars().count() > 240 || description.chars().any(char::is_control) {
+        return Err("请填写 1–240 个字符的文件夹描述，说明收录范围".into());
+    }
+    Ok(description)
 }
 
 #[cfg(test)]

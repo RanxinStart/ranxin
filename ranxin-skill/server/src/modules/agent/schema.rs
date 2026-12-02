@@ -76,6 +76,9 @@ pub struct CreateFolder {
     /// 项目文件夹名称，去掉首尾空白后为 1–80 个字符。
     #[schema(example = "ranxin")]
     pub name: String,
+    /// 收录边界，去掉首尾空白后为 1–240 个字符。
+    #[schema(min_length = 1, max_length = 240)]
+    pub description: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -84,6 +87,24 @@ pub struct CreatedFolder {
     pub folder: Folder,
     /// 本次是否新建文件夹。同名已存在时为 false。
     pub created: bool,
+}
+
+
+#[derive(Deserialize, ToSchema)]
+pub struct UpdateFolderDescription {
+    #[schema(value_type = String, format = "uuid")]
+    pub folder_id: uuid::Uuid,
+    /// 收录边界，去掉首尾空白后为 1–240 个字符。
+    #[schema(min_length = 1, max_length = 240)]
+    pub description: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct UpdateSkillTags {
+    pub name: String,
+    /// 完整标签列表，至少包含一个预设标签。
+    #[schema(min_items = 1)]
+    pub tags: Vec<String>,
 }
 
 /// 搜索已发布技能。
@@ -128,6 +149,8 @@ pub struct UploadSkillQuery {
     /// 新建文件夹名的 base64url，与 folder_id 二选一
     #[serde(default)]
     pub create_folder: Option<String>,
+    /// 使用 create_folder 时必填，采用 base64url 编码的 UTF-8 收录范围。
+    pub folder_description: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]

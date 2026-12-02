@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import * as api from "@/api";
 import ArchivedSkillList from "@/components/ArchivedSkillList.vue";
 import AutoPublishSettings from "@/components/AutoPublishSettings.vue";
@@ -216,6 +216,32 @@ function selectFolder(id: string) {
   versions.value = [];
   void run(load);
 }
+const tagDraft = ref<string[] | null>(null);
+watch(
+  () => selected.value,
+  () => {
+    tagDraft.value = null;
+  },
+);
+
+function saveFolderDescription(id: string, description: string) {
+  return run(async () => {
+    await api.updateFolderDescription(id, description);
+    await load();
+  });
+}
+
+function saveSkillTags() {
+  const current = selected.value;
+  const next = tagDraft.value;
+  if (!current || !next?.length) return;
+  return run(async () => {
+    await api.updateSkillTags(current, next);
+    tagDraft.value = null;
+    await load();
+  });
+}
+
 onMounted(() => run(load));
 </script>
 
@@ -263,6 +289,7 @@ onMounted(() => run(load));
       :busy="busy"
       @select="selectFolder"
       @imported="run(load)"
+      @describe="saveFolderDescription"
     />
     <AutoPublishSettings v-if="tab === 'drafts' && publisher" />
     <div v-if="tab === 'catalog'">
@@ -301,6 +328,28 @@ onMounted(() => run(load));
           @select="select"
         />
       </section>
+      <div v-if="editor && selected" class="my-3 flex flex-wrap items-center gap-3 text-sm">
+        <button
+          v-if="!tagDraft"
+          type="button"
+          class="rounded-full border border-line px-3 py-2"
+          :disabled="busy"
+          @click="tagDraft = [...(versions[0]?.tags ?? [])]"
+        >
+          编辑 {{ selected }} 的标签
+        </button>
+        <form v-else class="grid gap-2" @submit.prevent="saveSkillTags">
+          <SkillTagPicker
+            v-model="tagDraft"
+            :options="tagOptions"
+            legend="编辑技能标签（至少选择一项）"
+          />
+          <div class="flex gap-3">
+            <button type="submit" :disabled="busy || !tagDraft.length">保存标签</button>
+            <button type="button" @click="tagDraft = null">取消</button>
+          </div>
+        </form>
+      </div>
       <SkillVersionHistory
         v-if="selected"
         ref="versionHistory"

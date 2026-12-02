@@ -5,12 +5,14 @@ export interface UserDto {
 }
 
 export interface FolderDto {
+  description: string;
   id: string;
   name: string;
 }
 export interface DestinationDto {
   folder_id?: string;
   create_folder?: string;
+  folder_description?: string;
 }
 export interface ImportItemDto {
   name: string;
