@@ -1,3 +1,4 @@
+import { extensionForContentType } from "@/utils/image";
 import { TRAY_DRAG_MIME, useClipboardTray } from "./useClipboardTray";
 
 /**
@@ -9,8 +10,8 @@ import { TRAY_DRAG_MIME, useClipboardTray } from "./useClipboardTray";
  *   2. 工具坞·参考图库（REFERENCE_DRAG_MIME → cos_url → fetch → File）
  *   3. 系统外部文件直接拖入（dataTransfer.files）
  *
- * 代际损失防护：参考图库来源 fetch 回来的 WebP File 传入 convertToWebP 时，
- * 会被自动跳过重编码（因 file.type === 'image/webp'），hash 与首次上传一致，
+ * 代际损失防护：参考图库来源 fetch 回来的 WebP / SVG File 传入
+ * prepareImageForUpload 时会被直传（跳过重编码），hash 与首次上传一致，
  * 后端去重命中，直接复用 COS 对象，零质量损失、零重复上传。
  */
 
@@ -28,7 +29,7 @@ async function urlToFile(url: string, filename: string): Promise<File> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`fetch image failed: ${res.status}`);
   const blob = await res.blob();
-  const ext = blob.type.split("/")[1] || "webp";
+  const ext = extensionForContentType(blob.type);
   const name = filename.includes(".") ? filename : `${filename}.${ext}`;
   return new File([blob], name, { type: blob.type || "image/webp" });
 }
@@ -48,7 +49,7 @@ export async function extractImagesFromDrop(e: DragEvent): Promise<File[]> {
     if (item) return [item.file];
   }
 
-  // 2. 参考图库：fetch cos_url 转 File（后续走正常上传链路，convertToWebP 会跳过重编码）
+  // 2. 参考图库：fetch cos_url 转 File（后续走正常上传链路，SVG / WebP 会直传）
   const refPayload = dt.getData(REFERENCE_DRAG_MIME);
   if (refPayload) {
     try {
