@@ -23,6 +23,15 @@ const hasMultiple = computed(() => total.value > 1);
 const currentIndex = ref(Math.min(Math.max(props.initialIndex, 0), Math.max(total.value - 1, 0)));
 const currentUrl = computed(() => props.urls[currentIndex.value] || "");
 
+/**
+ * 是否为 SVG
+ *
+ * 矢量图没有真实的像素尺寸：无 width/height 时 `<img>` 固有尺寸回退到 300×150，
+ * 带小尺寸声明时甚至只有 24×24。只用 max-* 约束会渲染成很小一块，
+ * 因此 SVG 改为按视口等比铺满（object-contain 保持比例，缩放仍为矢量）。
+ */
+const isSvg = computed(() => /\.svg(?:[?#]|$)/i.test(currentUrl.value));
+
 function resetView() {
   scale.value = 1;
   position.value = { x: 0, y: 0 };
@@ -177,7 +186,8 @@ function handleKeyDown(event: KeyboardEvent) {
         :src="currentUrl"
         alt="预览图片"
         draggable="false"
-        class="max-w-[80vw] max-h-[80vh] object-contain block"
+        class="object-contain block"
+        :class="isSvg ? 'w-[80vw] h-[80vh]' : 'max-w-[80vw] max-h-[80vh]'"
       >
     </article>
 

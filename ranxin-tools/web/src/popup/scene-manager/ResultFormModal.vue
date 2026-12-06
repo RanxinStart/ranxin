@@ -64,6 +64,17 @@ function applyScenePrompt() {
 const inputImages = ref<{ file: File; url: string }[]>([]);
 // 输出结果图：单张
 const outputImage = ref<{ file: File; url: string } | null>(null);
+/**
+ * 待提交的输出图是否为 SVG
+ *
+ * SVG 没有真实像素尺寸（无 width/height 时固有尺寸回退 300×150，小尺寸声明时更小），
+ * 仅用 max-h 约束会缩成很小一块，改为固定高度等比展示。
+ */
+const outputIsSvg = computed(() => {
+  const file = outputImage.value?.file;
+  if (!file) return false;
+  return file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+});
 const inputImageFileRef = ref<HTMLInputElement | null>(null);
 const outputImageFileRef = ref<HTMLInputElement | null>(null);
 const submitting = ref(false);
@@ -403,7 +414,12 @@ function submit() {
                   : 'border-gold-line'
               "
             >
-              <img :src="outputImage.url" alt="" class="max-h-56 max-w-full object-contain block">
+              <img
+                :src="outputImage.url"
+                alt=""
+                class="object-contain block"
+                :class="outputIsSvg ? 'h-56 w-auto max-w-full' : 'max-h-56 max-w-full'"
+              >
               <button
                 type="button"
                 @click="clearOutputImage"
