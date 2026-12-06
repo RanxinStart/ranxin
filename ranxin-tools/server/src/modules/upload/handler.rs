@@ -9,6 +9,34 @@ use serde_json::{json, Value};
 /// 双层拦截，防止超限图片进入 COS 造成存储费用膨胀。
 const MAX_IMAGE_BYTES: i64 = 10 * 1024 * 1024;
 
+/// 允许上传的图片 MIME → COS 对象扩展名
+///
+/// 扩展名必须与真实内容类型一致：COS 按对象元数据/后缀回 Content-Type，
+/// 若把 SVG 存成 `.webp`，前端 `<img>` 会解码失败。白名单同时限制可入库的格式，
+/// 避免任意类型（如 text/html）内容被托管在公开域名下。
+fn extension_for_content_type(content_type: &str) -> Option<&'static str> {
+    let base = content_type
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    match base.as_str() {
+        "image/webp" => Some("webp"),
+        "image/png" => Some("png"),
+        "image/jpeg" => Some("jpg"),
+        "image/gif" => Some("gif"),
+        "image/avif" => Some("avif"),
+        "image/svg+xml" => Some("svg"),
+        _ => None,
+    }
+}
+
+/// content_hash 必须为 64 位十六进制 SHA-256，避免客户端拼接值污染 COS key 路径
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// 上传接口限流阈值：60 秒窗口内每个 IP 最多 30 次请求。
 /// 正常用户一次上传约 2 次请求（image + confirm），阈值留足余量，
 /// 同时限制小人批量刷签名/确认的速率。
@@ -19,12 +47,14 @@ pub const UPLOAD_WINDOW_SECS: i64 = 60;
 ///
 /// 流程：
 /// 1. 限流：按客户端 IP 统计窗口内请求次数，超限返回 429。
-/// 2. 查 `uploaded_images` 注册表，若 content_hash 已存在则返回 `exists: true`
+/// 2. 校验 content_hash 格式与 content_type 白名单，按类型确定对象扩展名。
+/// 3. 查 `uploaded_images` 注册表，若 content_hash 已存在则返回 `exists: true`
 ///    及已有 cos_url，前端跳过上传直接复用。
-/// 3. 校验前端申报的 size_bytes 是否超过 10MB 上限，超限直接 413 拦截，
+/// 4. 校验前端申报的 size_bytes 是否超过 10MB 上限，超限直接 413 拦截，
 ///    避免浪费签名申请与上传流量。
-/// 4. 通过则生成 PUT 预签名 URL，object_key 为 `{app}/{tool}/{hash}.webp`。
-///    前端 PUT 成功后需调用 `/api/uploads/confirm` 写入注册表。
+/// 5. 通过则生成 PUT 预签名 URL，object_key 为 `{app}/{tool}/{hash}.{ext}`
+///    （位图通常为 webp，SVG 为 svg）。前端 PUT 成功后需调用
+///    `/api/uploads/confirm` 写入注册表。
 pub async fn generate_upload_url(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -35,6 +65,14 @@ pub async fn generate_upload_url(
     if !is_upload_allowed(&state, &ip).await {
         return Err(AppError::RateLimited("上传过于频繁，请 1 分钟后再试".into()));
     }
+
+    // 入参校验：hash 结构 + 类型白名单（扩展名由白名单推导，不信任客户端文件名）
+    if !is_sha256_hex(&req.content_hash) {
+        return Err(AppError::BadRequest("content_hash 格式不正确".into()));
+    }
+    let extension = extension_for_content_type(&req.content_type).ok_or_else(|| {
+        AppError::BadRequest(format!("不支持的图片类型: {}", req.content_type))
+    })?;
 
     // 去重：命中则直接复用（URL 由 cos_key + 当前配置推导，不信任库内历史域名）
     if let Some(existing) = service::find_by_hash(&state.db_pool, &req.content_hash).await {
@@ -58,8 +96,8 @@ pub async fn generate_upload_url(
         }
     }
 
-    // 未命中：用 hash 做 COS 文件名，路径格式 {app}/{tool}/{hash}.webp
-    let object_key = format!("{}/{}/{}.webp", req.app, req.tool, req.content_hash);
+    // 未命中：用 hash 做 COS 文件名，路径格式 {app}/{tool}/{hash}.{ext}
+    let object_key = format!("{}/{}/{}.{}", req.app, req.tool, req.content_hash, extension);
     let (upload_url, cos_url) = generate_presigned_url(
         &state.config.cos_secret_id,
         &state.config.cos_secret_key,
@@ -94,6 +132,18 @@ pub async fn confirm_upload(
     let ip = client_ip(&headers);
     if !is_upload_allowed(&state, &ip).await {
         return Err(AppError::RateLimited("上传过于频繁，请 1 分钟后再试".into()));
+    }
+
+    // 类型与对象后缀一致性校验：避免登记后展示端拿到解不了的 Content-Type
+    if let Some(content_type) = req.content_type.as_deref() {
+        let extension = extension_for_content_type(content_type).ok_or_else(|| {
+            AppError::BadRequest(format!("不支持的图片类型: {}", content_type))
+        })?;
+        if !req.cos_key.ends_with(&format!(".{}", extension)) {
+            return Err(AppError::BadRequest(
+                "cos_key 后缀与 content_type 不匹配".into(),
+            ));
+        }
     }
 
     // COS 对象权威校验：存在性 + 实际大小

@@ -4,6 +4,7 @@ import { onMounted, ref } from "vue";
 import { apiClient } from "@/composables/useApi";
 import { REFERENCE_DRAG_MIME } from "@/composables/useImageDrop";
 import { useImageUpload } from "@/composables/useImageUpload";
+import { imageBlobToPng } from "@/utils/image";
 
 interface ReferenceImage {
   id: string;
@@ -92,7 +93,7 @@ async function deleteItem(id: string) {
  * 拖拽出库：写入 cos_url + filename
  *
  * 目标 drop 时 fetch cos_url 转 File，然后走正常 uploadImage 链路。
- * convertToWebP 检测到 WebP 输入会跳过重编码，hash 与首次上传一致，
+ * SVG / WebP 输入会直传原始字节，hash 与首次上传一致，
  * 后端去重命中，直接复用 COS 对象，零质量损失。
  */
 function onDragStart(e: DragEvent, item: ReferenceImage) {
@@ -112,18 +113,8 @@ async function copyImage(item: ReferenceImage) {
   try {
     const res = await fetch(item.cos_url);
     const blob = await res.blob();
-    // 转 PNG：剪切板对 image/png 支持最广
-    const bitmap = await createImageBitmap(blob);
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("无法获取画布上下文");
-    ctx.drawImage(bitmap, 0, 0);
-    const pngBlob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/png"),
-    );
-    if (!pngBlob) throw new Error("图片转换失败");
+    // 转 PNG：剪切板对 image/png 支持最广（SVG 由工具函数栅格化）
+    const pngBlob = await imageBlobToPng(blob);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
     copiedId.value = item.id;
     setTimeout(() => {

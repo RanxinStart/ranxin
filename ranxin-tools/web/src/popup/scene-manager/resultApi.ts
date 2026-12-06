@@ -2,14 +2,14 @@ import { apiClient } from "@/composables/useApi";
 import { useImageUpload } from "@/composables/useImageUpload";
 import type { NewPromptImage, PromptChild, ResultFormModalResult } from "./types";
 
-// COS 路径：ranxin-tools/scene-manager/{hash}.webp
+// COS 路径：ranxin-tools/scene-manager/{hash}.{ext}（位图 webp，SVG 为 svg）
 const UPLOAD_OPTS = { app: "ranxin-tools", tool: "scene-manager" };
 
 /**
  * 在指定场景下创建结果，并按提交内容上传注册图片。
  *
- * 统一走 uploadImage：convertToWebP 会自动跳过 WebP 输入的重编码，
- * hash 与首次上传一致 → 后端去重命中 → 直接复用 COS 对象，零质量损失。
+ * 统一走 uploadImage：SVG / WebP 输入直传原始字节（保留矢量与画质），
+ * 其他位图转 WebP；hash 与首次上传一致 → 后端去重命中 → 直接复用 COS 对象。
  */
 export async function createResultWithImages(
   parentId: string,

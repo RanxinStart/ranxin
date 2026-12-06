@@ -3,6 +3,7 @@ import { Check, Copy, LoaderCircle } from "@lucide/vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { useToast } from "@/composables/useToast";
+import { imageBlobToPng } from "@/utils/image";
 
 const props = defineProps<{ src: string; compact?: boolean }>();
 const toast = useToast();
@@ -21,26 +22,8 @@ async function loadPng(url: string): Promise<Blob> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("图片加载失败");
   const blob = await response.blob();
-  if (blob.type === "image/png") return blob;
-
-  // COS 图片通常为 WebP；按原始尺寸转 PNG，供系统剪贴板使用。
-  const bitmap = await createImageBitmap(blob);
-  try {
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("无法转换图片");
-    ctx.drawImage(bitmap, 0, 0);
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) => (result ? resolve(result) : reject(new Error("无法转换图片"))),
-        "image/png",
-      );
-    });
-  } finally {
-    bitmap.close();
-  }
+  // COS 图片为 WebP 或 SVG；按原始尺寸转 PNG，供系统剪贴板使用（SVG 走栅格化分支）。
+  return await imageBlobToPng(blob);
 }
 
 async function copyImage() {

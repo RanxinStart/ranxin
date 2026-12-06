@@ -304,7 +304,7 @@ function submit() {
                 输入参考图
               </span>
               <span class="text-[10px] text-ink-mute truncate"
-                >可多张 · 支持拖入或从右侧工具坞拖入</span
+                >可多张 · 支持 SVG · 支持拖入或从右侧工具坞拖入</span
               >
             </div>
             <input
@@ -367,7 +367,7 @@ function submit() {
                 输出结果图
               </span>
               <span class="text-[10px] text-ink-mute truncate"
-                >单张 · 支持拖入或从右侧工具坞拖入</span
+                >单张 · 支持 SVG · 支持拖入或从右侧工具坞拖入</span
               >
             </div>
             <input
@@ -392,7 +392,7 @@ function submit() {
               <p class="text-xs font-medium">
                 {{ dragOverTarget === "output" ? "松开以上传" : "点击或拖入输出结果图" }}
               </p>
-              <p class="text-[10px] mt-0.5 opacity-70">推荐 WebP / PNG / JPG</p>
+              <p class="text-[10px] mt-0.5 opacity-70">推荐 WebP / PNG / JPG / SVG</p>
             </button>
             <div
               v-else
