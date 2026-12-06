@@ -2206,7 +2206,7 @@
   "tools-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "a934f3ab43efa84fa50554773f574849ecaf87fd9be2ed9bfb46a46b208e0193",
+    "reviewedSourceHash": "322174de89fac769da9cee33f243b125153dd9802fcb2679a23cbdbacf7f101c",
     "sections": [
       {
         "id": "stack",
@@ -2228,6 +2228,29 @@
         ]
       },
       {
+        "id": "app-desktop",
+        "title": "应用桌面：注册到窗口与共享能力",
+        "type": "principles",
+        "items": [
+          {
+            "title": "注册与启动",
+            "body": "可信应用在 apps.ts 声明稳定 ID 和懒加载组件；桌面以单实例打开并聚焦。"
+          },
+          {
+            "title": "窗口生命周期",
+            "body": "桌面支持拖动、缩放和最大化还原，窄屏全屏，视口变化时保持可见；最小化保留状态，关闭卸载并清理能力。多实例和未保存拦截待实现。"
+          },
+          {
+            "title": "应用通信",
+            "body": "AppContext 负责传参和版本化请求；能力校验 unknown 输入，目标不可用时拒绝，卸载时清理。"
+          },
+          {
+            "title": "兼容与安全",
+            "body": "旧工具逐项适配，保留工具与嵌入地址；共享接口不替代服务端鉴权或业务数据源。"
+          }
+        ]
+      },
+      {
         "id": "checks",
         "title": "在哪个目录验证什么",
         "type": "commands",
@@ -2235,7 +2258,7 @@
           {
             "title": "web/",
             "command": "bun run check; bun run build",
-            "note": "Biome 格式/lint + vue-tsc 类型检查；build 仅证明可打包"
+            "note": "Biome + vue-tsc，build 打包；另验证窗口生命周期、应用通信与旧入口"
           },
           {
             "title": "server/",

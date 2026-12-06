@@ -501,9 +501,12 @@
         "topics": [
           "technology-priorities",
           "code-conventions",
-          "testing-evidence"
+          "testing-evidence",
+          "architecture-boundaries",
+          "interaction-states",
+          "api-compatibility"
         ],
-        "reviewedSourceHash": "a934f3ab43efa84fa50554773f574849ecaf87fd9be2ed9bfb46a46b208e0193"
+        "reviewedSourceHash": "322174de89fac769da9cee33f243b125153dd9802fcb2679a23cbdbacf7f101c"
       }
     },
     {

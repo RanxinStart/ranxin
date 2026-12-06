@@ -12,7 +12,9 @@ const isFullscreenTool = computed(() => {
   const match = route.path.match(/^\/tool\/([^/]+)/);
   return match ? toolsRegistry[match[1] ?? ""]?.fullscreen === true : false;
 });
-const showDock = computed(() => !route.path.startsWith("/embed") && !isFullscreenTool.value);
+const showDock = computed(
+  () => route.path !== "/" && !route.path.startsWith("/embed") && !isFullscreenTool.value,
+);
 </script>
 
 <template>

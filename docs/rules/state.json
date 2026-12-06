@@ -1074,7 +1074,7 @@
       ]
     },
     "tools-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.4",
       "history": [
         {
           "version": "1.0",
@@ -1113,6 +1113,32 @@
           "visual": "docs/rules/history/tools-local/1.2.visual.json",
           "htmlHash": "5de3a474f343102443caf3ce8af0c03924ed4b138423a85fe1b1fb6d7ab39e32",
           "snapshotVisualHash": "1c095f36be7f6d5ae1585d06a53f656f020d78bccc25292ff7c95c6d3c10d363"
+        },
+        {
+          "version": "1.3",
+          "source": "ranxin-tools/AGENTS.md",
+          "sourceHash": "6e973cb2f4d4df09c0aacdc13da33a69dc773d5dddf0869552134a57a29241bb",
+          "mdHash": "6e973cb2f4d4df09c0aacdc13da33a69dc773d5dddf0869552134a57a29241bb",
+          "visualHash": "8a243746be6344a55a645f7014e7f4cce62966a6cb42937a59f9987fd721b1ea",
+          "createdAt": "2026-12-06T19:38:47.517Z",
+          "md": "docs/rules/history/tools-local/1.3.md",
+          "html": "docs/rules/history/tools-local/1.3.html",
+          "visual": "docs/rules/history/tools-local/1.3.visual.json",
+          "htmlHash": "f29165cd0467c2c6e9da1f02c5110884d6c2021ecffdfc0e6556982de47b32f5",
+          "snapshotVisualHash": "77547431444004d5cf4388caaab8baee99ce6b0eccca87d3c048dfc4b1ab5f62"
+        },
+        {
+          "version": "1.4",
+          "source": "ranxin-tools/AGENTS.md",
+          "sourceHash": "322174de89fac769da9cee33f243b125153dd9802fcb2679a23cbdbacf7f101c",
+          "mdHash": "322174de89fac769da9cee33f243b125153dd9802fcb2679a23cbdbacf7f101c",
+          "visualHash": "fdf69a1d5bf22ec91a462d78c3b7c03c7202d9c9d9de48abf218895d79bbf5b3",
+          "createdAt": "2026-12-06T19:56:41.002Z",
+          "md": "docs/rules/history/tools-local/1.4.md",
+          "html": "docs/rules/history/tools-local/1.4.html",
+          "visual": "docs/rules/history/tools-local/1.4.visual.json",
+          "htmlHash": "9ad054aca1d2752a529bdeb3bcd6be9d1466f7f916beb7fe28ada03686f1dcc0",
+          "snapshotVisualHash": "a294d3401b16c32e8001dbc4dc4911d58a104a41f58caf90b7fd666aea7e0bdf"
         }
       ]
     },
@@ -2450,7 +2476,7 @@
       ]
     }
   },
-  "catalogHash": "93bed48fd6126e402434a8d6d64c60d36163fe064e39942a85739c9b72f7698f",
+  "catalogHash": "ee9c4dcac85165624eb3bca772ed5ae645546e6adfacc8ad59609c7768de0e2d",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
