@@ -6,15 +6,11 @@ import App from "./App.vue";
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: "/", name: "Desktop", component: () => import("./views/DesktopView.vue") },
     {
       path: "/",
       component: () => import("./layouts/ToolShell.vue"),
       children: [
-        {
-          path: "",
-          name: "Home",
-          component: () => import("./views/HomeView.vue"),
-        },
         {
           path: "tool/:id",
           name: "ToolView",
