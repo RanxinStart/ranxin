@@ -121,7 +121,7 @@ async function inspect(artifact: ArtifactView): Promise<void> {
         }} 件缺失。可打开的链接指向当前文件。
       </p>
       <p v-else-if="!snapshot" class="mt-1 text-xs text-ink-soft">
-        版本按命名归组，说明为当前内容；快照才固定当时内容。
+        版本按项目的归组规则展示，说明为当前内容；快照才固定当时内容。
       </p>
     </header>
     <fieldset class="segmented">

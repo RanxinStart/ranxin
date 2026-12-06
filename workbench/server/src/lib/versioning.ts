@@ -1,7 +1,11 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { AppError } from "../error.ts";
 import type { Artifact } from "./manifest.ts";
 
 export const BASE_VERSION = "base";
 export const BASE_LABEL = "未分版";
+export const DISCARDED_VERSION = "v0.0";
 
 interface VersionNumber {
   major: number;
@@ -68,6 +72,10 @@ export function parseVersion(key: string): VersionNumber | null {
 
 export function compareVersionKeys(a: string, b: string): number {
   if (a === b) return 0;
+  if (a === DISCARDED_VERSION) return -1;
+  if (b === DISCARDED_VERSION) return 1;
+  if (a === "final") return 1;
+  if (b === "final") return -1;
   if (a === BASE_VERSION) return 1;
   if (b === BASE_VERSION) return -1;
   const left = parseVersion(a);
@@ -86,18 +94,67 @@ export interface VersionGroup {
 }
 
 export function versionLabel(key: string): string {
+  if (key === DISCARDED_VERSION) return "v0.0 · 废稿";
   return key === BASE_VERSION ? BASE_LABEL : key;
 }
 
-export function groupByVersion(artifacts: Artifact[]): VersionGroup[] {
+export interface VersionGroups {
+  defaultVersion: string;
+  labels: Record<string, string>;
+  assignments: Record<string, string>;
+}
+
+export function readVersionGroups(dir: string): VersionGroups | undefined {
+  const file = join(dir, "version-groups.json");
+  if (!existsSync(file)) return undefined;
+  try {
+    const value: unknown = JSON.parse(readFileSync(file, "utf8"));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    const config = value as Record<string, unknown>;
+    const records = (input: unknown): input is Record<string, string> =>
+      !!input &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      Object.values(input).every((item) => typeof item === "string" && item.length > 0);
+    if (
+      typeof config.defaultVersion !== "string" ||
+      !records(config.labels) ||
+      !records(config.assignments)
+    )
+      throw new Error();
+    const labels = config.labels;
+    const keys = [config.defaultVersion, ...Object.values(config.assignments)];
+    if (keys.some((key) => key === DISCARDED_VERSION || !Object.hasOwn(labels, key)))
+      throw new Error();
+    return {
+      defaultVersion: config.defaultVersion,
+      labels: config.labels,
+      assignments: config.assignments,
+    };
+  } catch {
+    throw new AppError(500, "项目版本分组配置无效");
+  }
+}
+
+export function artifactVersion(artifact: Artifact, groups?: VersionGroups): VersionInfo {
+  if (artifact.status === "discarded") return { key: DISCARDED_VERSION, conflict: false };
+  return groups
+    ? { key: groups.assignments[artifact.id] ?? groups.defaultVersion, conflict: false }
+    : versionKeyOfPath(artifact.path);
+}
+
+export function groupByVersion(artifacts: Artifact[], config?: VersionGroups): VersionGroup[] {
   const groups = new Map<string, VersionGroup>();
   for (const artifact of artifacts) {
-    const { key, conflict } = versionKeyOfPath(artifact.path);
+    const { key, conflict } = artifactVersion(artifact, config);
     let group = groups.get(key);
     if (!group) {
       group = {
         key,
-        label: versionLabel(key),
+        label:
+          key === DISCARDED_VERSION
+            ? versionLabel(key)
+            : (config?.labels[key] ?? versionLabel(key)),
         artifacts: [],
         artifactIds: [],
         updatedAt: artifact.updatedAt,
@@ -126,5 +183,5 @@ export function latestVersionKey(groups: VersionGroup[]): string | null {
 }
 
 export function isVersionKey(value: string): boolean {
-  return value === BASE_VERSION || /^v\d+(?:\.\d+)?$/.test(value);
+  return value === BASE_VERSION || value === DISCARDED_VERSION || /^v\d+(?:\.\d+)?$/.test(value);
 }

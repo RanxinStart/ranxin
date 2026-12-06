@@ -4,6 +4,8 @@ export interface ToolDefinition {
   id: string;
   name: string;
   description: string;
+  /** 使用整个视口，隐藏外壳页头/页脚/标题区 */
+  fullscreen?: boolean;
   component: () => Promise<{ default: Component }>;
 }
 
@@ -31,6 +33,13 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
     name: "ConfigHub 配置管理器",
     description: "完整配置文件、版本双指针与字段级输出；可轮换、可吊销的访问 Token",
     component: () => import("@/tools/ConfigHub/ConfigHubTool.vue"),
+  },
+  "prompt-composer": {
+    id: "prompt-composer",
+    name: "提示词构建台",
+    description: "角色部位替换与分场景提示词构建，结果可联动场景参数管理器",
+    fullscreen: true,
+    component: () => import("@/tools/PromptComposer/PromptComposerTool.vue"),
   },
 };
 

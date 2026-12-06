@@ -1,0 +1,89 @@
+/** 部位取图来源：1 = 图1（中性），2 = 图2（强调） */
+export type Source = 1 | 2;
+
+export interface RolePart {
+  readonly id: string;
+  readonly name: string;
+  readonly def: Source;
+  readonly ph: string;
+}
+
+export interface RoleGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly hint: string;
+  readonly parts: readonly RolePart[];
+}
+
+export interface RoleComposerState {
+  choices: Record<string, Source>;
+  notes: Record<string, string>;
+  extra: string;
+  template: string;
+}
+
+export interface PresetDef {
+  readonly label: string;
+  readonly tip: string;
+  readonly all?: Source;
+  readonly groups1?: readonly string[];
+  readonly groups2?: readonly string[];
+  readonly parts1?: readonly string[];
+  readonly parts2?: readonly string[];
+  readonly invert?: boolean;
+}
+
+export interface PresetRow {
+  readonly tag: string;
+  readonly names: readonly string[];
+}
+
+export interface SceneValueDef {
+  id: string;
+  name: string;
+  desc?: string;
+}
+
+export interface SceneCategoryDef {
+  id: string;
+  name: string;
+  /** 创建顺序，决定提示词里的行序 */
+  order: number;
+  values: SceneValueDef[];
+}
+
+/** categoryId -> valueId，同一分类只保留一个值 */
+export type SceneSlots = Record<string, string>;
+
+export interface SceneComposerState {
+  categories: SceneCategoryDef[];
+  slots: SceneSlots;
+}
+
+export interface ValueDragPayload {
+  categoryId: string;
+  valueId: string;
+}
+
+export interface SlotDragPayload {
+  categoryId: string;
+}
+
+/** 场景构建各窗口共享的操作集合，由 useSceneComposer 提供 */
+export interface SceneActions {
+  addValue: (categoryId: string, name: string) => void;
+  renameValue: (categoryId: string, valueId: string, name: string) => void;
+  setValueDesc: (categoryId: string, valueId: string, content: string) => void;
+  removeValue: (categoryId: string, valueId: string) => Promise<void>;
+  placeValue: (categoryId: string, valueId: string) => void;
+  clearSlot: (categoryId: string) => void;
+  startValueDrag: (event: DragEvent, payload: ValueDragPayload) => void;
+  startSlotDrag: (event: DragEvent, payload: SlotDragPayload) => void;
+}
+
+export type HighlightSegmentType = "plain" | "head" | "src1" | "src2" | "list";
+
+export interface HighlightSegment {
+  type: HighlightSegmentType;
+  text: string;
+}

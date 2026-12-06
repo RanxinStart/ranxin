@@ -93,6 +93,76 @@ function postSnapshot(base: string, body: unknown, headers: Record<string, strin
   });
 }
 
+test("project version groups override filename grouping and default new assets to draft", async () => {
+  const { root, dir } = workspace();
+  const draft = saved(dir, "images/old-v9.png");
+  const review = saved(dir, "images/new-v1.png");
+  const fresh = saved(dir, "images/unassigned-v4.png");
+  writeManifest(dir, [draft, review, fresh]);
+  writeFileSync(
+    join(dir, "version-groups.json"),
+    JSON.stringify({
+      defaultVersion: "v0.1",
+      labels: { "v0.1": "v0.1 · 草稿", "v2.1": "v2.1 · 二审" },
+      assignments: { [draft.id]: "v0.1", [review.id]: "v2.1" },
+    }),
+  );
+  const base = await serve(root);
+  const payload = (await (await fetch(`${base}/api/projects/home`)).json()) as {
+    project: {
+      versions: Array<{ key: string; label: string; count: number }>;
+      artifacts: Array<{ id: string; versionKey: string }>;
+    };
+  };
+  const detail = payload.project;
+  expect(detail.versions.map(({ key, label, count }) => ({ key, label, count }))).toEqual([
+    { key: "v0.1", label: "v0.1 · 草稿", count: 2 },
+    { key: "v2.1", label: "v2.1 · 二审", count: 1 },
+  ]);
+  expect(detail.artifacts.find((item) => item.id === fresh.id)?.versionKey).toBe("v0.1");
+  const summaries = await (await fetch(`${base}/api/projects`)).json();
+  expect(JSON.stringify(summaries)).toContain("v2.1 · 二审");
+});
+
+test("discarded resources appear together and return to their assigned version when restored", async () => {
+  const { root, dir } = workspace();
+  const discarded = saved(dir, "images/choice-v3.png", "image-data");
+  const pendingDiscard = pending("images/pending-v2.png");
+  const kept = saved(dir, "images/kept-v1.png");
+  discarded.status = "discarded";
+  pendingDiscard.status = "discarded";
+  writeManifest(dir, [discarded, pendingDiscard, kept]);
+  writeFileSync(
+    join(dir, "version-groups.json"),
+    JSON.stringify({
+      defaultVersion: "v0.1",
+      labels: { "v0.1": "草稿", "v2.1": "二审" },
+      assignments: { [discarded.id]: "v2.1" },
+    }),
+  );
+  const base = await serve(root);
+  const read = async () =>
+    (await (await fetch(`${base}/api/projects/home`)).json()).project as {
+      versions: Array<{ key: string; label: string; count: number }>;
+      artifacts: Array<{ id: string; versionKey: string; fileUrl: string | null }>;
+    };
+  const detail = await read();
+  expect(detail.versions.find((version) => version.key === "v0.0")).toMatchObject({
+    label: "v0.0 · 废稿",
+    count: 2,
+  });
+  expect(detail.artifacts.find((item) => item.id === discarded.id)?.versionKey).toBe("v0.0");
+  expect(detail.artifacts.find((item) => item.id === pendingDiscard.id)?.fileUrl).toBeNull();
+  const url = detail.artifacts.find((item) => item.id === discarded.id)?.fileUrl;
+  expect(url).toBeTruthy();
+  expect(await (await fetch(`${base}${url}`)).text()).toBe("image-data");
+  discarded.status = "draft";
+  writeManifest(dir, [discarded, pendingDiscard, kept]);
+  expect((await read()).artifacts.find((item) => item.id === discarded.id)?.versionKey).toBe(
+    "v2.1",
+  );
+});
+
 describe("local binding", () => {
   test("rejects non-loopback host configuration", () => {
     expect(loadConfig({}).host).toBe("127.0.0.1");
