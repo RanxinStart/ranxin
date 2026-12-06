@@ -4,10 +4,15 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import ToastContainer from "@/components/ToastContainer.vue";
 import UtilityDock from "@/components/UtilityDock.vue";
+import { toolsRegistry } from "@/registry/tools";
 
 const route = useRoute();
-// 工具坞仅在工作台主视图显示，嵌入视图（/embed/*）不挂载
-const showDock = computed(() => !route.path.startsWith("/embed"));
+// 工具坞仅在工作台主视图显示；嵌入视图与全窗口工具不挂载
+const isFullscreenTool = computed(() => {
+  const match = route.path.match(/^\/tool\/([^/]+)/);
+  return match ? toolsRegistry[match[1] ?? ""]?.fullscreen === true : false;
+});
+const showDock = computed(() => !route.path.startsWith("/embed") && !isFullscreenTool.value);
 </script>
 
 <template>

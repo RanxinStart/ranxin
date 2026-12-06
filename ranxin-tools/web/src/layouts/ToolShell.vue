@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import { toolsRegistry } from "@/registry/tools";
 
 const route = useRoute();
 const isTool = computed(() => route.path.startsWith("/tool/"));
+const isFullscreen = computed(() => {
+  const match = route.path.match(/^\/tool\/([^/]+)/);
+  return match ? toolsRegistry[match[1] ?? ""]?.fullscreen === true : false;
+});
 </script>
 
 <template>
-  <div class="relative z-10 flex min-h-screen flex-col">
-    <header class="w-full">
+  <div
+    class="relative z-10 flex flex-col"
+    :class="isFullscreen ? 'h-screen overflow-hidden' : 'min-h-screen'"
+  >
+    <header v-if="!isFullscreen" class="w-full">
       <div
         class="mx-auto flex h-[68px] w-full items-center justify-between px-5 sm:px-6"
         :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
@@ -37,8 +45,14 @@ const isTool = computed(() => route.path.startsWith("/tool/"));
     </header>
 
     <main
-      class="mx-auto w-full flex-1 px-5 pb-16 pt-2 sm:px-6"
-      :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
+      class="mx-auto w-full flex-1"
+      :class="
+        isFullscreen
+          ? 'min-h-0 max-w-none overflow-hidden p-0'
+          : isTool
+            ? 'max-w-[1280px] px-5 pb-16 pt-2 sm:px-6'
+            : 'max-w-[980px] px-5 pb-16 pt-2 sm:px-6'
+      "
     >
       <router-view v-slot="{ Component }">
         <transition name="page-fade" mode="out-in">
@@ -48,7 +62,8 @@ const isTool = computed(() => route.path.startsWith("/tool/"));
     </main>
 
     <footer
-      class="mx-auto flex w-full items-center gap-5 pb-10 px-5 sm:px-6"
+      v-if="!isFullscreen"
+      class="mx-auto flex w-full items-center gap-5 px-5 pb-10 sm:px-6"
       :class="isTool ? 'max-w-[1280px]' : 'max-w-[980px]'"
     >
       <span class="font-serif text-[13px] italic tracking-[0.16em] text-ink-mute">

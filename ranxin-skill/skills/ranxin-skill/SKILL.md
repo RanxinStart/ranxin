@@ -5,7 +5,7 @@ description: 搜索、读取和临时使用 Ranxin 技能库的已发布技能�
 
 # Ranxin 技能库
 
-读取公开的 [OpenAPI](https://skill.ranxin.cc/api/agent/openapi.json) 选择能力和参数。签名请求在已安装的 **ranxin-skill 技能根目录**运行 `bash ./scripts/agent-call.sh`。Windows 可用 Git Bash。脚本使用本机的 SSH 签名身份，执行 `--prepare` 或 `export_skill --output` 时另外需要 Python 3.9 或更高版本。
+读取公开的 [OpenAPI](https://skill.ranxin.cc/api/agent/openapi.json) 选择能力和参数。签名请求在已安装的 **ranxin-skill 技能根目录**运行 `bash ./scripts/agent-call.sh`。Windows 使用 Git for Windows。在 PowerShell 中把示例的 `bash ./scripts/agent-call.sh` 换成 `& ./scripts/agent-call.ps1`，后面的参数照传。入口直接调用 Git Bash，无需 WSL。也可在 Git Bash 终端直接运行以下示例。脚本使用本机的 SSH 签名身份，执行 `--prepare` 或 `export_skill --output` 时另外需要 Python 3.9 或更高版本。
 
 ## 技能编写与使用规范
 

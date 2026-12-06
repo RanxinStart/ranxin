@@ -7,6 +7,7 @@ const props = defineProps<{
 }>();
 
 const tool = computed(() => toolsRegistry[props.id]);
+const isFullscreen = computed(() => tool.value?.fullscreen === true);
 const ToolComponent = computed(() => {
   if (!tool.value) return null;
   return defineAsyncComponent(tool.value.component);
@@ -14,7 +15,10 @@ const ToolComponent = computed(() => {
 </script>
 
 <template>
-  <div class="relative mx-auto mt-10 w-full max-w-[1200px]">
+  <div
+    class="relative w-full"
+    :class="isFullscreen ? 'h-full max-w-none' : 'mx-auto mt-10 max-w-[1200px]'"
+  >
     <div v-if="!tool" class="glass-card mt-16 w-full px-8 py-16 text-center">
       <h2 class="mb-4 font-serif text-2xl tracking-[0.06em] text-ink">似乎找不到你想要的工具呢…</h2>
       <p class="mb-8 text-sm text-ink-dim">工具可能已被移除或路径错误。</p>
@@ -26,8 +30,8 @@ const ToolComponent = computed(() => {
       </router-link>
     </div>
 
-    <div v-else class="animate-slide-up w-full">
-      <div class="mb-8">
+    <div v-else class="animate-slide-up w-full" :class="isFullscreen ? 'h-full' : ''">
+      <div v-if="!isFullscreen" class="mb-8">
         <div class="mb-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 class="font-serif text-[26px] font-semibold tracking-[0.05em] text-ink">
@@ -40,7 +44,7 @@ const ToolComponent = computed(() => {
         <div class="hairline" />
       </div>
 
-      <div class="pb-4">
+      <div :class="isFullscreen ? 'h-full' : 'pb-4'">
         <Suspense>
           <template #default>
             <component :is="ToolComponent" />

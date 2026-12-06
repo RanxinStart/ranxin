@@ -1,6 +1,12 @@
 import { type Artifact, listProjects, loadProject, readBrief } from "../../lib/manifest.ts";
 import { isHtml, isJson, isPreviewImage, isSvg } from "../../lib/mime.ts";
-import { groupByVersion, type VersionGroup, versionKeyOfPath } from "../../lib/versioning.ts";
+import {
+  artifactVersion,
+  groupByVersion,
+  readVersionGroups,
+  type VersionGroup,
+  type VersionGroups,
+} from "../../lib/versioning.ts";
 import { readWorkflow, snapshotSummary, snapshotsByRecent } from "../../lib/workflow.ts";
 import type {
   ArtifactKind,
@@ -27,8 +33,12 @@ function kindOf(path: string): ArtifactKind {
   return "file";
 }
 
-export function artifactView(projectId: string, artifact: Artifact): ArtifactView {
-  const { key, conflict } = versionKeyOfPath(artifact.path);
+export function artifactView(
+  projectId: string,
+  artifact: Artifact,
+  groups?: VersionGroups,
+): ArtifactView {
+  const { key, conflict } = artifactVersion(artifact, groups);
   const saved = artifact.storage === "saved";
   const url = saved ? fileUrl(projectId, artifact.path) : null;
   const kind = kindOf(artifact.path);
@@ -68,8 +78,11 @@ function coverOf(projectId: string, artifacts: Artifact[]): CoverView | null {
 export function listProjectSummaries(root: string): ProjectSummary[] {
   return listProjects(root).map(({ dir, manifest }) => {
     const workflow = readWorkflow(dir, manifest.id);
-    const artifacts = manifest.artifacts.map((artifact) => artifactView(manifest.id, artifact));
-    const versions = groupByVersion(manifest.artifacts).map(versionView);
+    const groups = readVersionGroups(dir);
+    const artifacts = manifest.artifacts.map((artifact) =>
+      artifactView(manifest.id, artifact, groups),
+    );
+    const versions = groupByVersion(manifest.artifacts, groups).map(versionView);
     const searchText = [
       manifest.title,
       manifest.id,
@@ -101,6 +114,7 @@ export function getProjectDetail(root: string, id: string): ProjectDetail {
   const { dir, manifest } = loadProject(root, id);
   const workflow = readWorkflow(dir, manifest.id);
   const brief = readBrief(dir);
+  const groups = readVersionGroups(dir);
   return {
     id: manifest.id,
     title: manifest.title,
@@ -108,8 +122,8 @@ export function getProjectDetail(root: string, id: string): ProjectDetail {
     createdAt: manifest.createdAt,
     updatedAt: manifest.updatedAt,
     brief,
-    artifacts: manifest.artifacts.map((artifact) => artifactView(manifest.id, artifact)),
-    versions: groupByVersion(manifest.artifacts).map(versionView),
+    artifacts: manifest.artifacts.map((artifact) => artifactView(manifest.id, artifact, groups)),
+    versions: groupByVersion(manifest.artifacts, groups).map(versionView),
     snapshots: snapshotsByRecent(workflow.snapshots).map(snapshotSummary),
   };
 }

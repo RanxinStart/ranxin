@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c2632">
+  <title>雾枝 · 角色图册</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #253a36;
+      --muted: #53635d;
+      --paper: #f5f3ee;
+      --panel: #fcfbf7;
+      --edge: #d9ddd4;
+      --night: #1c2632;
+      --moon: #f4f4ec;
+      --gold: #dbbf86;
+      --serif: "Noto Serif SC", "Songti SC", SimSun, serif;
+      --sans: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.65 var(--sans); }
+    a { color: inherit; }
+    button { font: inherit; }
+    img { display: block; max-width: 100%; }
+    :focus-visible { outline: 2px solid #97713d; outline-offset: 4px; }
+    .wrap { width: min(1220px, calc(100% - 72px)); margin-inline: auto; }
+    .masthead {
+      position: relative;
+      isolation: isolate;
+      background: radial-gradient(ellipse at 68% 24%, #3d5558, transparent 62%), var(--night);
+      color: var(--moon);
+      overflow: hidden;
+    }
+    .masthead::before {
+      content: "";
+      position: absolute;
+      inset: 72px 0 0;
+      z-index: -1;
+      background: repeating-linear-gradient(116deg, transparent 0 84px, #e7eddf08 85px 86px);
+      mask-image: linear-gradient(90deg, #000, transparent 82%);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      min-height: 68px;
+      border-bottom: 1px solid #c2ceca38;
+      font-size: .86rem;
+    }
+    .topbar span { letter-spacing: .13em; }
+    .topbar a { color: #e5e9de; text-underline-offset: 5px; }
+    .cover {
+      display: grid;
+      grid-template-columns: minmax(300px, .82fr) minmax(0, 1.18fr);
+      gap: clamp(28px, 5vw, 80px);
+      padding-block: 42px 48px;
+      align-items: center;
+    }
+    .cover-copy { padding-inline-start: clamp(0px, 4vw, 54px); }
+    .cover-kicker { color: var(--gold); margin: 0 0 15px; font-size: .88rem; letter-spacing: .12em; }
+    h1, h2, h3 { font-family: var(--serif); }
+    h1 {
+      margin: 0;
+      color: #f8f5eb;
+      font-size: clamp(4rem, 9vw, 8.2rem);
+      line-height: 1.04;
+      letter-spacing: .095em;
+      text-shadow: 0 8px 36px #0b161959;
+    }
+    .cover-summary { margin: 22px 0 0; color: #e1e8df; font-size: clamp(.95rem, 1.4vw, 1.09rem); }
+    .cover-count {
+      margin: 24px 0 0;
+      padding-block-start: 15px;
+      border-top: 1px solid #d2dcd448;
+      color: #e1e7dd;
+      font-size: .86rem;
+      width: fit-content;
+    }
+    .cover-link {
+      display: inline-block;
+      margin-block-start: 26px;
+      padding: 9px 17px;
+      border: 1px solid #dbc28aa3;
+      color: #f2ddb2;
+      text-decoration: none;
+    }
+    .cover-link:hover { background: #dbc28a24; }
+    .cover-portrait {
+      position: relative;
+      display: block;
+      aspect-ratio: 1.24;
+      margin: 0;
+      border: 1px solid #e3e2e198;
+      background: #d9d5e1;
+      overflow: hidden;
+      text-decoration: none;
+      box-shadow: 0 18px 46px #141e2d73;
+    }
+    .cover-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
+    .cover-portrait span {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background: #222e35ef;
+      color: #f3f5ee;
+      padding: 5px 11px;
+      font-size: .78rem;
+    }
+    .library {
+      display: grid;
+      grid-template-columns: 172px minmax(0, 1fr);
+      gap: clamp(24px, 4.5vw, 68px);
+      align-items: start;
+      padding-block: 52px 72px;
+    }
+    .contents {
+      position: sticky;
+      top: 24px;
+      border-inline-end: 1px solid var(--edge);
+      padding-inline-end: 16px;
+    }
+    .contents h2 { font-size: 1.1rem; margin: 0 0 14px; }
+    .contents ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+    .contents a {
+      display: block;
+      padding: 5px 7px;
+      text-decoration: none;
+      font-size: .88rem;
+      color: var(--muted);
+    }
+    .contents a:hover { background: #e7ede5; color: var(--ink); }
+    .library-intro { margin-bottom: 30px; }
+    .library-intro h2 { margin: 0; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.2; }
+    .library-intro p, .part-intro { margin: 10px 0 0; color: var(--muted); }
+    .part { padding: 23px 0 32px; border-top: 1px solid var(--edge); scroll-margin-block-start: 15px; }
+    .part h3 { margin: 0; font-size: 1.5rem; }
+    .part-intro { font-size: .9rem; margin-top: 5px; }
+    .reference-pair { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); gap: 16px; margin-top: 17px; }
+    .reference-slot { min-width: 0; }
+    .reference-slot h4 { margin: 0 0 7px; color: var(--muted); font-size: .91rem; }
+    .reference-slot.primary h4 { color: #355a49; }
+    .reference-slot.primary .plate { border-color: #91a89a; }
+    .slot-empty { margin: 0; border: 1px dashed #aebbb0; background: #ebeee6; padding: 18px; color: var(--muted); font-size: .88rem; }
+    .other-references { margin-top: 15px; border-top: 1px solid var(--edge); padding-top: 10px; }
+    .other-references summary { color: var(--muted); font-weight: 650; font-size: .86rem; cursor: pointer; }
+    .status.historical { color: #815c4d; border-color: #d1b4a8; }
+    .plates {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+    .plates[data-count="1"], .plates[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .plate {
+      display: grid;
+      align-content: start;
+      min-width: 0;
+      margin: 0;
+      background: var(--panel);
+      border: 1px solid var(--edge);
+    }
+    .plate figcaption { padding: 12px 15px 14px; }
+    .plate h5 { margin: 0 0 4px; font-size: 1rem; }
+    .scope {
+      margin: 5px 0 9px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    .evidence { margin: 5px 0 9px; color: var(--muted); font-size: .8rem; }
+    .filename {
+      display: block;
+      overflow-wrap: anywhere;
+      color: #65746c;
+      font-size: .75rem;
+    }
+    .status {
+      display: inline-block;
+      border-bottom: 1px solid #c9d4ca;
+      color: #415851;
+      font-size: .73rem;
+      letter-spacing: .04em;
+    }
+    .status.selected { color: #3d664e; border-color: #809c7f; }
+    .status.original { color: #785f3a; border-color: #bfab86; }
+    .thumbnail {
+      display: grid;
+      position: relative;
+      aspect-ratio: 1.63;
+      background: linear-gradient(135deg, #e0e5e2, #e8e1e7);
+      overflow: hidden;
+    }
+    .thumbnail img {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: var(--position, center);
+      transform: scale(var(--zoom, 1));
+      transform-origin: var(--position, center);
+    }
+    .thumbnail[data-fill] img { object-fit: cover; }
+    .thumbnail[data-inset] img { padding: 12px; }
+    .thumbnail span {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      padding: 3px 7px;
+      color: #fff;
+      background: #253932eb;
+      font-size: .74rem;
+      line-height: 1.4;
+    }
+    .thumbnail:hover span { background: #493859; }
+    .thumbnail:focus-visible { z-index: 1; outline-offset: 3px; }
+    .footer { padding-block: 21px 36px; border-top: 1px solid var(--edge); font-size: .83rem; color: var(--muted); }
+    .footer a { margin-right: 16px; text-underline-offset: 3px; }
+    .viewer {
+      --viewer-pad: clamp(10px, 2vw, 20px);
+      width: min(1050px, calc(100% - 32px));
+      max-height: calc(100dvh - 24px);
+      padding: 0;
+      border: 1px solid #67777c;
+      background: #202b33;
+      color: var(--moon);
+      box-shadow: 0 24px 75px #111b2469;
+    }
+    .viewer::backdrop { background: #141b24ce; }
+    .viewer-bar, .viewer-controls { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 9px var(--viewer-pad); }
+    .viewer-bar { border-bottom: 1px solid #78828563; }
+    .viewer-controls { flex-wrap: wrap; border-top: 1px solid #78828563; }
+    .viewer-bar h2 { margin: 0; font-size: 1.15rem; }
+    .viewer-tools, .viewer-pages { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .viewer-tools button, .viewer-tools a, .viewer-pages button {
+      padding: 4px 10px;
+      background: transparent;
+      color: var(--moon);
+      border: 1px solid #809293;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: .82rem;
+    }
+    .viewer-pages button:disabled { opacity: .42; cursor: default; }
+    #viewer-count { font-variant-numeric: tabular-nums; font-size: .85rem; }
+    .viewer-stage { margin: 0; padding: var(--viewer-pad); }
+    #viewer-image {
+      width: auto;
+      height: auto;
+      max-height: min(65dvh, 700px);
+      margin-inline: auto;
+      object-fit: contain;
+    }
+    #viewer-file { display: block; overflow-wrap: anywhere; color: #e0e5d9; font-size: .78rem; }
+    .viewer-scope { margin: 0; color: #e0e5d9; font-size: .82rem; }
+    [hidden] { display: none !important; }
+    @media (max-width: 970px) {
+      .wrap { width: calc(100% - 44px); }
+      .library { grid-template-columns: 132px minmax(0, 1fr); gap: 26px; }
+      .plates, .plates[data-count="1"], .plates[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 32px); }
+      .topbar { min-height: 49px; }
+      .cover { grid-template-columns: 1fr; padding-block: 26px; gap: 19px; }
+      .cover-copy { padding-inline: 4px; }
+      h1 { font-size: clamp(3.3rem, 15vw, 4.6rem); }
+      .cover-kicker { margin-bottom: 7px; }
+      .cover-summary { margin-top: 9px; font-size: .87rem; }
+      .cover-count { margin-top: 10px; padding-top: 8px; }
+      .cover-link { margin-top: 11px; font-size: .84rem; }
+      .cover-portrait { aspect-ratio: 1.33; }
+      .library { display: block; padding-block: 25px 42px; }
+      .contents { position: static; border: 0; padding: 0 0 16px; margin-bottom: 17px; border-bottom: 1px solid var(--edge); }
+      .contents h2 { margin-bottom: 7px; }
+      .contents ul { display: flex; flex-wrap: wrap; gap: 6px; }
+      .contents a { border: 1px solid var(--edge); padding: 3px 8px; }
+      .reference-pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .part { padding-block: 16px 24px; }
+      .part-intro, .library-intro p { font-size: .85rem; }
+      .plates { gap: 10px; }
+      .plates[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+      .plate figcaption { padding: 7px 9px; }
+      .plate h5 { font-size: .88rem; }
+      .scope { font-size: .75rem; }
+      .filename { font-size: .68rem; }
+      .viewer { width: calc(100% - 16px); }
+      .viewer-bar { gap: 4px; }
+      .viewer-bar h2 { font-size: .93rem; }
+      .viewer-tools { gap: 5px; }
+      .viewer-tools button, .viewer-tools a, .viewer-pages button { padding-inline: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="masthead" id="top">
+    <div class="topbar wrap">
+      <span>雾枝 · 角色图册</span>
+      <a data-profile-link>主设定</a>
+    </div>
+    <div class="cover wrap">
+      <div class="cover-copy">
+        <p class="cover-kicker">星澄学园 · 15 岁默认造型</p>
+        <h1>雾枝</h1>
+        <p class="cover-summary">灰薄荷绿长发，金瞳，白色六瓣百合。</p>
+        <p class="cover-count"><span id="part-count"></span> 个部位 · <span id="breakdown-count"></span> 张独立拆解</p>
+        <a class="cover-link" href="#confirmed">查看部位参考 ↓</a>
+      </div>
+      <a class="cover-portrait" target="_blank" rel="noopener" aria-label="查看雾枝人物设计稿终稿">
+        <img width="1312" height="1199" alt="雾枝人物设计稿，包含三视图、表情、发型和头饰" fetchpriority="high">
+        <span>雾枝 · 人物设计稿终稿 ↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="library wrap" id="parts">
+    <nav class="contents" aria-labelledby="contents-title">
+      <h2 id="contents-title">图册目录</h2>
+      <a href="#character">人物</a>
+      <ul id="character-directory"></ul>
+      <a href="#wardrobe">衣橱</a>
+      <ul id="wardrobe-directory"></ul>
+    </nav>
+    <div>
+      <header class="library-intro" id="confirmed">
+        <h2>人物与衣橱</h2>
+        <p id="breakdown">人物设定与服饰分开整理。点击图片查看原图、用途和认可范围。</p>
+      </header>
+      <section id="character" aria-labelledby="character-title"><h2 id="character-title">人物</h2><p>面部、眼睛、发型、头饰与年龄形态。</p><div id="character-list"></div></section>
+      <section id="wardrobe" aria-labelledby="wardrobe-title"><h2 id="wardrobe-title">衣橱</h2><p>终稿服饰、其他常服与学院制服分别保留。</p><div id="wardrobe-list"></div></section>
+      <noscript><p>启用浏览器脚本即可查看按部位整理的图册。</p></noscript>
+    </div>
+  </main>
+
+  <footer class="footer wrap">
+    <a href="#top">返回页首 ↑</a>
+    <a data-profile-link>主设定</a>
+  </footer>
+
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <h2 id="viewer-title"></h2>
+      <div class="viewer-tools">
+        <a id="viewer-original" target="_blank" rel="noopener">打开原图 ↗</a>
+        <button type="button" id="viewer-close" autofocus>关闭</button>
+      </div>
+    </div>
+    <figure class="viewer-stage">
+      <img id="viewer-image" alt="">
+      <figcaption id="viewer-file"></figcaption>
+    </figure>
+    <div class="viewer-controls">
+      <div>
+        <p class="viewer-scope" id="viewer-scope"></p>
+        <p class="viewer-scope" id="viewer-evidence"></p>
+      </div>
+      <div class="viewer-pages" id="viewer-pages">
+        <button type="button" id="viewer-prev">上一张</button>
+        <span id="viewer-count" aria-live="polite"></span>
+        <button type="button" id="viewer-next">下一张</button>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="part-template">
+    <section class="part">
+      <h3></h3>
+      <p class="part-intro"></p>
+      <div class="reference-pair">
+        <section class="reference-slot primary" data-slot="breakdown">
+          <h4>独立拆解 · 出图主参考</h4>
+          <div class="slot-content"></div>
+        </section>
+        <section class="reference-slot" data-slot="normal">
+          <h4>正常参考 · 效果对照</h4>
+          <div class="slot-content"></div>
+        </section>
+      </div>
+      <details class="other-references" hidden>
+        <summary></summary>
+        <div class="plates"></div>
+      </details>
+    </section>
+  </template>
+  <template id="plate-template">
+    <figure class="plate">
+      <a class="thumbnail">
+        <img data-thumb alt="" loading="lazy" decoding="async">
+        <span aria-hidden="true">查看大图 ↗</span>
+      </a>
+      <figcaption>
+        <h5></h5>
+        <span class="status"></span>
+        <p class="scope"></p>
+        <p class="evidence" hidden></p>
+        <span class="filename"></span>
+      </figcaption>
+    </figure>
+  </template>
+
+  <script type="application/json" id="reference-data">
+{"profileVersion":"2.20","profilePath":"attachments/OC_雾枝_完整主设定_v2.20.yaml","index":{"standard":"明确指定为当前主参考或唯一原图的图片列入已认定，并注明适用范围与依据。局部认可、方向认可、整体认可和暂时参考列入补充参考。","format_rule":"每个部位并列一张独立拆解图和一张正常参考图。已认定的拆解图用于出图，正常图用于核对部件画在雾枝身上的效果。增补素材和历史版本收在对应部位的其他记录。","maintenance":"部位参考保留原图及认可范围。改动眼睛、头饰等部件时，更新该部件的参考；需要统一外观时，另存一张新版组合稿。","front_preview":{"title":"雾枝人物设计稿 · 用户确认终稿","path":"../images/08_组件设计/雾枝_人物设计稿_银枝叠裾裙_v1.png","scope":"查看人物三视图、表情、发型、头饰及银枝叠裾裙的整合设计。","evidence":"2026-12-04，用户确认该设计稿为终稿，并要求据此更新角色设定。"},"parts":{"face":{"title":"脸型与表情","intro":"面部较圆，脸颊柔和。默认神态平静，双唇自然闭合。"},"eyes":{"title":"眼睛","intro":"双眼同色金瞳，自然睁开。上眼睑带弧度，深棕上睫毛分束。"},"hair":{"title":"发型与发色","intro":"浅灰薄荷绿长直发，参考角色终稿与发型拆解。"},"ornament":{"title":"百合头饰","intro":"一朵白色六瓣百合是雾枝的个人标志，佩在眉线以上的高鬓。"},"age":{"title":"体型与年龄","intro":"15 岁造型较紧凑、脸型偏圆。18 岁造型较修长，脸型可以略长。"},"uniform":{"title":"学院制服","intro":"灰蓝紫短上衣、奶白双层领与百褶裙。前中向上 V 形缺口是主要结构。"},"casual":{"title":"银枝叠裾裙","intro":"深蓝一体式连衣裙，三视图已确认为终稿；其他常服款式也保留。"},"casual_alt":{"title":"金枝系带裙","intro":"另一套获认可的深蓝常服方向，与三视图终稿的款式并存。"},"crest":{"title":"星澄校徽","intro":"盾形、花瓣、星芒、边框和枝叶都以原图为依据。精确数字描摹仍待完成。"}},"confirmed":[{"part":"face","title":"雾枝人物设计稿 · 终稿","path":"../images/08_组件设计/雾枝_人物设计稿_银枝叠裾裙_v1.png","slot":"normal","status":"用户确认终稿","scope":"以设计稿的表情、脸部与整体人物表现为当前终稿；已认定的局部图继续辅助细节。","evidence":"2026-12-04，用户确认人物设计稿为终稿并要求按此更新角色 YAML。","kind":"selected"},{"part":"casual","title":"银枝叠裾裙_2026-12-04 · 终稿三视图","path":"../images/09_终稿/银枝叠裾裙_2026-12-04.png","slot":"normal","status":"用户确认终稿","scope":"15 岁角色穿着深蓝常服的正面、侧面与背面终稿；与其他常服款式并存。","evidence":"2026-12-04，用户确认三视图没有问题并指定为终稿。","kind":"selected"},{"part":"eyes","title":"金瞳整眼 · 正常图","path":"../images/08_组件设计/15岁_金瞳整眼画法探索_v1.png","slot":"normal","status":"用户选用","scope":"核对眼型、眼睑、睫毛和金瞳画在雾枝脸上的效果；当前独立拆解以这张图为绘制依据。","evidence":"2026-12-03，用户明确选用整眼版作为当前眼部主参考。","kind":"selected","fill":true,"position":"50% 53%","zoom":1.72},{"part":"ornament","title":"高位百合 · 细枝与短丝带","path":"../images/08_组件设计/15岁_高位百合细枝丝带探索_v1.png","slot":"normal","status":"用户选用","scope":"看花的位置、银灰细枝与灰蓝短细带。单股带宽参考约 0.8 厘米。","evidence":"2026-12-03，用户确认采用高位百合的第三版。","kind":"selected","fill":true,"position":"76% 28%","zoom":1.67},{"part":"uniform","title":"学院制服主参考 v1.6","path":"../images/06_已选主参考与配色/雾枝_学院制服主参考_v1.6.png","slot":"normal","status":"款式已认定","scope":"看制服款式、配色与部件。徽章形状以校徽原图为准。","evidence":"《视觉基线与制作清单 v2.0》记为制服结构主参考，主设定保留用户选用第一张制服稿的记录。","kind":"selected"},{"part":"crest","title":"花形盾徽原图","path":"../images/04_校徽原稿与局部/雾枝_校徽定稿原图.png","slot":"breakdown","status":"指定原图","scope":"制服校徽形状的唯一依据。","evidence":"用户提供的校徽原图。《视觉基线与制作清单 v2.0》指定它为唯一形状依据。","kind":"original","inset":true}],"supporting":[{"part":"face","title":"表情 · 人物部件参考 · 透明图","path":"../images/09_终稿/人物部件_2026-12-04.png","slot":"breakdown","status":"部件参考终稿 · 重绘待核对","scope":"左侧面部呈现平静表情与金瞳；为生成重绘，与三视图可能有细微差异。","evidence":"2026-12-04，用户要求透明部件参考终稿；以内置图像工具根据已确认参考重绘。"},{"part":"hair","title":"发型 · 人物部件参考 · 透明图","path":"../images/09_终稿/人物部件_2026-12-04.png","slot":"breakdown","status":"部件参考终稿 · 重绘待核对","scope":"中间发型展示浅灰薄荷绿长发、刘海与长前发；发尾与比例参照角色三视图。","evidence":"2026-12-04，用户要求透明部件参考终稿；以内置图像工具根据已确认参考重绘。"},{"part":"ornament","title":"头饰 · 人物部件参考 · 透明图","path":"../images/09_终稿/人物部件_2026-12-04.png","slot":"breakdown","status":"部件参考终稿 · 重绘待核对","scope":"右侧展示白六瓣百合、银灰枝叶与灰蓝丝带；枝叶及丝带重绘较粗长，形制仍参照既选头饰图。","evidence":"2026-12-04，用户要求透明部件参考终稿；以内置图像工具根据已确认参考重绘。"},{"part":"hair","title":"灰薄荷绿发型独立拆解 v1","path":"../images/08_组件设计/15岁_灰薄荷绿发型独立拆解_v1.png","status":"拆解候选 · v3.1 预选","scope":"参考正面发型、刘海和两侧长前发；生成图的头部和发尾比例有重绘解释，实际发长以正常图为准。","evidence":"2026-12-04，按用户要求，仅参照面部 v4 对照稿重绘独立发型；待用户核对。"},{"part":"hair","title":"浅灰薄荷绿 · 面部 v4 对照的发型","path":"../images/08_组件设计/15岁_浅灰薄荷绿_面部v4对照_v1.png","slot":"normal","status":"用户指定拆解来源","scope":"仅看该图的发型和浅灰薄荷绿发色，不借此变更面部及其他部位。","evidence":"2026-12-04，用户指定本图的发型拆解收录。"},{"part":"casual","title":"深蓝常服独立拆解 v1","path":"../images/08_组件设计/15岁_深蓝常服独立拆解_v1.png","slot":"breakdown","status":"拆解候选 · v3.1 预选","scope":"正面连衣裙及领、胸饰、袖口、腰带和裙摆的生成重绘；裙摆单独展示只是拆解，整套仍是一体式连衣裙。细节以正常图核对。","evidence":"2026-12-04，按用户要求，仅参照面部 v4 对照稿重绘常服拆解；待用户核对。"},{"part":"casual","title":"浅灰薄荷绿 · 面部 v4 对照的常服","path":"../images/08_组件设计/15岁_浅灰薄荷绿_面部v4对照_v1.png","status":"用户指定拆解来源","scope":"仅看图中的深蓝连衣裙及正面穿着效果；背部结构仍待核对。","evidence":"2026-12-04，用户指定本图的服装拆解收录。"},{"part":"face","title":"浅灰薄荷绿 · 面部 v4 对照","path":"../images/08_组件设计/15岁_浅灰薄荷绿_面部v4对照_v1.png","status":"二审候选 · 暂时认可","scope":"参考 v4 面部在浅灰薄荷绿发型上的表现；用户认为目前还可以，后续继续核对。既有独立面部、眼部参考保留。","evidence":"2026-12-04，用户指定该图作为二审，表示这个还可以。"},{"part":"hair","title":"单参考发型探索 v3 · 发型","path":"../images/08_组件设计/15岁_单参考发型探索_v3.png","status":"发型获认可 · 发色待调亮","scope":"仅参考正面刘海、两侧长前发及长直发轮廓，发尾约到手部；用户要求发色更亮。面部不采用；背面尚需核对。","evidence":"2026-12-04，用户认可该图发型，要求头发再亮一些，并指出面部偏离。"},{"part":"hair","title":"发色调亮探索 v1","path":"../images/08_组件设计/15岁_单参考发型_亮发色探索_v1.png","status":"历史发色探索 · 偏白不合要求","scope":"用户指出发色偏白、已不显绿色，不作为发色参考；面部不采用。","evidence":"2026-12-04，依据用户要求，以 v3 为底调亮头发。"},{"part":"hair","title":"浅亮薄荷绿发色探索 v2","path":"../images/08_组件设计/15岁_单参考发型_亮发色探索_v2.png","status":"发色候选 · 待确认","scope":"仅看明显呈绿色的浅亮薄荷绿；色彩深浅和饱和度待用户核对，面部不采用。","evidence":"2026-12-04，用户指出 v1 已经不是绿色，要求绿色亮色；依据原 v3 调整发色。"},{"part":"casual","title":"单参考发型探索 v3 · 深蓝常服","path":"../images/08_组件设计/15岁_单参考发型探索_v3.png","status":"服装方向获认可","scope":"仅参考图中深蓝连衣裙的领口、胸前饰结、袖口、腰带和层叠裙摆及纹样；面部不采用。背面和制作结构待核对，袜鞋未单独确认。","evidence":"2026-12-04，用户表示这张图的衣服不错，要求只收下具体部位。"},{"part":"eyes","title":"金瞳独立拆解候选 v1","path":"../images/08_组件设计/15岁_金瞳独立拆解候选_v1.png","slot":"breakdown","status":"拆解候选 · 待确认","scope":"上方是双眼正面，下方放大单眼，单独核对眼型、睫线与虹膜。外眼角睫毛比已选正常图略长。","evidence":"绘图子代理只以已选金瞳整眼稿为视觉输入重新绘制。本图待确认。"},{"part":"ornament","title":"高位百合头饰独立拆解候选 v1","path":"../images/08_组件设计/15岁_高位百合头饰独立拆解候选_v1.png","status":"拆解候选 · 待确认","scope":"左侧为完整头饰；右侧独立呈现六瓣花标、上下两支银灰细枝、一只可见结环和两条长短不同的灰蓝短带。枝根为形态示意。","evidence":"绘图子代理仅以用户选用的第三版佩戴稿作为视觉依据。待用户核对造型，固定方式待定。"},{"part":"face","title":"15 岁脸型","path":"../images/08_组件设计/15岁_面部固定参考候选_v2.png","status":"脸型已认可","scope":"仅看圆脸轮廓和年龄感。眼睛、表情、头饰、服装和校徽均见各自参考。","evidence":"2026-11-11，用户认可候选 v2 的脸型。"},{"part":"face","title":"正面表情 v3","path":"../images/08_组件设计/15岁_面部正面参考探索_v3.png","status":"表情已认可","scope":"仅看短而浅的合唇线、放松的嘴角和低情绪表情。眼睛和头饰采用各自主参考。","evidence":"2026-12-03，用户确认 v3 的表情没有问题。","fill":true,"position":"50% 62%"},{"part":"face","title":"15 岁正面表情重绘 v4","path":"../images/08_组件设计/15岁_面部正面参考探索_v4.png","status":"正面候选 · 待确认","scope":"用当前金瞳及高位百合头饰核对脸型和自然闭口表情。脸颊到下巴的衔接略柔化。","evidence":"子代理以已选高位百合佩戴稿为唯一视觉底稿，按 v3 的平静闭口表情做正面重绘。","fill":true,"position":"50% 62%"},{"part":"face","title":"15 岁脸型与表情独立拆解候选 v1","path":"../images/08_组件设计/15岁_脸型表情独立拆解候选_v1.png","status":"拆解候选 · 待确认","scope":"左侧看正面脸颊和下颌轮廓，右侧放大鼻点、合唇线与下巴的关系。放大图唇线比较醒目。","evidence":"绘图子代理只以表情 v3 为视觉依据，整理下半脸的形态和唇线。眼位用极淡的定位示意。"},{"part":"hair","title":"长发前后分布（较早参考）","path":"../images/08_组件设计/15岁_制服正面_头发前后分布探索_v1.png","status":"分布参考","scope":"看正面只留少量发丝、主要发量在背后的方向。","evidence":"2026-11-11，用户认为正面的头发前后分布没什么问题。"},{"part":"hair","title":"发型多视角 v5","path":"../images/08_组件设计/面部发型_多视角探索_v5.png","status":"发型参考","scope":"看发型的侧面与背面轮廓。眼部与头饰以各自主参考为准。","evidence":"2026-11-11，用户认可 v5 的整体表现，可用于后续视觉参考。"},{"part":"age","title":"15 岁头身比例","path":"../images/07_历次绘图探索/a_detailed_polished_anime_style_character_desig.png","slot":"normal","status":"比例已认可","scope":"只参考 15 岁的体型、头身比例与脸部轮廓。身高方向约 148–152 厘米。","evidence":"2026-11-11，用户明确指定这张历史设定板来看 15 岁头身和形态。"},{"part":"age","title":"18 岁成长版正面","path":"../images/08_组件设计/18岁_学院制服正面探索_v1.png","status":"方向已认可","scope":"看成长后的比例与年龄感。身高方向约 160–165 厘米，精确值待定。","evidence":"2026-11-11，用户认可 18 岁制服正面稿的成长方向。"},{"part":"uniform","title":"15 岁制服四视图","path":"../images/08_组件设计/15岁_学院制服四视图探索_v1.png","status":"整体已认可","scope":"看穿着在不同角度的轮廓。后背结构被长发遮挡。","evidence":"2026-11-11，用户认可 15 岁制服四视图的整体表现。"},{"part":"uniform","title":"18 岁制服四视图","path":"../images/08_组件设计/18岁_学院制服四视图探索_v1.png","status":"整体已认可","scope":"看同款制服如何适配成长后身形。图中校徽为示意。","evidence":"2026-11-11，用户认可 18 岁制服四视图的整体表现。"},{"part":"casual","title":"15 岁常服四视图","path":"../images/08_组件设计/15岁_深蓝常服四视图探索_v1.png","status":"整体基本认可","scope":"看 15 岁造型的裙摆、袖型和日常穿着轮廓。","evidence":"2026-11-11，用户认为 15 岁常服四视图基本没问题。"},{"part":"casual","title":"18 岁常服四视图","path":"../images/08_组件设计/18岁_深蓝常服四视图探索_v1.png","status":"暂时认可","scope":"看同款常服在 18 岁身形上的效果。图里年龄差异较弱。","evidence":"2026-11-11，用户认为 18 岁常服四视图暂时没问题。"},{"part":"uniform","title":"学院制服结构拆解","path":"../images/08_组件设计/学院制服结构探索_v1.png","slot":"breakdown","status":"整体已认可","scope":"看上衣、裙装、领口、前中 V 形缺口和配套袜鞋的分解。裙摆宽白条仅用于观察这张图。","evidence":"用户认可结构图的整体效果，项目说明保留了裙摆白条的差异。"},{"part":"casual_alt","title":"金枝系带裙_2026-12-04 · 结构探索","path":"../images/08_组件设计/金枝系带裙_2026-12-04.png","slot":"normal","status":"用户认可 · v3.1 预选","scope":"保留为另一套受认可的深蓝常服方向，参考衣长、腰线、袖型和双层裙摆；刺绣、袖饰及纹样细节尚未单独确认。","evidence":"2026-12-04，用户表示结构探索 v2 也要保留，衣服可以有多个，都挺好看。"}],"pending_breakdowns":[{"part":"hair","scope":"核对正面发型拆解；侧面、背面发量仍待单独探索。"},{"part":"age","scope":"单独整理 15 岁与 18 岁的头身、脸型与比例差。"}],"historical_breakdowns":[{"part":"eyes","title":"眼睛拆解板 · 三张原图直接参考","path":"../images/08_组件设计/眼睛_三张原图直接参考_v1.png","status":"历史 · 未采用","scope":"观看拆解板的组织方式，包括虹膜结构、眼型、表情与视角分栏。","evidence":"此前用户指出成图与参考原图缺少关联；本次以它举例说明独立拆解图的形式。"},{"part":"ornament","title":"百合头饰拆解板 v2","path":"../images/08_组件设计/百合头饰专项设计_v2.png","status":"历史 · 旧版头饰","scope":"观看花、丝带、夹子的独立部件和佩戴视角。","evidence":"这张属于早期立体百合方案；当前头饰采用高位白六瓣百合、银灰细枝与灰蓝短带。"}]}}
+  </script>
+  <script>
+    const data = JSON.parse(document.querySelector('#reference-data').textContent);
+    const referenceIndex = data.index;
+
+    const partTemplate = document.querySelector('#part-template');
+    const plateTemplate = document.querySelector('#plate-template');
+    const viewer = document.querySelector('#viewer');
+    const viewerTitle = document.querySelector('#viewer-title');
+    const viewerImage = document.querySelector('#viewer-image');
+    const viewerOriginal = document.querySelector('#viewer-original');
+    const viewerFile = document.querySelector('#viewer-file');
+    const viewerScope = document.querySelector('#viewer-scope');
+    const viewerEvidence = document.querySelector('#viewer-evidence');
+    const viewerPages = document.querySelector('#viewer-pages');
+    const viewerCount = document.querySelector('#viewer-count');
+    const previous = document.querySelector('#viewer-prev');
+    const next = document.querySelector('#viewer-next');
+    let openPart;
+    let openIndex = 0;
+    let opener;
+
+    function assetUrl(path) {
+      return '../../' + path.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function imageUrl(picture) {
+      return assetUrl(picture.path.slice(3));
+    }
+
+    function fileName(picture) {
+      return picture.path.slice(picture.path.lastIndexOf('/') + 1);
+    }
+
+    function showPicture(index) {
+      if (!openPart || index < 0 || index >= openPart.pictures.length) return;
+      openIndex = index;
+      const picture = openPart.pictures[index];
+      const total = openPart.pictures.length;
+      viewerTitle.textContent = picture.title;
+      viewerImage.alt = picture.title;
+      viewerImage.src = imageUrl(picture);
+      viewerOriginal.href = imageUrl(picture);
+      viewerFile.textContent = fileName(picture);
+      viewerScope.textContent = picture.scope;
+      viewerEvidence.textContent = picture.evidence;
+      viewerPages.hidden = total === 1;
+      viewerCount.textContent = String(index + 1) + ' / ' + String(total);
+      previous.disabled = index === 0;
+      next.disabled = index === total - 1;
+    }
+
+    function connectPreview(link, part, index) {
+      link.addEventListener('click', (event) => {
+        if (!viewer.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        opener = link;
+        openPart = part;
+        showPicture(index);
+        viewer.showModal();
+      });
+    }
+
+    function makePlate(picture, pictures, index) {
+      const plate = plateTemplate.content.firstElementChild.cloneNode(true);
+      const link = plate.querySelector('.thumbnail');
+      link.href = imageUrl(picture);
+      link.setAttribute('aria-label', '查看' + picture.title + '大图');
+      if (picture.fill) link.dataset.fill = '';
+      if (picture.inset) link.dataset.inset = '';
+      if (picture.position) link.style.setProperty('--position', picture.position);
+      if (picture.zoom) link.style.setProperty('--zoom', picture.zoom);
+      plate.querySelector('img').src = imageUrl(picture);
+      plate.querySelector('h5').textContent = picture.title;
+      const badge = plate.querySelector('.status');
+      badge.textContent = picture.status;
+      if (picture.kind) badge.classList.add(picture.kind);
+      const historical = historicalPaths.has(picture.path);
+      if (historical) badge.classList.add('historical');
+      plate.querySelector('.scope').textContent = picture.scope;
+      const evidence = plate.querySelector('.evidence');
+      evidence.hidden = !historical && !confirmedPaths.has(picture.path);
+      evidence.textContent = picture.evidence;
+      plate.querySelector('.filename').textContent = fileName(picture);
+      connectPreview(link, { pictures }, index);
+      return plate;
+    }
+
+    const current = [...referenceIndex.confirmed, ...referenceIndex.supporting];
+    const confirmedPaths = new Set(referenceIndex.confirmed.map((picture) => picture.path));
+    const historical = referenceIndex.historical_breakdowns;
+    const historicalPaths = new Set(historical.map((picture) => picture.path));
+    const pending = new Map(referenceIndex.pending_breakdowns.map((entry) => [entry.part, entry.scope]));
+    const wardrobeParts = new Set(['uniform', 'casual', 'casual_alt', 'crest']);
+    const characterDirectory = document.querySelector('#character-directory');
+    const wardrobeDirectory = document.querySelector('#wardrobe-directory');
+    const characterList = document.querySelector('#character-list');
+    const wardrobeList = document.querySelector('#wardrobe-list');
+    document.querySelector('#part-count').textContent = Object.keys(referenceIndex.parts).length;
+    document.querySelector('#breakdown-count').textContent = current.filter((picture) => picture.slot === 'breakdown').length;
+    for (const link of document.querySelectorAll('[data-profile-link]')) {
+      link.href = assetUrl(data.profilePath);
+      link.textContent = '主设定 v' + data.profileVersion;
+    }
+    for (const [key, fields] of Object.entries(referenceIndex.parts)) {
+      const item = document.createElement('li');
+      const jump = document.createElement('a');
+      jump.href = '#' + key;
+      jump.textContent = fields.title;
+      item.append(jump);
+      (wardrobeParts.has(key) ? wardrobeDirectory : characterDirectory).append(item);
+
+      const section = partTemplate.content.firstElementChild.cloneNode(true);
+      section.id = key;
+      section.dataset.part = key;
+      section.querySelector('h3').textContent = fields.title;
+      section.querySelector('.part-intro').textContent = fields.intro;
+      const images = current.filter((picture) => picture.part === key);
+      const pair = ['breakdown', 'normal']
+        .map((slot) => images.find((picture) => picture.slot === slot))
+        .filter(Boolean);
+
+      for (const slot of section.querySelectorAll('.reference-slot')) {
+        const type = slot.dataset.slot;
+        const content = slot.querySelector('.slot-content');
+        const picture = pair.find((entry) => entry.slot === type);
+        if (picture) {
+          content.append(makePlate(picture, pair, pair.indexOf(picture)));
+        } else {
+          const empty = document.createElement('p');
+          empty.className = 'slot-empty';
+          empty.textContent = type === 'breakdown'
+            ? '待补独立拆解。' + (pending.get(key) || '')
+            : '待补可核对佩戴效果的正常图。';
+          content.append(empty);
+        }
+      }
+
+      const extras = images.filter((picture) => !picture.slot)
+        .concat(historical.filter((picture) => picture.part === key));
+      const details = section.querySelector('.other-references');
+      if (extras.length) {
+        details.hidden = false;
+        details.querySelector('summary').textContent = '其他参考与旧稿 · ' + extras.length + ' 张';
+        const plates = details.querySelector('.plates');
+        plates.dataset.count = extras.length;
+        extras.forEach((picture, index) => plates.append(makePlate(picture, extras, index)));
+      }
+      (wardrobeParts.has(key) ? wardrobeList : characterList).append(section);
+    }
+
+    const cover = document.querySelector('.cover-portrait');
+    const coverPicture = referenceIndex.front_preview;
+    cover.href = imageUrl(coverPicture);
+    cover.querySelector('img').src = cover.href;
+    connectPreview(cover, { pictures: [coverPicture] }, 0);
+
+    document.querySelector('#viewer-close').addEventListener('click', () => viewer.close());
+    previous.addEventListener('click', () => showPicture(openIndex - 1));
+    next.addEventListener('click', () => showPicture(openIndex + 1));
+    viewer.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        showPicture(openIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+    viewer.addEventListener('click', (event) => {
+      if (event.target === viewer) viewer.close();
+    });
+    viewer.addEventListener('close', () => {
+      viewerImage.removeAttribute('src');
+      if (opener) opener.focus({ preventScroll: true });
+    });
+  </script>
+</body>
+</html>

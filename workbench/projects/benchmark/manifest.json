@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-11-13T12:49:43.154Z",
+  "updatedAt": "2026-12-04T13:22:31.159Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -16,6 +16,61 @@
       "updatedAt": "2026-11-13T12:49:43.152Z",
       "sha256": "7862470ce39fac16113fd6945ef0e12f0766b699b17585c7fbb2dce9c101505b",
       "bytes": 8728
+    },
+    {
+      "id": "a-cc7c22bc-3add-4c53-910f-50f0708576c2",
+      "path": "images/单车骑鹈鹕-codex-v1.svg",
+      "title": "单车骑鹈鹕",
+      "note": "来源 codex，版本 v1。手绘单文件 SVG 动画，960×640。朱红色单车握住缰绳，跨坐在白鹈鹕背上，随鹈鹕扇翅掠过落日下的海面。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:32:34.143Z",
+      "sha256": "a69d3cb9014192a57aa8fcefdb30a84dd153e8e158fbd29f13a884dc8836146f",
+      "bytes": 15733
+    },
+    {
+      "id": "a-034a234f-52eb-4985-acd5-deb5eb176111",
+      "path": "images/粉色美西螈骑鹈鹕-workbuddy-v1.svg",
+      "title": "粉色美西螈骑鹈鹕",
+      "note": "来源 workbuddy，版本 v1。单文件 SVG 动画，960×640，无外部引用。粉色美西螈（六角恐龙）骑在白鹈鹕背上，前爪扒住鹈鹕脖子，颈间蓝绿色围巾飘动，外鳃摆动、尾巴摆动；鹈鹕扇动后缘带黑色飞羽的翅膀，喉囊轻微晃动，掠过有云、风线与三层波浪的海面。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:34:28.818Z",
+      "sha256": "ab36661c3ac091a86af7ca6163ca3bd898c754d33471cc98e86e03dd185ba6c9",
+      "bytes": 17004
+    },
+    {
+      "id": "a-21f67064-e7a8-4451-a45a-ce9bfb8bcd1c",
+      "path": "images/粉色美西螈骑鹈鹕-mimo2.6pro-v1.svg",
+      "title": "粉色美西螈骑鹈鹕",
+      "note": "来源 mimo 2.6pro，版本 v1。单文件 SVG 动画，900×620，无外部引用，CSS keyframes 动画。粉色美西螈（六只外鳃、鞍毯、飘爱心）骑在展翅大鹈鹕背上，鹈鹕有巨大喉囊；含旋转太阳、远方小鸟、飘云、风线、两层海浪。原始文件 pink-axolotl-riding-pelican.svg 由用户提供，2026-12-04 改名登记。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T13:06:12.272Z",
+      "sha256": "86aa287b1a7b9583621adf7bc42ad5e76d424839339c13e529f0d8dde8f44024",
+      "bytes": 18333
+    },
+    {
+      "id": "a-5f58a65d-58d6-496a-8b8c-6687bff70da5",
+      "path": "images/单车骑鹈鹕-mimo2.6-ultraspeed-v1.svg",
+      "title": "单车骑鹈鹕",
+      "note": "来源 mimo2.6-ultraspeed，版本 v1。单文件 SVG 动画，800×500，无外部引用，CSS keyframes 动画。深色描边扁平风：单车（有眼睛、车铃、小旗、链条）握着缰绳骑在白鹈鹕背上，鹈鹕在马路上迈步走路并扇翅、点头、眨眼、喉囊鼓动；背景含太阳、飘云、远近山丘、路面虚线、速度线与尘土，画面带标题文字与颗粒滤镜。原始文件 code.svg 由用户提供，2026-12-04 改名登记。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T13:19:11.989Z",
+      "sha256": "7d196da7bc3ca0da8899d484cab069e12fe492d796cbf55cb8c0ab6d52baa5a1",
+      "bytes": 15275
+    },
+    {
+      "id": "a-89f03eae-275c-4dee-bae8-1a758a8f4d5e",
+      "path": "images/乌鸦坐飞机-mimo2.6-ultraspeed-v1.svg",
+      "title": "乌鸦坐飞机",
+      "note": "来源 mimo2.6-ultraspeed，版本 v1。单文件 SVG 动画，800×500，无外部引用，CSS keyframes 动画。深色描边扁平风：戴飞行镜、系红围巾的乌鸦坐在螺旋桨飞机背上，翅膀迎风张开、双腿悬垂；飞机爬升摇摆、螺旋桨旋转，乌鸦点头、眨眼、羽冠与围巾飘动；背景含太阳、三层流云、远处大地与风线，画面带标题文字与颗粒滤镜。原始文件 code.svg 由用户提供，2026-12-04 改名登记。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T13:22:31.159Z",
+      "sha256": "1d1263d1c7906673667287d581216f3bff06ef39289d250b41e88fa00716d92f",
+      "bytes": 15116
     }
   ],
   "events": [
@@ -30,6 +85,54 @@
       "path": "images/单车骑鹈鹕-mimo2.6-v1.svg",
       "storage": "saved",
       "sha256": "7862470ce39fac16113fd6945ef0e12f0766b699b17585c7fbb2dce9c101505b"
+    },
+    {
+      "at": "2026-12-02T18:31:31.679Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cc7c22bc-3add-4c53-910f-50f0708576c2",
+      "path": "images/单车骑鹈鹕-codex-v1.svg",
+      "storage": "saved",
+      "sha256": "b21f84827bbf207276d8e474bacf62d14db6ed3dc42e084cfa420dc52e8666fb"
+    },
+    {
+      "at": "2026-12-02T18:32:34.143Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cc7c22bc-3add-4c53-910f-50f0708576c2",
+      "path": "images/单车骑鹈鹕-codex-v1.svg",
+      "storage": "saved",
+      "sha256": "a69d3cb9014192a57aa8fcefdb30a84dd153e8e158fbd29f13a884dc8836146f"
+    },
+    {
+      "at": "2026-12-04T08:34:28.818Z",
+      "action": "artifact-registered",
+      "artifactId": "a-034a234f-52eb-4985-acd5-deb5eb176111",
+      "path": "images/粉色美西螈骑鹈鹕-workbuddy-v1.svg",
+      "storage": "saved",
+      "sha256": "ab36661c3ac091a86af7ca6163ca3bd898c754d33471cc98e86e03dd185ba6c9"
+    },
+    {
+      "at": "2026-12-04T13:06:12.272Z",
+      "action": "artifact-registered",
+      "artifactId": "a-21f67064-e7a8-4451-a45a-ce9bfb8bcd1c",
+      "path": "images/粉色美西螈骑鹈鹕-mimo2.6pro-v1.svg",
+      "storage": "saved",
+      "sha256": "86aa287b1a7b9583621adf7bc42ad5e76d424839339c13e529f0d8dde8f44024"
+    },
+    {
+      "at": "2026-12-04T13:19:11.990Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5f58a65d-58d6-496a-8b8c-6687bff70da5",
+      "path": "images/单车骑鹈鹕-mimo2.6-ultraspeed-v1.svg",
+      "storage": "saved",
+      "sha256": "7d196da7bc3ca0da8899d484cab069e12fe492d796cbf55cb8c0ab6d52baa5a1"
+    },
+    {
+      "at": "2026-12-04T13:22:31.159Z",
+      "action": "artifact-registered",
+      "artifactId": "a-89f03eae-275c-4dee-bae8-1a758a8f4d5e",
+      "path": "images/乌鸦坐飞机-mimo2.6-ultraspeed-v1.svg",
+      "storage": "saved",
+      "sha256": "1d1263d1c7906673667287d581216f3bff06ef39289d250b41e88fa00716d92f"
     }
   ]
 }

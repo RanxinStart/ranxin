@@ -16,10 +16,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "skills" / "ranxin-skill"
-SCRIPTS = ("agent-call.sh", "prepare-skill.py")
+SCRIPTS = ("agent-call.sh", "agent-call.ps1", "prepare-skill.py")
 OUTPUT = ROOT / "web" / "public" / "skill" / "install"
 
-SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.5.3")
+SKILL_VERSION = os.environ.get("RANXIN_SKILL_VERSION", "1.5.4")
 PUBLIC_BASE = os.environ.get("RANXIN_SKILL_PUBLIC_URL", "https://skill.ranxin.cc").rstrip("/")
 INSTALL_URL = f"{PUBLIC_BASE}/skill/install"
 

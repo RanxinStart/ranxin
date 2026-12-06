@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-11-11T08:20:42.804Z",
+  "updatedAt": "2026-12-04T08:48:03.395Z",
   "artifacts": [
     {
       "id": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
@@ -252,10 +252,10 @@
       "id": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
       "path": "images/04_校徽原稿与局部/雾枝_校徽定稿原图.png",
       "title": "雾枝_校徽定稿原图.png",
-      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
-      "status": "draft",
+      "note": "用户上传的原始校徽，认定为盾徽形状、花瓣、星芒与枝叶的唯一依据。",
+      "status": "selected",
       "storage": "saved",
-      "updatedAt": "2026-11-09T17:38:27.925Z",
+      "updatedAt": "2026-12-03T02:36:12.028Z",
       "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298",
       "bytes": 36935
     },
@@ -296,10 +296,10 @@
       "id": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
       "path": "images/06_已选主参考与配色/雾枝_学院制服主参考_v1.6.png",
       "title": "雾枝_学院制服主参考_v1.6.png",
-      "note": "来源：2026-11-10 用户提供的完整存档；按存档说明及角色设定使用",
-      "status": "draft",
+      "note": "已认定范围为学院制服款式，以历史视觉基线和主设定的制服选择记录为据。校徽形状使用校徽原图。",
+      "status": "selected",
       "storage": "saved",
-      "updatedAt": "2026-11-09T17:38:28.769Z",
+      "updatedAt": "2026-12-03T02:36:11.521Z",
       "sha256": "2047ad9031c9a6570e882a9e4f99a91f96c7dd2246d98097f8672d9b33756dd5",
       "bytes": 2153055
     },
@@ -704,9 +704,9 @@
       "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
       "title": "清冷眼型单幅探索 v3",
       "note": "用户反馈睫毛明显不对、眼睛过窄有眯眼感；保留历史对照，不作眼型参考。",
-      "status": "draft",
+      "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-11-10T19:47:19.447Z",
+      "updatedAt": "2026-12-04T07:26:29.858Z",
       "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed",
       "bytes": 2265586
     },
@@ -792,9 +792,9 @@
       "path": "attachments/OC_雾枝_完整主设定_v2.1.yaml",
       "title": "OC_雾枝_完整主设定_v2.1.yaml",
       "note": "同步15岁面部候选v2脸型认可及独立眼睛参考待核对状态。",
-      "status": "draft",
+      "status": "archived",
       "storage": "saved",
-      "updatedAt": "2026-11-11T07:52:29.680Z",
+      "updatedAt": "2026-12-02T18:57:17.174Z",
       "sha256": "bc66257b069f42fd078617f40dfdedabec6477a134d9f67b93d1389716fd0835",
       "bytes": 39719
     },
@@ -957,9 +957,9 @@
       "path": "images/08_组件设计/眼睛与睫毛多视角参考候选_v1.png",
       "title": "眼睛与睫毛多视角参考候选_v1.png",
       "note": "内置imagegen：参照15岁脸型候选v2与用户指定万华镜mu原图，分离眼睛绘制正面、三分之四、侧面及局部放大；睫毛偏突出，待用户核对，非定稿。",
-      "status": "draft",
+      "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-11-11T07:52:11.210Z",
+      "updatedAt": "2026-12-04T07:26:30.036Z",
       "sha256": "73841e89254eff07cbbd37e9187753d28d87fd041a5d41580c1bd7a1fbc64c4d",
       "bytes": 1732153
     },
@@ -968,9 +968,9 @@
       "path": "images/08_组件设计/眼睛画法_三参考候选_v2.png",
       "title": "眼睛画法_三参考候选_v2.png",
       "note": "参考三张用户原图的眼型、上眼睑与睫毛，以已认可15岁脸型为背景；金灰瞳，正面、局部和三分之四角度。候选待核对，正面眼睛偏窄，刘海略有遮挡。",
-      "status": "draft",
+      "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-11-11T08:14:46.345Z",
+      "updatedAt": "2026-12-04T07:26:30.222Z",
       "sha256": "955daf4cdb5974f304dcb29d0b9df7b96c053b6719c8e69929d9dd71a453bd43",
       "bytes": 1889838
     },
@@ -979,9 +979,9 @@
       "path": "images/08_组件设计/眼睛_三张原图直接参考_v1.png",
       "title": "眼睛_三张原图直接参考_v1.png",
       "note": "仅输入三张用户参考图及画一张仅有眼睛的参考图；生成图自行添加了文字、配色和状态，均不代表用户确认；待核对。",
-      "status": "draft",
+      "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-11-11T08:17:49.547Z",
+      "updatedAt": "2026-12-04T07:26:30.399Z",
       "sha256": "ab688bd48a4987bf7ea131090ebd702ccd523b1aadf3bc07d27040cfe26a3758",
       "bytes": 1692392
     },
@@ -995,6 +995,886 @@
       "updatedAt": "2026-11-11T08:20:42.801Z",
       "sha256": "88ab91b692a481c11be0b0b3dee70a1c64d48e875827f8e74c817ac7b68f24d0",
       "bytes": 1710030
+    },
+    {
+      "id": "a-0f6f649d-a05b-441a-8eb8-0e0e845a631d",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v1.png",
+      "title": "15岁_面部正面参考探索_v1.png",
+      "note": "内置 ImageGen 正面头肩草稿。以面部固定参考候选 v2 最左正面的圆脸为基础，眼型优先参照眼部逐张重绘 v1 的下排。明亮金灰瞳、清冷眼神、灰薄荷绿长直发。待核对脸型、眼神和睫线，衣领仅作画面示意。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:35:06.248Z",
+      "sha256": "d56e7ae1130579a2dce38aaaf17c5ef0160becf84b8361fb5218b34288cf326f",
+      "bytes": 1849754
+    },
+    {
+      "id": "a-b6f8621a-ce18-4986-9d3c-743f3785e960",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v2.png",
+      "title": "15岁_面部正面参考探索_v2.png",
+      "note": "绘图子代理用内置 ImageGen 以 v1 为目标局部修订左右眼。参照逐张重绘 v1 下排的灰蓝上睫线、上睑遮虹膜和长眼裂，并微调下眼缘弧度、增加虹膜和少量眼白露出；正面上睑角度仍比参考偏平。待用户核对，衣领仅示意。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:40:02.208Z",
+      "sha256": "c44d74fde4e46d1f5e1ac2373f11ff9d8e0a32db204e880558862d769435a91a",
+      "bytes": 1873088
+    },
+    {
+      "id": "a-b545647e-4de9-4ca8-ad8b-073f8dfc71f7",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v3.png",
+      "title": "15岁_面部正面参考探索_v3.png",
+      "note": "绘图子代理用内置 ImageGen 以 v2 为底稿，提示词要求仅修改闭合唇线：短、浅、近水平，嘴角自然放松，保留极轻微不悦。眼睛形状和眼神目测接近获确认的 v2，生成有细微重绘差异。表情待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:45:02.473Z",
+      "sha256": "ab96e5eb272976bf9179127e4501e1eef0e411ad5271e72069164feb7010eb02",
+      "bytes": 1855575
+    },
+    {
+      "id": "a-aa6d4754-0fd0-4af6-82c5-62cc99f46345",
+      "path": "images/03_用户原始参考图/眼部金瞳画法参考_20261203.png",
+      "title": "眼部金瞳画法参考_20261203.png",
+      "note": "用户提供给雾枝 15 岁正面 v3 的眼部画法参考。仅使用画面左侧金色眼睛，两个变体的双眼均为金色。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:48:57.618Z",
+      "sha256": "ee418aae50a0f946132da169278cfe25e25bddbec21b60c30f132bcae06a7ee9",
+      "bytes": 203793
+    },
+    {
+      "id": "a-bde0e02c-1b97-4a23-96d0-98c39be25a6b",
+      "path": "images/08_组件设计/15岁_金瞳整眼画法探索_v1.png",
+      "title": "15岁_金瞳整眼画法探索_v1.png",
+      "note": "对照稿 2。绘图子代理用内置 ImageGen 以 v3 为底，参照附件画面左侧金眼的整套画法，调整上下眼缘、分束睫毛及虹膜，双眼统一琥珀金，眼睛开合更大。保留 v3 的嘴部与其他角色造型，效果待核对。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:57:16.810Z",
+      "sha256": "985020144a793a269993553f9f20014cec80405c852d2011c361e5dc2c83109d",
+      "bytes": 1831611
+    },
+    {
+      "id": "a-732b7490-8429-43e2-a358-38bf36b44249",
+      "path": "images/08_组件设计/15岁_金瞳虹膜画法探索_v1.png",
+      "title": "15岁_金瞳虹膜画法探索_v1.png",
+      "note": "对照稿 1。绘图子代理用内置 ImageGen 以 v3 为底，将参考图左侧金色眼睛的深浅色块、瞳孔与细小高光应用到左右虹膜。双眼同色，眼形与表情目测接近 v3，睫线有细微重绘。效果待核对。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T18:57:16.994Z",
+      "sha256": "149af77aa15a40126aa64d528764fbfbd912fcc596d8c3f1bba7bdf87b2eb67e",
+      "bytes": 1845827
+    },
+    {
+      "id": "a-5e725b25-57a9-4724-819c-d7132a8c9d93",
+      "path": "attachments/OC_雾枝_完整主设定_v2.2.yaml",
+      "title": "雾枝完整主设定 v2.2",
+      "note": "当前主设定。采用已选用的金瞳整眼画法，更新眼型、睫毛、双眼同色金瞳及 v3 平静闭口表情。可复用中文绘图描述位于 asset_generation_contract.character_description_zh。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:14:18.108Z",
+      "sha256": "97e5d1678bc0b0647979765a586b7d8f2f898f4357ce559f0c821e82c7843e9a",
+      "bytes": 40631
+    },
+    {
+      "id": "a-8a9b096d-0279-4ac2-8a2c-35c098ece7be",
+      "path": "images/08_组件设计/15岁_薄布百合头饰探索_v1.png",
+      "title": "15岁_薄布百合头饰探索_v1.png",
+      "note": "方案 1。绘图子代理用内置 ImageGen 以整眼正面稿为底，将立体百合改为贴发的哑光薄布花瓣，保留少量弧度、布纹与浅金短花心；蓝白丝带延续。待用户核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:30.570Z",
+      "sha256": "b2d8d9d71d3b436f5fffdfebf5b0b52e670f23dfa5ea9a3d5bc640aba53a9d85",
+      "bytes": 1813970
+    },
+    {
+      "id": "a-8f244172-cfec-4786-9636-2262e1fcf349",
+      "path": "images/08_组件设计/15岁_平面百合发夹探索_v1.png",
+      "title": "15岁_平面百合发夹探索_v1.png",
+      "note": "方案 2。绘图子代理用内置 ImageGen 以整眼正面稿为底，将花改为贴发的哑光白百合薄片。用淡灰线分瓣、浅金小点作花心，轮廓略收小，蓝白丝带延续。待用户核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:30.741Z",
+      "sha256": "3dc424ec52da6e2cae6719f76f7d90449e042f0e4b3cbc15c856dc27466a8f39",
+      "bytes": 1805696
+    },
+    {
+      "id": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
+      "path": "images/08_组件设计/15岁_刺绣百合丝带探索_v1.png",
+      "title": "15岁_刺绣百合丝带探索_v1.png",
+      "note": "方案 3。绘图子代理用内置 ImageGen 以整眼正面稿为底，补出深蓝白边蝴蝶结，在结心直接绣奶白色的简化百合细线轮廓，原立体花位置补回发束。待用户核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:30.927Z",
+      "sha256": "c6c22eb4589cd20b5a24361ac8ff045210c67d85b71aae68c7745ee858d5683c",
+      "bytes": 1851964
+    },
+    {
+      "id": "a-ef7dbab3-9947-40f6-96f0-6206ebb7fea3",
+      "path": "images/08_组件设计/15岁_窄幅百合丝带探索_v1.png",
+      "title": "15岁_窄幅百合丝带探索_v1.png",
+      "note": "绘图子代理用内置 ImageGen 以刺绣百合丝带稿为底，缩小蝴蝶结并贴发，改用等宽等长的平行短垂带、低饱和灰蓝布和细浅边线，结心留小百合刺绣。待用户核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:31.117Z",
+      "sha256": "1bb11351a928b98b24636b2dfc1b5fb2c0d4da69cae8ebbb3ccf3e79433e6b68",
+      "bytes": 1776479
+    },
+    {
+      "id": "a-897149a0-f5fa-4430-bdcb-bf3789cec87f",
+      "path": "images/08_组件设计/15岁_三瓣百合标志头饰探索_v1.png",
+      "title": "15岁_三瓣百合标志头饰探索_v1.png",
+      "note": "绘图子代理用内置 ImageGen 以窄幅丝带稿为底，画一枚雾枝个人标志。三片冷白色尖瓣、一长两短、瓣间留两条间隙，灰蓝短横带衬底，去掉垂带。轮廓可辨，花形仍略有三叶芽感，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T01:16:32.256Z",
+      "sha256": "dcc4f26873e2bd15ff9aa7678e54f77a66b16cc71a08317105a9111561fa6f99",
+      "bytes": 1746396
+    },
+    {
+      "id": "a-f110e13e-a211-47ed-8f22-8ae0dae2ea7f",
+      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v1.png",
+      "title": "15岁_六瓣百合细丝带探索_v1.png",
+      "note": "绘图子代理用内置 ImageGen 以已选整眼正面稿为底。白色平面标志六瓣可辨，收小约三成，底瓣接结心；深灰蓝细丝带参考单股带宽约 0.8 厘米，保留双结环、细浅边线和两条略有长短的垂带。尺寸为视觉示意，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T01:23:21.691Z",
+      "sha256": "0d954d2c33b231a77e99f2b9cce53cc65375f5e7d08206cf7df07a3ea918a76d",
+      "bytes": 1767495
+    },
+    {
+      "id": "a-2b64b283-e62b-456e-be60-c080cd07a8cc",
+      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v2.png",
+      "title": "15岁_六瓣百合细丝带探索_v2.png",
+      "note": "绘图子代理用内置 ImageGen 以 v1 为底，将平面六瓣花心移到蝴蝶结结心正前；两侧露出细结环，双垂带从下方垂落。单股约 0.8 厘米为视觉设定，组合位置较 v1 略低，待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T01:46:16.993Z",
+      "sha256": "c32dec5b02a7572de226b8c539b6570e4809a00ee3b056e47ebeab34c0667980",
+      "bytes": 1735294
+    },
+    {
+      "id": "a-afd4a12c-faec-4870-bb94-2d9a840d0664",
+      "path": "images/03_用户原始参考图/百合高位佩戴与衬托参考_20261203.png",
+      "title": "百合高位佩戴与衬托参考_20261203.png",
+      "note": "用户提供。仅参考花饰在高鬓的位置、顺发线的角度及花下后方衬托物的关系；雾枝继续用白色六瓣百合。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:02:11.301Z",
+      "sha256": "09827eaf43d77ee8bac465d67788b6cfd9f067e4c6c635744a8389c89cccd681",
+      "bytes": 61739
+    },
+    {
+      "id": "a-fdd39847-b44f-4b12-b743-131289979d5f",
+      "path": "images/08_组件设计/15岁_高位百合镂空头饰探索_v1.png",
+      "title": "15岁_高位百合镂空头饰探索_v1.png",
+      "note": "方案 2。内置 ImageGen 以已选整眼正面稿为底，参考用户上传图的高位佩戴与衬托关系。平面的白六瓣百合下方以炭灰蓝叶形线框作薄镂空底托，可透见发丝。待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:04:06.972Z",
+      "sha256": "c6b3af49fad2375b61fcde62b5b4122d65cb8876e9214ffde78cedea58964d55",
+      "bytes": 1820593
+    },
+    {
+      "id": "a-cefda849-fce1-4bcc-8069-a77601f2015e",
+      "path": "images/08_组件设计/15岁_高位百合细枝丝带探索_v1.png",
+      "title": "15岁_高位百合细枝丝带探索_v1.png",
+      "note": "方案 3。内置 ImageGen 以已选整眼正面稿为底，在高鬓放白六瓣百合，暗灰细枝上下错落衬托，保留一对灰蓝短细带。部分枝尖略探出发沿，另一侧小结环在花后。待核对。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:14:17.377Z",
+      "sha256": "1c089cca83f58527c80029f2c43708f61e952743260b4541a934c3f251268ea0",
+      "bytes": 1811770
+    },
+    {
+      "id": "a-d236ba93-314f-4ecc-8f6c-277337ae5f41",
+      "path": "images/08_组件设计/15岁_高位百合细叶头饰探索_v1.png",
+      "title": "15岁_高位百合细叶头饰探索_v1.png",
+      "note": "方案 1。内置 ImageGen 以已选整眼正面稿为底，白六瓣百合靠近右侧高位发沿，由两片深灰蓝狭叶衬托，去掉蝴蝶结与垂带。外侧瓣尖略越过发线，保留此稿以贴合用户参考中的佩戴位置。待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:05:03.385Z",
+      "sha256": "3b7f48a05f4cf7172e4e7712f79c7dae3afc8b2121eec946d990b471a8a131b1",
+      "bytes": 1851079
+    },
+    {
+      "id": "a-547c3557-1e6b-48a0-9287-1912781115ef",
+      "path": "attachments/OC_雾枝_完整主设定_v2.3.yaml",
+      "title": "雾枝完整主设定 v2.3",
+      "note": "当前主设定。选用第三版高位白六瓣百合、银灰细枝与灰蓝短细带，同步制服头饰、绘图约束及中文角色描述。眼部沿用已选整眼主参考。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T02:36:10.451Z",
+      "sha256": "5e9a73e46516ca6989fd3b2898e6622ef5b77c2c6a12a11bf9613cc8199b138f",
+      "bytes": 41195
+    },
+    {
+      "id": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "title": "雾枝 · 角色图册 v1",
+      "note": "封面显示用户确认的人物设计稿终稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:48:03.395Z",
+      "sha256": "ea4c36f027e897bdd196bb93b5433c6fcaad79541a284c730fb90cf863a64b53",
+      "bytes": 40866
+    },
+    {
+      "id": "a-25c329ba-d54f-47c2-a595-8a2c1642d056",
+      "path": "attachments/OC_雾枝_完整主设定_v2.4.yaml",
+      "title": "雾枝完整主设定 v2.4",
+      "note": "当前主设定。以 visual_reference_index 独立维护已认定主参考和补充参考，记录来源、适用范围与认定依据。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:09:21.505Z",
+      "sha256": "765b8175ab98a3de0f57e03154503505e115cfd1160c47942a5ce88b3d7e0d78",
+      "bytes": 46708
+    },
+    {
+      "id": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "title": "refresh-references.mjs",
+      "note": "允许同一参考图按不同部位记录不同采用范围。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T18:07:58.272Z",
+      "sha256": "9ec6de378710519d2d6ab8304ceb0076579606024f0bc34b7c705cde779179ff",
+      "bytes": 4140
+    },
+    {
+      "id": "a-cb60c485-5297-47e3-bb35-b28e319b9f5c",
+      "path": "attachments/OC_雾枝_完整主设定_v2.5.yaml",
+      "title": "雾枝完整主设定 v2.5",
+      "note": "当前主设定。分开维护脸型、表情、眼部、头饰的原始依据与可独立换版的正面组合预览。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:36:41.160Z",
+      "sha256": "526100c43d96da323ca7585310769a16ad633900535c1fb2c05b5ea9bb95ebe8",
+      "bytes": 47340
+    },
+    {
+      "id": "a-b38799fa-9eb2-4e64-b919-8ab9b39f5d35",
+      "path": "attachments/OC_雾枝_完整主设定_v2.6.yaml",
+      "title": "雾枝完整主设定 v2.6",
+      "note": "当前主设定。图册按组合参考与独立部位拆解区分呈现，认定标签和历史示例单独记录。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:47:12.859Z",
+      "sha256": "f75e41cdbfdfa26d459ea13235101c24c77d33f2bdcc4b66eb513fb5a349e5b7",
+      "bytes": 49593
+    },
+    {
+      "id": "a-03e6c6f7-1151-4fd5-bc48-0519a5c12df1",
+      "path": "images/08_组件设计/15岁_金瞳独立拆解候选_v1.png",
+      "title": "15岁_金瞳独立拆解候选_v1.png",
+      "note": "绘图子代理用内置 ImageGen，仅输入已选金瞳整眼稿。上方独立双眼正面，下方单眼放大，拆解弧形眼睑、深棕分束睫毛与同色金瞳。外眼角睫毛略长，候选待用户确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:46:36.881Z",
+      "sha256": "353022d1234299c4ea6553b721471d4b6a0046c7afc214c716a2e0d70a6ce2e6",
+      "bytes": 1178271
+    },
+    {
+      "id": "a-70acb989-5c8d-4397-8c32-b503afd78ce2",
+      "path": "attachments/OC_雾枝_完整主设定_v2.7.yaml",
+      "title": "雾枝完整主设定 v2.7",
+      "note": "当前主设定。拆解图与正常图按部位成对展示。已认定拆解用于制作，正常图用于效果对照；新增眼部拆解候选待核对。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:52:28.302Z",
+      "sha256": "68c8959fd58b5c3d24bc9335257bd84a521485fa7b6a403860bc552528b03901",
+      "bytes": 50384
+    },
+    {
+      "id": "a-53294f43-1e0f-4eee-8a2d-9a442a24b886",
+      "path": "images/08_组件设计/15岁_高位百合头饰独立拆解候选_v1.png",
+      "title": "15岁_高位百合头饰独立拆解候选_v1.png",
+      "note": "绘图子代理用内置 ImageGen，仅输入已选第三版高位百合佩戴稿。左侧为完整头饰，右侧分解单朵白色六瓣花标、上下银灰细枝和灰蓝短细带，枝根为形态示意。候选待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:52:13.355Z",
+      "sha256": "4382cd90e1d254f3c31bfa197c16d5a988ea08cedd5d623e08b0cd2378933df1",
+      "bytes": 1206327
+    },
+    {
+      "id": "a-f537c5d5-374a-4d3c-b6f1-1c2d5bcb35ee",
+      "path": "attachments/OC_雾枝_完整主设定_v2.8.yaml",
+      "title": "雾枝完整主设定 v2.8",
+      "note": "当前主设定。第三版高位百合正常佩戴图配对一张独立头饰拆解候选，待用户核对。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T07:26:15.261Z",
+      "sha256": "d183a667721e2e3205c9ac022d77d3c4be7805ba4ae7602a2bdfee85a1ffb2d9",
+      "bytes": 50687
+    },
+    {
+      "id": "a-2c03ae87-21f8-4c3b-bd70-713004109e08",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v4.png",
+      "title": "15岁_面部正面参考探索_v4.png",
+      "note": "绘图子代理用内置 ImageGen，以已选高位百合佩戴稿作唯一视觉底稿，按 v3 平静闭口的表情描述重画正面。保留金瞳和高位百合，轻调脸颊到下巴的过渡及近水平唇线。候选待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T06:57:13.150Z",
+      "sha256": "d8c10e5b746e5085d2b4f80005a1f6fab1a22498c71ea1b4d3ee60444b9b6fe2",
+      "bytes": 1769341
+    },
+    {
+      "id": "a-585dba75-cbbf-4676-a7b1-f0ca09dda718",
+      "path": "images/08_组件设计/15岁_脸型表情独立拆解候选_v1.png",
+      "title": "15岁_脸型表情独立拆解候选_v1.png",
+      "note": "绘图子代理用内置 ImageGen，仅输入已认可表情 v3。左侧为正面下半脸轮廓，右侧放大鼻点、合唇线与下颌；眼位以淡灰示意。拆解候选待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T07:26:00.692Z",
+      "sha256": "1d294245fe9b6aa05f2f73a3985555831c2e1ddf1d9ec2112ea5e85ef3d4cbf5",
+      "bytes": 1228594
+    },
+    {
+      "id": "a-c1ec62dd-7639-4a04-8fdf-dbdeda693620",
+      "path": "attachments/OC_雾枝_完整主设定_v2.9.yaml",
+      "title": "雾枝完整主设定 v2.9",
+      "note": "当前主设定。配对新版 15 岁正面候选与脸型表情拆解，继续保留 v3 的表情认可记录。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T18:07:56.908Z",
+      "sha256": "bb6cf239baf706c373b1bb6dc67c5ebf7ea0e2d5ca9d06893a80d88a8ce52a50",
+      "bytes": 51577
+    },
+    {
+      "id": "a-3e31b20d-afe8-4ee6-90e6-a8aa26d12045",
+      "path": "images/08_组件设计/15岁_纯文字正面探索_v1.png",
+      "title": "15岁_纯文字正面探索_v1.png",
+      "note": "纯文字出图测试，仅输入主设定文字，不使用参考图；花出现立体长花蕊，眼睛较圆。完整提示词见项目说明，草稿待评。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:09:31.058Z",
+      "sha256": "6a2b1411f4f4c1b3b6f5f0207f0cd824d4bcdb1fb8d87e1b6e97a2887f9a6e9d",
+      "bytes": 2035563
+    },
+    {
+      "id": "a-ea25b64b-ebec-40d4-b1a5-8e68dc27cd16",
+      "path": "images/08_组件设计/15岁_纯文字常服全身探索_v1.png",
+      "title": "15岁_纯文字常服全身探索_v1.png",
+      "note": "纯文字全身常服试画，未输入图片。六瓣花无伸出花蕊，瓣面仍有轻微立体阴影；袜鞋为生成搭配示意，待用户核对。完整提示词记录于任务说明。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:32:48.624Z",
+      "sha256": "c3475881b53ebe0793ae2a40edec72387973121604cc676324eced0481d7d684",
+      "bytes": 1334033
+    },
+    {
+      "id": "a-a98c8d82-e4ea-4fd1-a268-cfdad88f5247",
+      "path": "images/08_组件设计/15岁_常服全身参考探索_v2.png",
+      "title": "15岁_常服全身参考探索_v2.png",
+      "note": "参考已认可15岁常服四视图、常服结构v2与已选高位百合面部图生成。全身草稿待核对，发色观感偏银灰，袖饰和纹样仍待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:36:18.809Z",
+      "sha256": "1502d8744549d7fd922b0090fe79dd557e1f14dec70c23d9f36e79cd97ba8383",
+      "bytes": 1609545
+    },
+    {
+      "id": "a-1de75f38-a707-44c7-9895-ccaeb79c52f6",
+      "path": "images/08_组件设计/15岁_常服全身发长探索_v1.png",
+      "title": "15岁_常服全身发长探索_v1.png",
+      "note": "以常服全身参考探索v2局部编辑：两侧肩前发束和后发发尾调整至手部附近，保留额前刘海与已选头饰。内置 ImageGen 草稿，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:42:45.616Z",
+      "sha256": "26a8a02c1a35db777c49b95117e72588ae8709ad52679e34efae2e6603e8d0dd",
+      "bytes": 1451761
+    },
+    {
+      "id": "a-b965dec7-6d67-4984-a85c-97c2219333a2",
+      "path": "images/03_用户原始参考图/长发发型参考_20261204.png",
+      "title": "长发发型参考_20261204.png",
+      "note": "用户上传发型参考，参考刘海层次、侧发和长发走向。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:44:47.016Z",
+      "sha256": "4a30b8de9eacee14acc015507106722a116b0c78a745a132b401531d5762e261",
+      "bytes": 176732
+    },
+    {
+      "id": "a-da06ef47-e8e4-49b2-8364-72f550a717d3",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v1.png",
+      "title": "15岁_常服新发型探索_v1.png",
+      "note": "以常服发长稿为底，参考用户图片调整刘海、鬓发与长直发走向。前后长发发尾到手部附近。生成图增加了参考图式翘起发丝，待用户确认。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:55:04.889Z",
+      "sha256": "74e77c840b97204c708a38a7ff1a545b207e241f44ad44bc85edb203c1fb521c",
+      "bytes": 1547587
+    },
+    {
+      "id": "a-088b831c-f0c8-428f-b309-03724bb22b2c",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v2.png",
+      "title": "15岁_常服新发型探索_v2.png",
+      "note": "以内置 ImageGen 编辑新发型 v1，移除头顶翘发并增加两侧肩前长发发量，前后发尾约至手部。肩前发束覆盖部分衣领，效果待用户确认。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:55:05.148Z",
+      "sha256": "80b4f396ddf52c93d633890e0b696f0b7de83ca87e1ed6f66d561c3c86dd21de",
+      "bytes": 1641478
+    },
+    {
+      "id": "a-d574cba3-d414-406e-819e-07279c2c9664",
+      "path": "images/03_用户原始参考图/刘海侧前发衔接参考_20261204.png",
+      "title": "刘海侧前发衔接参考_20261204.png",
+      "note": "用户上传参考，只用于前发从刘海侧面接续至肩前的分布。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:51:15.316Z",
+      "sha256": "935758a0bac715696b7a4534fd27e539f10a00bf67aaa37b0db939b447299fe0",
+      "bytes": 554966
+    },
+    {
+      "id": "a-e6735ce7-34be-4b67-89b6-268221c2dc9e",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v3.png",
+      "title": "15岁_常服新发型探索_v3.png",
+      "note": "基于发型v2，根据用户参考将两侧前发根部与刘海和脸侧连接后延伸至手部。使用内置ImageGen，草稿待用户核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:55:05.399Z",
+      "sha256": "978cb169fe4127089e14b246804cc14d9cc6945faa5059f096a262226e94e923",
+      "bytes": 1644811
+    },
+    {
+      "id": "a-8541286a-212e-4a14-ac24-9035f312d536",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v1.png",
+      "title": "15岁_单参考发型探索_v1.png",
+      "note": "仅用用户新上传的人像作为发型视觉参考，按文字重画雾枝常服全身。图中前发未达到手部，常服、头饰与发型含生成解释，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:55:05.624Z",
+      "sha256": "5c6e6c600772b0fa5b8befa93e75b53ffc35ff3520e2ec69616bd1b157de7f65",
+      "bytes": 1470982
+    },
+    {
+      "id": "a-8fa816bc-fa62-4a2e-8cd2-7d91da268da1",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v2.png",
+      "title": "15岁_单参考发型探索_v2.png",
+      "note": "基于单参考发型探索v1移除后发白色绑带，让头发自然披散并延长肩前发束至手部附近。内置ImageGen草稿，发丝较原图更卷，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T17:57:34.910Z",
+      "sha256": "3761e8b90fb727455379b18ee474e101b61057ac0e558fac4802245b5147ff8e",
+      "bytes": 1772693
+    },
+    {
+      "id": "a-7d138143-587b-4073-b198-0857ba737026",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v3.png",
+      "title": "15岁_单参考发型探索_v3.png",
+      "note": "基于单参考发型v2调整为直发并提亮至约D9浅灰、略带灰薄荷绿。颜色仅为视觉探索，发丝有光影，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T18:00:57.833Z",
+      "sha256": "e2eb46499feb6ba596e520fc27dac83db4507ea61ccedd163c497751bc9628ae",
+      "bytes": 1657077
+    },
+    {
+      "id": "a-04fe49cd-c8fd-4cf1-af3c-a10e79b72bbb",
+      "path": "images/08_组件设计/15岁_单参考发型_亮发色探索_v1.png",
+      "title": "15岁_单参考发型_亮发色探索_v1.png",
+      "note": "以单参考发型探索 v3 为底，仅调亮冷灰薄荷色头发；发色待用户核对，面部不作为参考。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:31.317Z",
+      "sha256": "8495600b39fc8f8520ecd7d9b5aeadb3e746bc98ccf7b2217d77feef3a094e8a",
+      "bytes": 1685050
+    },
+    {
+      "id": "a-ae8f2d96-319b-4c38-8df6-5ca677531b30",
+      "path": "attachments/OC_雾枝_完整主设定_v2.10.yaml",
+      "title": "OC_雾枝_完整主设定_v2.10.yaml",
+      "note": "记录 v3 发型与常服的局部认可，面部不采用；亮发色候选待确认。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T19:12:16.329Z",
+      "sha256": "0989454f96af568ebcf1e1f06e3aad8d6b11209055e0636f679efe88878c8d73",
+      "bytes": 54235
+    },
+    {
+      "id": "a-17390313-dae4-4dcb-ae7f-529064ee7d2e",
+      "path": "images/08_组件设计/15岁_单参考发型_亮发色探索_v2.png",
+      "title": "15岁_单参考发型_亮发色探索_v2.png",
+      "note": "以 v3 原图为底改为明显的浅亮薄荷绿色；发色待用户确认，面部不作为参考。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-03T19:11:54.163Z",
+      "sha256": "f3e1e52a5dd42a3785052a9e5c350bce18828ed3a68ab94387376dbfb92b138f",
+      "bytes": 1679933
+    },
+    {
+      "id": "a-91a54acf-6460-4a92-8801-cf50b30458fb",
+      "path": "attachments/OC_雾枝_完整主设定_v2.11.yaml",
+      "title": "OC_雾枝_完整主设定_v2.11.yaml",
+      "note": "记录发色须明显为绿色，新增浅亮薄荷绿候选。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T06:55:06.045Z",
+      "sha256": "ad3fbc3959bc922fa6783e7cc8a0665ba2002e96a32f96e1743528218ed7282f",
+      "bytes": 54715
+    },
+    {
+      "id": "a-44818ead-d7bb-44b7-9b26-2a4b96ca4ba9",
+      "path": "images/08_组件设计/雾枝_发色色卡_六瓣百合参考_v1.png",
+      "title": "雾枝_发色色卡_六瓣百合参考_v1.png",
+      "note": "从六瓣百合细丝带探索 v2 头发区域采样 9×9 像素中位数，呈现六格发色；原图偏中性灰白且有粉色高光，仅供选色。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T05:32:38.973Z",
+      "sha256": "d6c4ef352f6f4aad51a34c0c889a2511251221d22037db60907f0aed5c405231",
+      "bytes": 72076
+    },
+    {
+      "id": "a-ac8f7d08-a3ad-4296-88ef-968156868888",
+      "path": "images/08_组件设计/15岁_色卡发色应用探索_v1.png",
+      "title": "15岁_色卡发色应用探索_v1.png",
+      "note": "以亮发色探索 v2 为底，参考六瓣百合稿色卡调整头发；生成效果偏灰紫，非精确色值，面部不采用。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:31.498Z",
+      "sha256": "eddfea166709fe3f63dc5b75ba8f6aafe79fb8461a016ce970fb0752d4480aa3",
+      "bytes": 1666656
+    },
+    {
+      "id": "a-fdbba531-b593-46ea-994e-45bad25072a5",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿发色探索_v1.png",
+      "title": "15岁_浅灰薄荷绿发色探索_v1.png",
+      "note": "在色卡灰白发色上加入柔和灰薄荷绿，控制饱和度，介于灰白与亮绿版本之间；发色待确认，面部不采用。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T05:55:22.624Z",
+      "sha256": "f5f3c85469651f772dff38ce7dfba6d4fd0eed82da06961b4ac3afdc44ed4194",
+      "bytes": 1672398
+    },
+    {
+      "id": "a-10e64338-0a2f-4649-a120-4cb2530b8ad9",
+      "path": "images/08_组件设计/雾枝_发色色卡_浅灰薄荷绿_v1.png",
+      "title": "雾枝_发色色卡_浅灰薄荷绿_v1.png",
+      "note": "从浅灰薄荷绿发色探索 v1 的头发区域取六处 9×9 像素中位数，保存方格色卡；包含画面光影。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T06:29:42.028Z",
+      "sha256": "3aafb1b3d350402976d1036c704fbadfaab2917419fef183b36dbb3defd7630e",
+      "bytes": 70557
+    },
+    {
+      "id": "a-fa905521-f979-4abb-8e31-ae623ab4df40",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部组合探索_v1.png",
+      "title": "15岁_浅灰薄荷绿_面部组合探索_v1.png",
+      "note": "以浅灰薄荷绿发色稿为底，结合面部正面参考 v2 的眼型和 v4 的金瞳、脸型与表情；面部组合待用户确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T06:35:18.500Z",
+      "sha256": "3cc2eaed739e743f5ad98c6cd4b935ceadcafac42a7ce128bd1679af91057d4e",
+      "bytes": 1675539
+    },
+    {
+      "id": "a-722df5bb-7773-4f6a-8ad1-a0de944f1fe6",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部v2对照_v1.png",
+      "title": "15岁_浅灰薄荷绿_面部v2对照_v1.png",
+      "note": "浅灰薄荷绿稿为底，仅参考面部正面探索 v2 进行面部重绘，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T06:37:37.045Z",
+      "sha256": "76cdd91ec0642168052c315a89afb8e9e57d4cf56593d3e7053763f194ec08b5",
+      "bytes": 1701111
+    },
+    {
+      "id": "a-107476f9-9560-42a5-9749-922ee38f1a25",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部v4对照_v1.png",
+      "title": "15岁_浅灰薄荷绿_面部v4对照_v1.png",
+      "note": "浅灰薄荷绿稿为底，仅参考面部正面探索 v4 进行面部重绘，待用户核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T06:37:37.234Z",
+      "sha256": "ad1ea93e8a06d37886dfd0558a9b64ebd667e6d2160c318609d785782428db64",
+      "bytes": 1692014
+    },
+    {
+      "id": "a-62fbd6d9-a0fb-4af6-b94f-6d2afdb61948",
+      "path": "attachments/v0.1/OC_草稿清单.md",
+      "title": "OC_草稿清单.md",
+      "note": "按对话核对废稿后更新草稿索引。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:49.396Z",
+      "sha256": "3ddd105a1646e8285c0e637041341c95a47a044d27122ac17cf6a8e613220952",
+      "bytes": 18490
+    },
+    {
+      "id": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
+      "path": "attachments/v1.1/OC_一审清单.md",
+      "title": "OC_一审清单.md",
+      "note": "按对话核对废稿后更新一审索引。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:49.567Z",
+      "sha256": "f0d168b9ec4633a54991dc6809e9e09dafcf4eb3b08248784552d4c975ca1ce3",
+      "bytes": 13000
+    },
+    {
+      "id": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
+      "path": "attachments/v2.1/OC_二审清单.md",
+      "title": "OC_二审清单.md",
+      "note": "用户指定面部 v4 对照列入二审。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:26:49.749Z",
+      "sha256": "dfdcce1a1857b1251a2f14ae53d9c015c90e21ee2669bdc1ac7765f7dda8ad47",
+      "bytes": 4701
+    },
+    {
+      "id": "a-9a3800fa-7a2b-43ff-bbeb-dd83d21b5f48",
+      "path": "attachments/OC_雾枝_完整主设定_v2.12.yaml",
+      "title": "OC_雾枝_完整主设定_v2.12.yaml",
+      "note": "记录面部 v4 对照为二审候选，用户认为目前还可以。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:38:23.119Z",
+      "sha256": "5ae266ab27fe19871fef055a011672696413e0e4f77571e63e22555956f2eefd",
+      "bytes": 55159
+    },
+    {
+      "id": "a-a1d14b96-f654-4091-b358-acc424f1efb3",
+      "path": "images/08_组件设计/15岁_发色探索_浅蓝绿色_v1.png",
+      "title": "15岁_发色探索_浅蓝绿色_v1.png",
+      "note": "以面部 v4 二审候选为底，仅探索浅亮低饱和、绿中带蓝的发色；待确认。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:00:26.514Z",
+      "sha256": "0acd55643738bef32a2a98fbae88000dda541b2d14745d115dbca324a42c7257",
+      "bytes": 1665117
+    },
+    {
+      "id": "a-4ba43d08-12d6-4c95-bd60-562d9cbe4a1d",
+      "path": "images/08_组件设计/15岁_发色探索_蓝色夹层_v1.png",
+      "title": "15岁_发色探索_蓝色夹层_v1.png",
+      "note": "以面部 v4 二审候选为底，浅灰薄荷绿外层配蓝色内层；蓝色区域较明显，待确认。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:00:26.696Z",
+      "sha256": "888db7c693cd45cde3e5f6df47cb512f16889a0819f62bee5ae92de2ac1db306",
+      "bytes": 1661774
+    },
+    {
+      "id": "a-b9500193-5afc-4ee6-a752-413bc98fee52",
+      "path": "images/08_组件设计/15岁_发色探索_学院制服参考_v1.png",
+      "title": "15岁_发色探索_学院制服参考_v1.png",
+      "note": "以面部 v4 对照为底，仅参考学院制服主参考 v1.6 中人物的淡紫银发色；成图颜色为生成近似，待用户评议。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:30:39.189Z",
+      "sha256": "ee69f7bb26a0dc70007123ce24b69a483afc12f0566f2023014cc226068de3fa",
+      "bytes": 1692640
+    },
+    {
+      "id": "a-22f9b11e-a098-4a87-ab47-8c8d45b4b029",
+      "path": "images/08_组件设计/15岁_学院制服参考发型_灰薄荷绿_v1.png",
+      "title": "15岁_学院制服参考发型_灰薄荷绿_v1.png",
+      "note": "面部 v4 对照为底，仅借鉴学院制服参考图发型，保留浅灰薄荷绿发色；发型候选待用户评议。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:34:40.887Z",
+      "sha256": "bfc584e51993f870fe4e42cfc59f4956b416599d566db432de7329ea51821433",
+      "bytes": 1684031
+    },
+    {
+      "id": "a-640c23a8-f7cf-461a-8fa6-3196f416fcb3",
+      "path": "images/08_组件设计/15岁_灰薄荷绿发型独立拆解_v1.png",
+      "title": "15岁_灰薄荷绿发型独立拆解_v1.png",
+      "note": "仅参考面部 v4 对照原图重绘发型正面、刘海及长前发；比例和发尾有生成解释，待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:41:04.416Z",
+      "sha256": "360898a5138da0838de302d8c4c1cf7f55f115d6d72dc07cd2027baf4c4aafb4",
+      "bytes": 1429432
+    },
+    {
+      "id": "a-6c73cfb5-bf54-4670-9dc4-5e4b2dc42f3e",
+      "path": "images/08_组件设计/15岁_深蓝常服独立拆解_v1.png",
+      "title": "15岁_深蓝常服独立拆解_v1.png",
+      "note": "仅参考面部 v4 对照原图重绘深蓝连衣裙、领口、胸饰、袖口、腰带与裙摆；细节待核对。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:41:04.589Z",
+      "sha256": "4c18213cdcd79d46f40b7e415a5f3ea9ba810862b3455e8f9dcae831287361f9",
+      "bytes": 1751548
+    },
+    {
+      "id": "a-a66c1c66-1d69-4547-9d10-e3b6486bd96e",
+      "path": "attachments/OC_雾枝_完整主设定_v2.13.yaml",
+      "title": "OC_雾枝_完整主设定_v2.13.yaml",
+      "note": "收录指定原图的发型与常服拆解候选，标明待核对。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:41:04.939Z",
+      "sha256": "75c7a121f1cdc62e08a66f66d388c2a5314d4fa5f18b95169123a26624bf119d",
+      "bytes": 56869
+    },
+    {
+      "id": "a-16b14299-6820-49b5-89c3-719a8b298778",
+      "path": "attachments/OC_雾枝_完整主设定_v2.14.yaml",
+      "title": "OC_雾枝_完整主设定_v2.14.yaml",
+      "note": "发型和常服拆解候选移入 v3.1 预选。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:42:28.250Z",
+      "sha256": "81a0dd7e44621e4a0168113088c6e5095b0f6291c8494836979af85b0616eb0f",
+      "bytes": 56863
+    },
+    {
+      "id": "a-a4112493-ff7d-40e7-94c4-79c13beac3a0",
+      "path": "attachments/OC_雾枝_完整主设定_v2.15.yaml",
+      "title": "OC_雾枝_完整主设定_v2.15.yaml",
+      "note": "保留多个常服候选，结构探索 v2 进入 v3.1 预选。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:51:37.852Z",
+      "sha256": "06a8741b8a70f606dbc65459ac7feeb117f369f2b9720ed8ca79787d53a13ed0",
+      "bytes": 57132
+    },
+    {
+      "id": "a-015ce919-1648-456e-a63a-607274f68da4",
+      "path": "images/08_组件设计/15岁_深蓝常服三视图_整合探索_v1.png",
+      "title": "15岁_深蓝常服三视图_整合探索_v1.png",
+      "note": "整合面部 v4、灰薄荷绿发型、深蓝常服拆解与百合头饰，生成正侧背三视图；后发、侧背裙纹和鞋跟有生成解释，待核对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:45:37.050Z",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373",
+      "bytes": 1811158
+    },
+    {
+      "id": "a-6155668a-e218-44cd-ab2c-af07578f0402",
+      "path": "images/09_终稿/深蓝常服_2026-12-04.png",
+      "title": "深蓝常服_2026-12-04.png",
+      "note": "用户于 2026-12-04 确认的 15 岁深蓝常服角色三视图终稿。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:56:22.363Z",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373",
+      "bytes": 1811158
+    },
+    {
+      "id": "a-d0000b3c-7694-4aa7-b1db-d62b5e826bc7",
+      "path": "attachments/OC_雾枝_完整主设定_v2.16.yaml",
+      "title": "OC_雾枝_完整主设定_v2.16.yaml",
+      "note": "确认深蓝常服三视图终稿，人物与衣橱分开展示。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:53:13.385Z",
+      "sha256": "91684f8f39b5f4aeff211544dcecf3bbe198748b57712754517a2d819d2a613d",
+      "bytes": 57578
+    },
+    {
+      "id": "a-c6e4c5af-94ba-46a3-981a-eb0776d1b1d5",
+      "path": "attachments/OC_雾枝_完整主设定_v2.17.yaml",
+      "title": "OC_雾枝_完整主设定_v2.17.yaml",
+      "note": "衣橱中单独展示深蓝常服结构探索款。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:56:23.189Z",
+      "sha256": "dada0a977a53c1164571837589ac0a9403eb48ee30c84c4c8a2482d6d5689967",
+      "bytes": 57714
+    },
+    {
+      "id": "a-fc26c4e4-6166-45d2-8cf8-dd064038ea8d",
+      "path": "images/09_终稿/银枝叠裾裙_2026-12-04.png",
+      "title": "银枝叠裾裙_2026-12-04.png",
+      "note": "原深蓝常服三视图终稿，命名为银枝叠裾裙；内容与原终稿相同。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:56:22.971Z",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373",
+      "bytes": 1811158
+    },
+    {
+      "id": "a-6a4f72cc-422a-4b3c-85ec-1ddcde9d5012",
+      "path": "images/08_组件设计/金枝系带裙_2026-12-04.png",
+      "title": "金枝系带裙_2026-12-04.png",
+      "note": "原深蓝常服结构探索 v2，命名为金枝系带裙；保留为 v3.1 预选。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T07:55:44.996Z",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0",
+      "bytes": 2064744
+    },
+    {
+      "id": "a-27e22247-267d-4af9-95f8-9d6df812f86e",
+      "path": "attachments/OC_雾枝_完整主设定_v2.18.yaml",
+      "title": "OC_雾枝_完整主设定_v2.18.yaml",
+      "note": "两款常服分别命名为银枝叠裾裙和金枝系带裙，并保留各自状态。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:00:46.568Z",
+      "sha256": "0b1471d92e2ae6e9657c005b2fbc54b5398be148ddd696fd7ed179131978d1ac",
+      "bytes": 57917
+    },
+    {
+      "id": "a-6add49a0-4d50-4819-9231-af013b7a0c45",
+      "path": "images/09_终稿/人物部件_2026-12-04.png",
+      "title": "人物部件_2026-12-04.png",
+      "note": "透明 PNG 部件参考：表情、灰薄荷绿发型、百合头饰；单图非分层文件，生成重绘细节与终稿存在差异。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:00:46.345Z",
+      "sha256": "c3eb29054e3b96e2fa1e632ce4ad7b389ec688ff0c8703edabed76dc36187a94",
+      "bytes": 1323064
+    },
+    {
+      "id": "a-c56ed207-09ff-435a-b03d-ff1cadfbe57c",
+      "path": "attachments/OC_雾枝_完整主设定_v2.19.yaml",
+      "title": "OC_雾枝_完整主设定_v2.19.yaml",
+      "note": "将透明人物部件图登记为表情、发型和头饰参考。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:47:38.138Z",
+      "sha256": "21bf6253e91cd6ee54bdc3d58a9b6374bf81d2a8799decb6a349b55b26c76ddf",
+      "bytes": 59211
+    },
+    {
+      "id": "a-c873bde6-c25d-41f5-b2c3-ba45bd809d23",
+      "path": "images/08_组件设计/15岁_面部固定v2_现设定探索_v1.png",
+      "title": "15岁_面部固定v2_现设定探索_v1.png",
+      "note": "以面部固定参考候选 v2 为底，保留面部轮廓和感觉，试用灰薄荷绿发色、金瞳、百合头饰及银枝叠裾裙上身；待用户评议。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:37:15.622Z",
+      "sha256": "3024f6a601e124494a7437084d0326b3d4d27ae9f138c8c8d8f35026d47c795e",
+      "bytes": 2014641
+    },
+    {
+      "id": "a-f73526c0-e096-4f54-9b61-9d3ef3e60b4b",
+      "path": "images/08_组件设计/银枝叠裾裙_面部固定v2三视图探索_v1.png",
+      "title": "银枝叠裾裙_面部固定v2三视图探索_v1.png",
+      "note": "以银枝叠裾裙终稿三视图为底，按面部固定参考 v2 重绘正面和侧面脸型神态；眼睛生成得偏灰淡，待评议。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:37:16.019Z",
+      "sha256": "9e9673e21fc0795e3a7c12696c429e5f23058c222911fa2905c4080bdc17797e",
+      "bytes": 1806050
+    },
+    {
+      "id": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
+      "path": "images/08_组件设计/雾枝_人物设计稿_银枝叠裾裙_v1.png",
+      "title": "雾枝_人物设计稿_银枝叠裾裙_v1.png",
+      "note": "根据银枝叠裾裙三视图终稿和透明人物部件参考制作的人物设定板，含正侧背、表情、发型、头饰及中文标注；生成细节需对照原参考。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:46:53.111Z",
+      "sha256": "c574922bff4904a6985c0eeda2fc10b50e26538561be4bbcded8da2cb83798f3",
+      "bytes": 2300651
+    },
+    {
+      "id": "a-99070e76-431f-4525-931f-35af163be595",
+      "path": "attachments/OC_雾枝_完整主设定_v2.20.yaml",
+      "title": "OC_雾枝_完整主设定_v2.20.yaml",
+      "note": "以用户确认的人物设计稿为当前 15 岁视觉终稿并更新角色设定。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-04T08:47:38.812Z",
+      "sha256": "50337dc2e0b364aa864a2264b612edc931d507d24d47b10bb32923bea5e83208",
+      "bytes": 60795
     }
   ],
   "events": [
@@ -1871,6 +2751,1484 @@
       "path": "images/08_组件设计/三张原图_眼部逐张重绘_v1.png",
       "storage": "saved",
       "sha256": "88ab91b692a481c11be0b0b3dee70a1c64d48e875827f8e74c817ac7b68f24d0"
+    },
+    {
+      "at": "2026-12-02T18:35:06.251Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0f6f649d-a05b-441a-8eb8-0e0e845a631d",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v1.png",
+      "storage": "saved",
+      "sha256": "d56e7ae1130579a2dce38aaaf17c5ef0160becf84b8361fb5218b34288cf326f"
+    },
+    {
+      "at": "2026-12-02T18:40:02.210Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b6f8621a-ce18-4986-9d3c-743f3785e960",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v2.png",
+      "storage": "saved",
+      "sha256": "c44d74fde4e46d1f5e1ac2373f11ff9d8e0a32db204e880558862d769435a91a"
+    },
+    {
+      "at": "2026-12-02T18:45:02.477Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b545647e-4de9-4ca8-ad8b-073f8dfc71f7",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v3.png",
+      "storage": "saved",
+      "sha256": "ab96e5eb272976bf9179127e4501e1eef0e411ad5271e72069164feb7010eb02"
+    },
+    {
+      "at": "2026-12-02T18:48:57.621Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aa6d4754-0fd0-4af6-82c5-62cc99f46345",
+      "path": "images/03_用户原始参考图/眼部金瞳画法参考_20261203.png",
+      "storage": "saved",
+      "sha256": "ee418aae50a0f946132da169278cfe25e25bddbec21b60c30f132bcae06a7ee9"
+    },
+    {
+      "at": "2026-12-02T18:50:18.333Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bde0e02c-1b97-4a23-96d0-98c39be25a6b",
+      "path": "images/08_组件设计/15岁_金瞳整眼画法探索_v1.png",
+      "storage": "saved",
+      "sha256": "985020144a793a269993553f9f20014cec80405c852d2011c361e5dc2c83109d"
+    },
+    {
+      "at": "2026-12-02T18:51:11.281Z",
+      "action": "artifact-registered",
+      "artifactId": "a-732b7490-8429-43e2-a358-38bf36b44249",
+      "path": "images/08_组件设计/15岁_金瞳虹膜画法探索_v1.png",
+      "storage": "saved",
+      "sha256": "149af77aa15a40126aa64d528764fbfbd912fcc596d8c3f1bba7bdf87b2eb67e"
+    },
+    {
+      "at": "2026-12-02T18:57:16.180Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5e725b25-57a9-4724-819c-d7132a8c9d93",
+      "path": "attachments/OC_雾枝_完整主设定_v2.2.yaml",
+      "storage": "saved",
+      "sha256": "97e5d1678bc0b0647979765a586b7d8f2f898f4357ce559f0c821e82c7843e9a"
+    },
+    {
+      "at": "2026-12-02T18:57:16.810Z",
+      "action": "status-changed",
+      "target": "a-bde0e02c-1b97-4a23-96d0-98c39be25a6b",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-02T18:57:16.994Z",
+      "action": "status-changed",
+      "target": "a-732b7490-8429-43e2-a358-38bf36b44249",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T18:57:17.174Z",
+      "action": "status-changed",
+      "target": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T18:57:17.701Z",
+      "action": "status-changed",
+      "target": "a-5e725b25-57a9-4724-819c-d7132a8c9d93",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-02T19:03:45.578Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8a9b096d-0279-4ac2-8a2c-35c098ece7be",
+      "path": "images/08_组件设计/15岁_薄布百合头饰探索_v1.png",
+      "storage": "saved",
+      "sha256": "b2d8d9d71d3b436f5fffdfebf5b0b52e670f23dfa5ea9a3d5bc640aba53a9d85"
+    },
+    {
+      "at": "2026-12-02T19:04:24.034Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8f244172-cfec-4786-9636-2262e1fcf349",
+      "path": "images/08_组件设计/15岁_平面百合发夹探索_v1.png",
+      "storage": "saved",
+      "sha256": "3dc424ec52da6e2cae6719f76f7d90449e042f0e4b3cbc15c856dc27466a8f39"
+    },
+    {
+      "at": "2026-12-02T19:04:24.281Z",
+      "action": "artifact-registered",
+      "artifactId": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
+      "path": "images/08_组件设计/15岁_刺绣百合丝带探索_v1.png",
+      "storage": "saved",
+      "sha256": "c6c22eb4589cd20b5a24361ac8ff045210c67d85b71aae68c7745ee858d5683c"
+    },
+    {
+      "at": "2026-12-03T01:11:01.632Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ef7dbab3-9947-40f6-96f0-6206ebb7fea3",
+      "path": "images/08_组件设计/15岁_窄幅百合丝带探索_v1.png",
+      "storage": "saved",
+      "sha256": "1bb11351a928b98b24636b2dfc1b5fb2c0d4da69cae8ebbb3ccf3e79433e6b68"
+    },
+    {
+      "at": "2026-12-03T01:16:32.258Z",
+      "action": "artifact-registered",
+      "artifactId": "a-897149a0-f5fa-4430-bdcb-bf3789cec87f",
+      "path": "images/08_组件设计/15岁_三瓣百合标志头饰探索_v1.png",
+      "storage": "saved",
+      "sha256": "dcc4f26873e2bd15ff9aa7678e54f77a66b16cc71a08317105a9111561fa6f99"
+    },
+    {
+      "at": "2026-12-03T01:23:21.693Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f110e13e-a211-47ed-8f22-8ae0dae2ea7f",
+      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v1.png",
+      "storage": "saved",
+      "sha256": "0d954d2c33b231a77e99f2b9cce53cc65375f5e7d08206cf7df07a3ea918a76d"
+    },
+    {
+      "at": "2026-12-03T01:46:16.995Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2b64b283-e62b-456e-be60-c080cd07a8cc",
+      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v2.png",
+      "storage": "saved",
+      "sha256": "c32dec5b02a7572de226b8c539b6570e4809a00ee3b056e47ebeab34c0667980"
+    },
+    {
+      "at": "2026-12-03T02:02:11.301Z",
+      "action": "artifact-registered",
+      "artifactId": "a-afd4a12c-faec-4870-bb94-2d9a840d0664",
+      "path": "images/03_用户原始参考图/百合高位佩戴与衬托参考_20261203.png",
+      "storage": "saved",
+      "sha256": "09827eaf43d77ee8bac465d67788b6cfd9f067e4c6c635744a8389c89cccd681"
+    },
+    {
+      "at": "2026-12-03T02:04:06.974Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fdd39847-b44f-4b12-b743-131289979d5f",
+      "path": "images/08_组件设计/15岁_高位百合镂空头饰探索_v1.png",
+      "storage": "saved",
+      "sha256": "c6b3af49fad2375b61fcde62b5b4122d65cb8876e9214ffde78cedea58964d55"
+    },
+    {
+      "at": "2026-12-03T02:04:07.159Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cefda849-fce1-4bcc-8069-a77601f2015e",
+      "path": "images/08_组件设计/15岁_高位百合细枝丝带探索_v1.png",
+      "storage": "saved",
+      "sha256": "1c089cca83f58527c80029f2c43708f61e952743260b4541a934c3f251268ea0"
+    },
+    {
+      "at": "2026-12-03T02:05:03.390Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d236ba93-314f-4ecc-8f6c-277337ae5f41",
+      "path": "images/08_组件设计/15岁_高位百合细叶头饰探索_v1.png",
+      "storage": "saved",
+      "sha256": "3b7f48a05f4cf7172e4e7712f79c7dae3afc8b2121eec946d990b471a8a131b1"
+    },
+    {
+      "at": "2026-12-03T02:14:16.783Z",
+      "action": "artifact-registered",
+      "artifactId": "a-547c3557-1e6b-48a0-9287-1912781115ef",
+      "path": "attachments/OC_雾枝_完整主设定_v2.3.yaml",
+      "storage": "saved",
+      "sha256": "5e9a73e46516ca6989fd3b2898e6622ef5b77c2c6a12a11bf9613cc8199b138f"
+    },
+    {
+      "at": "2026-12-03T02:14:17.377Z",
+      "action": "status-changed",
+      "target": "a-cefda849-fce1-4bcc-8069-a77601f2015e",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T02:14:17.916Z",
+      "action": "status-changed",
+      "target": "a-547c3557-1e6b-48a0-9287-1912781115ef",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T02:14:18.108Z",
+      "action": "status-changed",
+      "target": "a-5e725b25-57a9-4724-819c-d7132a8c9d93",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T02:22:13.108Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "1f747d909994a55bbe6579192446e340f1846c74a2b0fd5bafadab2e82cefdb6"
+    },
+    {
+      "at": "2026-12-03T02:23:33.319Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "9cfd9d51f933f07276c256a079ea24faf8ad79758db2701f649c296d8fa4152f"
+    },
+    {
+      "at": "2026-12-03T02:36:09.490Z",
+      "action": "artifact-registered",
+      "artifactId": "a-25c329ba-d54f-47c2-a595-8a2c1642d056",
+      "path": "attachments/OC_雾枝_完整主设定_v2.4.yaml",
+      "storage": "saved",
+      "sha256": "765b8175ab98a3de0f57e03154503505e115cfd1160c47942a5ce88b3d7e0d78"
+    },
+    {
+      "at": "2026-12-03T02:36:09.674Z",
+      "action": "artifact-registered",
+      "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "storage": "saved",
+      "sha256": "a27ad8362a1b5794337cb076d7fe02e08be4c3895a5ba27d04c5c5f1200446ec"
+    },
+    {
+      "at": "2026-12-03T02:36:09.854Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "a100c85dcaeb36545e417ee1a0a78f109c4570cee88ef4f576f9f47b8da73bfb"
+    },
+    {
+      "at": "2026-12-03T02:36:10.036Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
+      "path": "images/06_已选主参考与配色/雾枝_学院制服主参考_v1.6.png",
+      "storage": "saved",
+      "sha256": "2047ad9031c9a6570e882a9e4f99a91f96c7dd2246d98097f8672d9b33756dd5"
+    },
+    {
+      "at": "2026-12-03T02:36:10.211Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
+      "path": "images/04_校徽原稿与局部/雾枝_校徽定稿原图.png",
+      "storage": "saved",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298"
+    },
+    {
+      "at": "2026-12-03T02:36:10.451Z",
+      "action": "status-changed",
+      "target": "a-547c3557-1e6b-48a0-9287-1912781115ef",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T02:36:11.001Z",
+      "action": "status-changed",
+      "target": "a-25c329ba-d54f-47c2-a595-8a2c1642d056",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T02:36:11.521Z",
+      "action": "status-changed",
+      "target": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T02:36:12.028Z",
+      "action": "status-changed",
+      "target": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T02:36:12.270Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "395aaec0b3ac19c54f23df912447a1d231794d33f37d72b087b80b5d4bbc6e49"
+    },
+    {
+      "at": "2026-12-03T06:09:20.840Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cb60c485-5297-47e3-bb35-b28e319b9f5c",
+      "path": "attachments/OC_雾枝_完整主设定_v2.5.yaml",
+      "storage": "saved",
+      "sha256": "526100c43d96da323ca7585310769a16ad633900535c1fb2c05b5ea9bb95ebe8"
+    },
+    {
+      "at": "2026-12-03T06:09:21.056Z",
+      "action": "artifact-registered",
+      "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "storage": "saved",
+      "sha256": "f6e450fd988c917fde229e9ab5b047a68ce26a023214a4ddc628bc29597d25af"
+    },
+    {
+      "at": "2026-12-03T06:09:21.251Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "85ec5c87b91145bc7b4c5c9e99138692a5648355573c1f4476558a41b217f145"
+    },
+    {
+      "at": "2026-12-03T06:09:21.505Z",
+      "action": "status-changed",
+      "target": "a-25c329ba-d54f-47c2-a595-8a2c1642d056",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T06:09:22.086Z",
+      "action": "status-changed",
+      "target": "a-cb60c485-5297-47e3-bb35-b28e319b9f5c",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T06:09:22.355Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "e8604a92f735c26befafcabf4de0f6c510c0945ccec485747b15e52bccb1fd9b"
+    },
+    {
+      "at": "2026-12-03T06:36:40.523Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b38799fa-9eb2-4e64-b919-8ab9b39f5d35",
+      "path": "attachments/OC_雾枝_完整主设定_v2.6.yaml",
+      "storage": "saved",
+      "sha256": "f75e41cdbfdfa26d459ea13235101c24c77d33f2bdcc4b66eb513fb5a349e5b7"
+    },
+    {
+      "at": "2026-12-03T06:36:40.718Z",
+      "action": "artifact-registered",
+      "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "storage": "saved",
+      "sha256": "621e5d1d8ece48cdeec7018c2b0ea2e9ede7186cc46426dbd060ecc44f0eac34"
+    },
+    {
+      "at": "2026-12-03T06:36:40.907Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "dba7410d5271b92beb41aec423931b8792e391045528f0c9142a979a0bd8b145"
+    },
+    {
+      "at": "2026-12-03T06:36:41.160Z",
+      "action": "status-changed",
+      "target": "a-cb60c485-5297-47e3-bb35-b28e319b9f5c",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T06:36:41.714Z",
+      "action": "status-changed",
+      "target": "a-b38799fa-9eb2-4e64-b919-8ab9b39f5d35",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T06:36:41.974Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "891a4b2b9f04389ff256e63fc7b66264a7a8a76ffe0e120fdcdc06adba4e2653"
+    },
+    {
+      "at": "2026-12-03T06:46:36.882Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03e6c6f7-1151-4fd5-bc48-0519a5c12df1",
+      "path": "images/08_组件设计/15岁_金瞳独立拆解候选_v1.png",
+      "storage": "saved",
+      "sha256": "353022d1234299c4ea6553b721471d4b6a0046c7afc214c716a2e0d70a6ce2e6"
+    },
+    {
+      "at": "2026-12-03T06:47:12.196Z",
+      "action": "artifact-registered",
+      "artifactId": "a-70acb989-5c8d-4397-8c32-b503afd78ce2",
+      "path": "attachments/OC_雾枝_完整主设定_v2.7.yaml",
+      "storage": "saved",
+      "sha256": "68c8959fd58b5c3d24bc9335257bd84a521485fa7b6a403860bc552528b03901"
+    },
+    {
+      "at": "2026-12-03T06:47:12.389Z",
+      "action": "artifact-registered",
+      "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "storage": "saved",
+      "sha256": "7f5bddf6ff60dbb898ac670a48be1369a685d53b77956ff8c113df1eb0351719"
+    },
+    {
+      "at": "2026-12-03T06:47:12.586Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "8a5aefcaa0e62073622384ad0f13d308112a39a81756d2006d9b6aa4d2d9df53"
+    },
+    {
+      "at": "2026-12-03T06:47:12.859Z",
+      "action": "status-changed",
+      "target": "a-b38799fa-9eb2-4e64-b919-8ab9b39f5d35",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T06:47:13.519Z",
+      "action": "status-changed",
+      "target": "a-70acb989-5c8d-4397-8c32-b503afd78ce2",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T06:47:13.831Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "909a2c3b5a4a7e1478574a34ad4b49b065e2c62f60b03546783a87a102706821"
+    },
+    {
+      "at": "2026-12-03T06:52:13.357Z",
+      "action": "artifact-registered",
+      "artifactId": "a-53294f43-1e0f-4eee-8a2d-9a442a24b886",
+      "path": "images/08_组件设计/15岁_高位百合头饰独立拆解候选_v1.png",
+      "storage": "saved",
+      "sha256": "4382cd90e1d254f3c31bfa197c16d5a988ea08cedd5d623e08b0cd2378933df1"
+    },
+    {
+      "at": "2026-12-03T06:52:28.047Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f537c5d5-374a-4d3c-b6f1-1c2d5bcb35ee",
+      "path": "attachments/OC_雾枝_完整主设定_v2.8.yaml",
+      "storage": "saved",
+      "sha256": "d183a667721e2e3205c9ac022d77d3c4be7805ba4ae7602a2bdfee85a1ffb2d9"
+    },
+    {
+      "at": "2026-12-03T06:52:28.302Z",
+      "action": "status-changed",
+      "target": "a-70acb989-5c8d-4397-8c32-b503afd78ce2",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T06:52:28.864Z",
+      "action": "status-changed",
+      "target": "a-f537c5d5-374a-4d3c-b6f1-1c2d5bcb35ee",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T06:52:29.148Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "ebf1cf130c3e40ac9b6f3d26f4a6f0cc6e818eae2e52eeebf78da5d32dc4086a"
+    },
+    {
+      "at": "2026-12-03T06:57:13.152Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2c03ae87-21f8-4c3b-bd70-713004109e08",
+      "path": "images/08_组件设计/15岁_面部正面参考探索_v4.png",
+      "storage": "saved",
+      "sha256": "d8c10e5b746e5085d2b4f80005a1f6fab1a22498c71ea1b4d3ee60444b9b6fe2"
+    },
+    {
+      "at": "2026-12-03T07:26:00.694Z",
+      "action": "artifact-registered",
+      "artifactId": "a-585dba75-cbbf-4676-a7b1-f0ca09dda718",
+      "path": "images/08_组件设计/15岁_脸型表情独立拆解候选_v1.png",
+      "storage": "saved",
+      "sha256": "1d294245fe9b6aa05f2f73a3985555831c2e1ddf1d9ec2112ea5e85ef3d4cbf5"
+    },
+    {
+      "at": "2026-12-03T07:26:14.973Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c1ec62dd-7639-4a04-8fdf-dbdeda693620",
+      "path": "attachments/OC_雾枝_完整主设定_v2.9.yaml",
+      "storage": "saved",
+      "sha256": "bb6cf239baf706c373b1bb6dc67c5ebf7ea0e2d5ca9d06893a80d88a8ce52a50"
+    },
+    {
+      "at": "2026-12-03T07:26:15.261Z",
+      "action": "status-changed",
+      "target": "a-f537c5d5-374a-4d3c-b6f1-1c2d5bcb35ee",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T07:26:15.973Z",
+      "action": "status-changed",
+      "target": "a-c1ec62dd-7639-4a04-8fdf-dbdeda693620",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T07:26:16.309Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "6340e11fcbc01d4b4cf85727dcf72ca5975180803d1ff1b971ebc48a542822c6"
+    },
+    {
+      "at": "2026-12-03T17:09:31.061Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3e31b20d-afe8-4ee6-90e6-a8aa26d12045",
+      "path": "images/08_组件设计/15岁_纯文字正面探索_v1.png",
+      "storage": "saved",
+      "sha256": "6a2b1411f4f4c1b3b6f5f0207f0cd824d4bcdb1fb8d87e1b6e97a2887f9a6e9d"
+    },
+    {
+      "at": "2026-12-03T17:32:48.626Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ea25b64b-ebec-40d4-b1a5-8e68dc27cd16",
+      "path": "images/08_组件设计/15岁_纯文字常服全身探索_v1.png",
+      "storage": "saved",
+      "sha256": "c3475881b53ebe0793ae2a40edec72387973121604cc676324eced0481d7d684"
+    },
+    {
+      "at": "2026-12-03T17:36:18.812Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a98c8d82-e4ea-4fd1-a268-cfdad88f5247",
+      "path": "images/08_组件设计/15岁_常服全身参考探索_v2.png",
+      "storage": "saved",
+      "sha256": "1502d8744549d7fd922b0090fe79dd557e1f14dec70c23d9f36e79cd97ba8383"
+    },
+    {
+      "at": "2026-12-03T17:42:45.617Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1de75f38-a707-44c7-9895-ccaeb79c52f6",
+      "path": "images/08_组件设计/15岁_常服全身发长探索_v1.png",
+      "storage": "saved",
+      "sha256": "26a8a02c1a35db777c49b95117e72588ae8709ad52679e34efae2e6603e8d0dd"
+    },
+    {
+      "at": "2026-12-03T17:44:47.018Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b965dec7-6d67-4984-a85c-97c2219333a2",
+      "path": "images/03_用户原始参考图/长发发型参考_20261204.png",
+      "storage": "saved",
+      "sha256": "4a30b8de9eacee14acc015507106722a116b0c78a745a132b401531d5762e261"
+    },
+    {
+      "at": "2026-12-03T17:44:47.391Z",
+      "action": "artifact-registered",
+      "artifactId": "a-da06ef47-e8e4-49b2-8364-72f550a717d3",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v1.png",
+      "storage": "saved",
+      "sha256": "74e77c840b97204c708a38a7ff1a545b207e241f44ad44bc85edb203c1fb521c"
+    },
+    {
+      "at": "2026-12-03T17:46:55.910Z",
+      "action": "artifact-registered",
+      "artifactId": "a-088b831c-f0c8-428f-b309-03724bb22b2c",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v2.png",
+      "storage": "saved",
+      "sha256": "80b4f396ddf52c93d633890e0b696f0b7de83ca87e1ed6f66d561c3c86dd21de"
+    },
+    {
+      "at": "2026-12-03T17:51:15.318Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d574cba3-d414-406e-819e-07279c2c9664",
+      "path": "images/03_用户原始参考图/刘海侧前发衔接参考_20261204.png",
+      "storage": "saved",
+      "sha256": "935758a0bac715696b7a4534fd27e539f10a00bf67aaa37b0db939b447299fe0"
+    },
+    {
+      "at": "2026-12-03T17:51:15.551Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e6735ce7-34be-4b67-89b6-268221c2dc9e",
+      "path": "images/08_组件设计/15岁_常服新发型探索_v3.png",
+      "storage": "saved",
+      "sha256": "978cb169fe4127089e14b246804cc14d9cc6945faa5059f096a262226e94e923"
+    },
+    {
+      "at": "2026-12-03T17:55:04.889Z",
+      "action": "status-changed",
+      "target": "a-da06ef47-e8e4-49b2-8364-72f550a717d3",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-03T17:55:05.148Z",
+      "action": "status-changed",
+      "target": "a-088b831c-f0c8-428f-b309-03724bb22b2c",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-03T17:55:05.399Z",
+      "action": "status-changed",
+      "target": "a-e6735ce7-34be-4b67-89b6-268221c2dc9e",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-03T17:55:05.627Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8541286a-212e-4a14-ac24-9035f312d536",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v1.png",
+      "storage": "saved",
+      "sha256": "5c6e6c600772b0fa5b8befa93e75b53ffc35ff3520e2ec69616bd1b157de7f65"
+    },
+    {
+      "at": "2026-12-03T17:57:34.912Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8fa816bc-fa62-4a2e-8cd2-7d91da268da1",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v2.png",
+      "storage": "saved",
+      "sha256": "3761e8b90fb727455379b18ee474e101b61057ac0e558fac4802245b5147ff8e"
+    },
+    {
+      "at": "2026-12-03T18:00:57.835Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7d138143-587b-4073-b198-0857ba737026",
+      "path": "images/08_组件设计/15岁_单参考发型探索_v3.png",
+      "storage": "saved",
+      "sha256": "e2eb46499feb6ba596e520fc27dac83db4507ea61ccedd163c497751bc9628ae"
+    },
+    {
+      "at": "2026-12-03T18:07:17.624Z",
+      "action": "artifact-registered",
+      "artifactId": "a-04fe49cd-c8fd-4cf1-af3c-a10e79b72bbb",
+      "path": "images/08_组件设计/15岁_单参考发型_亮发色探索_v1.png",
+      "storage": "saved",
+      "sha256": "8495600b39fc8f8520ecd7d9b5aeadb3e746bc98ccf7b2217d77feef3a094e8a"
+    },
+    {
+      "at": "2026-12-03T18:07:56.606Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ae8f2d96-319b-4c38-8df6-5ca677531b30",
+      "path": "attachments/OC_雾枝_完整主设定_v2.10.yaml",
+      "storage": "saved",
+      "sha256": "0989454f96af568ebcf1e1f06e3aad8d6b11209055e0636f679efe88878c8d73"
+    },
+    {
+      "at": "2026-12-03T18:07:56.908Z",
+      "action": "status-changed",
+      "target": "a-c1ec62dd-7639-4a04-8fdf-dbdeda693620",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T18:07:58.273Z",
+      "action": "artifact-registered",
+      "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
+      "path": "html/oc-gallery-v1/refresh-references.mjs",
+      "storage": "saved",
+      "sha256": "9ec6de378710519d2d6ab8304ceb0076579606024f0bc34b7c705cde779179ff"
+    },
+    {
+      "at": "2026-12-03T18:07:58.547Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "6340e11fcbc01d4b4cf85727dcf72ca5975180803d1ff1b971ebc48a542822c6"
+    },
+    {
+      "at": "2026-12-03T18:08:06.811Z",
+      "action": "status-changed",
+      "target": "a-ae8f2d96-319b-4c38-8df6-5ca677531b30",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T18:08:07.183Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "b556715eaa86b82cefd086db336749a38320b2130ecaf15fb34ff47d178be84a"
+    },
+    {
+      "at": "2026-12-03T19:11:54.165Z",
+      "action": "artifact-registered",
+      "artifactId": "a-17390313-dae4-4dcb-ae7f-529064ee7d2e",
+      "path": "images/08_组件设计/15岁_单参考发型_亮发色探索_v2.png",
+      "storage": "saved",
+      "sha256": "f3e1e52a5dd42a3785052a9e5c350bce18828ed3a68ab94387376dbfb92b138f"
+    },
+    {
+      "at": "2026-12-03T19:12:16.105Z",
+      "action": "artifact-registered",
+      "artifactId": "a-91a54acf-6460-4a92-8801-cf50b30458fb",
+      "path": "attachments/OC_雾枝_完整主设定_v2.11.yaml",
+      "storage": "saved",
+      "sha256": "ad3fbc3959bc922fa6783e7cc8a0665ba2002e96a32f96e1743528218ed7282f"
+    },
+    {
+      "at": "2026-12-03T19:12:16.329Z",
+      "action": "status-changed",
+      "target": "a-ae8f2d96-319b-4c38-8df6-5ca677531b30",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-03T19:12:17.154Z",
+      "action": "status-changed",
+      "target": "a-91a54acf-6460-4a92-8801-cf50b30458fb",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-03T19:12:17.546Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "180dd7464cfdc7af171de8cd7fb7ff216134cb7748c68ce9b4600b8b0c093014"
+    },
+    {
+      "at": "2026-12-04T05:32:38.974Z",
+      "action": "artifact-registered",
+      "artifactId": "a-44818ead-d7bb-44b7-9b26-2a4b96ca4ba9",
+      "path": "images/08_组件设计/雾枝_发色色卡_六瓣百合参考_v1.png",
+      "storage": "saved",
+      "sha256": "d6c4ef352f6f4aad51a34c0c889a2511251221d22037db60907f0aed5c405231"
+    },
+    {
+      "at": "2026-12-04T05:53:48.923Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ac8f7d08-a3ad-4296-88ef-968156868888",
+      "path": "images/08_组件设计/15岁_色卡发色应用探索_v1.png",
+      "storage": "saved",
+      "sha256": "eddfea166709fe3f63dc5b75ba8f6aafe79fb8461a016ce970fb0752d4480aa3"
+    },
+    {
+      "at": "2026-12-04T05:55:22.626Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fdbba531-b593-46ea-994e-45bad25072a5",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿发色探索_v1.png",
+      "storage": "saved",
+      "sha256": "f5f3c85469651f772dff38ce7dfba6d4fd0eed82da06961b4ac3afdc44ed4194"
+    },
+    {
+      "at": "2026-12-04T06:29:42.029Z",
+      "action": "artifact-registered",
+      "artifactId": "a-10e64338-0a2f-4649-a120-4cb2530b8ad9",
+      "path": "images/08_组件设计/雾枝_发色色卡_浅灰薄荷绿_v1.png",
+      "storage": "saved",
+      "sha256": "3aafb1b3d350402976d1036c704fbadfaab2917419fef183b36dbb3defd7630e"
+    },
+    {
+      "at": "2026-12-04T06:35:18.502Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fa905521-f979-4abb-8e31-ae623ab4df40",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部组合探索_v1.png",
+      "storage": "saved",
+      "sha256": "3cc2eaed739e743f5ad98c6cd4b935ceadcafac42a7ce128bd1679af91057d4e"
+    },
+    {
+      "at": "2026-12-04T06:37:37.047Z",
+      "action": "artifact-registered",
+      "artifactId": "a-722df5bb-7773-4f6a-8ad1-a0de944f1fe6",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部v2对照_v1.png",
+      "storage": "saved",
+      "sha256": "76cdd91ec0642168052c315a89afb8e9e57d4cf56593d3e7053763f194ec08b5"
+    },
+    {
+      "at": "2026-12-04T06:37:37.237Z",
+      "action": "artifact-registered",
+      "artifactId": "a-107476f9-9560-42a5-9749-922ee38f1a25",
+      "path": "images/08_组件设计/15岁_浅灰薄荷绿_面部v4对照_v1.png",
+      "storage": "saved",
+      "sha256": "ad1ea93e8a06d37886dfd0558a9b64ebd667e6d2160c318609d785782428db64"
+    },
+    {
+      "at": "2026-12-04T06:41:22.420Z",
+      "action": "artifact-registered",
+      "artifactId": "a-62fbd6d9-a0fb-4af6-b94f-6d2afdb61948",
+      "path": "attachments/v0.1/OC_草稿清单.md",
+      "storage": "saved",
+      "sha256": "4b057304645c07942cf3d91f5aa0ceb2731357997b21c1ef835e411ff7468db3"
+    },
+    {
+      "at": "2026-12-04T06:41:22.628Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
+      "path": "attachments/v1.1/OC_一审清单.md",
+      "storage": "saved",
+      "sha256": "26d55c56fb1fb52cf86247e8ecc95e4c9adc57f5fb9defa9bc72b7d3a9bc5735"
+    },
+    {
+      "at": "2026-12-04T06:41:22.857Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
+      "path": "attachments/v2.1/OC_二审清单.md",
+      "storage": "saved",
+      "sha256": "bbed02ce013b5674d68d012ef702fd8870b8aa24b1a9aa784d6368dcb3b7985d"
+    },
+    {
+      "at": "2026-12-04T06:41:38.549Z",
+      "action": "artifact-registered",
+      "artifactId": "a-62fbd6d9-a0fb-4af6-b94f-6d2afdb61948",
+      "path": "attachments/v0.1/OC_草稿清单.md",
+      "storage": "saved",
+      "sha256": "7aad872aecd41c9344105c052d87fda0fd79da8b73ddaf89e3b4b76c4112b7db"
+    },
+    {
+      "at": "2026-12-04T06:41:38.738Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
+      "path": "attachments/v1.1/OC_一审清单.md",
+      "storage": "saved",
+      "sha256": "31600f64cc1770dcd5c74770b5d79b1f55c85774711a0520126df181c16dc2d7"
+    },
+    {
+      "at": "2026-12-04T06:41:38.924Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
+      "path": "attachments/v2.1/OC_二审清单.md",
+      "storage": "saved",
+      "sha256": "3aeb77c4267fa1e1aac9301859f78faa36870d0ae0d5cc52c134cc14f60d3fc1"
+    },
+    {
+      "at": "2026-12-04T06:55:05.876Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9a3800fa-7a2b-43ff-bbeb-dd83d21b5f48",
+      "path": "attachments/OC_雾枝_完整主设定_v2.12.yaml",
+      "storage": "saved",
+      "sha256": "5ae266ab27fe19871fef055a011672696413e0e4f77571e63e22555956f2eefd"
+    },
+    {
+      "at": "2026-12-04T06:55:06.045Z",
+      "action": "status-changed",
+      "target": "a-91a54acf-6460-4a92-8801-cf50b30458fb",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T06:55:06.628Z",
+      "action": "status-changed",
+      "target": "a-9a3800fa-7a2b-43ff-bbeb-dd83d21b5f48",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T06:55:06.869Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "1bf585a726a15cfbe3fc24789b202af2dc1f6419ac67a2c5ecc9a93644cb55f5"
+    },
+    {
+      "at": "2026-12-04T06:59:05.255Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a1d14b96-f654-4091-b358-acc424f1efb3",
+      "path": "images/08_组件设计/15岁_发色探索_浅蓝绿色_v1.png",
+      "storage": "saved",
+      "sha256": "0acd55643738bef32a2a98fbae88000dda541b2d14745d115dbca324a42c7257"
+    },
+    {
+      "at": "2026-12-04T06:59:05.430Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4ba43d08-12d6-4c95-bd60-562d9cbe4a1d",
+      "path": "images/08_组件设计/15岁_发色探索_蓝色夹层_v1.png",
+      "storage": "saved",
+      "sha256": "888db7c693cd45cde3e5f6df47cb512f16889a0819f62bee5ae92de2ac1db306"
+    },
+    {
+      "at": "2026-12-04T07:00:26.514Z",
+      "action": "status-changed",
+      "target": "a-a1d14b96-f654-4091-b358-acc424f1efb3",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:00:26.696Z",
+      "action": "status-changed",
+      "target": "a-4ba43d08-12d6-4c95-bd60-562d9cbe4a1d",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:29.858Z",
+      "action": "status-changed",
+      "target": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.036Z",
+      "action": "status-changed",
+      "target": "a-6c9fd519-c853-48a6-9805-b58a1e4420eb",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.222Z",
+      "action": "status-changed",
+      "target": "a-45e8dc30-4f67-4db2-9770-d21fd7688f18",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.399Z",
+      "action": "status-changed",
+      "target": "a-ed8ba5c3-cee4-4ebf-a427-bc099f64c199",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.570Z",
+      "action": "status-changed",
+      "target": "a-8a9b096d-0279-4ac2-8a2c-35c098ece7be",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.741Z",
+      "action": "status-changed",
+      "target": "a-8f244172-cfec-4786-9636-2262e1fcf349",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:30.927Z",
+      "action": "status-changed",
+      "target": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:31.117Z",
+      "action": "status-changed",
+      "target": "a-ef7dbab3-9947-40f6-96f0-6206ebb7fea3",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:31.317Z",
+      "action": "status-changed",
+      "target": "a-04fe49cd-c8fd-4cf1-af3c-a10e79b72bbb",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:31.498Z",
+      "action": "status-changed",
+      "target": "a-ac8f7d08-a3ad-4296-88ef-968156868888",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:26:49.396Z",
+      "action": "artifact-registered",
+      "artifactId": "a-62fbd6d9-a0fb-4af6-b94f-6d2afdb61948",
+      "path": "attachments/v0.1/OC_草稿清单.md",
+      "storage": "saved",
+      "sha256": "3ddd105a1646e8285c0e637041341c95a47a044d27122ac17cf6a8e613220952"
+    },
+    {
+      "at": "2026-12-04T07:26:49.567Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
+      "path": "attachments/v1.1/OC_一审清单.md",
+      "storage": "saved",
+      "sha256": "f0d168b9ec4633a54991dc6809e9e09dafcf4eb3b08248784552d4c975ca1ce3"
+    },
+    {
+      "at": "2026-12-04T07:26:49.749Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
+      "path": "attachments/v2.1/OC_二审清单.md",
+      "storage": "saved",
+      "sha256": "dfdcce1a1857b1251a2f14ae53d9c015c90e21ee2669bdc1ac7765f7dda8ad47"
+    },
+    {
+      "at": "2026-12-04T07:30:38.950Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b9500193-5afc-4ee6-a752-413bc98fee52",
+      "path": "images/08_组件设计/15岁_发色探索_学院制服参考_v1.png",
+      "storage": "saved",
+      "sha256": "ee69f7bb26a0dc70007123ce24b69a483afc12f0566f2023014cc226068de3fa"
+    },
+    {
+      "at": "2026-12-04T07:30:39.189Z",
+      "action": "status-changed",
+      "target": "a-b9500193-5afc-4ee6-a752-413bc98fee52",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:34:40.618Z",
+      "action": "artifact-registered",
+      "artifactId": "a-22f9b11e-a098-4a87-ab47-8c8d45b4b029",
+      "path": "images/08_组件设计/15岁_学院制服参考发型_灰薄荷绿_v1.png",
+      "storage": "saved",
+      "sha256": "bfc584e51993f870fe4e42cfc59f4956b416599d566db432de7329ea51821433"
+    },
+    {
+      "at": "2026-12-04T07:34:40.887Z",
+      "action": "status-changed",
+      "target": "a-22f9b11e-a098-4a87-ab47-8c8d45b4b029",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:37:44.440Z",
+      "action": "artifact-registered",
+      "artifactId": "a-640c23a8-f7cf-461a-8fa6-3196f416fcb3",
+      "path": "images/08_组件设计/15岁_灰薄荷绿发型独立拆解_v1.png",
+      "storage": "saved",
+      "sha256": "360898a5138da0838de302d8c4c1cf7f55f115d6d72dc07cd2027baf4c4aafb4"
+    },
+    {
+      "at": "2026-12-04T07:37:44.630Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6c73cfb5-bf54-4670-9dc4-5e4b2dc42f3e",
+      "path": "images/08_组件设计/15岁_深蓝常服独立拆解_v1.png",
+      "storage": "saved",
+      "sha256": "4c18213cdcd79d46f40b7e415a5f3ea9ba810862b3455e8f9dcae831287361f9"
+    },
+    {
+      "at": "2026-12-04T07:37:44.883Z",
+      "action": "status-changed",
+      "target": "a-640c23a8-f7cf-461a-8fa6-3196f416fcb3",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:37:45.073Z",
+      "action": "status-changed",
+      "target": "a-6c73cfb5-bf54-4670-9dc4-5e4b2dc42f3e",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:38:22.948Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a66c1c66-1d69-4547-9d10-e3b6486bd96e",
+      "path": "attachments/OC_雾枝_完整主设定_v2.13.yaml",
+      "storage": "saved",
+      "sha256": "75c7a121f1cdc62e08a66f66d388c2a5314d4fa5f18b95169123a26624bf119d"
+    },
+    {
+      "at": "2026-12-04T07:38:23.119Z",
+      "action": "status-changed",
+      "target": "a-9a3800fa-7a2b-43ff-bbeb-dd83d21b5f48",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:38:23.708Z",
+      "action": "status-changed",
+      "target": "a-a66c1c66-1d69-4547-9d10-e3b6486bd96e",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:38:23.950Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "3e36ce664af9b866f4e7f205e7caef67f0b0ed93fc90900f5cbe4c68f0b2317b"
+    },
+    {
+      "at": "2026-12-04T07:41:04.416Z",
+      "action": "status-changed",
+      "target": "a-640c23a8-f7cf-461a-8fa6-3196f416fcb3",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-04T07:41:04.589Z",
+      "action": "status-changed",
+      "target": "a-6c73cfb5-bf54-4670-9dc4-5e4b2dc42f3e",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-04T07:41:04.761Z",
+      "action": "artifact-registered",
+      "artifactId": "a-16b14299-6820-49b5-89c3-719a8b298778",
+      "path": "attachments/OC_雾枝_完整主设定_v2.14.yaml",
+      "storage": "saved",
+      "sha256": "81a0dd7e44621e4a0168113088c6e5095b0f6291c8494836979af85b0616eb0f"
+    },
+    {
+      "at": "2026-12-04T07:41:04.939Z",
+      "action": "status-changed",
+      "target": "a-a66c1c66-1d69-4547-9d10-e3b6486bd96e",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:41:05.561Z",
+      "action": "status-changed",
+      "target": "a-16b14299-6820-49b5-89c3-719a8b298778",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:41:05.840Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "17c57562e1321c7078ffcb76b21d2229535b9d154421d993fd93c81337731c46"
+    },
+    {
+      "at": "2026-12-04T07:42:28.065Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a4112493-ff7d-40e7-94c4-79c13beac3a0",
+      "path": "attachments/OC_雾枝_完整主设定_v2.15.yaml",
+      "storage": "saved",
+      "sha256": "06a8741b8a70f606dbc65459ac7feeb117f369f2b9720ed8ca79787d53a13ed0"
+    },
+    {
+      "at": "2026-12-04T07:42:28.250Z",
+      "action": "status-changed",
+      "target": "a-16b14299-6820-49b5-89c3-719a8b298778",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:42:28.853Z",
+      "action": "status-changed",
+      "target": "a-a4112493-ff7d-40e7-94c4-79c13beac3a0",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:42:29.117Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "18e9db7a8b595b2399e4aee23e8d04a923609f7ec1dd4033df6a5eac17bcac02"
+    },
+    {
+      "at": "2026-12-04T07:45:36.776Z",
+      "action": "artifact-registered",
+      "artifactId": "a-015ce919-1648-456e-a63a-607274f68da4",
+      "path": "images/08_组件设计/15岁_深蓝常服三视图_整合探索_v1.png",
+      "storage": "saved",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373"
+    },
+    {
+      "at": "2026-12-04T07:45:37.050Z",
+      "action": "status-changed",
+      "target": "a-015ce919-1648-456e-a63a-607274f68da4",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T07:50:44.522Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6155668a-e218-44cd-ab2c-af07578f0402",
+      "path": "images/09_终稿/深蓝常服_2026-12-04.png",
+      "storage": "saved",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373"
+    },
+    {
+      "at": "2026-12-04T07:51:37.662Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0000b3c-7694-4aa7-b1db-d62b5e826bc7",
+      "path": "attachments/OC_雾枝_完整主设定_v2.16.yaml",
+      "storage": "saved",
+      "sha256": "91684f8f39b5f4aeff211544dcecf3bbe198748b57712754517a2d819d2a613d"
+    },
+    {
+      "at": "2026-12-04T07:51:37.852Z",
+      "action": "status-changed",
+      "target": "a-a4112493-ff7d-40e7-94c4-79c13beac3a0",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:51:38.783Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "62b84f975725f91fe044cf2d3e49e74471e74aef0fc38101a349f747a7819301"
+    },
+    {
+      "at": "2026-12-04T07:51:47.968Z",
+      "action": "status-changed",
+      "target": "a-6155668a-e218-44cd-ab2c-af07578f0402",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:51:48.593Z",
+      "action": "status-changed",
+      "target": "a-d0000b3c-7694-4aa7-b1db-d62b5e826bc7",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:51:48.842Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "c6e7c929bfcdfb37db4e2abf22df17fe94f95191268c20300125f1027c4295a7"
+    },
+    {
+      "at": "2026-12-04T07:52:51.110Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "01e6ce25a0cbb1d4d925e39f819cc882f6fc3505fff6f8e5d2b8017f3bcb3723"
+    },
+    {
+      "at": "2026-12-04T07:53:13.207Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c6e4c5af-94ba-46a3-981a-eb0776d1b1d5",
+      "path": "attachments/OC_雾枝_完整主设定_v2.17.yaml",
+      "storage": "saved",
+      "sha256": "dada0a977a53c1164571837589ac0a9403eb48ee30c84c4c8a2482d6d5689967"
+    },
+    {
+      "at": "2026-12-04T07:53:13.385Z",
+      "action": "status-changed",
+      "target": "a-d0000b3c-7694-4aa7-b1db-d62b5e826bc7",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:53:13.996Z",
+      "action": "status-changed",
+      "target": "a-c6e4c5af-94ba-46a3-981a-eb0776d1b1d5",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:53:14.251Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "76c0c9756c7bd4073ff9d342a13c2c0e0b17cb3187c72aca68546f02810b9dfc"
+    },
+    {
+      "at": "2026-12-04T07:55:44.815Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fc26c4e4-6166-45d2-8cf8-dd064038ea8d",
+      "path": "images/09_终稿/银枝叠裾裙_2026-12-04.png",
+      "storage": "saved",
+      "sha256": "e1a4a49d719886f7f68c4220c4913c95697e36717bed7c54721029c65276c373"
+    },
+    {
+      "at": "2026-12-04T07:55:44.999Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6a4f72cc-422a-4b3c-85ec-1ddcde9d5012",
+      "path": "images/08_组件设计/金枝系带裙_2026-12-04.png",
+      "storage": "saved",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0"
+    },
+    {
+      "at": "2026-12-04T07:56:21.994Z",
+      "action": "artifact-registered",
+      "artifactId": "a-27e22247-267d-4af9-95f8-9d6df812f86e",
+      "path": "attachments/OC_雾枝_完整主设定_v2.18.yaml",
+      "storage": "saved",
+      "sha256": "0b1471d92e2ae6e9657c005b2fbc54b5398be148ddd696fd7ed179131978d1ac"
+    },
+    {
+      "at": "2026-12-04T07:56:22.175Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "e35b38f04d37c2f3aecde90206e79b541e2bd0fe014af369d8cf80fb292d1368"
+    },
+    {
+      "at": "2026-12-04T07:56:22.363Z",
+      "action": "status-changed",
+      "target": "a-6155668a-e218-44cd-ab2c-af07578f0402",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:56:22.971Z",
+      "action": "status-changed",
+      "target": "a-fc26c4e4-6166-45d2-8cf8-dd064038ea8d",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:56:23.188Z",
+      "action": "status-changed",
+      "target": "a-c6e4c5af-94ba-46a3-981a-eb0776d1b1d5",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T07:56:23.885Z",
+      "action": "status-changed",
+      "target": "a-27e22247-267d-4af9-95f8-9d6df812f86e",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T07:56:24.185Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "5b634e7b6a8e97dc6f08354545afa346b1448470fb1c5f9fe7bb8bd47e8f442e"
+    },
+    {
+      "at": "2026-12-04T08:00:10.389Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6add49a0-4d50-4819-9231-af013b7a0c45",
+      "path": "images/09_终稿/人物部件_2026-12-04.png",
+      "storage": "saved",
+      "sha256": "c3eb29054e3b96e2fa1e632ce4ad7b389ec688ff0c8703edabed76dc36187a94"
+    },
+    {
+      "at": "2026-12-04T08:00:45.639Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c56ed207-09ff-435a-b03d-ff1cadfbe57c",
+      "path": "attachments/OC_雾枝_完整主设定_v2.19.yaml",
+      "storage": "saved",
+      "sha256": "21bf6253e91cd6ee54bdc3d58a9b6374bf81d2a8799decb6a349b55b26c76ddf"
+    },
+    {
+      "at": "2026-12-04T08:00:46.345Z",
+      "action": "status-changed",
+      "target": "a-6add49a0-4d50-4819-9231-af013b7a0c45",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T08:00:46.568Z",
+      "action": "status-changed",
+      "target": "a-27e22247-267d-4af9-95f8-9d6df812f86e",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T08:00:47.318Z",
+      "action": "status-changed",
+      "target": "a-c56ed207-09ff-435a-b03d-ff1cadfbe57c",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T08:00:47.620Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "a23feb1fe0bcbed0764e2eaa090adeb81cb4a0f1b52a1200ccbcbc8efb4c31ef"
+    },
+    {
+      "at": "2026-12-04T08:30:44.406Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c873bde6-c25d-41f5-b2c3-ba45bd809d23",
+      "path": "images/08_组件设计/15岁_面部固定v2_现设定探索_v1.png",
+      "storage": "saved",
+      "sha256": "3024f6a601e124494a7437084d0326b3d4d27ae9f138c8c8d8f35026d47c795e"
+    },
+    {
+      "at": "2026-12-04T08:30:44.676Z",
+      "action": "status-changed",
+      "target": "a-c873bde6-c25d-41f5-b2c3-ba45bd809d23",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T08:37:15.622Z",
+      "action": "status-changed",
+      "target": "a-c873bde6-c25d-41f5-b2c3-ba45bd809d23",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-04T08:37:15.806Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f73526c0-e096-4f54-9b61-9d3ef3e60b4b",
+      "path": "images/08_组件设计/银枝叠裾裙_面部固定v2三视图探索_v1.png",
+      "storage": "saved",
+      "sha256": "9e9673e21fc0795e3a7c12696c429e5f23058c222911fa2905c4080bdc17797e"
+    },
+    {
+      "at": "2026-12-04T08:37:16.019Z",
+      "action": "status-changed",
+      "target": "a-f73526c0-e096-4f54-9b61-9d3ef3e60b4b",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T08:43:51.656Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
+      "path": "images/08_组件设计/雾枝_人物设计稿_银枝叠裾裙_v1.png",
+      "storage": "saved",
+      "sha256": "c574922bff4904a6985c0eeda2fc10b50e26538561be4bbcded8da2cb83798f3"
+    },
+    {
+      "at": "2026-12-04T08:43:51.905Z",
+      "action": "status-changed",
+      "target": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-04T08:46:53.111Z",
+      "action": "status-changed",
+      "target": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
+      "from": "discarded",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T08:47:37.954Z",
+      "action": "artifact-registered",
+      "artifactId": "a-99070e76-431f-4525-931f-35af163be595",
+      "path": "attachments/OC_雾枝_完整主设定_v2.20.yaml",
+      "storage": "saved",
+      "sha256": "50337dc2e0b364aa864a2264b612edc931d507d24d47b10bb32923bea5e83208"
+    },
+    {
+      "at": "2026-12-04T08:47:38.138Z",
+      "action": "status-changed",
+      "target": "a-c56ed207-09ff-435a-b03d-ff1cadfbe57c",
+      "from": "selected",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-04T08:47:38.812Z",
+      "action": "status-changed",
+      "target": "a-99070e76-431f-4525-931f-35af163be595",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-04T08:47:39.078Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "41cace3c30990e89fb7bf58c91eeaefd8d145462f7944ccaab8f08b7a9daaebb"
+    },
+    {
+      "at": "2026-12-04T08:47:54.287Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "81123ce55c86e970a44a71bcdd35069d6c6de45b31cb28dfde2517339ce674bc"
+    },
+    {
+      "at": "2026-12-04T08:48:03.395Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
+      "path": "html/oc-gallery-v1/index.html",
+      "storage": "saved",
+      "sha256": "ea4c36f027e897bdd196bb93b5433c6fcaad79541a284c730fb90cf863a64b53"
     }
   ]
 }

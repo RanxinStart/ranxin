@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "youguan-app-icons",
+  "title": "柚罐应用图标",
+  "status": "archived",
+  "createdAt": "2026-12-02T15:56:50.580Z",
+  "updatedAt": "2026-12-02T16:04:59.220Z",
+  "artifacts": [
+    {
+      "id": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+      "path": "images/youguan-plum-v1.webp",
+      "title": "柚金发 · 深紫背景",
+      "note": "初版 Galgame 图标，原创角色与对白框，1024 × 1024 无损 WebP。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T16:01:07.264Z",
+      "sha256": "6310e1b6ff3893618cad599330302270a4df00770d8cc0132c82b4386c90c326",
+      "bytes": 699626
+    },
+    {
+      "id": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
+      "path": "images/youguan-transparent-v1.webp",
+      "title": "柚金发 · 透明背景",
+      "note": "初版透明变体，保留角色与对白框，1024 × 1024 无损 WebP。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T16:01:07.412Z",
+      "sha256": "97c2ed6b4b8edcde71fead989a24dccb0fd1a250cc5318806e27d109a0f2d738",
+      "bytes": 622672
+    },
+    {
+      "id": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+      "path": "images/youguan-mint-gold-v2.webp",
+      "title": "淡绿发金瞳 · 平涂透明版（当前应用图标）",
+      "note": "当前用于柚罐的正式图标。硬边阴影与剪影式平涂，1024 × 1024 无损 WebP。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T16:01:07.538Z",
+      "sha256": "26282c190196bb4f8e56480a4c3f628a8ee7fb5d33ade6c0ab517c97196521ea",
+      "bytes": 537934
+    },
+    {
+      "id": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+      "path": "images/youguan-mint-gold-manga-v3.webp",
+      "title": "淡绿发金瞳 · 漫画透明版",
+      "note": "沿用同一角色设定与对白框，加入发丝排线、轻腮红和柔和阴影。1024 × 1024 无损 WebP。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T16:01:07.677Z",
+      "sha256": "25d5ac2a776313da04948f5465cb5363cbe92bde4bce999d460783cf142a4625",
+      "bytes": 605444
+    },
+    {
+      "id": "a-b75b6092-fe31-4c25-a462-2699e8164074",
+      "path": "images/youguan-mint-gold-soft-v4.webp",
+      "title": "淡绿发金瞳 · 柔光透明版",
+      "note": "参考圆润线条、浅色渐变、粉紫反光和柔和腮红，保留原角色配色与对白框。1024 × 1024 无损 WebP。",
+      "status": "archived",
+      "storage": "saved",
+      "updatedAt": "2026-12-02T16:04:59.220Z",
+      "sha256": "eaaba24b9c7b5babddb652b19aae09116cb4c3e94c2508a63aac0971f13cefb6",
+      "bytes": 543236
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-02T15:56:50.580Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-02T15:56:50.760Z",
+      "action": "artifact-registered",
+      "artifactId": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+      "path": "images/youguan-plum-v1.webp",
+      "storage": "saved",
+      "sha256": "6310e1b6ff3893618cad599330302270a4df00770d8cc0132c82b4386c90c326"
+    },
+    {
+      "at": "2026-12-02T15:56:50.921Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
+      "path": "images/youguan-transparent-v1.webp",
+      "storage": "saved",
+      "sha256": "97c2ed6b4b8edcde71fead989a24dccb0fd1a250cc5318806e27d109a0f2d738"
+    },
+    {
+      "at": "2026-12-02T16:01:06.934Z",
+      "action": "artifact-registered",
+      "artifactId": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+      "path": "images/youguan-mint-gold-v2.webp",
+      "storage": "saved",
+      "sha256": "26282c190196bb4f8e56480a4c3f628a8ee7fb5d33ade6c0ab517c97196521ea"
+    },
+    {
+      "at": "2026-12-02T16:01:07.066Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+      "path": "images/youguan-mint-gold-manga-v3.webp",
+      "storage": "saved",
+      "sha256": "25d5ac2a776313da04948f5465cb5363cbe92bde4bce999d460783cf142a4625"
+    },
+    {
+      "at": "2026-12-02T16:01:07.264Z",
+      "action": "status-changed",
+      "target": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T16:01:07.412Z",
+      "action": "status-changed",
+      "target": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T16:01:07.538Z",
+      "action": "status-changed",
+      "target": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T16:01:07.677Z",
+      "action": "status-changed",
+      "target": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T16:01:07.821Z",
+      "action": "status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
+    },
+    {
+      "at": "2026-12-02T16:04:59.090Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b75b6092-fe31-4c25-a462-2699e8164074",
+      "path": "images/youguan-mint-gold-soft-v4.webp",
+      "storage": "saved",
+      "sha256": "eaaba24b9c7b5babddb652b19aae09116cb4c3e94c2508a63aac0971f13cefb6"
+    },
+    {
+      "at": "2026-12-02T16:04:59.220Z",
+      "action": "status-changed",
+      "target": "a-b75b6092-fe31-4c25-a462-2699e8164074",
+      "from": "draft",
+      "to": "archived"
+    }
+  ]
+}
