@@ -1,19 +1,36 @@
 <script setup lang="ts">
-import { inject, onMounted, shallowRef } from "vue";
+import { inject, onMounted, onUnmounted, shallowRef } from "vue";
 import { appContextKey } from "@/desktop/types";
 import SceneCategoriesApp from "./sceneApps/SceneCategoriesApp.vue";
 import ScenePreviewApp from "./sceneApps/ScenePreviewApp.vue";
 import type { SceneSession } from "./sceneSession";
 
-const app = inject(appContextKey);
-if (!app) throw new Error("应用上下文不可用");
+const injected = inject(appContextKey);
+if (!injected) throw new Error("应用上下文不可用");
+const app = injected;
 const session = shallowRef<SceneSession | null>(null);
-onMounted(async () => {
-  session.value = (await app.request(
-    "prompt-composer-scene",
-    "scene-session.v1",
-    null,
-  )) as SceneSession;
+let retryTimer: number | undefined;
+
+async function connect() {
+  try {
+    session.value = (await app.request(
+      "prompt-composer-scene",
+      "scene-session.v1",
+      null,
+    )) as SceneSession;
+  } catch {
+    // 父应用是异步组件，首次快速打开子应用时能力可能还没注册，等待重试
+  }
+}
+
+onMounted(() => {
+  void connect();
+  retryTimer = window.setInterval(() => {
+    if (!session.value) void connect();
+  }, 200);
+});
+onUnmounted(() => {
+  if (retryTimer) window.clearInterval(retryTimer);
 });
 </script>
 <template>

@@ -8,16 +8,20 @@ export type AppId =
   | "prompt-composer-scene"
   | "scene-categories"
   | "scene-preview"
-  | "scene-manager";
+  | "scene-manager"
+  | "gilbert-obfuscator"
+  | "config-hub";
 export interface AppDefinition {
   id: AppId;
   name: string;
-  icon: string;
+  /** 图标库组件（lucide-vue），供桌面、dock、窗口标题统一渲染 */
+  icon: Component;
   color: string;
   parentId?: AppId;
   windowKind?: "side-panel";
   component: () => Promise<{ default: Component }>;
 }
+export type WindowSource = "desktop" | "dock" | "app";
 export interface AppWindow {
   id: string;
   appId: AppId;
@@ -25,11 +29,13 @@ export interface AppWindow {
   parentWindowId?: string;
   minimized: boolean;
   order: number;
+  /** 打开来源，决定窗口动画的起点；dock 来源会从底部图标蹦出 */
+  source?: WindowSource;
 }
 export interface AppContext {
   readonly appId: AppId;
   readonly params: unknown;
-  open(appId: AppId, params?: unknown): void;
+  open(appId: AppId, params?: unknown, source?: WindowSource): void;
   close(): void;
   provide(name: string, handler: (payload: unknown) => unknown | Promise<unknown>): () => void;
   request(appId: AppId, name: string, payload: unknown): Promise<unknown>;

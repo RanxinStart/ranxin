@@ -1,31 +1,45 @@
+import {
+  CaseSensitive,
+  Clapperboard,
+  FolderTree,
+  Gavel,
+  Network,
+  PenLine,
+  Shuffle,
+  SlidersHorizontal,
+  Sparkles,
+  UserRoundCog,
+  Workflow,
+} from "@lucide/vue";
+import type { Component } from "vue";
 import type { AppDefinition, AppId } from "./types";
 
 export const apps: Record<AppId, AppDefinition> = {
   "dnf-auction-calculator": {
     id: "dnf-auction-calculator",
     name: "竞拍计算器",
-    icon: "⚔",
+    icon: Gavel,
     color: "#e77c56",
     component: () => import("@/tools/DnfAuctionCalculator/CalculatorApp.vue"),
   },
   "text-draft": {
     id: "text-draft",
     name: "文字草稿",
-    icon: "✎",
+    icon: PenLine,
     color: "#edaa55",
     component: () => import("@/tools/WorkspaceDemo/TextDraft.vue"),
   },
   "text-transform": {
     id: "text-transform",
     name: "文字处理",
-    icon: "Aa",
+    icon: CaseSensitive,
     color: "#7786dd",
     component: () => import("@/tools/WorkspaceDemo/TextTransform.vue"),
   },
   "prompt-composer-role": {
     id: "prompt-composer-role",
     name: "角色部位替换",
-    icon: "◧",
+    icon: UserRoundCog,
     color: "#6f8fc7",
     component: () => import("@/tools/PromptComposer/RoleApp.vue"),
   },
@@ -33,7 +47,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "prompt-composer-scene",
     windowKind: "side-panel",
     name: "分场景构建",
-    icon: "◇",
+    icon: Workflow,
     color: "#c98f6b",
     component: () => import("@/tools/PromptComposer/SceneApp.vue"),
   },
@@ -41,7 +55,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "scene-categories",
     parentId: "prompt-composer-scene",
     name: "分类与具体值",
-    icon: "▦",
+    icon: FolderTree,
     color: "#b48a4e",
     component: () => import("@/tools/PromptComposer/SceneSubApp.vue"),
   },
@@ -49,15 +63,32 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "scene-preview",
     parentId: "prompt-composer-scene",
     name: "预览与结果",
-    icon: "◫",
+    icon: Network,
     color: "#8991c5",
     component: () => import("@/tools/PromptComposer/SceneSubApp.vue"),
   },
   "scene-manager": {
     id: "scene-manager",
     name: "场景参数管理器",
-    icon: "▦",
+    icon: Clapperboard,
     color: "#7fa48c",
     component: () => import("@/tools/SceneManager/SceneManagerApp.vue"),
   },
+  "gilbert-obfuscator": {
+    id: "gilbert-obfuscator",
+    name: "Gilbert 图片混淆器",
+    icon: Shuffle,
+    color: "#9b8cd7",
+    component: () => import("@/tools/GilbertObfuscator/GilbertApp.vue"),
+  },
+  "config-hub": {
+    id: "config-hub",
+    name: "ConfigHub 配置管理器",
+    icon: SlidersHorizontal,
+    color: "#64748b",
+    component: () => import("@/tools/ConfigHub/ConfigHubApp.vue"),
+  },
 };
+
+/** 未迁移的旧工具在桌面使用的是通用图标 */
+export const legacyAppIcon: Component = Sparkles;

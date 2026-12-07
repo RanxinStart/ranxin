@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getAuthToken } from "@/auth/useAuth";
 import type {
   ConfigDetail,
   ConfigSummary,
@@ -13,19 +14,16 @@ import type {
   ValidateResult,
 } from "./types";
 
-const TOKEN_KEY = "ranxin_cfg_token";
-
-export function getToken(): string {
-  return localStorage.getItem(TOKEN_KEY) || "";
-}
-
-export function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
-}
+/**
+ * 登录态已上移到全局 auth 模块（所有 app 共用一套登录系统）。
+ * 这里保留 getToken/clearToken 的导出别名，兼容既有调用点。
+ */
+export {
+  getAuthToken as getToken,
+  login,
+  logout as clearToken,
+  logout,
+} from "@/auth/useAuth";
 
 export const cfgApi = axios.create({
   baseURL: "/api/cfg",
@@ -33,7 +31,7 @@ export const cfgApi = axios.create({
 });
 
 cfgApi.interceptors.request.use((config) => {
-  const token = getToken();
+  const token = getAuthToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -46,12 +44,6 @@ cfgApi.interceptors.response.use(
     return Promise.reject(error);
   },
 );
-
-export async function login(username: string, password: string): Promise<string> {
-  const { data } = await axios.post("/api/auth/login", { username, password });
-  setToken(data.token);
-  return data.token;
-}
 
 type ErrorResponse = { status?: number; data?: { error?: string } };
 

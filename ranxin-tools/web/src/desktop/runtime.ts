@@ -1,8 +1,21 @@
 import { reactive } from "vue";
 import { apps } from "./apps";
-import type { AppContext, AppId, AppWindow } from "./types";
+import type { AppContext, AppId, AppWindow, WindowSource } from "./types";
 
 type Handler = (payload: unknown) => unknown | Promise<unknown>;
+
+/** 动画锚点：实时从 DOM 查询图标位置，避免 ref 注册时机导致拿到 0/过期坐标 */
+export type Anchor = { x: number; y: number; size: number };
+
+export function getAppAnchor(kind: WindowSource, appId: AppId): Anchor | undefined {
+  const selector = kind === "dock" ? `[data-dock-app="${appId}"]` : `[data-desktop-app="${appId}"]`;
+  const el = document.querySelector<HTMLElement>(selector);
+  if (!el) return undefined;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width || !rect.height) return undefined;
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, size: rect.width };
+}
+
 export function createDesktop() {
   const windows = reactive<AppWindow[]>([]);
   const handlers = new Map<string, { owner: string; handler: Handler }>();
@@ -19,7 +32,19 @@ export function createDesktop() {
     win.order = others.length;
     win.minimized = false;
   }
-  function open(appId: AppId, params?: unknown) {
+  /** dock 点击：已置顶的窗口最小化，否则从 dock 恢复并置顶 */
+  function toggle(id: string) {
+    const win = windows.find((item) => item.id === id);
+    if (!win) return;
+    const topOrder = windows.reduce((max, item) => Math.max(max, item.order), -1);
+    if (!win.minimized && win.order === topOrder) {
+      win.minimized = true;
+      return;
+    }
+    win.source = "dock";
+    focus(id);
+  }
+  function open(appId: AppId, params?: unknown, source: WindowSource = "app") {
     if (!apps[appId]) throw new Error(`应用不存在: ${appId}`);
     const definition = apps[appId];
     const parent = definition.parentId
@@ -30,6 +55,7 @@ export function createDesktop() {
     const existing = windows.find((item) => item.appId === appId);
     if (existing) {
       existing.params = params;
+      existing.source = source;
       focus(existing.id);
       return;
     }
@@ -40,6 +66,7 @@ export function createDesktop() {
       params,
       minimized: false,
       order: windows.length,
+      source,
     });
   }
   function close(id: string) {
@@ -56,7 +83,7 @@ export function createDesktop() {
       get params() {
         return win.params;
       },
-      open,
+      open: (target: AppId, params?: unknown, from?: WindowSource) => open(target, params, from),
       close: () => close(win.id),
       provide(name, handler) {
         const key = `${win.appId}:${name}`;
@@ -73,5 +100,5 @@ export function createDesktop() {
       },
     };
   }
-  return { windows, open, focus, close, context };
+  return { windows, open, focus, toggle, close, context };
 }
