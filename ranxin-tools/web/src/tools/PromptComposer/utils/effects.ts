@@ -17,6 +17,10 @@ export function applySceneEffect(text: string, kind: SceneEffectKind): string {
       .join(" ")
       .replace(/[ \t]{2,}/g, " ");
   }
+  if (kind === "merge-spaces") {
+    // 合并连续空格（含制表符）为一个，保留换行
+    return text.replace(/[ \t]{2,}/g, " ");
+  }
   if (kind === "dedupe-lines") {
     // 逐行去重 + 去空行，按 trim 后比较，保留首次出现顺序
     const seen = new Set<string>();
@@ -33,7 +37,9 @@ export function applySceneEffect(text: string, kind: SceneEffectKind): string {
 }
 
 /**
- * 按节点链顺序拼接文本，并在效果器节点处对已累积文本做变换。
+ * 按节点链顺序拼接文本。值节点之间始终用 \n 分隔（即分类之间分行）。
+ * - no-wrap：值级效果器，把每个分类值内部的换行改为空格，分类之间仍分行；位置不影响结果。
+ * - dedupe-lines：段级效果器，在链中所在位置对累积文本逐行去重。
  * 只拼接所选值的内容，不添加任何固定文案。
  */
 export function buildScenePrompt(
@@ -48,17 +54,32 @@ export function buildScenePrompt(
     return value ? (value.desc ?? "").trim() : "";
   };
 
+  const effectList = effects ?? [];
+  const noWrap = effectList.some((effect) => effect.kind === "no-wrap");
+  const mergeSpaces = effectList.some((effect) => effect.kind === "merge-spaces");
+  // 值级效果器：换行 → 空格、合并相邻空格；分类之间的分隔在拼接阶段用 \n 加上，不受影响
+  // 顺序：先 no-wrap（换行可能生成连续空格），再 merge-spaces 收敛
+  const normalizeValue = (text: string): string => {
+    let out = text;
+    if (noWrap) out = applySceneEffect(out, "no-wrap");
+    if (mergeSpaces) out = applySceneEffect(out, "merge-spaces");
+    return out;
+  };
+
   const contentById = new Map<string, string>();
   if (instances?.length) {
     for (const instance of instances) {
-      contentById.set(instance.id, contentOf(instance.categoryId, instance.valueId));
+      contentById.set(
+        instance.id,
+        normalizeValue(contentOf(instance.categoryId, instance.valueId)),
+      );
     }
   } else {
     for (const [categoryId, valueId] of Object.entries(state.slots)) {
-      contentById.set(categoryId, contentOf(categoryId, valueId));
+      contentById.set(categoryId, normalizeValue(contentOf(categoryId, valueId)));
     }
   }
-  const effectById = new Map((effects ?? []).map((effect) => [effect.id, effect.kind]));
+  const effectById = new Map(effectList.map((effect) => [effect.id, effect.kind]));
 
   const rank = new Map(order?.map((id, index) => [id, index]) ?? []);
   const allIds = [...contentById.keys(), ...effectById.keys()];
@@ -72,7 +93,8 @@ export function buildScenePrompt(
   for (const id of ordered) {
     const effect = effectById.get(id);
     if (effect) {
-      text = applySceneEffect(text, effect);
+      // no-wrap 已在值收集阶段处理；这里只处理段级效果器
+      if (effect === "dedupe-lines") text = applySceneEffect(text, effect);
       continue;
     }
     const content = contentById.get(id);
