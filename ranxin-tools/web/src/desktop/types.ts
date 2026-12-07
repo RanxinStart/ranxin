@@ -11,7 +11,8 @@ export type AppId =
   | "scene-manager"
   | "gilbert-obfuscator"
   | "config-hub"
-  | "clipboard-tray";
+  | "clipboard-tray"
+  | "browser";
 export interface AppDefinition {
   id: AppId;
   name: string;
