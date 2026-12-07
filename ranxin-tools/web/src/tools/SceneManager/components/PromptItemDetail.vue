@@ -14,9 +14,10 @@ import {
 } from "@lucide/vue";
 import { useFunctionComponent, usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
 import { useClipboard } from "@vueuse/core";
-import { computed, onMounted, ref } from "vue";
+import { computed, inject, onMounted, ref } from "vue";
 import { apiClient } from "@/composables/useApi";
 import { useConfirm } from "@/composables/useConfirm";
+import { appContextKey } from "@/desktop/types";
 import ChildResultDetail from "@/popup/scene-manager/ChildResultDetail.vue";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import PrePromptManager from "@/popup/scene-manager/PrePromptManager.vue";
@@ -178,10 +179,16 @@ async function openPrePromptManager() {
   if (picked) editablePrePrompt.value = picked.content;
 }
 
+const desktopApp = inject(appContextKey, null);
+
 async function openResultModal() {
   const result = (await useFunctionComponent({
     component: ResultFormModal,
-    props: { initialPrompt: editableCurrentPrompt.value },
+    props: {
+      initialPrompt: editableCurrentPrompt.value,
+      ...(desktopApp ? { local: true } : {}),
+    },
+    ...(desktopApp ? { viewId: desktopApp.appId } : {}),
   })) as ResultFormModalResult | null;
   if (!result || !props.item?.id) return;
 
