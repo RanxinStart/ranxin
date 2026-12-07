@@ -68,7 +68,15 @@ const nodeHeight = () => (isEffect() ? 160 : GRAPH_NODE_HEIGHT);
         <div class="flex min-h-0 flex-1 flex-col justify-center px-4">
           <p class="truncate text-base font-semibold text-slate-800">{{ node.effectName }}</p>
           <p class="mt-1.5 text-xs leading-5 text-slate-500">{{ node.effectDescription }}</p>
-          <p class="mt-2 text-[11px] text-slate-400">对上游文本生效，再传给下游</p>
+          <p class="mt-2 text-[11px] text-slate-400">
+            {{
+              node.effectKind === "dedupe-lines"
+                ? "对上游文本生效，再传给下游"
+                : node.effectKind === "no-wrap" || node.effectKind === "merge-spaces"
+                  ? "作用于每个分类的值，位置不限"
+                  : "当前版本不支持该效果器"
+            }}
+          </p>
         </div>
       </template>
 

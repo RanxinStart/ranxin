@@ -415,9 +415,7 @@ fn validate_payload(payload: &ComposerWorkspacePayload) -> Result<(), AppError> 
         if !node_ids.insert(effect.id) {
             return Err(AppError::BadRequest("存在重复的节点 ID".to_string()));
         }
-        if effect.kind != "no-wrap" && effect.kind != "dedupe-lines" {
-            return Err(AppError::BadRequest("未知的效果器类型".to_string()));
-        }
+        // kind 由前端定义并解释，后端只做字符串存储，不校验取值范围
     }
     if payload.graph.links.len() > 1_000 {
         return Err(AppError::BadRequest("连线数量超过上限".to_string()));

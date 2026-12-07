@@ -110,17 +110,19 @@ function normalizeGraph(raw: unknown): SceneGraphState {
           !!link && typeof link.from === "string" && typeof link.to === "string",
       )
     : [];
-  const kinds: SceneEffectKind[] = ["no-wrap", "dedupe-lines"];
+  // 效果器类型由前端解释，存储层只保存字符串；这里不从服务端数据里过滤未知 kind，
+  // 以免旧前端丢掉新版新增的效果器节点。
   const effects = Array.isArray(value.effects)
     ? value.effects.filter(
         (item): item is NonNullable<typeof item> =>
-          !!item &&
-          typeof item.id === "string" &&
-          typeof item.kind === "string" &&
-          kinds.includes(item.kind as SceneEffectKind),
+          !!item && typeof item.id === "string" && typeof item.kind === "string",
       )
     : [];
-  return { positions, links, effects: effects.map((item) => ({ id: item.id, kind: item.kind })) };
+  return {
+    positions,
+    links,
+    effects: effects.map((item) => ({ id: item.id, kind: item.kind as SceneEffectKind })),
+  };
 }
 
 function normalizeTemplates(raw: unknown): SceneTemplate[] {

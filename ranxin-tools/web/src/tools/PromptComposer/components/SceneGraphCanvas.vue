@@ -50,7 +50,12 @@ const nodes = computed<GraphNodeView[]>(() => {
     pos: session.graph.positionOf(item.id, index),
   }));
   const effects: GraphNodeView[] = session.graph.graph.value.effects.map((effect) => {
-    const def = SCENE_EFFECTS[effect.kind];
+    // 未知 kind 可能来自更新版本的前端，给占位定义保证节点可见、可删除，不崩溃
+    const def = SCENE_EFFECTS[effect.kind] ?? {
+      name: `未知效果器（${effect.kind}）`,
+      description: "当前版本不支持该效果器，请升级后用创建它的版本打开",
+      color: "#64748b",
+    };
     return {
       kind: "effect",
       id: effect.id,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ListFilter, TextWrap } from "@lucide/vue";
+import { Combine, ListFilter, TextWrap } from "@lucide/vue";
 import { onClickOutside, useEventListener, useWindowSize } from "@vueuse/core";
 import { ref } from "vue";
 import type { SceneEffectKind } from "../types";
@@ -15,8 +15,9 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 
 const items: Array<{ kind: SceneEffectKind; label: string; hint: string; icon: typeof TextWrap }> =
   [
-    { kind: "no-wrap", label: "场景文字不换行", hint: "合并为一行", icon: TextWrap },
+    { kind: "no-wrap", label: "场景文字不换行", hint: "值内换行改空格", icon: TextWrap },
     { kind: "dedupe-lines", label: "去除重复行", hint: "逐行去重", icon: ListFilter },
+    { kind: "merge-spaces", label: "合并相邻空格", hint: "连续空格归一", icon: Combine },
   ];
 
 function choose(kind: SceneEffectKind) {

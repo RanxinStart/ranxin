@@ -104,7 +104,7 @@ export interface SceneGraphLink {
 }
 
 /** 效果器类型：对节点链中已拼接的文本做变换 */
-export type SceneEffectKind = "no-wrap" | "dedupe-lines";
+export type SceneEffectKind = "no-wrap" | "dedupe-lines" | "merge-spaces";
 
 /** 节点图里的一个效果器实例，与值节点共用连线与拓扑顺序 */
 export interface SceneEffectInstance {
@@ -124,13 +124,18 @@ export const SCENE_EFFECTS: Record<
 > = {
   "no-wrap": {
     name: "场景文字不换行",
-    description: "把各段换行合并为一行，段落之间用空格连接",
+    description: "把每个分类值内部的换行改为空格，分类之间仍分行",
     color: "#8b5cf6",
   },
   "dedupe-lines": {
     name: "去除重复行",
     description: "逐行去重并删除空行，保留首次出现顺序",
     color: "#0ea5e9",
+  },
+  "merge-spaces": {
+    name: "合并相邻空格",
+    description: "把连续的空格合并为一个，保留换行与分类分隔",
+    color: "#14b8a6",
   },
 };
 
