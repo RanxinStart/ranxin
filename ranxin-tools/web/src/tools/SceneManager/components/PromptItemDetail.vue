@@ -227,7 +227,9 @@ async function openChildDetail(child: PromptChild) {
       child,
       parentItem: promptItem.value || props.item,
       prePromptContent: childPreContent,
+      ...(desktopApp ? { local: true } : {}),
     },
+    ...(desktopApp ? { viewId: desktopApp.appId } : {}),
   })) as ChildResultDetailResult | null;
   if (result?.overwrite) {
     overwriteCurrentPrompt(child);

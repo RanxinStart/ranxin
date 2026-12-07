@@ -23,6 +23,8 @@ const props = defineProps<{
   parentItem: PromptItem;
   /** 该结果自带的前置 Prompt 文本（与父级独立） */
   prePromptContent?: string;
+  /** local=true 时遮罩只覆盖宿主 app 窗口，false 时全屏（legacy 路由默认） */
+  local?: boolean;
 }>();
 
 const visible = usePopupVisible();
@@ -374,13 +376,18 @@ async function deleteChild() {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-6 animate-fade-in"
+    :class="
+      props.local
+        ? 'pointer-events-auto absolute inset-0 z-20 flex items-center justify-center overflow-auto bg-ink/30 p-4 backdrop-blur-sm'
+        : 'fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-6 animate-fade-in'
+    "
     @click.self="handleClose"
     @keydown.self.enter="handleClose"
     @keydown.self.space.prevent="handleClose"
   >
     <div
-      class="w-full max-w-4xl h-[92vh] max-h-[92vh] bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden relative"
+      class="w-full max-w-4xl bg-[rgba(253,250,244,0.95)] rounded-[3px] shadow-dialog border border-gold-line flex flex-col overflow-hidden relative"
+      :class="props.local ? 'h-full max-h-full' : 'h-[92vh] max-h-[92vh] animate-slide-up'"
     >
       <!-- 关闭按钮：右上角 -->
       <button
@@ -392,7 +399,10 @@ async function deleteChild() {
       </button>
 
       <!-- 主视图（样式保持不变）：左侧图片，右侧面板 -->
-      <div class="flex-1 min-h-[44vh] relative overflow-hidden">
+      <div
+        class="flex-1 relative overflow-hidden"
+        :class="props.local ? 'min-h-0' : 'min-h-[44vh]'"
+      >
         <img
           v-if="coverImage"
           :src="coverImage?.cos_url"

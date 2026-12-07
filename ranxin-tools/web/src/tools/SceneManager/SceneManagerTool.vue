@@ -219,7 +219,13 @@ async function openResultDetail(result: PromptResult) {
   } as PromptItem;
   const detail = (await useFunctionComponent({
     component: ChildResultDetail,
-    props: { child: result, parentItem, prePromptContent: result.pre_prompt || "" },
+    props: {
+      child: result,
+      parentItem,
+      prePromptContent: result.pre_prompt || "",
+      ...(desktopApp ? { local: true } : {}),
+    },
+    ...(desktopApp ? { viewId: desktopApp.appId } : {}),
   })) as { refresh?: boolean; deleted?: boolean } | null;
   if (detail?.refresh || detail?.deleted) {
     await refreshAll();
