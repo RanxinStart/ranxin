@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const {sync,check,nextVersion,safePath,serve}=require('../rule-docs');
+const {syncLegacy:sync,checkLegacy:check,syncVue,checkVue,nextVersion,safePath,serve}=require('../rule-docs');
 const {classify}=require('../rule-docs/catalog');
 const {validateExploration,buildPrompt}=require('../rule-docs/exploration');
 const {validateNavigation}=require('../rule-docs/navigation');
@@ -56,6 +56,45 @@ function fixture(t){
   const review=()=>{visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(root,'docs/rule.md')));write('docs/rules/visuals.json',visuals);};
   return {root,source,catalog,visuals,write,state,review};
 }
+test('Vue rule sync versions semantic data without rewriting legacy HTML',t=>{
+  const f=fixture(t);
+  assert.equal(require('../rule-docs').sync,syncVue);
+  const legacyPage='<h1>Frozen legacy page</h1>';
+  fs.mkdirSync(path.join(f.root,'docs/rules/html'),{recursive:true});
+  f.write('docs/rules/html/fixture.html',legacyPage);
+  f.write('docs/rules/html/index.html','<h1>Frozen legacy index</h1>');
+  for(const file of [
+    'workbench/web/src/views/RuleLibraryView.vue',
+    'workbench/web/src/components/rules/RuleDocumentView.vue',
+    'workbench/web/src/components/rules/RuleSection.vue',
+    'workbench/web/src/components/rules/RuleDesign.vue',
+    'workbench/web/src/components/rules/RuleExploration.vue',
+  ]){
+    fs.mkdirSync(path.dirname(path.join(f.root,file)),{recursive:true});
+    f.write(file,'<template />');
+  }
+  syncVue(f.root);checkVue(f.root);
+  assert.equal(f.state().documents.fixture.currentVersion,'1.0');
+  assert.equal(f.state().documents.fixture.history,undefined);
+  const statePath=path.join(f.root,'docs/rules/state.json');
+  const initial=fs.readFileSync(statePath,'utf8');
+  syncVue(f.root);
+  assert.equal(fs.readFileSync(statePath,'utf8'),initial);
+
+  f.visuals.fixture.intro='The rule includes an explicit new condition.';
+  f.review();
+  assert.throws(()=>checkVue(f.root),/changed without synchronizing/);
+  syncVue(f.root);checkVue(f.root);
+  assert.equal(f.state().documents.fixture.currentVersion,'1.1');
+
+  f.write('docs/rule.md',f.source+'\nA new condition.\n');
+  f.review();syncVue(f.root,['fixture']);checkVue(f.root);
+  assert.equal(f.state().documents.fixture.currentVersion,'2.0');
+  assert.equal(fs.existsSync(path.join(f.root,'docs/rules/history')),false);
+  assert.equal(fs.existsSync(path.join(f.root,'workbench/web/src/generated/rules')),false);
+  assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8'),legacyPage);
+  assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/html/index.html'),'utf8'),'<h1>Frozen legacy index</h1>');
+});
 test('first render creates matching source, visual and HTML snapshots',t=>{
   const f=fixture(t);sync(f.root);check(f.root);
   const d=f.state().documents.fixture;assert.equal(d.currentVersion,'1.0');assert.equal(d.history.length,1);
@@ -65,6 +104,30 @@ test('first render creates matching source, visual and HTML snapshots',t=>{
 test('an unchanged render is idempotent and does not add versions',t=>{
   const f=fixture(t);sync(f.root);const before=fs.readFileSync(path.join(f.root,'docs/rules/state.json'),'utf8');
   sync(f.root);assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/state.json'),'utf8'),before);
+});
+test('changing one document updates only its page and the central directory',t=>{
+  const f=fixture(t);
+  const otherSource='# Other rule\n\nKeep this unchanged.\n';
+  f.write('docs/other.md',otherSource);
+  f.catalog.documents.push({id:'other',source:'docs/other.md',title:'Other rule',category:'Tests',purpose:'An unrelated rule',enabled:true,status:'启用'});
+  f.visuals.other={...structuredClone(f.visuals.fixture),reviewedSourceHash:hash(otherSource)};
+  f.write('docs/rules/catalog.json',f.catalog);f.write('docs/rules/visuals.json',f.visuals);
+  f.review();sync(f.root);check(f.root);
+  const otherPage=path.join(f.root,'docs/rules/html/other.html');
+  const otherBefore=fs.readFileSync(otherPage,'utf8');
+  const fixturePage=path.join(f.root,'docs/rules/html/fixture.html');
+  const fixtureBefore=fs.readFileSync(fixturePage,'utf8');
+  const indexPage=path.join(f.root,'docs/rules/html/index.html');
+  const indexBefore=fs.readFileSync(indexPage,'utf8');
+  assert.doesNotMatch(fixtureBefore,/id="directory-results"/);
+  assert.match(fixtureBefore,/href="index\.html#directory"/);
+  assert.match(indexBefore,/id="directory-results"/);
+  f.write('docs/rule.md',f.source+'\nA new exception.\n');
+  f.visuals.fixture.sections[1].items[0].points.push('Review the exception.');
+  f.review();sync(f.root);check(f.root);
+  assert.equal(fs.readFileSync(otherPage,'utf8'),otherBefore);
+  assert.notEqual(fs.readFileSync(fixturePage,'utf8'),fixtureBefore);
+  assert.notEqual(fs.readFileSync(indexPage,'utf8'),indexBefore);
 });
 test('changed Markdown is blocked until its semantic visual is reviewed',t=>{
   const f=fixture(t);sync(f.root);f.write('docs/rule.md',f.source+'\nNew exception.\n');
@@ -106,7 +169,7 @@ test('historical HTML and Markdown cannot be silently overwritten',t=>{
 });
 test('an unregistered Markdown document blocks a successful render',t=>{
   const f=fixture(t);sync(f.root);f.write('docs/new.md','# Unregistered');
-  assert.throws(()=>sync(f.root),/no registered visual/);assert.equal(f.state().documents.fixture.history.length,1);
+  assert.throws(()=>sync(f.root),/no registered Vue visual/);assert.equal(f.state().documents.fixture.history.length,1);
 });
 test('major increments require an actual source or semantic change',t=>{
   const f=fixture(t);sync(f.root);assert.throws(()=>sync(f.root,['fixture']),/No semantic\/source change/);
@@ -126,8 +189,10 @@ test('classification changes regroup latest pages without changing document vers
   assert.equal(f.state().documents.fixture.currentVersion,'1.0');
   assert.equal(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),old);
   const html=fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8');
-  assert.match(html,/id="catalog-engineering"/);assert.match(html,/data-category-ids="engineering data migrations"/);
-  assert.match(html,/data-category="migrations"/);
+  const index=fs.readFileSync(path.join(f.root,'docs/rules/html/index.html'),'utf8');
+  assert.doesNotMatch(html,/id="directory-results"/);assert.match(html,/href="index\.html#directory"/);
+  assert.match(index,/id="catalog-engineering"/);assert.match(index,/data-category-ids="engineering data migrations"/);
+  assert.match(index,/data-category="migrations"/);
 });
 test('category outlines reject duplicate IDs and orphaned documents',t=>{
   const f=fixture(t);
@@ -213,17 +278,27 @@ test('orphan latest output is reported instead of silently left out of the direc
 });
 test('cross-page navigation rejects missing outputs, missing anchors and directory omissions',()=>{
   const file='docs/rules/html/one.html',index='docs/rules/html/index.html';
-  const page=extra=>'<article data-document="one"></article><h1 id="valid">One</h1>'+extra;
+  const page=(extra,directory=false)=>'<article'+(directory?' data-document="one"':'')+'></article><h1 id="valid">One</h1>'+extra;
   const config={documentIds:['one']};
   const verify=pages=>validateNavigation(pages,config,()=>{throw new Error('Unexpected read');});
-  assert.equal(verify(new Map([[index,page('<a href="one.html#valid">One</a>')],[file,page('<a href="index.html">Index</a>')]])),2);
-  assert.throws(()=>verify(new Map([[index,page('<a href="missing.html">Missing</a>')],[file,page('')]])),/no registered output/);
-  assert.throws(()=>verify(new Map([[index,page('<a href="one.html#missing">Missing</a>')],[file,page('')]])),/cross-page HTML anchor/);
+  assert.equal(verify(new Map([[index,page('<a href="one.html#valid">One</a>',true)],[file,page('<a href="index.html">Index</a>')]])),2);
+  assert.throws(()=>verify(new Map([[index,page('<a href="missing.html">Missing</a>',true)],[file,page('')]])),/no registered output/);
+  assert.throws(()=>verify(new Map([[index,page('<a href="one.html#missing">Missing</a>',true)],[file,page('')]])),/cross-page HTML anchor/);
   assert.throws(()=>verify(new Map([[index,'<h1>Missing directory card</h1>'],[file,page('')]])),/omits or duplicates/);
-  assert.throws(()=>verify(new Map([[index,page('')],[file,page('<h2 id="valid">Duplicate</h2>')]])),/Duplicate HTML anchor/);
+  assert.throws(()=>verify(new Map([[index,page('',true)],[file,page('<h2 id="valid">Duplicate</h2>')]])),/Duplicate HTML anchor/);
 });
 function gitFixture(t){
   const f=fixture(t);const git=args=>execFileSync('git',args,{cwd:f.root,encoding:'utf8',stdio:['ignore','pipe','pipe']});git(['init','-q']);
+  for(const file of [
+    'workbench/web/src/views/RuleLibraryView.vue',
+    'workbench/web/src/components/rules/RuleDocumentView.vue',
+    'workbench/web/src/components/rules/RuleSection.vue',
+    'workbench/web/src/components/rules/RuleDesign.vue',
+    'workbench/web/src/components/rules/RuleExploration.vue',
+  ]){
+    fs.mkdirSync(path.dirname(path.join(f.root,file)),{recursive:true});
+    f.write(file,'<template />');
+  }
   return {...f,git};
 }
 test('the staged snapshot catches partial staging even when the working tree passes',{timeout:120000},t=>{
@@ -233,8 +308,8 @@ test('the staged snapshot catches partial staging even when the working tree pas
     const target=path.join(f.root,'scripts',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(scripts,file),target);
   }
   const commit=message=>f.git(['-c','user.name=Rule checker test','-c','user.email=rules-test@example.invalid','-c','commit.gpgsign=false','commit','-m',message]);
-  sync(f.root);f.git(['add','--all']);installHook(f.root);commit('Valid baseline');
-  f.write('AGENTS.md',f.source+'\nNew content.\n');f.visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(f.root,'AGENTS.md')));f.write('docs/rules/visuals.json',f.visuals);sync(f.root);check(f.root);
+  syncVue(f.root);f.git(['add','--all']);installHook(f.root);commit('Valid baseline');
+  f.write('AGENTS.md',f.source+'\nNew content.\n');f.visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(f.root,'AGENTS.md')));f.write('docs/rules/visuals.json',f.visuals);syncVue(f.root);checkVue(f.root);
   f.git(['add','--','AGENTS.md']);assert.throws(()=>checkStaged(f.root),/Staged rule snapshot failed:[\s\S]*stale/);
   assert.throws(()=>commit('Must be blocked'),/Staged rule snapshot failed/);assert.equal(f.git(['rev-list','--count','HEAD']).trim(),'1');
   f.git(['add','--all']);commit('Complete source and view');assert.equal(f.git(['rev-list','--count','HEAD']).trim(),'2');
@@ -299,7 +374,7 @@ function galleryFixture(t,layout){
   const kinds=layout==='workbench'?['overview','relations','comparison','reading','states']:['opening','dialogue','collection','reading','states'];
   f.visuals.fixture.design={title:'Design sample',usage:{mode:'reference',summary:'Choose relevant forms for the actual task.'},dialogue:'A readable complete sentence.',palette:[{label:'Background',value:'#1A1A2E'},{label:'Foreground',value:'#E8E6F0'},{label:'Accent',value:'#FFB7C5'}],typography:[{role:'sans',label:'Body',sample:'Readable',reason:'System font'}],gallery:{schemaVersion:1,samples:kinds.map(kind=>({id:kind,kind,title:kind,description:'A distinct '+kind+' sample',basis:'Section 1'})),motion:layout==='workbench'?{description:'Short transitions',transitionMs:180}:{description:'Narrative motion',fadeMs:400,breatheMs:4000,textMs:40}}};
   if(layout)f.visuals.fixture.design.layout=layout;
-  f.source+='\n[Latest design samples](rules/html/fixture.html#design-preview)\n';f.write('docs/rule.md',f.source);
+  f.source+='\n[Latest design samples](http://127.0.0.1:4311/rules/fixture#design-preview)\n';f.write('docs/rule.md',f.source);
   f.write('docs/rules/catalog.json',f.catalog);f.review();return f;
 }
 test('current design galleries render five linked scenes with motion controls and isolated assets',t=>{
@@ -328,9 +403,9 @@ test('historical design imports stay intact when current designs require five sc
   assert.match(fs.readFileSync(path.join(f.root,'docs/rules/history/fixture/1.0.html'),'utf8'),/class="design-hero"/);
   assert.equal([...fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8').matchAll(/data-design-sample="/g)].length,5);
 });
-test('design Markdown must expose its own latest samples and valid specific anchors',t=>{
-  const entry='[Samples](rules/html/fixture.html#design-preview)';
-  for(const text of ['# No reference entry\n','# Old entry\n[Samples](rules/history/fixture/1.0.html#design-preview)\n','# Another design\n[Samples](rules/html/another.html#design-preview)\n','# Inline example\n\x60'+entry+'\x60\n','# Code example\n\x60\x60\x60md\n'+entry+'\n\x60\x60\x60\n',entry+'\n[Missing sample](rules/html/fixture.html#design-sample-unknown)\n']){
+test('design Markdown must expose its own Vue samples and valid specific anchors',t=>{
+  const entry='[Samples](http://127.0.0.1:4311/rules/fixture#design-preview)';
+  for(const text of ['# No reference entry\n','# Old entry\n[Samples](http://127.0.0.1:4311/rules/fixture?version=1.0#design-preview)\n','# Another design\n[Samples](http://127.0.0.1:4311/rules/another#design-preview)\n','# Inline example\n\x60'+entry+'\x60\n','# Code example\n\x60\x60\x60md\n'+entry+'\n\x60\x60\x60\n',entry+'\n[Missing sample](http://127.0.0.1:4311/rules/fixture#design-sample-unknown)\n']){
     const f=galleryFixture(t);f.write('docs/rule.md',text);f.review();assert.throws(()=>sync(f.root),/Design Markdown must link|Invalid design Markdown preview link/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
   }
 });

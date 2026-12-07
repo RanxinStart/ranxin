@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import ProjectView from "@/views/ProjectView.vue";
+import RuleLibraryView from "@/views/RuleLibraryView.vue";
 import WorkbenchView from "@/views/WorkbenchView.vue";
 
 export default createRouter({
@@ -10,6 +11,15 @@ export default createRouter({
       path: "/projects/:id",
       name: "project",
       components: { default: ProjectView, catalog: WorkbenchView },
+    },
+    { path: "/rules/:id?", name: "rules", component: RuleLibraryView },
+    {
+      path: "/docs/rules/html/:page([a-z][a-z0-9-]*).html",
+      redirect: ({ params, hash }) => ({
+        name: "rules",
+        params: params.page === "index" ? {} : { id: params.page },
+        hash,
+      }),
     },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],

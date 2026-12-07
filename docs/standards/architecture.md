@@ -284,6 +284,6 @@ ranxin-data/
 
 ## 10. 相关视觉设计
 
-可复用的视觉语言见[高可视化极简设计风格](../preferences/high-visualization-style.md)，配套[设计样张](../rules/html/visual-workbench.html#design-preview)展示色彩、排版、空间与关系表达。它只约定呈现方式，业务内容、关系和功能由实际需求确定。
+可复用的视觉语言见[高可视化极简设计风格](../preferences/high-visualization-style.md)，配套[设计样张](http://127.0.0.1:4311/rules/visual-workbench#design-preview)展示色彩、排版、空间与关系表达。它只约定呈现方式，业务内容、关系和功能由实际需求确定。
 
 视觉理念与本文件的系统架构契约分别维护。其他项目先核对既有风格选择；多套理念均适用且尚未选定时，按[设计选用规则](../guides/rule-visualization.md)比较后确定。

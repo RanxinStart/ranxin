@@ -1,6 +1,6 @@
 # 本地创作工作台
 
-适用于图片生成、独立 HTML 设计、附件整理及其状态管理。工作台同时提供本地 Bun 应用与 Bun CLI：应用浏览任务、版本工作流与快照，CLI 登记资源。本地应用不提供线上服务，不改变业务架构。工作流展示见 [流程图与规则](../docs/rules/html/workbench-local.html)，启动、命令与备份见 [使用说明](README.md)。
+适用于图片生成、独立 HTML 设计、附件整理及其状态管理。工作台同时提供本地 Bun 应用与 Bun CLI：应用浏览任务、版本工作流与快照，CLI 登记资源。本地应用不提供线上服务，不改变业务架构。工作流展示见 [流程图与规则](http://127.0.0.1:4320/rules/workbench-local)，启动、命令与备份见 [使用说明](README.md)。
 
 ## 本地应用
 
@@ -45,4 +45,4 @@
 - brief、manifest 和精选 HTML 可进 Git；images、attachments、inbox、library 默认忽略，HTML 目录内配套资源随页面版本化。不将大量原图挪进 html 来绕过约定；确需版本化的少量图片显式定向加入并说明原因。
 - 被忽略的文件必须另行备份。用户指定备份位置后运行 `backup --to "工作区之外的新目录绝对路径"`；不得把复制成功描述为已验证可恢复，跨设备恢复后运行检查并试开 HTML。备份只覆盖 workbench，不能作为整个业务仓库或凭证备份。
 - 完成创作后运行 `bun run workbench:check`，启动应用（`bun run workbench:dev` 或 `workbench:start`）确认任务、版本和快照可打开，交付任务路径与可点击预览，说明待落盘、未登记或未备份项。不自动提交、推送或部署。
-- 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改浏览层级或交互时在桌面和窄屏核对总览、版本与快照入口、资源分组及相关状态。修改本规则按根规则更新语义展示、目录关联和版本，再运行 rules:render、rules:check 与 git diff --check。
+- 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；修改浏览层级或交互时在桌面和窄屏核对总览、版本与快照入口、资源分组及相关状态。修改本规则按根规则更新语义展示、目录关联和当前版本，再运行 rules:sync、rules:check 与 git diff --check。

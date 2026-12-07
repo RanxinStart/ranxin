@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 import type { ProjectDetail, ProjectSummary, SnapshotDetail } from "@/types/workbench";
 
 const client = axios.create({ baseURL: "/api", timeout: 30000 });
@@ -20,6 +21,18 @@ export async function fetchSnapshot(id: string, snapshotId: string): Promise<Sna
     `/projects/${encodeURIComponent(id)}/snapshots/${encodeURIComponent(snapshotId)}`,
   );
   return data.snapshot;
+}
+
+export async function fetchRuleCatalog(): Promise<RuleCatalog> {
+  const { data } = await client.get<RuleCatalog>("/rules");
+  return data;
+}
+
+export async function fetchRuleDocument(id: string, version?: string): Promise<RuleDocumentDetail> {
+  const { data } = await client.get<RuleDocumentDetail>(`/rules/${encodeURIComponent(id)}`, {
+    params: version ? { version } : undefined,
+  });
+  return data;
 }
 
 export async function createSnapshot(

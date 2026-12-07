@@ -23,7 +23,7 @@
           "product-constraints",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "9c98681c11cc31200097ea4abec59b5b8bc79ca1d0e633ae43cbecbd5447876a"
+        "reviewedSourceHash": "18507a3bbea9d59ac854c0e0b01b174409d7aedf6dd2c416ffd849a1031f1680"
       }
     },
     {
@@ -189,7 +189,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255"
+        "reviewedSourceHash": "147c5aa1f02368177a5ef137808aefcfd6461633d5ddee9299d2165b12e030ee"
       }
     },
     {
@@ -212,7 +212,7 @@
           "rule-experiments",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "c4de18e8b51e1db98fd724fb2783edd7a27072eb8825f2d3db28841ba8b8c9d7"
+        "reviewedSourceHash": "40650782afab778e1543d1ee1ae162d9c3e33c43ace7d02fce089eaaee70c835"
       }
     },
     {
@@ -233,7 +233,7 @@
           "interaction-states",
           "motion-performance"
         ],
-        "reviewedSourceHash": "cbc90a0dc0d37a073b668b200eb242fbf731ffd64da1ec44dccd76b32d3e41d8"
+        "reviewedSourceHash": "4b862f4bbb23a86237342fe1ba30c5068f4de699ccadf8aa4f1a12253b43e886"
       }
     },
     {
@@ -247,7 +247,7 @@
       "status": "启用，作为探索入口；候选不自动执行",
       "associations": {
         "topics": [],
-        "reviewedSourceHash": "9b73387b2bfa13bcac48f04332c867dbd396a6e2130c9176f0cd93fcdc3aa52a",
+        "reviewedSourceHash": "0008488d8de9c4bab259d0f4fa9d8c26be0c823f51c14a29dc052f82aefc6a25",
         "notApplicableReason": "这是探索方向的导航与调研方法，不是某一候选主题的具体约定；通过头部入口和规则目录进入。"
       }
     },
@@ -274,7 +274,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "d240df703a023e8547156c6de21eaeba8ddb196b1bc71d5fe2e1bc51f9c5d816"
+        "reviewedSourceHash": "239887ed49aa911f04d3c889557633d9884fb157f1b11a9bc8f8c60213f37559"
       }
     },
     {
@@ -401,7 +401,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "b4a3caee972db92e252ea058314573577e7ce1c501ddbe4ab071d6919564e0c6"
+        "reviewedSourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f"
       }
     },
     {
@@ -421,7 +421,7 @@
           "accessibility-localization",
           "motion-performance"
         ],
-        "reviewedSourceHash": "84254c1b846a13b505c552c98bec01b8d8e13bd94c0638389c443d3381e895d7"
+        "reviewedSourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185"
       }
     },
     {
@@ -443,7 +443,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c"
+        "reviewedSourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1"
       }
     },
     {
@@ -681,7 +681,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2"
+        "reviewedSourceHash": "ee306cf93959c91dd5a53a41c855c2df1b09a1ddd270cd0f40881ec6a1e5db53"
       }
     },
     {
@@ -703,7 +703,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d"
+        "reviewedSourceHash": "de5773a0ab4d4787eeb2a2d8e6f4706dc4f36b8c8adb3b43bf135a5f853943d2"
       }
     },
     {
@@ -725,7 +725,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425"
+        "reviewedSourceHash": "97d345192dd9b563a0bc23a944560aa03a2f817518d424c5ae902e5d47d4b68a"
       }
     },
     {
@@ -747,7 +747,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df"
+        "reviewedSourceHash": "ebabbf7204299edc97c3bb55f0237e8c4170129ab06000436076b2fdac90bdd6"
       }
     },
     {
@@ -769,7 +769,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399"
+        "reviewedSourceHash": "7b588d4acb6301b80c6cd206c9d42d9da422fa843971e661be0caad8a7bbe733"
       }
     },
     {
@@ -792,7 +792,7 @@
           "conversation-style",
           "interaction-states"
         ],
-        "reviewedSourceHash": "427a6d6a454c2cb9da2f7486dcbc2c0defe52858e11dc223bc63aded2d840e74"
+        "reviewedSourceHash": "65fb36b15651e76a1fd6c704fea6e1c4bbcb12a1cfb5036d9a5c3f295c9d2cb4"
       }
     },
     {
@@ -815,7 +815,7 @@
           "api-compatibility",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "d173172d9d814eee6d2716ff1b72db7de81462f03e299c45d537a8096feec8b6"
+        "reviewedSourceHash": "c8237e61877a9d3812aaf1f691cfd8a9aad3db6ee144fbab241eaf1fd57a3df8"
       }
     },
     {

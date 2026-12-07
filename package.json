@@ -8,6 +8,7 @@
     "bun": ">=1.4.0"
   },
   "scripts": {
+    "start": "bun run workbench:dev",
     "workbench": "bun scripts/workbench.js",
     "workbench:check": "bun scripts/workbench.js check",
     "workbench:test": "bun test scripts/tests/workbench.test.js",
@@ -19,8 +20,8 @@
     "rules:check": "bun scripts/check-ai-rules.js",
     "rules:check:staged": "bun scripts/check-staged-ai-rules.js",
     "rules:hook": "bun scripts/install-ai-rules-hook.js",
+    "rules:sync": "bun scripts/rule-docs.js sync",
     "rules:render": "bun scripts/rule-docs.js sync",
-    "rules:serve": "bun scripts/rule-docs.js serve",
     "rules:test": "bun test --timeout 30000 scripts/tests/rule-docs.test.js",
     "env:lock": "bun scripts/env-vault.js lock",
     "env:unlock": "bun scripts/env-vault.js unlock",

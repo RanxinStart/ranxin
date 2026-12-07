@@ -2,9 +2,9 @@
 
 **性质：** 可选设计理念，选定后按实际内容采用。BASIC、ASCII 和 CRT 是视觉语言；五份样张展示参考范围，不构成业务功能或真实破解流程的需求。
 
-**视觉参考入口：** [最新 HTML 五场景样张](../rules/html/hacker-design.html#design-preview) · [采用边界](../rules/html/hacker-design.html#design-reference) · [动效演示](../rules/html/hacker-design.html#design-motion)。
+**视觉参考入口：** [工作台 Vue 五场景样张](http://127.0.0.1:4311/rules/hacker-design#design-preview) · [采用边界](http://127.0.0.1:4311/rules/hacker-design#design-reference) · [动效演示](http://127.0.0.1:4311/rules/hacker-design#design-motion)。
 
-**来源：** 用户于 2026-10-27 提供的设计说明及《幽灵线路 · 黑客视觉样张》完整 HTML 附件。以下整理两者的共同理念；本地样张按仓库展示约定补充动效控制、语义按钮、原生 Dialog 与阅读对比度处理。
+**来源：** 用户于 2026-10-27 提供的设计说明及《幽灵线路 · 黑客视觉样张》完整 HTML 附件。以下整理两者的共同理念；工作台 Vue 样张按约定补充动效控制、语义按钮、原生 Dialog 与阅读对比度处理。
 
 **AI 使用方式：** 先读适用说明，涉及视觉判断时打开相关样张。与其他视觉理念同属 `visual-design` 选择组；已有选择沿用，尚未选定时按[设计选用约定](../guides/rule-visualization.md)讨论，不能自行混搭。工程与真实状态的表达仍服从项目标准。
 
@@ -93,10 +93,10 @@
 
 | 样张 | 观察重点 | 原文依据 |
 | --- | --- | --- |
-| [开机画面](../rules/html/hacker-design.html#design-sample-opening) | ASCII 大字、逐行开机与字符进度 | 硬规则 / 构图 / 动效 |
-| [程序与选项](../rules/html/hacker-design.html#design-sample-dialogue) | BASIC 行号、PRINT 与数字选项回应 | 构图与组件 |
-| [ASCII 档案](../rules/html/hacker-design.html#design-sample-collection) | LOAD 标识、字符图形与逐行刷新 | 构图 / 动效 |
-| [章节阅读](../rules/html/hacker-design.html#design-sample-reading) | 64ch、完整正文、REM 与青色强调 | 字体 / 长文静态规则 |
-| [界面与浮层](../rules/html/hacker-design.html#design-sample-states) | 解码、换肤、选中、焦点、禁用、允许与拒绝 Dialog | 配色 / 构图 / 动效 |
+| [开机画面](http://127.0.0.1:4311/rules/hacker-design#design-sample-opening) | ASCII 大字、逐行开机与字符进度 | 硬规则 / 构图 / 动效 |
+| [程序与选项](http://127.0.0.1:4311/rules/hacker-design#design-sample-dialogue) | BASIC 行号、PRINT 与数字选项回应 | 构图与组件 |
+| [ASCII 档案](http://127.0.0.1:4311/rules/hacker-design#design-sample-collection) | LOAD 标识、字符图形与逐行刷新 | 构图 / 动效 |
+| [章节阅读](http://127.0.0.1:4311/rules/hacker-design#design-sample-reading) | 64ch、完整正文、REM 与青色强调 | 字体 / 长文静态规则 |
+| [界面与浮层](http://127.0.0.1:4311/rules/hacker-design#design-sample-states) | 解码、换肤、选中、焦点、禁用、允许与拒绝 Dialog | 配色 / 构图 / 动效 |
 
 所有名称、进度、图形、叙事、解码字符串与授权结果均为虚构示意。本次仅新增设计参考，不改变业务页面、鉴权或生产系统。

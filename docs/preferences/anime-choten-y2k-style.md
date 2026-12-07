@@ -2,7 +2,7 @@
 
 以超天酱式的网络天使人设，套上 2000 年前后的桌面系统语言：Win95/98 窗口、像素图标、彩虹独角兽色、CRT 扫描线与直播弹幕。甜得发亮，也甜得有点过头。本文提供配色、排版、构图、组件外观与动效的参考，选定理念后仍按实际内容选择需要的形式。
 
-**视觉参考入口：** [最新 HTML 样张总览](../rules/html/anime-choten-y2k-design.html#design-preview) · [参考范围](../rules/html/anime-choten-y2k-design.html#design-reference)。各场景入口见文末样张索引。
+**视觉参考入口：** [工作台 Vue 样张总览](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-reference)。各场景入口见文末样张索引。
 
 **使用方式：** 先理解本页的设计意图，再按任务需要查看相关样张。技术选型见[前端技术偏好](frontend.md)，工程组织遵循对应项目约定；视觉理念可在不同技术实现中复用。
 
@@ -123,13 +123,13 @@
 
 | 需要观察的内容 | 对应样张 | 参考重点 |
 | --- | --- | --- |
-| 桌面启动与主标题 | [启动窗口与桌面](../rules/html/anime-choten-y2k-design.html#design-sample-opening) | 窗口三段、彩虹标题、像素天使与任务栏 |
-| 已有直播对话 | [直播间与弹幕](../rules/html/anime-choten-y2k-design.html#design-sample-dialogue) | 字幕层级、弹幕列表与台词切换 |
-| 已有条目与图标 | [桌面图标与媒体库](../rules/html/anime-choten-y2k-design.html#design-sample-collection) | 图标对应、预览切换与路径信息 |
-| 文章与长文本 | [记事本阅读](../rules/html/anime-choten-y2k-design.html#design-sample-reading) | 浅色窗口、正常字重与连续阅读 |
-| 已有控件或浮层 | [控制面板与对话框](../rules/html/anime-choten-y2k-design.html#design-sample-states) | 浮雕按钮、焦点、模式开关与遮挡 |
+| 桌面启动与主标题 | [启动窗口与桌面](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-sample-opening) | 窗口三段、彩虹标题、像素天使与任务栏 |
+| 已有直播对话 | [直播间与弹幕](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-sample-dialogue) | 字幕层级、弹幕列表与台词切换 |
+| 已有条目与图标 | [桌面图标与媒体库](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-sample-collection) | 图标对应、预览切换与路径信息 |
+| 文章与长文本 | [记事本阅读](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-sample-reading) | 浅色窗口、正常字重与连续阅读 |
+| 已有控件或浮层 | [控制面板与对话框](http://127.0.0.1:4311/rules/anime-choten-y2k-design#design-sample-states) | 浮雕按钮、焦点、模式开关与遮挡 |
 
-涉及视觉判断时，先读对应设计说明，再查看相关 HTML 样张。样张是对本页理念的派生呈现；示意角色、窗口、文案与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
+涉及视觉判断时，先读对应设计说明，再在工作台 Vue 阅读器查看相关样张。样张是对本页理念的派生呈现；示意角色、窗口、文案与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
 
 ## 9. 来源与边界
 

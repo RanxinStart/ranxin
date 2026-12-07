@@ -9,7 +9,7 @@ V1 将博客组织为私人小志：书封主视觉、酒红腰封、文章目�
 文案、文章日期与个人介绍为可替换示例，页面已有说明，不代表真实博客数据。
 
 ## 素材与版本
-复用仓库原创生成插画 docs/rules/html/assets/jirai-character-v3.png，未生成新图；以 data URL 嵌入 HTML，无外部字体、图片、脚本依赖。HTML 内嵌一份图片并由头像复用，保证复制单文件即可离线使用。原图生成记录仍保留在原设计素材目录。本次不改正式设计规则。
+复用仓库原创生成插画 workbench/web/public/assets/rules/jirai-character-v3.png，未生成新图；以 data URL 嵌入 HTML，无外部字体、图片、脚本依赖。HTML 内嵌一份图片并由头像复用，保证复制单文件即可离线使用。原图生成记录保存在 docs/rules/assets。本次不改正式设计规则。
 
 ## 存储与备份
 交付 html/v1/index.html，默认 draft。未执行额外备份，用户尚未指定外部备份位置。无待落盘资源。

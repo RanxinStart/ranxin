@@ -2,7 +2,7 @@
 
 **性质：** 可选设计理念，选定后按实际内容采用。以用户提出的“2008 年 QQ 空间杀马特风格”为创作主题，将非主流个人主页、情绪签名和装饰模块转译为当代可读界面；属于怀旧再创作，不是 QQ 空间官方皮肤、历史页面复刻或年代考据。
 
-**视觉参考入口：** [最新 HTML 五场景样张](../rules/html/qzone-2008-design.html#design-preview) · [参考范围](../rules/html/qzone-2008-design.html#design-reference) · [动效演示](../rules/html/qzone-2008-design.html#design-motion)。
+**视觉参考入口：** [工作台 Vue 五场景样张](http://127.0.0.1:4311/rules/qzone-2008-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/qzone-2008-design#design-reference) · [动效演示](http://127.0.0.1:4311/rules/qzone-2008-design#design-motion)。
 
 **AI 使用方式：** 先读本页适用说明，涉及视觉判断时打开对应样张。与其他理念同属 `visual-design` 选择组；已有选择沿用，未选定时按[设计选用约定](../guides/rule-visualization.md)比较。五份样张是参考库覆盖，不是产品必须新增的功能清单。
 
@@ -94,11 +94,11 @@
 
 | 样张 | 观察重点 | 依据 |
 | --- | --- | --- |
-| [空间首页](../rules/html/qzone-2008-design.html#design-sample-opening) | 斜刘海剪影、羽翼碎心、火星文叠字与模块拼贴 | 核心气质 / 构图 |
-| [心情日志](../rules/html/qzone-2008-design.html#design-sample-diary) | 撕纸日志、磁带贴、黑便签和心情索引 | 字体 / 心情日志 |
-| [私藏相册](../rules/html/qzone-2008-design.html#design-sample-album) | 底片主视窗、边孔、三格接触条与选片状态 | 相册 / 素材边界 |
-| [长文阅读](../rules/html/qzone-2008-design.html#design-sample-reading) | 齿边信头、邮票、私印、完整信纸与落款 | 字体 / 阅读约束 |
-| [留言与状态](../rules/html/qzone-2008-design.html#design-sample-states) | 双喇叭控制台、签名楼、回帖纸条及消息预览 | 控件 / 留言 / 动效 |
+| [空间首页](http://127.0.0.1:4311/rules/qzone-2008-design#design-sample-opening) | 斜刘海剪影、羽翼碎心、火星文叠字与模块拼贴 | 核心气质 / 构图 |
+| [心情日志](http://127.0.0.1:4311/rules/qzone-2008-design#design-sample-diary) | 撕纸日志、磁带贴、黑便签和心情索引 | 字体 / 心情日志 |
+| [私藏相册](http://127.0.0.1:4311/rules/qzone-2008-design#design-sample-album) | 底片主视窗、边孔、三格接触条与选片状态 | 相册 / 素材边界 |
+| [长文阅读](http://127.0.0.1:4311/rules/qzone-2008-design#design-sample-reading) | 齿边信头、邮票、私印、完整信纸与落款 | 字体 / 阅读约束 |
+| [留言与状态](http://127.0.0.1:4311/rules/qzone-2008-design#design-sample-states) | 双喇叭控制台、签名楼、回帖纸条及消息预览 | 控件 / 留言 / 动效 |
 
 本套只提供可选视觉参考。页面中的人物、留言、歌单式文字与图片均为虚构示意，不代表业务状态或历史事实。
 

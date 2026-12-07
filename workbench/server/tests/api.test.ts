@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createWorkbenchServer } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { type Artifact, hash, type Manifest } from "../src/lib/manifest.ts";
@@ -73,7 +73,18 @@ async function serve(
   webDist = join(root, "missing-dist"),
   reveal?: (file: string) => Promise<void>,
 ): Promise<string> {
-  const server = createWorkbenchServer({ root, host: "127.0.0.1", port: 0, webDist }, reveal);
+  const repositoryRoot = resolve(import.meta.dir, "../../../");
+  const server = createWorkbenchServer(
+    {
+      root,
+      repositoryRoot,
+      rulesRoot: join(repositoryRoot, "docs/rules"),
+      host: "127.0.0.1",
+      port: 0,
+      webDist,
+    },
+    reveal,
+  );
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
   const address = server.address();
@@ -252,6 +263,47 @@ describe("project api", () => {
     expect((await fetch(`${base}/api/projects/missing`)).status).toBe(404);
     expect((await fetch(`${base}/api/projects/bad_id`)).status).toBe(400);
     expect((await fetch(`${base}/api/unknown`)).status).toBe(404);
+  });
+
+  test("serves only the current rule version as read-only data", async () => {
+    const { root } = workspace();
+    const base = await serve(root);
+    const catalogResponse = await fetch(`${base}/api/rules`);
+    expect(catalogResponse.status).toBe(200);
+    const catalog = (await catalogResponse.json()) as {
+      categories: Array<{ id: string }>;
+      documents: Array<{ id: string; version: string; versions: Array<{ version: string }> }>;
+    };
+    expect(catalog.categories.length).toBeGreaterThan(0);
+    const architecture = catalog.documents.find((document) => document.id === "architecture");
+    expect(architecture?.version).toBeTruthy();
+
+    const currentResponse = await fetch(`${base}/api/rules/architecture`);
+    expect(currentResponse.status).toBe(200);
+    const current = (await currentResponse.json()) as {
+      document: { version: string };
+      sourceText: string;
+      visual: { sections: Array<{ id: string }> };
+    };
+    expect(current.document.version).toBe(architecture?.version);
+    expect(current.sourceText).toContain("架构");
+    expect(current.visual.sections).not.toHaveLength(0);
+
+    expect(architecture?.versions).toHaveLength(1);
+    const currentVersionUrl = `${base}/api/rules/architecture?version=${encodeURIComponent(current.document.version)}`;
+    expect((await fetch(currentVersionUrl)).status).toBe(200);
+    expect((await fetch(`${base}/api/rules/architecture?version=0.0`)).status).toBe(404);
+
+    expect((await fetch(`${base}/api/rules/unknown-rule`)).status).toBe(404);
+    expect(
+      (
+        await fetch(`${base}/api/rules/architecture`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        })
+      ).status,
+    ).toBe(404);
   });
 });
 

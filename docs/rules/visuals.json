@@ -2,7 +2,7 @@
   "architecture": {
     "kind": "rule",
     "intro": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
-    "reviewedSourceHash": "9c98681c11cc31200097ea4abec59b5b8bc79ca1d0e633ae43cbecbd5447876a",
+    "reviewedSourceHash": "18507a3bbea9d59ac854c0e0b01b174409d7aedf6dd2c416ffd849a1031f1680",
     "sections": [
       {
         "id": "boundaries",
@@ -818,7 +818,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "b3760e00b92b992e1ce7bdbd2a6ba4716a856f65c4541f6bb882c51cbf57d255",
+    "reviewedSourceHash": "147c5aa1f02368177a5ef137808aefcfd6461633d5ddee9299d2165b12e030ee",
     "sections": [
       {
         "id": "read",
@@ -855,7 +855,7 @@
           },
           {
             "when": "尚未选定，且同组有多套已启用且适用的理念",
-            "action": "说明差异，附相关 HTML 样张，请用户选择",
+            "action": "说明差异，附工作台 Vue 样张入口，请用户选择",
             "evidence": "不默默混搭"
           },
           {
@@ -875,13 +875,13 @@
           },
           {
             "when": "涉及视觉判断",
-            "action": "读取设计 Markdown 的 HTML 入口并查看相关样张",
+            "action": "读取设计 Markdown 的 Vue 路由并查看相关样张",
             "evidence": "预览不可用时说明未完成的视觉核验"
           },
           {
             "when": "设计文档或样张创作",
             "action": "优先鲜明表达与探索空间",
-            "evidence": "MD 和 HTML 可重构；稳定的是操作、数据与定位，不是画面模板。"
+            "evidence": "MD 与 Vue 组件可迭代；稳定的是操作、数据与定位，不是画面模板。"
           }
         ]
       },
@@ -895,7 +895,7 @@
             "kind": "good",
             "points": [
               "保留已有工作，完成授权范围内的必要改动",
-              "文档写入后同步语义 HTML，自动归档版本",
+              "文档写入后同步 Vue 语义展示和当前版本索引",
               "新克隆安装本地提交检查，保留已有自定义 hook"
             ]
           },
@@ -929,7 +929,7 @@
           },
           {
             "title": "校验实际提交",
-            "body": "bun run rules:hook 安装本地钩子，检查暂存快照并拦截漏提交生成物"
+            "body": "bun run rules:hook 安装本地钩子，检查暂存内容并拦截漏提交的语义数据或版本索引"
           }
         ]
       },
@@ -1037,7 +1037,7 @@
   "rule-writing": {
     "kind": "workflow",
     "intro": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
-    "reviewedSourceHash": "c4de18e8b51e1db98fd724fb2783edd7a27072eb8825f2d3db28841ba8b8c9d7",
+    "reviewedSourceHash": "40650782afab778e1543d1ee1ae162d9c3e33c43ace7d02fce089eaaee70c835",
     "sections": [
       {
         "id": "ownership",
@@ -1081,7 +1081,7 @@
           },
           {
             "title": "修改与呈现",
-            "body": "更新完整正文及语义 HTML"
+            "body": "更新完整正文与语义数据，由同步器更新当前版本索引"
           },
           {
             "title": "验证与定位",
@@ -1143,7 +1143,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "cbc90a0dc0d37a073b668b200eb242fbf731ffd64da1ec44dccd76b32d3e41d8",
+    "reviewedSourceHash": "4b862f4bbb23a86237342fe1ba30c5068f4de699ccadf8aa4f1a12253b43e886",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1179,12 +1179,20 @@
             "body": "更新流程、条件或实际设计样张"
           },
           {
-            "title": "自动归档",
-            "body": "正文 / 视觉描述 / HTML 成对保留"
+            "title": "同步当前版本",
+            "body": "正文、语义数据和当前版本索引一起提交到 Git"
           },
           {
             "title": "检查并打开",
-            "body": "bun run rules:render 与 rules:check 通过后给出最新链接并定位改动区"
+            "body": "bun run rules:sync 更新当前版本索引，通过 rules:check 后在工作台定位改动区"
+          },
+          {
+            "title": "集中目录",
+            "body": "工作台 Vue 规则库统一呈现目录，文档详情在同一应用内路由"
+          },
+          {
+            "title": "工作台读取当前规则",
+            "body": "共享 Vue 阅读器通过本地 API 读取 Markdown 和语义数据"
           }
         ]
       },
@@ -1210,8 +1218,8 @@
           },
           {
             "when": "历史版本",
-            "action": "保留，不覆盖",
-            "evidence": "MD、视觉描述、HTML 都可验证完整性"
+            "action": "通过 Git 查阅",
+            "evidence": "在 state.json 的 Git 历史定位版本，再查看同一次提交里的正文和语义数据"
           }
         ]
       },
@@ -1244,8 +1252,8 @@
         "type": "principles",
         "items": [
           {
-            "title": "分类优先的整页弹窗",
-            "body": "按大类与细类浏览；文档多列呈现，旧版本归入所属文档。"
+            "title": "按分类浏览",
+            "body": "按大类与细类浏览，文档页显示当前版本。"
           },
           {
             "title": "稳定链接与锚点",
@@ -1273,9 +1281,9 @@
             "boundary": "启停与修改通过 AI 对话"
           },
           {
-            "title": "历史与备用",
-            "body": "版本保留在所属文档内，可搜索、展开并单独打开。",
-            "boundary": "不挤占当前文档的目录位置"
+            "title": "变更记录",
+            "body": "工作台展示当前规则，已提交的旧版本可在 Git 查阅。",
+            "boundary": "版本号和内容指纹集中在 state.json"
           },
           {
             "title": "稳定定位",
@@ -1303,7 +1311,7 @@
           },
           {
             "title": "选定后写入",
-            "body": "完整 MD、语义 HTML、分类和版本同步更新"
+            "body": "同步完整 Markdown、语义数据、分类和当前版本，在工作台查看"
           }
         ]
       },
@@ -1364,7 +1372,7 @@
         "items": [
           {
             "title": "读取 Markdown",
-            "body": "先确认参考性质、适用条件和 HTML 入口"
+            "body": "先确认参考性质、适用条件和 Vue 路由入口"
           },
           {
             "title": "查看相关样张",
@@ -1382,7 +1390,7 @@
       },
       {
         "id": "creative-method",
-        "title": "MD 与 HTML 都允许重新发明",
+        "title": "MD 与 Vue 样张都允许重新发明",
         "type": "conditions",
         "items": [
           {
@@ -1391,7 +1399,7 @@
             "evidence": "章节可以是宣言、札记、材质词典或构图实验；示例只提供线索。"
           },
           {
-            "when": "实现 HTML 与多版样张",
+            "when": "实现 Vue 样张与多版探索",
             "action": "从内容、阅读路径和动作发明构图",
             "evidence": "改变空间组织、图像策略或交互隐喻；不要只替换 Token。"
           },
@@ -1417,7 +1425,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "d240df703a023e8547156c6de21eaeba8ddb196b1bc71d5fe2e1bc51f9c5d816",
+    "reviewedSourceHash": "239887ed49aa911f04d3c889557633d9884fb157f1b11a9bc8f8c60213f37559",
     "sections": [
       {
         "id": "common",
@@ -1469,8 +1477,8 @@
           },
           {
             "when": "文档 / AI 规则",
-            "action": "正文 + 语义 HTML + 版本",
-            "evidence": "render → check → 打开定位"
+            "action": "正文、语义数据与当前版本索引",
+            "evidence": "sync → check → 工作台打开定位；不生成 HTML"
           },
           {
             "when": "构建 / 发布",
@@ -1709,7 +1717,7 @@
   "galgame-design": {
     "kind": "design",
     "intro": "文学叙事、安静的沉浸感与少量情绪色。按内容选用配色、排版、构图和动效，技术实现由项目约定决定。",
-    "reviewedSourceHash": "b4a3caee972db92e252ea058314573577e7ce1c501ddbe4ab071d6919564e0c6",
+    "reviewedSourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f",
     "sections": [
       {
         "id": "design-scope",
@@ -1810,7 +1818,7 @@
         "items": [
           {
             "when": "当前任务需要视觉判断",
-            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "action": "先读 Markdown，再在工作台中查看相关 Vue 样张",
             "evidence": "样张是派生的视觉参考，保留原文适用条件"
           },
           {
@@ -2817,7 +2825,7 @@
   "rule-exploration": {
     "kind": "exploration",
     "intro": "先发现可能的约定，再结合现有规则调研和比较。三十个方向供讨论，选定后才形成新的完整规则。",
-    "reviewedSourceHash": "9b73387b2bfa13bcac48f04332c867dbd396a6e2130c9176f0cd93fcdc3aa52a",
+    "reviewedSourceHash": "0008488d8de9c4bab259d0f4fa9d8c26be0c823f51c14a29dc052f82aefc6a25",
     "exploration": {
       "schemaVersion": 1,
       "groups": [
@@ -3385,7 +3393,7 @@
           },
           {
             "title": "成文与展示",
-            "body": "选定后再更新 MD、分类、HTML、版本和检查"
+            "body": "选定后再更新 MD、分类、Vue 语义数据、版本和检查"
           }
         ]
       },
@@ -3901,7 +3909,7 @@
   },
   "visual-workbench": {
     "kind": "design",
-    "reviewedSourceHash": "84254c1b846a13b505c552c98bec01b8d8e13bd94c0638389c443d3381e895d7",
+    "reviewedSourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185",
     "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
     "design": {
       "layout": "workbench",
@@ -4265,7 +4273,7 @@
         "items": [
           {
             "when": "当前任务需要视觉判断",
-            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "action": "先读 Markdown，再在工作台中查看相关 Vue 样张",
             "evidence": "样张是派生的视觉参考，保留原文适用条件"
           },
           {
@@ -4286,7 +4294,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "High Tech, Low Life：精密全息与破旧表面同处一个画面。暗色承托少量霓虹，读数和纹理只在内容需要时采用。",
-    "reviewedSourceHash": "e947565803b3371d70e14788ad6e6646aa33b42ceb87fafdcf24c642b069a52c",
+    "reviewedSourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1",
     "design": {
       "layout": "cyberpunk",
       "title": "霓虹之下",
@@ -4480,7 +4488,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深夜里一台老 CRT，屏幕上跑着一段永远没人读懂的 BASIC。屏幕、程序感与单色磷光建立氛围，所有进度和授权状态均为虚构示意。",
-    "reviewedSourceHash": "8d445b3b9913b174e1891d00b2920eb145e870b1018cc4ae6cf9974c93b20ce2",
+    "reviewedSourceHash": "ee306cf93959c91dd5a53a41c855c2df1b09a1ddd270cd0f40881ec6a1e5db53",
     "design": {
       "layout": "hacker",
       "title": "幽灵线路 1984",
@@ -4682,7 +4690,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "黑底、爆粉、银链和羽翼：把整个空间装成一句不肯小声说的宣言。原创斜刘海剪影、错位银框、火星文贴纸和棋盘格，保留张扬、粗粝的个人装修感。",
-    "reviewedSourceHash": "3d6732f314b240c5a67810e9032649f74430e322b3622bc946156a7b22f3605d",
+    "reviewedSourceHash": "de5773a0ab4d4787eeb2a2d8e6f4706dc4f36b8c8adb3b43bf135a5f853943d2",
     "design": {
       "layout": "qzone",
       "title": "青春不打烊",
@@ -4925,7 +4933,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "缎带系得很紧，想说的话却快要散开。以原创漫画角色、酒红套印与五种不同的纸物空间，表达甜美包装下的锋利边界；不再让全部场景服从同一 B5 比例与固定黑白配比。",
-    "reviewedSourceHash": "5cad34d5fdf37629f09a11592f2790c1ead4be8a8f8286ef3babef731f584425",
+    "reviewedSourceHash": "97d345192dd9b563a0bc23a944560aa03a2f817518d424c5ae902e5d47d4b68a",
     "design": {
       "layout": "anime-jirai-comic",
       "title": "危险地可爱",
@@ -5038,7 +5046,7 @@
           }
         ]
       },
-      "illustration": "docs/rules/html/assets/jirai-character-v3.png"
+      "illustration": "/assets/rules/jirai-character-v3.png"
     },
     "sections": [
       {
@@ -5139,7 +5147,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深空紫黑与彩虹独角兽色搭起 2000 年的桌面：Win95/98 窗口、像素天使、闪烁光标与直播弹幕。糖衣很甜，病娇只在文案和小面积红心里出现；正文留在浅色窗口面上，始终可读。",
-    "reviewedSourceHash": "636132d2db723d26e863777fa5d47e66924b7fdf72ea9cddc72a2add1955b3df",
+    "reviewedSourceHash": "ebabbf7204299edc97c3bb55f0237e8c4170129ab06000436076b2fdac90bdd6",
     "design": {
       "layout": "anime-choten-y2k",
       "title": "糖衣桌面",
@@ -5389,7 +5397,7 @@
         "items": [
           {
             "when": "当前任务需要浓烈的 Y2K 或网络天使视觉",
-            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "action": "先读 Markdown，再在工作台中查看相关 Vue 样张",
             "evidence": "样张是派生的视觉参考，保留原文适用条件。"
           },
           {
@@ -5433,7 +5441,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "奶油白与浅蜜色打底，草莓粉、天空蓝、薄荷绿与柠檬黄各管一件事；超厚圆角描边、会下陷的胶囊按钮、星级卡面与成长计量条，把养成手游的操作语法搬进网页。正文回到白纸与稳定行距，糖果只停在页边。",
-    "reviewedSourceHash": "3a8dc412160e3f25fb91ec35c8b9addc26909914ccce0a0b3e3585f6183c2399",
+    "reviewedSourceHash": "7b588d4acb6301b80c6cd206c9d42d9da422fa843971e661be0caad8a7bbe733",
     "design": {
       "layout": "anime-qmo-game-ui",
       "title": "软糖界面",
@@ -5726,7 +5734,7 @@
         "items": [
           {
             "when": "当前任务需要浓烈的二次元游戏感",
-            "action": "先读 Markdown，再查看相关 HTML 样张",
+            "action": "先读 Markdown，再在工作台中查看相关 Vue 样张",
             "evidence": "样张是视觉参考，保留原文适用条件。"
           },
           {
@@ -5765,7 +5773,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "Bun 本地应用从任务总览逐层查看版本、快照与资源；CLI 登记和管理作品。两者共用工作台清单。",
-    "reviewedSourceHash": "427a6d6a454c2cb9da2f7486dcbc2c0defe52858e11dc223bc63aded2d840e74",
+    "reviewedSourceHash": "65fb36b15651e76a1fd6c704fea6e1c4bbcb12a1cfb5036d9a5c3f295c9d2cb4",
     "sections": [
       {
         "id": "save-by-conversation",
@@ -5991,7 +5999,7 @@
   "mcp-center-plan": {
     "kind": "reference",
     "intro": "统一目录与授权、独立 Runtime、项目后端执行已完成生产部署；区分真实只读验收与尚未验证的客户端 OAuth / 写入。",
-    "reviewedSourceHash": "d173172d9d814eee6d2716ff1b72db7de81462f03e299c45d537a8096feec8b6",
+    "reviewedSourceHash": "c8237e61877a9d3812aaf1f691cfd8a9aad3db6ee144fbab241eaf1fd57a3df8",
     "sections": [
       {
         "id": "scope",

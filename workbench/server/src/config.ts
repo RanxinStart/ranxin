@@ -6,6 +6,8 @@ const defaultRoot = resolve(sourceDir, "../..");
 
 export interface WorkbenchConfig {
   root: string;
+  repositoryRoot: string;
+  rulesRoot: string;
   host: string;
   port: number;
   webDist: string;
@@ -13,6 +15,7 @@ export interface WorkbenchConfig {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkbenchConfig {
   const root = resolve(env.WORKBENCH_ROOT ?? defaultRoot);
+  const repositoryRoot = resolve(sourceDir, "../../..");
   const port = Number(env.WORKBENCH_PORT ?? 4320);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error("WORKBENCH_PORT 必须是 0-65535 之间的整数");
@@ -23,6 +26,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkbenchConfi
   }
   return {
     root,
+    repositoryRoot,
+    rulesRoot: resolve(repositoryRoot, "docs/rules"),
     host,
     port,
     webDist: resolve(env.WORKBENCH_WEB_DIST ?? resolve(root, "web/dist")),

@@ -13,7 +13,7 @@ function installHook(root) {
   fs.mkdirSync(path.dirname(hook),{recursive:true});
   fs.writeFileSync(hook,source,{mode:0o755});
   fs.chmodSync(hook,0o755);
-  console.log('Local pre-commit hook enabled: staged rule documents and generated outputs must pass together.');
+  console.log('Local pre-commit hook enabled: staged rule documents, visuals and current versions must pass together.');
 }
 if(require.main===module){
   try{installHook(path.resolve(__dirname,'..'));}

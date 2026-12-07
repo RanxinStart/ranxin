@@ -6,7 +6,7 @@ const qzone=require('./qzone-gallery');
 const jirai=require('./jirai-ribbon-gallery');
 const y2k=require('./anime-choten-y2k-gallery');
 const qmo=require('./anime-qmo-game-ui-gallery');
-const path=require('node:path');
+const previewOrigin='http://127.0.0.1:4311';
 const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states'],jirai:['opening','dialogue','collection','reading','states'],y2k:['opening','dialogue','collection','reading','states'],qmo:['opening','dialogue','collection','reading','states']};
 const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='anime-jirai-comic'?'jirai':design.layout==='anime-choten-y2k'?'y2k':design.layout==='anime-qmo-game-ui'?'qmo':design.layout==='workbench'?'minimal':'galgame';
 const renderers={galgame,minimal,cyberpunk,hacker,qzone,jirai,y2k,qmo};
@@ -28,22 +28,21 @@ function validateGallery(design,required=false) {
   return ids;
 }
 function validateDesignReference(doc,text,visual) {
-  const output='docs/rules/html/'+doc.id+'.html';
   const prose=text.replace(/^[ \t]*(\x60{3,}|~{3,})[^\r\n]*\r?\n[\s\S]*?^[ \t]*\1[ \t]*$/gm,'').replace(/\x60[^\x60\r\n]*\x60/g,'');
-  const anchors=new Set(['design-preview','palette','typography','source',...validateGallery(visual.design),...visual.sections.map(section=>section.id)]);
+  const anchors=new Set(['design-preview','design-reference','design-motion','palette','typography','source',...validateGallery(visual.design),...visual.sections.map(section=>section.id)]);
   let entry=false;
   for(const match of prose.matchAll(/(?<!!)\[[^\]\r\n]*\]\((<[^>\r\n]+>|[^\s)]+)(?:\s+"[^"]*")?\)/g)){
-    const href=match[1].replace(/^<|>$/g,'');if(/^[a-z][a-z0-9+.-]*:/i.test(href)||href.startsWith('/'))continue;
+    const href=match[1].replace(/^<|>$/g,'');
     try{
-      const [file,hash='']=href.split('#');
-      const target=path.posix.normalize(path.posix.join(path.posix.dirname(doc.source.replace(/\\/g,'/')),decodeURIComponent(file.split('?')[0])));
-      if(target!==output)continue;
-      const anchor=decodeURIComponent(hash);
+      const url=new URL(href,previewOrigin);
+      if(url.origin!==previewOrigin||url.pathname!=='/rules/'+doc.id)continue;
+      if(url.search)throw new Error('Vue preview links must target the current document route');
+      const anchor=decodeURIComponent(url.hash.slice(1));
       if(anchor&&!anchors.has(anchor))throw new Error('unknown sample anchor '+anchor);
       if(anchor==='design-preview')entry=true;
     }catch(error){throw new Error('Invalid design Markdown preview link: '+doc.source+' ('+error.message+')');}
   }
-  if(!entry)throw new Error('Design Markdown must link its own latest HTML #design-preview: '+doc.source);
+  if(!entry)throw new Error('Design Markdown must link its own Vue preview #design-preview: '+doc.source);
 }
 
 const css=`
