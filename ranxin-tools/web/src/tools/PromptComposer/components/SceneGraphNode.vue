@@ -72,7 +72,10 @@ const nodeHeight = () => (isEffect() ? 160 : GRAPH_NODE_HEIGHT);
             {{
               node.effectKind === "dedupe-lines"
                 ? "对上游文本生效，再传给下游"
-                : node.effectKind === "no-wrap" || node.effectKind === "merge-spaces"
+                : node.effectKind === "no-wrap" ||
+                    node.effectKind === "merge-spaces" ||
+                    node.effectKind === "yaml-array-to-json" ||
+                    node.effectKind === "remove-spaces"
                   ? "作用于每个分类的值，位置不限"
                   : "当前版本不支持该效果器"
             }}

@@ -104,7 +104,12 @@ export interface SceneGraphLink {
 }
 
 /** 效果器类型：对节点链中已拼接的文本做变换 */
-export type SceneEffectKind = "no-wrap" | "dedupe-lines" | "merge-spaces";
+export type SceneEffectKind =
+  | "no-wrap"
+  | "dedupe-lines"
+  | "merge-spaces"
+  | "yaml-array-to-json"
+  | "remove-spaces";
 
 /** 节点图里的一个效果器实例，与值节点共用连线与拓扑顺序 */
 export interface SceneEffectInstance {
@@ -136,6 +141,16 @@ export const SCENE_EFFECTS: Record<
     name: "合并相邻空格",
     description: "把连续的空格合并为一个，保留换行与分类分隔",
     color: "#14b8a6",
+  },
+  "yaml-array-to-json": {
+    name: "YAML 数组转 JSON 数组",
+    description: "把值内连续的 - 列表项合并为 [a,b,c]，其余行保持不变",
+    color: "#f59e0b",
+  },
+  "remove-spaces": {
+    name: "去除空格",
+    description: "删除值内所有空格与制表符，保留换行",
+    color: "#ef4444",
   },
 };
 

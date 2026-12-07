@@ -17,6 +17,32 @@ export function applySceneEffect(text: string, kind: SceneEffectKind): string {
       .join(" ")
       .replace(/[ \t]{2,}/g, " ");
   }
+  if (kind === "yaml-array-to-json") {
+    // 连续的 "- 项" 行合并为 [a,b,c]；其余行原样保留。
+    // 项内容取 "- " 之后并去掉首尾空白；空项跳过。
+    const out: string[] = [];
+    let items: string[] = [];
+    const flush = () => {
+      if (items.length) out.push(`[${items.join(",")}]`);
+      items = [];
+    };
+    for (const line of text.split(/\r?\n/)) {
+      const match = line.match(/^\s*-\s+(.+?)\s*$/);
+      if (match) {
+        const item = match[1].trim();
+        if (item) items.push(item);
+      } else {
+        flush();
+        out.push(line);
+      }
+    }
+    flush();
+    return out.join("\n");
+  }
+  if (kind === "remove-spaces") {
+    // 删除所有空格与制表符，保留换行
+    return text.replace(/[ \t]/g, "");
+  }
   if (kind === "merge-spaces") {
     // 合并连续空格（含制表符）为一个，保留换行
     return text.replace(/[ \t]{2,}/g, " ");
@@ -38,7 +64,7 @@ export function applySceneEffect(text: string, kind: SceneEffectKind): string {
 
 /**
  * 按节点链顺序拼接文本。值节点之间始终用 \n 分隔（即分类之间分行）。
- * - no-wrap：值级效果器，把每个分类值内部的换行改为空格，分类之间仍分行；位置不影响结果。
+ * - no-wrap / merge-spaces / yaml-array-to-json：值级效果器，对每个分类值内部变换，分类之间仍分行；位置不影响结果。
  * - dedupe-lines：段级效果器，在链中所在位置对累积文本逐行去重。
  * 只拼接所选值的内容，不添加任何固定文案。
  */
@@ -55,14 +81,14 @@ export function buildScenePrompt(
   };
 
   const effectList = effects ?? [];
-  const noWrap = effectList.some((effect) => effect.kind === "no-wrap");
-  const mergeSpaces = effectList.some((effect) => effect.kind === "merge-spaces");
-  // 值级效果器：换行 → 空格、合并相邻空格；分类之间的分隔在拼接阶段用 \n 加上，不受影响
-  // 顺序：先 no-wrap（换行可能生成连续空格），再 merge-spaces 收敛
+  const valueKinds = ["yaml-array-to-json", "no-wrap", "merge-spaces", "remove-spaces"].filter(
+    (kind) => effectList.some((effect) => effect.kind === kind),
+  ) as SceneEffectKind[];
+  // 值级效果器：分类之间的分隔在拼接阶段用 \n 加上，不受影响。
+  // 顺序固定：YAML 数组转换（依赖换行识别列表项）→ 换行改空格 → 合并空格 → 去除空格。
   const normalizeValue = (text: string): string => {
     let out = text;
-    if (noWrap) out = applySceneEffect(out, "no-wrap");
-    if (mergeSpaces) out = applySceneEffect(out, "merge-spaces");
+    for (const kind of valueKinds) out = applySceneEffect(out, kind);
     return out;
   };
 
