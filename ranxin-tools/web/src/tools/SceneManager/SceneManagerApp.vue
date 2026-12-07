@@ -3,7 +3,7 @@ import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { inject, watch } from "vue";
 import { apiClient } from "@/composables/useApi";
 import { appContextKey } from "@/desktop/types";
-import ResultFormWindowPopup from "@/popup/scene-manager/ResultFormWindowPopup.vue";
+import ResultFormModal from "@/popup/scene-manager/ResultFormModal.vue";
 import { createResultWithImages } from "@/popup/scene-manager/resultApi";
 import type { PromptItem, ResultFormModalResult } from "@/popup/scene-manager/types";
 import SceneManagerTool from "./SceneManagerTool.vue";
@@ -36,8 +36,8 @@ async function createResult(
   let result: ResultFormModalResult | null;
   try {
     result = (await useFunctionComponent({
-      component: ResultFormWindowPopup,
-      props: { initialPrompt: prompt, scenes, initialSceneId: null },
+      component: ResultFormModal,
+      props: { initialPrompt: prompt, scenes, initialSceneId: null, local: true },
       viewId: app.appId,
     })) as ResultFormModalResult | null;
   } catch {

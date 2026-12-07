@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { BookOpen, FilePlus2, Images, Layers, Plus, Settings, Tag } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { computed, onMounted, ref } from "vue";
+import { computed, inject, onMounted, ref } from "vue";
 import { apiClient } from "@/composables/useApi";
+import { appContextKey } from "@/desktop/types";
 import ChildResultDetail from "@/popup/scene-manager/ChildResultDetail.vue";
 import PrePromptManager from "@/popup/scene-manager/PrePromptManager.vue";
 import ResultFormModal from "@/popup/scene-manager/ResultFormModal.vue";
@@ -26,6 +27,8 @@ import {
 import PromptItemDetail from "@/tools/SceneManager/components/PromptItemDetail.vue";
 
 const props = withDefaults(defineProps<{ inlineActions?: boolean }>(), { inlineActions: false });
+// 桌面 app 内把弹窗投到当前窗口宿主（局部遮罩）；legacy 路由走全局全屏
+const desktopApp = inject(appContextKey, null);
 
 const activeCategory = ref<SceneCategory>(SCENE_CATEGORIES[0].value);
 const results = ref<PromptResult[]>([]);
@@ -193,7 +196,11 @@ async function openCreateResult() {
   }
   const result = (await useFunctionComponent({
     component: ResultFormModal,
-    props: { scenes: activeScenes.value },
+    props: {
+      scenes: activeScenes.value,
+      ...(desktopApp ? { local: true } : {}),
+    },
+    ...(desktopApp ? { viewId: desktopApp.appId } : {}),
   })) as ResultFormModalResult | null;
   if (!result?.parentId) return;
   try {
