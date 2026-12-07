@@ -2,6 +2,7 @@
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { inject, ref } from "vue";
 import { useToast } from "@/composables/useToast";
+import { requestAppCapability } from "@/desktop/requestAppCapability";
 import { appContextKey } from "@/desktop/types";
 import PromptResultDialog from "@/popup/prompt-composer/PromptResultDialog.vue";
 import { usePromptActions } from "../composables/usePromptActions";
@@ -37,7 +38,7 @@ async function createResult(): Promise<void> {
   busy.value = true;
   error.value = "";
   try {
-    const raw = await app.request("scene-manager", "create-result.v1", props.prompt);
+    const raw = await requestAppCapability(app, "scene-manager", "create-result.v1", props.prompt);
     const outcome = raw as { created?: unknown; reason?: unknown } | null;
     if (outcome?.created === true) {
       toast.success("已创建结果并联动到场景参数管理器");
