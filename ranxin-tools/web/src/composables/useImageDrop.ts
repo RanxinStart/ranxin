@@ -24,9 +24,26 @@ export interface ReferenceDragMeta {
   filename: string;
 }
 
-/** 将远程 URL 图片转换为 File 对象（参考图库拖出 → fetch → File） */
+/**
+ * 将远程 URL 图片转换为 File 对象（参考图库拖出 → fetch → File）。
+ * 本地开发时 COS 的 CORS 白名单不含 127.0.0.1，改走 Vite 同源代理；
+ * 生产构建下 import.meta.env.DEV 为 false，仍直连原始 cos_url。
+ */
+function resolveFetchUrl(url: string): string {
+  if (!import.meta.env.DEV) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "cos.ranxin.cc") {
+      return `/cos-proxy${parsed.pathname}${parsed.search}`;
+    }
+  } catch {
+    // 非法 URL 交给 fetch 自行报错
+  }
+  return url;
+}
+
 async function urlToFile(url: string, filename: string): Promise<File> {
-  const res = await fetch(url);
+  const res = await fetch(resolveFetchUrl(url));
   if (!res.ok) throw new Error(`fetch image failed: ${res.status}`);
   const blob = await res.blob();
   const ext = extensionForContentType(blob.type);
