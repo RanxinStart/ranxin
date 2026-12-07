@@ -1,6 +1,7 @@
 import {
   CaseSensitive,
   Clapperboard,
+  ClipboardPaste,
   FolderTree,
   Gavel,
   Network,
@@ -87,6 +88,14 @@ export const apps: Record<AppId, AppDefinition> = {
     icon: SlidersHorizontal,
     color: "#64748b",
     component: () => import("@/tools/ConfigHub/ConfigHubApp.vue"),
+  },
+  "clipboard-tray": {
+    id: "clipboard-tray",
+    windowKind: "right-dock",
+    name: "快捷剪切板",
+    icon: ClipboardPaste,
+    color: "#38bdf8",
+    component: () => import("@/tools/ClipboardTray/ClipboardApp.vue"),
   },
 };
 

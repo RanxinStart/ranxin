@@ -10,7 +10,8 @@ export type AppId =
   | "scene-preview"
   | "scene-manager"
   | "gilbert-obfuscator"
-  | "config-hub";
+  | "config-hub"
+  | "clipboard-tray";
 export interface AppDefinition {
   id: AppId;
   name: string;
@@ -18,7 +19,7 @@ export interface AppDefinition {
   icon: Component;
   color: string;
   parentId?: AppId;
-  windowKind?: "side-panel";
+  windowKind?: "side-panel" | "right-dock";
   component: () => Promise<{ default: Component }>;
 }
 export type WindowSource = "desktop" | "dock" | "app";

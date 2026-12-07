@@ -24,20 +24,32 @@ const interaction = ref<{
   width: number;
   height: number;
 } | null>(null);
-const minWidth = computed(() => Math.min(480, viewportWidth.value));
+const minWidth = computed(() =>
+  apps[props.window.appId].windowKind === "right-dock"
+    ? Math.min(320, viewportWidth.value)
+    : Math.min(480, viewportWidth.value),
+);
 const minHeight = computed(() => Math.min(320, viewportHeight.value));
 function fit() {
   const w = viewportWidth.value;
   const h = viewportHeight.value;
   if (!w || !h) return;
   if (!initialized.value) {
-    bounds.width =
-      props.window.parentWindowId && w >= 900
-        ? Math.min(900, w - 320)
-        : Math.min(1100, Math.round(w * 0.9));
-    bounds.height = Math.round(h * 0.82);
-    bounds.x = props.window.parentWindowId && w >= 900 ? 16 : Math.round((w - bounds.width) / 2);
-    bounds.y = Math.round((h - bounds.height) / 2);
+    if (apps[props.window.appId].windowKind === "right-dock") {
+      // 右侧停靠窗口：贴桌面右缘、占大半屏高，如旧版工具坞般常驻右侧
+      bounds.width = Math.min(360, w - 32);
+      bounds.height = Math.round(h * 0.86);
+      bounds.x = Math.round(w - bounds.width - 18);
+      bounds.y = Math.round((h - bounds.height) / 2);
+    } else {
+      bounds.width =
+        props.window.parentWindowId && w >= 900
+          ? Math.min(900, w - 320)
+          : Math.min(1100, Math.round(w * 0.9));
+      bounds.height = Math.round(h * 0.82);
+      bounds.x = props.window.parentWindowId && w >= 900 ? 16 : Math.round((w - bounds.width) / 2);
+      bounds.y = Math.round((h - bounds.height) / 2);
+    }
     initialized.value = true;
   }
   bounds.width = Math.max(minWidth.value, Math.min(bounds.width, w));

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { inject, onUnmounted, watch } from "vue";
+import { inject, watch } from "vue";
 import { apiClient } from "@/composables/useApi";
 import { appContextKey } from "@/desktop/types";
-import ResultFormModal from "@/popup/scene-manager/ResultFormModal.vue";
+import ResultFormWindowPopup from "@/popup/scene-manager/ResultFormWindowPopup.vue";
 import { createResultWithImages } from "@/popup/scene-manager/resultApi";
 import type { PromptItem, ResultFormModalResult } from "@/popup/scene-manager/types";
 import SceneManagerTool from "./SceneManagerTool.vue";
 
-const app = inject(appContextKey);
-if (!app) throw new Error("应用上下文不可用");
+const injected = inject(appContextKey);
+if (!injected) throw new Error("应用上下文不可用");
+const app = injected;
 
 function asPrompt(payload: unknown): string {
   if (typeof payload === "string") return payload.trim();
@@ -20,6 +21,7 @@ function asPrompt(payload: unknown): string {
   throw new Error("需要提示词文本");
 }
 
+/** 创建结果：通过 fn-component-gen 把表单投到本应用窗口（viewId = appId），复用主应用注入上下文 */
 async function createResult(
   payload: unknown,
 ): Promise<{ created: boolean; id?: string; reason?: string }> {
@@ -31,18 +33,28 @@ async function createResult(
     return { created: false, reason: "no-scene" };
   }
 
-  const result = (await useFunctionComponent({
-    component: ResultFormModal,
-    props: { initialPrompt: prompt, scenes },
-  })) as ResultFormModalResult | null;
+  let result: ResultFormModalResult | null;
+  try {
+    result = (await useFunctionComponent({
+      component: ResultFormWindowPopup,
+      props: { initialPrompt: prompt, scenes, initialSceneId: null },
+      viewId: app.appId,
+    })) as ResultFormModalResult | null;
+  } catch {
+    return { created: false, reason: "cancelled" };
+  }
   if (!result?.parentId) return { created: false, reason: "cancelled" };
 
-  const child = await createResultWithImages(result.parentId, result);
-  return { created: true, id: child.id };
+  try {
+    const child = await createResultWithImages(result.parentId, result);
+    return { created: true, id: child.id };
+  } catch {
+    return { created: false, reason: "failed" };
+  }
 }
 
 const dispose = app.provide("create-result.v1", createResult);
-onUnmounted(dispose);
+void dispose;
 
 watch(
   () => app.params,
@@ -55,7 +67,5 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-full p-4 pb-20 sm:p-6 sm:pb-20">
-    <SceneManagerTool :inline-actions="true" />
-  </div>
+  <SceneManagerTool :inline-actions="true" />
 </template>
