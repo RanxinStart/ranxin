@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { apps } from "@/desktop/apps";
+import { apps, legacyAppIcon } from "@/desktop/apps";
 import DesktopContextMenu from "@/desktop/DesktopContextMenu.vue";
 import { createDesktop } from "@/desktop/runtime";
 import type { AppId } from "@/desktop/types";
@@ -22,41 +22,53 @@ function showMenu(event: MouseEvent, appId?: AppId) {
   contextMenu.value = { x: event.clientX, y: event.clientY, appId };
 }
 function openFromMenu() {
-  if (contextMenu.value?.appId) desktop.open(contextMenu.value.appId);
+  if (contextMenu.value?.appId) desktop.open(contextMenu.value.appId, undefined, "desktop");
   contextMenu.value = null;
 }
 function showDesktop() {
   for (const win of desktop.windows) win.minimized = true;
   contextMenu.value = null;
 }
-const migrated = new Set(["dnf-auction-calculator", "prompt-composer", "scene-manager"]);
+const migrated = new Set([
+  "dnf-auction-calculator",
+  "prompt-composer",
+  "scene-manager",
+  "gilbert-obfuscator",
+  "config-hub",
+]);
 const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 </script>
 <template>
-  <main class="desktop min-h-screen overflow-x-hidden text-white" @contextmenu="showMenu($event)">
-    <header class="flex items-center justify-between px-6 pt-6 text-sm font-semibold sm:px-10">
-      <span>Ranxin</span><span class="opacity-80">TOOLS · 工作台</span>
+  <main
+    class="desktop min-h-screen overflow-x-hidden text-slate-800"
+    @contextmenu="showMenu($event)"
+  >
+    <header
+      class="flex items-center justify-between px-6 pt-6 text-sm font-semibold text-slate-700 sm:px-10"
+    >
+      <span>Ranxin</span><span class="opacity-75">TOOLS · 工作台</span>
     </header>
     <section class="mx-auto max-w-6xl px-6 pt-16 sm:px-10">
-      <p class="text-sm text-white/70">YOUR CREATIVE SPACE</p>
+      <p class="text-sm font-medium tracking-widest text-slate-500">YOUR CREATIVE SPACE</p>
       <h1 class="mt-2 text-4xl font-semibold sm:text-5xl">今天，想做点什么？</h1>
-      <p class="mt-3 text-sm text-white/75">打开一个应用，开始你的工作。</p>
+      <p class="mt-3 text-sm text-slate-600">打开一个应用，开始你的工作。</p>
       <div class="mt-12 grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-5 md:grid-cols-7">
         <button
           v-for="app in desktopApps"
           :key="app.id"
           type="button"
           class="flex flex-col items-center gap-3 text-center"
-          @click="desktop.open(app.id)"
+          @click="desktop.open(app.id, undefined, 'desktop')"
           @contextmenu.stop="showMenu($event, app.id)"
         >
           <span
-            class="grid h-16 w-16 place-items-center rounded-[20px] text-2xl font-semibold shadow-lg sm:h-20 sm:w-20"
+            :data-desktop-app="app.id"
+            class="grid h-16 w-16 place-items-center rounded-[20px] text-white shadow-lg sm:h-20 sm:w-20"
             :style="{ background: app.color }"
-            >{{
-              app.icon
-            }}</span
-          ><span class="text-xs font-medium">{{ app.name }}</span>
+          >
+            <component :is="app.icon" class="h-8 w-8 sm:h-10 sm:w-10" :stroke-width="1.9" />
+          </span>
+          <span class="text-xs font-medium">{{ app.name }}</span>
         </button>
         <router-link
           v-for="tool in legacy"
@@ -64,15 +76,16 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
           :to="`/tool/${tool.id}`"
           class="flex flex-col items-center gap-3 text-center"
           ><span
-            class="grid h-16 w-16 place-items-center rounded-[20px] bg-white/20 text-2xl shadow-lg backdrop-blur sm:h-20 sm:w-20"
-            >✦</span
-          ><span class="text-xs font-medium">{{ tool.name }}</span></router-link
+            class="grid h-16 w-16 place-items-center rounded-[20px] bg-white/55 text-slate-600 shadow-lg ring-1 ring-white/70 backdrop-blur sm:h-20 sm:w-20"
+          >
+            <component :is="legacyAppIcon" class="h-8 w-8 sm:h-10 sm:w-10" :stroke-width="1.9" />
+          </span>
+          <span class="text-xs font-medium">{{ tool.name }}</span></router-link
         >
       </div>
     </section>
     <WindowFrame
       v-for="win in desktop.windows"
-      v-show="!win.minimized"
       :key="win.id"
       :window="win"
       :context="desktop.context(win)"
@@ -92,17 +105,29 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
     <nav
       v-if="desktop.windows.length"
       aria-label="已打开的应用"
-      class="fixed bottom-4 left-1/2 z-30 flex max-w-[90vw] -translate-x-1/2 gap-2 overflow-auto rounded-2xl bg-white/30 p-2 shadow-xl backdrop-blur-xl"
+      class="fixed bottom-5 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 gap-2 overflow-visible rounded-[24px] border border-white/25 bg-slate-700/55 px-3 py-2.5 shadow-[0_12px_40px_rgba(15,23,42,0.38)] backdrop-blur-xl"
     >
       <button
         v-for="win in desktop.windows"
         :key="win.id"
         type="button"
-        class="min-w-10 rounded-xl bg-white/90 px-3 py-2 text-sm text-slate-800"
+        class="dock-item relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow-md"
+        :data-dock-app="win.appId"
+        :style="{ background: apps[win.appId].color }"
         :aria-label="`切换到${apps[win.appId].name}`"
-        @click="desktop.focus(win.id)"
+        @click="desktop.toggle(win.id)"
       >
-        {{ apps[win.appId].icon }}
+        <component :is="apps[win.appId].icon" class="h-6 w-6" :stroke-width="2.1" />
+        <!-- iOS 风格 hover 名称气泡 -->
+        <span
+          class="dock-tip pointer-events-none absolute -top-9 left-1/2 whitespace-nowrap rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg backdrop-blur"
+        >
+          {{ apps[win.appId].name }}
+        </span>
+        <!-- 运行指示点 -->
+        <span
+          class="pointer-events-none absolute -bottom-2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-white shadow"
+        />
       </button>
     </nav>
   </main>
@@ -110,8 +135,32 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 <style scoped>
 .desktop {
   background:
-    radial-gradient(ellipse at 12% 10%, #91b5e9 0, transparent 48%),
-    radial-gradient(ellipse at 88% 82%, #e79e9a 0, transparent 50%),
-    linear-gradient(130deg, #485f9a, #a88fbd 60%, #d98f87);
+    url("/desktop-bg.jpg") center center / cover no-repeat,
+    linear-gradient(130deg, #f4f0f2, #e9e6f0);
+  background-attachment: fixed;
+}
+
+/* iOS 风格 dock：hover 放大并上浮，名称气泡跟随淡入 */
+.dock-item {
+  transform-origin: bottom center;
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.28s ease;
+}
+.dock-item:hover {
+  z-index: 10;
+  transform: translateY(-5px) scale(1.16);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.28);
+}
+.dock-tip {
+  /* 水平居中只在这里用 transform 控制，避免与 Tailwind 的 translate 属性叠加 */
+  transform: translateX(-50%);
+  transition:
+    opacity 0.18s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dock-item:hover .dock-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
 }
 </style>
