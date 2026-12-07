@@ -4,6 +4,7 @@ import {
   ClipboardPaste,
   FolderTree,
   Gavel,
+  Globe,
   Network,
   PenLine,
   Shuffle,
@@ -96,6 +97,13 @@ export const apps: Record<AppId, AppDefinition> = {
     icon: ClipboardPaste,
     color: "#38bdf8",
     component: () => import("@/tools/ClipboardTray/ClipboardApp.vue"),
+  },
+  browser: {
+    id: "browser",
+    name: "浏览器",
+    icon: Globe,
+    color: "#5b9bf3",
+    component: () => import("@/tools/Browser/BrowserApp.vue"),
   },
 };
 

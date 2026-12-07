@@ -12,7 +12,6 @@ import SceneDialog from "@/popup/scene-manager/SceneDialog.vue";
 import SceneLibraryDialog from "@/popup/scene-manager/SceneLibraryDialog.vue";
 import TagManagerDialog from "@/popup/scene-manager/TagManagerDialog.vue";
 import {
-  type PrePromptManagerResult,
   type PromptImage,
   type PromptItem,
   type PromptItemPayload,
@@ -21,8 +20,6 @@ import {
   type ResultFormModalResult,
   SCENE_CATEGORIES,
   type SceneCategory,
-  type SceneLibraryResult,
-  type TagManagerResult,
 } from "@/popup/scene-manager/types";
 import PromptItemDetail from "@/tools/SceneManager/components/PromptItemDetail.vue";
 
@@ -161,31 +158,28 @@ async function openCreateScene() {
 }
 
 async function openSceneLibrary() {
-  const result = (await useFunctionComponent({
+  await useFunctionComponent({
     component: SceneLibraryDialog,
     props: { category: activeCategory.value },
-  })) as SceneLibraryResult | null;
-  if (result?.changed) {
-    await refreshAll();
-  }
+  });
+  await refreshAll();
 }
 
 /** 前置 Prompt 独立管理：仅增删改，不参与场景选择 */
 async function openPrePromptLibrary() {
-  (await useFunctionComponent({
+  await useFunctionComponent({
     component: PrePromptManager,
     props: { mode: "manage" },
-  })) as PrePromptManagerResult | null;
+  });
+  await refreshAll();
 }
 
 /** 标签管理：独立增删改，关闭后刷新标签与结果 */
 async function openTagManager() {
-  const result = (await useFunctionComponent({
+  await useFunctionComponent({
     component: TagManagerDialog,
-  })) as TagManagerResult | null;
-  if (result?.changed) {
-    await refreshAll();
-  }
+  });
+  await refreshAll();
 }
 
 /** 新建结果：先在当前分类中选择归属场景 */
