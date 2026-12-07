@@ -36,6 +36,10 @@ Thumbs.db
 *.swo
 *~
 
+# --- Temporary files ---
+.tmp*
+.screenshots/
+
 # --- Docker (runtime) ---
 *.pid
 nginx-generated/
