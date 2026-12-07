@@ -20,7 +20,7 @@ const { close, confirm } = usePopupMethods();
     role="dialog"
     :class="
       props.local
-        ? 'absolute inset-0 z-20 flex items-center justify-center overflow-auto bg-ink/30 p-4 backdrop-blur-sm'
+        ? 'pointer-events-auto absolute inset-0 z-20 flex items-center justify-center overflow-auto bg-ink/30 p-4 backdrop-blur-sm'
         : 'fixed inset-0 z-[9999] flex items-center justify-center bg-ink/30 p-4 backdrop-blur-md animate-fade-in sm:p-6'
     "
     @click.self="close(undefined)"

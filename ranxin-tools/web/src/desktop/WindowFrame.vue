@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FunctionGenView } from "@stardev/fn-component-gen";
 import { useEventListener, useWindowSize } from "@vueuse/core";
 import { computed, reactive, ref, watch } from "vue";
 import AppHost from "./AppHost.vue";
@@ -245,6 +246,10 @@ watch(
       />
       <div class="min-h-0 flex-1" :class="sidePanel ? 'overflow-hidden' : 'overflow-auto'">
         <AppHost :window="window" :context="context" />
+      </div>
+      <!-- 弹窗宿主独立覆盖层：从状态栏下方开始，不遮挡 header，也不随内容滚动 -->
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 top-14 z-10">
+        <FunctionGenView :view-id="window.appId" />
       </div>
       <div
         v-if="!mobile && !maximized && !sidePanel"
