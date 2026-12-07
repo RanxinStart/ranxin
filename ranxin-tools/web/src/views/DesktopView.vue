@@ -1,14 +1,39 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { apps } from "@/desktop/apps";
+import DesktopContextMenu from "@/desktop/DesktopContextMenu.vue";
 import { createDesktop } from "@/desktop/runtime";
+import type { AppId } from "@/desktop/types";
 import WindowFrame from "@/desktop/WindowFrame.vue";
 import { getToolsList } from "@/registry/tools";
 
 const desktop = createDesktop();
-const legacy = getToolsList().filter((tool) => tool.id !== "dnf-auction-calculator");
+const desktopApps = Object.values(apps).filter((app) => !app.parentId);
+const contextMenu = ref<{ x: number; y: number; appId?: AppId } | null>(null);
+function showMenu(event: MouseEvent, appId?: AppId) {
+  const target = event.target;
+  if (
+    !appId &&
+    target instanceof Element &&
+    target.closest("button, a, input, textarea, [data-app-window]")
+  )
+    return;
+  event.preventDefault();
+  contextMenu.value = { x: event.clientX, y: event.clientY, appId };
+}
+function openFromMenu() {
+  if (contextMenu.value?.appId) desktop.open(contextMenu.value.appId);
+  contextMenu.value = null;
+}
+function showDesktop() {
+  for (const win of desktop.windows) win.minimized = true;
+  contextMenu.value = null;
+}
+const migrated = new Set(["dnf-auction-calculator", "prompt-composer", "scene-manager"]);
+const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 </script>
 <template>
-  <main class="desktop min-h-screen overflow-x-hidden text-white">
+  <main class="desktop min-h-screen overflow-x-hidden text-white" @contextmenu="showMenu($event)">
     <header class="flex items-center justify-between px-6 pt-6 text-sm font-semibold sm:px-10">
       <span>Ranxin</span><span class="opacity-80">TOOLS · 工作台</span>
     </header>
@@ -18,11 +43,12 @@ const legacy = getToolsList().filter((tool) => tool.id !== "dnf-auction-calculat
       <p class="mt-3 text-sm text-white/75">打开一个应用，开始你的工作。</p>
       <div class="mt-12 grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-5 md:grid-cols-7">
         <button
-          v-for="app in apps"
+          v-for="app in desktopApps"
           :key="app.id"
           type="button"
           class="flex flex-col items-center gap-3 text-center"
           @click="desktop.open(app.id)"
+          @contextmenu.stop="showMenu($event, app.id)"
         >
           <span
             class="grid h-16 w-16 place-items-center rounded-[20px] text-2xl font-semibold shadow-lg sm:h-20 sm:w-20"
@@ -53,6 +79,15 @@ const legacy = getToolsList().filter((tool) => tool.id !== "dnf-auction-calculat
       @focus="desktop.focus(win.id)"
       @close="desktop.close(win.id)"
       @minimize="win.minimized = true"
+    />
+    <DesktopContextMenu
+      v-if="contextMenu"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      :app-name="contextMenu.appId ? apps[contextMenu.appId].name : undefined"
+      @close="contextMenu = null"
+      @open="openFromMenu"
+      @show-desktop="showDesktop"
     />
     <nav
       v-if="desktop.windows.length"

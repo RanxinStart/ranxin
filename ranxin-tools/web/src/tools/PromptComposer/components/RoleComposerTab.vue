@@ -31,6 +31,8 @@ function presetTitle(name: string): string {
   const counts = presetCount(name);
   return counts ? `${preset.tip}（${counts}）` : preset.tip;
 }
+
+defineExpose({ getText: () => result.value.text });
 </script>
 
 <template>

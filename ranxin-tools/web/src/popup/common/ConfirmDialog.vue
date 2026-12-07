@@ -19,7 +19,7 @@ const { close, confirm } = usePopupMethods();
     <div
       v-if="visible"
       role="dialog"
-      class="fixed inset-0 z-[300] flex items-center justify-center bg-ink/30 backdrop-blur-sm p-4"
+      class="fixed inset-0 z-[10000] flex items-center justify-center bg-ink/30 backdrop-blur-sm p-4"
       @click.self="close(undefined)"
       @keydown.self.enter="close(undefined)"
       @keydown.self.space.prevent="close(undefined)"

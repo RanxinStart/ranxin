@@ -12,7 +12,7 @@ const dispose = app.provide("uppercase.v1", (payload) => {
 onUnmounted(dispose);
 </script>
 <template>
-  <div class="space-y-4 p-5 text-slate-700">
+  <div class="min-h-full space-y-5 p-5 pb-20 text-slate-700 sm:p-7 sm:pb-20">
     <p class="text-sm text-slate-500">接收来自其他应用的文字，并提供大写转换能力。</p>
     <div class="rounded-xl bg-slate-50 p-4">{{ incoming || "暂无传入文字" }}</div>
     <div class="rounded-xl bg-violet-50 p-4">

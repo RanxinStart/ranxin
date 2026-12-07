@@ -12,23 +12,6 @@ import SceneCategoryManagerPanel from "./SceneCategoryManagerPanel.vue";
 import SceneCategoryPanel from "./SceneCategoryPanel.vue";
 import SceneResultPanel from "./SceneResultPanel.vue";
 import SceneSlotPanel from "./SceneSlotPanel.vue";
-import SceneTaskbar from "./SceneTaskbar.vue";
-import SceneWindow from "./SceneWindow.vue";
-
-type WinKind = "manage" | "values" | "slot" | "result";
-
-interface Win {
-  id: string;
-  title: string;
-  kind: WinKind;
-  categoryId?: string;
-  open: boolean;
-  x: number;
-  y: number;
-  z: number;
-  width: number;
-  height: number;
-}
 
 const EMPTY_CATEGORY: SceneCategoryDef = { id: "", name: "", order: 0, values: [] };
 
@@ -61,81 +44,23 @@ const actions: SceneActions = {
   startSlotDrag,
 };
 
-const windows = ref<Win[]>([]);
 const activeId = ref<string | null>(null);
 const valueDragOver = ref(false);
 const removeHovered = ref(false);
-let zCounter = 20;
 
-function geometry(kind: WinKind, index: number) {
-  if (kind === "manage") return { x: 16, y: 16, width: 280, height: 520 };
-  if (kind === "result") return { x: 16, y: 556, width: 280, height: 460 };
-  if (kind === "values") return { x: 320 + index * 300, y: 16, width: 280, height: 520 };
-  return { x: 320 + index * 440, y: 556, width: 420, height: 460 };
-}
-
-function makeWin(
-  id: string,
-  title: string,
-  kind: WinKind,
-  index: number,
-  categoryId?: string,
-): Win {
-  return { id, title, kind, categoryId, open: true, ...geometry(kind, index), z: ++zCounter };
-}
-
-function syncWindows(): void {
-  const existing = new Map(windows.value.map((win) => [win.id, win]));
-  const next: Win[] = [existing.get("manage") ?? makeWin("manage", "分类管理", "manage", 0)];
-
-  sortedCategories.value.forEach((category, index) => {
-    const valuesId = `values:${category.id}`;
-    const slotId = `slot:${category.id}`;
-    const valueWin = existing.get(valuesId) ?? makeWin(valuesId, "", "values", index, category.id);
-    const slotWin = existing.get(slotId) ?? makeWin(slotId, "", "slot", index, category.id);
-    valueWin.title = `${category.name} · 值`;
-    slotWin.title = `${category.name} · 预览`;
-    next.push(valueWin, slotWin);
-  });
-
-  next.push(existing.get("result") ?? makeWin("result", "结果提示词", "result", 0));
-  windows.value = next;
-  if (!activeId.value) activeId.value = "manage";
-}
-
-watch(() => state.value.categories, syncWindows, { immediate: true, deep: true });
-watch(sortedCategories, syncWindows);
-
-const openWindows = computed(() => windows.value.filter((win) => win.open));
-const taskbarWindows = computed(() =>
-  windows.value.map(({ id, title, open }) => ({ id, title, open })),
+const activeCategory = computed(
+  () => state.value.categories.find((item) => item.id === activeId.value) ?? EMPTY_CATEGORY,
 );
 
-function categoryFor(id?: string): SceneCategoryDef {
-  return state.value.categories.find((item) => item.id === id) ?? EMPTY_CATEGORY;
-}
-
-function activate(id: string): void {
-  const win = windows.value.find((item) => item.id === id);
-  if (!win) return;
-  win.open = true;
-  activeId.value = id;
-  win.z = ++zCounter;
-}
-
-function close(id: string): void {
-  const win = windows.value.find((item) => item.id === id);
-  if (!win) return;
-  win.open = false;
-  if (activeId.value === id) activeId.value = null;
-}
-
-function move(id: string, dx: number, dy: number): void {
-  const win = windows.value.find((item) => item.id === id);
-  if (!win) return;
-  win.x = Math.max(0, win.x + dx);
-  win.y = Math.max(0, win.y + dy);
-}
+watch(
+  sortedCategories,
+  (categories) => {
+    if (!categories.some((item) => item.id === activeId.value)) {
+      activeId.value = categories[0]?.id ?? null;
+    }
+  },
+  { immediate: true },
+);
 
 function onValueDragOver(e: DragEvent): void {
   if (!isValueDrag(e)) return;
@@ -180,94 +105,101 @@ function onRemoveDrop(e: DragEvent): void {
   const payload = readSlotDrag(e);
   if (payload) clearSlot(payload.categoryId);
 }
+
+defineExpose({ getText: () => prompt.value });
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-3 overflow-hidden px-4 pb-4">
-    <section class="glass-card flex shrink-0 flex-wrap items-baseline gap-3 px-4 py-3">
-      <h2 class="font-serif text-base font-semibold text-ink">分场景构建</h2>
-      <span class="text-xs text-ink-mute">
-        多窗口模式 · 左侧任务栏打开/切换窗口 · 拖到预览区任意位置即可应用；已放入
-        {{ filledCount }}
-        项。
-      </span>
+  <!-- biome-ignore lint/a11y/noStaticElementInteractions: 整个应用区域都是原生 HTML5 拖放目标 -->
+  <div
+    class="relative flex h-full flex-col gap-3 overflow-hidden"
+    @dragover="onValueDragOver"
+    @dragleave="onValueDragLeave"
+    @drop="onValueDrop"
+  >
+    <div
+      v-if="valueDragOver"
+      class="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-paper-soft/85 backdrop-blur-sm"
+    >
+      <div class="text-center">
+        <p class="font-serif text-lg font-semibold text-gold">拖入即可应用</p>
+        <p class="mt-1 text-xs text-ink-dim">松手后自动放入该值所属的分类分区</p>
+      </div>
+    </div>
+
+    <section class="glass-card shrink-0 p-3">
+      <div class="mb-2 flex flex-wrap items-baseline gap-2">
+        <h3 class="font-serif text-sm font-semibold text-ink">分类</h3>
+        <span class="text-xs text-ink-mute"
+          >输出要求也是一个普通分类 · 已放入 {{ filledCount }} 项</span
+        >
+      </div>
+      <SceneCategoryManagerPanel
+        :categories="sortedCategories"
+        @add="addCategory"
+        @rename="renameCategory"
+        @remove="removeCategory"
+      />
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button
+          v-for="category in sortedCategories"
+          :key="category.id"
+          type="button"
+          class="rounded-button border px-2 py-1 text-xs"
+          :class="
+            category.id === activeId
+              ? 'border-gold bg-gold/10 text-gold'
+              : 'border-gold-line/50 text-ink-dim hover:border-gold'
+          "
+          @click="activeId = category.id"
+        >
+          {{ category.name }}
+        </button>
+      </div>
     </section>
 
-    <div class="flex min-h-0 flex-1 gap-3">
-      <SceneTaskbar
-        :windows="taskbarWindows"
-        :active-id="activeId"
-        class="h-full self-stretch"
-        @activate="activate"
-      />
+    <div class="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
+      <section class="glass-card flex min-h-0 flex-col p-3">
+        <h3 class="mb-2 shrink-0 font-serif text-sm font-semibold text-ink">
+          {{ activeCategory.name ? `${activeCategory.name} · 具体值` : "具体值" }}
+        </h3>
+        <SceneCategoryPanel
+          v-if="activeCategory.id"
+          :category="activeCategory"
+          :actions="actions"
+          class="min-h-0 flex-1"
+        />
+        <p v-else class="text-xs text-ink-mute">先在上方新建一个分类。</p>
+      </section>
 
-      <!-- biome-ignore lint/a11y/noStaticElementInteractions: 整个工作区都是原生 HTML5 拖放目标 -->
-      <div
-        class="relative h-full min-w-[1220px] flex-1 overflow-auto rounded-card border border-gold-line/40 bg-paper/25"
-        @dragover="onValueDragOver"
-        @dragleave="onValueDragLeave"
-        @drop="onValueDrop"
-      >
-        <div
-          v-if="valueDragOver"
-          class="pointer-events-none absolute inset-0 z-[100] flex items-center justify-center bg-paper-soft/85 backdrop-blur-sm"
-        >
-          <div class="text-center">
-            <p class="font-serif text-lg font-semibold text-gold">拖入即可应用</p>
-            <p class="mt-1 text-xs text-ink-dim">松手后自动放入该值所属的分类窗口</p>
-          </div>
-        </div>
-
-        <SceneWindow
-          v-for="win in openWindows"
-          :key="win.id"
-          :title="win.title"
-          :x="win.x"
-          :y="win.y"
-          :z="win.z"
-          :width="win.width"
-          :height="win.height"
-          :active="activeId === win.id"
-          @focus="activeId = win.id"
-          @close="close(win.id)"
-          @move="(dx: number, dy: number) => move(win.id, dx, dy)"
-        >
-          <SceneCategoryManagerPanel
-            v-if="win.kind === 'manage'"
-            :categories="sortedCategories"
-            @add="addCategory"
-            @rename="renameCategory"
-            @remove="removeCategory"
-          />
-          <SceneCategoryPanel
-            v-else-if="win.kind === 'values'"
-            :category="categoryFor(win.categoryId)"
-            :actions="actions"
-          />
+      <div class="min-h-0 space-y-3 overflow-y-auto pr-1">
+        <section class="glass-card p-3">
+          <h3 class="mb-2 font-serif text-sm font-semibold text-ink">预览分区</h3>
           <SceneSlotPanel
-            v-else-if="win.kind === 'slot'"
-            :category="categoryFor(win.categoryId)"
+            :categories="sortedCategories"
             :slots="state.slots"
             :actions="actions"
+            :active-category-id="activeId"
+            @select="activeId = $event"
           />
-          <SceneResultPanel v-else :prompt="prompt" />
-        </SceneWindow>
-
-        <!-- biome-ignore lint/a11y/noStaticElementInteractions: 原生 HTML5 拖放目标 -->
-        <div
-          class="absolute bottom-4 right-4 z-[60] rounded-button border border-dashed px-4 py-2 text-xs"
-          :class="
-            removeHovered
-              ? 'border-sakura bg-sakura/10 text-sakura-deep'
-              : 'border-gold-line/60 bg-paper-soft/70 text-ink-mute'
-          "
-          @dragover="onRemoveDragOver"
-          @dragleave="onRemoveDragLeave"
-          @drop="onRemoveDrop"
-        >
-          把已放入的项拖到此处移除
-        </div>
+        </section>
+        <SceneResultPanel :prompt="prompt" />
       </div>
+    </div>
+
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions: 原生 HTML5 拖放目标 -->
+    <div
+      class="absolute bottom-4 right-4 z-40 rounded-button border border-dashed px-4 py-2 text-xs"
+      :class="
+        removeHovered
+          ? 'border-sakura bg-sakura/10 text-sakura-deep'
+          : 'border-gold-line/60 bg-paper-soft/70 text-ink-mute'
+      "
+      @dragover="onRemoveDragOver"
+      @dragleave="onRemoveDragLeave"
+      @drop="onRemoveDrop"
+    >
+      把已放入的项拖到此处移除
     </div>
   </div>
 </template>

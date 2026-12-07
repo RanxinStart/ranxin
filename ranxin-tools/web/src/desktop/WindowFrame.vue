@@ -8,6 +8,7 @@ import type { AppContext, AppWindow } from "./types";
 const props = defineProps<{ window: AppWindow; context: AppContext }>();
 const emit = defineEmits<{ focus: []; close: []; minimize: [] }>();
 const { width: viewportWidth, height: viewportHeight } = useWindowSize();
+const sidePanel = computed(() => apps[props.window.appId].windowKind === "side-panel");
 const mobile = computed(() => viewportWidth.value < 640);
 const maximized = ref(false);
 const bounds = reactive({ x: 0, y: 0, width: 0, height: 0 });
@@ -29,9 +30,12 @@ function fit() {
   const h = viewportHeight.value;
   if (!w || !h) return;
   if (!initialized.value) {
-    bounds.width = Math.min(1100, Math.round(w * 0.9));
+    bounds.width =
+      props.window.parentWindowId && w >= 900
+        ? Math.min(900, w - 320)
+        : Math.min(1100, Math.round(w * 0.9));
     bounds.height = Math.round(h * 0.82);
-    bounds.x = Math.round((w - bounds.width) / 2);
+    bounds.x = props.window.parentWindowId && w >= 900 ? 16 : Math.round((w - bounds.width) / 2);
     bounds.y = Math.round((h - bounds.height) / 2);
     initialized.value = true;
   }
@@ -42,6 +46,15 @@ function fit() {
 }
 watch([viewportWidth, viewportHeight], fit, { immediate: true });
 const windowStyle = computed(() => {
+  if (sidePanel.value)
+    return {
+      right: mobile.value ? "8px" : "18px",
+      top: mobile.value ? "12px" : "72px",
+      width: `min(220px, ${Math.max(0, viewportWidth.value - 16)}px)`,
+      height: "auto",
+      maxHeight: `min(520px, ${Math.max(0, viewportHeight.value - 96)}px)`,
+      zIndex: 29,
+    };
   if (mobile.value || maximized.value) return { inset: "0", zIndex: props.window.order + 20 };
   return {
     left: `${bounds.x}px`,
@@ -52,7 +65,7 @@ const windowStyle = computed(() => {
   };
 });
 function begin(event: PointerEvent, mode: "move" | "resize") {
-  if (mobile.value || maximized.value || event.button !== 0) return;
+  if (sidePanel.value || mobile.value || maximized.value || event.button !== 0) return;
   event.preventDefault();
   emit("focus");
   interaction.value = {
@@ -99,60 +112,81 @@ watch(
 </script>
 <template>
   <section
-    class="fixed flex flex-col overflow-hidden bg-white text-slate-800 shadow-2xl"
-    :class="mobile || maximized ? '' : 'rounded-3xl'"
+    data-app-window
+    class="fixed flex flex-col overflow-hidden text-slate-800 shadow-2xl"
+    :class="[
+      (mobile && !sidePanel) || maximized ? '' : 'rounded-3xl',
+      sidePanel ? 'border border-white/70 bg-white/55 backdrop-blur-2xl' : 'bg-white',
+    ]"
     :style="windowStyle"
     :aria-label="apps[window.appId].name"
     @pointerdown="emit('focus')"
     @focusin="emit('focus')"
+    @dragenter="emit('focus')"
+    @dragover="emit('focus')"
   >
     <header
-      class="flex h-14 shrink-0 touch-none items-center justify-between border-b border-slate-200 bg-slate-50 px-4"
-      :class="!mobile && !maximized ? 'cursor-move' : ''"
+      class="flex h-14 shrink-0 touch-none items-center justify-between border-b border-slate-200 bg-slate-50"
+      :class="[
+        sidePanel ? 'pl-3' : 'pl-4',
+        !mobile && !maximized && !sidePanel ? 'cursor-move' : '',
+      ]"
       @pointerdown="begin($event, 'move')"
     >
-      <div class="flex gap-2">
-        <button
-          type="button"
-          @pointerdown.stop
-          class="h-7 w-7 rounded-full bg-rose-400 text-white"
-          :aria-label="`关闭${apps[window.appId].name}`"
-          @click="emit('close')"
+      <div class="flex min-w-0 flex-1 items-center gap-2 pl-1">
+        <span
+          aria-hidden="true"
+          class="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm text-white"
+          :style="{ background: apps[window.appId].color }"
+          >{{
+            apps[window.appId].icon
+          }}</span
         >
-          ×
-        </button>
+        <span class="block min-w-0 truncate text-sm font-semibold">{{
+          apps[window.appId].name
+        }}</span>
+      </div>
+      <div class="flex h-full shrink-0 items-stretch">
         <button
           type="button"
-          @pointerdown.stop
-          class="h-7 w-7 rounded-full bg-amber-400 text-white"
+          class="w-11 text-lg text-slate-600 transition-colors hover:bg-slate-200"
           :aria-label="`最小化${apps[window.appId].name}`"
+          @pointerdown.stop
           @click="emit('minimize')"
         >
           −
         </button>
         <button
-          v-if="!mobile"
+          v-if="!mobile && !sidePanel"
           type="button"
-          @pointerdown.stop
-          class="h-7 w-7 rounded-full bg-emerald-500 text-white"
+          class="w-11 text-base text-slate-600 transition-colors hover:bg-slate-200"
           :aria-label="`${maximized ? '还原' : '最大化'}${apps[window.appId].name}`"
+          @pointerdown.stop
           @click="maximized = !maximized"
         >
           {{ maximized ? "❐" : "□" }}
         </button>
+        <button
+          type="button"
+          class="w-11 text-xl text-slate-600 transition-colors hover:bg-red-600 hover:text-white"
+          :aria-label="`关闭${apps[window.appId].name}`"
+          @pointerdown.stop
+          @click="emit('close')"
+        >
+          ×
+        </button>
       </div>
-      <span class="text-sm font-semibold">{{ apps[window.appId].name }}</span><span class="w-24" />
     </header>
     <div
       v-if="window.appId === 'dnf-auction-calculator'"
       id="tool-header-actions"
       class="flex justify-end gap-2 px-4 pt-3"
     />
-    <div class="min-h-0 flex-1 overflow-auto pb-20">
+    <div class="min-h-0 flex-1" :class="sidePanel ? 'overflow-hidden' : 'overflow-auto'">
       <AppHost :window="window" :context="context" />
     </div>
     <div
-      v-if="!mobile && !maximized"
+      v-if="!mobile && !maximized && !sidePanel"
       class="absolute bottom-0 right-0 h-7 w-7 cursor-nwse-resize touch-none"
       aria-hidden="true"
       @pointerdown.stop="begin($event, 'resize')"

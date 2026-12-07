@@ -8,6 +8,7 @@ pub mod reference_image;
 pub mod gilbert_image;
 pub mod config_hub;
 pub mod auth;
+pub mod prompt_composer;
 
 use axum::{
     routing::get,
@@ -88,6 +89,12 @@ use crate::AppState;
 /// | DELETE | /api/prompt-tags/{id}                  | 删除标签（级联解除图片关联）  |
 /// | PUT    | /api/prompt-tags/images/{image_id}/tags | 重设单张图片的标签集合       |
 ///
+/// ## 提示词构建台 (/api/prompt-composer)
+/// | 方法   | 路径                         | 说明                         |
+/// |--------|------------------------------|------------------------------|
+/// | GET    | /api/prompt-composer/workspace | 读取构建台完整工作区快照       |
+/// | PUT    | /api/prompt-composer/workspace | 事务保存工作区完整快照         |
+///
 /// ## 公共上传 (/api/uploads)
 /// | 方法   | 路径                  | 说明                              |
 /// |--------|----------------------|-----------------------------------|
@@ -118,6 +125,7 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/players", player::routes())
         .nest("/prompt-items", prompt_item::routes())
         .nest("/prompt-tags", prompt_tag::routes())
+        .nest("/prompt-composer", prompt_composer::routes())
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())
         .nest("/gilbert-images", gilbert_image::routes())

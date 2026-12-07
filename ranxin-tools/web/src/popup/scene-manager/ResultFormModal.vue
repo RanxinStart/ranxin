@@ -188,7 +188,7 @@ function submit() {
   <div
     v-if="visible"
     role="dialog"
-    class="fixed inset-0 z-50 bg-ink/30 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+    class="fixed inset-0 z-[9999] bg-ink/30 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-fade-in"
     @click.self="close(undefined)"
     @keydown.self.enter="close(undefined)"
     @keydown.self.space.prevent="close(undefined)"
