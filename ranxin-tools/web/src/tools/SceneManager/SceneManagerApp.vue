@@ -67,5 +67,7 @@ watch(
 </script>
 
 <template>
-  <SceneManagerTool :inline-actions="true" />
+  <div class="min-h-full p-4 pb-20 sm:p-6 sm:pb-20">
+    <SceneManagerTool :inline-actions="true" />
+  </div>
 </template>
