@@ -15,15 +15,17 @@ const route = useRoute();
           创作工作台
         </RouterLink>
       </div>
-      <RouterLink
-        v-if="route.params.id"
-        to="/"
-        class="rounded-lg px-2 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
-      >
-        任务总览
-      </RouterLink>
+      <nav class="flex items-center gap-4 text-sm">
+        <RouterLink to="/" class="rounded-lg px-2 py-1.5 hover:bg-accent-soft">工作台</RouterLink>
+        <RouterLink to="/rules" class="rounded-lg px-2 py-1.5 hover:bg-accent-soft"
+          >规则库</RouterLink
+        >
+      </nav>
     </header>
-    <main class="flex min-h-0 flex-1 overflow-hidden">
+    <main v-if="route.name === 'rules'" class="min-h-0 min-w-0 flex-1 overflow-hidden">
+      <RouterView />
+    </main>
+    <main v-else class="flex min-h-0 flex-1 overflow-hidden">
       <div
         class="min-h-0 min-w-0"
         :class="

@@ -2,9 +2,9 @@
 
 **性质：** 可选视觉参考，选定后按内容需要采用。关系与条件图示、分组、比较、渐进展开和浮层各有适用场景，样张不是要求页面全部具备的功能清单。
 
-**视觉参考入口：** [最新 HTML 样张总览](../rules/html/visual-workbench.html#design-preview) · [关系与条件](../rules/html/visual-workbench.html#design-sample-relations) · [同维度比较](../rules/html/visual-workbench.html#design-sample-comparison) · [连续阅读](../rules/html/visual-workbench.html#design-sample-reading)。
+**视觉参考入口：** [工作台 Vue 样张总览](http://127.0.0.1:4311/rules/visual-workbench#design-preview) · [关系与条件](http://127.0.0.1:4311/rules/visual-workbench#design-sample-relations) · [同维度比较](http://127.0.0.1:4311/rules/visual-workbench#design-sample-comparison) · [连续阅读](http://127.0.0.1:4311/rules/visual-workbench#design-sample-reading)。
 
-**AI 读取方式：** 先读本 Markdown 的内容边界与适用条件；涉及视觉判断时，按任务需要打开相关 HTML 样张。关系图用于已确认的关系，条件分支用于已有条件，交互形式用于已有需求；参考库的五场景覆盖不作为业务功能验收清单。
+**AI 读取方式：** 先读本 Markdown 的内容边界与适用条件；涉及视觉判断时，按任务需要在工作台 Vue 阅读器打开相关样张。关系图用于已确认的关系，条件分支用于已有条件，交互形式用于已有需求；参考库的五场景覆盖不作为业务功能验收清单。
 
 ## 1. 设计定位
 

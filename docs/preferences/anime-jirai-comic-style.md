@@ -8,7 +8,7 @@
 
 **参考性质：** 可选视觉理念，按内容采用。五个场景是创作参考，不要求业务新增角色、收藏、信件或社交功能。
 
-**看画面：** [最新整套样张](../rules/html/anime-jirai-comic-design.html#design-preview) · [参考范围](../rules/html/anime-jirai-comic-design.html#design-reference) · [实际动效](../rules/html/anime-jirai-comic-design.html#design-motion)。先读本页，涉及视觉判断时打开相关场景；工程与技术选型沿用项目约定和[前端偏好](frontend.md)。
+**看画面：** [工作台 Vue 样张](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-reference) · [实际动效](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-motion)。先读本页，涉及视觉判断时打开相关场景；工程与技术选型沿用项目约定和[前端偏好](frontend.md)。
 
 ## 把这本小志翻开
 
@@ -22,7 +22,7 @@
 
 ### 01 / 书封：看见她，才读到名字
 
-[打开书封](../rules/html/anime-jirai-comic-design.html#design-sample-opening)
+[打开书封](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-sample-opening)
 
 主视觉使用原创漫画角色插画。标题横竖混排，和发梢形成错位；卷号、裁切线与腰封保留出版物语感，编号均为虚构示意。酒红和纸白组成封面的两个温度，细密蕾丝与粗大标题彼此拉扯。
 
@@ -30,7 +30,7 @@
 
 ### 02 / 对白：格线像一句话的停顿
 
-[打开斜切分镜](../rules/html/anime-jirai-comic-design.html#design-sample-dialogue)
+[打开斜切分镜](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-sample-dialogue)
 
 不是平均分成四张卡片。人物特写占据半页以上，另一侧是眼神与衣领的局部；斜切墨线隔开它们，气泡跨过画面。拟声词压在图像上，却不替代台词。
 
@@ -38,7 +38,7 @@
 
 ### 03 / 证物室：可爱不是装饰，是线索
 
-[打开私人证物](../rules/html/anime-jirai-comic-design.html#design-sample-collection)
+[打开私人证物](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-sample-collection)
 
 缎带、心锁、厚底靴是虚构叙事中的三件物品。原创 SVG 分别呈现柔软、封闭与重量；纸签、测量标与批注围绕物件组织，不沿用“大图加一列缩略图”的图库模板。
 
@@ -46,7 +46,7 @@
 
 ### 04 / 独白：外面锋利，里面仍有完整句子
 
-[打开跨页独白](../rules/html/anime-jirai-comic-design.html#design-sample-reading)
+[打开跨页独白](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-sample-reading)
 
 左右跨页来自“一句说出口的话”与“一封没寄出的信”：一侧是极大的竖向短句、局部肖像与空白，另一侧是有称呼、段落、引用和落款的完整文字。长文不退回所有设计通用的文章卡，也不靠缩小字号保持纸页比例。
 
@@ -54,7 +54,7 @@
 
 ### 05 / 封缄：把选择做成一件纸物
 
-[打开封缄交互](../rules/html/anime-jirai-comic-design.html#design-sample-states)
+[打开封缄交互](http://127.0.0.1:4311/rules/anime-jirai-comic-design#design-sample-states)
 
 深色信封、交叉缎带和心形封印形成完整物件。两张可选纸条表达不同边界，选中后显示当前纸条；拆开封缄在原生 Dialog 中预览它。避免把默认、悬停、禁用按钮平铺成测试卡。
 
@@ -90,6 +90,6 @@
 
 ## 素材与创作记录
 
-2026-10-29 按用户的重新改造要求创作。内置 imagegen 生成[原创漫画角色](../rules/html/assets/jirai-character-v3.png)，物件由 SVG 原创绘制。人物、对话、证物与信件均为虚构示意，不使用既有作品角色，不把插画当作真实照片。
+2026-10-29 按用户的重新改造要求创作。内置 imagegen 生成[原创漫画角色](../../workbench/web/public/assets/rules/jirai-character-v3.png)，物件由 SVG 原创绘制。人物、对话、证物与信件均为虚构示意，不使用既有作品角色，不把插画当作真实照片。
 
-[完整生成提示词](../rules/html/assets/jirai-character-v3-prompt.txt)随素材保存，属于本次生成记录，不是后续页面必须照搬的配方。
+[完整生成提示词](../rules/assets/jirai-character-v3-prompt.txt)随素材保存，属于本次生成记录，不是后续页面必须照搬的配方。

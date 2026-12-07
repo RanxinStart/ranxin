@@ -2,7 +2,7 @@
 
 以文学叙事、安静的沉浸感和少量情绪色建立视觉语言。本文提供配色、排版、构图、组件外观与动效的参考，选定理念后仍按实际内容选择需要的形式。
 
-**视觉参考入口：** [最新 HTML 样张总览](../rules/html/galgame-design.html#design-preview) · [参考范围](../rules/html/galgame-design.html#design-reference)。各场景入口见文末样张索引。
+**视觉参考入口：** [工作台 Vue 样张总览](http://127.0.0.1:4311/rules/galgame-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/galgame-design#design-reference)。各场景入口见文末样张索引。
 
 **使用方式：** 先理解本页的设计意图，再按任务需要查看相关样张。技术选型见[前端技术偏好](frontend.md)，工程组织遵循对应项目约定；视觉理念可在不同技术实现中复用。
 
@@ -109,10 +109,10 @@
 
 | 需要观察的内容 | 对应样张 | 参考重点 |
 | --- | --- | --- |
-| 主视觉与叙事氛围 | [标题画面](../rules/html/galgame-design.html#design-sample-opening) | 角色、光影、标题与留白 |
-| 已有叙事对话 | [对话与选项](../rules/html/galgame-design.html#design-sample-dialogue) | 台词层次、可跳过节奏与选择反馈 |
-| 已有作品或 CG 浏览 | [作品与 CG](../rules/html/galgame-design.html#design-sample-collection) | 画面切换、封面关系与当前选择 |
-| 文章与长文本 | [章节阅读](../rules/html/galgame-design.html#design-sample-reading) | 字体职责、纸感表面与连续阅读 |
-| 已有菜单或浮层 | [菜单与浮层](../rules/html/galgame-design.html#design-sample-states) | 控件外观、焦点、遮挡与动效层次 |
+| 主视觉与叙事氛围 | [标题画面](http://127.0.0.1:4311/rules/galgame-design#design-sample-opening) | 角色、光影、标题与留白 |
+| 已有叙事对话 | [对话与选项](http://127.0.0.1:4311/rules/galgame-design#design-sample-dialogue) | 台词层次、可跳过节奏与选择反馈 |
+| 已有作品或 CG 浏览 | [作品与 CG](http://127.0.0.1:4311/rules/galgame-design#design-sample-collection) | 画面切换、封面关系与当前选择 |
+| 文章与长文本 | [章节阅读](http://127.0.0.1:4311/rules/galgame-design#design-sample-reading) | 字体职责、纸感表面与连续阅读 |
+| 已有菜单或浮层 | [菜单与浮层](http://127.0.0.1:4311/rules/galgame-design#design-sample-states) | 控件外观、焦点、遮挡与动效层次 |
 
-涉及视觉判断时，先读对应设计说明，再查看相关 HTML 样张。样张是对本页理念的派生呈现；示意角色、文案、组件与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
+涉及视觉判断时，先读对应设计说明，再在工作台 Vue 阅读器查看相关样张。样张是对本页理念的派生呈现；示意角色、文案、组件与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。

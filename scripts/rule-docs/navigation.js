@@ -16,7 +16,9 @@ function validateNavigation(pages,{documentIds,historyTargets=[],explorationDocu
   for(const [file,html] of pages){
     anchors(file);
     const cards=[...html.matchAll(/\sdata-document="([^"]+)"/g)].map(match=>decode(match[1]));
-    if(cards.length!==documentIds.length||documentIds.some(id=>cards.filter(value=>value===id).length!==1))throw new Error('Directory omits or duplicates a registered document: '+file);
+    if(file==='docs/rules/html/index.html'){
+      if(cards.length!==documentIds.length||documentIds.some(id=>cards.filter(value=>value===id).length!==1))throw new Error('Directory omits or duplicates a registered document: '+file);
+    }else if(cards.length)throw new Error('Document page duplicates the central directory: '+file);
     const hrefs=[...html.matchAll(/<a\b[^>]*\shref="([^"]+)"/gi)].map(match=>decode(match[1]));
     let hasExploration=false;
     for(const href of hrefs){

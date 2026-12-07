@@ -5,7 +5,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { discover, check } = require('./rule-docs');
+const { discover, checkVue } = require('./rule-docs');
 
 const repoRoot = path.resolve(__dirname, '..');
 const rootBudget = 12 * 1024;
@@ -88,7 +88,7 @@ try {
     for (const failure of failures) console.error('ERROR: ' + failure);
     process.exitCode = 1;
   } else {
-    check(repoRoot);
+    checkVue(repoRoot);
     console.log('AI rules OK: ' + files.length + ' files, ' + linkCount + ' local link targets, max project chain ' + maxChain + '/' + chainBudget + ' bytes.');
     console.log('Budgets: root ' + rootBudget + ', local ' + localBudget + ' bytes. External URLs, Markdown fragments and semantic relevance require separate review.');
   }

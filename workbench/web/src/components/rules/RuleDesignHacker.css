@@ -1,0 +1,536 @@
+.hacker-gallery {
+  --gh-bg: #050805;
+  --gh-panel: #0a120a;
+  --gh-fg: #33ff66;
+  --gh-dim: #1c7a3a;
+  --gh-faint: #0f3d1d;
+  --gh-note: #8ac99a;
+  --gh-cyan: #5cf2ff;
+  position: relative;
+  isolation: isolate;
+  padding: 1rem;
+  border: 1px solid var(--gh-faint);
+  background: var(--gh-bg);
+  color: var(--gh-fg);
+  font:
+    14px / 1.8 "Fira Code",
+    "IBM Plex Mono",
+    "Noto Sans Mono CJK SC",
+    "Courier New",
+    "Microsoft YaHei",
+    monospace;
+  text-shadow: 0 0 6px currentColor;
+}
+
+.hacker-gallery[data-gh-theme="amber"] {
+  --gh-fg: #ffb000;
+  --gh-dim: #8a5f00;
+  --gh-faint: #3d2a00;
+  --gh-note: #d6b776;
+}
+
+.hacker-gallery *,
+.hacker-gallery *::before,
+.hacker-gallery *::after {
+  box-sizing: border-box;
+}
+
+.hacker-gallery h2,
+.hacker-gallery h3,
+.hacker-gallery h4,
+.hacker-gallery p,
+.hacker-gallery pre,
+.hacker-gallery blockquote {
+  margin: 0;
+}
+
+.gh-reference,
+.gh-motion-note,
+.gh-reference-data {
+  border: 1px solid var(--gh-faint);
+  background: var(--gh-panel);
+  padding: 1rem;
+}
+
+.gh-reference {
+  margin-bottom: 1.25rem;
+  border-left: 4px solid var(--gh-fg);
+}
+
+.gh-reference h2,
+.gh-motion-note h3,
+.gh-reference-data h2 {
+  margin-top: 0.25rem;
+  font-size: 1.125rem;
+}
+
+.gh-reference p,
+.gh-motion-note p,
+.gh-reference-data > p {
+  margin-top: 0.75rem;
+  color: var(--gh-note);
+  text-shadow: none;
+}
+
+.gh-eyebrow,
+.gh-meta {
+  color: var(--gh-note);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-shadow: none;
+}
+
+.gh-hero {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--gh-faint);
+  background: radial-gradient(ellipse at 85% 15%, #33ff661a, transparent 38%), var(--gh-panel);
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+.hacker-gallery[data-gh-theme="amber"] .gh-hero {
+  background: radial-gradient(ellipse at 85% 15%, #ffb0001a, transparent 38%), var(--gh-panel);
+}
+
+.gh-hero h2 {
+  margin-top: 0.75rem;
+  font-size: clamp(1.75rem, 6vw, 3.5rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.gh-hero > p:not(.gh-eyebrow) {
+  margin-top: 0.75rem;
+  color: var(--gh-note);
+  text-shadow: none;
+}
+
+.gh-hero blockquote {
+  margin-top: 1.5rem;
+  border-left: 2px solid var(--gh-fg);
+  padding-left: 1rem;
+  font-size: 1.125rem;
+}
+
+.gh-hero .gh-caption {
+  font-size: 0.8rem;
+}
+
+.gh-gallery-heading,
+.gh-sample-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.gh-gallery-heading h2 {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.gh-gallery-heading > div:first-child > p:last-child {
+  margin-top: 0.4rem;
+  color: var(--gh-note);
+  text-shadow: none;
+}
+
+.gh-controls,
+.gh-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.gh-controls,
+.gh-tabs,
+.gh-menu {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.gh-controls {
+  margin: 0;
+}
+
+.gh-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.gh-banner-figure,
+.gh-artwork {
+  margin: 0;
+}
+
+.gh-sample-nav {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  margin: 1rem 0 1.5rem;
+  padding: 0.25rem 0.1rem 0.75rem;
+}
+
+.gh-sample-nav a {
+  flex: 0 0 auto;
+  border: 1px solid var(--gh-faint);
+  padding: 0.35rem 0.65rem;
+  color: var(--gh-note);
+  text-decoration: none;
+  text-shadow: none;
+}
+
+.hacker-gallery a:hover {
+  color: var(--gh-cyan);
+  border-color: var(--gh-cyan);
+}
+
+.gh-sample {
+  margin-top: 1.75rem;
+  scroll-margin-top: 1.25rem;
+}
+
+.gh-sample-heading {
+  align-items: baseline;
+  margin-bottom: 0.6rem;
+}
+
+.gh-sample-heading h3 {
+  font-size: 1.125rem;
+}
+
+.gh-sample-heading h3 span {
+  margin-right: 0.75rem;
+  color: var(--gh-note);
+}
+
+.gh-sample-heading a {
+  color: var(--gh-note);
+  font-size: 0.7rem;
+  text-decoration: none;
+  text-shadow: none;
+}
+
+.gh-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--gh-faint);
+  background: var(--gh-bg);
+  padding: 1.5rem;
+  animation: gh-flicker 4s ease-in-out infinite;
+}
+
+.gh-screen::after {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, #00000004 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 75%, #00000005);
+}
+
+.gh-meta {
+  margin-bottom: 1.5rem;
+}
+
+.gh-screen pre {
+  max-width: 100%;
+  margin: 1rem 0;
+  overflow-x: auto;
+  font: inherit;
+  white-space: pre;
+}
+
+.gh-screen .gh-banner {
+  font-size: clamp(0.625rem, 2vw, 1.25rem);
+  line-height: 1.15;
+}
+
+.gh-sub {
+  color: var(--gh-note);
+  font-size: 0.8125rem;
+  text-shadow: none;
+}
+
+.gh-terminal {
+  position: relative;
+  margin-top: 1rem;
+  border: 1px solid var(--gh-fg);
+  background: var(--gh-panel);
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 0 20px #33ff6610;
+}
+
+.gh-terminal > h4 {
+  position: absolute;
+  top: -0.8rem;
+  left: 0.75rem;
+  background: var(--gh-bg);
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.hacker-gallery button {
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: var(--gh-bg);
+  padding: 0.4rem 0.75rem;
+  color: var(--gh-fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-shadow: 0 0 6px currentColor;
+  cursor: pointer;
+  transition:
+    color var(--gh-transition) ease,
+    background-color var(--gh-transition) ease;
+}
+
+.hacker-gallery button:hover,
+.hacker-gallery button[aria-pressed="true"] {
+  background: var(--gh-panel);
+  color: var(--gh-cyan);
+}
+
+.hacker-gallery button[aria-pressed="true"]::before {
+  content: "> ";
+}
+
+.hacker-gallery button:focus-visible,
+.hacker-gallery a:focus-visible {
+  outline: 2px dashed var(--gh-cyan);
+  outline-offset: 4px;
+}
+
+.hacker-gallery button:disabled {
+  border-color: var(--gh-faint);
+  color: var(--gh-note);
+  cursor: not-allowed;
+  opacity: 1;
+  text-decoration: line-through;
+  text-shadow: none;
+}
+
+.gh-terminal > pre,
+.gh-terminal > p {
+  margin-top: 1rem;
+}
+
+.gh-cursor {
+  margin-left: 0.5rem;
+  animation: gh-blink 1s steps(1) infinite;
+}
+
+.gh-list p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.hacker-gallery .gh-list span {
+  display: inline-block;
+  width: 3em;
+  color: var(--gh-note);
+  text-shadow: none;
+}
+
+.gh-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+
+.gh-menu button {
+  border: 0;
+  padding-left: 0;
+}
+
+.gh-reply,
+.gh-code {
+  overflow-wrap: anywhere;
+}
+
+.gh-reading {
+  max-width: 64ch;
+  margin: auto;
+}
+
+.gh-reading > * + * {
+  margin-top: 0.75rem;
+}
+
+.gh-highlight {
+  color: var(--gh-cyan);
+}
+
+.gh-progress {
+  color: var(--gh-cyan);
+}
+
+.gh-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-width: 100%;
+  border: 3px double var(--gh-fg);
+  border-radius: 0;
+  background: var(--gh-panel);
+  padding: 1.5rem;
+  color: var(--gh-fg);
+  font: inherit;
+}
+
+.gh-dialog::backdrop {
+  background: #000b;
+}
+
+.gh-dialog h4 {
+  font: inherit;
+  font-weight: 700;
+}
+
+.gh-dialog p {
+  margin: 1rem 0;
+  color: var(--gh-fg);
+}
+
+.gh-dialog.gh-denied {
+  border-color: #ff4040;
+}
+
+.gh-generic article + article {
+  margin-top: 1rem;
+}
+
+.gh-generic p {
+  margin-top: 0.5rem;
+  color: var(--gh-note);
+  text-shadow: none;
+}
+
+.hacker-gallery .gh-sample-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.6rem;
+  color: var(--gh-note);
+  font-size: 0.75rem;
+  text-shadow: none;
+}
+
+.gh-motion-note,
+.gh-reference-data {
+  margin-top: 1.5rem;
+  scroll-margin-top: 1.25rem;
+}
+
+.gh-palette,
+.gh-typography {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.hacker-gallery .gh-palette article,
+.hacker-gallery .gh-typography article {
+  min-width: 0;
+  border: 1px solid var(--gh-faint);
+  background: var(--gh-bg);
+  padding: 0.75rem;
+}
+
+.hacker-gallery .gh-palette article > div {
+  height: 3.5rem;
+  margin: -0.75rem -0.75rem 0.75rem;
+  border-bottom: 1px solid var(--gh-faint);
+}
+
+.hacker-gallery .gh-palette strong,
+.hacker-gallery .gh-palette code,
+.hacker-gallery .gh-palette span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.hacker-gallery .gh-palette code,
+.hacker-gallery .gh-palette span,
+.hacker-gallery .gh-typography article > p {
+  margin-top: 0.35rem;
+  color: var(--gh-note);
+  font-size: 0.75rem;
+  text-shadow: none;
+}
+
+.gh-typography pre {
+  margin: 1rem 0;
+  overflow-x: auto;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.motion-paused *,
+.motion-paused *::before,
+.motion-paused *::after,
+[data-gh-busy="true"] .gh-screen,
+[data-gh-busy="true"] .gh-cursor {
+  animation-play-state: paused;
+}
+
+[data-gh-busy="true"] .gh-screen,
+[data-gh-busy="true"] .gh-cursor {
+  animation: none;
+}
+
+@keyframes gh-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes gh-flicker {
+  50% {
+    opacity: 0.98;
+  }
+}
+
+@media (max-width: 650px) {
+  .hacker-gallery {
+    padding: 0.75rem;
+  }
+
+  .gh-screen {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .gh-terminal {
+    padding: 1.25rem 0.75rem 0.75rem;
+  }
+
+  .gh-dialog {
+    padding: 1.25rem;
+  }
+
+  .gh-sample-heading a {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hacker-gallery .gh-screen,
+  .hacker-gallery .gh-cursor {
+    animation: none;
+  }
+
+  .hacker-gallery button {
+    transition: none;
+  }
+}

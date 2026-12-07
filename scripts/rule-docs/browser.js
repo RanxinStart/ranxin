@@ -1,5 +1,24 @@
 (() => {
   const dialog=document.getElementById('rule-directory');
+  const directoryLink=document.querySelector('[data-directory-link]');
+  function locateContentAnchor() {
+    if(!location.hash)return;
+    let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
+    if(id==='directory'||id.startsWith('catalog-'))return;
+    const target=document.getElementById(id);
+    if(!target)return;
+    if(target.tagName==='DETAILS')target.open=true;
+    for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+    requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'}));
+  }
+  if(!dialog){
+    document.addEventListener('keydown',event=>{
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&directoryLink){event.preventDefault();location.href=directoryLink.href;}
+    });
+    window.addEventListener('hashchange',locateContentAnchor);
+    locateContentAnchor();
+    return;
+  }
   const search=document.getElementById('directory-search');
   const rows=Array.from(dialog.querySelectorAll('[data-search]'));
   const groups=Array.from(dialog.querySelectorAll('[data-category-group]'));
@@ -67,11 +86,7 @@
     if(id==='directory'||id.startsWith('catalog-')){
       choose(id.startsWith('catalog-')?id.slice(8):'');open();return;
     }
-    const target=document.getElementById(id);
-    if(!target)return;
-    if(target.tagName==='DETAILS')target.open=true;
-    for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
-    requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'instant'}));
+    locateContentAnchor();
   }
   window.addEventListener('hashchange',locate);
   locate();

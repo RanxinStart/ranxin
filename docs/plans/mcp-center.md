@@ -2,7 +2,7 @@
 
 2026-11-02。用户确认原型、完成开发后，明确授权推进至部署。本次已完成生产发布与只读验收；本文记录实现边界、验证证据和回退依据。
 
-交互说明：[实现范围与调用链](../rules/html/mcp-center-plan.html#scope)。原型与验收图保存在工作台 `ranxin-mcp-center-prototype`，正式源码位于 control、view、memory 和 data。
+交互说明：[实现范围与调用链](http://127.0.0.1:4311/rules/mcp-center-plan#scope)。原型与验收图保存在工作台 `ranxin-mcp-center-prototype`，正式源码位于 control、view、memory 和 data。
 
 ## 1. 已实现的范围
 

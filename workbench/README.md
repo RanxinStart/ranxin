@@ -123,4 +123,4 @@ bun test         # 版本归组、快照、API、Markdown
 bun run build
 ```
 
-CLI 测试在仓库根目录运行 `bun run workbench:test`，完整性检查运行 `bun run workbench:check`。管理工具仅依赖内置 `node:*` 兼容模块，由 Bun 直接运行；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](../docs/rules/html/workbench-local.html)。
+CLI 测试在仓库根目录运行 `bun run workbench:test`，完整性检查运行 `bun run workbench:check`。管理工具仅依赖内置 `node:*` 兼容模块，由 Bun 直接运行；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](http://127.0.0.1:4320/rules/workbench-local)。

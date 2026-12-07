@@ -30,9 +30,9 @@
 
 Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风格](docs/preferences/galgame-style-v1.md)、[tools 计划](docs/plans/ranxin-tools.md)、[control 计划](docs/plans/todo-control-app.md)、[历史修复清单](docs/spac/control-review-fix-spec.md)仅供背景参考。
 
-新建界面或调整整体视觉时，写样式前确认选型。未选则查[设计目录](docs/rules/catalog.json)和适用说明；同组多套启用且适用时，附样张比较并请用户选定。已选则沿用；局部维护沿用当前视觉。备用稿仅供展示。
+新建界面或调整整体视觉时，写样式前确认选型。未选则查[设计目录](docs/rules/catalog.json)和适用说明；同组多套启用且适用时，在工作台 Vue 阅读器比较样张并请用户选定。已选则沿用；局部维护沿用当前视觉。备用稿仅供展示。
 
-设计理念和样张是按需选用的参考。选定理念后，按实际内容选择构图、组件与动效。涉及视觉判断时，读取对应设计 Markdown 的适用说明及 HTML 样张入口，只预览本任务相关场景；业务需求与工程约束决定功能边界。
+设计理念和样张是按需选用的参考。选定理念后，按实际内容选择构图、组件与动效。涉及视觉判断时，读取对应设计 Markdown 的适用说明及 Vue 阅读器入口，只预览本任务相关场景；业务需求与工程约束决定功能边界。
 
 设计创作优先追求鲜明表达与探索空间，MD 和 HTML 都不套固定配方；大胆延展主题、重构场景与构图，按[创作自由约定](docs/guides/rule-visualization.md#设计创作自由与反同质化)执行。可靠性约束用于操作与数据，不用于把视觉磨成同一种安全模板。
 
@@ -97,9 +97,9 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 ## 6. 验证与交付
 
 - 先明确受影响模块，在局部规则规定的目录运行相关构建/检查；API 路由和鉴权变更增加或运行针对成功、拒绝和边界情形的测试，不能仅以编译通过证明行为正确。
-- **[ALWAYS]** 修改 `docs/` 下 Markdown 或任一 `AGENTS.md` 时，同步更新语义可视化与独立 HTML，并在目录登记中复核相关探索主题；不适用时记录具体原因。目录、探索页、提示词和反向入口从同一关联定义生成。按 [版本约定](docs/guides/rule-visualization.md)自动归档，不能仅排版原文或只更新复核哈希。
-- 维护规则的本地仓库运行一次 `bun run rules:hook` 安装提交检查；新克隆需要重新安装。保留已有自定义 hook 并整合检查，不覆盖它。提交时检查暂存区快照，避免工作区通过而实际提交遗漏生成物。
-- 纯文档和 AI 规则变更运行 `bun run rules:render`、`bun run rules:check` 与 `git diff --check`；交付最新 HTML 链接并在可用预览中打开、定位改动区。不要为文档改动启动业务服务或访问生产系统。
+- **[ALWAYS]** 修改 `docs/` Markdown 或任一 `AGENTS.md` 时，同步 `visuals.json`、Vue 组件和目录关联；不适用时说明原因。按[版本约定](docs/guides/rule-visualization.md)同步版本索引。规则可视化在[工作台规则库](http://127.0.0.1:4320/rules)。
+- 本地运行一次 `bun run rules:hook` 安装提交检查。整合已有自定义 hook。提交时检查暂存区快照，避免工作区通过而实际提交遗漏同步文件。
+- 纯文档/规则变更运行 `bun run rules:sync`、`bun run rules:check`、`bun run workbench:app:check`、`bun run workbench:build` 和 `git diff --check`；在工作台 Vue 规则库预览并定位改动。不要启动业务服务或访问生产系统。
 - 缺少依赖、数据库或运行环境时，准确说明未运行的检查及原因，不把未执行或失败检查报告为通过。
 - 交付说明改了什么、验证结果、未验证项及必要后续操作；未获授权的发布动作列为后续步骤。
 - 经验只在根因有证据且有复用价值时登记到 [排障归档](docs/troubleshooting/lessons-learned.md)，先去重并标注范围、版本与证据；单次正常拒绝或预期失败无需登记。全局规则升级与文档长度约束见规则编写指南。

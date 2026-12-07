@@ -50,10 +50,8 @@ function readInputs(root) {
     const text=read(source),v=visuals[key];let sourceHash=hash(text);
     if(!v)throw new Error(source+': semantic visualization is missing or stale; review the full Markdown and update its visual, not only the hash');
     if(v.reviewedSourceHash!==sourceHash){
-      const previous=knownState&&Object.values(knownState.documents||{}).flatMap(d=>d.history).find(r=>r.source===source&&r.sourceHash===v.reviewedSourceHash);
-      const normalize=s=>s.replace(/\r\n?/g,'\n');
-      const prior=previous?read(previous.md):null;
-      if(!previous||hash(prior)!==(previous.mdHash||previous.sourceHash)||normalize(prior)!==normalize(text))throw new Error(source+': semantic visualization is missing or stale; review the full Markdown and update its visual, not only the hash');
+      const lf=text.replace(/\r\n?/g,'\n');
+      if(![hash(lf),hash(lf.replace(/\n/g,'\r\n'))].includes(v.reviewedSourceHash))throw new Error(source+': semantic visualization is missing or stale; review the full Markdown and update its visual, not only the hash');
       sourceHash=v.reviewedSourceHash;
     }
     if(!['rule','design','reference','preference','local','workflow','exploration'].includes(v.kind)||!v.intro||!Array.isArray(v.sections)||v.sections.length<2)throw new Error(key+': visual needs a kind, an introduction and at least two semantic sections');
@@ -85,13 +83,13 @@ function readInputs(root) {
     inputs.set(d.id,input);
   }
   if(catalog.explorationDocument&&(!inputs.has(catalog.explorationDocument)||inputs.get(catalog.explorationDocument).visual.kind!=='exploration'))throw new Error('Exploration entry must reference an exploration document');
-  for(const f of discover(root))if(!sources.has(f))throw new Error('Markdown has no registered visual/HTML: '+f);
+  for(const f of discover(root))if(!sources.has(f))throw new Error('Markdown has no registered Vue visual: '+f);
   const associations=validateAssociations(catalog,inputs);
   return {catalog,inputs,associations,catalogHash:hash(catalogText)};
 }
 function readState(root,required) {
   const p=safePath(root,'docs/rules/state.json');
-  if(!fs.existsSync(p)){if(required)throw new Error('Rule HTML has not been generated');return {schemaVersion:1,documents:{}};}
+  if(!fs.existsSync(p)){if(required)throw new Error('Rule versions have not been synchronized');return {schemaVersion:1,documents:{}};}
   const state=JSON.parse(fs.readFileSync(p,'utf8'));
   if(state.schemaVersion!==1||!state.documents)throw new Error('Invalid rule version state');
   return state;
@@ -99,7 +97,9 @@ function readState(root,required) {
 function verifyHistory(root,state) {
   for(const [id,d] of Object.entries(state.documents))for(const r of d.history){
     if(!/^[1-9]\d*\.\d+$/.test(r.version))throw new Error('Invalid historical version: '+id);
-    for(const [file,expected] of [[r.md,r.mdHash||r.sourceHash],[r.html,r.htmlHash],[r.visual,r.snapshotVisualHash]]){
+    const records=[[r.md,r.mdHash||r.sourceHash],[r.visual,r.snapshotVisualHash]];
+    if(r.html)records.push([r.html,r.htmlHash]);
+    for(const [file,expected] of records){
       const p=safePath(root,file);
       if(!fs.existsSync(p)||hash(fs.readFileSync(p))!==expected)throw new Error('Immutable history missing or changed: '+file);
     }
@@ -108,9 +108,9 @@ function verifyHistory(root,state) {
 function record(version,input,source) {
   return {version,source,sourceHash:input.sourceHash,mdHash:hash(input.text),visualHash:input.visualHash,createdAt:new Date().toISOString()};
 }
-function assignPaths(id,r) {
+function assignPaths(id,r,includeHtml=true) {
   const base='docs/rules/history/'+id+'/'+r.version;
-  return {...r,md:base+'.md',html:base+'.html',visual:base+'.visual.json'};
+  return includeHtml?{...r,md:base+'.md',html:base+'.html',visual:base+'.visual.json'}:{...r,md:base+'.md',visual:base+'.visual.json'};
 }
 function context(catalog,state,inputs) {
   const rows=[],classification=classify(catalog);
@@ -131,7 +131,7 @@ function atomicWrite(root,relative,content,immutable=false) {
   try{fs.writeFileSync(temp,content,{flag:'wx'});fs.renameSync(temp,p);}finally{if(fs.existsSync(temp))fs.unlinkSync(temp);}
   return true;
 }
-function syncInternal(root,majorIds=[]) {
+function syncInternal(root,majorIds=[],{includeHtml=false}={}) {
   const {catalog,inputs,catalogHash}=readInputs(root);
   const state=readState(root,false);verifyHistory(root,state);
   for(const id of majorIds)if(!inputs.has(id))throw new Error('Unknown major-version document: '+id);
@@ -143,7 +143,7 @@ function syncInternal(root,majorIds=[]) {
       const previous=d.history.find(r=>r.source===old.source);
       if(previous){if(previous.sourceHash!==old.sourceHash)throw new Error('Historical source changed; restore/branch explicitly: '+old.source);continue;}
       if(d.history.some(r=>r.version===old.version))throw new Error('Legacy version collision: '+doc.id);
-      const r=assignPaths(doc.id,record(old.version,old,old.source));d.history.push(r);
+      const r=assignPaths(doc.id,record(old.version,old,old.source),includeHtml);d.history.push(r);
       pending.push({doc:{...doc,source:old.source},input:old,r});
     }
     const old=d.history.find(r=>r.version===d.currentVersion);
@@ -152,40 +152,53 @@ function syncInternal(root,majorIds=[]) {
     if(changed){
       const version=old?nextVersion(old.version,majorIds.includes(doc.id)):(doc.initialVersion||'1.0');
       if(d.history.some(r=>r.version===version))throw new Error('Version already exists: '+doc.id+' '+version);
-      const r=assignPaths(doc.id,record(version,input,doc.source));d.history.push(r);d.currentVersion=version;
+      const r=assignPaths(doc.id,record(version,input,doc.source),includeHtml);d.history.push(r);d.currentVersion=version;
       pending.push({doc,input,r});updates.push(doc.id+' → '+version);
     }
   }
   state.catalogHash=catalogHash;
   if(catalog.associationPolicy!==undefined)state.associationPolicy=catalog.associationPolicy;
   if(catalog.designPresentationPolicy!==undefined)state.designPresentationPolicy=catalog.designPresentationPolicy;
-  const renderer=createRenderer(),ctx=context(catalog,state,inputs),writes=[];
+  const renderer=includeHtml?createRenderer():null,ctx=includeHtml?context(catalog,state,inputs):null,writes=[];
   for(const {doc,input,r} of pending){
-    const html=renderer.render(doc,input.visual,input.text,r,ctx,r.html,true);
-    const visual=json(input.visual);r.htmlHash=hash(html);r.snapshotVisualHash=hash(visual);
-    writes.push([r.md,input.text,true],[r.visual,visual,true],[r.html,html,true]);
+    const visual=json(input.visual);r.snapshotVisualHash=hash(visual);
+    writes.push([r.md,input.text,true],[r.visual,visual,true]);
+    if(includeHtml){
+      const html=renderer.render(doc,input.visual,input.text,r,ctx,r.html,true);
+      r.htmlHash=hash(html);
+      writes.push([r.html,html,true]);
+    }
   }
-  for(const doc of catalog.documents){
-    const d=state.documents[doc.id],r=d.history.find(v=>v.version===d.currentVersion),input=inputs.get(doc.id);
-    writes.push(['docs/rules/html/'+doc.id+'.html',renderer.render(doc,input.visual,input.text,r,ctx,'docs/rules/html/'+doc.id+'.html'),false]);
+  if(includeHtml){
+    for(const doc of catalog.documents){
+      const d=state.documents[doc.id],r=d.history.find(v=>v.version===d.currentVersion),input=inputs.get(doc.id);
+      writes.push(['docs/rules/html/'+doc.id+'.html',renderer.render(doc,input.visual,input.text,r,ctx,'docs/rules/html/'+doc.id+'.html'),false]);
+    }
+    writes.push(['docs/rules/html/index.html',renderer.index(ctx),false]);
   }
-  writes.push(['docs/rules/html/index.html',renderer.index(ctx),false]);
   for(const [file,content,immutable] of writes){
     if(immutable&&fs.existsSync(safePath(root,file))&&!fs.readFileSync(safePath(root,file)).equals(Buffer.from(content)))throw new Error('Historical collision before writing: '+file);
   }
   let changedFiles=0;for(const w of writes)if(atomicWrite(root,...w))changedFiles++;
   if(atomicWrite(root,'docs/rules/state.json',json(state)))changedFiles++;
   console.log(updates.length?'Rule versions: '+updates.join(', '):'No document version changes.');
-  console.log('Rendered '+catalog.documents.length+' independent latest HTML pages; '+changedFiles+' files updated.');
+  console.log((includeHtml?'Rendered legacy HTML and ':'Synchronized Vue rule data/pages and ')+changedFiles+' files updated.');
 }
-function sync(root,majorIds=[]) {
+function syncHtmlLegacy(root,majorIds=[]) {
   const lock=safePath(root,'docs/rules/.sync.lock');
   let handle;
   try{handle=fs.openSync(lock,'wx');}catch(error){if(error.code==='EEXIST')throw new Error('Another rule render owns docs/rules/.sync.lock; verify no render is running before removing a stale lock');throw error;}
-  try{fs.writeFileSync(handle,String(process.pid));return syncInternal(root,majorIds);}
+  try{fs.writeFileSync(handle,String(process.pid));return syncInternal(root,majorIds,{includeHtml:true});}
   finally{fs.closeSync(handle);fs.unlinkSync(lock);}
 }
-function check(root) {
+function syncVue(root,majorIds=[]) {
+  const lock=safePath(root,'docs/rules/.sync.lock');
+  let handle;
+  try{handle=fs.openSync(lock,'wx');}catch(error){if(error.code==='EEXIST')throw new Error('Another rule sync owns docs/rules/.sync.lock; verify no sync is running before removing a stale lock');throw error;}
+  try{fs.writeFileSync(handle,String(process.pid));return syncCurrentRules(root,majorIds);}
+  finally{fs.closeSync(handle);fs.unlinkSync(lock);}
+}
+function checkHtmlLegacy(root) {
   const {catalog,inputs,associations,catalogHash}=readInputs(root),state=readState(root,true);
   verifyHistory(root,state);
   if(state.catalogHash!==catalogHash)throw new Error('Rule catalog changed without regenerating HTML');
@@ -209,6 +222,57 @@ function check(root) {
   if(associations.enabled)console.log('Rule associations OK: '+associations.documents+' reviewed documents, '+associations.edges+' topic links, '+associations.excluded+' explicit exclusions; '+links+' local HTML links/anchors verified.');
   console.log('Rule visuals OK: '+catalog.documents.length+' current documents, source/visual hashes, latest HTML and immutable history verified.');
 }
+function syncCurrentRules(root,majorIds) {
+  const {catalog,inputs,catalogHash}=readInputs(root);
+  const previous=readState(root,false);
+  const major=new Set(majorIds);
+  for(const id of major)if(!inputs.has(id))throw new Error('Unknown major-version document: '+id);
+
+  const documents={};
+  const updates=[];
+  for(const doc of catalog.documents){
+    const input=inputs.get(doc.id);
+    const prior=previous.documents[doc.id];
+    // Read the archived format during migration without resetting version numbers.
+    const old=prior?.history ? prior.history.find(entry=>entry.version===prior.currentVersion) : prior;
+    const changed=!old||old.source!==doc.source||old.sourceHash!==input.sourceHash||old.visualHash!==input.visualHash;
+    if(major.has(doc.id)&&!changed)throw new Error('No semantic/source change to justify a major version: '+doc.id);
+    const currentVersion=old
+      ? (changed ? nextVersion(prior.currentVersion,major.has(doc.id)) : prior.currentVersion)
+      : (doc.initialVersion||'1.0');
+    documents[doc.id]={currentVersion,source:doc.source,sourceHash:input.sourceHash,visualHash:input.visualHash};
+    if(changed)updates.push(doc.id+' → '+currentVersion);
+  }
+
+  const state={schemaVersion:1,documents,catalogHash};
+  for(const key of ['associationPolicy','designPresentationPolicy']){
+    if(catalog[key]!==undefined)state[key]=catalog[key];
+  }
+  atomicWrite(root,'docs/rules/state.json',json(state));
+  console.log(updates.length?'Rule versions: '+updates.join(', '):'No document version changes.');
+}
+
+function checkVue(root) {
+  const {catalog,inputs,associations,catalogHash}=readInputs(root),state=readState(root,true);
+  if(state.catalogHash!==catalogHash)throw new Error('Rule catalog changed without synchronizing Vue rule data');
+  if(Object.keys(state.documents).length!==catalog.documents.length)throw new Error('Rule version index differs from the catalog');
+  for(const doc of catalog.documents){
+    const current=state.documents[doc.id],input=inputs.get(doc.id);
+    if(!current||current.history||!/^[1-9]\d*\.\d+$/.test(current.currentVersion)||current.source!==doc.source||current.sourceHash!==input.sourceHash||current.visualHash!==input.visualHash){
+      throw new Error('Source/visual changed without synchronizing Vue rule data: '+doc.id);
+    }
+  }
+  const requiredVueFiles=[
+    'workbench/web/src/views/RuleLibraryView.vue',
+    'workbench/web/src/components/rules/RuleDocumentView.vue',
+    'workbench/web/src/components/rules/RuleSection.vue',
+    'workbench/web/src/components/rules/RuleDesign.vue',
+    'workbench/web/src/components/rules/RuleExploration.vue',
+  ];
+  for(const file of requiredVueFiles)if(!fs.existsSync(safePath(root,file)))throw new Error('Vue rules reader component is missing: '+file);
+  if(associations.enabled)console.log('Rule associations OK: '+associations.documents+' reviewed documents, '+associations.edges+' topic links, '+associations.excluded+' explicit exclusions.');
+  console.log('Vue rules OK: '+catalog.documents.length+' current documents and version records verified.');
+}
 function serve(root,port) {
   const base=safePath(root,'docs/rules');
   const server=http.createServer((req,res)=>{
@@ -227,11 +291,13 @@ function serve(root,port) {
   return server;
 }
 if(require.main===module){
-  const args=process.argv.slice(2),command=args.shift()||'check';let root=path.resolve(__dirname,'..'),port=43171;const major=[];
+  const args=process.argv.slice(2),command=args.shift()||'check';let root=path.resolve(__dirname,'..');const major=[];
   try{
-    for(let i=0;i<args.length;i++){if(args[i]==='--root')root=path.resolve(args[++i]);else if(args[i]==='--major')major.push(args[++i]);else if(args[i]==='--port')port=Number(args[++i]);else throw new Error('Unknown argument: '+args[i]);}
+    for(let i=0;i<args.length;i++){if(args[i]==='--root')root=path.resolve(args[++i]);else if(args[i]==='--major')major.push(args[++i]);else throw new Error('Unknown argument: '+args[i]);}
     root=fs.realpathSync(root);
-    if(command==='sync')sync(root,major);else if(command==='check')check(root);else if(command==='serve')serve(root,port);else throw new Error('Expected sync, check or serve');
+    if(command==='sync')syncVue(root,major);
+    else if(command==='check')checkVue(root);
+    else throw new Error('Expected sync or check');
   }catch(error){console.error('Rule documents: '+error.message);process.exitCode=1;}
 }
-module.exports={sync,check,nextVersion,safePath,serve,discover};
+module.exports={sync:syncVue,check:checkVue,syncVue,checkVue,syncLegacy:syncHtmlLegacy,checkLegacy:checkHtmlLegacy,nextVersion,safePath,serve,discover};

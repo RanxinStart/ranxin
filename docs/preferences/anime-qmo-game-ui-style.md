@@ -2,7 +2,7 @@
 
 把养成手游的界面拆开看：厚到有点夸张的描边、会陷下去一点的按钮、奶油色底上的草莓粉与薄荷绿、卡片角上的稀有度星星、永远差一格的经验条。它不是「可爱的角色贴纸」，而是一套完整的糖果世界操作语法——玩家一眼知道哪里能点、点下去会发生什么、成长走到了哪一步。
 
-**视觉参考入口：** [最新 HTML 样张总览](../rules/html/anime-qmo-game-ui-design.html#design-preview) · [参考范围](../rules/html/anime-qmo-game-ui-design.html#design-reference)。各场景入口见文末样张索引。
+**视觉参考入口：** [工作台 Vue 样张总览](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-reference)。各场景入口见文末样张索引。
 
 **使用方式：** 先理解本页的设计意图，再按任务需要查看相关样张。技术选型见[前端技术偏好](frontend.md)，工程组织遵循对应项目约定；视觉理念可在不同技术实现中复用，样张中的角色、卡池与文案均为虚构示意。
 
@@ -117,13 +117,13 @@
 
 | 需要观察的内容 | 对应样张 | 参考重点 |
 | --- | --- | --- |
-| 登录与主界面 | [糖果小镇大厅](../rules/html/anime-qmo-game-ui-design.html#design-sample-opening) | 货币条、主标题、Q 版角色与底部入口 |
-| 已有角色对话 | [好感对话与选项](../rules/html/anime-qmo-game-ui-design.html#design-sample-dialogue) | 角色卡、气泡、选项状态与好感条 |
-| 已有条目与收集 | [卡池与图鉴](../rules/html/anime-qmo-game-ui-design.html#design-sample-collection) | 星级卡面、限定标签、十连展开与锁定卡 |
-| 文章与长文本 | [旅行手账阅读](../rules/html/anime-qmo-game-ui-design.html#design-sample-reading) | 白纸面板、稳定行距与页边贴纸 |
-| 已有控件或浮层 | [控件台与确认浮层](../rules/html/anime-qmo-game-ui-design.html#design-sample-states) | 五种按钮状态、分段控件、开关与遮挡 |
+| 登录与主界面 | [糖果小镇大厅](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-sample-opening) | 货币条、主标题、Q 版角色与底部入口 |
+| 已有角色对话 | [好感对话与选项](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-sample-dialogue) | 角色卡、气泡、选项状态与好感条 |
+| 已有条目与收集 | [卡池与图鉴](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-sample-collection) | 星级卡面、限定标签、十连展开与锁定卡 |
+| 文章与长文本 | [旅行手账阅读](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-sample-reading) | 白纸面板、稳定行距与页边贴纸 |
+| 已有控件或浮层 | [控件台与确认浮层](http://127.0.0.1:4311/rules/anime-qmo-game-ui-design#design-sample-states) | 五种按钮状态、分段控件、开关与遮挡 |
 
-涉及视觉判断时，先读对应设计说明，再查看相关 HTML 样张。样张是对本页理念的派生呈现；角色、卡池、文案与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
+涉及视觉判断时，先读对应设计说明，再在工作台 Vue 阅读器查看相关样张。样张是对本页理念的派生呈现；角色、卡池、文案与动画不自动成为新需求。采用部分保留一致性，未使用的形式不算待补功能。
 
 ## 9. 来源与边界
 

@@ -66,7 +66,7 @@
 
 ## 9. 纯文档与规则
 
-按 [规则编写指南](how-to-write-ai-rules.md)与 [版本及可视化约定](rule-visualization.md)维护完整正文、语义图示和引用。修改后生成独立 HTML 并自动归档版本，执行 `bun run rules:render`、`bun run rules:check` 与 `git diff --check`；交付最新展示链接并打开定位改动区。无需为此执行业务服务构建、真实迁移或部署。
+按 [规则编写指南](how-to-write-ai-rules.md)与 [版本及可视化约定](rule-visualization.md)维护完整正文和语义图示数据。修改后同步当前版本索引，提交时让 Markdown、视觉数据和索引一同留痕；执行 `bun run rules:sync`、`bun run rules:check` 与 `git diff --check` 后，交付工作台规则库入口并定位改动区。无需为此执行业务服务构建、真实迁移或部署。
 
 ## 10. 构建与发布
 

@@ -67,10 +67,25 @@ function createRenderer() {
     const subcategories=ctx.categories.map(c=>'<div class="directory-subcategory-group" data-subcategory-root="'+esc(c.id)+'" hidden>'+topics(c.children,c.id,[c.title])+'</div>').join('');
     return {cards,subcategories};
   }
+  function directoryDialog(ctx,out,exploration,categories) {
+    const total=ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本';
+    return `<dialog id="rule-directory" aria-labelledby="directory-title">
+      <div class="directory-top"><div><p class="eyebrow">与你的 AI 一起维护</p><h2 id="directory-title">规则目录 <span>${esc(total)}</span></h2></div><div class="directory-top-actions">${exploration}<button id="close-directory" type="button" aria-label="关闭规则目录">关闭 <kbd>Esc</kbd></button></div></div>
+      <div class="directory-search-bar"><label class="search-label" for="directory-search">查找文档</label><input id="directory-search" type="search" autocomplete="off" placeholder="搜索分类、文档、用途或路径，例如：鉴权、备用、AGENTS"><button id="directory-all" type="button" aria-pressed="true">全部分类</button></div>
+      <nav class="directory-categories" aria-label="规则大类">${categories.cards}</nav>
+      <nav class="directory-subcategories" aria-label="分类细分">${categories.subcategories}</nav>
+      <div class="directory-results-heading"><div><p id="directory-scope">全部分类</p><p id="directory-scope-context" class="muted" hidden></p></div><p id="directory-count" class="muted" aria-live="polite"></p></div>
+      <div id="directory-results" class="directory-results" tabindex="0" aria-label="分类文档">${directory(ctx,out)}<div id="directory-empty" class="directory-empty" hidden><h3>没有找到匹配文档</h3><p>可以缩短关键词，或返回全部分类继续查找。</p><button id="directory-reset" type="button">清除搜索，查看全部</button></div></div>
+      <p class="directory-hint">按分类查阅，旧版本收在所属文档中。启停、修订与设计选用通过对话进行。<span>搜索后按 Enter 打开首份文档 · Ctrl K 打开目录</span></p>
+    </dialog>`;
+  }
   function page(values,ctx,out) {
     const categories=categoryNavigation(ctx);
     const exploration=ctx.explorationDocument?'<a class="exploration-entry" href="'+esc(link(out,'docs/rules/html/'+ctx.explorationDocument+'.html'))+'#explore">拓展指引 <span aria-hidden="true">↗</span></a>':'';
-    const data={...values,CSS:css+(values.DESIGN_CSS||''),JS:js+(values.DESIGN_JS||''),EXPLORATION_ENTRY:exploration,DIRECTORY:directory(ctx,out),CATEGORIES:categories.cards,SUBCATEGORIES:categories.subcategories,DIRECTORY_TOTAL:ctx.rows.length+' 份文档 · '+ctx.categories.length+' 个分类 · '+ctx.rows.reduce((n,r)=>n+1+(r.history||[]).length,0)+' 个版本',HOME:link(out,'docs/rules/html/index.html')};
+    const isIndex=values.ID==='index';
+    const directoryTrigger=isIndex?'<button id="open-directory" type="button" aria-haspopup="dialog">规则目录 <kbd>Ctrl K</kbd></button>':'<a class="directory-entry" data-directory-link href="'+esc(link(out,'docs/rules/html/index.html'))+'#directory">规则目录 <kbd>Ctrl K</kbd></a>';
+    const directoryMarkup=isIndex?directoryDialog(ctx,out,exploration,categories):'';
+    const data={...values,CSS:css+(values.DESIGN_CSS||''),JS:js+(values.DESIGN_JS||''),EXPLORATION_ENTRY:exploration,DIRECTORY_TRIGGER:directoryTrigger,DIRECTORY_DIALOG:directoryMarkup,HOME:link(out,'docs/rules/html/index.html')};
     return template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>data[key]===undefined?'':data[key]);
   }
   function relatedTopics(doc,ctx,out) {
