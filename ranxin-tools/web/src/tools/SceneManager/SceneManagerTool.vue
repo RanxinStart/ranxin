@@ -25,6 +25,8 @@ import {
 } from "@/popup/scene-manager/types";
 import PromptItemDetail from "@/tools/SceneManager/components/PromptItemDetail.vue";
 
+const props = withDefaults(defineProps<{ inlineActions?: boolean }>(), { inlineActions: false });
+
 const activeCategory = ref<SceneCategory>(SCENE_CATEGORIES[0].value);
 const results = ref<PromptResult[]>([]);
 const scenes = ref<PromptItem[]>([]);
@@ -221,7 +223,7 @@ async function openResultDetail(result: PromptResult) {
 <template>
   <div class="space-y-6">
     <!-- 标题栏操作按钮：通过 Teleport 放到 ToolWrapper 标题同一行 -->
-    <Teleport to="#tool-header-actions">
+    <Teleport to="#tool-header-actions" :disabled="props.inlineActions">
       <div class="flex items-center gap-2">
         <button
           type="button"

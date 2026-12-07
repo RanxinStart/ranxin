@@ -1,37 +1,77 @@
-import { useStorage } from "@vueuse/core";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useToast } from "@/composables/useToast";
-import type { SceneComposerState, SceneSlots, SlotDragPayload, ValueDragPayload } from "../types";
+import type {
+  SceneComposerState,
+  SceneNodeInstance,
+  SceneSlots,
+  SlotDragPayload,
+  ValueDragPayload,
+} from "../types";
+import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH } from "../types";
+import { useSharedSceneState } from "./useComposerWorkspace";
 
 /** 独立的文本值拖拽协议，不与图片拖拽共享 MIME */
 export const VALUE_DRAG_MIME = "application/x-ranxin-prompt-composer-value";
 export const SLOT_DRAG_MIME = "application/x-ranxin-prompt-composer-slot";
-export const SCENE_STORAGE_KEY = "ranxin.promptComposer.scene.v1";
 
-function createState(): SceneComposerState {
-  return { categories: [], slots: {} };
+/** 旧数据只有 slots，首次读取时补出实例 */
+function ensureInstances(state: SceneComposerState): void {
+  if (Array.isArray(state.instances)) return;
+  state.instances = Object.entries(state.slots).map(([categoryId, valueId]) => ({
+    id: `legacy-${categoryId}-${valueId}`,
+    categoryId,
+    valueId,
+  }));
+}
+
+function rebuildSlots(state: SceneComposerState): void {
+  const slots: SceneSlots = {};
+  for (const instance of state.instances) slots[instance.categoryId] = instance.valueId;
+  state.slots = slots;
 }
 
 /** 只拼接所选值的内容，不添加任何固定文案；长内容本身可以是一整段提示词 */
-export function buildScenePrompt(state: SceneComposerState): string {
+export function buildScenePrompt(
+  state: SceneComposerState,
+  order?: readonly string[],
+  instances?: readonly SceneNodeInstance[],
+): string {
   const parts: string[] = [];
-  const ordered = [...state.categories].sort((a, b) => a.order - b.order);
+  const contentOf = (categoryId: string, valueId: string): string => {
+    const category = state.categories.find((item) => item.id === categoryId);
+    const value = category?.values.find((item) => item.id === valueId);
+    return value ? (value.desc ?? "").trim() : "";
+  };
 
-  for (const category of ordered) {
-    const valueId = state.slots[category.id];
-    if (!valueId) continue;
-    const value = category.values.find((item) => item.id === valueId);
-    if (!value) continue;
-    const content = (value.desc || value.name).trim();
-    if (content) parts.push(content);
+  if (instances?.length) {
+    const rank = new Map(order?.map((id, index) => [id, index]) ?? []);
+    const ordered = [...instances].sort(
+      (a, b) =>
+        (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+    for (const instance of ordered) {
+      const content = contentOf(instance.categoryId, instance.valueId);
+      if (content) parts.push(content);
+    }
+    return parts.join("\n");
   }
 
+  const rank = new Map(order?.map((id, index) => [id, index]) ?? []);
+  const ordered = [...state.categories].sort((a, b) => {
+    const left = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+    const right = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+    return left - right || a.order - b.order;
+  });
+  for (const category of ordered) {
+    const content = contentOf(category.id, state.slots[category.id] ?? "");
+    if (content) parts.push(content);
+  }
   return parts.join("\n");
 }
 
 export function valueContent(value: { name: string; desc?: string }): string {
-  return (value.desc || value.name).trim();
+  return (value.desc ?? "").trim();
 }
 
 function hasMime(e: DragEvent, mime: string): boolean {
@@ -80,16 +120,23 @@ export function readSlotDrag(e: DragEvent): SlotDragPayload | null {
   return asSlotPayload(readJson(e, SLOT_DRAG_MIME));
 }
 
-/** 分类与值是本地界面配置，不是业务事实来源；结果写入只走 scene-manager API */
+/** 分类与值由数据库工作区提供，变更自动保存；结果写入仍走 scene-manager API */
 export function useSceneComposer() {
   const toast = useToast();
-  const state = useStorage<SceneComposerState>(SCENE_STORAGE_KEY, createState(), localStorage);
+  const state = useSharedSceneState();
+  ensureInstances(state.value);
+  /** 节点图给出的拼接顺序；为空时按实例创建顺序 */
+  const orderOverride = ref<readonly string[]>([]);
 
   const sortedCategories = computed(() =>
     [...state.value.categories].sort((a, b) => a.order - b.order),
   );
-  const prompt = computed(() => buildScenePrompt(state.value));
-  const filledCount = computed(() => Object.keys(state.value.slots).length);
+  const prompt = computed(() =>
+    buildScenePrompt(state.value, orderOverride.value, state.value.instances),
+  );
+  const filledCount = computed(
+    () => state.value.instances.length || Object.keys(state.value.slots).length,
+  );
 
   function addCategory(name: string): void {
     const trimmed = name.trim();
@@ -122,7 +169,8 @@ export function useSceneComposer() {
     });
     if (!ok) return;
     state.value.categories = state.value.categories.filter((item) => item.id !== id);
-    delete state.value.slots[id];
+    state.value.instances = state.value.instances.filter((item) => item.categoryId !== id);
+    rebuildSlots(state.value);
     toast.success("分类已删除");
   }
 
@@ -161,28 +209,94 @@ export function useSceneComposer() {
     });
     if (!ok) return;
     category.values = category.values.filter((item) => item.id !== valueId);
-    if (state.value.slots[categoryId] === valueId) delete state.value.slots[categoryId];
+    state.value.instances = state.value.instances.filter(
+      (item) => !(item.categoryId === categoryId && item.valueId === valueId),
+    );
+    rebuildSlots(state.value);
     toast.success("具体值已删除");
   }
 
+  function addInstance(categoryId: string, valueId: string): string | null {
+    const category = state.value.categories.find((item) => item.id === categoryId);
+    if (!category?.values.some((item) => item.id === valueId)) return null;
+    const id = crypto.randomUUID();
+    state.value.instances.push({ id, categoryId, valueId });
+    rebuildSlots(state.value);
+    toast.success(`已添加「${category.name}」节点`);
+    return id;
+  }
+
+  /** 旧版入口：一个分类只保留一个实例 */
   function placeValue(categoryId: string, valueId: string): void {
     const category = state.value.categories.find((item) => item.id === categoryId);
     if (!category?.values.some((item) => item.id === valueId)) return;
-    const replaced = Boolean(state.value.slots[categoryId]);
-    const slots: SceneSlots = state.value.slots;
-    slots[categoryId] = valueId;
-    toast.success(replaced ? `已替换「${category.name}」` : `已放入「${category.name}」`);
+    state.value.instances = state.value.instances.filter((item) => item.categoryId !== categoryId);
+    state.value.instances.push({ id: crypto.randomUUID(), categoryId, valueId });
+    rebuildSlots(state.value);
+    toast.success(`已放入「${category.name}」`);
+  }
+
+  function removeInstance(id: string): void {
+    const index = state.value.instances.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    state.value.instances.splice(index, 1);
+    rebuildSlots(state.value);
   }
 
   function clearSlot(categoryId: string): void {
-    if (!state.value.slots[categoryId]) return;
-    delete state.value.slots[categoryId];
+    const before = state.value.instances.length;
+    state.value.instances = state.value.instances.filter((item) => item.categoryId !== categoryId);
+    if (state.value.instances.length === before) return;
+    rebuildSlots(state.value);
+  }
+
+  function attachDragGhost(
+    e: DragEvent,
+    categoryName: string,
+    value: { name: string; desc?: string },
+  ): void {
+    if (!e.dataTransfer) return;
+    const ghost = document.createElement("div");
+    ghost.style.cssText = [
+      "position:fixed",
+      "top:-1000px",
+      "left:-1000px",
+      "box-sizing:border-box",
+      `width:${GRAPH_NODE_WIDTH}px`,
+      `height:${GRAPH_NODE_HEIGHT}px`,
+      "overflow:hidden",
+      "padding:12px 16px",
+      "border-radius:16px",
+      "border:1px solid rgba(99,102,241,.35)",
+      "background:#fff",
+      "box-shadow:0 16px 40px rgba(15,23,42,.25)",
+      "font-family:system-ui,-apple-system,sans-serif",
+      "pointer-events:none",
+    ].join(";");
+    const head = document.createElement("div");
+    head.textContent = categoryName.toUpperCase();
+    head.style.cssText = "font-size:11px;color:#6366f1;font-weight:700;letter-spacing:.08em";
+    const title = document.createElement("div");
+    title.textContent = value.name;
+    title.style.cssText =
+      "margin-top:10px;font-size:16px;font-weight:700;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    const body = document.createElement("div");
+    body.textContent = (value.desc ?? "").trim().slice(0, 240) || "（未添加内容）";
+    body.style.cssText =
+      "margin-top:8px;font-size:12px;line-height:1.5;color:#64748b;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden";
+    ghost.append(head, title, body);
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, GRAPH_NODE_WIDTH / 2, GRAPH_NODE_HEIGHT / 2);
+    window.setTimeout(() => ghost.remove(), 0);
   }
 
   function startValueDrag(e: DragEvent, payload: ValueDragPayload): void {
     if (!e.dataTransfer) return;
     e.dataTransfer.setData(VALUE_DRAG_MIME, JSON.stringify(payload));
     e.dataTransfer.effectAllowed = "copy";
+    const category = state.value.categories.find((item) => item.id === payload.categoryId);
+    const value = category?.values.find((item) => item.id === payload.valueId);
+    if (category && value) attachDragGhost(e, category.name, value);
     e.stopPropagation();
   }
 
@@ -193,11 +307,26 @@ export function useSceneComposer() {
     e.stopPropagation();
   }
 
+  function setOrder(ids: readonly string[]): void {
+    orderOverride.value = [...ids];
+  }
+
+  function replaceState(next: SceneComposerState): void {
+    state.value = JSON.parse(JSON.stringify(next)) as SceneComposerState;
+    ensureInstances(state.value);
+    rebuildSlots(state.value);
+    orderOverride.value = [];
+  }
+
   return {
     state,
     sortedCategories,
     prompt,
     filledCount,
+    setOrder,
+    replaceState,
+    addInstance,
+    removeInstance,
     addCategory,
     renameCategory,
     removeCategory,

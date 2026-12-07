@@ -22,7 +22,7 @@ function save(): void {
     v-if="visible"
     role="dialog"
     aria-label="值内容编辑"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-md animate-fade-in"
+    class="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/30 p-4 backdrop-blur-md animate-fade-in"
     @click.self="close(undefined)"
     @keydown.self.enter="close(undefined)"
     @keydown.self.space.prevent="close(undefined)"

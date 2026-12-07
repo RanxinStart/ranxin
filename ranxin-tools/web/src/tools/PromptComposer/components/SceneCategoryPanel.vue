@@ -95,6 +95,15 @@ async function editContent(value: SceneValueDef): Promise<void> {
           </span>
           <button
             type="button"
+            class="rounded-md bg-gold/10 px-2 py-1 text-[10px] text-gold hover:bg-gold/20"
+            title="放入预览"
+            @click.stop="actions.placeValue(category.id, value.id)"
+            @dragstart.prevent
+          >
+            放入预览
+          </button>
+          <button
+            type="button"
             class="text-[10px] text-ink-dim hover:text-gold"
             title="编辑内容"
             @click.stop="editContent(value)"

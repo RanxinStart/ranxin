@@ -17,7 +17,7 @@ async function transform() {
 }
 </script>
 <template>
-  <div class="space-y-4 p-5 text-slate-700">
+  <div class="min-h-full space-y-5 p-5 pb-20 text-slate-700 sm:p-7 sm:pb-20">
     <p class="text-sm text-slate-500">写下文字，交给另一个应用处理。</p>
     <textarea
       v-model="text"

@@ -52,12 +52,20 @@ export interface SceneCategoryDef {
   values: SceneValueDef[];
 }
 
-/** categoryId -> valueId，同一分类只保留一个值 */
+/** 旧版兼容：categoryId -> valueId，同一分类只保留一个值 */
 export type SceneSlots = Record<string, string>;
+
+/** 桌面节点图里的一个具体值实例；同一分类允许多个实例 */
+export interface SceneNodeInstance {
+  id: string;
+  categoryId: string;
+  valueId: string;
+}
 
 export interface SceneComposerState {
   categories: SceneCategoryDef[];
   slots: SceneSlots;
+  instances: SceneNodeInstance[];
 }
 
 export interface ValueDragPayload {
@@ -79,6 +87,54 @@ export interface SceneActions {
   clearSlot: (categoryId: string) => void;
   startValueDrag: (event: DragEvent, payload: ValueDragPayload) => void;
   startSlotDrag: (event: DragEvent, payload: SlotDragPayload) => void;
+}
+
+export const GRAPH_NODE_WIDTH = 300;
+export const GRAPH_NODE_HEIGHT = 230;
+export const GRAPH_PORT_OFFSET_Y = 58;
+
+export interface SceneGraphPosition {
+  x: number;
+  y: number;
+}
+
+export interface SceneGraphLink {
+  from: string;
+  to: string;
+}
+
+export interface SceneGraphState {
+  positions: Record<string, SceneGraphPosition>;
+  links: SceneGraphLink[];
+}
+
+export interface SceneTemplate {
+  id: string;
+  name: string;
+  savedAt: string;
+  state: SceneComposerState;
+  graph: SceneGraphState;
+}
+
+export interface ComposerWorkspacePayload {
+  role: RoleComposerState;
+  scene: SceneComposerState;
+  graph: SceneGraphState;
+  templates: SceneTemplate[];
+}
+
+export interface GraphNodeView {
+  id: string;
+  categoryName: string;
+  valueName: string;
+  content: string;
+  pos: { x: number; y: number };
+}
+
+export interface GraphLinkView {
+  from: string;
+  to: string;
+  d: string;
 }
 
 export type HighlightSegmentType = "plain" | "head" | "src1" | "src2" | "list";

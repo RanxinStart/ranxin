@@ -1,10 +1,10 @@
-import { useStorage } from "@vueuse/core";
 import { computed } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useToast } from "@/composables/useToast";
 import { matchingPreset, PRESETS, presetMap } from "../data/presets";
-import { ALL_ROLE_PARTS, DEFAULT_TEMPLATE, ROLE_GROUPS, ROLE_STORAGE_KEY } from "../data/roleParts";
+import { ALL_ROLE_PARTS, DEFAULT_TEMPLATE, ROLE_GROUPS } from "../data/roleParts";
 import type { RoleComposerState, Source } from "../types";
+import { useSharedRoleState } from "./useComposerWorkspace";
 
 function createDefaultState(): RoleComposerState {
   const choices: Record<string, Source> = {};
@@ -53,15 +53,10 @@ export function buildPrompt(state: RoleComposerState): BuildResult {
   return { text, counts, missingParts: !tpl.includes("{{PARTS}}") };
 }
 
-/** 本地草稿与界面偏好，不是业务事实来源；业务写入只走 scene-manager API */
+/** 角色构建状态由数据库工作区提供，变更自动保存 */
 export function useRoleComposer() {
   const toast = useToast();
-  const state = useStorage<RoleComposerState>(
-    ROLE_STORAGE_KEY,
-    createDefaultState(),
-    localStorage,
-    { mergeDefaults: true },
-  );
+  const state = useSharedRoleState();
 
   const result = computed(() => buildPrompt(state.value));
   const activePreset = computed(() => matchingPreset(state.value.choices));
