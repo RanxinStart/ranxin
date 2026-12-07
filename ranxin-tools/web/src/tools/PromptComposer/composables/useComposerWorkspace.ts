@@ -7,6 +7,7 @@ import type {
   RoleComposerState,
   SceneCategoryDef,
   SceneComposerState,
+  SceneEffectKind,
   SceneGraphState,
   SceneTemplate,
   Source,
@@ -25,7 +26,7 @@ function emptyScene(): SceneComposerState {
 }
 
 function emptyGraph(): SceneGraphState {
-  return { positions: {}, links: [] };
+  return { positions: {}, links: [], effects: [] };
 }
 
 function normalizeRole(raw: unknown): RoleComposerState {
@@ -109,7 +110,17 @@ function normalizeGraph(raw: unknown): SceneGraphState {
           !!link && typeof link.from === "string" && typeof link.to === "string",
       )
     : [];
-  return { positions, links };
+  const kinds: SceneEffectKind[] = ["no-wrap", "dedupe-lines"];
+  const effects = Array.isArray(value.effects)
+    ? value.effects.filter(
+        (item): item is NonNullable<typeof item> =>
+          !!item &&
+          typeof item.id === "string" &&
+          typeof item.kind === "string" &&
+          kinds.includes(item.kind as SceneEffectKind),
+      )
+    : [];
+  return { positions, links, effects: effects.map((item) => ({ id: item.id, kind: item.kind })) };
 }
 
 function normalizeTemplates(raw: unknown): SceneTemplate[] {

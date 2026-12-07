@@ -23,9 +23,11 @@ export function useNodeContextMenu(
     const node = contextNode.value;
     contextMenu.value = null;
     if (!node) return;
+    const name = node.kind === "effect" ? node.effectName : node.valueName;
+    const content = node.kind === "effect" ? node.effectDescription : node.content;
     await useFunctionComponent({
       component: ValueContentDialog,
-      props: { name: node.valueName, content: node.content, readonly: true },
+      props: { name, content, readonly: true },
     });
   }
 
@@ -33,8 +35,11 @@ export function useNodeContextMenu(
     if (!contextMenu.value) return;
     const id = contextMenu.value.id;
     contextMenu.value = null;
-    session.scene.removeInstance(id);
-    toast.success(`已移除「${nodeMap.value.get(id)?.valueName ?? "节点"}」`);
+    const node = nodeMap.value.get(id);
+    if (node?.kind === "effect") session.graph.removeEffect(id);
+    else session.scene.removeInstance(id);
+    const label = node ? (node.kind === "effect" ? node.effectName : node.valueName) : "节点";
+    toast.success(`已移除「${label}」`);
   }
 
   return { contextMenu, contextNode, openContext, viewContext, clearContext };

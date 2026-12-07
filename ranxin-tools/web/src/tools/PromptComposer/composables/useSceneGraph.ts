@@ -1,6 +1,7 @@
 import { computed, type Ref, ref, watch } from "vue";
 import type {
   SceneComposerState,
+  SceneEffectKind,
   SceneGraphPosition,
   SceneGraphState,
   SceneSlots,
@@ -26,10 +27,11 @@ export function useSceneGraph(state: Ref<SceneComposerState>) {
   const templates = useSharedTemplateState();
   const pendingSource = ref<string | null>(null);
 
-  const activeIds = computed(() => state.value.instances.map((instance) => instance.id));
-  const rank = computed(
-    () => new Map(state.value.instances.map((instance, index) => [instance.id, index])),
-  );
+  const activeIds = computed(() => [
+    ...state.value.instances.map((instance) => instance.id),
+    ...graph.value.effects.map((effect) => effect.id),
+  ]);
+  const rank = computed(() => new Map(activeIds.value.map((id, index) => [id, index])));
 
   const validLinks = computed(() => {
     const ids = new Set(activeIds.value);
@@ -137,6 +139,22 @@ export function useSceneGraph(state: Ref<SceneComposerState>) {
     return true;
   }
 
+  /** 在画布指定位置添加效果器节点，返回新节点 id */
+  function addEffect(kind: SceneEffectKind, position: SceneGraphPosition): string {
+    const id = `effect-${crypto.randomUUID()}`;
+    graph.value.effects.push({ id, kind });
+    graph.value.positions[id] = { x: Math.round(position.x), y: Math.round(position.y) };
+    return id;
+  }
+
+  function removeEffect(id: string): void {
+    const index = graph.value.effects.findIndex((effect) => effect.id === id);
+    if (index < 0) return;
+    graph.value.effects.splice(index, 1);
+    delete graph.value.positions[id];
+    graph.value.links = graph.value.links.filter((link) => link.from !== id && link.to !== id);
+  }
+
   function snapshot(): SceneGraphState {
     return clone(graph.value);
   }
@@ -178,6 +196,8 @@ export function useSceneGraph(state: Ref<SceneComposerState>) {
     positionOf,
     setPosition,
     replaceNode,
+    addEffect,
+    removeEffect,
     syncNodes,
     snapshot,
     restore,
