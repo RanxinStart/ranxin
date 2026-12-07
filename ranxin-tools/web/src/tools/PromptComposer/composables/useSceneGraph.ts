@@ -141,7 +141,8 @@ export function useSceneGraph(state: Ref<SceneComposerState>) {
 
   /** 在画布指定位置添加效果器节点，返回新节点 id */
   function addEffect(kind: SceneEffectKind, position: SceneGraphPosition): string {
-    const id = `effect-${crypto.randomUUID()}`;
+    // id 必须是合法 UUID：后端 graph positions / effects 的 key 都是 Uuid 类型
+    const id = crypto.randomUUID();
     graph.value.effects.push({ id, kind });
     graph.value.positions[id] = { x: Math.round(position.x), y: Math.round(position.y) };
     return id;
