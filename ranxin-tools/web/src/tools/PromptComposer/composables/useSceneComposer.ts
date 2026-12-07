@@ -1,15 +1,12 @@
 import { computed, ref } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { useToast } from "@/composables/useToast";
-import type {
-  SceneComposerState,
-  SceneNodeInstance,
-  SceneSlots,
-  SlotDragPayload,
-  ValueDragPayload,
-} from "../types";
+import type { SceneComposerState, SceneSlots, SlotDragPayload, ValueDragPayload } from "../types";
 import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH } from "../types";
-import { useSharedSceneState } from "./useComposerWorkspace";
+import { buildScenePrompt } from "../utils/effects";
+import { useSharedGraphState, useSharedSceneState } from "./useComposerWorkspace";
+
+export { applySceneEffect, buildScenePrompt } from "../utils/effects";
 
 /** 独立的文本值拖拽协议，不与图片拖拽共享 MIME */
 export const VALUE_DRAG_MIME = "application/x-ranxin-prompt-composer-value";
@@ -29,45 +26,6 @@ function rebuildSlots(state: SceneComposerState): void {
   const slots: SceneSlots = {};
   for (const instance of state.instances) slots[instance.categoryId] = instance.valueId;
   state.slots = slots;
-}
-
-/** 只拼接所选值的内容，不添加任何固定文案；长内容本身可以是一整段提示词 */
-export function buildScenePrompt(
-  state: SceneComposerState,
-  order?: readonly string[],
-  instances?: readonly SceneNodeInstance[],
-): string {
-  const parts: string[] = [];
-  const contentOf = (categoryId: string, valueId: string): string => {
-    const category = state.categories.find((item) => item.id === categoryId);
-    const value = category?.values.find((item) => item.id === valueId);
-    return value ? (value.desc ?? "").trim() : "";
-  };
-
-  if (instances?.length) {
-    const rank = new Map(order?.map((id, index) => [id, index]) ?? []);
-    const ordered = [...instances].sort(
-      (a, b) =>
-        (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
-    );
-    for (const instance of ordered) {
-      const content = contentOf(instance.categoryId, instance.valueId);
-      if (content) parts.push(content);
-    }
-    return parts.join("\n");
-  }
-
-  const rank = new Map(order?.map((id, index) => [id, index]) ?? []);
-  const ordered = [...state.categories].sort((a, b) => {
-    const left = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-    const right = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-    return left - right || a.order - b.order;
-  });
-  for (const category of ordered) {
-    const content = contentOf(category.id, state.slots[category.id] ?? "");
-    if (content) parts.push(content);
-  }
-  return parts.join("\n");
 }
 
 export function valueContent(value: { name: string; desc?: string }): string {
@@ -124,6 +82,7 @@ export function readSlotDrag(e: DragEvent): SlotDragPayload | null {
 export function useSceneComposer() {
   const toast = useToast();
   const state = useSharedSceneState();
+  const graph = useSharedGraphState();
   ensureInstances(state.value);
   /** 节点图给出的拼接顺序；为空时按实例创建顺序 */
   const orderOverride = ref<readonly string[]>([]);
@@ -132,7 +91,7 @@ export function useSceneComposer() {
     [...state.value.categories].sort((a, b) => a.order - b.order),
   );
   const prompt = computed(() =>
-    buildScenePrompt(state.value, orderOverride.value, state.value.instances),
+    buildScenePrompt(state.value, orderOverride.value, state.value.instances, graph.value.effects),
   );
   const filledCount = computed(
     () => state.value.instances.length || Object.keys(state.value.slots).length,

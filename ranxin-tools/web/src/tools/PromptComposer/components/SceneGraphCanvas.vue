@@ -10,8 +10,9 @@ import {
   readValueDrag,
 } from "../composables/useSceneComposer";
 import type { SceneSession } from "../sceneSession";
-import type { GraphLinkView, GraphNodeView } from "../types";
-import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH, GRAPH_PORT_OFFSET_Y } from "../types";
+import type { GraphLinkView, GraphNodeView, SceneEffectKind } from "../types";
+import { GRAPH_NODE_HEIGHT, GRAPH_NODE_WIDTH, GRAPH_PORT_OFFSET_Y, SCENE_EFFECTS } from "../types";
+import SceneCanvasContextMenu from "./SceneCanvasContextMenu.vue";
 import SceneGraphBoard from "./SceneGraphBoard.vue";
 import SceneGraphControls from "./SceneGraphControls.vue";
 import SceneNodeContextMenu from "./SceneNodeContextMenu.vue";
@@ -39,21 +40,59 @@ const placed = computed(() =>
       : [];
   }),
 );
-const nodes = computed<GraphNodeView[]>(() =>
-  placed.value.map((item, index) => ({
+const nodes = computed<GraphNodeView[]>(() => {
+  const values: GraphNodeView[] = placed.value.map((item, index) => ({
+    kind: "value",
     id: item.id,
     categoryName: item.categoryName,
     valueName: item.valueName,
     content: (item.value.desc ?? "").trim(),
     pos: session.graph.positionOf(item.id, index),
-  })),
-);
+  }));
+  const effects: GraphNodeView[] = session.graph.graph.value.effects.map((effect) => {
+    const def = SCENE_EFFECTS[effect.kind];
+    return {
+      kind: "effect",
+      id: effect.id,
+      effectKind: effect.kind,
+      effectName: def.name,
+      effectDescription: def.description,
+      color: def.color,
+      pos: session.graph.positionOf(effect.id),
+    };
+  });
+  return [...values, ...effects];
+});
 const nodeMap = computed(() => new Map(nodes.value.map((node) => [node.id, node])));
 const { contextMenu, contextNode, openContext, viewContext, clearContext } = useNodeContextMenu(
   session,
   nodeMap,
   toast,
 );
+const canvasMenu = ref<{ x: number; y: number } | null>(null);
+
+/** 画布空白处右键：打开添加效果器菜单 */
+function openCanvasMenu(event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  if (target.closest("[data-graph-node]")) return;
+  event.preventDefault();
+  contextMenu.value = null;
+  canvasMenu.value = { x: event.clientX, y: event.clientY };
+}
+
+function addEffect(kind: SceneEffectKind): void {
+  if (!canvasMenu.value) return;
+  const point = toCanvas({
+    clientX: canvasMenu.value.x,
+    clientY: canvasMenu.value.y,
+  } as PointerEvent);
+  session.graph.addEffect(kind, {
+    x: point.x - GRAPH_NODE_WIDTH / 2,
+    y: point.y - 80,
+  });
+  canvasMenu.value = null;
+  toast.success(`已添加效果器「${SCENE_EFFECTS[kind].name}」`);
+}
 
 const canvasSize = computed(() => ({
   width: Math.max(1200, ...nodes.value.map((node) => node.pos.x + GRAPH_NODE_WIDTH + 120)),
@@ -197,7 +236,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 });
 
 function dragOverNode(event: DragEvent, node: GraphNodeView): void {
-  if (!isValueDrag(event)) return;
+  if (!isValueDrag(event) || node.kind === "effect") return;
   event.preventDefault();
   event.stopPropagation();
   hoverNodeId.value = node.id;
@@ -205,6 +244,7 @@ function dragOverNode(event: DragEvent, node: GraphNodeView): void {
 
 function dropOnNode(event: DragEvent, node: GraphNodeView): void {
   if (!isValueDrag(event)) return;
+  if (node.kind === "effect") return;
   event.preventDefault();
   event.stopPropagation();
   hoverNodeId.value = null;
@@ -212,6 +252,16 @@ function dropOnNode(event: DragEvent, node: GraphNodeView): void {
   if (!payload) return;
   if (!session.graph.replaceNode(node.id, payload.categoryId, payload.valueId)) return;
   toast.success(`已替换「${node.categoryName}」节点`);
+}
+
+function clearNode(id: string): void {
+  const node = nodeMap.value.get(id);
+  if (node?.kind === "effect") {
+    session.graph.removeEffect(id);
+    toast.success(`已移除效果器「${node.effectName}」`);
+    return;
+  }
+  session.scene.removeInstance(id);
 }
 
 function dragOver(event: DragEvent): void {
@@ -255,6 +305,7 @@ function drop(event: DragEvent): void {
     @keydown.esc="pendingSource = null"
     @dragover="dragOver"
     @drop="drop"
+    @contextmenu="openCanvasMenu"
   >
     <div
       class="absolute left-0 top-0 origin-top-left"
@@ -272,7 +323,7 @@ function drop(event: DragEvent): void {
         @output-down="startOutput"
         @input-up="finishInput"
         @input-click="clickInput"
-        @clear="session.scene.removeInstance"
+        @clear="clearNode"
         @context-menu="openContext"
         @drag-over-node="dragOverNode"
         @drag-leave-node="hoverNodeId = null"
@@ -287,10 +338,17 @@ function drop(event: DragEvent): void {
         v-if="contextMenu && contextNode"
         :x="contextMenu.x"
         :y="contextMenu.y"
-        :name="contextNode.valueName"
+        :name="contextNode.kind === 'effect' ? contextNode.effectName : contextNode.valueName"
         @view="viewContext"
         @clear="clearContext"
         @close="contextMenu = null"
+      />
+      <SceneCanvasContextMenu
+        v-if="canvasMenu"
+        :x="canvasMenu.x"
+        :y="canvasMenu.y"
+        @add-effect="addEffect"
+        @close="canvasMenu = null"
       />
     </Teleport>
   </div>

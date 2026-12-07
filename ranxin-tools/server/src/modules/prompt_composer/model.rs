@@ -58,6 +58,13 @@ pub struct SceneGraphLinkPayload {
     pub to: Uuid,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneEffectInstancePayload {
+    pub id: Uuid,
+    pub kind: String,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneGraphStatePayload {
@@ -65,6 +72,8 @@ pub struct SceneGraphStatePayload {
     pub positions: std::collections::HashMap<Uuid, SceneGraphPositionPayload>,
     #[serde(default)]
     pub links: Vec<SceneGraphLinkPayload>,
+    #[serde(default)]
+    pub effects: Vec<SceneEffectInstancePayload>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

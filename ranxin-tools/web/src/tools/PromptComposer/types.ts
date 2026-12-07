@@ -103,10 +103,36 @@ export interface SceneGraphLink {
   to: string;
 }
 
+/** 效果器类型：对节点链中已拼接的文本做变换 */
+export type SceneEffectKind = "no-wrap" | "dedupe-lines";
+
+/** 节点图里的一个效果器实例，与值节点共用连线与拓扑顺序 */
+export interface SceneEffectInstance {
+  id: string;
+  kind: SceneEffectKind;
+}
+
 export interface SceneGraphState {
   positions: Record<string, SceneGraphPosition>;
   links: SceneGraphLink[];
+  effects: SceneEffectInstance[];
 }
+
+export const SCENE_EFFECTS: Record<
+  SceneEffectKind,
+  { name: string; description: string; color: string }
+> = {
+  "no-wrap": {
+    name: "场景文字不换行",
+    description: "把各段换行合并为一行，段落之间用空格连接",
+    color: "#8b5cf6",
+  },
+  "dedupe-lines": {
+    name: "去除重复行",
+    description: "逐行去重并删除空行，保留首次出现顺序",
+    color: "#0ea5e9",
+  },
+};
 
 export interface SceneTemplate {
   id: string;
@@ -123,13 +149,24 @@ export interface ComposerWorkspacePayload {
   templates: SceneTemplate[];
 }
 
-export interface GraphNodeView {
+export type GraphNodeView = {
   id: string;
-  categoryName: string;
-  valueName: string;
-  content: string;
   pos: { x: number; y: number };
-}
+} & (
+  | {
+      kind: "value";
+      categoryName: string;
+      valueName: string;
+      content: string;
+    }
+  | {
+      kind: "effect";
+      effectKind: SceneEffectKind;
+      effectName: string;
+      effectDescription: string;
+      color: string;
+    }
+);
 
 export interface GraphLinkView {
   from: string;

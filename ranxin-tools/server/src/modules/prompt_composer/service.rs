@@ -8,8 +8,9 @@ use crate::error::AppError;
 
 use super::model::{
     ComposerWorkspacePayload, SceneCategoryPayload, SceneComposerStatePayload,
-    SceneGraphLinkPayload, SceneGraphPositionPayload, SceneGraphStatePayload,
-    SceneNodeInstancePayload, SceneTemplatePayload, SceneValuePayload, DEFAULT_WORKSPACE_SLUG,
+    SceneEffectInstancePayload, SceneGraphLinkPayload, SceneGraphPositionPayload,
+    SceneGraphStatePayload, SceneNodeInstancePayload, SceneTemplatePayload, SceneValuePayload,
+    DEFAULT_WORKSPACE_SLUG,
 };
 
 #[derive(sqlx::FromRow)]
@@ -46,6 +47,14 @@ struct NodeRow {
 struct LinkRow {
     from_node_id: Uuid,
     to_node_id: Uuid,
+}
+
+#[derive(sqlx::FromRow)]
+struct EffectRow {
+    id: Uuid,
+    kind: String,
+    position_x: f64,
+    position_y: f64,
 }
 
 #[derive(sqlx::FromRow)]
@@ -97,10 +106,15 @@ pub async fn load_workspace(pool: &PgPool) -> Result<ComposerWorkspacePayload, A
     .await?;
 
     let link_rows = sqlx::query_as::<_, LinkRow>(
-        "SELECT l.from_node_id, l.to_node_id
-         FROM composer_scene_links l
-         JOIN composer_scene_nodes n ON n.id = l.from_node_id
-         WHERE n.workspace_id = $1",
+        "SELECT from_node_id, to_node_id FROM composer_graph_links WHERE workspace_id = $1",
+    )
+    .bind(workspace.id)
+    .fetch_all(pool)
+    .await?;
+
+    let effect_rows = sqlx::query_as::<_, EffectRow>(
+        "SELECT id, kind, position_x, position_y FROM composer_scene_effects
+         WHERE workspace_id = $1 ORDER BY created_at ASC",
     )
     .bind(workspace.id)
     .fetch_all(pool)
@@ -166,6 +180,21 @@ pub async fn load_workspace(pool: &PgPool) -> Result<ComposerWorkspacePayload, A
         })
         .collect();
 
+    let mut effects = Vec::new();
+    for row in effect_rows {
+        positions.insert(
+            row.id,
+            SceneGraphPositionPayload {
+                x: row.position_x,
+                y: row.position_y,
+            },
+        );
+        effects.push(SceneEffectInstancePayload {
+            id: row.id,
+            kind: row.kind,
+        });
+    }
+
     let mut templates = Vec::new();
     for row in template_rows {
         let state: SceneComposerStatePayload = from_value(row.scene_state).unwrap_or_default();
@@ -186,7 +215,11 @@ pub async fn load_workspace(pool: &PgPool) -> Result<ComposerWorkspacePayload, A
             slots,
             instances,
         },
-        graph: SceneGraphStatePayload { positions, links },
+        graph: SceneGraphStatePayload {
+            positions,
+            links,
+            effects,
+        },
         templates,
     })
 }
@@ -209,6 +242,10 @@ pub async fn save_workspace(
     .fetch_one(&mut *tx)
     .await?;
 
+    sqlx::query("DELETE FROM composer_graph_links WHERE workspace_id = $1")
+        .bind(workspace_id)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query(
         "DELETE FROM composer_scene_links WHERE from_node_id IN
            (SELECT id FROM composer_scene_nodes WHERE workspace_id = $1)
@@ -217,6 +254,10 @@ pub async fn save_workspace(
     .bind(workspace_id)
     .execute(&mut *tx)
     .await?;
+    sqlx::query("DELETE FROM composer_scene_effects WHERE workspace_id = $1")
+        .bind(workspace_id)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("DELETE FROM composer_scene_nodes WHERE workspace_id = $1")
         .bind(workspace_id)
         .execute(&mut *tx)
@@ -285,12 +326,37 @@ pub async fn save_workspace(
         .await?;
     }
 
+    for effect in &payload.graph.effects {
+        let position = payload
+            .graph
+            .positions
+            .get(&effect.id)
+            .copied()
+            .unwrap_or_default();
+        sqlx::query(
+            "INSERT INTO composer_scene_effects
+               (id, workspace_id, kind, position_x, position_y)
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(effect.id)
+        .bind(workspace_id)
+        .bind(&effect.kind)
+        .bind(position.x)
+        .bind(position.y)
+        .execute(&mut *tx)
+        .await?;
+    }
+
     for link in &payload.graph.links {
-        sqlx::query("INSERT INTO composer_scene_links (from_node_id, to_node_id) VALUES ($1, $2)")
-            .bind(link.from)
-            .bind(link.to)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO composer_graph_links (workspace_id, from_node_id, to_node_id)
+             VALUES ($1, $2, $3)",
+        )
+        .bind(workspace_id)
+        .bind(link.from)
+        .bind(link.to)
+        .execute(&mut *tx)
+        .await?;
     }
 
     let role_state = to_value(&payload.role)
@@ -343,6 +409,14 @@ fn validate_payload(payload: &ComposerWorkspacePayload) -> Result<(), AppError> 
         }
         if value_to_category.get(&instance.value_id) != Some(&instance.category_id) {
             return Err(AppError::BadRequest("节点引用了不存在的分类或具体值".to_string()));
+        }
+    }
+    for effect in &payload.graph.effects {
+        if !node_ids.insert(effect.id) {
+            return Err(AppError::BadRequest("存在重复的节点 ID".to_string()));
+        }
+        if effect.kind != "no-wrap" && effect.kind != "dedupe-lines" {
+            return Err(AppError::BadRequest("未知的效果器类型".to_string()));
         }
     }
     if payload.graph.links.len() > 1_000 {
