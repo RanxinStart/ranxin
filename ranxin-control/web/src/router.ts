@@ -13,7 +13,6 @@ import ProjectLifecycle from "@/views/ProjectLifecycle.vue";
 import ProjectList from "@/views/ProjectList.vue";
 import ServiceDiscovery from "@/views/ServiceDiscovery.vue";
 import SignerClaim from "@/views/SignerClaim.vue";
-import Signers from "@/views/Signers.vue";
 import UserManagement from "@/views/UserManagement.vue";
 import { checkAuth, currentUser } from "./auth";
 
@@ -38,11 +37,8 @@ const router = createRouter({
     { path: "/api-keys", redirect: "/system-credentials" },
     { path: "/system-credentials", component: ApiKeys, meta: { requireSuperAdmin: true } },
     { path: "/signers/claim", component: SignerClaim },
-    {
-      path: "/signers",
-      component: Signers,
-      meta: { requireSuperAdmin: true },
-    },
+    // 签名者管理已并入 HTTP API 的「签名者」页签，保留旧链接可用的跳转。
+    { path: "/signers", redirect: { path: "/http-api", query: { tab: "signers" } } },
   ],
 });
 

@@ -39,11 +39,6 @@ export const pages: Record<string, { title: string; group: string; description: 
     group: "访问与治理",
     description: "维护内部服务身份；轮换前确认调用方配置与恢复流程。",
   },
-  "/signers": {
-    title: "签名者",
-    group: "访问与治理",
-    description: "登记本机 SSH 公钥，控制技能库、博客和记忆接口的调用身份。",
-  },
   "/files": {
     title: "文件中心",
     group: "运行管理",
