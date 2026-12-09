@@ -13,6 +13,8 @@ const { width: viewportWidth, height: viewportHeight } = useWindowSize();
 const sidePanel = computed(() => apps[props.window.appId].windowKind === "side-panel");
 const mobile = computed(() => viewportWidth.value < 640);
 const maximized = ref(false);
+/** 关闭先播放离场动画，动画结束后再通知桌面移除窗口 */
+const closing = ref(false);
 const bounds = reactive({ x: 0, y: 0, width: 0, height: 0 });
 const initialized = ref(false);
 const interaction = ref<{
@@ -55,8 +57,6 @@ function fit() {
   }
   bounds.width = Math.max(minWidth.value, Math.min(bounds.width, w));
   bounds.height = Math.max(minHeight.value, Math.min(bounds.height, h));
-  bounds.x = Math.max(0, Math.min(bounds.x, w - bounds.width));
-  bounds.y = Math.max(0, Math.min(bounds.y, h - bounds.height));
 }
 watch([viewportWidth, viewportHeight], fit, { immediate: true });
 const windowStyle = computed(() => {
@@ -99,21 +99,27 @@ useEventListener(window, "pointermove", (event: PointerEvent) => {
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
   if (start.mode === "move") {
-    bounds.x = Math.max(0, Math.min(start.left + dx, viewportWidth.value - bounds.width));
-    bounds.y = Math.max(0, Math.min(start.top + dy, viewportHeight.value - bounds.height));
+    // 仿 Windows：允许窗口拖出屏幕边界，dock 图标仍可把它切回来
+    bounds.x = start.left + dx;
+    bounds.y = start.top + dy;
   } else {
-    bounds.width = Math.max(
-      minWidth.value,
-      Math.min(start.width + dx, viewportWidth.value - bounds.x),
-    );
-    bounds.height = Math.max(
-      minHeight.value,
-      Math.min(start.height + dy, viewportHeight.value - bounds.y),
-    );
+    // 缩放同样不受屏幕右/下边缘钳制，避免窗口拖出后调整大小被压回最小尺寸
+    bounds.width = Math.max(minWidth.value, start.width + dx);
+    bounds.height = Math.max(minHeight.value, start.height + dy);
   }
 });
 function end(event: PointerEvent) {
   if (interaction.value?.pointerId === event.pointerId) interaction.value = null;
+}
+
+function requestClose() {
+  if (closing.value) return;
+  closing.value = true;
+}
+
+function onAfterLeave() {
+  // 最小化也会触发 leave；只有关闭态才真正移除窗口
+  if (closing.value) emit("close");
 }
 
 /** 窗口从底部 dock 图标「蹦出」：以图标中心为起点缩放展开，最小化时反向收回 */
@@ -172,9 +178,10 @@ watch(
     appear
     @enter="(el, done) => playWindowAnimation(el, true, done)"
     @leave="(el, done) => playWindowAnimation(el, false, done)"
+    @after-leave="onAfterLeave"
   >
     <section
-      v-show="!props.window.minimized"
+      v-show="!props.window.minimized && !closing"
       data-app-window
       class="fixed flex flex-col overflow-hidden text-slate-800 shadow-2xl"
       :class="[
@@ -233,7 +240,7 @@ watch(
             class="w-11 text-xl text-slate-600 transition-colors hover:bg-red-600 hover:text-white"
             :aria-label="`关闭${apps[window.appId].name}`"
             @pointerdown.stop
-            @click="emit('close')"
+            @click="requestClose"
           >
             ×
           </button>
