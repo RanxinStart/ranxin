@@ -105,7 +105,11 @@ async function confirm() {
 }
 
 function later() {
-  router.push(currentUser.value?.role === "super_admin" ? "/signers" : "/dashboard");
+  if (currentUser.value?.role === "super_admin") {
+    router.push({ path: "/http-api", query: { tab: "signers" } });
+  } else {
+    router.push("/dashboard");
+  }
 }
 
 onMounted(load);

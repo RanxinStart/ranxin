@@ -11,7 +11,7 @@ import PageHeading from "@/components/base/PageHeading.vue";
 import HttpAgentDirectory from "@/components/http-agent/HttpAgentDirectory.vue";
 import type { AuditLogDto } from "@/types/audit";
 import type { HttpAgentServiceDto } from "@/types/http-agent";
-import Signers from "@/views/Signers.vue";
+import SignerPanel from "@/views/SignerPanel.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -176,7 +176,7 @@ watch(
       <HttpAgentDirectory v-else :services="services" />
     </template>
 
-    <Signers v-else-if="active === 'signers' && canManage" embedded />
+    <SignerPanel v-else-if="active === 'signers' && canManage" />
 
     <section v-else-if="active === 'audit' && canManage">
       <div class="mb-4 flex items-center justify-between gap-3">

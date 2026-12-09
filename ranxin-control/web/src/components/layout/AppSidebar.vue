@@ -13,7 +13,6 @@ import {
   LogOut,
   ScanLine,
   ScrollText,
-  ShieldCheck,
   Users,
   X,
 } from "@lucide/vue";
@@ -48,7 +47,6 @@ const groups = [
   {
     label: "访问与治理",
     items: [
-      { path: "/signers", label: "签名者", icon: ShieldCheck, admin: true },
       { path: "/users", label: "用户管理", icon: Users, admin: true },
       { path: "/audit", label: "审计日志", icon: ClipboardList },
       { path: "/login-logs", label: "登录日志", icon: ScrollText, admin: true },
