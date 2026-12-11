@@ -16,7 +16,9 @@ export type AppId =
 export interface AppDefinition {
   id: AppId;
   name: string;
-  /** 图标库组件（lucide-vue），供桌面、dock、窗口标题统一渲染 */
+  /** 图片图标路径（public 目录下），优先使用 */
+  iconImage?: string;
+  /** 图标库组件（lucide-vue），图片图标缺失时的回退 */
   icon: Component;
   color: string;
   parentId?: AppId;
