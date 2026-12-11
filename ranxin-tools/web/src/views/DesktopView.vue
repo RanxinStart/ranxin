@@ -135,7 +135,7 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 <style scoped>
 .desktop {
   background:
-    url("/desktop-bg.jpg") center center / cover no-repeat,
+    url("/desktop-bg.webp") center center / cover no-repeat,
     linear-gradient(130deg, #f4f0f2, #e9e6f0);
   background-attachment: fixed;
 }
