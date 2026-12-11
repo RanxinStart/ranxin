@@ -3,6 +3,7 @@ import { FunctionGenView } from "@stardev/fn-component-gen";
 import { useEventListener, useWindowSize } from "@vueuse/core";
 import { computed, reactive, ref, watch } from "vue";
 import AppHost from "./AppHost.vue";
+import AppIcon from "./AppIcon.vue";
 import { apps } from "./apps";
 import { getAppAnchor } from "./runtime";
 import type { AppContext, AppWindow } from "./types";
@@ -206,10 +207,10 @@ watch(
         <div class="flex min-w-0 flex-1 items-center gap-2 pl-1">
           <span
             aria-hidden="true"
-            class="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white"
+            class="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg"
             :style="{ background: apps[window.appId].color }"
           >
-            <component :is="apps[window.appId].icon" class="h-4 w-4" :stroke-width="2.2" />
+            <AppIcon :app-id="window.appId" glyph-class="h-4 w-4 text-white" />
           </span>
           <span class="block min-w-0 truncate text-sm font-semibold">{{
             apps[window.appId].name

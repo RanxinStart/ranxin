@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import AppIcon from "@/desktop/AppIcon.vue";
 import { apps, legacyAppIcon } from "@/desktop/apps";
 import DesktopContextMenu from "@/desktop/DesktopContextMenu.vue";
 import { createDesktop } from "@/desktop/runtime";
@@ -63,10 +64,10 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
         >
           <span
             :data-desktop-app="app.id"
-            class="grid h-16 w-16 place-items-center rounded-[20px] text-white shadow-lg sm:h-20 sm:w-20"
+            class="grid h-16 w-16 place-items-center overflow-hidden rounded-[20px] shadow-lg sm:h-20 sm:w-20"
             :style="{ background: app.color }"
           >
-            <component :is="app.icon" class="h-8 w-8 sm:h-10 sm:w-10" :stroke-width="1.9" />
+            <AppIcon :app-id="app.id" glyph-class="h-8 w-8 text-white sm:h-10 sm:w-10" />
           </span>
           <span class="text-xs font-medium">{{ app.name }}</span>
         </button>
@@ -117,7 +118,7 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
         :aria-label="`切换到${apps[win.appId].name}`"
         @click="desktop.toggle(win.id)"
       >
-        <component :is="apps[win.appId].icon" class="h-6 w-6" :stroke-width="2.1" />
+        <AppIcon :app-id="win.appId" glyph-class="h-6 w-6" />
         <!-- iOS 风格 hover 名称气泡 -->
         <span
           class="dock-tip pointer-events-none absolute -top-9 left-1/2 whitespace-nowrap rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg backdrop-blur"

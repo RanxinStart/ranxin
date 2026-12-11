@@ -20,6 +20,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "dnf-auction-calculator": {
     id: "dnf-auction-calculator",
     name: "竞拍计算器",
+    iconImage: "/app-icons/dnf-auction-calculator.png",
     icon: Gavel,
     color: "#e77c56",
     component: () => import("@/tools/DnfAuctionCalculator/CalculatorApp.vue"),
@@ -27,6 +28,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "text-draft": {
     id: "text-draft",
     name: "文字草稿",
+    iconImage: "/app-icons/text-draft.png",
     icon: PenLine,
     color: "#edaa55",
     component: () => import("@/tools/WorkspaceDemo/TextDraft.vue"),
@@ -34,6 +36,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "text-transform": {
     id: "text-transform",
     name: "文字处理",
+    iconImage: "/app-icons/text-transform.png",
     icon: CaseSensitive,
     color: "#7786dd",
     component: () => import("@/tools/WorkspaceDemo/TextTransform.vue"),
@@ -41,6 +44,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "prompt-composer-role": {
     id: "prompt-composer-role",
     name: "角色部位替换",
+    iconImage: "/app-icons/prompt-composer-role.png",
     icon: UserRoundCog,
     color: "#6f8fc7",
     component: () => import("@/tools/PromptComposer/RoleApp.vue"),
@@ -49,6 +53,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "prompt-composer-scene",
     windowKind: "side-panel",
     name: "分场景构建",
+    iconImage: "/app-icons/prompt-composer-scene.png",
     icon: Workflow,
     color: "#c98f6b",
     component: () => import("@/tools/PromptComposer/SceneApp.vue"),
@@ -57,6 +62,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "scene-categories",
     parentId: "prompt-composer-scene",
     name: "分类与具体值",
+    iconImage: "/app-icons/scene-categories.png",
     icon: FolderTree,
     color: "#b48a4e",
     component: () => import("@/tools/PromptComposer/SceneSubApp.vue"),
@@ -65,6 +71,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "scene-preview",
     parentId: "prompt-composer-scene",
     name: "预览与结果",
+    iconImage: "/app-icons/scene-preview.png",
     icon: Network,
     color: "#8991c5",
     component: () => import("@/tools/PromptComposer/SceneSubApp.vue"),
@@ -72,6 +79,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "scene-manager": {
     id: "scene-manager",
     name: "场景参数管理器",
+    iconImage: "/app-icons/scene-manager.png",
     icon: Clapperboard,
     color: "#7fa48c",
     component: () => import("@/tools/SceneManager/SceneManagerApp.vue"),
@@ -79,6 +87,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "gilbert-obfuscator": {
     id: "gilbert-obfuscator",
     name: "Gilbert 图片混淆器",
+    iconImage: "/app-icons/gilbert-obfuscator.png",
     icon: Shuffle,
     color: "#9b8cd7",
     component: () => import("@/tools/GilbertObfuscator/GilbertApp.vue"),
@@ -86,6 +95,7 @@ export const apps: Record<AppId, AppDefinition> = {
   "config-hub": {
     id: "config-hub",
     name: "ConfigHub 配置管理器",
+    iconImage: "/app-icons/config-hub.png",
     icon: SlidersHorizontal,
     color: "#64748b",
     component: () => import("@/tools/ConfigHub/ConfigHubApp.vue"),
@@ -94,6 +104,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "clipboard-tray",
     windowKind: "right-dock",
     name: "快捷剪切板",
+    iconImage: "/app-icons/clipboard-tray.png",
     icon: ClipboardPaste,
     color: "#38bdf8",
     component: () => import("@/tools/ClipboardTray/ClipboardApp.vue"),
@@ -101,6 +112,7 @@ export const apps: Record<AppId, AppDefinition> = {
   browser: {
     id: "browser",
     name: "浏览器",
+    iconImage: "/app-icons/browser.png",
     icon: Globe,
     color: "#5b9bf3",
     component: () => import("@/tools/Browser/BrowserApp.vue"),
