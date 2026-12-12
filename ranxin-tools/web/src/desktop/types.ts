@@ -12,7 +12,8 @@ export type AppId =
   | "gilbert-obfuscator"
   | "config-hub"
   | "clipboard-tray"
-  | "browser";
+  | "browser"
+  | "image-compressor";
 export interface AppDefinition {
   id: AppId;
   name: string;

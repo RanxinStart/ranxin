@@ -2,6 +2,7 @@ import {
   CaseSensitive,
   Clapperboard,
   ClipboardPaste,
+  FileArchive,
   FolderTree,
   Gavel,
   Globe,
@@ -116,6 +117,14 @@ export const apps: Record<AppId, AppDefinition> = {
     icon: Globe,
     color: "#5b9bf3",
     component: () => import("@/tools/Browser/BrowserApp.vue"),
+  },
+  "image-compressor": {
+    id: "image-compressor",
+    name: "图片压缩",
+    iconImage: "/app-icons/image-compressor.png",
+    icon: FileArchive,
+    color: "#0ea5e9",
+    component: () => import("@/tools/ImageCompressor/ImageCompressorApp.vue"),
   },
 };
 
