@@ -41,15 +41,23 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 </script>
 <template>
   <main
-    class="desktop min-h-screen overflow-x-hidden text-slate-800"
+    class="desktop relative min-h-screen overflow-x-hidden text-slate-800"
     @contextmenu="showMenu($event)"
   >
+    <!-- 右下角角色立绘：随视口等比缩放，不参与交互 -->
+    <img
+      src="/desktop-character.webp"
+      alt=""
+      aria-hidden="true"
+      draggable="false"
+      class="desktop-character pointer-events-none absolute bottom-0 right-0 z-0 select-none"
+    >
     <header
-      class="flex items-center justify-between px-6 pt-6 text-sm font-semibold text-slate-700 sm:px-10"
+      class="relative z-10 flex items-center justify-between px-6 pt-6 text-sm font-semibold text-slate-700 sm:px-10"
     >
       <span>Ranxin</span><span class="opacity-75">TOOLS · 工作台</span>
     </header>
-    <section class="mx-auto max-w-6xl px-6 pt-16 sm:px-10">
+    <section class="relative z-10 mx-auto max-w-6xl px-6 pt-16 sm:px-10">
       <p class="text-sm font-medium tracking-widest text-slate-500">YOUR CREATIVE SPACE</p>
       <h1 class="mt-2 text-4xl font-semibold sm:text-5xl">今天，想做点什么？</h1>
       <p class="mt-3 text-sm text-slate-600">打开一个应用，开始你的工作。</p>
@@ -136,9 +144,26 @@ const legacy = getToolsList().filter((tool) => !migrated.has(tool.id));
 <style scoped>
 .desktop {
   background:
-    url("/desktop-bg.webp") center center / cover no-repeat,
-    linear-gradient(130deg, #f4f0f2, #e9e6f0);
-  background-attachment: fixed;
+    url("/desktop-bg.svg") center center / cover no-repeat fixed,
+    linear-gradient(135deg, #f6f3f7 0%, #ece8f1 46%, #e3e0ec 100%);
+}
+
+/* 右下角立绘：以视口高度为基准等比缩放，窄屏时收敛避免遮挡图标区 */
+.desktop-character {
+  width: auto;
+  height: min(92vh, 1000px);
+  max-width: 78vw;
+  object-fit: contain;
+  object-position: bottom right;
+  opacity: 0.96;
+  filter: drop-shadow(0 18px 40px rgba(60, 50, 90, 0.12));
+}
+@media (max-width: 640px) {
+  .desktop-character {
+    height: min(58vh, 560px);
+    max-width: 92vw;
+    opacity: 0.55;
+  }
 }
 
 /* iOS 风格 dock：hover 放大并上浮，名称气泡跟随淡入 */

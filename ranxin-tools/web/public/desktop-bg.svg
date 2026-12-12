@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160">
+  <title>桌面曲面背景</title>
+  <rect width="3840" height="2160" fill="#dedbe2" />
+  <path
+    d="M 0 424 C 270 198 575 64 838 0 L 3840 0 L 3840 744 C 3376 1132 2788 1482 2062 1748 C 1424 1980 748 2112 0 2084 Z"
+    fill="#f1ebed"
+  />
+</svg>
