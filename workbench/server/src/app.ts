@@ -7,6 +7,7 @@ import { fileResult, jsonResult, sendResult, textResult } from "./http/response.
 import { contentTypeOf } from "./lib/mime.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
+import { mapRoutes } from "./modules/map/mod.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
 import { snapshotRoutes } from "./modules/snapshots/mod.ts";
@@ -67,6 +68,7 @@ function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
       handler: () => jsonResult({ ok: true }),
     },
     ...projectRoutes(config),
+    ...mapRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),
     ...fileRoutes(config, reveal),

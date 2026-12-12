@@ -1,0 +1,12 @@
+{
+  "nginx-gateway": [0, "域名网关"],
+  "ranxin-data": [0, "数据库与集中迁移"],
+  "ranxin-control": [0, "统一认证与管理"],
+  "ranxin-view": [1, "博客与文档"],
+  "ranxin-tools": [1, "工具箱"],
+  "ranxin-agent-memory": [1, "Agent 记忆"],
+  "ranxin-skill": [1, "技能管理"],
+  "workbench": [1, "本地工作台"],
+  "scripts": [1, "工程自动化"],
+  "docs": [2, "规则与参考文档"]
+}
