@@ -6,6 +6,7 @@ import WorkbenchView from "@/views/WorkbenchView.vue";
 export default createRouter({
   history: createWebHistory(),
   routes: [
+    { path: "/map", name: "map", component: () => import("@/views/MapView.vue") },
     { path: "/", name: "workbench", components: { catalog: WorkbenchView } },
     {
       path: "/projects/:id",

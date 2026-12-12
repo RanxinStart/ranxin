@@ -8,6 +8,10 @@
     "bun": ">=1.4.0"
   },
   "scripts": {
+    "project:list": "bun scripts/projects.js",
+    "project:changed": "bun scripts/projects.js --changed",
+    "project:check": "bun scripts/projects.js --check",
+    "project:test": "bun test scripts/tests/projects.test.js",
     "start": "bun run workbench:dev",
     "workbench": "bun scripts/workbench.js",
     "workbench:check": "bun scripts/workbench.js check",
