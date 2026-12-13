@@ -10,12 +10,13 @@ import MapHealth from "@/components/map/MapHealth.vue";
 import MapSource from "@/components/map/MapSource.vue";
 import { useMapData } from "@/composables/useMapData";
 import { infrastructure, type Lens, lenses, projectRule } from "@/lib/mapModel";
+import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const route = useRoute(),
   router = useRouter();
 const { data, registry, changes, base, head, busy, refresh, failures } = useMapData();
 const history = computed(() => ({ base: base.value || undefined, head: head.value || undefined }));
-const project = computed(() => String(route.query.project ?? ""));
+const project = computed(() => canonicalPath(String(route.query.project ?? "")));
 const info = computed(() => registry.value?.nodes.find((n) => n.dir === project.value));
 const health = computed(() => route.path === "/health");
 const fullscreen = ref(false);

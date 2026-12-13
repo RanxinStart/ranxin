@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { canonicalPath, legacyPath } from "../../../../../scripts/layout.mjs";
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
@@ -48,7 +49,9 @@ function previewable(file: string) {
   return (
     !blocked.test(file) &&
     !Array.from(file).some((c) => c.charCodeAt(0) < 32) &&
-    /\.(?:[cm]?[jt]sx?|vue|rs|css|html|md|toml|yaml|yml|json|py|sql|conf|sh|txt)$/i.test(file)
+    /\.(?:[cm]?[jt]sx?|vue|rs|css|html|md|toml|yaml|yml|json|py|java|gradle|sql|conf|sh|txt)$/i.test(
+      file,
+    )
   );
 }
 function untracked(root: string, path: string) {
@@ -101,7 +104,12 @@ export async function history(root: string, query: URLSearchParams) {
     ...(area === "index" ? ["--cached"] : []),
     ...(area === "worktree" ? [] : revisions),
   ];
-  const paths = ["--", query.get("project") === "." ? ":(top,glob)*" : project];
+  // Commits on either side of the move belong to the same project. Give Git
+  // both pathspecs so its rename detection still sees both endpoints.
+  const paths =
+    query.get("project") === "."
+      ? ["--", ":(top,glob)*"]
+      : ["--", ...new Set([canonicalPath(project), legacyPath(project)])];
   const [raw, nums] = await Promise.all([
     local && area === "all"
       ? git("status", "--porcelain=v1", "--untracked-files=all", "--renames", "-z", ...paths)

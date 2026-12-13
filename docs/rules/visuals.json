@@ -1,8 +1,8 @@
 {
   "architecture": {
     "kind": "rule",
-    "intro": "域名分发留在上层，业务路径收敛到项目内部。每一层只承担自己的职责。",
-    "reviewedSourceHash": "18507a3bbea9d59ac854c0e0b01b174409d7aedf6dd2c416ffd849a1031f1680",
+    "intro": "网关和数据设施在 infra，应用在 apps。域名分发留在上层，业务路径收敛到项目内部。",
+    "reviewedSourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137",
     "sections": [
       {
         "id": "boundaries",
@@ -98,7 +98,7 @@
   "database-migrations": {
     "kind": "rule",
     "intro": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
-    "reviewedSourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236",
+    "reviewedSourceHash": "468d7081e3315ca3554bb6b82cb6f43d0cff94263972a3679ca1c90c9033b7a1",
     "sections": [
       {
         "id": "migration-flow",
@@ -359,7 +359,7 @@
   "secrets": {
     "kind": "rule",
     "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-    "reviewedSourceHash": "bff35d21512dad9ebc160bd4e8e3a65714a34defbebe617c8441b0740de0889a",
+    "reviewedSourceHash": "f121c5c53f8f8e6e61cad4c68476cf156397c1a0c2eca7455b1825343626e1d2",
     "sections": [
       {
         "id": "vault-flow",
@@ -368,7 +368,7 @@
         "items": [
           {
             "title": "定义源",
-            "body": "PG 业务凭证以 ranxin-data/.env 为准"
+            "body": "PG 业务凭证以 infra/ranxin-data/.env 为准"
           },
           {
             "title": "消费方",
@@ -464,7 +464,7 @@
   "project-structure": {
     "kind": "rule",
     "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
-    "reviewedSourceHash": "08e061091335ed342fad559e4ce30ede10a5c94315c1ab98b07f234f2ea57423",
+    "reviewedSourceHash": "b491a616bd67db655d1820b75585b478f5c5cfbe428956a02f0d74d8776dd28b",
     "sections": [
       {
         "id": "module",
@@ -569,7 +569,7 @@
   "auth": {
     "kind": "rule",
     "intro": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
-    "reviewedSourceHash": "afa4812944f624baad9f7de3bc47e1f90d85679db5b99a56c3a5f541aa1c272b",
+    "reviewedSourceHash": "dbeb41709482ecdc5286f7f357bea71c62e1d96548b82c1a48caedbc7c8da13d",
     "sections": [
       {
         "id": "login",
@@ -690,7 +690,7 @@
   "mcp": {
     "kind": "rule",
     "intro": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
-    "reviewedSourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631",
+    "reviewedSourceHash": "1ca6f66759edbcacd8011a269075e4a07dcd70165dab143ca91fada5c1ad0b6e",
     "sections": [
       {
         "id": "call",
@@ -817,8 +817,8 @@
   },
   "root-agents": {
     "kind": "rule",
-    "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a",
+    "intro": "按 projects.json 定位 apps、infra、projects 或 experiments 中的项目，读取局部规则。规则改动同步正文、语义展示和版本。",
+    "reviewedSourceHash": "847a888a4c70d07566f13685ae53c6042cf5c551513ae34eb8b5e41db898f744",
     "sections": [
       {
         "id": "read",
@@ -1007,7 +1007,7 @@
         "items": [
           {
             "title": "业务后端",
-            "body": "ranxin-agent-memory/server 使用 Rust + Axum，原接口契约保持。",
+            "body": "apps/ranxin-agent-memory/server 使用 Rust + Axum，原接口契约保持。",
             "boundary": "实现概况不是生产部署状态证明"
           },
           {
@@ -1603,7 +1603,7 @@
   "frontend-preferences": {
     "kind": "rule",
     "intro": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
-    "reviewedSourceHash": "f040a1c8c058353863c6c6a55bfae036cfc9d280e062de88c129c447c5b9f6f7",
+    "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f",
     "sections": [
       {
         "id": "stack",
@@ -2052,7 +2052,7 @@
   "view-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "0b4aa69d870f7228a6082b63cac6f5875a9da28f66ae3c5d9067c94ef5aa779e",
+    "reviewedSourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d",
     "sections": [
       {
         "id": "stack",
@@ -2115,7 +2115,7 @@
   "memory-local": {
     "kind": "local",
     "intro": "Rust 1.92/Axum 处理记忆与文档，Bun 管理 Vue 前端；保留独立 MCP、原接口和共享向量数据。",
-    "reviewedSourceHash": "c98a5dfb3d71723df839d3fdce595d4a09a4b1a2aadab1857ce82bd2a3e2c390",
+    "reviewedSourceHash": "52742b71ce24b759298435cbaa293a6f8ad66cec411fd037c71df6caa3c786f9",
     "sections": [
       {
         "id": "stack",
@@ -2218,7 +2218,7 @@
   "tools-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "7ac18b96755f83fe1411f867f27868e53b88cb4f8a0ae8b0d7227083116abb49",
+    "reviewedSourceHash": "6ed14b42261e7aad33fd41d01cfd4457a8200d98de8cc3346d017f89386858a2",
     "sections": [
       {
         "id": "stack",
@@ -2311,7 +2311,7 @@
   "data-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "863363b54f825af1431e0ab324dc69a979cd4566a050901b3861d3c73725eb47",
+    "reviewedSourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0",
     "sections": [
       {
         "id": "stack",
@@ -2373,7 +2373,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f",
+    "reviewedSourceHash": "c8f8942588748cddd30f6ca069f02c05aa7651fd762527ccfe37f7d8becc0047",
     "sections": [
       {
         "id": "stack",
@@ -2410,7 +2410,7 @@
           {
             "title": "web/",
             "command": "bun run check && bun run build",
-            "note": "在 ranxin-control/web 执行 Biome、vue-tsc 和 Vite。快检用 bun run lint。"
+            "note": "在 apps/ranxin-control/web 执行 Biome、vue-tsc 和 Vite。快检用 bun run lint。"
           },
           {
             "title": "Control Web 界面复核",
@@ -2481,7 +2481,7 @@
   "tools-plan": {
     "kind": "reference",
     "intro": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
-    "reviewedSourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89",
+    "reviewedSourceHash": "eb2d155590b69a596febde6558b90356a8c94fe5808e9fbe473038828600470e",
     "sections": [
       {
         "id": "concept",
@@ -2534,7 +2534,7 @@
   "config-hub-plan": {
     "kind": "reference",
     "intro": "ConfigHub v0.2 以完整源文件、双指针版本与字段级 Output 为核心，记录保存校验、公开输出与 Token 生命周期的落地约定。",
-    "reviewedSourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12",
+    "reviewedSourceHash": "5a280bdeddb1b45b24937db3eaff66fe863f54571eafb6e6b95ad934232c457c",
     "sections": [
       {
         "id": "pipeline",
@@ -2610,7 +2610,7 @@
   "control-plan": {
     "kind": "reference",
     "intro": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
-    "reviewedSourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f",
+    "reviewedSourceHash": "a03d774d2a18030a923042aaa7cbfe1ce65a4d51342d031caf64eb2b1359eb35",
     "sections": [
       {
         "id": "blueprint",
@@ -2681,7 +2681,7 @@
   "control-review": {
     "kind": "reference",
     "intro": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
-    "reviewedSourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74",
+    "reviewedSourceHash": "10ff48e264d9b5ffa8502ded7eade875ceba2b4a5af3b71bd2a749dad909259d",
     "sections": [
       {
         "id": "impact",
@@ -2734,7 +2734,7 @@
   "lessons": {
     "kind": "reference",
     "intro": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
-    "reviewedSourceHash": "33f56bc98310de37d4d93e2d9980238e4ca84354c8726688b2886d76758e9f76",
+    "reviewedSourceHash": "5d094f1cde23bc8aed73f679b2d8320fec8aad7a9ac414da9ac1dfcb2b19a971",
     "sections": [
       {
         "id": "causes",
@@ -3909,7 +3909,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "465c34a84d52d30bf60844ac912aa67b9d082a1067ef977b7f7309ca0794dfd0"
+    "reviewedSourceHash": "bc848b3de8735bcb4af563acf8d5702593e1d1695bf9e1099f8502515cebe69f"
   },
   "visual-workbench": {
     "kind": "design",
@@ -5777,7 +5777,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "工程项目从首页进入，创作资源以任务清单为准。",
-    "reviewedSourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183",
+    "reviewedSourceHash": "bfdd810306013ed0aa8cad364947d9051fa1915d61208f5f5ea1a350d26d04d1",
     "sections": [
       {
         "id": "workspace",
@@ -5786,7 +5786,7 @@
         "items": [
           {
             "title": "首页",
-            "body": "选择项目或打开 /studio 创作空间"
+            "body": "从 /registry 编辑项目、待办和归档状态，从 /studio 进入创作空间"
           },
           {
             "title": "查看关系",
@@ -6819,7 +6819,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820"
+    "reviewedSourceHash": "9d6d3ad6ac06b37c6e9a902de40d65ebdc5a5c6e151c1bbeafbcf8e89f046b3e"
   },
   "http-agent": {
     "kind": "rule",

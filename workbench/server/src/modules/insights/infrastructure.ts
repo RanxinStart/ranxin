@@ -1,3 +1,4 @@
+import { legacyPath } from "../../../../../scripts/layout.mjs";
 import type { InsightNode } from "../../../../shared/insights.ts";
 import type { Source } from "./files.ts";
 import { type Graph, object, runtime } from "./graph.ts";
@@ -13,7 +14,7 @@ const names = (o: unknown) => (Array.isArray(o) ? o.map(String) : Object.keys(ob
 
 function compose(graph: Graph, file: Source, units: Unit[]) {
   const root = file.project === ".";
-  const project = root ? "nginx-gateway" : file.project;
+  const project = root ? graph.directory("nginx-gateway") : file.project;
   let config: Record<string, unknown>;
   try {
     config = file.remember("compose", () => object(runtime.YAML.parse(file.text)));
@@ -101,7 +102,7 @@ function compose(graph: Graph, file: Source, units: Unit[]) {
         "network:ranxin-network",
         "network",
         "ranxin-network",
-        "nginx-gateway",
+        graph.directory("nginx-gateway"),
         file.find("ranxin-network"),
         "Compose 共享网络",
       );
@@ -180,7 +181,7 @@ function compose(graph: Graph, file: Source, units: Unit[]) {
 }
 
 function nginx(graph: Graph, file: Source, units: Unit[]) {
-  const gateway = file.project === "nginx-gateway";
+  const gateway = legacyPath(file.project) === "nginx-gateway";
   const source = units.find(
     (u) => u.project === file.project && u.role === (gateway ? "gateway" : "entry"),
   );
@@ -268,7 +269,8 @@ function nginx(graph: Graph, file: Source, units: Unit[]) {
 export function infrastructure(graph: Graph) {
   const units: Unit[] = [];
   for (const file of graph.files.values()) {
-    if (/^(?:ranxin-[\w-]+\/)?docker-compose\.ya?ml$/.test(file.path)) compose(graph, file, units);
+    if (/^(?:ranxin-[\w-]+\/)?docker-compose\.ya?ml$/.test(legacyPath(file.path)))
+      compose(graph, file, units);
   }
   const contract = graph.files.get("docs/standards/architecture.md");
   if (contract) {
@@ -277,7 +279,7 @@ export function infrastructure(graph: Graph) {
       "host",
       "host",
       "Host Nginx",
-      "nginx-gateway",
+      graph.directory("nginx-gateway"),
       loc,
       "架构约定 · TLS 终结",
     );
@@ -290,7 +292,7 @@ export function infrastructure(graph: Graph) {
     );
   }
   for (const file of graph.files.values()) {
-    if (/^(?:nginx-gateway\/conf\.d|ranxin-[\w-]+\/nginx)\/.*\.conf$/.test(file.path))
+    if (/^(?:nginx-gateway\/conf\.d|ranxin-[\w-]+\/nginx)\/.*\.conf$/.test(legacyPath(file.path)))
       nginx(graph, file, units);
     if (!file.path.endsWith("/src/config.rs")) continue;
     const role = file.path.includes("/mcp-") ? "mcp" : "server";
@@ -303,7 +305,7 @@ export function infrastructure(graph: Graph) {
         units.find((u) => u.id.endsWith(`:${host}`)) ??
         units.find((u) => u.project === file.project && u.service === host);
       if (!dest || dest === unit) continue;
-      const auth = dest.project === "ranxin-control" && dest.role === "server";
+      const auth = legacyPath(dest.project) === "ranxin-control" && dest.role === "server";
       graph.edge(
         unit.id,
         dest.id,
@@ -333,7 +335,7 @@ export function infrastructure(graph: Graph) {
         "inferred",
       );
     }
-    if (role === "server" && file.project !== "ranxin-control") {
+    if (role === "server" && legacyPath(file.project) !== "ranxin-control") {
       const control = code.match(/"CONTROL_URL"[^;]{0,130}?"(https?:\/\/[^"\n]+)"/);
       if (control && control[1] !== "http://ranxin-control-server:80")
         graph.issue(
@@ -356,7 +358,11 @@ export function infrastructure(graph: Graph) {
           "unknown",
         );
     }
-    if (role === "server" && file.project !== "ranxin-control" && !/\bCONTROL_URL\b/.test(code)) {
+    if (
+      role === "server" &&
+      legacyPath(file.project) !== "ranxin-control" &&
+      !/\bCONTROL_URL\b/.test(code)
+    ) {
       graph.issue(
         file.project,
         file.at(),

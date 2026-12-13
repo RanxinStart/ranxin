@@ -49,11 +49,11 @@ ssh -o BatchMode=yes -o ConnectTimeout=12 -o StrictHostKeyChecking=yes ranxin 'i
 
 | 应用 / 基础设施 | Compose 文件（相对仓库根） | 服务键 | 特殊依赖 |
 | --- | --- | --- | --- |
-| view | `ranxin-view/docker-compose.yaml` | `web`、`server`、`mcp-doc`、`nginx` | 共享 PG、统一认证；`files/docs` 是挂载内容 |
-| tools | `ranxin-tools/docker-compose.yaml` | `web`、`server`、`nginx` | 共享 PG、统一认证；鉴权策略是挂载内容 |
-| memory | `ranxin-agent-memory/docker-compose.yaml` | `web`、`server`、`mcp`、`nginx` | 共享 PG、统一认证；保留模型卷 |
-| control | `ranxin-control/docker-compose.yaml` | `web`、`server`、`mcp-runtime`、`nginx` | 共享 PG；生成 Gateway 配置并管理生命周期；MCP 独立执行 |
-| data | `ranxin-data/docker-compose.yaml` | `db-admin-web`、`db-admin-server`、`nginx`、`postgres-data` | 后端负责迁移；PG 使用外部镜像且保留数据卷 |
+| view | `apps/ranxin-view/docker-compose.yaml` | `web`、`server`、`mcp-doc`、`nginx` | 共享 PG、统一认证；`files/docs` 是挂载内容 |
+| tools | `apps/ranxin-tools/docker-compose.yaml` | `web`、`server`、`nginx` | 共享 PG、统一认证；鉴权策略是挂载内容 |
+| memory | `apps/ranxin-agent-memory/docker-compose.yaml` | `web`、`server`、`mcp`、`nginx` | 共享 PG、统一认证；保留模型卷 |
+| control | `apps/ranxin-control/docker-compose.yaml` | `web`、`server`、`mcp-runtime`、`nginx` | 共享 PG；生成 Gateway 配置并管理生命周期；MCP 独立执行 |
+| data | `infra/ranxin-data/docker-compose.yaml` | `db-admin-web`、`db-admin-server`、`nginx`、`postgres-data` | 后端负责迁移；PG 使用外部镜像且保留数据卷 |
 | Gateway | `docker-compose.yml` | `gateway` | 域名 → Project Entry；生成配置由 control 管理 |
 
 每个服务至少记录：容器名、运行状态和健康状态、容器实际 `.Image` ID、该镜像的 `.Created`、配置引用的镜像名及其当前 ID、已有的源提交标识。镜像的 `.Created` 是可用的构建产物时间线索；容器 `.Created` / `.State.StartedAt` 分别表示创建和启动，不能代替构建时间。外部 PG 镜像的创建时间也不代表本项目最后一次发布。
@@ -98,7 +98,7 @@ docker image inspect --format '{{.Id}} | created={{.Created}}' <配置引用的�
 | 变更类型 | 数据库 / 基础设施处理 | 发布范围与验证 |
 | --- | --- | --- |
 | 纯前端、普通后端/MCP 逻辑，无 Schema、角色或 DB 连接变更 | 不执行 SQL、不重启 PG 或 DB-Admin；验证既有依赖就绪 | 仅更新受影响服务，必要时检查统一认证与 Entry |
-| `ranxin-data/migrations/` 或迁移注册/执行逻辑变化 | 纳入 `db-admin-server` 的重建与启动，应用相关幂等迁移 | 检查注册和作用库、验证备份及兼容性，先迁移核验再切换依赖新结构的应用 |
+| `infra/ranxin-data/migrations/` 或迁移注册/执行逻辑变化 | 纳入 `db-admin-server` 的重建与启动，应用相关幂等迁移 | 检查注册和作用库、验证备份及兼容性，先迁移核验再切换依赖新结构的应用 |
 | 仅 data 管理前端或 Entry 变更 | 不因所属 data 项目而重启 PG / 迁移后端 | 仅更新 `db-admin-web` / `nginx` 等实际受影响服务 |
 | PG 初始化脚本、角色/权限或连接凭证变化 | 先判断存量库是否需要显式角色/权限处理；已有卷不会重新执行首次初始化脚本 | 按已授权范围实施定向变更，同步凭证定义源和消费方，验证新连接，保留卷 |
 | 仅 `.env.enc` 口令轮换、重新加密且业务内容一致 | 无业务数据库动作 | 同步密文备份；不改 PG 账号，不重启数据库 |
@@ -108,13 +108,13 @@ docker image inspect --format '{{.Id}} | created={{.Created}}' <配置引用的�
 
 ### 4.1 当前迁移机制决定实际发布动作
 
-`ranxin-data/server/src/db.rs` 通过 `include_str!` 将 SQL 编译进 DB-Admin 二进制，`server/Dockerfile` 会复制 migration 文件参与编译。因此修改 SQL 后，只拉取源码、只重启旧后端镜像、只重启 PostgreSQL，或只更新 PG 挂载的 `/migrations`，都不能保证运行中的 DB-Admin 使用新 SQL。业务 migration 还须登记到 `BUSINESS_MIGRATIONS`；`migrations/admin/` 也须核对对应 admin 注册列表，不能把新增 SQL 文件当作自动发现。
+`infra/ranxin-data/server/src/db.rs` 通过 `include_str!` 将 SQL 编译进 DB-Admin 二进制，`server/Dockerfile` 会复制 migration 文件参与编译。因此修改 SQL 后，只拉取源码、只重启旧后端镜像、只重启 PostgreSQL，或只更新 PG 挂载的 `/migrations`，都不能保证运行中的 DB-Admin 使用新 SQL。业务 migration 还须登记到 `BUSINESS_MIGRATIONS`；`migrations/admin/` 也须核对对应 admin 注册列表，不能把新增 SQL 文件当作自动发现。
 
 确定本次发布包含迁移后：
 
 1. 读取所有变更 migration，核对目标库、注册项及幂等性；在隔离 PG 验证新库、存量库升级、重复重放、权限和数据保留。评估运行中的旧应用是否仍兼容扩展后的 Schema；需要停机或锁表时明确窗口。
 2. 在已有发布授权覆盖的范围内，核实可恢复备份、数据库健康及迁移所需配置是否具备，只报告变量的存在性。缺少 `POSTGRES_PASSWORD` 时执行器会跳过业务迁移，不能继续把应用发布为成功。若必要迁移不在已有授权内，先准备具体迁移与恢复方案，再就该数据库动作询问，不重问已授权的应用操作。
-3. 在服务器 `ranxin-data/` 中构建并更新 `db-admin-server`；已有 PG 健康且不需变更时，用目标服务的 `build` 和 `up -d --no-deps` 即可，不重建 `postgres-data`。如果另有 data 服务变更，按清单分别纳入。
+3. 在服务器 `infra/ranxin-data/` 中构建并更新 `db-admin-server`；已有 PG 健康且不需变更时，用目标服务的 `build` 和 `up -d --no-deps` 即可，不重建 `postgres-data`。如果另有 data 服务变更，按清单分别纳入。
 4. 检查此次启动的脱敏迁移日志并只读核验所需表、列、索引和权限。当前后端每次启动会重放全部已注册脚本，部分错误可能记录后继续，`completed` 和后端健康都不单独证明迁移成功；核验范围包含重放错误可能影响的其他业务库，不能只看当前应用。
 5. Schema 与权限达到目标后，再更新依赖新结构的业务服务。若迁移失败，停止后续切换，保留仍兼容的旧应用并报告；不清空卷，不机械回退或删除新表/列。
 

@@ -1,3 +1,4 @@
+import { canonicalPath } from "./layout.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, mkdirSync, lstatSync, renameSync, writeFileSync } from "node:fs";
@@ -9,7 +10,7 @@ const pin = "e49d268e89f10970039b2e14975a2da39720fa73";
 const digest = "8b3a8a0e1958deb61eb04eb18ee66bf40859ee1e89cde7709f33c3339fcf5bb4";
 const cache = join(root, ".tmp-archify");
 const cli = join(cache, "archify-" + pin, "archify", "bin", "archify.mjs");
-const scope = process.argv[2];
+const scope = canonicalPath(process.argv[2] ?? "");
 function folder(base, path) {
   for (const part of path.split("/")) {
     base = join(base, part);
@@ -62,7 +63,7 @@ const crates = tracked.stdout
   .map((p) => p.slice(0, -11));
 for (const [dir, entry] of Object.entries(projects)) {
   if (
-    !/^(?:ranxin-[\w-]+|workbench|(?:clients|packages)\/[a-z0-9-]+)$/.test(dir) ||
+    !/^(?:ranxin-[\w-]+|workbench|(?:apps|infra|clients|packages|projects|experiments)\/[a-z0-9_-]+)$/.test(dir) ||
     entry[3] === "archived"
   )
     continue;

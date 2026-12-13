@@ -10,6 +10,8 @@ import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 
+import { devServices } from "./dev.ts";
+
 type Job = {
   id: string;
   dir: string;
@@ -125,8 +127,9 @@ function execute(root: string, step: Step, job: Job) {
     });
   });
 }
-export function jobsRoutes(config: WorkbenchConfig): Route[] {
+export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route[] {
   const root = config.repositoryRoot;
+  const dev = devServices(root, listening, signal);
   const jobs: Job[] = [];
   const pending: { job: Job; steps: Step[] }[] = [];
   let running = false;
@@ -168,18 +171,23 @@ export function jobsRoutes(config: WorkbenchConfig): Route[] {
         };
       });
   }
+  const eligible = (rows = options()) =>
+    rows.filter((o) => o.actions.includes("dev")).map((o) => o.dir);
   return [
     {
       method: "GET",
       segments: ["api", "jobs"],
-      handler: async () =>
-        jsonResult({
+      handler: async () => {
+        const choices = options();
+        return jsonResult({
           jobs,
-          options: options(),
+          options: choices,
+          services: await dev.status(eligible(choices)),
           ports: await Promise.all(
             [...new Set([4311, 4320, config.port, 5173, 1420])].filter(Boolean).map(listening),
           ),
-        }),
+        });
+      },
     },
     {
       method: "POST",
@@ -203,6 +211,24 @@ export function jobsRoutes(config: WorkbenchConfig): Route[] {
         )
           throw new AppError(400, "无效任务");
         const { dir, action } = input;
+        if (action === "dev:start" || action === "dev:stop") {
+          if (Object.keys(input).length !== 2) throw new AppError(400, "服务操作不接受附加参数");
+          if (action === "dev:start") await dev.start(dir, () => eligible().includes(dir));
+          else dev.stop(dir);
+          const job = {
+            id: randomUUID(),
+            dir,
+            action,
+            state: "accepted",
+            at: new Date().toISOString(),
+            logs: ["请求已受理，实际状态见本机开发服务"],
+            done: 1,
+            total: 1,
+          };
+          jobs.unshift(job);
+          jobs.splice(60);
+          return jsonResult(job, 202);
+        }
         if (
           !["check", "test", "build", "archify"].includes(action) ||
           !options().some((o) => o.dir === dir && o.actions.includes(action))

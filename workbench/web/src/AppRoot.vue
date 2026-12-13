@@ -2,6 +2,7 @@
 import {
   Activity,
   BookOpen,
+  FolderKanban,
   GitBranch,
   History,
   Layers,
@@ -27,6 +28,7 @@ const dark = useDark({ storageKey: "ranxin:theme" });
 const compact = useStorage("ranxin:compact", false);
 const links = [
   { path: "/", label: "项目总览", icon: LayoutGrid },
+  { path: "/registry", label: "项目管理", icon: FolderKanban },
   { path: "/map", label: "项目地图", icon: Network },
   { path: "/git", label: "Git 变更", icon: GitBranch },
   { path: "/baselines", label: "AI 变更", icon: History },

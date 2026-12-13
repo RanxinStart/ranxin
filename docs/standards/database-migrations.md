@@ -4,7 +4,7 @@
 
 确保 Ranxin 多库架构下的 Schema 变更是：
 
-- **单一事实来源**：所有 DDL 集中在 `ranxin-data/migrations/` 下管理。
+- **单一事实来源**：所有 DDL 集中在 `infra/ranxin-data/migrations/` 下管理。
 - **幂等可重复**：每条 migration 脚本都必须使用 `IF NOT EXISTS` / `CREATE OR REPLACE` 等幂等语法，允许重复执行不报错。
 - **自动应用**：除首次初始化外，DB-Admin Server 每次启动时自动按顺序应用所有业务库 migration，无需手动进容器执行。
 - **业务服务无 DDL**：业务子系统只持有 DML 权限，不执行任何 Schema 变更。
@@ -12,7 +12,7 @@
 ## 目录结构
 
 ```
-ranxin-data/migrations/
+infra/ranxin-data/migrations/
 ├── admin/        # db_admin 元数据库迁移
 ├── common/       # db_ranxin_common 业务库迁移
 ├── control/      # db_ranxin_control 业务库迁移
@@ -45,7 +45,7 @@ Postgres 容器首次创建数据卷时，会自动执行挂载在 `/docker-entr
 
 ### 2. 后续升级：DB-Admin Server 启动时自动迁移
 
-`ranxin-data/server` 在启动时会执行以下步骤：
+`infra/ranxin-data/server` 在启动时会执行以下步骤：
 
 1. `db::migrate_admin(&admin_pool)`：应用 `migrations/admin/` 下的 DDL。
 2. `db::migrate_business_databases(&config)`：使用 `POSTGRES_USER` / `POSTGRES_PASSWORD` 连接各业务库，按版本顺序应用 `migrations/common/`、`migrations/tools/`、`migrations/memory/`、`migrations/control/` 等目录下的 DDL。
@@ -53,7 +53,7 @@ Postgres 容器首次创建数据卷时，会自动执行挂载在 `/docker-entr
 因此，新增表/字段/索引时，只需：
 
 1. 在对应目录新增版本化 migration 文件。
-2. 在 `ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册该文件。
+2. 在 `infra/ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册该文件。
 3. 完成代码检查及隔离数据库验证；仅在目标环境部署已获授权时，重新构建并启动 `ranxin-data` 服务以应用。
 
 当前 `BUSINESS_MIGRATIONS` 没有按版本跳过已执行脚本的版本表：每次 DB-Admin 启动都重放列表，版本号只用于组织，不保证只执行一次。当前执行器会记录部分错误后继续执行，因此须检查具体错误和实际 Schema，不能只看最终完成日志。
@@ -83,7 +83,7 @@ Postgres 容器首次创建数据卷时，会自动执行挂载在 `/docker-entr
 
 ## 环境变量
 
-DB-Admin Server 启动迁移依赖以下变量（已包含在 `ranxin-data/.env`）：
+DB-Admin Server 启动迁移依赖以下变量（已包含在 `infra/ranxin-data/.env`）：
 
 | 变量 | 说明 |
 |---|---|

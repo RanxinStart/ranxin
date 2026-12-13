@@ -8,6 +8,7 @@
 
 | 目标 | 在根目录执行 |
 |---|---|
+| 创建普通项目和登记已有源码 | `bun run project:new experiments/sandbox "实验项目"`、`bun run project:register projects/my-tool "我的工具"` |
 | 新建独立 Tauri 客户端并登记 | `bun run client:new notes-desk "桌面笔记"` |
 | 识别项目及检查命令 | `bun run project:scan`、`bun run ai:context tools` |
 | 本地启动前端、构建或测试 | `bun run dev tools`、`bun run build control`、`bun run test rcli` |
@@ -22,6 +23,8 @@
 所有项目命令在本机运行。使用前先在对应项目安装依赖，Rust 命令需要 Cargo。归档只改变登记状态，不移动或删除文件。任务报告按文件指纹计算，超过 2 MB 使用大小和修改时间。它不能判定改动作者，也不备份内容。
 
 ## 项目管理
+
+[项目管理](http://127.0.0.1:4320/registry) 用于在仓内创建项目、登记已有目录、编辑说明、域名、优先级、待办与归档状态。已有外部项目需先核对来源与凭证，将干净源码放到 projects/ 或 experiments/，再登记。部署标记仅作说明，不触发发布。
 
 在仓库根目录运行 `bun run project:list` 查看项目，运行 `bun run project:changed` 只看本地有变更的目录。追加 `--json` 可供脚本读取。统计包含暂存、未暂存和未跟踪文件，跨目录移动按删除和新增分别计数。此处不推断线上部署状态或依赖影响。
 
@@ -49,17 +52,15 @@ bun run workbench:dev
 ├── workbench/               # 本地创作任务、素材与浏览入口
 ├── clients/                 # 柚罐与 Tauri 桌面模板
 ├── packages/                # fn-component-gen 和 rcli
-├── ranxin-view/             # 博客与文档
-├── ranxin-tools/            # 工具应用
-├── ranxin-agent-memory/     # 记忆服务
-├── ranxin-skill/            # 技能管理
-├── ranxin-control/          # 统一认证与项目管理
-├── ranxin-data/             # 数据设施与集中迁移
-├── nginx-gateway/           # 域名级项目分发
+├── apps/                    # view、tools、agent-memory、skill、control，保留 ranxin- 前缀
+├── infra/                   # nginx-gateway、ranxin-data
+├── projects/                # 独立个人项目
+├── experiments/             # 实验性项目
+├── archive/                 # 历史索引，归档状态在登记表中管理
 ├── docs/                    # 正式规则、参考及派生展示
 └── scripts/                 # 工作台与工程工具
 ```
 
-## 如何接入新的子项目？
+## 如何接入新的线上子系统？
 
 按 [任务流程](docs/guides/ai-workflows.md)执行：创建独立 Entry、接入 external ranxin-network，由 control 管理域名到 Entry 的映射。构建和发布分别遵循已有授权，不直接编辑生成的 Gateway 配置。

@@ -128,7 +128,7 @@
 
 * Control App 自身的数据库建议使用 ranxin-data 提供的 PostgreSQL 实例中的一个独立数据库，例如 `ranxin_control`。
 * 项目注册表、配置版本、审计日志均存储于此。
-* Control App 的 DDL 必须集中放在 `ranxin-data/migrations/` 下，由 DB-Admin 统一发布，禁止在 Control App 内部硬编码初始化 SQL。
+* Control App 的 DDL 必须集中放在 `infra/ranxin-data/migrations/` 下，由 DB-Admin 统一发布，禁止在 Control App 内部硬编码初始化 SQL。
 
 ### 3.4 与各项目 Entry 容器的关系
 
@@ -149,7 +149,7 @@ ranxin/control/
 ├── backend/                # 后端服务（Rust + Axum）
 ├── frontend/               # 前端界面（Vue 3 或 React，风格与 ranxin-view 一致）
 ├── nginx/                  # Control App 自身的 Gateway 配置
-├── migrations/             # 仅保留引用说明，真实 DDL 在 ranxin-data/migrations/ 下
+├── migrations/             # 仅保留引用说明，真实 DDL 在 infra/ranxin-data/migrations/ 下
 ├── docker-compose.yaml     # Control App 自身的一键拉起编排
 ├── Dockerfile.backend      # 后端容器镜像构建文件
 ├── Dockerfile.frontend     # 前端容器镜像构建文件

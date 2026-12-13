@@ -169,7 +169,7 @@ memory 等同时接受 MCP 委托与普通 API 凭证的后端另有入口优先
 
 ### 3.6 鉴权策略：应用白名单 + 单独接口（⭐默认 401，白名单放行）
 
-> 参考实现：`ranxin-tools/server/src/modules/auth/middleware.rs`、`ranxin-tools/auth-policy.toml`。
+> 参考实现：`apps/ranxin-tools/server/src/modules/auth/middleware.rs`、`apps/ranxin-tools/auth-policy.toml`。
 
 为使子系统可按需公开、同时默认收紧，鉴权判定按**优先级从高到低**执行：
 
@@ -323,7 +323,7 @@ GET /api/auth/verify?token=<JWT>
 
 ## 5. 数据库 Schema
 
-统一鉴权相关的表定义在 `ranxin-data/migrations/control/V__1.1.0__unified_auth.sql`：
+统一鉴权相关的表定义在 `infra/ranxin-data/migrations/control/V__1.1.0__unified_auth.sql`：
 
 | 表名 | 用途 |
 |------|------|
@@ -331,7 +331,7 @@ GET /api/auth/verify?token=<JWT>
 | `token_blacklist` | JWT 黑名单（jti/user_id/expires_at） |
 | `login_logs` | 登录日志（username/success/ip/user_agent/timestamp） |
 
-> **DDL 集中管理红线：** 严禁在业务子系统中硬编码这些表的 DDL，所有变更必须通过 `ranxin-data/migrations/control/` 下的版本化脚本。
+> **DDL 集中管理红线：** 严禁在业务子系统中硬编码这些表的 DDL，所有变更必须通过 `infra/ranxin-data/migrations/control/` 下的版本化脚本。
 
 ---
 

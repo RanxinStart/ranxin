@@ -1,5 +1,6 @@
 import type { Confidence, InsightEdge, InsightNode, Insights, Layer } from "@shared/insights";
 import type { ProjectMap } from "@/types/map";
+import { canonicalPath, legacyPath } from "../../../../scripts/layout.mjs";
 
 export const kindNames: Record<InsightNode["kind"], string> = {
   host: "主机",
@@ -37,7 +38,8 @@ export const layerNames: Record<Layer, string> = {
   page: "页面路由",
 };
 export type Lens = Layer | "rust" | "ui" | "migration";
-export function projectRule(dir: string) {
+export function projectRule(path: string) {
+  const dir = legacyPath(path);
   if (dir === "ranxin-agent-memory") return "memory-local";
   if (/^ranxin-(tools|view|data|control|skill)$/.test(dir)) return `${dir.slice(7)}-local`;
   switch (dir) {
@@ -178,7 +180,11 @@ export function changedFiles(
     for (const path of [file.path, "oldPath" in file ? file.oldPath : null]) {
       if (!path) continue;
       paths.add(path);
-      dirs.add(roots.find((dir) => path.startsWith(`${dir}/`)) ?? ".");
+      const current = canonicalPath(path);
+      paths.add(current);
+      dirs.add(
+        roots.find((dir) => current.startsWith(`${dir}/`) || path.startsWith(`${dir}/`)) ?? ".",
+      );
     }
     for (const dir of dirs) counts.set(dir, (counts.get(dir) ?? 0) + 1);
   }
@@ -190,7 +196,9 @@ export function fallback(map: ProjectMap): Insights {
   const gateway = {
     id: "gateway",
     label: "Gateway",
-    project: "nginx-gateway",
+    project:
+      map.nodes.find((n) => legacyPath(n.dir) === "nginx-gateway")?.dir ??
+      canonicalPath("nginx-gateway"),
     path: "",
     line: 1,
     kind: "gateway" as const,

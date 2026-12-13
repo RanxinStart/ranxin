@@ -28,6 +28,67 @@ function fixture(data: Record<string, string>) {
 }
 
 describe("project intelligence", () => {
+  test("moving services to apps and infra preserves topology, owner, SQL links and Git architecture", () => {
+    const flat = {
+      "docs/standards/architecture.md": "Host Nginx",
+      "docker-compose.yml": "services:\n  gateway:\n    container_name: main-gateway",
+      "nginx-gateway/conf.d/main.conf":
+        "server_name sample.local; set $target http://memory-entry:80; proxy_pass $target;",
+      "ranxin-agent-memory/docker-compose.yaml":
+        "services:\n  entry:\n    container_name: memory-entry\n  server:\n    container_name: memory-server",
+      "ranxin-agent-memory/nginx/default.conf":
+        "location /api { set $api http://server:80; proxy_pass $api; }",
+      "ranxin-agent-memory/server/Cargo.toml": "[package]",
+      "ranxin-agent-memory/server/src/modules/memory/mod.rs":
+        'fn routes(){ router.route("/memories",get(list)); } fn list() { let statement = "SELECT id FROM memories"; }',
+      "ranxin-data/migrations/memory/1.sql": "CREATE TABLE memories (id INT);",
+      "ranxin-data/server/src/db.rs":
+        'const BUSINESS_MIGRATIONS: &[(&str, &str)] = &[("memory","/migrations/memory/1.sql")];',
+    };
+    const nested = fixture(
+      Object.fromEntries(
+        Object.entries(flat).map(([path, text]) => [
+          path
+            .replace(/^(ranxin-agent-memory\/)/, "apps/$1")
+            .replace(/^(ranxin-data\/|nginx-gateway\/)/, "infra/$1"),
+          text,
+        ]),
+      ),
+    );
+    expect(architecture(nested)).toEqual(architecture(fixture(flat)));
+    expect(nested.nodes.get("host")?.project).toBe("infra/nginx-gateway");
+    expect(nested.edges.filter((e) => e.layer === "route")).toHaveLength(3);
+    expect(nested.nodes.get("table:memory.memories")?.project).toBe("apps/ranxin-agent-memory");
+    expect(nested.edges.some((e) => e.to === "table:memory.memories" && e.label === "FROM")).toBe(
+      true,
+    );
+    expect([...nested.nodes.values()].some((n) => n.label === "GET /api/memories")).toBe(true);
+    expect(nested.findings.some((f) => f.rule === "database-migrations")).toBe(false);
+  });
+  test("Java and Python imports resolve only inside the owning project", () => {
+    const g = fixture({
+      "projects/demo/src/main/java/example/Main.java":
+        "import example.Util;\nimport other.Lib;\n/*\n import example.Hidden;\n*/",
+      "projects/demo/src/main/java/example/Util.java": "class Util {}",
+      "projects/demo/src/main/java/example/Hidden.java": "class Hidden {}",
+      "projects/other/src/main/java/other/Lib.java": "class Lib {}",
+      "experiments/test/main.py": "from src.helper import run\nimport missing",
+      "experiments/test/src/helper.py": "def run(): pass",
+    });
+    modules(g);
+    expect(g.edges.map((e) => e.to).sort()).toEqual([
+      "experiments/test/src/helper.py",
+      "projects/demo/src/main/java/example/Util.java",
+    ]);
+  });
+  test("grouped projects stay separate and protected paths remain excluded", () => {
+    expect(owner("projects/image-fill/src/main.ts")).toBe("projects/image-fill");
+    expect(owner("experiments/demo/main.py")).toBe("experiments/demo");
+    expect(owner("projects/demo/node_modules/vendor/a.ts")).toBeUndefined();
+    expect(owner("apps/ranxin-tools/.env")).toBeUndefined();
+    expect(owner("projects/../main.ts")).toBeUndefined();
+    expect(owner("workbench/projects/demo/main.ts")).toBeUndefined();
+  });
   test("compare excludes file bodies, ignores test routes and reports architecture declarations", () => {
     const summary = architecture(
       fixture({

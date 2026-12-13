@@ -5,12 +5,16 @@ const { execFileSync } = require("node:child_process");
 function inventory(root, catalog, status, detailed = false) {
   const errors = [];
   const rows = new Map();
-  function add(dir, priority, name, category = "工程", state = "active") {
+  function add(dir, priority, name, category = "工程", state = "active", metadata = {}) {
     const base = path.join(root, dir);
     const stack = [];
     if (detailed && dir !== ".") {
       for (const [tech, file] of [
         ["Rust", "server/Cargo.toml"],
+        ["Rust", "Cargo.toml"],
+        ["Python", "pyproject.toml"],
+        ["Python", "requirements.txt"],
+        ["Java", "build.gradle"],
         ["Tauri", "src-tauri/Cargo.toml"],
         ["Compose", "docker-compose.yaml"],
         ["Nginx", "conf.d"],
@@ -33,7 +37,15 @@ function inventory(root, catalog, status, detailed = false) {
             ...pkg.peerDependencies,
           };
           stack.push(
-            deps.vue ? "Vue" : deps.react ? "React" : deps.typescript ? "TypeScript" : "JS",
+            deps.preact
+              ? "Preact"
+              : deps.vue
+                ? "Vue"
+                : deps.react
+                  ? "React"
+                  : deps.typescript
+                    ? "TypeScript"
+                    : "JS",
           );
         } catch {
           errors.push("无法解析 " + dir + "/" + file);
@@ -46,6 +58,7 @@ function inventory(root, catalog, status, detailed = false) {
       name,
       category,
       state,
+      metadata,
       changes: 0,
       ...(detailed ? { files: [], stack: [...new Set(stack)] } : {}),
     });
@@ -54,10 +67,19 @@ function inventory(root, catalog, status, detailed = false) {
   for (const [dir, entry] of Object.entries(catalog)) {
     if (
       rows.has(dir.toLowerCase()) ||
-      !/^(?:(?:packages|clients)\/)?[a-z0-9_-]+$/.test(dir) ||
+      !/^(?:(?:apps|infra|packages|clients|projects|experiments)\/)?[a-z0-9_-]+$/.test(dir) ||
       !Array.isArray(entry) ||
       (entry[2] !== undefined && typeof entry[2] !== "string") ||
       (entry[3] !== undefined && !["active", "archived", "paused"].includes(entry[3])) ||
+      (entry[4] !== undefined &&
+        (!entry[4] ||
+          typeof entry[4] !== "object" ||
+          Array.isArray(entry[4]) ||
+          typeof entry[4].description !== "string" ||
+          typeof entry[4].deployable !== "boolean" ||
+          typeof entry[4].domain !== "string" ||
+          !Array.isArray(entry[4].todos) ||
+          !entry[4].todos.every((t) => typeof t === "string"))) ||
       ![0, 1, 2].includes(entry[0]) ||
       typeof entry[1] !== "string" ||
       !entry[1].trim()
@@ -87,10 +109,11 @@ function inventory(root, catalog, status, detailed = false) {
       if (!child.isDirectory() || child.name.startsWith(".")) continue;
       const dir = prefix + child.name;
       if (fs.existsSync(path.join(root, dir, ".git"))) errors.push("发现独立 Git " + dir);
-      if (["packages", "clients"].includes(dir)) {
+      if (["apps", "infra", "projects", "experiments", "packages", "clients"].includes(dir)) {
         discover(dir + "/");
         continue;
       }
+      if (dir === "archive" || dir === "nginx-generated") continue;
       if (!rows.has(dir) && !["node_modules", "target", "dist", "build"].includes(child.name)) {
         add(dir, 2, "待登记", "待登记", "discovered");
         errors.push("未登记目录 " + dir);

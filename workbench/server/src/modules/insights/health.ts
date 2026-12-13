@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { legacyPath } from "../../../../../scripts/layout.mjs";
 import type { Source } from "./files.ts";
 import { type Graph, object, runtime } from "./graph.ts";
 
@@ -54,9 +55,10 @@ export function health(graph: Graph) {
     const dir = project.dir;
     const first = graph.files.get(project.files[0] ?? "");
     if (!first) continue;
-    const known = dir.startsWith("ranxin-");
+    const legacy = legacyPath(dir);
+    const known = legacy.startsWith("ranxin-");
     const local = graph.files.get(`${dir}/AGENTS.md`);
-    if (!local && !["nginx-gateway", ".", "scripts", "docs"].includes(dir)) {
+    if (!local && !["nginx-gateway", ".", "scripts", "docs"].includes(legacy)) {
       graph.issue(
         dir,
         first.at(),
@@ -169,7 +171,7 @@ export function health(graph: Graph) {
           const secured = Array.isArray(policy.secured_paths)
             ? policy.secured_paths.filter((p): p is string => typeof p === "string")
             : [];
-          if (typeof policy.app_name === "string" && policy.app_name !== dir.slice(7))
+          if (typeof policy.app_name === "string" && policy.app_name !== legacy.slice(7))
             graph.issue(
               dir,
               file.find("app_name"),

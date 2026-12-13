@@ -206,7 +206,7 @@ Ranxin 架构的核心不是"多层 nginx"，而是：
 **目录结构遵循白皮书规范：**
 
 ```
-ranxin-data/
+infra/ranxin-data/
 ├── api/                      # Data-API 接口定义（阶段二）
 ├── cmd/data-api/             # Data-API 网关源码（阶段二）
 ├── config/databases.yaml     # 数据库拓扑与访问边界声明

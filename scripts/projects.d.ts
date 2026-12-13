@@ -8,6 +8,7 @@ export function inventory(
     dir: string;
     priority: number;
     name: string;
+    metadata?: { description?: string; domain?: string; deployable?: boolean; todos?: string[] };
     changes: number;
     category: string;
     state: string;

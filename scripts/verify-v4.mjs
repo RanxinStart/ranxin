@@ -39,6 +39,9 @@ try {
       map.nodes.some((n) => n.dir === key),
       key,
     );
+  const { entries } = await get("registry");
+  assert.equal(entries.length, Object.keys(registry).length);
+  for (const entry of entries) assert.equal(entry.name, registry[entry.dir][1]);
   const data = await get("insights");
   const ids = new Set(data.nodes.map((n) => n.id));
   assert(
@@ -105,9 +108,9 @@ try {
   assert(delta.added.length > 0);
   const options = (await get("jobs")).options;
   for (const [dir, action] of [
-    ["ranxin-tools", "dev"],
-    ["ranxin-control", "build"],
-    ["ranxin-agent-memory", "test"],
+    ["apps/ranxin-tools", "dev"],
+    ["apps/ranxin-control", "build"],
+    ["apps/ranxin-agent-memory", "test"],
   ]) {
     assert(
       options.some((o) => o.dir === dir && o.actions.includes(action)),

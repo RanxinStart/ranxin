@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { canonicalPath } from "../../../../../scripts/layout.mjs";
 import { inventory } from "../../../../../scripts/projects.js";
 
 const run = promisify(execFile);
@@ -38,15 +39,17 @@ export async function projectMap(root: string) {
   const branch = stdout.slice(3, split).split("...")[0];
   const catalog = JSON.parse(readFileSync(join(root, "projects.json"), "utf8"));
   const { rows, errors } = inventory(root, catalog, stdout.slice(split + 1), true);
-  const gateway = join(root, "nginx-gateway");
+  const nested = canonicalPath("nginx-gateway");
+  const gatewayDir = rows.some((row) => row.dir === nested) ? nested : "nginx-gateway";
+  const gateway = join(root, gatewayDir);
   const base = join(gateway, "conf.d");
   const routes: { entry: string; domains: string[]; source: string }[] = [];
-  if (folder(gateway) && folder(base)) {
+  if ((gatewayDir !== nested || folder(join(root, "infra"))) && folder(gateway) && folder(base)) {
     for (const file of readdirSync(base)) {
       const path = join(base, file);
       if (!file.endsWith(".conf") || !regular(path)) continue;
       const route = gatewayRoute(readFileSync(path, "utf8"));
-      if (route) routes.push({ ...route, source: `nginx-gateway/conf.d/${file}` });
+      if (route) routes.push({ ...route, source: `${gatewayDir}/conf.d/${file}` });
     }
   }
   const nodes = rows.map((row) => {

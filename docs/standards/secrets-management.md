@@ -8,7 +8,7 @@
 - **加密可入仓**：`.env.enc` 为 AES-256-GCM 加密后的产物，可入库，由持有密钥的人在部署时解密为 `.env`。
 - **位置统一**：每个子系统的 `.env` 固定放在**子系统根目录**（与 `docker-compose.yaml` 同级），由 `env_file: - .env` 加载。
 - **零硬编码**：`docker-compose.yaml` / Dockerfile / 业务代码中**严禁**出现明文凭证。
-- **SSOT**：跨子系统共享的凭证（如 PG 业务账号）集中在 `ranxin-data/.env`，由 `init-databases.sh` 在初始化时消费。
+- **SSOT**：跨子系统共享的凭证（如 PG 业务账号）集中在 `infra/ranxin-data/.env`，由 `init-databases.sh` 在初始化时消费。
 
 ---
 
@@ -41,11 +41,11 @@
 
 | 子系统 | `.env` 路径 | 主要变量 |
 |--------|------------|----------|
-| `ranxin-data` | `ranxin-data/.env` | `POSTGRES_USER/PASSWORD`、各业务库账号（`TOOLS_DB_*` / `MEMORY_DB_*` / `VIEW_DB_*` / `CONTROL_DB_*`）、`DB_ADMIN_*` |
-| `ranxin-view` | `ranxin-view/.env` | `DATABASE_URL`（PG 连接串，内嵌密码）、`JWT_SECRET`、`ADMIN_USER/PASS` |
-| `ranxin-tools` | `ranxin-tools/.env` | `DATABASE_URL`、`COS_*` |
-| `ranxin-agent-memory` | `ranxin-agent-memory/.env` | `DATABASE_URL`、`EMBEDDER_*`、`LLM_*` |
-| `ranxin-control` | `ranxin-control/.env` | `DATABASE_URL`、`CONTROL_DB_*`、`GATEWAY_CONFIG_DIR` |
+| `ranxin-data` | `infra/ranxin-data/.env` | `POSTGRES_USER/PASSWORD`、各业务库账号（`TOOLS_DB_*` / `MEMORY_DB_*` / `VIEW_DB_*` / `CONTROL_DB_*`）、`DB_ADMIN_*` |
+| `ranxin-view` | `apps/ranxin-view/.env` | `DATABASE_URL`（PG 连接串，内嵌密码）、`JWT_SECRET`、`ADMIN_USER/PASS` |
+| `ranxin-tools` | `apps/ranxin-tools/.env` | `DATABASE_URL`、`COS_*` |
+| `ranxin-agent-memory` | `apps/ranxin-agent-memory/.env` | `DATABASE_URL`、`EMBEDDER_*`、`LLM_*` |
+| `ranxin-control` | `apps/ranxin-control/.env` | `DATABASE_URL`、`CONTROL_DB_*`、`GATEWAY_CONFIG_DIR` |
 
 ---
 
@@ -55,9 +55,9 @@
 
 PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG 容器首次启动时创建。因此：
 
-- **凭证定义在 `ranxin-data/.env`**：如 `VIEW_DB_USER=view_app` / `VIEW_DB_PASSWORD=xxx`。
+- **凭证定义在 `infra/ranxin-data/.env`**：如 `VIEW_DB_USER=view_app` / `VIEW_DB_PASSWORD=xxx`。
 - **业务子系统通过 `DATABASE_URL` 内嵌消费**：连接串使用 PG 唯一容器名 `ranxin-postgres-data:5432`，密码从定义源同步，不重复声明另一套 `VIEW_DB_USER/PASSWORD`。文档示例只使用占位，不写真实凭证。
-- **两边密码必须一致**：修改密码时必须同步更新 `ranxin-data/.env.enc` 与业务子系统的 `.env.enc`。
+- **两边密码必须一致**：修改密码时必须同步更新 `infra/ranxin-data/.env.enc` 与业务子系统的 `.env.enc`。
 
 ### 3.2 加密密钥本身
 
@@ -65,7 +65,7 @@ PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG �
 - 按本项目已选定的方式，允许使用同一口令把包含 `ENV_VAULT_PASSWORD` 的根 `.env` 加密为根 `.env.enc` 并入库；全仓 lock/unlock 包含这两个根文件，`--root-only` 仅处理根配置，`--dir <子系统>` 不处理根配置。rm 仍保留根明文，避免清理业务环境时删除工具的口令来源。
 - 根 `.env` 明文继续排除 Git、Docker 构建上下文和服务器文件同步，访问权限限制为部署人。新克隆只有根 `.env.enc` 时，仍须由部署人提供已知口令，经标准输入执行 `unlock --root-only --password-stdin` 恢复根配置；工具不会从密文本身自动取得首次解密口令。恢复后校验配置并限制权限，部署人另行离线保管恢复口令。
 - 口令不进入命令行参数、终端回显、日志或文档；SSH 传递使用进程内管道和标准输入，服务器不持久保存根口令文件。详细发布步骤见 [构建与发布规则](../guides/build-release.md)。
-- DB-Admin 的 `db_password` 字段加密密钥（`DB_ADMIN_AES_KEY`）例外：它本身是凭证，放在 `ranxin-data/.env` 里。
+- DB-Admin 的 `db_password` 字段加密密钥（`DB_ADMIN_AES_KEY`）例外：它本身是凭证，放在 `infra/ranxin-data/.env` 里。
 
 ---
 
@@ -76,7 +76,7 @@ PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG �
 1. 仅在明确授权的凭证维护或发布中，解密目标子系统根目录的 `.env.enc` 为 `.env`；已有本地明文时先比对，不能盲目覆盖。
 2. 在 `.env` 中追加新变量。
 3. 重新加密为 `.env.enc`（覆盖入库版本）。
-4. 若该变量需被 `init-databases.sh` 消费（如新增 PG 业务账号），同步在 `ranxin-data/.env` 里追加，并修改 `init-databases.sh`。
+4. 若该变量需被 `init-databases.sh` 消费（如新增 PG 业务账号），同步在 `infra/ranxin-data/.env` 里追加，并修改 `init-databases.sh`。
 5. 若该变量需被容器消费，确认 `env_file: - .env` 已加载。`env_file` 是容器环境注入，不等于 Compose 文件插值；涉及 `${VAR}` 时还须核对 Compose 实际读取的环境来源及优先级。
 6. 新增业务角色时，同时核对 DB-Admin 启动自愈的角色映射及授权；旧数据卷不会重新执行 PG 首次初始化脚本。
 
@@ -85,7 +85,7 @@ PG 实例由 `ranxin-data` 托管，业务账号由 `init-databases.sh` 在 PG �
 本节仅在当前任务已授权凭证轮换及目标环境时执行；普通配置编辑不自动授权数据库变更和服务重启。
 
 1. 明确目标角色、消费服务和切换窗口，保留可恢复的旧配置并验证备份；禁止在输出或版本库记录密码。
-2. 同步准备 `ranxin-data/.env` 的角色密码与消费方 `DATABASE_URL`；保留数据库数据。
+2. 同步准备 `infra/ranxin-data/.env` 的角色密码与消费方 `DATABASE_URL`；保留数据库数据。
 3. 在授权环境使用管理连接执行目标角色的 `ALTER ROLE` 密码轮换；避免把明文密码放到命令行参数或日志。修改 PG 初始化变量本身不会更新已有角色。
 4. 在本地使用根 `.env` 中的口令重新加密所有受影响的 `.env.enc`，确认明文仍被 Git 忽略。
 5. 在授权窗口重建/更新消费容器使新环境变量生效，验证新连接和服务健康；失败按轮换方案恢复角色与消费配置的一致性。仅 `restart` 通常不会重新读取 Compose 的环境注入。

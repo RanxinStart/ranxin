@@ -4,7 +4,7 @@ set -e
 PROJECT_DIR="/home/ranxin/project/ranxin"
 POSTGRES_USER="ranxin"
 CONTROL_DB_USER="ranxin_control_user"
-CONTROL_ENV="${PROJECT_DIR}/ranxin-control/.env"
+CONTROL_ENV="${PROJECT_DIR}/apps/ranxin-control/.env"
 
 # 如果已有 .env 则复用密码，避免每次部署都轮换凭证
 if [ -f "${CONTROL_ENV}" ]; then
@@ -14,7 +14,7 @@ else
     CONTROL_DB_PASSWORD="${CONTROL_DB_PASSWORD:?CONTROL_DB_PASSWORD is required}"
 fi
 
-MIGRATION_DIR="${PROJECT_DIR}/ranxin-data/migrations/control"
+MIGRATION_DIR="${PROJECT_DIR}/infra/ranxin-data/migrations/control"
 
 echo "[setup] applying control migrations from ${MIGRATION_DIR}..."
 for f in "${MIGRATION_DIR}"/V__*.sql; do

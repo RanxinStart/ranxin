@@ -4,11 +4,12 @@
 
 PROJECTS=(
     "."                     # 总网关
-    "ranxin-data"            # 数据基础设施中枢（须先于业务服务启动）
-    "ranxin-control"         # 统一控制面
-    "ranxin-view"            # 视觉展示舱
-    "ranxin-agent-memory"   # 记忆中枢
-    "ranxin-tools"          # 效率工具百宝箱
+    "infra/ranxin-data"            # 数据基础设施中枢（须先于业务服务启动）
+    "apps/ranxin-control"         # 统一控制面
+    "apps/ranxin-view"            # 视觉展示舱
+    "apps/ranxin-agent-memory"   # 记忆中枢
+    "apps/ranxin-skill"
+    "apps/ranxin-tools"          # 效率工具百宝箱
 )
 
 PROJECT_NAMES=(
@@ -17,6 +18,7 @@ PROJECT_NAMES=(
     "统一控制面 (ranxin-control)"
     "视觉展示舱 (ranxin-view)"
     "记忆中枢 (ranxin-agent-memory)"
+    "技能管理 (ranxin-skill)"
     "效率工具百宝箱 (ranxin-tools)"
 )
 

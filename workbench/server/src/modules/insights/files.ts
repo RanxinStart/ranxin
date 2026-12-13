@@ -14,7 +14,7 @@ const ignored =
 const sensitive =
   /(?:^|[._-])(?:private|secrets?|credentials?|passwords?|id_rsa|tokens?|env|keys?|pem|pfx|keystore|certificates?)(?:$|[._-])/i;
 const allowed =
-  /^(?:package\.json|Cargo\.toml|Dockerfile|AGENTS\.md|README\.md|auth-policy\.toml|docker-compose\.ya?ml|[^/]+\.(?:[cm]?[jt]sx?|vue|rs|sql|conf|css|scss|html))$/i;
+  /^(?:package\.json|Cargo\.toml|Dockerfile|AGENTS\.md|README\.md|auth-policy\.toml|docker-compose\.ya?ml|[^/]+\.(?:[cm]?[jt]sx?|vue|rs|py|java|gradle|sql|conf|css|scss|html))$/i;
 export function owner(path: string) {
   if (
     [
@@ -42,7 +42,11 @@ export function owner(path: string) {
     !/^(web|server|shared|scripts|AGENTS.md|README.md|package.json)$/.test(parts[1] ?? "")
   )
     return;
-  if (["packages", "clients"].includes(first) && parts.length > 2)
+  if (
+    ["packages", "clients", "apps", "infra", "projects", "experiments"].includes(first) &&
+    parts.length > 2 &&
+    /^[a-z0-9_-]+$/.test(parts[1] ?? "")
+  )
     return parts.slice(0, 2).join("/");
   if (/^(ranxin-[a-z0-9-]+|workbench|nginx-gateway)$/.test(first)) return first;
 }

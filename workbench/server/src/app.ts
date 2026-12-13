@@ -13,6 +13,7 @@ import { insightsRoutes } from "./modules/insights/mod.ts";
 import { jobsRoutes } from "./modules/jobs/mod.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
+import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
 import { snapshotRoutes } from "./modules/snapshots/mod.ts";
 import { createRouter, type Route } from "./router.ts";
@@ -64,7 +65,7 @@ function staticResult(webDist: string, pathname: string) {
   });
 }
 
-function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
+function routesOf(config: WorkbenchConfig, signal: AbortSignal, reveal?: RevealFile): Route[] {
   return [
     {
       method: "GET",
@@ -73,9 +74,10 @@ function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
     },
     ...baselineRoutes(config),
     ...projectRoutes(config),
+    ...registryRoutes(config),
     ...mapRoutes(config),
     ...gitRoutes(config),
-    ...jobsRoutes(config),
+    ...jobsRoutes(config, signal),
     ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),
@@ -87,8 +89,9 @@ export function createWorkbenchServer(
   config: WorkbenchConfig = loadConfig(),
   reveal?: RevealFile,
 ): Server {
-  const router = createRouter(routesOf(config, reveal));
-  return createServer(async (req, res) => {
+  const lifetime = new AbortController();
+  const router = createRouter(routesOf(config, lifetime.signal, reveal));
+  const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       if (
@@ -136,4 +139,6 @@ export function createWorkbenchServer(
       }
     }
   });
+  server.once("close", () => lifetime.abort());
+  return server;
 }

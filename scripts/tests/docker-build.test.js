@@ -9,7 +9,7 @@ test('all build targets satisfy cache and context invariants', () => {
   assert.deepEqual(checkTargets(), []);
 });
 test('native ONNX libraries share the compilation cache lifecycle', () => {
-  const file = path.resolve(__dirname, '../../ranxin-agent-memory/server/Dockerfile');
+  const file = path.resolve(__dirname, '../../apps/ranxin-agent-memory/server/Dockerfile');
   const text = fs.readFileSync(file, 'utf8');
   assert(text.includes('ENV ORT_CACHE_DIR=/app/target/ort-cache-rc15'));
   assert(!text.includes('target=/var/cache/ort'));
@@ -33,8 +33,8 @@ test('report destinations are validated before expensive operations', t => {
 test('targets preserve all independent build contexts', () => {
   assert.equal(TARGETS.length, 13);
   assert.equal(TARGETS.filter(t => t.kind === 'rust').length, 8);
-  assert.equal(TARGETS.find(t => t.id === 'control-server').context, 'ranxin-control');
-  assert.equal(TARGETS.find(t => t.id === 'data-server').context, 'ranxin-data');
+  assert.equal(TARGETS.find(t => t.id === 'control-server').context, 'apps/ranxin-control');
+  assert.equal(TARGETS.find(t => t.id === 'data-server').context, 'infra/ranxin-data');
 });
 test('builds require explicit safe targets and bounded repetitions', () => {
   assert.equal(parseArgs([]).command, 'list');

@@ -1,0 +1,446 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+
+  color: #0f0f0f;
+  background-color: #f6f6f6;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.left-center-section {
+  width: 66.666%;
+  padding: 20px;
+  border-right: 1px solid #ddd;
+  overflow-y: auto;
+  max-height: 100%;
+}
+
+.right-section {
+  width: 33.333%;
+  padding: 20px;
+  border-left: 1px solid #ddd;
+  background-color: #f0f0f0;
+  overflow-y: auto;
+  max-height: 100%;
+}
+
+h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 1.2em;
+  color: #333;
+  text-align: center;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 80%;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.placeholder p {
+  margin-bottom: 10px;
+  color: #666;
+}
+
+.placeholder.small {
+  height: 200px;
+  margin: 0;
+}
+
+/* 上传区域样式 */
+.upload-area {
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+  border-color: #4CAF50;
+  background-color: rgba(76, 175, 80, 0.05);
+}
+
+.upload-area .hint {
+  font-size: 0.9em;
+  color: #999;
+  margin-bottom: 20px;
+}
+
+.file-input {
+  display: none;
+}
+
+.image-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.image-pair {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.original-image,
+.processed-image {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+@media (max-width: 1200px) {
+  .original-image,
+  .processed-image {
+    max-width: 250px;
+  }
+}
+
+@media (max-width: 992px) {
+  .original-image,
+  .processed-image {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .original-image,
+  .processed-image {
+    max-width: 100%;
+    min-width: unset;
+  }
+}
+
+.original-image img,
+.processed-image img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 1200px) {
+  .original-image img,
+  .processed-image img {
+    max-width: 250px;
+  }
+}
+
+@media (max-width: 992px) {
+  .original-image img,
+  .processed-image img {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .image-pair {
+    flex-direction: column;
+  }
+
+  .arrow {
+    transform: rotate(90deg);
+    margin: 10px 0;
+  }
+
+  .original-image img,
+  .processed-image img {
+    max-width: 100%;
+  }
+}
+
+.original-image p,
+.processed-image p {
+  margin: 0;
+  font-size: 0.9em;
+  color: #666;
+  text-align: center;
+}
+
+.arrow {
+  font-size: 24px;
+  font-weight: bold;
+  color: #666;
+  padding: 0 10px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.form-group input[type="number"] {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1em;
+}
+
+.form-group input[type="checkbox"] {
+  margin-right: 8px;
+  vertical-align: middle;
+  transform: scale(1.1);
+}
+
+.form-group label {
+  display: inline-block;
+  vertical-align: middle;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.btn {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: none;
+  border-radius: 4px;
+  font-size: 1em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.resize-btn {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.resize-btn:hover {
+  background-color: #45a049;
+}
+
+.save-btn {
+  background-color: #2196F3;
+  color: white;
+}
+
+.save-btn:hover {
+  background-color: #0b7dda;
+}
+
+.reselect-btn {
+  background-color: #ff9800;
+  color: white;
+}
+
+.reselect-btn:hover {
+  background-color: #f57c00;
+}
+
+.clickable {
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.clickable:hover {
+  transform: scale(1.02);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+/* Ant Design 风格的 Spin 组件 */
+.spin {
+  display: inline-block;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+}
+
+.spin::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #4CAF50;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loading-text {
+  margin: 0;
+  color: #666;
+  font-size: 1.1em;
+}
+
+/* 模态框样式 */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  position: relative;
+  max-width: 90%;
+  max-height: 90%;
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}
+
+.close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+  width: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.close-btn:hover {
+  color: #333;
+  background: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #f6f6f6;
+    background-color: #2f2f2f;
+  }
+
+  .left-section,
+  .center-section {
+    border-color: #444;
+  }
+
+  .right-section {
+    background-color: #1f1f1f;
+    border-color: #444;
+  }
+
+  h2 {
+    color: #f6f6f6;
+  }
+
+  .placeholder {
+    border-color: #555;
+  }
+
+  .placeholder p {
+    color: #aaa;
+  }
+
+  .image-item {
+    border-color: #444;
+    background-color: #333;
+  }
+
+  .image-item p {
+    color: #aaa;
+  }
+
+  .form-group input[type="number"] {
+    border-color: #444;
+    background-color: #333;
+    color: #f6f6f6;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-container {
+    flex-direction: column;
+  }
+
+  .left-center-section {
+    width: 100%;
+    height: 60%;
+  }
+
+  .right-section {
+    width: 100%;
+    height: 40%;
+    border-left: none;
+    border-top: 1px solid #ddd;
+  }
+}

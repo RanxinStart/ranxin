@@ -33,7 +33,7 @@
 
 ## 4. 数据模型
 
-迁移：`ranxin-data/migrations/tools/V__1.9.0__config_hub_v2.sql`，已注册到 `ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS`；v0.1 迁移已删除。
+迁移：`infra/ranxin-data/migrations/tools/V__1.9.0__config_hub_v2.sql`，已注册到 `infra/ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS`；v0.1 迁移已删除。
 
 脚本先按依赖顺序删除旧表 `cfg_token`、`cfg_snippet_version`、`cfg_snippet`、`cfg_profile_version`、`cfg_profile`，再以 `CREATE TABLE IF NOT EXISTS` 建立：
 

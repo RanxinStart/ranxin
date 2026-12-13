@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { InsightEdge, InsightNode } from "../../shared/insights";
 import { layout, tileH, tileW } from "../src/lib/mapLayout";
-import { changedFiles, fabric, fallback, trace } from "../src/lib/mapModel";
+import { changedFiles, fabric, fallback, projectRule, trace } from "../src/lib/mapModel";
 
 function node(id: string, kind: InsightNode["kind"], project: string, path = id): InsightNode {
   return { id, kind, project, path, detail: "", label: id, line: 1 };
@@ -141,7 +141,7 @@ describe("architecture map", () => {
     const map = {
       branch: "v4",
       errors: [],
-      nodes: [".", "packages", "packages/rcli", "clients/app"].map((dir) => ({
+      nodes: [".", "packages", "packages/rcli", "clients/app", "apps/ranxin-tools"].map((dir) => ({
         dir,
         changes: 0,
         name: dir,
@@ -163,5 +163,12 @@ describe("architecture map", () => {
     expect(result.counts.get("packages")).toBe(1);
     expect(result.paths.size).toBe(3);
     expect(fallback(map).coverage.scanned).toBe(0);
+    const old = changedFiles(map, [{ path: "ranxin-tools/web/App.vue" }]);
+    expect(old.counts.get("apps/ranxin-tools")).toBe(1);
+    expect(old.paths.has("apps/ranxin-tools/web/App.vue")).toBe(true);
+    expect(projectRule("apps/ranxin-agent-memory")).toBe("memory-local");
+    expect(projectRule("infra/ranxin-data")).toBe("data-local");
+    expect(projectRule("infra/nginx-gateway")).toBe("architecture");
+    expect(projectRule("projects/ranxin-view")).toBe("root-agents");
   });
 });

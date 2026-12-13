@@ -178,7 +178,7 @@ pre_prompts:
 ## 7. 前端结构
 
 ```
-ranxin-tools/web/src/
+apps/ranxin-tools/web/src/
 ├── components/
 │   └── BaseSelect.vue              # 统一下拉选择组件（自定义箭头）
 └── tools/SceneManager/
@@ -203,7 +203,7 @@ ranxin-tools/web/src/
 ## 8. 目录结构
 
 ```
-ranxin-tools/
+apps/ranxin-tools/
 ├── docker-compose.yaml
 ├── .env.example
 ├── nginx/                    # Entry 入口反代
@@ -254,4 +254,4 @@ ranxin-tools/
 | V__1.1.0 | `tools/V__1.1.0__prompt_item_version_archive.sql` | 新增 prompt_items / prompt_versions / generation_runs（已被 V__1.2.0 取代） |
 | V__1.2.0 | `tools/V__1.2.0__unify_prompt_workspace.sql` | 统一为 prompt_items 自引用模型 + prompt_item_images，旧表保留不删 |
 
-**注意**：新增 migration 文件后必须在 `ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册，否则不会自动应用。
+**注意**：新增 migration 文件后必须在 `infra/ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册，否则不会自动应用。

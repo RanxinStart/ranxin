@@ -59,7 +59,10 @@ function scrollToHash(): void {
       <RouterLink
         v-if="detail.document.source.endsWith('/AGENTS.md')"
         class="text-xs text-accent"
-        :to="{ path: '/map', query: { project: detail.document.source.split('/')[0] } }"
+        :to="{
+          path: '/map',
+          query: { project: detail.document.source.slice(0, -'/AGENTS.md'.length) },
+        }"
         >查看项目地图 ↗</RouterLink
       >
       <RouterLink
