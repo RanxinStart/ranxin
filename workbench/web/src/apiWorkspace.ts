@@ -41,6 +41,12 @@ export interface Queue {
   jobs: Job[];
   options: { dir: string; name: string; actions: string[] }[];
   ports: { port: number; busy: boolean }[];
+  services: {
+    dir: string;
+    port: number;
+    busy: boolean;
+    state: "starting" | "running" | "stopping" | "missing" | "failed" | "occupied" | "idle";
+  }[];
 }
 export const historyOf = async (params: Selection) =>
   (await client.get<History>("/git", { params })).data;

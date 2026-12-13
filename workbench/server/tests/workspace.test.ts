@@ -20,7 +20,7 @@ test("command plans stay scoped and independent", () => {
   const { repositoryRoot: root } = loadConfig();
   expect(commands(root, "../outside")).toEqual({});
   expect(() => validCwd(root, "../outside")).toThrow();
-  const plan = commands(root, "ranxin-data");
+  const plan = commands(root, "infra/ranxin-data");
   expect(plan.build?.every((step) => !step.args.includes("check"))).toBe(true);
   expect(plan.check?.some((step) => step.args.includes("check"))).toBe(true);
 });

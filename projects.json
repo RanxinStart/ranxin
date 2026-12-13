@@ -1,16 +1,218 @@
 {
-  "nginx-gateway": [0, "域名网关", "基础设施"],
-  "ranxin-data": [0, "数据库与集中迁移", "基础设施"],
-  "ranxin-control": [0, "统一认证与管理", "服务"],
-  "ranxin-view": [1, "博客与文档", "服务"],
-  "ranxin-tools": [1, "工具箱", "服务"],
-  "ranxin-agent-memory": [1, "Agent 记忆", "服务"],
-  "ranxin-skill": [1, "技能管理", "服务"],
-  "workbench": [1, "本地工作台", "开发工具"],
-  "packages/fn-component-gen": [1, "函数式组件", "开发包"],
-  "packages/rcli": [1, "RCLI", "开发工具"],
-  "clients/you-guan": [1, "柚罐", "客户端"],
-  "clients/desktop-template": [1, "Tauri 客户端模板", "客户端"],
-  "scripts": [1, "工程自动化", "开发工具"],
-  "docs": [2, "规则与参考文档", "文档"]
+  "infra/nginx-gateway": [
+    0,
+    "域名网关",
+    "基础设施",
+    "active",
+    {
+      "description": "域名转发到项目入口，维护共享网络",
+      "domain": "",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "infra/ranxin-data": [
+    0,
+    "数据库与集中迁移",
+    "基础设施",
+    "active",
+    {
+      "description": "PostgreSQL、集中迁移与数据库管理",
+      "domain": "data.ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "apps/ranxin-control": [
+    0,
+    "统一认证与管理",
+    "服务",
+    "active",
+    {
+      "description": "账号认证、权限策略、网关与项目生命周期",
+      "domain": "control.ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "apps/ranxin-view": [
+    1,
+    "博客与文档",
+    "服务",
+    "active",
+    {
+      "description": "个人网站、博客、文档和文件服务",
+      "domain": "ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "apps/ranxin-tools": [
+    1,
+    "工具箱",
+    "服务",
+    "active",
+    {
+      "description": "在线工具集与图片处理",
+      "domain": "tools.ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "apps/ranxin-agent-memory": [
+    1,
+    "Agent 记忆",
+    "服务",
+    "active",
+    {
+      "description": "项目记忆、检索与 MCP 服务",
+      "domain": "memory.ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "apps/ranxin-skill": [
+    1,
+    "技能管理",
+    "服务",
+    "active",
+    {
+      "description": "技能库及发布管理",
+      "domain": "skill.ranxin.cc",
+      "deployable": true,
+      "todos": []
+    }
+  ],
+  "workbench": [
+    1,
+    "本地工作台",
+    "开发工具",
+    "active",
+    {
+      "description": "本机项目管理、代码洞察与创作空间",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "packages/fn-component-gen": [
+    1,
+    "函数式组件",
+    "开发包",
+    "active",
+    {
+      "description": "函数式 Vue 组件封装",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "packages/rcli": [
+    1,
+    "RCLI",
+    "开发工具",
+    "active",
+    {
+      "description": "命令行开发工具",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "clients/you-guan": [
+    1,
+    "柚罐",
+    "客户端",
+    "active",
+    {
+      "description": "游戏管理桌面客户端",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "clients/desktop-template": [
+    1,
+    "Tauri 客户端模板",
+    "客户端",
+    "active",
+    {
+      "description": "生成可复用的 Tauri 2 客户端",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "scripts": [
+    1,
+    "工程自动化",
+    "开发工具",
+    "active",
+    {
+      "description": "工作区命令、验证与构建脚本",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "docs": [
+    2,
+    "规则与参考文档",
+    "文档",
+    "active",
+    {
+      "description": "工程规则、指南和排障归档",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "projects/image-fill": [
+    1,
+    "图片尺寸调整工具",
+    "独立工具",
+    "active",
+    {
+      "description": "历史 Preact 和 Tauri 图像工具",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "projects/alter-ip": [
+    2,
+    "动态域名更新工具",
+    "独立工具",
+    "paused",
+    {
+      "description": "脱敏源码，需要重新配置后才能运行",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "projects/py-create-nova": [
+    2,
+    "网页内容导出",
+    "独立工具",
+    "paused",
+    {
+      "description": "脱敏的 Python 导出脚本",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ],
+  "projects/pollution": [
+    2,
+    "Pollution 模组",
+    "独立项目",
+    "paused",
+    {
+      "description": "保留本地源码与许可，第三方依赖需另行准备",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
+  ]
 }

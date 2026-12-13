@@ -17,10 +17,10 @@ export type Actions = Record<string, Step[]>;
 export function commands(root: string, dir: string): Actions {
   const actions: Actions = {};
   const step = (cwd: string, ...args: string[]) => ({ cwd, args });
-  const web = /^ranxin-[\w-]+$/.test(dir);
+  const web = /^(?:(?:apps|infra)\/)?ranxin-[\w-]+$/.test(dir);
   const cwd = web ? dir + "/web" : dir;
   if (
-    !/^(?:ranxin-[\w-]+|workbench|packages\/(?:fn-component-gen|rcli)|clients\/[a-z0-9-]+|docs|scripts|nginx-gateway)$/.test(
+    !/^(?:(?:(?:apps|infra)\/)?ranxin-[\w-]+|workbench|(?:packages|clients|projects|experiments)\/[a-z0-9_-]+|docs|scripts|(?:infra\/)?nginx-gateway)$/.test(
       dir,
     )
   )
@@ -35,7 +35,8 @@ export function commands(root: string, dir: string): Actions {
       check: [step(".", "bun", "run", "project:check")],
       test: [step(".", "bun", "run", "project:test")],
     };
-  if (dir === "nginx-gateway") return { check: [step(".", "bun", "run", "project:health")] };
+  if (dir === "nginx-gateway" || dir === "infra/nginx-gateway")
+    return { check: [step(".", "bun", "run", "project:health")] };
   const file = join(root, cwd, "package.json");
   if (
     existsSync(file) &&

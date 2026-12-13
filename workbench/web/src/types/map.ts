@@ -1,4 +1,5 @@
 export interface MapNode {
+  metadata?: { description?: string; deployable?: boolean; domain?: string; todos?: string[] };
   category: string;
   state: string;
   stack: string[];

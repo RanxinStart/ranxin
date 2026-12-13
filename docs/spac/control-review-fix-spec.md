@@ -4,9 +4,9 @@
 基于完整代码审查，修复 `ranxin-control` 子系统当前存在的功能、安全、健壮性和体验问题，使登录鉴权、生命周期管理、Gateway 配置、Git 管理、服务发现等核心链路达到可稳定运行状态。
 
 ## 范围
-- 后端：`ranxin-control/server/src/**/*`
-- 前端：`ranxin-control/web/src/**/*`
-- 构建/部署：`ranxin-control/server/Dockerfile`、`ranxin-control/web/vite.config.ts`
+- 后端：`apps/ranxin-control/server/src/**/*`
+- 前端：`apps/ranxin-control/web/src/**/*`
+- 构建/部署：`apps/ranxin-control/server/Dockerfile`、`apps/ranxin-control/web/vite.config.ts`
 
 ## 问题清单与修复方案
 

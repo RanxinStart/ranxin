@@ -28,6 +28,15 @@ test("Git areas validate and filter independently, branch graph has resolvable t
   }
 });
 
+test("project history includes commits before and after the directory migration", async () => {
+  const { repositoryRoot } = loadConfig();
+  const options = (project: string) => history(repositoryRoot, new URLSearchParams({ project }));
+  const [old, current] = await Promise.all([options("ranxin-tools"), options("apps/ranxin-tools")]);
+  if (!("commits" in old) || !("commits" in current)) throw new Error("Missing Git history");
+  expect(current.commits?.length).toBeGreaterThan(0);
+  expect(current.commits).toEqual(old.commits);
+});
+
 test("diagnosis emits only known labels and numeric codes", () => {
   expect(diagnosis("error TS2375: do not echo this text")).toBe("TypeScript 类型检查失败 · TS2375");
   expect(diagnosis("error[E0502]: hidden")).toBe("Rust 编译失败 · E0502");

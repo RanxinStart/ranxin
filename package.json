@@ -44,6 +44,7 @@
     "project:graph": "bun scripts/workspace.ts graph",
     "project:health": "bun scripts/workspace.ts health",
     "project:state": "bun scripts/workspace.ts state",
+    "project:new": "bun scripts/workspace.ts new",
     "project:register": "bun scripts/workspace.ts register",
     "ai:begin": "bun scripts/workspace.ts begin",
     "ai:report": "bun scripts/workspace.ts report",

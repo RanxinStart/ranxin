@@ -23,7 +23,7 @@
           "product-constraints",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "18507a3bbea9d59ac854c0e0b01b174409d7aedf6dd2c416ffd849a1031f1680"
+        "reviewedSourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137"
       }
     },
     {
@@ -39,7 +39,7 @@
         "topics": [
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236"
+        "reviewedSourceHash": "468d7081e3315ca3554bb6b82cb6f43d0cff94263972a3679ca1c90c9033b7a1"
       }
     },
     {
@@ -80,7 +80,7 @@
           "external-tools",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "bff35d21512dad9ebc160bd4e8e3a65714a34defbebe617c8441b0740de0889a"
+        "reviewedSourceHash": "f121c5c53f8f8e6e61cad4c68476cf156397c1a0c2eca7455b1825343626e1d2"
       }
     },
     {
@@ -103,7 +103,7 @@
           "testing-evidence",
           "context-memory"
         ],
-        "reviewedSourceHash": "08e061091335ed342fad559e4ce30ede10a5c94315c1ab98b07f234f2ea57423"
+        "reviewedSourceHash": "b491a616bd67db655d1820b75585b478f5c5cfbe428956a02f0d74d8776dd28b"
       }
     },
     {
@@ -123,7 +123,7 @@
           "testing-evidence",
           "context-memory"
         ],
-        "reviewedSourceHash": "afa4812944f624baad9f7de3bc47e1f90d85679db5b99a56c3a5f541aa1c272b"
+        "reviewedSourceHash": "dbeb41709482ecdc5286f7f357bea71c62e1d96548b82c1a48caedbc7c8da13d"
       }
     },
     {
@@ -141,7 +141,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631"
+        "reviewedSourceHash": "1ca6f66759edbcacd8011a269075e4a07dcd70165dab143ca91fada5c1ad0b6e"
       }
     },
     {
@@ -189,7 +189,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a"
+        "reviewedSourceHash": "847a888a4c70d07566f13685ae53c6042cf5c551513ae34eb8b5e41db898f744"
       }
     },
     {
@@ -304,7 +304,7 @@
           "autonomy-clarification",
           "product-constraints"
         ],
-        "reviewedSourceHash": "465c34a84d52d30bf60844ac912aa67b9d082a1067ef977b7f7309ca0794dfd0"
+        "reviewedSourceHash": "bc848b3de8735bcb4af563acf8d5702593e1d1695bf9e1099f8502515cebe69f"
       }
     },
     {
@@ -329,7 +329,7 @@
           "cross-platform-tooling",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "f040a1c8c058353863c6c6a55bfae036cfc9d280e062de88c129c447c5b9f6f7"
+        "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f"
       }
     },
     {
@@ -448,7 +448,7 @@
     },
     {
       "id": "view-local",
-      "source": "ranxin-view/AGENTS.md",
+      "source": "apps/ranxin-view/AGENTS.md",
       "title": "view：Actix、React 与文档 MCP",
       "category": "子系统规则",
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
@@ -462,12 +462,12 @@
           "code-conventions",
           "external-tools"
         ],
-        "reviewedSourceHash": "0b4aa69d870f7228a6082b63cac6f5875a9da28f66ae3c5d9067c94ef5aa779e"
+        "reviewedSourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d"
       }
     },
     {
       "id": "memory-local",
-      "source": "ranxin-agent-memory/AGENTS.md",
+      "source": "apps/ranxin-agent-memory/AGENTS.md",
       "title": "memory：归档、项目隔离与上下文",
       "category": "子系统规则",
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
@@ -485,12 +485,12 @@
           "cross-platform-tooling",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "c98a5dfb3d71723df839d3fdce595d4a09a4b1a2aadab1857ce82bd2a3e2c390"
+        "reviewedSourceHash": "52742b71ce24b759298435cbaa293a6f8ad66cec411fd037c71df6caa3c786f9"
       }
     },
     {
       "id": "tools-local",
-      "source": "ranxin-tools/AGENTS.md",
+      "source": "apps/ranxin-tools/AGENTS.md",
       "title": "tools：公开工具与内部交互",
       "category": "子系统规则",
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
@@ -506,12 +506,12 @@
           "interaction-states",
           "api-compatibility"
         ],
-        "reviewedSourceHash": "7ac18b96755f83fe1411f867f27868e53b88cb4f8a0ae8b0d7227083116abb49"
+        "reviewedSourceHash": "6ed14b42261e7aad33fd41d01cfd4457a8200d98de8cc3346d017f89386858a2"
       }
     },
     {
       "id": "data-local",
-      "source": "ranxin-data/AGENTS.md",
+      "source": "infra/ranxin-data/AGENTS.md",
       "title": "data：共享数据的边界与恢复",
       "category": "子系统规则",
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
@@ -522,12 +522,12 @@
         "topics": [
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "863363b54f825af1431e0ab324dc69a979cd4566a050901b3861d3c73725eb47"
+        "reviewedSourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0"
       }
     },
     {
       "id": "control-local",
-      "source": "ranxin-control/AGENTS.md",
+      "source": "apps/ranxin-control/AGENTS.md",
       "title": "control：身份、配置与生命周期",
       "category": "子系统规则",
       "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
@@ -545,12 +545,12 @@
           "interaction-states",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f"
+        "reviewedSourceHash": "c8f8942588748cddd30f6ca069f02c05aa7651fd762527ccfe37f7d8becc0047"
       }
     },
     {
       "id": "skill-local",
-      "source": "ranxin-skill/AGENTS.md",
+      "source": "apps/ranxin-skill/AGENTS.md",
       "title": "skill：技能草稿、发布与本机缓存",
       "category": "子系统规则",
       "purpose": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
@@ -566,7 +566,7 @@
           "testing-evidence",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820"
+        "reviewedSourceHash": "9d6d3ad6ac06b37c6e9a902de40d65ebdc5a5c6e151c1bbeafbcf8e89f046b3e"
       }
     },
     {
@@ -583,7 +583,7 @@
           "document-roles",
           "product-constraints"
         ],
-        "reviewedSourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89"
+        "reviewedSourceHash": "eb2d155590b69a596febde6558b90356a8c94fe5808e9fbe473038828600470e"
       }
     },
     {
@@ -602,7 +602,7 @@
           "api-compatibility",
           "credentials-access"
         ],
-        "reviewedSourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12"
+        "reviewedSourceHash": "5a280bdeddb1b45b24937db3eaff66fe863f54571eafb6e6b95ad934232c457c"
       }
     },
     {
@@ -619,7 +619,7 @@
           "document-roles",
           "product-constraints"
         ],
-        "reviewedSourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f"
+        "reviewedSourceHash": "a03d774d2a18030a923042aaa7cbfe1ce65a4d51342d031caf64eb2b1359eb35"
       }
     },
     {
@@ -637,7 +637,7 @@
           "debug-observability",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74"
+        "reviewedSourceHash": "10ff48e264d9b5ffa8502ded7eade875ceba2b4a5af3b71bd2a749dad909259d"
       }
     },
     {
@@ -659,7 +659,7 @@
           "dependencies-upgrades",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "33f56bc98310de37d4d93e2d9980238e4ca84354c8726688b2886d76758e9f76"
+        "reviewedSourceHash": "5d094f1cde23bc8aed73f679b2d8320fec8aad7a9ac414da9ac1dfcb2b19a971"
       }
     },
     {
@@ -792,7 +792,7 @@
           "conversation-style",
           "interaction-states"
         ],
-        "reviewedSourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183"
+        "reviewedSourceHash": "bfdd810306013ed0aa8cad364947d9051fa1915d61208f5f5ea1a350d26d04d1"
       }
     },
     {

@@ -1,3 +1,5 @@
+import { readRegistry, writeRegistry } from "../workbench/server/src/modules/registry/service.ts";
+import { canonicalPath, legacyPath } from "./layout.mjs";
 import { spawnSync } from "node:child_process";
 import { compare, snapshot } from "../workbench/server/src/modules/baselines/service.ts";
 import {
@@ -25,12 +27,17 @@ const relative = id
   .replace(/^\.\//, "")
   .replace(root.replaceAll("\\", "/") + "/", "");
 const alias = names.find((key) =>
-  [key, key.replace(/^ranxin-(?:agent-)?/, ""), key.split("/").at(-1)].includes(id),
+  [
+    key,
+    legacyPath(key),
+    legacyPath(key).replace(/^ranxin-(?:agent-)?/, ""),
+    key.split("/").at(-1),
+  ].includes(id),
 );
 const dir =
   alias ??
   (op === "context"
-    ? (names.find((key) => relative.toLowerCase().startsWith(key + "/")) ??
+    ? (names.find((key) => canonicalPath(relative.toLowerCase()).startsWith(key + "/")) ??
       ([".", "README.md", "AGENTS.md", "projects.json", "package.json"].includes(relative)
         ? "."
         : undefined))
@@ -67,15 +74,40 @@ function run(key: string, action: string) {
 if (op === "context" && id && id !== "--changed" && !dir)
   throw new Error("未匹配项目，请检查文件路径或项目名");
 if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
-  catalog[dir][2] ??= "工程";
-  catalog[dir][3] = value;
-  save(file, catalog);
+  const { revision, entries } = readRegistry(root);
+  writeRegistry(root, {
+    revision,
+    action: "edit",
+    entry: { ...entries.find((e) => e.dir === dir), state: value },
+  });
   console.log(dir, value);
-} else if (op === "register" && /^(?:clients|packages)\/[a-z0-9-]+$/.test(id) && !dir && value) {
-  validCwd(root, id);
-  if (existsSync(join(root, id, ".git"))) throw new Error("请先核对独立 Git");
-  catalog[id] = [1, value, id.startsWith("clients/") ? "客户端" : "开发包"];
-  save(file, catalog);
+} else if (["register", "new"].includes(op) && value) {
+  const { revision } = readRegistry(root);
+  const category =
+    (
+      {
+        clients: "客户端",
+        packages: "开发包",
+        experiments: "实验项目",
+        projects: "独立项目",
+      } as Record<string, string>
+    )[id.split("/")[0]!] ?? "独立项目";
+  writeRegistry(root, {
+    revision,
+    action: op === "new" ? "create" : "register",
+    entry: {
+      dir: id,
+      name: value,
+      category,
+      priority: id.startsWith("experiments/") ? 2 : 1,
+      state: "active",
+      description: "",
+      domain: "",
+      deployable: false,
+      todos: [],
+    },
+  });
+  console.log(id, value);
 } else if (["begin", "report", "snapshots", "remove"].includes(op)) {
   const name = id || "current";
   if (!/^[a-zA-Z0-9_-]{1,50}$/.test(name)) throw new Error("无效快照名");
@@ -114,7 +146,8 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
               rules.add("docs/standards/" + doc + ".md");
           if (n.stack.some((t) => ["Vue", "React", "Tauri"].includes(t)))
             rules.add("docs/preferences/frontend.md");
-          if (n.dir === "ranxin-data") rules.add("docs/standards/database-migrations.md");
+          if (legacyPath(n.dir) === "ranxin-data")
+            rules.add("docs/standards/database-migrations.md");
           if (relative.includes("mcp")) rules.add("docs/standards/mcp-service.md");
           if (/auth|login/.test(relative)) rules.add("docs/standards/unified-auth.md");
           if (/package\.json|Cargo\.toml/.test(relative))
@@ -176,6 +209,11 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
   if (targets.delete(".")) targets.add("scripts");
   for (const key of targets) {
     if (!catalog[key] || catalog[key]?.[3] === "archived") continue;
+    if (!commands(root, key).check?.length) {
+      console.warn(key, "未提供检查脚本，仅校验项目登记");
+      targets.add("scripts");
+      continue;
+    }
     run(key, "check");
   }
 } else if (dir && ["dev", "build", "test", "check"].includes(op)) {

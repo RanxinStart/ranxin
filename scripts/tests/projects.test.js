@@ -60,3 +60,22 @@ test("detect duplicate package names and inner Git files without scanning build 
     inventory(root, { "clients/a": [1, "A"], "clients/b": [1, "B"] }, "").errors.sort(),
   ).toEqual(["发现独立 Git clients/a/src", "重复包名 clients/a / clients/b"].sort());
 });
+
+test("workspace groups retain metadata and map changes to exact child projects", () => {
+  const dirs = ["apps/a", "infra/b", "experiments/c", "projects/d"];
+  for (const dir of [...dirs, "archive"]) fs.mkdirSync(path.join(root, dir), { recursive: true });
+  const meta = { description: "本机项目", domain: "", deployable: false, todos: ["检查"] };
+  const catalog = Object.fromEntries(dirs.map((d) => [d, [1, d, "工具", "active", meta]]));
+  const result = inventory(root, catalog, " M apps/a/a.ts\0?? projects/d/file.txt\0", true);
+  expect(result.errors).toEqual([]);
+  expect(
+    result.rows
+      .filter((r) => r.changes)
+      .map((r) => r.dir)
+      .sort(),
+  ).toEqual(["apps/a", "projects/d"]);
+  expect(result.rows.find((r) => r.dir === "experiments/c").metadata).toEqual(meta);
+  expect(inventory(root, { "apps/a": [1, "A", "工具", "active", {}] }, "").errors).toContain(
+    "登记格式错误 apps/a",
+  );
+});

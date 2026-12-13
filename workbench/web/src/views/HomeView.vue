@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from "vue";
 import { errorMessage, fetchMap } from "@/api";
 import { type History, historyOf } from "@/apiWorkspace";
 import type { ProjectMap } from "@/types/map";
+import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const map = ref<ProjectMap>(),
   log = ref<History>(),
@@ -12,7 +13,17 @@ const map = ref<ProjectMap>(),
   q = ref(""),
   tag = ref("全部");
 const stars = useStorage<string[]>("ranxin:stars", []);
+stars.value = [...new Set(stars.value.map((dir) => canonicalPath(dir)))];
 const nodes = computed(() => map.value?.nodes ?? []);
+const pending = computed(() =>
+  nodes.value.flatMap((n) => {
+    const tasks = n.metadata?.todos;
+    if (n.state === "archived" || !Array.isArray(tasks)) return [];
+    return tasks
+      .filter((item) => typeof item === "string")
+      .map((item, index) => ({ dir: n.dir, name: n.name, item, index }));
+  }),
+);
 const tags = computed(() => [
   "全部",
   "收藏",
@@ -32,7 +43,10 @@ const visible = computed(() =>
               t === n.category ||
               (t === "收藏" && stars.value.includes(n.dir)) ||
               (t === "有变更" && n.changes > 0))) &&
-        [n.dir, n.name, ...n.stack].join(" ").toLowerCase().includes(q.value.trim().toLowerCase())
+        [n.dir, n.name, n.metadata?.domain, n.metadata?.description, ...n.stack]
+          .join(" ")
+          .toLowerCase()
+          .includes(q.value.trim().toLowerCase())
       );
     })
     .sort((a, b) => Number(stars.value.includes(b.dir)) - Number(stars.value.includes(a.dir))),
@@ -67,6 +81,9 @@ useIntervalFn(() => {
           </p>
           <h1 class="text-3xl font-semibold">项目总览</h1>
         </div>
+        <RouterLink to="/registry" class="ml-auto mr-5 font-medium text-accent hover:underline"
+          >管理项目</RouterLink
+        >
         <RouterLink
           to="/map"
           class="flex items-center gap-3 rounded-xl bg-accent px-5 py-3 font-medium text-surface"
@@ -120,6 +137,7 @@ useIntervalFn(() => {
               </button>
               <RouterLink
                 :to="{ path: '/map', query: { project: n.dir } }"
+                :title="n.metadata?.description"
                 class="flex min-w-0 flex-1 items-center gap-3"
               >
                 <span class="rounded-xl bg-paper p-3 text-accent"><Box :size="18" /></span>
@@ -135,6 +153,13 @@ useIntervalFn(() => {
                   >P{{ n.priority }}</span
                 >
               </RouterLink>
+              <RouterLink
+                v-if="n.dir !== '.' && n.state !== 'discovered'"
+                :to="{ path: '/registry', query: { project: n.dir } }"
+                class="text-xs text-ink-soft hover:text-accent"
+                :aria-label="'管理 ' + n.name"
+                >管理</RouterLink
+              >
               <RouterLink
                 class="w-20 text-right text-xs hover:underline"
                 :class="n.changes ? 'text-accent' : 'text-ink-soft'"
@@ -166,6 +191,20 @@ useIntervalFn(() => {
               个目录有改动　查看明细 →</span
             ></RouterLink
           >
+          <h2 class="mb-3 mt-7 flex items-center justify-between text-lg font-semibold">
+            项目待办 · {{ pending.length }}
+            <RouterLink class="text-xs text-accent" to="/registry?filter=todos">管理 ↗</RouterLink>
+          </h2>
+          <p v-if="!pending.length" class="text-sm text-ink-soft">暂无待办</p>
+          <RouterLink
+            v-for="task in pending.slice(0, 5)"
+            :key="task.dir + ':' + task.index"
+            class="block border-b border-line py-2 hover:text-accent"
+            :to="{ path: '/registry', query: { project: task.dir } }"
+          >
+            <small class="text-ink-soft">{{ task.name }}</small
+            ><span class="line-clamp-2 text-sm">{{ task.item }}</span>
+          </RouterLink>
           <h2 class="mb-3 mt-7 text-lg font-semibold">最近提交</h2>
           <div
             v-for="(c, i) in log?.commits.slice(0, 6)"

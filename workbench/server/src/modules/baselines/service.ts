@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { canonicalPath } from "../../../../../scripts/layout.mjs";
 import { AppError } from "../../error.ts";
 
 const exec = promisify(execFile);
@@ -114,13 +115,18 @@ export async function compare(root: string, base: string, target = "") {
   const after = target ? await load(root, target) : await snapshot(root);
   const projects = Object.keys(
     JSON.parse(await readFile(join(root, "projects.json"), "utf8")),
-  ).filter((p) => /^(?:(?:clients|packages)\/)?[a-z0-9_-]+$/.test(p));
+  ).filter((p) =>
+    /^(?:(?:clients|packages|projects|experiments|apps|infra)\/)?[a-z0-9_-]+$/.test(p),
+  );
   const files = [...new Set([...Object.keys(before.files), ...Object.keys(after.files)])]
     .filter((p) => visible(p) && before.files[p] !== after.files[p])
     .sort();
   const changes = files.map((path) => ({
     path,
-    project: projects.find((p) => path.startsWith(p + "/")) ?? ".",
+    project:
+      projects.find((p) => canonicalPath(path).startsWith(p + "/")) ??
+      projects.find((p) => path.startsWith(p + "/")) ??
+      ".",
     status: !(path in before.files) ? "A" : !(path in after.files) ? "D" : "M",
   }));
   const affected = [...new Set(changes.map((c) => c.project))];

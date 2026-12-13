@@ -1,7 +1,7 @@
 services:
   gateway:
     build:
-      context: ./nginx-gateway
+      context: ./infra/nginx-gateway
     container_name: ranxin-nginx-gateway
     ports:
       - "23600:80"

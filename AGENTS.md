@@ -1,6 +1,6 @@
 # Ranxin Dimension — AI 工作规则
 
-本文件适用于整个仓库。维护四层架构边界、集中迁移和凭证的单一事实来源；按任务读取细则，保持改动范围明确。
+全仓遵循四层架构、集中迁移及凭证单一来源。
 
 ## 1. 规则范围与读取顺序
 
@@ -54,12 +54,12 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 ### 数据与凭证
 
-- **[NEVER]** 在业务代码或 Dockerfile 中硬编码初始化 DDL；业务 Schema 集中于 `ranxin-data/migrations/`。新增业务 migration 必须注册 `BUSINESS_MIGRATIONS`。
+- **[NEVER]** 在业务代码或 Dockerfile 中硬编码初始化 DDL；业务 Schema 集中于 `infra/ranxin-data/migrations/`。新增业务 migration 必须注册 `BUSINESS_MIGRATIONS`。
 - **[ALWAYS]** 迁移幂等且非破坏性；当前启动逻辑会重放已注册脚本，不得假定版本号意味着只执行一次。结构迁移与一次性数据修复按迁移规范区分。
 - **[NEVER]** 业务服务跨库 JOIN；跨项目数据交互走所属服务 API 或 MQ。业务数据库账号仅持有所属库所需的 DML 权限。
 - **[ALWAYS]** DB-Admin SQL 终端与导入按各自 SqlGuard 策略拦截危险语句；导入事务化、失败全量回滚，导出流式处理，导入导出走异步 Job Queue。
 - **[NEVER]** 明文凭证、`.env` 或明文加密口令进入 Git、文档、命令输出或日志。本仓库禁止 `.env.example`；只有加密的 `.env.enc` 可作为入库凭证参照。
-- **[ALWAYS]** `.env` 位于子系统根目录，通过 `env_file: - .env` 加载；共享 PG 凭证以 `ranxin-data/.env` 为定义源，同步消费方连接串。缺少加密口令时报告未完成的加密步骤，不编造密钥。
+- **[ALWAYS]** `.env` 位于子系统根目录，通过 `env_file: - .env` 加载；共享 PG 凭证以 `infra/ranxin-data/.env` 为定义源，同步消费方连接串。缺少加密口令时报告未完成的加密步骤，不编造密钥。
 - `.env.enc` 口令按凭证规范保存在根 `.env`，仅发布或明确授权的凭证维护时读取；根 `.env` 可加密为根 `.env.enc` 入库，明文不进 Git 或构建上下文。`DB_ADMIN_AES_KEY` 是独立运行时凭证。使用默认端口时删除变量行，禁止写 `PORT=`。
 
 ### 鉴权与关键操作
@@ -82,19 +82,19 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 ## 5. 子系统导航
 
-项目见 `projects.json`。工程任务先用 `bun run ai:begin` 记录基线，完成后用 `bun run ai:report` 核对变更。
+项目见 `projects.json`。应用放 apps，基础设施放 infra，独立项目放 projects，实验放 experiments。工程任务先用 `bun run ai:begin` 记录基线，完成后用 `bun run ai:report` 核对变更。
 
-实现概况用于定位代码，不代表实时运行状态；依赖版本以清单及 lockfile 为准。
+版本见清单和锁文件。
 
 | 子系统 | 域名 | 实现与局部规则 |
 | --- | --- | --- |
-| ranxin-view | `ranxin.cc` / `blog.ranxin.cc` | [Actix + React + Rust MCP](ranxin-view/AGENTS.md) |
-| ranxin-agent-memory | `memory.ranxin.cc` | [Axum + Vue + Rust MCP](ranxin-agent-memory/AGENTS.md) |
-| ranxin-tools | `tools.ranxin.cc` | [Axum + Vue](ranxin-tools/AGENTS.md) |
-| ranxin-data | `data.ranxin.cc` | [PostgreSQL + Axum + Vue](ranxin-data/AGENTS.md) |
-| ranxin-control | `control.ranxin.cc` | [Axum + Vue](ranxin-control/AGENTS.md) |
-| ranxin-skill | `skill.ranxin.cc`（拟用） | [Axum + Vue + 本机 stdio MCP](ranxin-skill/AGENTS.md) |
-| ranxin-vault | `vault.ranxin.cc` | 规划中，尚无已落地技术栈约定 |
+| ranxin-view | `ranxin.cc` / `blog.ranxin.cc` | [Actix + React + Rust MCP](apps/ranxin-view/AGENTS.md) |
+| ranxin-agent-memory | `memory.ranxin.cc` | [Axum + Vue + Rust MCP](apps/ranxin-agent-memory/AGENTS.md) |
+| ranxin-tools | `tools.ranxin.cc` | [Axum + Vue](apps/ranxin-tools/AGENTS.md) |
+| ranxin-data | `data.ranxin.cc` | [PostgreSQL + Axum + Vue](infra/ranxin-data/AGENTS.md) |
+| ranxin-control | `control.ranxin.cc` | [Axum + Vue](apps/ranxin-control/AGENTS.md) |
+| ranxin-skill | `skill.ranxin.cc`（拟用） | [Axum + Vue + 本机 stdio MCP](apps/ranxin-skill/AGENTS.md) |
+| ranxin-vault | `vault.ranxin.cc` | 规划中 |
 
 ## 6. 验证与交付
 

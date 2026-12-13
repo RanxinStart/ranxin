@@ -1,0 +1,95 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createWorkbenchServer } from "../src/app.ts";
+import { loadConfig } from "../src/config.ts";
+import { devServices } from "../src/modules/jobs/dev.ts";
+
+const tools = "apps/ranxin-tools";
+test("preview never takes over a listener, follows a caller-selected port or trusts imported projects", async () => {
+  const service = devServices("unused", async () => ({ busy: true }));
+  expect(await service.status([tools, "projects/new"])).toEqual([
+    { dir: tools, port: 4531, busy: true, state: "occupied" },
+  ]);
+  await expect(service.start(tools, () => true)).rejects.toMatchObject({ status: 409 });
+  expect(() => service.stop(tools)).toThrow("本次工作台");
+  await expect(service.start("projects/new", () => true)).rejects.toMatchObject({ status: 400 });
+  await expect(service.start(tools, () => false)).rejects.toMatchObject({ status: 400 });
+});
+
+test("preview API requires loopback same origin, an exact request and a trusted Vite installation", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-preview-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    const web = join(root, tools, "web");
+    mkdirSync(web, { recursive: true });
+    writeFileSync(join(root, "projects.json"), JSON.stringify({ [tools]: [1, "tools"] }));
+    writeFileSync(
+      join(web, "package.json"),
+      JSON.stringify({ scripts: { dev: "vite --host 0.0.0.0" }, devDependencies: { vite: "*" } }),
+    );
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw Error("listen");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const start = { dir: tools, action: "dev:start" };
+    const post = (body: unknown, from = origin) =>
+      fetch(origin + "/api/jobs", {
+        method: "POST",
+        headers: { origin: from, "x-ranxin-action": "run", "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    expect((await post(start, "https://example.org")).status).toBe(403);
+    expect((await post({ ...start, port: 7000 })).status).toBe(400);
+    expect((await post({ ...start, dir: "../other" })).status).toBe(400);
+    expect((await post({ ...start, dir: "projects/import" })).status).toBe(400);
+    expect((await post(start)).status).toBe(409);
+    expect((await post({ dir: tools, action: "dev:stop" })).status).toBe(409);
+  } finally {
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("only a managed child receives graceful close, even after the project is archived", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-preview-child-"));
+  const signal = new AbortController();
+  const manager = devServices(root, async () => ({ busy: false }), signal.signal);
+  const other = devServices(root, async () => ({ busy: false }));
+  const web = join(root, tools, "web"),
+    node = join(web, "node_modules/vite/dist/node");
+  try {
+    mkdirSync(node, { recursive: true });
+    writeFileSync(
+      join(web, "package.json"),
+      JSON.stringify({ scripts: { dev: "vite" }, devDependencies: { vite: "*" } }),
+    );
+    writeFileSync(join(web, "vite.config.ts"), "");
+    // Simulate Vite without opening a fixed port or executing any imported project.
+    writeFileSync(
+      join(node, "index.js"),
+      `
+    exports.createServer=async config=>{
+      if(config.envFile!==false || config.server.host!=="127.0.0.1" || config.server.port!==4531 || !config.server.strictPort)throw Error("unexpected");
+      config.server.proxy={"test":{}};
+      config.plugins[0].configResolved(config);
+      return {config,listen:async()=>{},httpServer:{address:()=>({address:config.server.host,port:config.server.port})},
+        close:async()=>require("node:fs").writeFileSync("closed.marker","ok")};
+    };`,
+    );
+    await manager.start(tools, () => true);
+    await expect(manager.start(tools, () => true)).rejects.toMatchObject({ status: 409 });
+    const state = async () => (await manager.status([]))[0]?.state;
+    for (let i = 0; i < 100 && (await state()) === "starting"; i++) await Bun.sleep(30);
+    expect(await state()).toBe("running");
+    expect(() => other.stop(tools)).toThrow("本次工作台");
+    signal.abort();
+    for (let i = 0; i < 100 && (await state()); i++) await Bun.sleep(30);
+    expect(await state()).toBeUndefined();
+    expect(await Bun.file(join(web, "closed.marker")).text()).toBe("ok");
+  } finally {
+    signal.abort();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 10000);

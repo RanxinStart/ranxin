@@ -4,13 +4,14 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import { type Job, jobs, type Queue, runJob } from "@/apiWorkspace";
+import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const route = useRoute();
-const dir = ref(String(route.query.project || "workbench"));
+const dir = ref(canonicalPath(String(route.query.project || "workbench")));
 watch(
   () => route.query.project,
   (project) => {
-    dir.value = String(project || "workbench");
+    dir.value = canonicalPath(String(project || "workbench"));
   },
 );
 const onlyProject = ref(false);
@@ -19,6 +20,7 @@ const queue = ref<Queue>(),
   error = ref(""),
   sending = ref(false);
 const archive = useStorage<Job[]>("ranxin:job-history", []);
+archive.value = archive.value.map((job) => ({ ...job, dir: canonicalPath(job.dir) }));
 const current = computed(() => queue.value?.options.find((o) => o.dir === dir.value));
 const available = computed(() => current.value?.actions.filter((a) => a !== "dev"));
 const all = computed(() =>
@@ -39,7 +41,19 @@ function busy(action: string) {
     (j) => j.dir === dir.value && j.action === action && ["running", "queued"].includes(j.state),
   );
 }
+const previewState = {
+  starting: "启动中",
+  running: "运行中",
+  stopping: "正在停止",
+  missing: "缺少本地 Vite 依赖或配置",
+  failed: "启动失败或意外退出，请核对 Node 和依赖",
+  occupied: "端口被其他进程占用",
+  idle: "未启动",
+};
 const names: Record<string, string> = {
+  "dev:start": "提交启动请求",
+  "dev:stop": "提交停止请求",
+  accepted: "已受理",
   queued: "等待",
   running: "执行中",
   failed: "失败",
@@ -54,17 +68,17 @@ async function refresh() {
   try {
     queue.value = await jobs();
     archive.value = all.value
-      .filter((j) => ["passed", "failed", "attention"].includes(j.state))
+      .filter((j) => ["passed", "failed", "attention", "accepted"].includes(j.state))
       .slice(0, 50);
   } catch (e) {
     error.value = errorMessage(e);
   }
 }
-async function submit(action: string) {
+async function submit(action: string, project = dir.value) {
   sending.value = true;
   error.value = "";
   try {
-    await runJob(dir.value, action);
+    await runJob(project, action);
     await refresh();
   } catch (e) {
     error.value = errorMessage(e);
@@ -112,6 +126,60 @@ useIntervalFn(() => {
           本机串行执行。仅保留命令、退出状态与工具摘要，完整错误可在终端按下列命令复现。
         </p>
         <p v-if="error" class="text-ochre" role="alert">{{ error }}</p>
+      </section>
+      <section v-if="queue?.services.length" class="panel p-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">本机开发服务</h2>
+          <button class="text-sm text-accent" type="button" @click="refresh">刷新状态</button>
+        </div>
+        <p class="my-3 text-xs text-ink-soft">
+          仅启动内置前端，禁用 Vite 代理。服务随本次工作台退出而关闭。其他项目使用上方终端命令。
+        </p>
+        <div
+          v-for="service in queue.services"
+          :key="service.dir"
+          class="grid grid-cols-[1fr_180px_1.2fr_100px] items-center gap-3 border-t border-line py-3 text-sm"
+        >
+          <strong>{{
+            queue.options.find((option) => option.dir === service.dir)?.name ?? service.dir
+          }}</strong>
+          <a
+            v-if="service.state === 'running' && service.busy"
+            class="font-mono text-accent hover:underline"
+            :href="'http://127.0.0.1:' + service.port + '/'"
+            target="_blank"
+            rel="noopener noreferrer"
+            >127.0.0.1:{{ service.port }}
+            ↗</a
+          >
+          <span v-else class="font-mono text-ink-soft">127.0.0.1:{{ service.port }}</span>
+          <span
+            :class="service.state === 'running' && service.busy ? 'text-accent' : 'text-ink-soft'"
+            >{{
+              service.state === "running" && !service.busy
+                ? "等待监听"
+                : previewState[service.state]
+            }}</span
+          >
+          <button
+            v-if="['starting', 'running', 'stopping'].includes(service.state)"
+            type="button"
+            class="rounded-lg border border-line py-1 text-ochre disabled:opacity-50"
+            :disabled="sending || service.state === 'stopping'"
+            @click="submit('dev:stop', service.dir)"
+          >
+            停止
+          </button>
+          <button
+            v-else
+            type="button"
+            class="rounded-lg border border-line py-1 text-accent disabled:opacity-40"
+            :disabled="sending || service.busy || service.state === 'missing'"
+            @click="submit('dev:start', service.dir)"
+          >
+            启动
+          </button>
+        </div>
       </section>
       <div class="flex flex-wrap items-center gap-4 text-xs">
         <strong>本机 TCP</strong

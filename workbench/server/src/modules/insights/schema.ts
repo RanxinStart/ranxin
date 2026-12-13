@@ -1,8 +1,10 @@
 import { posix } from "node:path";
+import { legacyPath } from "../../../../../scripts/layout.mjs";
 import type { Source } from "./files.ts";
 import type { Graph } from "./graph.ts";
 
-function databaseKey(project: string) {
+function databaseKey(dir: string) {
+  const project = legacyPath(dir);
   if (project === "ranxin-agent-memory") return "memory";
   if (project === "ranxin-data") return "admin";
   return project.replace(/^ranxin-/, "");
@@ -10,7 +12,8 @@ function databaseKey(project: string) {
 
 function owner(database: string, graph: Graph) {
   const project = database === "memory" ? "ranxin-agent-memory" : `ranxin-${database}`;
-  return graph.projects.has(project) ? project : "ranxin-data";
+  const dir = graph.directory(project);
+  return graph.projects.has(dir) ? dir : graph.directory("ranxin-data");
 }
 
 function statements(file: Source) {
@@ -33,15 +36,16 @@ function statements(file: Source) {
 }
 
 export function schema(graph: Graph) {
+  const data = graph.directory("ranxin-data");
   const registry = graph.files
-    .get("ranxin-data/server/src/db.rs")
+    .get(`${data}/server/src/db.rs`)
     ?.text.match(/const\s+BUSINESS_MIGRATIONS\b[^=]*=\s*&\[([\s\S]*?)\];/)?.[1]
     ?.replace(/\/\/[^\n]*/g, "");
   const migrations = [...graph.files.values()]
-    .filter((f) => /^ranxin-data\/migrations\/[\w-]+\/[^/]+\.sql$/.test(f.path))
+    .filter((f) => /^ranxin-data\/migrations\/[\w-]+\/[^/]+\.sql$/.test(legacyPath(f.path)))
     .sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true }));
   for (const file of migrations) {
-    const db = file.path.split("/")[2] ?? "";
+    const db = file.path.split("/").at(-2) ?? "";
     const project = owner(db, graph);
     const id = graph.node(
       `migration:${file.path}`,
@@ -51,10 +55,10 @@ export function schema(graph: Graph) {
       file.at(),
       db,
     );
-    const relative = file.path.slice("ranxin-data".length);
+    const relative = file.path.slice(data.length);
     if (db !== "admin" && registry && !registry.includes(relative)) {
       graph.issue(
-        "ranxin-data",
+        data,
         file.at(),
         "database-migrations",
         "迁移未匹配注册清单",
@@ -103,7 +107,7 @@ export function schema(graph: Graph) {
   }
   if (migrations.length && !registry)
     graph.issue(
-      "ranxin-data",
+      data,
       migrations[0]?.at() ?? { path: "", line: 1 },
       "database-migrations",
       "无法读取迁移注册清单",

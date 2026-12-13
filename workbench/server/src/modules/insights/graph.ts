@@ -1,3 +1,4 @@
+import { canonicalPath } from "../../../../../scripts/layout.mjs";
 import type {
   Confidence,
   Finding,
@@ -16,6 +17,11 @@ export class Graph {
   readonly projects = new Map<string, InsightProject>();
   readonly edgeIds = new Set<string>();
   readonly limits: string[] = [];
+  // Historical commits still use flat paths; resolve names against the snapshot in hand.
+  directory(name: string) {
+    const canonical = canonicalPath(name);
+    return this.projects.has(canonical) ? canonical : name;
+  }
   constructor(readonly files: Map<string, Source>) {
     for (const file of files.values()) {
       if (!this.projects.has(file.project))

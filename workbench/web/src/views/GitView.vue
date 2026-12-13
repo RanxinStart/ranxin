@@ -12,6 +12,7 @@ import {
   type Selection,
 } from "@/apiWorkspace";
 import type { MapNode } from "@/types/map";
+import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const delta = ref<Delta>(),
   deltaError = ref("");
@@ -102,7 +103,7 @@ async function load() {
   previewError.value = "";
   base.value = String(route.query.base ?? "");
   head.value = String(route.query.head ?? "");
-  project.value = String(route.query.project ?? "");
+  project.value = canonicalPath(String(route.query.project ?? ""));
   area.value = base.value ? "all" : String(route.query.area ?? "all");
   selection.value = {
     base: base.value,

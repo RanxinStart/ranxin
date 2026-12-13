@@ -5,7 +5,7 @@ import type { Source } from "./files.ts";
 import type { Graph } from "./graph.ts";
 
 export const script = /\.(?:[mc]?[jt]sx?|vue)$/;
-type Link = { at: number; request: string; type: "use" | "module" | "import" };
+type Link = { at: number; request: string; type: "use" | "module" | "import" | "java" | "python" };
 function scriptLinks(file: Source): Link[] {
   const code = file.path.endsWith(".vue")
     ? [...file.text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => ({
@@ -34,10 +34,52 @@ function rustLinks(file: Source): Link[] {
   }
   return links;
 }
+// Limit these imports to source roots of this project. Never inspect installed
+// packages or follow an import request outside the already validated catalogue.
+function projectLinks(file: Source): Link[] {
+  if (file.path.endsWith(".java")) {
+    const source = file.text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) =>
+      m.replace(/[^\n]/g, " "),
+    );
+    return [...source.matchAll(/^[ \t]*import\s+(?:static\s+)?([\w$]+(?:\.[\w$]+)+)\s*;/gm)].map(
+      (m) => ({ at: m.index, request: m[1] ?? "", type: "java" }),
+    );
+  }
+  if (file.path.endsWith(".py")) {
+    return [...file.text.matchAll(/^[ \t]*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))/gm)].map(
+      (m) => ({ at: m.index, request: m[1] ?? m[2] ?? "", type: "python" }),
+    );
+  }
+  return file.path.endsWith(".rs") ? rustLinks(file) : scriptLinks(file);
+}
+
 function resolveLink(graph: Graph, file: Source, link: Link) {
   const { type, request } = link;
   const dir = posix.dirname(file.path);
   const root = `${dir.split("/src")[0]}/src`;
+  if (type === "java") {
+    const parts = request.split(".");
+    while (parts.length > 1) {
+      for (const source of ["src/main/java", "src/test/java", "src"]) {
+        const path = `${file.project}/${source}/${parts.join("/")}.java`;
+        if (graph.files.has(path)) return path;
+      }
+      parts.pop();
+    }
+    return;
+  }
+  if (type === "python") {
+    if (!/^\.?\w+(?:\.\w+)*$/.test(request)) return;
+    const local = request.startsWith(".");
+    const name = request.replace(/^\./, "").replaceAll(".", "/");
+    for (const source of local ? [dir] : [file.project, file.project + "/src"]) {
+      for (const suffix of [".py", "/__init__.py"]) {
+        const path = `${source}/${name}${suffix}`;
+        if (graph.files.has(path)) return path;
+      }
+    }
+    return;
+  }
   if (type === "import") {
     if (!/^(@\/|\.\/|\.\.\/)/.test(request)) return;
     const base = request.startsWith("@/")
@@ -119,9 +161,9 @@ export function modules(graph: Graph) {
   const dependents = new Map<string, Set<string>>();
   const source = new Map<string, Location>();
   for (const file of graph.files.values()) {
-    const rust = file.path.endsWith(".rs");
-    if (!rust && !script.test(file.path)) continue;
-    const links = file.remember("imports", () => (rust ? rustLinks(file) : scriptLinks(file)));
+    const web = script.test(file.path);
+    if (!web && !/\.(?:rs|py|java)$/.test(file.path)) continue;
+    const links = file.remember("imports", () => projectLinks(file));
     const deps = new Set<string>();
     imports.set(file.path, deps);
     for (const l of links) {
@@ -141,7 +183,7 @@ export function modules(graph: Graph) {
       deps.add(target);
       source.set(`${file.path}→${target}`, loc);
     }
-    if (!rust) pages(graph, file, links);
+    if (web) pages(graph, file, links);
   }
   // Iterative DFS records witnessed back edges without recursive stack growth.
   const done = new Set<string>();

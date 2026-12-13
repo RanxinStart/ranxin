@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "documents": {
     "architecture": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/standards/architecture.md",
-      "sourceHash": "18507a3bbea9d59ac854c0e0b01b174409d7aedf6dd2c416ffd849a1031f1680",
-      "visualHash": "1b89b05d4fe80b4d6f9be3bc1678bb3c89d80475cb19a85b35455af99d7903b8"
+      "sourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137",
+      "visualHash": "15246c626cc00885118f418b646f4b8937daa69724754c94f50d5fa368a04d8a"
     },
     "database-migrations": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/standards/database-migrations.md",
-      "sourceHash": "31abac039f3330cf782e377627816cfb2f9e76f8617a9eb7a66e894e31cde236",
-      "visualHash": "e8f38ef27a137297a406132a193ce852b7decdd92203ba0abcc4e23deb673f57"
+      "sourceHash": "468d7081e3315ca3554bb6b82cb6f43d0cff94263972a3679ca1c90c9033b7a1",
+      "visualHash": "be2faf57f3e96e4ded602339cf00a27cf81ea9b3f92254a283857cf9e71f1afe"
     },
     "docker-standard": {
       "currentVersion": "1.5",
@@ -20,28 +20,28 @@
       "visualHash": "c4a6f10409aa7dc07cfa2c7e857ca91593d7c0e044c6a93081157fa6096340d4"
     },
     "secrets": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/standards/secrets-management.md",
-      "sourceHash": "bff35d21512dad9ebc160bd4e8e3a65714a34defbebe617c8441b0740de0889a",
-      "visualHash": "062c4301e72c4b78c6abcda9ea8a29f6d5595fe63a71a6d66a32656d917737c8"
+      "sourceHash": "f121c5c53f8f8e6e61cad4c68476cf156397c1a0c2eca7455b1825343626e1d2",
+      "visualHash": "fb852a84bf8448f37a63bf180678847394350843394c1cea7d32d887eb7d2d45"
     },
     "project-structure": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/standards/backend-frontend-structure.md",
-      "sourceHash": "08e061091335ed342fad559e4ce30ede10a5c94315c1ab98b07f234f2ea57423",
-      "visualHash": "7c071cff68c0494901e18d83cba912c8353ae1d345b93c820cee974a276e8ca0"
+      "sourceHash": "b491a616bd67db655d1820b75585b478f5c5cfbe428956a02f0d74d8776dd28b",
+      "visualHash": "326f862a0af84d10c1c76f430677268895208c475d04a39a48ec8ffc33bb7217"
     },
     "auth": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "docs/standards/unified-auth.md",
-      "sourceHash": "afa4812944f624baad9f7de3bc47e1f90d85679db5b99a56c3a5f541aa1c272b",
-      "visualHash": "5909e1a87ef213f93a2a47a6f659e2c0755f4bfe2236a6ca130f3ccb5ab92a35"
+      "sourceHash": "dbeb41709482ecdc5286f7f357bea71c62e1d96548b82c1a48caedbc7c8da13d",
+      "visualHash": "282ec7e038fab64c3c70752ea085e3884ab7b143d90c02d22f4a287ee0cdcb98"
     },
     "mcp": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/standards/mcp-service.md",
-      "sourceHash": "6cba91f0401a65bc7bacb76c52f81cb16dba2a4cbc3a038fc5d7643300164631",
-      "visualHash": "22586514aa96db920f11601c2d8ed3dd4e06113c42526dbec0e7657a9d90b115"
+      "sourceHash": "1ca6f66759edbcacd8011a269075e4a07dcd70165dab143ca91fada5c1ad0b6e",
+      "visualHash": "f0d1f65bebaa896efd06df05ecaa52ca73842f34527a2f3b1727116908c3b45f"
     },
     "http-agent": {
       "currentVersion": "1.1",
@@ -50,10 +50,10 @@
       "visualHash": "aa98a3e508e9e8d221603c7449f5bec5aa49f52ab8e9906a6344f668bfd33884"
     },
     "root-agents": {
-      "currentVersion": "1.23",
+      "currentVersion": "1.24",
       "source": "AGENTS.md",
-      "sourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a",
-      "visualHash": "f1a75bf5f911b1e26718bd4562e516303d10acabcfff30052b486ca9c2fa56e9"
+      "sourceHash": "847a888a4c70d07566f13685ae53c6042cf5c551513ae34eb8b5e41db898f744",
+      "visualHash": "53dcafa596ce7b0a07afe64f54bcd99e02dd25ace8af42fd22371a47438ce000"
     },
     "rule-writing": {
       "currentVersion": "1.6",
@@ -80,16 +80,16 @@
       "visualHash": "05ecbfbe1d07a225682154fd8dd0d0e498587667f391995d8949625ee1e53ddf"
     },
     "build-release": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "source": "docs/guides/build-release.md",
-      "sourceHash": "465c34a84d52d30bf60844ac912aa67b9d082a1067ef977b7f7309ca0794dfd0",
-      "visualHash": "a58d39d5503c14316557d42a6a8edd71651ae8e078ba92cef3ffbb8fef014d57"
+      "sourceHash": "bc848b3de8735bcb4af563acf8d5702593e1d1695bf9e1099f8502515cebe69f",
+      "visualHash": "9c06542d504599e5f07c965c92d710ca5a78496b5cdf063e7ae9f8ccf753ee14"
     },
     "frontend-preferences": {
-      "currentVersion": "2.3",
+      "currentVersion": "2.4",
       "source": "docs/preferences/frontend.md",
-      "sourceHash": "f040a1c8c058353863c6c6a55bfae036cfc9d280e062de88c129c447c5b9f6f7",
-      "visualHash": "ed18bc12f206615a8b08942d8a580ab40e8cee9c86edd84e76ba3384e6099150"
+      "sourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f",
+      "visualHash": "5330061e28725f9f9097fc546525e839628ad8cba78b3f1601bfca5fc05f840b"
     },
     "frontend-config": {
       "currentVersion": "1.4",
@@ -122,70 +122,70 @@
       "visualHash": "fb48f21bcb31fe69c6afced658f2e92a226f7e87e13887d46ed9ca7e0eeea3e3"
     },
     "view-local": {
-      "currentVersion": "1.1",
-      "source": "ranxin-view/AGENTS.md",
-      "sourceHash": "0b4aa69d870f7228a6082b63cac6f5875a9da28f66ae3c5d9067c94ef5aa779e",
-      "visualHash": "c0084da8bfdf53f48778f1c6cc9421357e50d8b8dc95f4190e30bb9796fd05f4"
+      "currentVersion": "1.2",
+      "source": "apps/ranxin-view/AGENTS.md",
+      "sourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d",
+      "visualHash": "9cccbd565b48de4646b474ab272009f6a45a6af7a02e0305115237f211418f3c"
     },
     "memory-local": {
-      "currentVersion": "1.3",
-      "source": "ranxin-agent-memory/AGENTS.md",
-      "sourceHash": "c98a5dfb3d71723df839d3fdce595d4a09a4b1a2aadab1857ce82bd2a3e2c390",
-      "visualHash": "83b156b97e87fc6852af703e606178454134d5b7e40253911d77a053f112adbd"
+      "currentVersion": "1.4",
+      "source": "apps/ranxin-agent-memory/AGENTS.md",
+      "sourceHash": "52742b71ce24b759298435cbaa293a6f8ad66cec411fd037c71df6caa3c786f9",
+      "visualHash": "eaef948770efef77f5731b8823d9b72d5c82b853824a0734e6a43bdf53edd346"
     },
     "tools-local": {
-      "currentVersion": "1.7",
-      "source": "ranxin-tools/AGENTS.md",
-      "sourceHash": "7ac18b96755f83fe1411f867f27868e53b88cb4f8a0ae8b0d7227083116abb49",
-      "visualHash": "430b8bdb6ef8c96e6cdb492c10fe0b97f1aa4cee76bab014bc7d84f5813dc3ed"
+      "currentVersion": "1.8",
+      "source": "apps/ranxin-tools/AGENTS.md",
+      "sourceHash": "6ed14b42261e7aad33fd41d01cfd4457a8200d98de8cc3346d017f89386858a2",
+      "visualHash": "94ca2fcd87996f4aae6e7010cc455909db94c16e74a564b1e7742dc8dd8dce4c"
     },
     "data-local": {
-      "currentVersion": "1.1",
-      "source": "ranxin-data/AGENTS.md",
-      "sourceHash": "863363b54f825af1431e0ab324dc69a979cd4566a050901b3861d3c73725eb47",
-      "visualHash": "41b48f2a5572cdf4a334bba19e4f3d98209bfad2b3f332a440fa1685f8e0056f"
+      "currentVersion": "1.2",
+      "source": "infra/ranxin-data/AGENTS.md",
+      "sourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0",
+      "visualHash": "7f2e06e3abc41e2a1b31fb321da6a4344b15516dc12bf633876ec95aa6e89e18"
     },
     "control-local": {
-      "currentVersion": "1.6",
-      "source": "ranxin-control/AGENTS.md",
-      "sourceHash": "1f0125fc1fc1e305bbbd9f776599dce5927937a7f1d9daa387aac0d6fd25317f",
-      "visualHash": "0c9a393d69fabd491b8c1f58277e4370c8c1291ee2dd0dc8879c4821e4c0aa5f"
+      "currentVersion": "1.7",
+      "source": "apps/ranxin-control/AGENTS.md",
+      "sourceHash": "c8f8942588748cddd30f6ca069f02c05aa7651fd762527ccfe37f7d8becc0047",
+      "visualHash": "ddbefd4c568963c6dcc9be4f2647b327ba805e93a16e7455f10d37157ff7281e"
     },
     "skill-local": {
-      "currentVersion": "1.3",
-      "source": "ranxin-skill/AGENTS.md",
-      "sourceHash": "448cff1edda0900a40785b93fb61c5572b3017d2b0644524b9eb810f4ee19820",
-      "visualHash": "4d8a3b10beb64daa4c2e205b67f2cc609592300aeb97bcece03a67910d6d66e1"
+      "currentVersion": "1.4",
+      "source": "apps/ranxin-skill/AGENTS.md",
+      "sourceHash": "9d6d3ad6ac06b37c6e9a902de40d65ebdc5a5c6e151c1bbeafbcf8e89f046b3e",
+      "visualHash": "3cbfec4c67856b505646a55ce70c96ba19fb3bcbfe997d6cd4b00e6814cedff8"
     },
     "tools-plan": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/plans/ranxin-tools.md",
-      "sourceHash": "0c312bf110b79995407d36452c5857d022f66883bb79ae3d145966db3d95cb89",
-      "visualHash": "14d7bed9a323b302e6ef4a28fabf97ecbc387ec476c725832f8abb0919f451d8"
+      "sourceHash": "eb2d155590b69a596febde6558b90356a8c94fe5808e9fbe473038828600470e",
+      "visualHash": "2f6d3681d9341e9883e2c573175900e453556f1a7f6bcff065269c54e6a451ba"
     },
     "config-hub-plan": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.5",
       "source": "docs/plans/config-hub.md",
-      "sourceHash": "c8c03a0921787a134b6f22c98b9127fc04b8a103ed4595b5a383107d236b9d12",
-      "visualHash": "d36351aebf5d5ed024e18acfbe1345f8d460eb306a026fe58960e93362e3655c"
+      "sourceHash": "5a280bdeddb1b45b24937db3eaff66fe863f54571eafb6e6b95ad934232c457c",
+      "visualHash": "1aabf38f73aad30a9395e468c7a1db2b62bb832bb330a3a7e58b72b76bf10067"
     },
     "control-plan": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/plans/todo-control-app.md",
-      "sourceHash": "7e676046e2a494ebfc872be159b90de6949b3d2345839a88ea33f1d71bb6883f",
-      "visualHash": "a0cdd836bdd69b2fe6272949f7c83733b03d2227d1a9fa469eb8e839385b4f11"
+      "sourceHash": "a03d774d2a18030a923042aaa7cbfe1ce65a4d51342d031caf64eb2b1359eb35",
+      "visualHash": "bfab2ab45541b81767443897c5c4805983cd016448308e4f8e264a8495797f88"
     },
     "control-review": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/spac/control-review-fix-spec.md",
-      "sourceHash": "9137a604b1cb8b70290265da7bce597753fb9473f44decb5cd874c609ff04d74",
-      "visualHash": "2417ee1f873ef857f88a1cdc0408adf7079293a12dfa28912724286e4004fbde"
+      "sourceHash": "10ff48e264d9b5ffa8502ded7eade875ceba2b4a5af3b71bd2a749dad909259d",
+      "visualHash": "d1564c09f53b2cb747921877002fd0c491f5fa566a403aa50d4a0411b9412aeb"
     },
     "lessons": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/troubleshooting/lessons-learned.md",
-      "sourceHash": "33f56bc98310de37d4d93e2d9980238e4ca84354c8726688b2886d76758e9f76",
-      "visualHash": "9e41498b16cfe759bb3bbd1748891a52abc0057978ba82f959ff532e46ef8a45"
+      "sourceHash": "5d094f1cde23bc8aed73f679b2d8320fec8aad7a9ac414da9ac1dfcb2b19a971",
+      "visualHash": "d27c73b166d064b00e04ec9e94f724955a3c8e6f1177f7abcc9b4e7cbbb654a6"
     },
     "hacker-design": {
       "currentVersion": "1.1",
@@ -218,10 +218,10 @@
       "visualHash": "29967e1c66c1791f70d23e8efe4c53d37d4950022865f0b0ac83eacaeaea27bf"
     },
     "workbench-local": {
-      "currentVersion": "1.12",
+      "currentVersion": "1.13",
       "source": "workbench/AGENTS.md",
-      "sourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183",
-      "visualHash": "19e8e9adb852e3616d4814124428e958a5aab2b4b1f7aa3cda0df590779c7730"
+      "sourceHash": "bfdd810306013ed0aa8cad364947d9051fa1915d61208f5f5ea1a350d26d04d1",
+      "visualHash": "c57be997c8aa9d13ad890641230466d9bff7dec179ab32d0c9b74ea6e7054fc5"
     },
     "mcp-center-plan": {
       "currentVersion": "1.4",
@@ -254,7 +254,7 @@
       "visualHash": "3b73ca510ab33756069c5cea09dc623aa8153e1e5e7ae3567ff98d7d92688cf7"
     }
   },
-  "catalogHash": "8ad900211e5688ae83360f15475315a38903b0146a3fecfaa5641282d64cda95",
+  "catalogHash": "7acd483495ce702bd651ea375a7e9b97204125f8ac64420f9d98425c772a09f8",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

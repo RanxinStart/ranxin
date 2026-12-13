@@ -16,7 +16,7 @@ const TARGETS = [
   ['memory-mcp', 'ranxin-agent-memory/mcp-rust', 'Dockerfile', 'rust'],
   ...['control', 'data', 'tools', 'view'].map(name => [`${name}-web`, `ranxin-${name}/web`, 'Dockerfile', 'bun']),
   ['memory-web', 'ranxin-agent-memory/web', 'Dockerfile', 'bun'],
-].map(([id, context, dockerfile, kind]) => ({ id, context, dockerfile, kind }));
+].map(([id, context, dockerfile, kind]) => ({ id, context: (context.startsWith('ranxin-data') ? 'infra/' : 'apps/') + context, dockerfile, kind }));
 
 function parseArgs(args) {
   const command = args.shift() || 'list';

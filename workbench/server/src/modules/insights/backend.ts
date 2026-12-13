@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { legacyPath } from "../../../../../scripts/layout.mjs";
 import type { Source } from "./files.ts";
 import type { Graph } from "./graph.ts";
 import { script } from "./modules.ts";
@@ -75,8 +76,8 @@ function fullRoute(file: Source, mounts: Map<string, string>, at: number, path: 
   const parent =
     !hasApi &&
     file.path.includes("/server/src/modules/") &&
-    (project === "ranxin-view" ||
-      project === "ranxin-agent-memory" ||
+    (legacyPath(project) === "ranxin-view" ||
+      legacyPath(project) === "ranxin-agent-memory" ||
       (mounts.has(`${project}:modules:api_routes`) && !base.startsWith("/cfg")))
       ? "/api"
       : "";

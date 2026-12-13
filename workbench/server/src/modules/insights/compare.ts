@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
+import { canonicalPath } from "../../../../../scripts/layout.mjs";
 import { AppError } from "../../error.ts";
 import { backend } from "./backend.ts";
 import { owner, Source } from "./files.ts";
@@ -120,7 +121,7 @@ export function architecture(graph: Graph) {
   const summary = new Set<string>();
   for (const file of graph.files.values()) {
     if (/\/(?:package\.json|Cargo\.toml)$/.test(file.path) && /^[\w./-]+$/.test(file.path)) {
-      summary.add("工程清单 · " + file.path);
+      summary.add("工程清单 · " + canonicalPath(file.path));
     }
   }
   const labels: Record<string, string> = {
@@ -136,7 +137,8 @@ export function architecture(graph: Graph) {
   for (const n of graph.nodes.values()) {
     const kind = labels[n.kind];
     if (!kind) continue;
-    const scope = n.kind === "table" || n.kind === "migration" ? n.detail : n.project;
+    const scope =
+      n.kind === "table" || n.kind === "migration" ? n.detail : canonicalPath(n.project);
     if (/^[\w./{}:@*+-]+(?: [\w./{}:@*+-]+)?$/.test(n.label) && n.label.length <= 150)
       summary.add(`${kind} · ${scope} · ${n.label}`);
   }
@@ -164,7 +166,7 @@ export function architecture(graph: Graph) {
       continue;
     const detail = edge.layer === "route" || edge.layer === "foreign-key" ? ` · ${edge.label}` : "";
     if (detail.length > 120 || /[\n\r@?=]/.test(detail)) continue;
-    summary.add(`${layer} · ${from.project} · ${from.label} → ${to.label}${detail}`);
+    summary.add(`${layer} · ${canonicalPath(from.project)} · ${from.label} → ${to.label}${detail}`);
   }
   return summary;
 }
@@ -178,7 +180,7 @@ export async function compare(root: string, base: string, head: string) {
     added: difference(right, left),
     removed: difference(left, right),
     limits: [
-      `${before.slice(0, 12)} → ${after.slice(0, 12)} · 仅比较本地已提交快照，不包含工作区变更。`,
+      `${before.slice(0, 12)} → ${after.slice(0, 12)} · 仅比较本地已提交快照。已将旧目录映射到当前路径，纯目录迁移不计为架构变化。`,
       "覆盖工程清单路径、Compose、静态网关与入口、服务配置、Rust 路由、MCP 工具和迁移声明。动态关系、运行状态和字段细节不参与对比。",
     ],
   };
