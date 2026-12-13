@@ -56,6 +56,18 @@ function scrollToHash(): void {
       </h1>
       <p class="mt-3 text-base leading-7 text-ink-soft">{{ detail.visual.intro }}</p>
       <p class="mt-3 font-mono text-[10px] text-ink-soft">{{ detail.document.source }}</p>
+      <RouterLink
+        v-if="detail.document.source.endsWith('/AGENTS.md')"
+        class="text-xs text-accent"
+        :to="{ path: '/map', query: { project: detail.document.source.split('/')[0] } }"
+        >查看项目地图 ↗</RouterLink
+      >
+      <RouterLink
+        v-else-if="detail.document.id === 'architecture'"
+        class="text-xs text-accent"
+        to="/map"
+        >查看全局拓扑 ↗</RouterLink
+      >
       <aside
         v-if="detail.visual.warning"
         class="mt-4 border-l-2 border-ochre bg-surface px-4 py-3 text-sm text-ink-soft"

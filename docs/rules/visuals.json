@@ -818,7 +818,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
-    "reviewedSourceHash": "147c5aa1f02368177a5ef137808aefcfd6461633d5ddee9299d2165b12e030ee",
+    "reviewedSourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a",
     "sections": [
       {
         "id": "read",
@@ -828,6 +828,10 @@
           {
             "title": "读根规则",
             "body": "确认全局边界及当前用户要求"
+          },
+          {
+            "title": "核对任务边界",
+            "body": "projects.json 定位项目。ai:begin 记录原有变更，ai:report 比对结束状态，人工核对并发修改。"
           },
           {
             "title": "识别任务",
@@ -5772,9 +5776,28 @@
   },
   "workbench-local": {
     "kind": "local",
-    "intro": "Bun 本地应用从任务总览逐层查看版本、快照与资源；CLI 登记和管理作品。两者共用工作台清单。",
-    "reviewedSourceHash": "65fb36b15651e76a1fd6c704fea6e1c4bbcb12a1cfb5036d9a5c3f295c9d2cb4",
+    "intro": "工程项目从首页进入，创作资源以任务清单为准。",
+    "reviewedSourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183",
     "sections": [
+      {
+        "id": "workspace",
+        "type": "flow",
+        "title": "从工作区进入项目",
+        "items": [
+          {
+            "title": "首页",
+            "body": "选择项目或打开 /studio 创作空间"
+          },
+          {
+            "title": "查看关系",
+            "body": "区分本地声明、推断和运行状态，只读查看允许的源码"
+          },
+          {
+            "title": "验证",
+            "body": "只运行已登记的工程操作，在任务记录核对结果"
+          }
+        ]
+      },
       {
         "id": "save-by-conversation",
         "title": "你说“保存到工作台”，AI 负责放好",
@@ -6477,9 +6500,26 @@
             "body": "读明文统一鉴权策略，凭证继续从独立运行时配置注入。"
           }
         ]
+      },
+      {
+        "id": "desktop",
+        "type": "layers",
+        "title": "客户端与开发包",
+        "items": [
+          {
+            "title": "Tauri 桌面模板",
+            "body": "@tauri-apps/api、@tauri-apps/cli、tauri、tauri-build",
+            "boundary": "限桌面模板及其派生客户端，最小化权限"
+          },
+          {
+            "title": "库构建与测试",
+            "body": "rollup、rollup-plugin-dts、rollup-plugin-esbuild、esbuild 与 jsdom",
+            "boundary": "仅在开发包构建和组件 DOM 测试使用。导入项目新增依赖继续核对。"
+          }
+        ]
       }
     ],
-    "reviewedSourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e"
+    "reviewedSourceHash": "a64389d4cad4dddedb5c405611c82169c9ce1f5883031eef67177b5dcceb9df7"
   },
   "fn-component-gen": {
     "kind": "rule",

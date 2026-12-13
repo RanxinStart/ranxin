@@ -82,6 +82,8 @@ Galgame 风格读 [设计偏好](docs/preferences/galgame-style.md)。[历史风
 
 ## 5. 子系统导航
 
+项目见 `projects.json`。工程任务先用 `bun run ai:begin` 记录基线，完成后用 `bun run ai:report` 核对变更。
+
 实现概况用于定位代码，不代表实时运行状态；依赖版本以清单及 lockfile 为准。
 
 | 子系统 | 域名 | 实现与局部规则 |
