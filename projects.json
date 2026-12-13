@@ -1,12 +1,16 @@
 {
-  "nginx-gateway": [0, "域名网关"],
-  "ranxin-data": [0, "数据库与集中迁移"],
-  "ranxin-control": [0, "统一认证与管理"],
-  "ranxin-view": [1, "博客与文档"],
-  "ranxin-tools": [1, "工具箱"],
-  "ranxin-agent-memory": [1, "Agent 记忆"],
-  "ranxin-skill": [1, "技能管理"],
-  "workbench": [1, "本地工作台"],
-  "scripts": [1, "工程自动化"],
-  "docs": [2, "规则与参考文档"]
+  "nginx-gateway": [0, "域名网关", "基础设施"],
+  "ranxin-data": [0, "数据库与集中迁移", "基础设施"],
+  "ranxin-control": [0, "统一认证与管理", "服务"],
+  "ranxin-view": [1, "博客与文档", "服务"],
+  "ranxin-tools": [1, "工具箱", "服务"],
+  "ranxin-agent-memory": [1, "Agent 记忆", "服务"],
+  "ranxin-skill": [1, "技能管理", "服务"],
+  "workbench": [1, "本地工作台", "开发工具"],
+  "packages/fn-component-gen": [1, "函数式组件", "开发包"],
+  "packages/rcli": [1, "RCLI", "开发工具"],
+  "clients/you-guan": [1, "柚罐", "客户端"],
+  "clients/desktop-template": [1, "Tauri 客户端模板", "客户端"],
+  "scripts": [1, "工程自动化", "开发工具"],
+  "docs": [2, "规则与参考文档", "文档"]
 }

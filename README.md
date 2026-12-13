@@ -1,14 +1,31 @@
 # Ranxin Universe (关于我的一切)
 
-这里同时承载 Ranxin 各业务子系统和本地个人创作工作台。
+这里统一管理业务子系统、开发包、桌面客户端与本地工作台。使用同一份 Git 历史，各项目保留自己的锁文件和构建边界。
+
+## V4 工作区
+
+运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。功能入口、Archify 扫描与验收限制见 [V4 清单](V4.md)。
+
+| 目标 | 在根目录执行 |
+|---|---|
+| 新建独立 Tauri 客户端并登记 | `bun run client:new notes-desk "桌面笔记"` |
+| 识别项目及检查命令 | `bun run project:scan`、`bun run ai:context tools` |
+| 本地启动前端、构建或测试 | `bun run dev tools`、`bun run build control`、`bun run test rcli` |
+| 检查本地改动 | `bun run check:changed`，追加 `--related` 时反向遍历依赖 |
+| 记录任务边界 | `bun run ai:begin task1`，完成后运行 `bun run ai:report task1` |
+| 查看和移除本地基线 | `bun run ai:snapshots`、`bun run ai:remove task1` |
+| 逻辑归档和恢复 | `bun run project:state rcli archived`、`bun run project:state rcli active` |
+| 输出关系和诊断 | `bun run project:graph`、`bun run project:health` |
+
+所有项目命令在本机运行。使用前先在对应项目安装依赖，Rust 命令需要 Cargo。归档只改变登记状态，不移动或删除文件。任务报告按文件指纹计算，超过 2 MB 使用大小和修改时间。它不能判定改动作者，也不备份内容。
 
 ## 项目管理
 
 在仓库根目录运行 `bun run project:list` 查看项目，运行 `bun run project:changed` 只看本地有变更的目录。追加 `--json` 可供脚本读取。统计包含暂存、未暂存和未跟踪文件，跨目录移动按删除和新增分别计数。此处不推断线上部署状态或依赖影响。
 
-[项目登记表](projects.json) 按顶层目录记录优先级和用途。P0 优先核对共享配置、网关、数据和认证，P1 管理业务应用、工作台和工程工具，P2 整理参考资料。目录优先级用于日常排序，紧急问题单独判断。
+[项目登记表](projects.json) 按目录记录优先级、用途、分类和可选状态。P0 优先核对共享配置、网关、数据和认证，P1 管理业务应用、工作台和工程工具，P2 整理参考资料。目录优先级用于日常排序，紧急问题单独判断。
 
-新增项目直接使用主仓库。创建顶层目录后在登记表中加入一项，例如 `"my-tool": [1, "个人工具"]`。运行 `bun run project:check` 检查登记、目录缺失和顶层项目内的独立 Git。工作台创作任务继续使用原清单。
+新增项目直接使用主仓库。独立开发包和桌面项目分别放在 packages 与 clients 下，运行 `bun run project:register packages/my-tool "个人工具"` 登记已有目录。运行 `bun run project:check` 检查登记、目录缺失和项目根目录内的独立 Git。工作台创作任务继续使用原清单。
 
 ## 个人工作台
 
@@ -28,6 +45,8 @@ bun run workbench:dev
 ```text
 .
 ├── workbench/               # 本地创作任务、素材与浏览入口
+├── clients/                 # 柚罐与 Tauri 桌面模板
+├── packages/                # fn-component-gen 和 rcli
 ├── ranxin-view/             # 博客与文档
 ├── ranxin-tools/            # 工具应用
 ├── ranxin-agent-memory/     # 记忆服务

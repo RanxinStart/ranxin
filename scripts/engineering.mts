@@ -1,0 +1,91 @@
+import { existsSync, readFileSync, lstatSync } from "node:fs";
+import { join, delimiter } from "node:path";
+// Root bunfig enables Bun's node shim. npm projects need their native Node toolchain.
+export function commandEnv() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === "path")
+      env[key] = env[key]
+        ?.split(delimiter)
+        .filter((p) => !/[\\/]bun-node[\\/]?$/i.test(p))
+        .join(delimiter);
+  }
+  return env;
+}
+export type Step = { cwd: string; args: string[] };
+export type Actions = Record<string, Step[]>;
+export function commands(root: string, dir: string): Actions {
+  const actions: Actions = {};
+  const step = (cwd: string, ...args: string[]) => ({ cwd, args });
+  const web = /^ranxin-[\w-]+$/.test(dir);
+  const cwd = web ? dir + "/web" : dir;
+  if (
+    !/^(?:ranxin-[\w-]+|workbench|packages\/(?:fn-component-gen|rcli)|clients\/[a-z0-9-]+|docs|scripts|nginx-gateway)$/.test(
+      dir,
+    )
+  )
+    return actions;
+  if (dir === "docs")
+    return {
+      check: [step(".", "bun", "run", "rules:check")],
+      test: [step(".", "bun", "run", "rules:test")],
+    };
+  if (dir === "scripts")
+    return {
+      check: [step(".", "bun", "run", "project:check")],
+      test: [step(".", "bun", "run", "project:test")],
+    };
+  if (dir === "nginx-gateway") return { check: [step(".", "bun", "run", "project:health")] };
+  const file = join(root, cwd, "package.json");
+  if (
+    existsSync(file) &&
+    existsSync(
+      join(
+        root,
+        ".tmp-archify",
+        "archify-e49d268e89f10970039b2e14975a2da39720fa73",
+        "archify",
+        "bin",
+        "archify.mjs",
+      ),
+    )
+  )
+    actions.archify = [step(".", "node", "scripts/archify.mjs", dir)];
+  if (existsSync(file)) {
+    validCwd(root, cwd);
+    if (!lstatSync(file).isFile()) return {};
+    const pkg = JSON.parse(readFileSync(file, "utf8"));
+    for (const key of ["dev", "build", "test", "check", "lint", "typecheck"]) {
+      if (typeof pkg.scripts?.[key] === "string") {
+        const npm = dir === "packages/rcli" || dir === "clients/you-guan";
+        actions[key] = [
+          npm
+            ? step(cwd, "node", "../../scripts/npm-project.mjs", key)
+            : step(cwd, "bun", "run", key),
+        ];
+      }
+    }
+    actions.check ??= [
+      ...(actions.typecheck ?? actions.lint ?? actions.test ?? actions.build ?? []),
+    ];
+  }
+  if (web) {
+    for (const folder of ["server", "mcp-rust", "mcp-doc", "mcp-runtime"]) {
+      const base = dir + "/" + folder;
+      if (!existsSync(join(root, base, "Cargo.toml"))) continue;
+      for (const key of ["check", "build", "test"])
+        (actions[key] ??= []).push(step(base, "cargo", key, "--locked"));
+    }
+  }
+  return actions;
+}
+export function validCwd(root: string, cwd: string) {
+  let path = root;
+  if (cwd === ".") return root;
+  for (const part of cwd.split("/")) {
+    if (!/^[\w-]+$/.test(part)) throw new Error("无效目录");
+    path = join(path, part);
+    if (!lstatSync(path).isDirectory()) throw new Error("目录不允许链接");
+  }
+  return path;
+}

@@ -7,6 +7,9 @@ import { fileResult, jsonResult, sendResult, textResult } from "./http/response.
 import { contentTypeOf } from "./lib/mime.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
+import { gitRoutes } from "./modules/git/mod.ts";
+import { insightsRoutes } from "./modules/insights/mod.ts";
+import { jobsRoutes } from "./modules/jobs/mod.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
@@ -69,6 +72,9 @@ function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
     },
     ...projectRoutes(config),
     ...mapRoutes(config),
+    ...gitRoutes(config),
+    ...jobsRoutes(config),
+    ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),
     ...fileRoutes(config, reveal),
@@ -83,6 +89,12 @@ export function createWorkbenchServer(
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (
+        url.pathname.startsWith("/api/") &&
+        !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")
+      ) {
+        throw new AppError(403, "仅接受工作台本地地址");
+      }
       const head = req.method === "HEAD";
       const method = head ? "GET" : (req.method ?? "GET");
       const match = router.match(method, url.pathname);

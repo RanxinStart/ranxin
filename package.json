@@ -8,6 +8,9 @@
     "bun": ">=1.4.0"
   },
   "scripts": {
+    "archify:install": "node scripts/archify.mjs install",
+    "archify:scan": "node scripts/archify.mjs",
+    "client:new": "bun clients/desktop-template/create.mjs",
     "project:list": "bun scripts/projects.js",
     "project:changed": "bun scripts/projects.js --changed",
     "project:check": "bun scripts/projects.js --check",
@@ -35,6 +38,21 @@
     "docker:check": "bun scripts/docker-build.js check",
     "docker:build": "bun scripts/docker-build.js build",
     "docker:report": "bun scripts/docker-build.js report",
-    "docker:test": "bun test scripts/tests/docker-build.test.js"
+    "docker:test": "bun test scripts/tests/docker-build.test.js",
+    "project:scan": "bun scripts/workspace.ts scan",
+    "project:graph": "bun scripts/workspace.ts graph",
+    "project:health": "bun scripts/workspace.ts health",
+    "project:state": "bun scripts/workspace.ts state",
+    "project:register": "bun scripts/workspace.ts register",
+    "ai:begin": "bun scripts/workspace.ts begin",
+    "ai:report": "bun scripts/workspace.ts report",
+    "ai:context": "bun scripts/workspace.ts context",
+    "ai:snapshots": "bun scripts/workspace.ts snapshots",
+    "ai:remove": "bun scripts/workspace.ts remove",
+    "dev": "bun scripts/workspace.ts dev",
+    "build": "bun scripts/workspace.ts build",
+    "test": "bun scripts/workspace.ts test",
+    "check": "bun scripts/workspace.ts check",
+    "check:changed": "bun scripts/workspace.ts changed"
   }
 }

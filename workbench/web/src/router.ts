@@ -7,7 +7,11 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/map", name: "map", component: () => import("@/views/MapView.vue") },
-    { path: "/", name: "workbench", components: { catalog: WorkbenchView } },
+    { path: "/", name: "home", component: () => import("@/views/HomeView.vue") },
+    { path: "/git", name: "git", component: () => import("@/views/GitView.vue") },
+    { path: "/jobs", name: "jobs", component: () => import("@/views/JobsView.vue") },
+    { path: "/health", name: "health", component: () => import("@/views/MapView.vue") },
+    { path: "/studio", name: "workbench", components: { catalog: WorkbenchView } },
     {
       path: "/projects/:id",
       name: "project",
