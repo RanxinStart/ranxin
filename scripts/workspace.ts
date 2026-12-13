@@ -17,7 +17,6 @@ import { commands, validCwd, commandEnv } from "./engineering.mts";
 import { projectMap } from "../workbench/server/src/modules/map/service";
 const root = resolve(import.meta.dir, "..");
 const [op, id = "", value = ""] = process.argv.slice(2);
-const store = join(root, ".tmp-workspace");
 const file = join(root, "projects.json");
 const catalog = JSON.parse(readFileSync(file, "utf8"));
 const map = await projectMap(root);
@@ -111,8 +110,12 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
 } else if (["begin", "report", "snapshots", "remove"].includes(op)) {
   const name = id || "current";
   if (!/^[a-zA-Z0-9_-]{1,50}$/.test(name)) throw new Error("无效快照名");
-  mkdirSync(store, { recursive: true });
-  if (!lstatSync(store).isDirectory()) throw new Error("快照目录不能是链接");
+  let store = root;
+  for (const part of ["workbench", ".local", "workspace"]) {
+    store = join(store, part);
+    if (!existsSync(store)) mkdirSync(store);
+    if (!lstatSync(store).isDirectory()) throw new Error("快照目录不能是链接");
+  }
   const path = join(store, name + ".baseline.json");
   if (op === "begin") {
     const base = await snapshot(root);

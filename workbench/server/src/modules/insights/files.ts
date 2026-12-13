@@ -22,6 +22,8 @@ export function owner(path: string) {
       "AGENTS.md",
       "README.md",
       "V4.md",
+      "archive/v4/V4.md",
+      "archive/v4/V4-CHECKLIST.md",
       "package.json",
       "projects.json",
     ].includes(path)

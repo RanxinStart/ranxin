@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const pin = "e49d268e89f10970039b2e14975a2da39720fa73";
 const digest = "8b3a8a0e1958deb61eb04eb18ee66bf40859ee1e89cde7709f33c3339fcf5bb4";
-const cache = join(root, ".tmp-archify");
+const cache = join(root, "workbench/.local/archify");
 const cli = join(cache, "archify-" + pin, "archify", "bin", "archify.mjs");
 const scope = canonicalPath(process.argv[2] ?? "");
 function folder(base, path) {
@@ -19,7 +19,7 @@ function folder(base, path) {
   }
   return base;
 }
-folder(root, ".tmp-archify");
+folder(root, "workbench/.local/archify");
 if (scope === "install") {
   const archive = join(cache, "upstream.tar.gz");
   if (!existsSync(archive)) {

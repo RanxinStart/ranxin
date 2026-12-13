@@ -187,7 +187,8 @@ export function writeRegistry(root: string, body: unknown) {
   const serialized = JSON.stringify(catalog, null, 2) + "\n";
   if (Buffer.byteLength(serialized) > 2097152) throw new AppError(413, "登记表已达 2 MiB 上限");
   const tmp = path + "." + randomUUID() + ".tmp";
-  const audit = join(folder(root, ".tmp-workspace", true), "registry.jsonl");
+  const local = folder(folder(root, "workbench", true), ".local", true);
+  const audit = join(folder(local, "workspace", true), "registry.jsonl");
   const check = stat(audit);
   if (check && (!check.isFile() || check.nlink !== 1)) throw new AppError(409, "审计文件不安全");
   const id = randomUUID();

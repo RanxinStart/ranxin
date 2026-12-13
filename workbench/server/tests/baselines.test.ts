@@ -11,8 +11,8 @@ test("baseline API compares historical changes without returning file fingerprin
   const root = mkdtempSync(join(tmpdir(), "rx-base-"));
   const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
   try {
-    const dir = join(root, ".tmp-workspace");
-    mkdirSync(dir);
+    const dir = join(root, "workbench/.local/workspace");
+    mkdirSync(dir, { recursive: true });
     writeFileSync(join(root, "projects.json"), JSON.stringify({ "clients/a": [1, "A"] }));
     for (const [name, files] of Object.entries({
       a: { "clients/a/a.ts": "old", "gone.ts": "old", ".env": "excluded" },

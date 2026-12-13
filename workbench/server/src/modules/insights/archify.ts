@@ -125,9 +125,17 @@ export async function archify(root: string, graph: Graph) {
   const outdated: string[] = [];
   for (const scope of scopes) {
     const legacy = legacyPath(scope);
-    let report = await readBounded(root, `.tmp-archify/${scope}/findings.json`, 4 * 1024 * 1024);
+    let report = await readBounded(
+      root,
+      `workbench/.local/archify/${scope}/findings.json`,
+      4 * 1024 * 1024,
+    );
     if (!report && legacy !== scope) {
-      report = await readBounded(root, `.tmp-archify/${legacy}/findings.json`, 4 * 1024 * 1024);
+      report = await readBounded(
+        root,
+        `workbench/.local/archify/${legacy}/findings.json`,
+        4 * 1024 * 1024,
+      );
       if (report) graph.limits.push(`${scope} · 暂用迁移前的 Archify 快照，建议重新分析。`);
     }
     if (!report) continue;

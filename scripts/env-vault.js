@@ -29,7 +29,7 @@ const ALGORITHM = 'aes-256-gcm';
 /** 遍历时跳过的目录名 */
 const IGNORED_DIRS = [
   'node_modules', '.git', 'dist', 'target', 'build', 'out',
-  '.venv', 'venv', '__pycache__', '.idea', '.vscode', '.trae'
+  '.venv', 'venv', '__pycache__', '.idea', '.vscode', '.trae', '.local'
 ];
 
 /** 动作中文描述映射 */
