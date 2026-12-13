@@ -1,0 +1,958 @@
+{
+  "schemaVersion": 1,
+  "id": "tools-app-icon-preview",
+  "title": "Tools 应用图标预览",
+  "status": "draft",
+  "createdAt": "2026-12-12T05:31:47.700Z",
+  "updatedAt": "2026-12-12T09:59:14.258Z",
+  "artifacts": [
+    {
+      "id": "a-63316dcc-ccf8-466d-a3d3-e93ee9fe8af3",
+      "path": "images/image-compressor-v1.png",
+      "title": "image-compressor-v1.png",
+      "note": "深青色浮雕，相片与内收箭头",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:31:53.958Z",
+      "sha256": "e364264108153c44b4532276a5fc7e2de4d2fbe18a2ba84b70ebc4cb6332f683",
+      "bytes": 1891369
+    },
+    {
+      "id": "a-bf72c63b-ce9f-4bdb-8368-a18f84942b6b",
+      "path": "images/text-draft-v1.png",
+      "title": "text-draft-v1.png",
+      "note": "橙色浮雕，折角纸张与钢笔",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:31:54.196Z",
+      "sha256": "1975c98a99e8b2cd3c0aa7a83fa416c335151accdb7066f1eeceb33f4a56aa49",
+      "bytes": 2056036
+    },
+    {
+      "id": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
+      "path": "images/image-compressor-v2.png",
+      "title": "图片压缩 · Galgame",
+      "note": "墨蓝圆角底、天青内收箭头、樱花月夜海岸照片",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:34:03.731Z",
+      "sha256": "b56581e0c23b92839a4cc897b1f83a30e9e574f0dea233b614baf317aa00f9d8",
+      "bytes": 1917089
+    },
+    {
+      "id": "a-8da95f7d-f32f-490c-bb93-47e1a79837a2",
+      "path": "images/text-draft-v2.png",
+      "title": "文字草稿 · Galgame",
+      "note": "暖色夕照、信纸、酒红钢笔和樱花纹",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:34:15.085Z",
+      "sha256": "4cce73480b5402c7258df40617ed9f609890ae009aa51daba420e923ea390662",
+      "bytes": 2690954
+    },
+    {
+      "id": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+      "path": "images/image-compressor-v3.png",
+      "title": "图片压缩 · 向下箭头",
+      "note": "单张樱花月夜照片，右下角向下箭头",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:37:21.889Z",
+      "sha256": "8544544b494ffeef2105ebb52d03ce8719892023a4861fffa2e910cc4279e0a7",
+      "bytes": 1923825
+    },
+    {
+      "id": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
+      "path": "images/image-compressor-v4.png",
+      "title": "图片压缩 · 单层构图",
+      "note": "满版月夜海岸，向下箭头直接叠在右下角",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:40:21.954Z",
+      "sha256": "256d405d03c09a7c867816aee6d9996dac145901f1c94479ff89f85c2377e3eb",
+      "bytes": 2241363
+    },
+    {
+      "id": "a-d3d8597c-8abe-498d-88fb-c2c5893b8614",
+      "path": "images/clipboard-tray-v2.png",
+      "title": "快捷剪切板 · Galgame",
+      "note": "暮色樱花、纸夹和便签",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:40:22.120Z",
+      "sha256": "316a06b7f4c189fdeac24fd9ede25465bc027a6ea7c9f280a46cc6b2f01ed89b",
+      "bytes": 2075971
+    },
+    {
+      "id": "a-c540a8d4-dbe5-4893-b9cb-0c5ccf99d1ed",
+      "path": "images/browser-v2.png",
+      "title": "浏览器 · Galgame",
+      "note": "晚霞与天青色地球",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T05:40:22.292Z",
+      "sha256": "2fcef64096be7dfff1f4793f150b8ec381ff96d0b8846081ba0b20e97806d191",
+      "bytes": 1960769
+    },
+    {
+      "id": "a-f0b9859f-1dd0-49d8-a113-a014a12cffbb",
+      "path": "images/image-compressor-v5.png",
+      "title": "图片压缩 · Q 版",
+      "note": "参考角色部位替换的渐变底、深色描边和四角星",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:08:31.066Z",
+      "sha256": "b8d2b60d8412875fb069162120ef7a91720d743a5d50af04fe36e1ada781b63a",
+      "bytes": 2292000
+    },
+    {
+      "id": "a-ff9c0046-08c7-48c4-a6de-4a2f2adee07f",
+      "path": "images/browser-v3.png",
+      "title": "浏览器 · Q 版",
+      "note": "参考角色部位替换的渐变底、深色描边和四角星",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:08:31.200Z",
+      "sha256": "9d71ec20170a66c1a450008abfe099b4116d0935ad0dc9ba5d4fdfef4ec73785",
+      "bytes": 2451839
+    },
+    {
+      "id": "a-c301d8b9-ba68-4d30-b950-d19608800d65",
+      "path": "images/clipboard-tray-v3.png",
+      "title": "快捷剪切板 · Q 版",
+      "note": "参考角色部位替换的渐变底、深色描边和四角星",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:08:31.339Z",
+      "sha256": "c1e374318457b28befd1ae8a04b92fdc04dea4fc35462f5f503a4392dee36e62",
+      "bytes": 2346811
+    },
+    {
+      "id": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
+      "path": "images/image-compressor-v6.png",
+      "title": "图片压缩 · 雾枝",
+      "note": "灰薄荷雾山、白百合、右下灰金箭头",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:20:04.467Z",
+      "sha256": "7f245e0a04a7d446b8a763c1c97827414867f96e9fcfb6f555a649c36528d91d",
+      "bytes": 2206586
+    },
+    {
+      "id": "a-197f5be1-3a14-4415-a866-e9d4918570af",
+      "path": "images/browser-v4.png",
+      "title": "浏览器 · 雾枝",
+      "note": "雾中地球、白边深蓝丝带与灰金指针",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:20:04.652Z",
+      "sha256": "58927c6caa044f64e9f4fbd764fba31a58f14ee69e24193f3a1171e9fa876e7c",
+      "bytes": 1988159
+    },
+    {
+      "id": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
+      "path": "images/clipboard-tray-v4.png",
+      "title": "快捷剪切板 · 雾枝",
+      "note": "灰蓝紫纸夹、白百合和白边深蓝丝带",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:20:04.851Z",
+      "sha256": "4589b42ba45fa16a82da8195241b9f8e0d505bdb75221e66d6d28d47f9a0ab2d",
+      "bytes": 1888623
+    },
+    {
+      "id": "a-10e018ed-d961-439b-a1ef-12e70755815a",
+      "path": "images/v7/dnf-auction-calculator.png",
+      "title": "竞拍计算器 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:00.368Z",
+      "sha256": "6b687a326da488e1872b89381847e0f85e9a32616fbf859ff57435441165dd71",
+      "bytes": 2034910
+    },
+    {
+      "id": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
+      "path": "images/v7/text-draft.png",
+      "title": "文字草稿 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:00.677Z",
+      "sha256": "659d7229a96a063bce1dd4f5704d75e991aff6f8f1da38c5e27c73eda5f59764",
+      "bytes": 1973084
+    },
+    {
+      "id": "a-df51088b-4edd-4a00-86a0-071caf79407a",
+      "path": "images/v7/text-transform.png",
+      "title": "文字处理 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:00.986Z",
+      "sha256": "59d22bc97acf970a34fefbe2fcd4ccc9c3dda6b92751806a851e8afc43f18bb7",
+      "bytes": 1931952
+    },
+    {
+      "id": "a-888c3425-3994-467d-b410-19d62a45ed9c",
+      "path": "images/v7/prompt-composer-role.png",
+      "title": "角色部位替换 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:01.278Z",
+      "sha256": "9979071464b75a0e5ab478fefee4dc6a27b38c8fdde518b7c19ce4972de376d1",
+      "bytes": 2236465
+    },
+    {
+      "id": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
+      "path": "images/v7/prompt-composer-scene.png",
+      "title": "分场景构建 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:01.588Z",
+      "sha256": "684560ce534ea4bdfa1d8c78d126f24737744f2fa1c0070e57ef02d0a6432878",
+      "bytes": 1914774
+    },
+    {
+      "id": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
+      "path": "images/v7/scene-categories.png",
+      "title": "分类与具体值 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:01.970Z",
+      "sha256": "c089fd605758cc1411b42a857c17edc46f759e734826c010140e405d5f2547f1",
+      "bytes": 1944505
+    },
+    {
+      "id": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
+      "path": "images/v7/scene-preview.png",
+      "title": "预览与结果 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:02.291Z",
+      "sha256": "8d2334a59f5cc11261c1f97f70fc23e0cd5e0ea69782dbfe1918b911d2b4f851",
+      "bytes": 1959775
+    },
+    {
+      "id": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
+      "path": "images/v7/scene-manager.png",
+      "title": "场景参数管理器 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:02.614Z",
+      "sha256": "d7485eadf538910230c6e7b4cb78cdcde8479a7da3b21e92df506945cbb8a90e",
+      "bytes": 1918083
+    },
+    {
+      "id": "a-b7887942-ba77-4eea-82fd-ef6944899211",
+      "path": "images/v7/gilbert-obfuscator.png",
+      "title": "Gilbert 图片混淆器 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:02.899Z",
+      "sha256": "dcd46599895ffa008c0b844b4f0f4214a896692d4d854c4d04ca2048a784238f",
+      "bytes": 1970653
+    },
+    {
+      "id": "a-17084bc5-c56a-4195-929c-c306eaabc616",
+      "path": "images/v7/config-hub.png",
+      "title": "ConfigHub 配置管理器 · 雾枝",
+      "note": "桌面应用替换原图",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:23:03.267Z",
+      "sha256": "3ce94d10ee829b0f2793afb8fb597080b02b558364edc2a02abe0a1614592904",
+      "bytes": 1946257
+    },
+    {
+      "id": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+      "path": "images/v8/image-compressor.png",
+      "title": "图片压缩 · 雾枝动作样稿",
+      "note": "雾枝站在山脊上，双手按住向下箭头",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:50:44.285Z",
+      "sha256": "68682d2e4959a024c39d1be5f59ecfe79873e6c8ed99484878959c881deee9e7",
+      "bytes": 1980434
+    },
+    {
+      "id": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+      "path": "images/v8/browser.png",
+      "title": "浏览器 · 雾枝动作样稿",
+      "note": "雾枝从地球后探头，双手抓着球边",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:10.076Z",
+      "sha256": "06a8b561319918ef91ccb43a01831be040cbcbb4cac0b3181e8e5ac9512af520",
+      "bytes": 1852473
+    },
+    {
+      "id": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+      "path": "images/v8/small-size-preview.png",
+      "title": "small-size-preview.png",
+      "note": "32 与 64 像素实际缩略对照",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T06:50:44.968Z",
+      "sha256": "f73c195c6487295608927f0eb059d07f2b764ffaa0e6281d9230dbd0889bc6b9",
+      "bytes": 25820
+    },
+    {
+      "id": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
+      "path": "images/v9/dnf-auction-calculator.png",
+      "title": "竞拍计算器 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:10.402Z",
+      "sha256": "6c4bac113a503ee2d24481297294203cf0186b30d0992bcc41c2f74978942fb8",
+      "bytes": 2177121
+    },
+    {
+      "id": "a-59a62103-dc87-4680-86c3-e85630dafd21",
+      "path": "images/v9/text-draft.png",
+      "title": "文字草稿 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:10.774Z",
+      "sha256": "ceb33dc5d23fc9805863c58271eb93bb227e4dbca94ea8a371c14cf54bf206ea",
+      "bytes": 2168653
+    },
+    {
+      "id": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
+      "path": "images/v9/text-transform.png",
+      "title": "文字处理 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:11.214Z",
+      "sha256": "a2ad7787f19e99300d110b3bd4b7e93b5c60aa3b747c21d0353420e11df8eb07",
+      "bytes": 2059969
+    },
+    {
+      "id": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
+      "path": "images/v9/prompt-composer-role.png",
+      "title": "角色部位替换 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:11.558Z",
+      "sha256": "f1e6bc599489cd435feb7a6b9d711b4d1b6a828dae186025b3bffc53d73affd6",
+      "bytes": 2051004
+    },
+    {
+      "id": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
+      "path": "images/v9/prompt-composer-scene.png",
+      "title": "分场景构建 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:11.882Z",
+      "sha256": "b377867941f818960780271851c351d1980654f5c853c7c514494889e9ecd3f8",
+      "bytes": 1995570
+    },
+    {
+      "id": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
+      "path": "images/v9/scene-categories.png",
+      "title": "分类与具体值 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:12.216Z",
+      "sha256": "372ba6a251ebc3ebbe3b9497f0bb94c38d1d0aa8f05845686b7e580e0518b68d",
+      "bytes": 2011134
+    },
+    {
+      "id": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
+      "path": "images/v9/scene-preview.png",
+      "title": "预览与结果 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:12.577Z",
+      "sha256": "dc8c0a8fa7111e067f2dfbe806a670948526c542b24c7ff9e14f43cb141cebcf",
+      "bytes": 2083888
+    },
+    {
+      "id": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
+      "path": "images/v9/scene-manager.png",
+      "title": "场景参数管理器 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:12.919Z",
+      "sha256": "28560d5b1dbf2748d5713a134efc110dc7a592e61d1d9c2b6b1088517eb6ec23",
+      "bytes": 2042612
+    },
+    {
+      "id": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
+      "path": "images/v9/gilbert-obfuscator.png",
+      "title": "Gilbert 图片混淆器 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:13.265Z",
+      "sha256": "75274d8c2fe384785d4f1026bc423c51d9eb7e72d82e25bbf88b4bad5a0c03d6",
+      "bytes": 2057219
+    },
+    {
+      "id": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
+      "path": "images/v9/config-hub.png",
+      "title": "ConfigHub 配置管理器 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:13.610Z",
+      "sha256": "100972bbc766b5f30d3aacf28c17679b493c8df9ec3d8b8d42fdf588286b4b89",
+      "bytes": 1936324
+    },
+    {
+      "id": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
+      "path": "images/v9/clipboard-tray.png",
+      "title": "快捷剪切板 · 雾枝动作样稿",
+      "note": "功能图形优先，银白发雾枝与道具互动",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:13.932Z",
+      "sha256": "dfe2a8ce7e1c3de0f8f80ac37703d38d5d5e34512f2584e4f9ad3e3ab7548d56",
+      "bytes": 2013889
+    },
+    {
+      "id": "a-562b598a-a4c2-4eb6-a632-6afb86921726",
+      "path": "images/v9/small-size-preview.png",
+      "title": "small-size-preview.png",
+      "note": "整套 13 枚图标的 64 与 32 像素对照，包含 v8 两枚动作样稿",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:51:57.615Z",
+      "sha256": "2f589f2b91582ce5e821da07ec8196e376f8bb9e8367dcdf2925c05c999677b8",
+      "bytes": 183229
+    },
+    {
+      "id": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+      "path": "images/v10/image-compressor.png",
+      "title": "图片压缩 · 天空修正版",
+      "note": "清理天空斑块，保留按压箭头的动作与圆角透明",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-12T09:59:14.258Z",
+      "sha256": "28699c27c61586dbdf49a7f36a66156f93201cb52f130a8c176cc95c9ea1bc86",
+      "bytes": 1460456
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-12T05:31:47.700Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-12T05:31:53.961Z",
+      "action": "artifact-registered",
+      "artifactId": "a-63316dcc-ccf8-466d-a3d3-e93ee9fe8af3",
+      "path": "images/image-compressor-v1.png",
+      "storage": "saved",
+      "sha256": "e364264108153c44b4532276a5fc7e2de4d2fbe18a2ba84b70ebc4cb6332f683"
+    },
+    {
+      "at": "2026-12-12T05:31:54.199Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bf72c63b-ce9f-4bdb-8368-a18f84942b6b",
+      "path": "images/text-draft-v1.png",
+      "storage": "saved",
+      "sha256": "1975c98a99e8b2cd3c0aa7a83fa416c335151accdb7066f1eeceb33f4a56aa49"
+    },
+    {
+      "at": "2026-12-12T05:34:03.734Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
+      "path": "images/image-compressor-v2.png",
+      "storage": "saved",
+      "sha256": "b56581e0c23b92839a4cc897b1f83a30e9e574f0dea233b614baf317aa00f9d8"
+    },
+    {
+      "at": "2026-12-12T05:34:15.087Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8da95f7d-f32f-490c-bb93-47e1a79837a2",
+      "path": "images/text-draft-v2.png",
+      "storage": "saved",
+      "sha256": "4cce73480b5402c7258df40617ed9f609890ae009aa51daba420e923ea390662"
+    },
+    {
+      "at": "2026-12-12T05:37:21.892Z",
+      "action": "artifact-registered",
+      "artifactId": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+      "path": "images/image-compressor-v3.png",
+      "storage": "saved",
+      "sha256": "8544544b494ffeef2105ebb52d03ce8719892023a4861fffa2e910cc4279e0a7"
+    },
+    {
+      "at": "2026-12-12T05:40:21.957Z",
+      "action": "artifact-registered",
+      "artifactId": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
+      "path": "images/image-compressor-v4.png",
+      "storage": "saved",
+      "sha256": "256d405d03c09a7c867816aee6d9996dac145901f1c94479ff89f85c2377e3eb"
+    },
+    {
+      "at": "2026-12-12T05:40:22.123Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d3d8597c-8abe-498d-88fb-c2c5893b8614",
+      "path": "images/clipboard-tray-v2.png",
+      "storage": "saved",
+      "sha256": "316a06b7f4c189fdeac24fd9ede25465bc027a6ea7c9f280a46cc6b2f01ed89b"
+    },
+    {
+      "at": "2026-12-12T05:40:22.295Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c540a8d4-dbe5-4893-b9cb-0c5ccf99d1ed",
+      "path": "images/browser-v2.png",
+      "storage": "saved",
+      "sha256": "2fcef64096be7dfff1f4793f150b8ec381ff96d0b8846081ba0b20e97806d191"
+    },
+    {
+      "at": "2026-12-12T06:08:31.068Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f0b9859f-1dd0-49d8-a113-a014a12cffbb",
+      "path": "images/image-compressor-v5.png",
+      "storage": "saved",
+      "sha256": "b8d2b60d8412875fb069162120ef7a91720d743a5d50af04fe36e1ada781b63a"
+    },
+    {
+      "at": "2026-12-12T06:08:31.203Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ff9c0046-08c7-48c4-a6de-4a2f2adee07f",
+      "path": "images/browser-v3.png",
+      "storage": "saved",
+      "sha256": "9d71ec20170a66c1a450008abfe099b4116d0935ad0dc9ba5d4fdfef4ec73785"
+    },
+    {
+      "at": "2026-12-12T06:08:31.342Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c301d8b9-ba68-4d30-b950-d19608800d65",
+      "path": "images/clipboard-tray-v3.png",
+      "storage": "saved",
+      "sha256": "c1e374318457b28befd1ae8a04b92fdc04dea4fc35462f5f503a4392dee36e62"
+    },
+    {
+      "at": "2026-12-12T06:13:06.652Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
+      "path": "images/image-compressor-v6.png",
+      "storage": "saved",
+      "sha256": "7f245e0a04a7d446b8a763c1c97827414867f96e9fcfb6f555a649c36528d91d"
+    },
+    {
+      "at": "2026-12-12T06:13:06.782Z",
+      "action": "artifact-registered",
+      "artifactId": "a-197f5be1-3a14-4415-a866-e9d4918570af",
+      "path": "images/browser-v4.png",
+      "storage": "saved",
+      "sha256": "58927c6caa044f64e9f4fbd764fba31a58f14ee69e24193f3a1171e9fa876e7c"
+    },
+    {
+      "at": "2026-12-12T06:13:06.931Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
+      "path": "images/clipboard-tray-v4.png",
+      "storage": "saved",
+      "sha256": "4589b42ba45fa16a82da8195241b9f8e0d505bdb75221e66d6d28d47f9a0ab2d"
+    },
+    {
+      "at": "2026-12-12T06:20:04.467Z",
+      "action": "status-changed",
+      "target": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:20:04.652Z",
+      "action": "status-changed",
+      "target": "a-197f5be1-3a14-4415-a866-e9d4918570af",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:20:04.851Z",
+      "action": "status-changed",
+      "target": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:22:58.326Z",
+      "action": "artifact-registered",
+      "artifactId": "a-10e018ed-d961-439b-a1ef-12e70755815a",
+      "path": "images/v7/dnf-auction-calculator.png",
+      "storage": "saved",
+      "sha256": "6b687a326da488e1872b89381847e0f85e9a32616fbf859ff57435441165dd71"
+    },
+    {
+      "at": "2026-12-12T06:22:58.495Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
+      "path": "images/v7/text-draft.png",
+      "storage": "saved",
+      "sha256": "659d7229a96a063bce1dd4f5704d75e991aff6f8f1da38c5e27c73eda5f59764"
+    },
+    {
+      "at": "2026-12-12T06:22:58.637Z",
+      "action": "artifact-registered",
+      "artifactId": "a-df51088b-4edd-4a00-86a0-071caf79407a",
+      "path": "images/v7/text-transform.png",
+      "storage": "saved",
+      "sha256": "59d22bc97acf970a34fefbe2fcd4ccc9c3dda6b92751806a851e8afc43f18bb7"
+    },
+    {
+      "at": "2026-12-12T06:22:58.790Z",
+      "action": "artifact-registered",
+      "artifactId": "a-888c3425-3994-467d-b410-19d62a45ed9c",
+      "path": "images/v7/prompt-composer-role.png",
+      "storage": "saved",
+      "sha256": "9979071464b75a0e5ab478fefee4dc6a27b38c8fdde518b7c19ce4972de376d1"
+    },
+    {
+      "at": "2026-12-12T06:22:58.970Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
+      "path": "images/v7/prompt-composer-scene.png",
+      "storage": "saved",
+      "sha256": "684560ce534ea4bdfa1d8c78d126f24737744f2fa1c0070e57ef02d0a6432878"
+    },
+    {
+      "at": "2026-12-12T06:22:59.127Z",
+      "action": "artifact-registered",
+      "artifactId": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
+      "path": "images/v7/scene-categories.png",
+      "storage": "saved",
+      "sha256": "c089fd605758cc1411b42a857c17edc46f759e734826c010140e405d5f2547f1"
+    },
+    {
+      "at": "2026-12-12T06:22:59.311Z",
+      "action": "artifact-registered",
+      "artifactId": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
+      "path": "images/v7/scene-preview.png",
+      "storage": "saved",
+      "sha256": "8d2334a59f5cc11261c1f97f70fc23e0cd5e0ea69782dbfe1918b911d2b4f851"
+    },
+    {
+      "at": "2026-12-12T06:22:59.535Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
+      "path": "images/v7/scene-manager.png",
+      "storage": "saved",
+      "sha256": "d7485eadf538910230c6e7b4cb78cdcde8479a7da3b21e92df506945cbb8a90e"
+    },
+    {
+      "at": "2026-12-12T06:22:59.744Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b7887942-ba77-4eea-82fd-ef6944899211",
+      "path": "images/v7/gilbert-obfuscator.png",
+      "storage": "saved",
+      "sha256": "dcd46599895ffa008c0b844b4f0f4214a896692d4d854c4d04ca2048a784238f"
+    },
+    {
+      "at": "2026-12-12T06:22:59.973Z",
+      "action": "artifact-registered",
+      "artifactId": "a-17084bc5-c56a-4195-929c-c306eaabc616",
+      "path": "images/v7/config-hub.png",
+      "storage": "saved",
+      "sha256": "3ce94d10ee829b0f2793afb8fb597080b02b558364edc2a02abe0a1614592904"
+    },
+    {
+      "at": "2026-12-12T06:23:00.368Z",
+      "action": "status-changed",
+      "target": "a-10e018ed-d961-439b-a1ef-12e70755815a",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:00.677Z",
+      "action": "status-changed",
+      "target": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:00.986Z",
+      "action": "status-changed",
+      "target": "a-df51088b-4edd-4a00-86a0-071caf79407a",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:01.278Z",
+      "action": "status-changed",
+      "target": "a-888c3425-3994-467d-b410-19d62a45ed9c",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:01.588Z",
+      "action": "status-changed",
+      "target": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:01.970Z",
+      "action": "status-changed",
+      "target": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:02.291Z",
+      "action": "status-changed",
+      "target": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:02.614Z",
+      "action": "status-changed",
+      "target": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:02.899Z",
+      "action": "status-changed",
+      "target": "a-b7887942-ba77-4eea-82fd-ef6944899211",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:23:03.267Z",
+      "action": "status-changed",
+      "target": "a-17084bc5-c56a-4195-929c-c306eaabc616",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T06:50:44.287Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+      "path": "images/v8/image-compressor.png",
+      "storage": "saved",
+      "sha256": "68682d2e4959a024c39d1be5f59ecfe79873e6c8ed99484878959c881deee9e7"
+    },
+    {
+      "at": "2026-12-12T06:50:44.491Z",
+      "action": "artifact-registered",
+      "artifactId": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+      "path": "images/v8/browser.png",
+      "storage": "saved",
+      "sha256": "06a8b561319918ef91ccb43a01831be040cbcbb4cac0b3181e8e5ac9512af520"
+    },
+    {
+      "at": "2026-12-12T06:50:44.968Z",
+      "action": "artifact-registered",
+      "artifactId": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+      "path": "images/v8/small-size-preview.png",
+      "storage": "saved",
+      "sha256": "f73c195c6487295608927f0eb059d07f2b764ffaa0e6281d9230dbd0889bc6b9"
+    },
+    {
+      "at": "2026-12-12T09:51:54.633Z",
+      "action": "artifact-registered",
+      "artifactId": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
+      "path": "images/v9/dnf-auction-calculator.png",
+      "storage": "saved",
+      "sha256": "6c4bac113a503ee2d24481297294203cf0186b30d0992bcc41c2f74978942fb8"
+    },
+    {
+      "at": "2026-12-12T09:51:54.799Z",
+      "action": "artifact-registered",
+      "artifactId": "a-59a62103-dc87-4680-86c3-e85630dafd21",
+      "path": "images/v9/text-draft.png",
+      "storage": "saved",
+      "sha256": "ceb33dc5d23fc9805863c58271eb93bb227e4dbca94ea8a371c14cf54bf206ea"
+    },
+    {
+      "at": "2026-12-12T09:51:54.952Z",
+      "action": "artifact-registered",
+      "artifactId": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
+      "path": "images/v9/text-transform.png",
+      "storage": "saved",
+      "sha256": "a2ad7787f19e99300d110b3bd4b7e93b5c60aa3b747c21d0353420e11df8eb07"
+    },
+    {
+      "at": "2026-12-12T09:51:55.114Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
+      "path": "images/v9/prompt-composer-role.png",
+      "storage": "saved",
+      "sha256": "f1e6bc599489cd435feb7a6b9d711b4d1b6a828dae186025b3bffc53d73affd6"
+    },
+    {
+      "at": "2026-12-12T09:51:55.276Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
+      "path": "images/v9/prompt-composer-scene.png",
+      "storage": "saved",
+      "sha256": "b377867941f818960780271851c351d1980654f5c853c7c514494889e9ecd3f8"
+    },
+    {
+      "at": "2026-12-12T09:51:55.434Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
+      "path": "images/v9/scene-categories.png",
+      "storage": "saved",
+      "sha256": "372ba6a251ebc3ebbe3b9497f0bb94c38d1d0aa8f05845686b7e580e0518b68d"
+    },
+    {
+      "at": "2026-12-12T09:51:55.584Z",
+      "action": "artifact-registered",
+      "artifactId": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
+      "path": "images/v9/scene-preview.png",
+      "storage": "saved",
+      "sha256": "dc8c0a8fa7111e067f2dfbe806a670948526c542b24c7ff9e14f43cb141cebcf"
+    },
+    {
+      "at": "2026-12-12T09:51:55.748Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
+      "path": "images/v9/scene-manager.png",
+      "storage": "saved",
+      "sha256": "28560d5b1dbf2748d5713a134efc110dc7a592e61d1d9c2b6b1088517eb6ec23"
+    },
+    {
+      "at": "2026-12-12T09:51:55.938Z",
+      "action": "artifact-registered",
+      "artifactId": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
+      "path": "images/v9/gilbert-obfuscator.png",
+      "storage": "saved",
+      "sha256": "75274d8c2fe384785d4f1026bc423c51d9eb7e72d82e25bbf88b4bad5a0c03d6"
+    },
+    {
+      "at": "2026-12-12T09:51:56.128Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
+      "path": "images/v9/config-hub.png",
+      "storage": "saved",
+      "sha256": "100972bbc766b5f30d3aacf28c17679b493c8df9ec3d8b8d42fdf588286b4b89"
+    },
+    {
+      "at": "2026-12-12T09:51:56.297Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
+      "path": "images/v9/clipboard-tray.png",
+      "storage": "saved",
+      "sha256": "dfe2a8ce7e1c3de0f8f80ac37703d38d5d5e34512f2584e4f9ad3e3ab7548d56"
+    },
+    {
+      "at": "2026-12-12T09:51:57.615Z",
+      "action": "artifact-registered",
+      "artifactId": "a-562b598a-a4c2-4eb6-a632-6afb86921726",
+      "path": "images/v9/small-size-preview.png",
+      "storage": "saved",
+      "sha256": "2f589f2b91582ce5e821da07ec8196e376f8bb9e8367dcdf2925c05c999677b8"
+    },
+    {
+      "at": "2026-12-12T09:59:09.621Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+      "path": "images/v10/image-compressor.png",
+      "storage": "saved",
+      "sha256": "28699c27c61586dbdf49a7f36a66156f93201cb52f130a8c176cc95c9ea1bc86"
+    },
+    {
+      "at": "2026-12-12T09:59:10.076Z",
+      "action": "status-changed",
+      "target": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:10.402Z",
+      "action": "status-changed",
+      "target": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:10.774Z",
+      "action": "status-changed",
+      "target": "a-59a62103-dc87-4680-86c3-e85630dafd21",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:11.214Z",
+      "action": "status-changed",
+      "target": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:11.558Z",
+      "action": "status-changed",
+      "target": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:11.882Z",
+      "action": "status-changed",
+      "target": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:12.216Z",
+      "action": "status-changed",
+      "target": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:12.577Z",
+      "action": "status-changed",
+      "target": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:12.918Z",
+      "action": "status-changed",
+      "target": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:13.265Z",
+      "action": "status-changed",
+      "target": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:13.610Z",
+      "action": "status-changed",
+      "target": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:13.932Z",
+      "action": "status-changed",
+      "target": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-12T09:59:14.258Z",
+      "action": "status-changed",
+      "target": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+      "from": "draft",
+      "to": "selected"
+    }
+  ]
+}
