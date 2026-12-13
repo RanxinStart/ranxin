@@ -4,7 +4,7 @@
 
 ## V4 工作区
 
-运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。按 [V4 原始清单](archive/v4/V4-CHECKLIST.md) 逐项验收。功能入口、Archify 扫描与限制见 [V4 报告](archive/v4/V4.md)。
+运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。按 [V4 原始清单](docs/archive/v4/V4-CHECKLIST.md) 逐项验收。功能入口、Archify 扫描与限制见 [V4 报告](docs/archive/v4/V4.md)。
 
 | 目标 | 在根目录执行 |
 |---|---|
@@ -48,7 +48,7 @@ bun run workbench:dev
 
 ## 目录结构
 
-[工作台说明](workbench/README.md) · [归档索引](archive/README.md) · [运维脚本](scripts/ops/)
+[工作台说明](workbench/README.md) · [归档索引](docs/archive/README.md) · [运维脚本](scripts/ops/)
 
 ```text
 .
@@ -59,8 +59,7 @@ bun run workbench:dev
 ├── infra/                   # nginx-gateway、ranxin-data
 ├── projects/                # 独立个人项目
 ├── experiments/             # 实验性项目
-├── archive/                 # 版本清单、验收报告与历史索引
-├── docs/                    # 正式规则、参考及派生展示
+├── docs/                    # 工程规则、参考与历史归档
 └── scripts/                 # 工作台与工程工具
 ```
 

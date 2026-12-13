@@ -902,6 +902,58 @@
         ],
         "reviewedSourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8"
       }
+    },
+    {
+      "id": "archive-index",
+      "source": "docs/archive/README.md",
+      "title": "工程归档索引",
+      "category": "历史背景",
+      "purpose": "按版本查找验收证据，并区分项目状态、Git 历史与本机备份。",
+      "enabled": true,
+      "status": "历史参考，不直接执行",
+      "categoryId": "engineering-archive",
+      "associations": {
+        "topics": [
+          "document-roles",
+          "data-lifecycle"
+        ],
+        "reviewedSourceHash": "26703ccb26657b6b4d4dd429486784f881d1ddff7ff4e483b7485ad85e365bf3"
+      }
+    },
+    {
+      "id": "v4-report",
+      "source": "docs/archive/v4/V4.md",
+      "title": "V4 工作区验收报告",
+      "category": "历史背景",
+      "purpose": "记录 2026-12-13 单仓迁移、架构分析与工作台验收的范围。",
+      "enabled": true,
+      "status": "历史参考，不直接执行",
+      "categoryId": "engineering-archive",
+      "associations": {
+        "topics": [
+          "testing-evidence",
+          "git-releases",
+          "data-lifecycle"
+        ],
+        "reviewedSourceHash": "5c230bb22867d32e06477911eaf2f9d8fabae29e45acd37185fbea1206dd259e"
+      }
+    },
+    {
+      "id": "v4-checklist",
+      "source": "docs/archive/v4/V4-CHECKLIST.md",
+      "title": "V4 逐项验收清单",
+      "category": "历史背景",
+      "purpose": "保留原确认次序与 12 组、165 项实现依据。",
+      "enabled": true,
+      "status": "历史参考，不直接执行",
+      "categoryId": "engineering-archive",
+      "associations": {
+        "topics": [
+          "testing-evidence",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "6f4b4299e271ac5051c5fb11ac800096c608b1ac2108a83c27e198f6aedf1b2d"
+      }
     }
   ],
   "categories": [
@@ -1004,6 +1056,11 @@
           "id": "reviews-lessons",
           "title": "复盘与排障",
           "description": "复核历史问题、可验证根因与规避方式。"
+        },
+        {
+          "id": "engineering-archive",
+          "title": "工程归档",
+          "description": "查阅阶段验收、对应提交和当时的验证范围。"
         }
       ]
     }

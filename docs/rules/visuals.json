@@ -6956,5 +6956,152 @@
         ]
       }
     ]
+  },
+  "archive-index": {
+    "kind": "reference",
+    "intro": "按版本查找验收证据，并区分项目状态、Git 历史与本机备份。",
+    "reviewedSourceHash": "26703ccb26657b6b4d4dd429486784f881d1ddff7ff4e483b7485ad85e365bf3",
+    "sections": [
+      {
+        "id": "evidence",
+        "title": "记录与依据",
+        "type": "flow",
+        "items": [
+          {
+            "title": "验收",
+            "body": "cecd919 记录 V4 初次验收。"
+          },
+          {
+            "title": "迁移",
+            "body": "b76073a 完成应用和基础设施分组。"
+          },
+          {
+            "title": "整理",
+            "body": "05b3735 归整工作台数据与运维脚本。"
+          }
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "适用范围",
+        "type": "compare",
+        "items": [
+          {
+            "title": "可查证",
+            "kind": "good",
+            "points": [
+              "查看 V4 报告及对应清单",
+              "在项目管理页切换归档状态，保留源码路径"
+            ]
+          },
+          {
+            "title": "需另行核验",
+            "kind": "bad",
+            "points": [
+              "仓外原始历史包需要单独保存",
+              "本机导出和技能发布包不能靠 Git 恢复"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "v4-report": {
+    "kind": "reference",
+    "intro": "记录 2026-12-13 单仓迁移、架构分析与工作台验收的范围。",
+    "reviewedSourceHash": "5c230bb22867d32e06477911eaf2f9d8fabae29e45acd37185fbea1206dd259e",
+    "sections": [
+      {
+        "id": "evidence",
+        "title": "记录与依据",
+        "type": "flow",
+        "items": [
+          {
+            "title": "目录分组",
+            "body": "985 个原文件可追踪，应用与基础设施分别归入 apps 和 infra。"
+          },
+          {
+            "title": "分析快照",
+            "body": "迁移前 34 份 Archify 报告，迁移后载入 37 份。"
+          },
+          {
+            "title": "复核",
+            "body": "查看 Git 差异、基线、调用链与桌面交互记录。"
+          }
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "适用范围",
+        "type": "compare",
+        "items": [
+          {
+            "title": "可查证",
+            "kind": "good",
+            "points": [
+              "工作台测试与本机预览",
+              "静态分析和映射到源码的依据"
+            ]
+          },
+          {
+            "title": "需另行核验",
+            "kind": "bad",
+            "points": [
+              "当前线上状态和完整业务联调",
+              "动态 SQL 及运行时依赖"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "v4-checklist": {
+    "kind": "reference",
+    "intro": "保留原确认次序与 12 组、165 项实现依据。",
+    "reviewedSourceHash": "6f4b4299e271ac5051c5fb11ac800096c608b1ac2108a83c27e198f6aedf1b2d",
+    "sections": [
+      {
+        "id": "evidence",
+        "title": "记录与依据",
+        "type": "flow",
+        "items": [
+          {
+            "title": "工作区与架构",
+            "body": "项目管理、地图、单项目探索与 Git 对比。"
+          },
+          {
+            "title": "工程能力",
+            "body": "Archify、健康检查、自动化与 AI 协作。"
+          },
+          {
+            "title": "交付",
+            "body": "桌面交互、数据管理、性能及最终验证。"
+          }
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "适用范围",
+        "type": "compare",
+        "items": [
+          {
+            "title": "可查证",
+            "kind": "good",
+            "points": [
+              "按原文链接查看实现和测试",
+              "通过 v4:verify 检查清单结构和真实工作区链路"
+            ]
+          },
+          {
+            "title": "需另行核验",
+            "kind": "bad",
+            "points": [
+              "勾选状态不能替代当前回归",
+              "视觉审阅和人工核验不计入自动化测试数"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

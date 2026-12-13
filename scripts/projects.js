@@ -113,7 +113,7 @@ function inventory(root, catalog, status, detailed = false) {
         discover(dir + "/");
         continue;
       }
-      if (dir === "archive" || dir === "nginx-generated") continue;
+      if (dir === "nginx-generated") continue;
       if (!rows.has(dir) && !["node_modules", "target", "dist", "build"].includes(child.name)) {
         add(dir, 2, "待登记", "待登记", "discovered");
         errors.push("未登记目录 " + dir);

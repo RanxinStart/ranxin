@@ -32,7 +32,8 @@ export function owner(path: string) {
   const parts = path.split("/");
   const name = parts.at(-1) ?? "";
   if (
-    (!allowed.test(name) && !/^docs\/(?:guides|preferences|standards)\/[^/]+\.md$/.test(path)) ||
+    (!allowed.test(name) &&
+      !/^docs\/(?:guides|preferences|standards|archive|archive\/v4)\/[^/]+\.md$/.test(path)) ||
     parts.some((x) => !x || x.length > 150 || ignored.test(x) || sensitive.test(x) || invalid(x))
   )
     return;
