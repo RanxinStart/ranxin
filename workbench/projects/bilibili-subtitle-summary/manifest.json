@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "bilibili-subtitle-summary",
+  "title": "B 站视频下载与字幕总结",
+  "status": "draft",
+  "createdAt": "2026-12-08T14:17:52.586Z",
+  "updatedAt": "2026-12-08T14:20:44.295Z",
+  "artifacts": [
+    {
+      "id": "a-4566e32d-784d-416e-8aa6-6aa8083bcefe",
+      "path": "attachments/孙笑川在2026年做了哪些坏事？（年度总结） [BV1nHkQzMEFB].mp4",
+      "title": "孙笑川在2026年做了哪些坏事？（年度总结） [BV1nHkQzMEFB].mp4",
+      "note": "B 站 BV1nHkQzMEFB 正片，UP 主「带带将军」，1920x1080 H.264 + AAC 立体声，212.4 秒，97 MB；由 bilibili-subtitle-summary v1.2.2 下载脚本取得，音频流在 CDN SSL 中断后经分块重试补下并合并",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-08T14:20:44.114Z",
+      "sha256": "92e4e2538dbf723d433010ed8a04a068ebebfa09dcec7aad84524116065e1292",
+      "bytes": 101534085
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-08T14:17:52.586Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-08T14:20:44.295Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4566e32d-784d-416e-8aa6-6aa8083bcefe",
+      "path": "attachments/孙笑川在2026年做了哪些坏事？（年度总结） [BV1nHkQzMEFB].mp4",
+      "storage": "saved",
+      "sha256": "92e4e2538dbf723d433010ed8a04a068ebebfa09dcec7aad84524116065e1292"
+    }
+  ]
+}

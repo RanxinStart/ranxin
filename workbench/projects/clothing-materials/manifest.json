@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "id": "clothing-materials",
+  "title": "服饰素材库",
+  "status": "draft",
+  "createdAt": "2026-12-11T02:21:16.024Z",
+  "updatedAt": "2026-12-11T16:04:48.726Z",
+  "artifacts": [
+    {
+      "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
+      "path": "images/golden-branch/金枝系带裙_三视图与细节_2026-12-04.png",
+      "title": "金枝系带裙_三视图与细节_2026-12-04.png",
+      "note": "OC 原 v3.1 预选。独立正、侧、背及部件细节，可作排版样板。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T02:26:56.397Z",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0",
+      "bytes": 2064744
+    },
+    {
+      "id": "a-7efcef60-95ae-4220-96f3-dcd6a386f500",
+      "path": "images/silver-branch/银枝叠裾裙_服饰拆解_2026-12-11.png",
+      "title": "银枝叠裾裙_服饰拆解_2026-12-11.png",
+      "note": "来自雾枝当前高清设计稿的配套素材。无人物部件拆解，独立整套多视角待补。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T02:26:56.534Z",
+      "sha256": "5567320054871c5f6537862051c286d24925cf73c11230174ce1d297b5ef5109",
+      "bytes": 1623193
+    },
+    {
+      "id": "a-6595187d-590d-4ef0-9445-e4eba49004e2",
+      "path": "images/academy-uniform/学院制服_结构图_v1.png",
+      "title": "学院制服_结构图_v1.png",
+      "note": "OC 学院制服结构探索 v1。整体效果获认可，含独立正背面和部件，侧面待补。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T02:26:56.697Z",
+      "sha256": "946a144e2eeff744b7e6d0016305a6030c40f119c468efe43acceb967ad241e6",
+      "bytes": 1943469
+    },
+    {
+      "id": "a-b5d7e73c-004b-4c0d-aa50-51b60dd48f34",
+      "path": "images/academy-uniform/学院制服_校徽原图.png",
+      "title": "学院制服_校徽原图.png",
+      "note": "OC 校徽原稿，学院制服校徽的形状依据。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T02:26:56.847Z",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298",
+      "bytes": 36935
+    },
+    {
+      "id": "a-d3835864-d1af-4ddf-a322-6fb7f925a534",
+      "path": "images/astrology-dress/星象主题裙装_三视图与拆解_v1.png",
+      "title": "星象主题裙装_三视图与拆解_v1.png",
+      "note": "用户随消息提供的展示板，沿用图中暂定款名。含无人物正侧背、部件拆解及局部；腰封内里和侧边固定方式待补。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T12:41:48.125Z",
+      "sha256": "7b6cffe0941afa165c09df35466606b1995c09a713e5cee7b6e0b7b07803dd2a",
+      "bytes": 2323658
+    },
+    {
+      "id": "a-acb83c4d-273f-4a8a-abc7-a296cbf32542",
+      "path": "images/academy-cape-set/学院披风套装_设定图_v1.jpg",
+      "title": "学院披风套装_设定图_v1.jpg",
+      "note": "用户随消息提供的服装设定图，款名沿用图中标注「学院披风套装（白蓝粉）」。含正面、侧面（左）、背面、侧面（右）四视图，完整部件拆解（披风、短袖衬衫、百褶裙、领口蝴蝶结、侧边绑带蝴蝶结、乐福鞋、贝雷帽），领口与蝴蝶结、披风领片与滚边、短袖袖口、百褶裙格纹、贝雷帽装饰、过膝袜绑带六处细节特写，以及基础结构与配色参考。仅还原参考图可见结构与配色。待补：格纹具体格线与宽度、披风闭合方式（暗扣/系带）、帽子佩戴角度与固定方式。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T15:21:56.774Z",
+      "sha256": "81b68832cbeb752d36d1b70134a32340f1b855fb7dfb663f7de1cf5846cf20c2",
+      "bytes": 219575
+    },
+    {
+      "id": "a-c030f2ed-cf4e-4e31-a54f-061890fbe794",
+      "path": "images/academy-uniform-set/学院制服套装_设定图_v1.jpg",
+      "title": "学院制服套装_设定图_v1.jpg",
+      "note": "用户随消息提供的服装设定图，款名沿用图中标注「学院制服套装（蓝白红）」，与素材库已有的深蓝紫长袖「学院制服」为不同款。含正面、侧面（左）、背面、侧面（右）四视图，完整部件拆解（短袖外套、内搭衬衫、百褶裙、领巾/水手结、短袜、乐福鞋），领口与水手领、臂章（左臂）、袖口、外套口袋（双侧）、裙摆与层叠下摆、后领（水手领）六处细节特写，以及基础信息（上装/下装/配饰/鞋袜/主要配色/面料观感/衣长比例）。来源为参考图2（右侧实拍/立绘）中的整套制服，仅展示可见上装、裙装、袜子与鞋。待补：裙摆内白色不规则下摆的具体剪裁形状与弧度分布、内搭衬衫具体版型（是否有收腰/褶线）、外套正面门襟金色形状与数量（参考图可见为2枚，待核实）、臂章图案细节。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-11T16:04:48.725Z",
+      "sha256": "92fe85a3e98b57f970c82b17245604eed116bf38e052f4f96debccee64d4251c",
+      "bytes": 277352
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-11T02:21:16.024Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-11T02:21:16.231Z",
+      "action": "artifact-registered",
+      "artifactId": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
+      "path": "images/golden-branch/turnaround-2026-12-04.png",
+      "storage": "saved",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0"
+    },
+    {
+      "at": "2026-12-11T02:21:16.398Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7efcef60-95ae-4220-96f3-dcd6a386f500",
+      "path": "images/silver-branch/breakdown-2026-12-11.png",
+      "storage": "saved",
+      "sha256": "5567320054871c5f6537862051c286d24925cf73c11230174ce1d297b5ef5109"
+    },
+    {
+      "at": "2026-12-11T02:21:16.567Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6595187d-590d-4ef0-9445-e4eba49004e2",
+      "path": "images/academy-uniform/structure-v1.png",
+      "storage": "saved",
+      "sha256": "946a144e2eeff744b7e6d0016305a6030c40f119c468efe43acceb967ad241e6"
+    },
+    {
+      "at": "2026-12-11T02:21:16.752Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b5d7e73c-004b-4c0d-aa50-51b60dd48f34",
+      "path": "images/academy-uniform/emblem-original.png",
+      "storage": "saved",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298"
+    },
+    {
+      "at": "2026-12-11T02:26:56.399Z",
+      "action": "artifact-registered",
+      "artifactId": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
+      "path": "images/golden-branch/金枝系带裙_三视图与细节_2026-12-04.png",
+      "storage": "saved",
+      "sha256": "79b9317920b4bde4e065b110cd774431ae637ef4dfc073692a50ea5f66e80ea0"
+    },
+    {
+      "at": "2026-12-11T02:26:56.536Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7efcef60-95ae-4220-96f3-dcd6a386f500",
+      "path": "images/silver-branch/银枝叠裾裙_服饰拆解_2026-12-11.png",
+      "storage": "saved",
+      "sha256": "5567320054871c5f6537862051c286d24925cf73c11230174ce1d297b5ef5109"
+    },
+    {
+      "at": "2026-12-11T02:26:56.700Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6595187d-590d-4ef0-9445-e4eba49004e2",
+      "path": "images/academy-uniform/学院制服_结构图_v1.png",
+      "storage": "saved",
+      "sha256": "946a144e2eeff744b7e6d0016305a6030c40f119c468efe43acceb967ad241e6"
+    },
+    {
+      "at": "2026-12-11T02:26:56.848Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b5d7e73c-004b-4c0d-aa50-51b60dd48f34",
+      "path": "images/academy-uniform/学院制服_校徽原图.png",
+      "storage": "saved",
+      "sha256": "7f57539c86b1ad65af98dd1ba14060409b948b8c84853cb8b68d53925736e298"
+    },
+    {
+      "at": "2026-12-11T12:41:48.127Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d3835864-d1af-4ddf-a322-6fb7f925a534",
+      "path": "images/astrology-dress/星象主题裙装_三视图与拆解_v1.png",
+      "storage": "saved",
+      "sha256": "7b6cffe0941afa165c09df35466606b1995c09a713e5cee7b6e0b7b07803dd2a"
+    },
+    {
+      "at": "2026-12-11T15:21:56.775Z",
+      "action": "artifact-registered",
+      "artifactId": "a-acb83c4d-273f-4a8a-abc7-a296cbf32542",
+      "path": "images/academy-cape-set/学院披风套装_设定图_v1.jpg",
+      "storage": "saved",
+      "sha256": "81b68832cbeb752d36d1b70134a32340f1b855fb7dfb663f7de1cf5846cf20c2"
+    },
+    {
+      "at": "2026-12-11T16:04:48.726Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c030f2ed-cf4e-4e31-a54f-061890fbe794",
+      "path": "images/academy-uniform-set/学院制服套装_设定图_v1.jpg",
+      "storage": "saved",
+      "sha256": "92fe85a3e98b57f970c82b17245604eed116bf38e052f4f96debccee64d4251c"
+    }
+  ]
+}
