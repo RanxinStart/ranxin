@@ -1,0 +1,25 @@
+{
+  "id": "renpy",
+  "name": "Ren'Py",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "Ren'Py 引擎插件：识别 game/ 与 .rpy/.rpyc/.rpa，列出 RPA-3.0 条目，从 .rpy 源码取对话文本并生成同相对路径覆盖补丁。二进制 .rpyc 与无法解析的 RPA 明确标记能力边界。安装与还原由宿主负责。本机无真实样本，按公开格式规范实现，未真机验证。",
+  "engines": [
+    "renpy"
+  ],
+  "capabilities": [
+    "probe",
+    "unpack",
+    "collect",
+    "apply"
+  ],
+  "provides": [
+    "engine.probe",
+    "archive.unpack",
+    "translate.file"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-renpy.exe"
+  }
+}

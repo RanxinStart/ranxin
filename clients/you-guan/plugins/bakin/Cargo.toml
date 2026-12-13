@@ -1,0 +1,13 @@
+[package]
+name = "youguan-plugin-bakin"
+version = "0.1.0"
+edition = "2021"
+description = "YouGuan 引擎插件：RPG Developer Bakin（文件通道：文本/JSON 资源取词与回写；二进制工程 *.agtb 明确 UNSUPPORTED_VARIANT）"
+
+[[bin]]
+name = "youguan-plugin-bakin"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"

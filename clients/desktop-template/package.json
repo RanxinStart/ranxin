@@ -1,0 +1,38 @@
+{
+  "name": "desktop-template",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "lint": "biome check .",
+    "typecheck": "vue-tsc --build",
+    "check": "biome check . && vue-tsc --build",
+    "build": "vite build",
+    "test": "bun test tests",
+    "native:check": "cargo check --locked --manifest-path src-tauri/Cargo.toml",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build --no-bundle"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.11.1",
+    "@vueuse/core": "^14.3.0",
+    "vue": "^3.5.38",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.4",
+    "@tailwindcss/vite": "^4.3.1",
+    "@tauri-apps/cli": "2.8.4",
+    "@types/node": "^24.13.2",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "tailwindcss": "^4.3.1",
+    "typescript": "6.0.3",
+    "vite": "^8.1.0",
+    "vue-tsc": "3.3.14"
+  }
+}

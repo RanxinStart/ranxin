@@ -1,0 +1,47 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-tint: var(--tint);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --paper: #f4f7fb;
+    --panel: #fff;
+    --line: #d7e2eb;
+    --ink: #1b2b40;
+    --muted: #506681;
+    --brand: #175c9c;
+    --tint: #e1efff;
+  }
+  .dark {
+    color-scheme: dark;
+    --paper: #101925;
+    --panel: #172333;
+    --line: #314157;
+    --ink: #f2f6ff;
+    --muted: #a9bcd7;
+    --brand: #8cc9ff;
+    --tint: #243e58;
+  }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "youguan-plugin-cirnojs"
+version = "0.1.0"
+edition = "2021"
+description = "YouGuan 引擎插件：RPG Maker MV/MZ（识别工程结构；读写由运行时注入通道执行）"
+
+[[bin]]
+name = "youguan-plugin-cirnojs"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"

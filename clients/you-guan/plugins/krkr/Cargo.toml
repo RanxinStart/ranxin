@@ -1,0 +1,15 @@
+[package]
+name = "youguan-plugin-krkr"
+version = "0.1.0"
+edition = "2021"
+description = "YouGuan 引擎插件：KiriKiri 2 / Z（XP3 解包、KAG 取词、脚本覆盖补丁）"
+
+[[bin]]
+name = "youguan-plugin-krkr"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"
+flate2 = "1"
+encoding_rs = "0.8"

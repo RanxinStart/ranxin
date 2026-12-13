@@ -1,0 +1,333 @@
+/*
+ * 边框动画效果集合
+ * 版本: 1.0
+ * 说明: 使用position: relative和伪元素实现的边框动画效果，不影响原有样式
+ *
+ * 使用方法:
+ * 1. 直接将动画类添加到需要添加边框动画的元素上
+ * 2. 元素的原有样式会保持不变
+ * 3. 动画效果通过伪元素实现，不会影响元素的交互
+ *
+ * 动画类列表:
+ *
+ * 1. .border-gradient-animate
+ *    - 效果: 渐变边框动画，蓝色渐变循环
+ *    - 示例: <div class="border-gradient-animate">渐变边框</div>
+ *
+ * 2. .border-pulse
+ *    - 效果: 脉冲边框，边框颜色向外扩散
+ *    - 示例: <div class="border-pulse">脉冲边框</div>
+ *
+ * 3. .border-flow
+ *    - 效果: 流动边框，粉橙渐变左右流动
+ *    - 示例: <div class="border-flow">流动边框</div>
+ *
+ * 4. .border-neon
+ *    - 效果: 霓虹边框，粉紫蓝渐变霓虹效果
+ *    - 示例: <div class="border-neon">霓虹边框</div>
+ *
+ * 5. .border-wave
+ *    - 效果: 波动边框，绿色边框向外波动
+ *    - 示例: <div class="border-wave">波动边框</div>
+ *
+ * 6. .border-rainbow
+ *    - 效果: 彩虹边框，彩虹色渐变循环
+ *    - 示例: <div class="border-rainbow">彩虹边框</div>
+ *
+ * 7. .border-glow
+ *    - 效果: 点亮边框，鼠标悬停时边框变黄并发光
+ *    - 示例: <div class="border-glow">点亮边框</div>
+ *
+ * 8. .border-dash-flow
+ *    - 效果: 虚线流动，红色虚线边框颜色变化
+ *    - 示例: <div class="border-dash-flow">虚线流动</div>
+ */
+
+/* 边框动画效果集合 */
+
+/* 渐变边框动画 */
+.border-gradient-animate {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3px solid transparent;
+    background: linear-gradient(45deg, #00c6ff, #0072ff, #00c6ff) border-box;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: border-gradient-animate 3s ease infinite;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 3px);
+  }
+}
+
+@keyframes border-gradient-animate {
+  0% {
+    background: linear-gradient(45deg, #00c6ff, #0072ff, #00c6ff) border-box;
+  }
+  25% {
+    background: linear-gradient(45deg, #0072ff, #00c6ff, #0072ff) border-box;
+  }
+  50% {
+    background: linear-gradient(45deg, #00c6ff, #0072ff, #00c6ff) border-box;
+  }
+  75% {
+    background: linear-gradient(45deg, #0072ff, #00c6ff, #0072ff) border-box;
+  }
+  100% {
+    background: linear-gradient(45deg, #00c6ff, #0072ff, #00c6ff) border-box;
+  }
+}
+
+/* 脉冲边框 */
+.border-pulse {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 2px solid var(--theme-color);
+    animation: border-pulse 4s ease infinite;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 2px);
+  }
+}
+
+@keyframes border-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--theme-color-2);
+    border-color: var(--theme-color-2);
+  }
+  50% {
+    box-shadow: 0 0 0 15px var(--theme-color);
+    border-color: var(--theme-color);
+  }
+  100% {
+    box-shadow: 0 0 0 0 var(--theme-color-2);
+    border-color: var(--theme-color-2);
+  }
+}
+
+/* 流动边框 */
+.border-flow {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3px solid transparent;
+    background: linear-gradient(90deg, #ff0080, #ff8c00, #ff0080) border-box;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    background-size: 200% 100%;
+    animation: border-flow 3s linear infinite;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 3px);
+  }
+}
+
+@keyframes border-flow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 200% 0%;
+  }
+}
+
+/* 霓虹边框 */
+.border-neon {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 2px solid transparent;
+    background: linear-gradient(45deg, #ff00cc, #333399, #00ccff) border-box;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: border-neon 1.5s ease-in-out infinite alternate;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 2px);
+  }
+}
+
+@keyframes border-neon {
+  0% {
+    box-shadow:
+      0 0 5px #ff00cc,
+      0 0 10px #ff00cc,
+      0 0 15px #ff00cc;
+  }
+  100% {
+    box-shadow:
+      0 0 10px #00ccff,
+      0 0 20px #00ccff,
+      0 0 30px #00ccff;
+  }
+}
+
+/* 波动边框 */
+.border-wave {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    border: 2px solid #00ff88;
+    border-radius: 8px;
+    animation: border-wave 2s ease infinite;
+    animation-delay: 0.5s;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 2px);
+  }
+}
+
+@keyframes border-wave {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* 彩虹边框 */
+.border-rainbow {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3px solid transparent;
+    background: linear-gradient(
+        90deg,
+        #ff0000,
+        #ff8000,
+        #ffff00,
+        #80ff00,
+        #00ff80,
+        #00ffff,
+        #0080ff,
+        #8000ff,
+        #ff00ff,
+        #ff0000
+      )
+      border-box;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    background-size: 1000% 100%;
+    animation: border-rainbow 4s linear infinite;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 3px);
+  }
+}
+
+@keyframes border-rainbow {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 0%;
+  }
+}
+
+/* 点亮边框 */
+.border-glow {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3px solid #444;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 3px);
+  }
+
+  &:hover::after {
+    border-color: #ffd700;
+    box-shadow:
+      0 0 20px rgba(255, 215, 0, 0.5),
+      inset 0 0 20px rgba(255, 215, 0, 0.1);
+  }
+}
+
+/* 虚线流动 */
+.border-dash-flow {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3px dashed #ff6b6b;
+    animation: border-dash-flow 1s linear infinite;
+    pointer-events: none;
+    border-radius: var(--border-animate-radius);
+    border-width: var(--border-animate-width, 3px);
+  }
+}
+
+@keyframes border-dash-flow {
+  0% {
+    border-color: #ff6b6b;
+  }
+  50% {
+    border-color: #ff9e9e;
+  }
+  100% {
+    border-color: #ff6b6b;
+  }
+}

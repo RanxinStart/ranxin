@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "YouGuan",
+  "version": "0.1.0",
+  "identifier": "com.you-guan.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/you-guan-web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "YouGuan",
+        "width": 1280,
+        "height": 720,
+        "alwaysOnTop": false,
+        "decorations": false,
+        "fullscreen": false,
+        "maximizable": true,
+        "resizable": true,
+        "skipTaskbar": false,
+        "backgroundColor": "#0a0a12"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": [],
+    "icon": [
+      "../public/icons/32x32.png",
+      "../public/icons/128x128.png",
+      "../public/icons/128x128@2x.png",
+      "../public/icons/icon.icns",
+      "../public/icons/icon.ico"
+    ]
+  }
+}

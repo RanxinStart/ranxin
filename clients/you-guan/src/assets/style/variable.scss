@@ -1,0 +1,96 @@
+@use "sass:color";
+
+// 主题色 - 粉紫二次元风格
+$theme-color: #ff6b9d;
+$theme-color-secondary: #c850c0;
+
+:root {
+  --shadow-low: 0 0 8px rgba(0, 0, 0, 0.3);
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-high: 0 2px 2px rgba(0, 0, 0, 0.3), 0 4px 4px rgba(0, 0, 0, 0.3),
+    0 8px 8px rgba(0, 0, 0, 0.3);
+  //  文本颜色
+  --text-color: #e8e8f0;
+  --text-color-1: #b8b8c8;
+  --text-color-2: #888898;
+  --text-color-3: #686878;
+  //  主题色对比色(以主题色为背景的字体颜色)
+  --theme-recolor: #fff;
+  // 主题色
+  --theme-color: #{$theme-color};
+  --theme-color-secondary: #{$theme-color-secondary};
+  //  主题色 混白 1~5
+  --theme-color-0: #{color.mix($theme-color, #fff, 12%)};
+  --theme-color-1: #{color.mix($theme-color, #fff, 5%)};
+  --theme-color-2: #{color.mix($theme-color, #fff, 27%)};
+  --theme-color-3: #{color.mix($theme-color, #fff, 50%)};
+  --theme-color-4: #{color.mix($theme-color, #fff, 72%)};
+  --theme-color-5: #{color.mix($theme-color, #fff, 95%)};
+  //  主题色 混黑 6~10
+  --theme-color-6: #{color.mix($theme-color, #000, 95%)};
+  --theme-color-7: #{color.mix($theme-color, #000, 72%)};
+  --theme-color-8: #{color.mix($theme-color, #000, 50%)};
+  --theme-color-9: #{color.mix($theme-color, #000, 27%)};
+  --theme-color-10: #{color.mix($theme-color, #000, 5%)};
+  // 背景色
+  --bg-color: #1a1a38;
+  --bg-color-secondary: #22224a;
+  //  激活颜色
+  --active-color: var(--theme-color);
+  // 主题色 rgb 值（用于 rgba 透明度）
+  --theme-color-rgb: 255, 107, 157;
+  --theme-color-secondary-rgb: 200, 80, 192;
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // 语义化颜色变量 - 所有组件必须使用这些变量，禁止硬编码颜色值
+  // ═══════════════════════════════════════════════════════════════════════════════
+
+  // 主题色补充
+  --color-primary: #ff8fa3;           // 主色-粉红
+  --color-primary-light: #ffb7c5;     // 主色-浅粉红
+  --color-primary-deep: #ff6b9d;      // 主色-深粉红
+  --color-secondary: #9370db;         // 副色-紫色
+  --color-secondary-light: #d4a5ff;   // 副色-浅紫
+  --color-secondary-deep: #c850c0;    // 副色-深紫
+
+  // 状态色
+  --color-danger: #ef4444;            // 错误/危险
+
+  // 背景色
+  --color-bg-deepest: #1a1a38;        // 最深背景
+  --color-bg-deep: #23234a;           // 深色背景（sidebar/titlebar）
+  --color-bg-dark: #2a2a58;           // 暗色背景
+  --color-bg-panel: #343468;          // 面板背景
+  --color-bg-card: #24244c;           // 卡片背景
+
+  // 文字色补充
+  --color-text-primary: #e8e8f0;      // 主要文字
+  --color-text-white: #fff;           // 白色文字
+  --color-text-muted: rgba(232,232,240,0.5);   // 次要文字
+  --color-text-muted-2: rgba(232,232,240,0.6); // 次要文字
+  --color-text-muted-3: rgba(232,232,240,0.7); // 次要文字
+
+  // 边框色
+  --color-border-purple: rgba(147,112,219,0.22);   // 紫色边框-最淡
+  --color-border-purple-2: rgba(147,112,219,0.3);  // 紫色边框-淡
+  --color-border-purple-3: rgba(147,112,219,0.42); // 紫色边框-中
+  --color-border-purple-4: rgba(147,112,219,0.55); // 紫色边框-深
+  --color-border-pink: rgba(255,143,163,0.35);     // 粉红边框
+  --color-border-pink-hover: rgba(255,143,163,0.6);// 粉红边框-hover
+
+  // 半透明背景色
+  --color-bg-purple-subtle: rgba(147,112,219,0.18);
+  --color-bg-purple: rgba(147,112,219,0.25);
+  --color-bg-pink-subtle: rgba(255,143,163,0.12);
+  --color-bg-pink: rgba(255,143,163,0.18);
+  --color-bg-pink-active: rgba(255,143,163,0.25);
+  --color-bg-input: rgba(42,42,88,0.9);
+  --color-bg-input-dark: rgba(26,26,56,0.5);
+
+  // 阴影色
+  --color-shadow-pink: rgba(255,143,163,0.3);
+  --color-shadow-pink-strong: rgba(255,143,163,0.4);
+
+  // 布局尺寸
+  --title-bar-height: 36px;
+}

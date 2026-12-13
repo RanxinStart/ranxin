@@ -1,0 +1,7 @@
+env = false
+
+[install]
+registry = "https://registry.npmmirror.com/"
+
+[run]
+bun = true

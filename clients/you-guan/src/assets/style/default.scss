@@ -1,0 +1,38 @@
+body {
+  color: var(--text-color);
+  background-color: var(--bg-color);
+  // 禁用鼠标文本选择
+  user-select: none;
+  // 禁用鼠标右键
+  context-menu: none;
+}
+
+/* 让 naive-ui 的弹层（modal/drawer/mask）避开顶部标题栏 */
+.n-drawer-container {
+  top: var(--title-bar-height) !important;
+}
+
+.n-modal-mask {
+  top: var(--title-bar-height) !important;
+}
+
+.n-modal-body-content-wrapper {
+  /* modal 内容默认 fixed 居中，向下偏移标题栏一半高度，使其在可用区域内居中 */
+  margin-top: calc(var(--title-bar-height) / 2);
+}
+
+/* 让遮罩淡入更柔和，避免突然弹出 */
+.n-drawer-mask,
+.n-modal-mask {
+  transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 现代CSS Reset */
+// *,
+// *::before,
+// *::after {
+//   box-sizing: border-box;
+//   margin: 0;
+//   padding: 0;
+//   border-color: var(--border-color);
+// }

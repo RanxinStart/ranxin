@@ -1,0 +1,47 @@
+[package]
+name = "YouGuan"
+version = "0.1.0"
+description = "一个基于Tauri的黄[油管]理器"
+authors = ["ranxin"]
+edition = "2021"
+
+# 查看更多键及其定义，请访问 https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# `_lib` 后缀看似冗余但有必要
+# 用于确保库名称唯一性，避免与二进制文件名冲突
+# 这似乎只是 Windows 上的问题，详见 https://github.com/rust-lang/cargo/issues/8519
+name = "you_guan_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+fs_extra = "1.3.0"
+base64 = "0.22.1"
+mime_guess = "2.0.5"
+walkdir = "2.5.0"
+tokio = { version = "1.49.0", features = ["process", "rt-multi-thread", "sync", "io-util", "net", "time"] }
+image = "0.25.9"
+webp = "0.3.1"
+
+# 外部工具 - 琪露诺修改器（RPG Maker MV/MZ CDP 客户端）
+tungstenite = "0.24"
+
+# 引擎插件契约（宿主与插件共用的协议类型），插件本体在 ../plugins
+youguan-plugin-sdk = { path = "../plugins/sdk" }
+
+# 注意：windows crate 依赖已移除。
+# 原用于自研 DLL 注入方案（CreateProcessW/CreateRemoteThread/VirtualAllocEx 等），
+# 现已改用 LocaleEmulator 的 LeCreateProcess 方案，jp_launcher.exe 通过 extern "system"
+# 直接声明 Win32 API（单文件 rustc 编译），主 crate 不再需要 windows crate。
+
+[dev-dependencies]
+tokio = { version = "1.49.0", features = ["macros", "rt-multi-thread", "time"] }

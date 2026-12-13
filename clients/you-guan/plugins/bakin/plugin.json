@@ -1,0 +1,25 @@
+{
+  "id": "bakin",
+  "name": "RPG Developer Bakin",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "RPG Developer Bakin（Agtk）插件：识别 Agtk*.dll / mozjs*.dll / *.agtb / *.agsproj 工程结构；文件通道只处理可识别的文本与 JSON 资源，二进制工程明确标记 UNSUPPORTED_VARIANT，不猜字节。安装与还原由宿主负责。无真实样本，按公开结构规范实现，未真机验证。",
+  "engines": [
+    "bakin"
+  ],
+  "capabilities": [
+    "probe",
+    "unpack",
+    "collect",
+    "apply"
+  ],
+  "provides": [
+    "engine.probe",
+    "archive.unpack",
+    "translate.file"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-bakin.exe"
+  }
+}

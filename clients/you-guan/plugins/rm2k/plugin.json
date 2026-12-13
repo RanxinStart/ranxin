@@ -1,0 +1,26 @@
+{
+  "id": "rm2k",
+  "name": "RPG Maker 2000/2003",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "RPG Maker 2000/2003（RM2K/2K3）引擎插件：识别 RPG_RT.exe + RPG_RT.ldb 并按 LDB 头区分版本，列出明文数据文件，从 LDB/LMU 取词，生成按长度前缀回写的补丁工件。安装与还原由宿主负责。",
+  "engines": [
+    "rpgmaker-2k",
+    "rpgmaker-2k3"
+  ],
+  "capabilities": [
+    "probe",
+    "unpack",
+    "collect",
+    "apply"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-rm2k.exe"
+  },
+  "provides": [
+    "engine.probe",
+    "archive.unpack",
+    "translate.file"
+  ]
+}
