@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { canonicalPath } from "../../../../../scripts/layout.mjs";
@@ -9,23 +9,95 @@ import { AppError } from "../../error.ts";
 const exec = promisify(execFile);
 const suffix = ".baseline.json";
 const valid = /^[a-zA-Z0-9_-]{1,50}$/;
+const maxBytes = 16 * 1024 * 1024;
+interface Coverage {
+  skipped: number;
+  links: number;
+  metadataOnly: number;
+}
 interface Snapshot {
   at: string;
   head: string;
   files: Record<string, string>;
+  coverage?: Coverage;
 }
-function visible(path: string) {
+function legacyVisible(path: string) {
   return !!path && !/(^|\/)\.|secret|credential|\.pem$|\.key$|[:\\\0]/i.test(path);
 }
-async function folder(root: string) {
+function visible(path: string) {
+  if (!path || /[:\\]|^\/|\/\/|\/$/.test(path) || /\p{Cc}/u.test(path)) return false;
+  // Only allow known public dotfiles and source locations with sensitive-looking names.
+  if (/(^|\/)\./.test(path))
+    return (
+      /^(?:[^./][^/]*\/)*\.(?:gitignore|gitattributes|dockerignore|editorconfig|gitkeep)$/.test(
+        path,
+      ) && !/secret|credential/i.test(path)
+    );
+  if (
+    /(^|\/)(id_(rsa|dsa|ecdsa|ed25519)|auth\.json|service[-_]?account[^/]*\.json)(\.|\/|$)|\.(env|pem|key|p12|pfx|jks|keystore|der|kdbx|ppk)(\.|$)/i.test(
+      path,
+    )
+  )
+    return false;
+  if (
+    /(^|\/)(passwords?|tokens?|private[-_]?keys?|api[-_]?keys?)(\.|\/|$)/i.test(path) &&
+    !/\/src\/.*\.(ts|rs|css|vue)$/.test(path)
+  )
+    return false;
+  if (!/secret|credential/i.test(path)) return true;
+  return (
+    path === "docs/standards/secrets-management.md" ||
+    /^apps\/ranxin-control\/web\/src\/(?:types\/credentials\.ts|components\/mcp\/ServiceCredentialReferences\.vue|popup\/credentials\/[\w-]+\.vue)$/.test(
+      path,
+    )
+  );
+}
+async function folder(root: string, create = false) {
   let dir = root;
   for (const part of ["workbench", ".local", "workspace"]) {
     dir = join(dir, part);
+    if (create)
+      await mkdir(dir).catch((error) => {
+        if (error.code !== "EEXIST") throw error;
+      });
     const stat = await lstat(dir).catch(() => null);
     if (!stat) return;
     if (!stat.isDirectory()) throw new AppError(400, "基线目录不能是链接");
   }
   return dir;
+}
+export async function begin(root: string, name = `task-${randomUUID()}`) {
+  if (!valid.test(name)) throw new AppError(400, "无效基线名称");
+  const dir = await folder(root, true);
+  if (!dir) throw new AppError(404, "找不到基线目录");
+  const data = await snapshot(root);
+  const text = `${JSON.stringify(data, null, 2)}\n`;
+  if (Buffer.byteLength(text) > maxBytes) throw new AppError(413, "基线超出大小限制");
+  const temp = join(dir, `${randomUUID()}.tmp`);
+  await writeFile(temp, text, { flag: "wx", mode: 0o600 });
+  try {
+    // A hard link publishes a complete snapshot without replacing a concurrent writer.
+    await link(temp, join(dir, name + suffix));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST")
+      throw new AppError(409, "同名基线已存在，请使用新名称或省略名称");
+    throw error;
+  } finally {
+    await unlink(temp);
+  }
+  return {
+    name,
+    at: data.at,
+    head: data.head,
+    count: Object.keys(data.files).length,
+    coverage: data.coverage,
+  };
+}
+export async function remove(root: string, name: string) {
+  if (!valid.test(name)) throw new AppError(400, "请指定要移除的基线名称");
+  const dir = await folder(root);
+  if (!dir) throw new AppError(404, "未找到基线");
+  await unlink(join(dir, name + suffix));
 }
 export async function list(root: string) {
   const dir = await folder(root);
@@ -44,10 +116,17 @@ async function load(root: string, name: string): Promise<Snapshot> {
   if (!dir) throw new AppError(404, "未找到基线");
   const path = join(dir, name + suffix);
   const stat = await lstat(path).catch(() => null);
-  if (!stat?.isFile() || stat.size > 16 * 1024 * 1024)
+  if (!stat?.isFile() || stat.nlink !== 1 || stat.size > maxBytes)
     throw new AppError(404, "基线不存在或超出限制");
-  const data = JSON.parse(await readFile(path, "utf8"));
+  let data: Snapshot;
+  try {
+    data = JSON.parse(await readFile(path, "utf8"));
+  } catch {
+    throw new AppError(422, "基线无法解析");
+  }
   if (
+    !data ||
+    typeof data.head !== "string" ||
     !/^[0-9a-f]{40,64}$/.test(data.head) ||
     !Number.isFinite(Date.parse(data.at)) ||
     !data.files ||
@@ -55,7 +134,18 @@ async function load(root: string, name: string): Promise<Snapshot> {
     Array.isArray(data.files)
   )
     throw new AppError(422, "基线格式异常");
+  const coverage = data.coverage;
+  if (
+    coverage &&
+    ![coverage.skipped, coverage.links, coverage.metadataOnly].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    )
+  )
+    throw new AppError(422, "基线覆盖范围异常");
   return {
+    coverage: coverage
+      ? { skipped: coverage.skipped, links: coverage.links, metadataOnly: coverage.metadataOnly }
+      : undefined,
     head: data.head,
     at: new Date(data.at).toISOString(),
     files: Object.assign(Object.create(null), data.files),
@@ -72,9 +162,11 @@ export async function snapshot(root: string): Promise<Snapshot> {
       })
     ).stdout;
   const head = (await git("rev-parse", "HEAD")).trim();
-  const paths = (await git("ls-files", "-z", "--cached", "--others", "--exclude-standard"))
+  const entries = (await git("ls-files", "-z", "--cached", "--others", "--exclude-standard"))
     .split("\0")
-    .filter(visible);
+    .filter(Boolean);
+  const paths = entries.filter(visible);
+  const coverage = { skipped: entries.length - paths.length, links: 0, metadataOnly: 0 };
   const files: Record<string, string> = Object.create(null);
   const folders = new Map<string, Promise<boolean>>();
   let index = 0;
@@ -99,10 +191,18 @@ export async function snapshot(root: string): Promise<Snapshot> {
           break;
         }
       }
-      if (!ok) continue;
+      if (!ok) {
+        coverage.links++;
+        continue;
+      }
       const full = join(root, name);
       const st = await lstat(full).catch(() => null);
-      if (!st?.isFile()) continue;
+      if (!st) continue;
+      if (!st.isFile() || st.nlink !== 1) {
+        coverage.links++;
+        continue;
+      }
+      if (st.size > 2e6) coverage.metadataOnly++;
       files[name] =
         st.size > 2e6
           ? st.size + ":" + st.mtimeMs
@@ -112,18 +212,28 @@ export async function snapshot(root: string): Promise<Snapshot> {
     }
   }
   await Promise.all(Array.from({ length: 8 }, collect));
-  return { at: new Date().toISOString(), head, files };
+  return { at: new Date().toISOString(), head, files, coverage };
 }
 export async function compare(root: string, base: string, target = "") {
   const before = await load(root, base);
   const after = target ? await load(root, target) : await snapshot(root);
-  const projects = Object.keys(
-    JSON.parse(await readFile(join(root, "projects.json"), "utf8")),
-  ).filter((p) =>
+  const registry = join(root, "projects.json");
+  const stat = await lstat(registry);
+  if (!stat.isFile() || stat.nlink !== 1) throw new AppError(400, "项目登记表不能是链接");
+  const projects = Object.keys(JSON.parse(await readFile(registry, "utf8"))).filter((p) =>
     /^(?:(?:clients|packages|projects|experiments|apps|infra)\/)?[a-z0-9_-]+$/.test(p),
   );
+  const legacy = !before.coverage || !after.coverage;
+  const limitations = [
+    "仅比较 Git 已跟踪及未忽略的工作树文件，无法识别仅暂存变化或区分并发任务作者。",
+    "隐藏及敏感路径、链接等可能跳过，超过 2 MB 的文件仅比较大小和修改时间。",
+  ];
+  if (legacy)
+    limitations.push("含旧版快照，仅比较新旧版本共同覆盖的路径。请新建基线获取完整范围。");
   const files = [...new Set([...Object.keys(before.files), ...Object.keys(after.files)])]
-    .filter((p) => visible(p) && before.files[p] !== after.files[p])
+    .filter(
+      (p) => visible(p) && (!legacy || legacyVisible(p)) && before.files[p] !== after.files[p],
+    )
     .sort();
   const changes = files.map((path) => ({
     path,
@@ -142,6 +252,8 @@ export async function compare(root: string, base: string, target = "") {
     until: after.at,
     from: before.head,
     to: after.head,
+    coverage: { before: before.coverage ?? null, after: after.coverage ?? null },
+    limitations,
     affected,
     files,
     changes,

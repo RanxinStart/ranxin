@@ -16,6 +16,7 @@
     "project:changed": "bun scripts/projects.js --changed",
     "project:check": "bun scripts/projects.js --check",
     "project:test": "bun test scripts/tests/projects.test.js",
+    "workspace:test": "bun test --timeout 30000 scripts/tests/check-plan.test.ts scripts/tests/task-context.test.ts workbench/server/tests/baselines.test.ts",
     "start": "bun run workbench:dev",
     "workbench": "bun scripts/workbench.js",
     "workbench:check": "bun scripts/workbench.js check",

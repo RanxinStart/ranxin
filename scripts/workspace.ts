@@ -1,30 +1,21 @@
 import { readRegistry, writeRegistry } from "../workbench/server/src/modules/registry/service.ts";
 import { canonicalPath, legacyPath } from "./layout.mjs";
 import { spawnSync } from "node:child_process";
-import { compare, snapshot } from "../workbench/server/src/modules/baselines/service.ts";
-import {
-  existsSync,
-  writeFileSync,
-  readFileSync,
-  renameSync,
-  mkdirSync,
-  lstatSync,
-  readdirSync,
-  unlinkSync,
-} from "node:fs";
-import { resolve, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { runBaseline } from "./task-baselines.ts";
+import { resolveTaskContext } from "./task-context.ts";
+import { checkChanged } from "./check-plan.ts";
+import { resolve, join, relative as relativeTo, isAbsolute } from "node:path";
 import { commands, validCwd, commandEnv } from "./engineering.mts";
 import { projectMap } from "../workbench/server/src/modules/map/service";
-const root = resolve(import.meta.dir, "..");
+const root = resolve(import.meta.dirname, "..");
 const [op, id = "", value = ""] = process.argv.slice(2);
 const file = join(root, "projects.json");
 const catalog = JSON.parse(readFileSync(file, "utf8"));
 const map = await projectMap(root);
 const names = Object.keys(catalog);
-const relative = id
-  .replaceAll("\\", "/")
-  .replace(/^\.\//, "")
-  .replace(root.replaceAll("\\", "/") + "/", "");
+const relative =
+  relativeTo(root, resolve(root, id.replaceAll("\\", "/"))).replaceAll("\\", "/") || ".";
 const alias = names.find((key) =>
   [
     key,
@@ -33,20 +24,19 @@ const alias = names.find((key) =>
     key.split("/").at(-1),
   ].includes(id),
 );
+const inside = !isAbsolute(relative) && relative !== ".." && !relative.startsWith("../");
 const dir =
   alias ??
-  (op === "context"
-    ? (names.find((key) => canonicalPath(relative.toLowerCase()).startsWith(key + "/")) ??
-      ([".", "README.md", "AGENTS.md", "projects.json", "package.json"].includes(relative)
+  (op === "context" && inside
+    ? (names.find((key) => {
+        const path = canonicalPath(relative.toLowerCase());
+        return path === key || path.startsWith(key + "/");
+      }) ??
+      (existsSync(join(root, relative)) ||
+      map.nodes.some((n) => n.files.some((f) => f.path === relative))
         ? "."
         : undefined))
     : undefined);
-const changed = map.nodes.filter((n) => n.changes).map((n) => n.dir);
-function save(path: string, data: unknown) {
-  const tmp = path + "." + process.pid + ".tmp";
-  writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", { flag: "wx" });
-  renameSync(tmp, path);
-}
 async function insights() {
   const { analyze } = await import("../workbench/server/src/modules/insights/mod");
   return analyze(root);
@@ -108,27 +98,7 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
   });
   console.log(id, value);
 } else if (["begin", "report", "snapshots", "remove"].includes(op)) {
-  const name = id || "current";
-  if (!/^[a-zA-Z0-9_-]{1,50}$/.test(name)) throw new Error("无效快照名");
-  let store = root;
-  for (const part of ["workbench", ".local", "workspace"]) {
-    store = join(store, part);
-    if (!existsSync(store)) mkdirSync(store);
-    if (!lstatSync(store).isDirectory()) throw new Error("快照目录不能是链接");
-  }
-  const path = join(store, name + ".baseline.json");
-  if (op === "begin") {
-    const base = await snapshot(root);
-    save(path, base);
-    console.log(name, base.at, base.head, Object.keys(base.files).length);
-  } else if (op === "snapshots")
-    console.log(readdirSync(store).filter((p) => p.endsWith(".baseline.json")));
-  else if (op === "remove") unlinkSync(path);
-  else {
-    const report = await compare(root, name, value);
-    const { changes: _changes, ...summary } = report;
-    console.log(JSON.stringify(summary, null, 2));
-  }
+  await runBaseline(root, op, id, value);
 } else if (op === "scan" || op === "context") {
   const lessons = "docs/troubleshooting/lessons-learned.md";
   const records = existsSync(join(root, lessons))
@@ -139,24 +109,10 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
       map.nodes
         .filter((n) => !id || (id === "--changed" ? n.changes > 0 : n.dir === dir))
         .map((n) => {
-          const rules = new Set([
-            "AGENTS.md",
-            ...(n.dir === "." ? [] : [n.dir + "/AGENTS.md"]),
-            "docs/troubleshooting/lessons-learned.md",
-          ]);
-          if (n.stack.includes("Compose"))
-            for (const doc of ["architecture", "docker架构标准", "unified-auth"])
-              rules.add("docs/standards/" + doc + ".md");
-          if (n.stack.some((t) => ["Vue", "React", "Tauri"].includes(t)))
-            rules.add("docs/preferences/frontend.md");
-          if (legacyPath(n.dir) === "ranxin-data")
-            rules.add("docs/standards/database-migrations.md");
-          if (relative.includes("mcp")) rules.add("docs/standards/mcp-service.md");
-          if (/auth|login/.test(relative)) rules.add("docs/standards/unified-auth.md");
-          if (/package\.json|Cargo\.toml/.test(relative))
-            rules.add("docs/standards/dependency-allowlist.md");
-          if (/\/web\/|\/server\//.test(relative))
-            rules.add("docs/standards/backend-frontend-structure.md");
+          const paths =
+            id === "--changed"
+              ? n.files.map((f) => f.path)
+              : [!id || alias ? n.dir : canonicalPath(relative)];
           const history =
             n.dir === "."
               ? []
@@ -172,7 +128,7 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
             history,
             files: undefined,
             commands: commands(root, n.dir),
-            rules: [...rules].filter((f) => existsSync(join(root, f))),
+            ...resolveTaskContext(root, paths, n),
           };
         }),
       null,
@@ -196,29 +152,8 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
   )
     process.exitCode = 1;
 } else if (op === "changed") {
-  const targets = new Set(changed);
-  if (id === "--related") {
-    const data = await insights(),
-      owners = new Map(data.nodes.map((n) => [n.id, n.project]));
-    for (let size = -1; size !== targets.size; ) {
-      size = targets.size;
-      for (const edge of data.edges) {
-        const from = owners.get(edge.from),
-          to = owners.get(edge.to);
-        if (from && to && targets.has(to)) targets.add(from);
-      }
-    }
-  }
-  if (targets.delete(".")) targets.add("scripts");
-  for (const key of targets) {
-    if (!catalog[key] || catalog[key]?.[3] === "archived") continue;
-    if (!commands(root, key).check?.length) {
-      console.warn(key, "未提供检查脚本，仅校验项目登记");
-      targets.add("scripts");
-      continue;
-    }
-    run(key, "check");
-  }
+  const files = map.nodes.flatMap((n) => n.files.map((f) => f.path));
+  await checkChanged(root, catalog, files, process.argv.slice(3), insights);
 } else if (dir && ["dev", "build", "test", "check"].includes(op)) {
   run(dir, op);
 } else throw new Error("请检查操作、项目或状态。项目列表见 bun run project:list");
