@@ -2,11 +2,23 @@ import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import type { Route } from "../../router.ts";
+import { activity } from "./activity.ts";
 import { compare, list } from "./service.ts";
 
 export function baselineRoutes({ repositoryRoot: root }: WorkbenchConfig): Route[] {
   let pending: Promise<unknown> | undefined;
   return [
+    {
+      method: "GET",
+      segments: ["api", "baselines", "activity"],
+      handler: async () => {
+        try {
+          return jsonResult(await activity(root));
+        } catch {
+          throw new AppError(503, "无法读取任务或检查记录，请检查本地队列和结果文件后刷新。");
+        }
+      },
+    },
     {
       method: "GET",
       segments: ["api", "baselines"],

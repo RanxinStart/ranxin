@@ -31,7 +31,7 @@ const links = [
   { path: "/registry", label: "项目管理", icon: FolderKanban },
   { path: "/map", label: "项目地图", icon: Network },
   { path: "/git", label: "Git 变更", icon: GitBranch },
-  { path: "/baselines", label: "AI 变更", icon: History },
+  { path: "/baselines", label: "AI 任务", icon: History },
   { path: "/health", label: "架构诊断", icon: Activity },
   { path: "/jobs", label: "工程任务", icon: Terminal },
   { path: "/studio", label: "创作空间", icon: Palette },

@@ -27,6 +27,7 @@ function legacyVisible(path: string) {
 function visible(path: string) {
   if (!path || /[:\\]|^\/|\/\/|\/$/.test(path) || /\p{Cc}/u.test(path)) return false;
   // Only allow known public dotfiles and source locations with sensitive-looking names.
+  if (path === ".cnb.yml") return true;
   if (/(^|\/)\./.test(path))
     return (
       /^(?:[^./][^/]*\/)*\.(?:gitignore|gitattributes|dockerignore|editorconfig|gitkeep)$/.test(
@@ -137,9 +138,10 @@ async function load(root: string, name: string): Promise<Snapshot> {
   const coverage = data.coverage;
   if (
     coverage &&
-    ![coverage.skipped, coverage.links, coverage.metadataOnly].every(
-      (n) => Number.isSafeInteger(n) && n >= 0,
-    )
+    (coverage.metadataOnly > Object.keys(data.files).length ||
+      ![coverage.skipped, coverage.links, coverage.metadataOnly].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      ))
   )
     throw new AppError(422, "基线覆盖范围异常");
   return {
@@ -253,6 +255,7 @@ export async function compare(root: string, base: string, target = "") {
     from: before.head,
     to: after.head,
     coverage: { before: before.coverage ?? null, after: after.coverage ?? null },
+    recorded: { before: Object.keys(before.files).length, after: Object.keys(after.files).length },
     limitations,
     affected,
     files,

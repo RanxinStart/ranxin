@@ -1,10 +1,28 @@
 import axios from "axios";
+import type { ActivityDto, BaselineReportDto } from "@/types/aiTasks";
 import type { ProjectMap } from "@/types/map";
 
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 import type { ProjectDetail, ProjectSummary, SnapshotDetail } from "@/types/workbench";
 
 export const client = axios.create({ baseURL: "/api", timeout: 30000 });
+
+export async function fetchActivity() {
+  return (await client.get<ActivityDto>("/baselines/activity")).data;
+}
+
+export async function fetchBaselines() {
+  return (await client.get<{ name: string; time: number }[]>("/baselines")).data;
+}
+
+export async function compareBaselines(base: string, target: string) {
+  return (
+    await client.get<BaselineReportDto>("/baselines", {
+      params: { base, target },
+      timeout: 60000,
+    })
+  ).data;
+}
 
 export async function fetchMap(): Promise<ProjectMap> {
   return (await client.get<ProjectMap>("/project-map")).data;
