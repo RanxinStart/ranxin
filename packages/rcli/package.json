@@ -1,0 +1,70 @@
+{
+  "name": "@stardev/rcli",
+  "version": "0.4.0-beta.1",
+  "description": "A cli tool for nodejs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "use": "node scripts/use.js",
+    "start": "esno src/start.ts",
+    "build": "node scripts/build.js",
+    "publish:npm": "npm run build && npm publish --registry=https://registry.npmjs.org/ --access=public",
+    "publish:it": "npm run build && release-it",
+    "test": "npm run build && vitest run",
+    "dummy-test": "echo dummy-success"
+  },
+  "bin": {
+    "rcli": "./dist/rcli.js"
+  },
+  "keywords": [
+    "cli",
+    "node",
+    "stardev"
+  ],
+  "author": "ranxin",
+  "license": "MIT",
+  "files": [
+    "dist/",
+    "package.json"
+  ],
+  "oclif": {
+    "bin": "rcli",
+    "commands": {
+      "strategy": "explicit",
+      "target": "./dist/commands.js",
+      "identifier": "COMMANDS"
+    },
+    "topicSeparator": " "
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "devDependencies": {
+    "@oclif/core": "^4.5.2",
+    "@rollup/plugin-commonjs": "^28.0.6",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^24.12.4",
+    "dayjs": "^1.11.19",
+    "enquirer": "^2.4.1",
+    "esbuild": "^0.28.0",
+    "execa": "^5.1.1",
+    "fs-extra": "^11.3.0",
+    "picocolors": "^1.1.1",
+    "rollup": "^4.60.4",
+    "rollup-plugin-alias": "^2.2.0",
+    "rollup-plugin-dts": "^6.4.1",
+    "rollup-plugin-esbuild": "^6.2.1",
+    "tslib": "^2.8.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  },
+  "pkg": {
+    "targets": [
+      "node18-win-x64"
+    ]
+  }
+}

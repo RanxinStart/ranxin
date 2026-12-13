@@ -1,0 +1,14 @@
+[package]
+name = "youguan-plugin-renpy"
+version = "0.1.0"
+edition = "2021"
+description = "YouGuan 引擎插件：Ren'Py（.rpy 源码取词/回写、RPA-3.0 索引识别；本机无真实样本，按公开格式规范实现，未真机验证）"
+
+[[bin]]
+name = "youguan-plugin-renpy"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"
+flate2 = "1"

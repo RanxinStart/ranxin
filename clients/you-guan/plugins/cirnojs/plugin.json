@@ -1,0 +1,34 @@
+{
+  "id": "cirno-js",
+  "name": "RPG Maker MV/MZ",
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "description": "RPG Maker MV/MZ 的运行时通道：注入 www/cirno-mod.js 后在游戏内起 HTTP 服务，实时读写角色 / 物品 / 地图 / 变量 / 开关 / 事件并做实时翻译。本插件负责识别工程结构并在启动前生成注入工件（prepare）；能力通道为 live，读写由宿主的 /game 与 /translate 端点执行。",
+  "engines": [
+    "rpgmaker-mv",
+    "rpgmaker-mz"
+  ],
+  "capabilities": [
+    "probe",
+    "prepare"
+  ],
+  "channel": "live",
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-cirnojs.exe"
+  },
+  "provides": [
+    "engine.probe",
+    "translate.live",
+    "editor.dashboard",
+    "editor.actors",
+    "editor.items",
+    "editor.maps",
+    "editor.variables",
+    "editor.switches",
+    "editor.events",
+    "editor.console",
+    "editor.shortcuts"
+  ],
+  "lifecycle": "managed"
+}

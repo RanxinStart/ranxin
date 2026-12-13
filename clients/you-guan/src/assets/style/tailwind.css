@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  /* 背景色 */
+  --color-bg: var(--bg-color);
+  --color-bg-secondary: var(--bg-color-secondary);
+  /* 文本色 */
+  --color-text: var(--text-color);
+  --color-text-1: var(--text-color-1);
+  --color-text-2: var(--text-color-2);
+  --color-text-3: var(--text-color-3);
+  /* 主题色 */
+  --color-theme: var(--theme-color);
+  --color-theme-secondary: var(--theme-color-secondary);
+  /* 主题色混白 */
+  --color-theme-0: var(--theme-color-0);
+  --color-theme-1: var(--theme-color-1);
+  --color-theme-2: var(--theme-color-2);
+  --color-theme-3: var(--theme-color-3);
+  --color-theme-4: var(--theme-color-4);
+  --color-theme-5: var(--theme-color-5);
+  /* 主题色混黑 */
+  --color-theme-6: var(--theme-color-6);
+  --color-theme-7: var(--theme-color-7);
+  --color-theme-8: var(--theme-color-8);
+  --color-theme-9: var(--theme-color-9);
+  --color-theme-10: var(--theme-color-10);
+  /* 对比色 */
+  --color-theme-re: var(--theme-recolor);
+}

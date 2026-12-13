@@ -1,0 +1,13 @@
+[package]
+name = "youguan-plugin-unity"
+version = "0.1.0"
+edition = "2021"
+description = "YouGuan 引擎插件：Unity"
+
+[[bin]]
+name = "youguan-plugin-unity"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"

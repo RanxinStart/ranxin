@@ -1,0 +1,25 @@
+{
+  "id": "srpg",
+  "name": "SRPG Studio",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "SRPG Studio 引擎插件（无真实样本，按公开结构规范实现，未真机验证）：识别 Game.exe + Data/ 的 .db/.srpgdata 与 srpg.ini/工程文件；列出并复制可识别的文本与数据；从可读文本、JSON 与保守识别的长度前缀字符串段取词；生成同相对路径覆盖补丁。.db/.srpgdata 字节布局未知，不猜测偏移改写。",
+  "engines": [
+    "srpg-studio"
+  ],
+  "capabilities": [
+    "probe",
+    "unpack",
+    "collect",
+    "apply"
+  ],
+  "provides": [
+    "engine.probe",
+    "archive.unpack",
+    "translate.file"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-srpg.exe"
+  }
+}

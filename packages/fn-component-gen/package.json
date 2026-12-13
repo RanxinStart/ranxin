@@ -1,0 +1,38 @@
+{
+  "name": "@stardev/fn-component-gen",
+  "version": "0.3.0",
+  "description": "便捷的函数式调用组件，类似vue-router的实现。",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "test": "bun run build && bun test --preload ./test/setup-dom.ts test",
+    "build": "rollup -c",
+    "pub": "npm run build && npm publish"
+  },
+  "keywords": [
+    "vue",
+    "popup"
+  ],
+  "author": "ranxin",
+  "license": "MIT",
+  "peerDependencies": {
+    "vue": ">=3.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "jsdom": "31.0.1",
+    "rollup": "^4.60.4",
+    "rollup-plugin-dts": "^6.4.1",
+    "rollup-plugin-esbuild": "^6.2.1",
+    "typescript": "6.0.3",
+    "vue": "^3.5.38"
+  },
+  "files": [
+    "dist/",
+    "package.json"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

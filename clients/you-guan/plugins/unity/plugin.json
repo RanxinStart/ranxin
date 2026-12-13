@@ -1,0 +1,20 @@
+{
+  "id": "unity",
+  "name": "Unity",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "description": "Unity 引擎识别：认 UnityCrashHandler64/32.exe、UnityPlayer.dll、*_Data/globalgamemanagers、GameAssembly.dll。只声明 engine.probe —— 解包、取词、回写尚未实现，UI 会据此把翻译与编辑器入口置灰。",
+  "engines": [
+    "unity"
+  ],
+  "capabilities": [
+    "probe"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-unity.exe"
+  },
+  "provides": [
+    "engine.probe"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Only the local main window uses the application IPC.",
+  "windows": ["main"],
+  "permissions": []
+}

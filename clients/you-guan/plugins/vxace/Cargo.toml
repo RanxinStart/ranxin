@@ -1,0 +1,14 @@
+[package]
+name = "youguan-plugin-vxace"
+version = "0.4.0"
+edition = "2021"
+description = "YouGuan 引擎插件：RPG Maker VX Ace / VX（RGSS）"
+
+[[bin]]
+name = "youguan-plugin-vxace"
+path = "src/main.rs"
+
+[dependencies]
+youguan-plugin-sdk = { path = "../sdk" }
+serde_json = "1"
+flate2 = "1"

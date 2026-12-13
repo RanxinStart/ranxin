@@ -1,0 +1,33 @@
+{
+  "id": "vxace",
+  "name": "RPG Maker VX Ace",
+  "version": "0.5.0",
+  "apiVersion": 1,
+  "description": "RGSS 引擎（VX Ace / VX / XP）。探测、RGSSAD 解包、只读取词、生成翻译补丁工件；新增运行时文件桥：注入 Ruby 段后，角色/物品/变量/开关等数据可经 .youguan 文件通道实时读写（地图网格/控制台/快捷键尚未实现）。安装/还原由宿主负责。",
+  "engines": [
+    "rpgmaker-vxace",
+    "rpgmaker-vx",
+    "rpgmaker-xp"
+  ],
+  "capabilities": [
+    "probe",
+    "unpack",
+    "collect",
+    "apply",
+    "bridge"
+  ],
+  "entry": {
+    "kind": "exe",
+    "path": "target/release/youguan-plugin-vxace.exe"
+  },
+  "provides": [
+    "engine.probe",
+    "archive.unpack",
+    "translate.file",
+    "editor.dashboard",
+    "editor.actors",
+    "editor.items",
+    "editor.variables",
+    "editor.switches"
+  ]
+}
