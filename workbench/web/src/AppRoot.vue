@@ -3,6 +3,7 @@ import {
   Activity,
   BookOpen,
   GitBranch,
+  History,
   Layers,
   LayoutGrid,
   Moon,
@@ -15,7 +16,7 @@ import {
 } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
 import { onKeyStroke, useDark, useStorage } from "@vueuse/core";
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
 import type { MapNode } from "@/types/map";
@@ -28,6 +29,7 @@ const links = [
   { path: "/", label: "项目总览", icon: LayoutGrid },
   { path: "/map", label: "项目地图", icon: Network },
   { path: "/git", label: "Git 变更", icon: GitBranch },
+  { path: "/baselines", label: "AI 变更", icon: History },
   { path: "/health", label: "架构诊断", icon: Activity },
   { path: "/jobs", label: "工程任务", icon: Terminal },
   { path: "/studio", label: "创作空间", icon: Palette },
@@ -47,7 +49,18 @@ const matches = computed(() =>
     })),
   ].filter((n) => n.title.toLowerCase().includes(text.value.toLowerCase())),
 );
+const selected = ref(0);
+watch(text, () => {
+  selected.value = 0;
+});
+function move(step: number) {
+  const count = matches.value.length;
+  if (!count) return;
+  selected.value = (selected.value + step + count) % count;
+  dialog.value?.querySelectorAll("button")[selected.value]?.scrollIntoView({ block: "nearest" });
+}
 async function open() {
+  selected.value = 0;
   text.value = "";
   error.value = "";
   dialog.value?.showModal();
@@ -159,15 +172,18 @@ onKeyStroke(["k", "K"], (e) => {
       v-model="text"
       class="field"
       placeholder="搜索项目或功能 · Enter 进入 · Esc 关闭"
-      @keydown.enter="go(matches[0]?.to)"
+      @keydown.down.prevent="move(1)"
+      @keydown.up.prevent="move(-1)"
+      @keydown.enter="go(matches[selected]?.to)"
     >
     <p v-if="error">{{ error }}</p>
     <div class="mt-3 max-h-[50vh] overflow-auto">
       <button
-        v-for="item in matches"
+        v-for="(item, index) in matches"
         :key="item.to"
         type="button"
-        class="block w-full rounded-lg p-3 text-left first:bg-accent-soft hover:text-accent"
+        class="block w-full rounded-lg p-3 text-left hover:text-accent"
+        :class="{ 'bg-accent-soft': index === selected }"
         @click="go(item.to)"
       >
         {{ item.title }}

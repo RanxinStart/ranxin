@@ -16,6 +16,9 @@ export const kindNames: Record<InsightNode["kind"], string> = {
   migration: "迁移",
   handler: "处理器",
 };
+export function nodeKind(node: InsightNode) {
+  return node.id.startsWith("function:") ? "函数" : kindNames[node.kind];
+}
 export const confidenceNames: Record<Confidence, string> = {
   declared: "明确",
   inferred: "推断",
@@ -100,7 +103,7 @@ export function fabric(source: Diagram, project: string, layer: Lens): Diagram {
       (layer === "page" && n.kind === "page") ||
       (layer === "api" && project && n.kind === "api") ||
       (layer === "mcp" && n.kind === "mcp" && project) ||
-      (layer === "call" && n.kind === "handler")
+      (layer === "call" && (n.kind === "handler" || n.kind === "api"))
     )
       selected.add(n.id);
   }
@@ -114,7 +117,13 @@ export function fabric(source: Diagram, project: string, layer: Lens): Diagram {
       if (projectTopology && !matches(a) && !matches(b) && a.kind !== "host") continue;
     } else {
       if (!matches(a) && !matches(b)) continue;
-      if (edge.layer !== channel) continue;
+      if (layer === "call") {
+        // File-level references cannot establish which function issued a query.
+        const request = edge.layer === "api" && b.kind === "api" && edge.label === "客户端请求";
+        const call = edge.layer === "call" && a.kind !== "file" && edge.label !== "定义";
+        const sql = edge.layer === "database" && a.kind === "handler" && b.kind === "table";
+        if (!request && !call && !sql) continue;
+      } else if (edge.layer !== channel) continue;
       if (layer === "migration" && a.kind !== "migration") continue;
       if (!localLayer(layer) && !project && !infra) continue;
       if (!fileMatches(a) || !fileMatches(b)) continue;
@@ -136,8 +145,9 @@ export function fabric(source: Diagram, project: string, layer: Lens): Diagram {
 }
 
 export type Direction = "in" | "out" | "both";
-export function trace(edges: InsightEdge[], id: string, direction: Direction) {
-  const reached = new Set([id]);
+export function trace(edges: InsightEdge[], id: string | string[], direction: Direction) {
+  const roots = typeof id === "string" ? [id] : id;
+  const reached = new Set(roots);
   for (const way of direction === "both" ? ["in", "out"] : [direction]) {
     const links = new Map<string, string[]>();
     for (const edge of edges) {
@@ -146,7 +156,7 @@ export function trace(edges: InsightEdge[], id: string, direction: Direction) {
       row.push(b);
       links.set(a, row);
     }
-    const frontier = new Set([id]);
+    const frontier = new Set(roots);
     for (const next of frontier) {
       for (const n of links.get(next) ?? []) frontier.add(n);
     }

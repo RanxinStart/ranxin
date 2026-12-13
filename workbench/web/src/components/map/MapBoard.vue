@@ -8,10 +8,10 @@ import {
   type Direction,
   fabric,
   infrastructure,
-  kindNames,
   type Lens,
   lenses,
   lensNames,
+  nodeKind,
 } from "@/lib/mapModel";
 import type { ProjectMap } from "@/types/map";
 import MapCanvas from "./MapCanvas.vue";
@@ -35,6 +35,7 @@ const emit = defineEmits<{
   select: [id: string];
 }>();
 const direction = ref<Direction>("both");
+const depth = ref(props.layer === "call" ? 4 : 1);
 const graph = computed(() => fabric(props.data, props.project, props.layer));
 const active = computed(
   () =>
@@ -77,6 +78,31 @@ const panel = ref(true),
   query = ref(""),
   searching = ref(false);
 const search = ref<HTMLElement>();
+const cursor = ref(0);
+watch(query, () => {
+  cursor.value = 0;
+});
+async function step(delta: number) {
+  searching.value = true;
+  const size = matches.value.length;
+  if (!size) return;
+  cursor.value = (cursor.value + delta + size) % size;
+  await nextTick();
+  search.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+}
+onKeyStroke("/", (event) => {
+  if (
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    !search.value?.offsetWidth ||
+    (event.target instanceof Element &&
+      event.target.closest("input,textarea,select,[contenteditable]"))
+  )
+    return;
+  event.preventDefault();
+  search.value.querySelector("input")?.focus();
+});
 const canvas = ref<InstanceType<typeof MapCanvas>>();
 const matches = computed(() =>
   graph.value.nodes.filter((n) =>
@@ -93,14 +119,12 @@ onClickOutside(search, () => {
 onKeyStroke("Escape", () => {
   searching.value = false;
 });
-watch(
-  () => [props.layer, props.project],
-  () => {
-    query.value = "";
-    searching.value = false;
-    direction.value = "both";
-  },
-);
+watch([() => props.layer, () => props.project], () => {
+  query.value = "";
+  searching.value = false;
+  direction.value = "both";
+  depth.value = props.layer === "call" ? 4 : 1;
+});
 function choose(id: string) {
   emit("select", id);
   panel.value = true;
@@ -111,7 +135,7 @@ async function locate(id?: string) {
   query.value = "";
   choose(id);
   await nextTick();
-  canvas.value?.center();
+  await canvas.value?.reveal();
 }
 </script>
 <template>
@@ -126,11 +150,13 @@ async function locate(id?: string) {
             v-model="query"
             aria-label="查找节点"
             type="search"
-            :placeholder="`查找 ${graph.nodes.length} 个节点`"
+            :placeholder="`查找 ${graph.nodes.length} 个节点  /`"
             class="min-w-0 flex-1 bg-transparent text-ink"
             @focus="searching = true"
             @input="searching = true"
-            @keydown.enter.prevent="locate(matches[0]?.id)"
+            @keydown.down.prevent="step(1)"
+            @keydown.up.prevent="step(-1)"
+            @keydown.enter.prevent="locate(matches[cursor]?.id)"
           >
         </div>
         <div
@@ -139,13 +165,15 @@ async function locate(id?: string) {
         >
           <p v-if="!matches.length" class="p-3 text-xs text-ink-soft">无匹配节点</p>
           <button
-            v-for="n in matches"
+            v-for="(n, i) in matches"
+            :aria-current="i === cursor ? 'true' : undefined"
+            :class="{ 'bg-accent-soft': i === cursor }"
             :key="n.id"
             type="button"
             class="block w-full rounded-lg p-2 text-left hover:bg-paper"
             @click="locate(n.id)"
           >
-            <span class="mr-2 text-xs text-ink-soft">{{ kindNames[n.kind] }}</span
+            <span class="mr-2 text-xs text-ink-soft">{{ nodeKind(n) }}</span
             ><strong class="break-all">{{ n.label }}</strong>
             <span class="block truncate font-mono text-xs text-ink-soft">{{
               n.path || n.project
@@ -172,6 +200,15 @@ async function locate(id?: string) {
         <option value="in">仅上游</option>
         <option value="out">仅下游</option>
       </select>
+      <select
+        v-if="layer !== 'route'"
+        v-model.number="depth"
+        aria-label="追踪深度"
+        title="每列最多展示七个关联节点，点击节点继续展开"
+        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
+      >
+        <option v-for="hop in 4" :value="hop" :key="hop">{{ hop }} 级</option>
+      </select>
       <button
         type="button"
         class="rounded-lg p-2 hover:bg-paper"
@@ -192,6 +229,7 @@ async function locate(id?: string) {
             :project="project"
             :layer="layer"
             :direction="direction"
+            :depth="depth"
             :fullscreen="fullscreen"
             :changed="changed"
             :affected="affected"
@@ -228,7 +266,7 @@ async function locate(id?: string) {
         :count="changes.counts.get(active.project) ?? 0"
         :findings="findings"
         :history="history"
-        @select="choose"
+        @select="locate"
         @source="emit('source', $event)"
         @open="emit('open', $event)"
       />

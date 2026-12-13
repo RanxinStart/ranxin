@@ -201,6 +201,7 @@ onKeyStroke("Escape", () => {
             :changed="changes.paths"
             @source="source = $event"
             @locate="locate"
+            @chain="navigate($event.project, undefined, 'call', $event.id)"
           />
         </template>
       </div>

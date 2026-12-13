@@ -18,7 +18,7 @@ import {
 } from "@lucide/vue";
 import { computed } from "vue";
 import { type Tile, tileH, tileW } from "@/lib/mapLayout";
-import { kindNames } from "@/lib/mapModel";
+import { nodeKind } from "@/lib/mapModel";
 
 const props = defineProps<{
   tile: Tile;
@@ -54,7 +54,7 @@ const title = computed(() =>
 const subtitle = computed(() =>
   grouped.value
     ? props.tile.members.map((n) => n.label.split("-").at(-1)).join(" · ")
-    : props.summary || kindNames[node.value.kind],
+    : props.summary || `${nodeKind(node.value)} · ${node.value.project}`,
 );
 const color = computed(() => {
   switch (node.value.kind) {
@@ -77,7 +77,7 @@ const color = computed(() => {
 <template>
   <div
     :style="{ left: `${tile.x}px`, top: `${tile.y}px`, width: `${tileW}px`, height: `${tileH}px` }"
-    class="absolute flex items-center rounded-xl border bg-surface shadow-sm motion-safe:transition-colors"
+    class="absolute flex items-center rounded-xl border bg-surface shadow-sm motion-safe:transition-[opacity,border-color,box-shadow] motion-safe:duration-200"
     :class="[
       active ? 'border-accent ring-2 ring-accent/20' : 'border-line hover:border-accent',
       { 'opacity-40': muted },

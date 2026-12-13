@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Focus, Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/vue";
 import type { InsightNode } from "@shared/insights";
-import { computed, ref, toRef, watch } from "vue";
+import { computed, nextTick, ref, toRef, watch } from "vue";
 import { useMapViewport } from "@/composables/useMapViewport";
 import { layout, type Tile } from "@/lib/mapLayout";
 import { type Diagram, type Direction, type Lens, trace } from "@/lib/mapModel";
@@ -16,16 +16,25 @@ const props = defineProps<{
   affected: Set<string>;
   fullscreen: boolean;
   direction: Direction;
+  depth: number;
 }>();
 const emit = defineEmits<{ select: [id: string]; fullscreen: [] }>();
 const expanded = ref(new Set<string>());
-const hovered = ref<string>();
+const hovered = ref<string[]>();
 const identity = computed(() => `${props.layer}/${props.project}`);
 const page = ref(0);
 const scene = computed(() =>
-  layout(props.graph, props.layer, props.id, expanded.value, page.value),
+  layout(
+    props.graph,
+    props.layer,
+    props.id,
+    expanded.value,
+    page.value,
+    props.depth,
+    props.direction,
+  ),
 );
-watch([identity, () => props.id], () => {
+watch([identity, () => props.id, () => props.direction, () => props.depth], () => {
   page.value = 0;
   hovered.value = undefined;
 });
@@ -64,13 +73,13 @@ function choose(t: Tile) {
   if (t.members.length > 1) toggle(t.node.project);
 }
 function hover(t: Tile, active: boolean) {
-  hovered.value = active ? t.node.id : undefined;
+  hovered.value = active ? t.members.map((n) => n.id) : undefined;
 }
 const drawn = computed(() => scene.value.tiles.reduce((sum, t) => sum + t.members.length, 0));
 const links = computed(() =>
   scene.value.wires.map((w) => ({
     ...w,
-    on: reach.value.has(w.edge.from) && reach.value.has(w.edge.to),
+    on: w.members.some((e) => reach.value.has(e.from) && reach.value.has(e.to)),
   })),
 );
 watch(
@@ -81,16 +90,24 @@ watch(
   },
   { immediate: true },
 );
-defineExpose({ center, fit });
+async function reveal() {
+  const node = props.graph.nodes.find((n) => n.id === props.id);
+  if (node && collapsible(node)) expanded.value.add(node.project);
+  page.value = 0;
+  await nextTick();
+  center();
+}
+defineExpose({ reveal, fit });
 </script>
 <template>
   <section
     ref="surface"
+    tabindex="-1"
     class="map-grid relative h-full min-h-0 touch-none overflow-hidden bg-paper select-none"
     :class="drag ? 'cursor-grabbing' : 'cursor-grab'"
     @pointerdown="pan"
     @keydown="shortcut"
-    aria-label="架构画布"
+    aria-label="架构画布，方向键平移，加减键缩放，F 定位，0 复位"
   >
     <div
       v-if="graph.nodes.length"
@@ -127,7 +144,7 @@ defineExpose({ center, fit });
           :stroke-width="w.on ? 2 : 1.25"
           :stroke-dasharray="w.edge.confidence === 'declared' ? undefined : '5 4'"
           marker-end="url(#map-arrow)"
-          class="motion-safe:transition-[stroke,opacity]"
+          class="motion-safe:transition-[stroke,opacity,stroke-width] motion-safe:duration-200"
         />
       </svg>
       <span
@@ -143,7 +160,7 @@ defineExpose({ center, fit });
         v-for="t in scene.tiles"
         :key="t.node.id"
         :tile="t"
-        :summary="t.node.project"
+        :summary="layer === 'route' ? t.node.project : ''"
         :active="t.members.some((n) => n.id === id)"
         :muted="Boolean(hovered) && !t.members.some((n) => reach.has(n.id))"
         :changed="t.members.some((n) => changed.has(n.id))"

@@ -56,6 +56,7 @@ export class Source {
     readonly project: string,
     readonly text: string,
     readonly stamp: string,
+    readonly modifiedAt = 0,
   ) {
     this.lines = text.split(/\r?\n/);
     for (const m of text.matchAll(/\n/g)) this.starts.push(m.index + 1);
@@ -117,7 +118,13 @@ export async function readBounded(
         offset += bytesRead;
       }
       if (buffer.includes(0)) return;
-      return new Source(relative, owner(relative) ?? "", buffer.toString("utf8"), stamp);
+      return new Source(
+        relative,
+        owner(relative) ?? "",
+        buffer.toString("utf8"),
+        stamp,
+        stat.mtimeMs,
+      );
     } finally {
       await fd.close();
     }

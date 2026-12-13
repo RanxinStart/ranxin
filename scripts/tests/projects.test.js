@@ -12,7 +12,10 @@ test("client and package folders stay separate and archived projects remain visi
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   const result = inventory(
     root,
-    { "clients/desk": [1, "客户端", "桌面", "archived"], "packages/tool": [2, "工具"] },
+    {
+      "clients/desk": [1, "客户端", "桌面", "archived"],
+      "packages/tool": [2, "工具"],
+    },
     " M clients/desk/a.ts\0?? packages/tool/a.ts\0?? clients/new/b.ts\0",
     true,
   );
@@ -45,4 +48,15 @@ test("report missing, malformed, nested Git and unregistered directories", () =>
   const result = inventory(root, { missing: [1, "应用"], "../outside": [0, "错误"] }, "");
   expect(result.errors).toHaveLength(4);
   expect(result.rows.find((r) => r.dir === "extra").name).toBe("待登记");
+});
+test("detect duplicate package names and inner Git files without scanning build output", () => {
+  for (const dir of ["clients/a", "clients/b"]) {
+    fs.mkdirSync(path.join(root, dir, "src"), { recursive: true });
+    fs.writeFileSync(path.join(root, dir, "package.json"), JSON.stringify({ name: "same" }));
+  }
+  fs.writeFileSync(path.join(root, "clients/a/src/.git"), "");
+  fs.mkdirSync(path.join(root, "clients/b/target/.git"), { recursive: true });
+  expect(
+    inventory(root, { "clients/a": [1, "A"], "clients/b": [1, "B"] }, "").errors.sort(),
+  ).toEqual(["发现独立 Git clients/a/src", "重复包名 clients/a / clients/b"].sort());
 });

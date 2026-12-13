@@ -113,11 +113,23 @@ export async function archify(root: string, graph: Graph) {
       .filter((f) => /\/(?:package\.json|Cargo\.toml)$/.test(f))
       .map((f) => posix.dirname(f)),
   );
+  scopes.delete("workbench"); // web and server have separate reports.
+  const latest = new Map<string, number>();
+  for (const f of graph.files.values()) {
+    if (!/\.(?:[cm]?[jt]sx?|vue|rs)$|\/(?:package\.json|Cargo\.toml)$/.test(f.path)) continue;
+    let key = posix.dirname(f.path);
+    while (key !== "." && !scopes.has(key)) key = posix.dirname(key);
+    if (scopes.has(key)) latest.set(key, Math.max(latest.get(key) ?? 0, f.modifiedAt));
+  }
+  const outdated: string[] = [];
   for (const scope of scopes) {
     const report = await readBounded(root, `.tmp-archify/${scope}/findings.json`, 4 * 1024 * 1024);
     if (!report) continue;
     try {
-      if (importReport(graph, scope, JSON.parse(report.text))) {
+      const data = JSON.parse(report.text);
+      if (importReport(graph, scope, data)) {
+        const at = Date.parse(String(object(data.ranxin).at));
+        if (!Number.isFinite(at) || (latest.get(scope) ?? 0) > at) outdated.push(scope);
         imported++;
         continue;
       }
@@ -126,5 +138,12 @@ export async function archify(root: string, graph: Graph) {
     }
     graph.limits.push(`${scope} · 无法解析外部报告`);
   }
+  graph.limits.push(
+    `Archify 已载入 ${imported}/${scopes.size} 个源码清单目录的报告。此比例不代表文件或测试覆盖率。`,
+  );
+  if (outdated.length)
+    graph.limits.push(
+      `报告时间未知或有更新文件 · ${outdated.join("、")}。文件时间只提示可能过期，无法检出所有文件删除。`,
+    );
   return imported;
 }

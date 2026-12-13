@@ -13,8 +13,8 @@ import {
   confidenceNames,
   type Diagram,
   type Direction,
-  kindNames,
   layerNames,
+  nodeKind,
   projectRule,
 } from "@/lib/mapModel";
 import type { MapNode } from "@/types/map";
@@ -51,7 +51,7 @@ const rule = computed(() => projectRule(props.node.project));
   >
     <div class="flex items-center justify-between gap-2 text-xs text-ink-soft">
       <span
-        >{{ kindNames[node.kind] }}
+        >{{ nodeKind(node) }}
         <template v-if="project">· P{{ project.priority }}</template></span
       >
       <RouterLink :to="{ name: 'rules', params: { id: rule } }" class="text-accent"

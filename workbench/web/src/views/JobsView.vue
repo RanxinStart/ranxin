@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { useIntervalFn, useStorage } from "@vueuse/core";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import { type Job, jobs, type Queue, runJob } from "@/apiWorkspace";
 
-const dir = ref(String(useRoute().query.project || "workbench"));
+const route = useRoute();
+const dir = ref(String(route.query.project || "workbench"));
+watch(
+  () => route.query.project,
+  (project) => {
+    dir.value = String(project || "workbench");
+  },
+);
+const onlyProject = ref(false);
+const failures = ref(false);
 const queue = ref<Queue>(),
   error = ref(""),
   sending = ref(false);
@@ -18,6 +27,18 @@ const all = computed(() =>
     ...archive.value.filter((j) => !queue.value?.jobs.some((a) => a.id === j.id)),
   ].slice(0, 60),
 );
+const visible = computed(() =>
+  all.value.filter(
+    (job) =>
+      (!onlyProject.value || job.dir === dir.value) &&
+      (!failures.value || ["attention", "failed"].includes(job.state)),
+  ),
+);
+function busy(action: string) {
+  return queue.value?.jobs.some(
+    (j) => j.dir === dir.value && j.action === action && ["running", "queued"].includes(j.state),
+  );
+}
 const names: Record<string, string> = {
   queued: "等待",
   running: "执行中",
@@ -76,10 +97,10 @@ useIntervalFn(() => {
             :key="a"
             type="button"
             class="rounded-lg bg-accent px-4 py-2 text-surface"
-            :disabled="sending"
+            :disabled="sending || busy(a)"
             @click="submit(a)"
           >
-            运行{{ names[a] }}
+            {{ busy(a) ? "队列中 · " : "运行" }}{{ names[a] }}
           </button>
         </div>
         <p v-if="current?.actions.includes('dev')" class="text-ink-soft">
@@ -102,11 +123,15 @@ useIntervalFn(() => {
           · {{ p.busy ? "监听中" : "未连接" }}</span
         >
       </div>
-      <h2 class="text-lg font-semibold">执行记录</h2>
-      <p v-if="!all.length" class="panel p-8 text-center text-ink-soft">
-        还没有执行记录，选择项目后运行检查。
+      <div class="flex items-center gap-4 text-sm">
+        <h2 class="mr-auto text-lg font-semibold">执行记录 · {{ visible.length }}</h2>
+        <label><input v-model="onlyProject" type="checkbox"> 当前项目</label>
+        <label><input v-model="failures" type="checkbox"> 失败和待核对</label>
+      </div>
+      <p v-if="!visible.length" class="panel p-8 text-center text-ink-soft">
+        {{ all.length ? "当前筛选条件下没有记录。" : "还没有执行记录，选择项目后运行检查。" }}
       </p>
-      <details v-for="job in all" :key="job.id" class="panel p-4">
+      <details v-for="job in visible" :key="job.id" class="panel p-4">
         <summary class="cursor-pointer">
           <span class="float-right" :class="job.state === 'failed' ? 'text-red-500' : 'text-accent'"
             >{{ names[job.state] }}
@@ -114,13 +139,30 @@ useIntervalFn(() => {
           ><strong>{{ job.dir }} · {{ names[job.action] }}</strong>　<small class="text-ink-soft">{{
             new Date(job.at).toLocaleString()
           }}</small>
+          <progress
+            v-if="job.state === 'running'"
+            class="mt-3 block h-1 w-full accent-accent"
+            :max="job.total"
+            :value="job.done || undefined"
+            aria-label="已完成步骤"
+          />
+          <span v-if="job.state === 'failed'" class="mt-2 block text-sm text-ochre">
+            {{ job.logs.find((line) => line.startsWith("失败原因")) || "展开查看失败步骤" }}
+          </span>
         </summary>
         <pre
           class="mt-3 overflow-auto rounded-lg bg-paper p-4 text-xs leading-6"
         >{{job.logs.join('\n')}}</pre>
         <p v-if="job.state === 'failed'" class="mt-2 text-ochre">
-          在仓库根目录运行 bun run {{ job.action }} {{ job.dir }} 查看完整诊断。
+          在仓库根目录运行 bun run {{ job.action === "archify" ? "archify:scan" : job.action }}
+          {{ job.dir }} 查看完整诊断。
         </p>
+        <RouterLink
+          v-if="job.action === 'archify' && job.state === 'attention'"
+          :to="{ path: '/health', query: { project: job.dir } }"
+          class="text-sm text-accent"
+          >查看架构诊断 ↗</RouterLink
+        >
       </details>
     </div>
   </div>

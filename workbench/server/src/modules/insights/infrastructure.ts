@@ -136,14 +136,30 @@ function compose(graph: Graph, file: Source, units: Unit[]) {
       );
     }
     for (const dependency of names(data.depends_on)) {
-      const target = object(services[dependency]);
-      const healthy = object(object(data.depends_on)[dependency]).condition === "service_healthy";
-      if (healthy && !target.healthcheck)
+      if (!Object.hasOwn(services, dependency)) {
         graph.issue(
           project,
           loc,
           "docker-standard",
-          "健康依赖未找到检查定义",
+          "依赖未在本项目声明",
+          `${service} → ${dependency}`,
+          "跨项目依赖使用就绪探测与有界重试，合并配置需核对最终清单",
+        );
+        continue;
+      }
+      const target = object(services[dependency]);
+      const healthy = object(object(data.depends_on)[dependency]).condition === "service_healthy";
+      if (
+        healthy &&
+        (!target.healthcheck ||
+          object(target.healthcheck).disable === true ||
+          names(object(target.healthcheck).test)[0] === "NONE")
+      )
+        graph.issue(
+          project,
+          loc,
+          "docker-standard",
+          "健康依赖未找到有效检查定义",
           `${service} → ${dependency}`,
           "确认镜像自带 HEALTHCHECK 或定义 healthcheck",
         );
@@ -316,6 +332,29 @@ export function infrastructure(graph: Graph) {
         file.at(database.index),
         "inferred",
       );
+    }
+    if (role === "server" && file.project !== "ranxin-control") {
+      const control = code.match(/"CONTROL_URL"[^;]{0,130}?"(https?:\/\/[^"\n]+)"/);
+      if (control && control[1] !== "http://ranxin-control-server:80")
+        graph.issue(
+          file.project,
+          file.at(control.index),
+          "auth",
+          "统一认证默认地址与规范不一致",
+          "仅核对代码默认值，未读取运行环境",
+          "核对唯一容器名、HTTP 协议及内部端口",
+        );
+      if (/\bCONTROL_URL\b/.test(code) && !/"JWT_SECRET"/.test(code))
+        graph.issue(
+          file.project,
+          file.find("CONTROL_URL"),
+          "auth",
+          "未识别共享签名配置",
+          "检查范围限于服务配置模块",
+          "确认此服务的鉴权方案与共享配置来源",
+          "info",
+          "unknown",
+        );
     }
     if (role === "server" && file.project !== "ranxin-control" && !/\bCONTROL_URL\b/.test(code)) {
       graph.issue(

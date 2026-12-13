@@ -27,7 +27,11 @@ function inventory(root, catalog, status, detailed = false) {
         if (!fs.lstatSync(manifest, { throwIfNoEntry: false })?.isFile()) continue;
         try {
           const pkg = JSON.parse(fs.readFileSync(manifest, "utf8"));
-          const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
+          const deps = {
+            ...pkg.dependencies,
+            ...pkg.devDependencies,
+            ...pkg.peerDependencies,
+          };
           stack.push(
             deps.vue ? "Vue" : deps.react ? "React" : deps.typescript ? "TypeScript" : "JS",
           );
@@ -62,14 +66,14 @@ function inventory(root, catalog, status, detailed = false) {
       continue;
     }
     if (
-      dir
-        .split("/")
-        .some(
-          (_, i, parts) =>
-            !fs
-              .lstatSync(path.join(root, ...parts.slice(0, i + 1)), { throwIfNoEntry: false })
-              ?.isDirectory(),
-        )
+      dir.split("/").some(
+        (_, i, parts) =>
+          !fs
+            .lstatSync(path.join(root, ...parts.slice(0, i + 1)), {
+              throwIfNoEntry: false,
+            })
+            ?.isDirectory(),
+      )
     ) {
       errors.push("目录缺失或为链接 " + dir);
       continue;
@@ -77,7 +81,9 @@ function inventory(root, catalog, status, detailed = false) {
     add(dir, ...entry);
   }
   function discover(prefix = "") {
-    for (const child of fs.readdirSync(path.join(root, prefix), { withFileTypes: true })) {
+    for (const child of fs.readdirSync(path.join(root, prefix), {
+      withFileTypes: true,
+    })) {
       if (!child.isDirectory() || child.name.startsWith(".")) continue;
       const dir = prefix + child.name;
       if (fs.existsSync(path.join(root, dir, ".git"))) errors.push("发现独立 Git " + dir);
@@ -92,6 +98,37 @@ function inventory(root, catalog, status, detailed = false) {
     }
   }
   discover();
+  const identities = new Map();
+  for (const row of rows.values()) {
+    if (row.dir === ".") continue;
+    const manifest = path.join(root, row.dir, "package.json");
+    const info = fs.lstatSync(manifest, { throwIfNoEntry: false });
+    if (!info?.isFile() || info.size > 524288) continue;
+    try {
+      const name = JSON.parse(fs.readFileSync(manifest, "utf8")).name;
+      if (typeof name !== "string" || !name) continue;
+      if (identities.has(name)) errors.push("重复包名 " + identities.get(name) + " / " + row.dir);
+      else identities.set(name, row.dir);
+    } catch {
+      if (!detailed) errors.push("无法解析 " + row.dir + "/package.json");
+    }
+  }
+  if (!detailed) {
+    const skip = new Set(["node_modules", "target", "dist", "build", "coverage", "vendor", "out"]);
+    function inspect(dir) {
+      for (const entry of fs.readdirSync(path.join(root, dir), {
+        withFileTypes: true,
+      })) {
+        if (entry.name === ".git") {
+          const message = "发现独立 Git " + dir;
+          if (!errors.includes(message)) errors.push(message);
+        } else if (entry.isDirectory() && !entry.name.startsWith(".") && !skip.has(entry.name)) {
+          inspect(dir + "/" + entry.name);
+        }
+      }
+    }
+    for (const row of rows.values()) if (row.dir !== ".") inspect(row.dir);
+  }
   // --no-renames makes both sides of a cross-project move visible.
   for (const record of status.split("\0").filter(Boolean)) {
     const file = record.slice(3);
@@ -100,7 +137,10 @@ function inventory(root, catalog, status, detailed = false) {
     row.changes++;
     if (detailed) row.files.push({ path: file, status: record.slice(0, 2) });
   }
-  return { rows: [...rows.values()].sort((a, b) => a.priority - b.priority), errors };
+  return {
+    rows: [...rows.values()].sort((a, b) => a.priority - b.priority),
+    errors,
+  };
 }
 
 if (require.main === module) {

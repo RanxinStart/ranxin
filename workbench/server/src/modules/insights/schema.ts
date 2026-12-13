@@ -114,17 +114,23 @@ export function schema(graph: Graph) {
     );
 }
 
-export function sqlLinks(graph: Graph, file: Source) {
+export function sqlLinks(
+  graph: Graph,
+  file: Source,
+  from = file.path,
+  body = file.text,
+  offset = 0,
+) {
   const db = databaseKey(file.project);
-  for (const m of file.text.matchAll(/\b(FROM|JOIN|INTO|UPDATE)\s+(?:public\.)?"?([a-z_]\w*)/gi)) {
+  for (const m of body.matchAll(/\b(FROM|JOIN|INTO|UPDATE)\s+(?:public\.)?"?([a-z_]\w*)/gi)) {
     const id = `table:${db}.${m[2]?.toLowerCase()}`;
     if (graph.nodes.has(id))
       graph.edge(
-        file.path,
+        from,
         id,
         "database",
         m[1]?.toUpperCase() ?? "SQL",
-        file.at(m.index),
+        file.at(offset + m.index),
         "inferred",
       );
   }
