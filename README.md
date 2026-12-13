@@ -20,7 +20,25 @@
 | 逻辑归档和恢复 | `bun run project:state rcli archived`、`bun run project:state rcli active` |
 | 输出关系和诊断 | `bun run project:graph`、`bun run project:health` |
 
-所有项目命令在本机运行。使用前先在对应项目安装依赖，Rust 命令需要 Cargo。归档只改变登记状态，不移动或删除文件。任务报告按文件指纹计算，超过 2 MB 使用大小和修改时间。它不能判定改动作者，也不备份内容。
+所有项目命令在本机运行。使用前先在对应项目安装依赖，Rust 命令需要 Cargo。归档只改变登记状态，不移动或删除文件。
+
+## AI 任务与检查范围
+
+先记录基线，再按目标路径查阅规则。以下示例用同一个任务名串起改动前后的检查。
+
+```powershell
+bun run ai:begin view-mcp-01
+bun run ai:context apps/ranxin-view/mcp-doc/src/main.rs
+# 完成改动后，核对变更、预览检查计划，再执行
+bun run ai:report view-mcp-01
+bun run check:changed --since view-mcp-01 --plan --json
+bun run check:changed --since view-mcp-01 --strict
+```
+
+- **规则范围**　`ai:context --changed` 按工作区实际变更路径合并祖先规则和领域标准，同目录优先采用 `AGENTS.override.md`。结合命中理由和任务意图补查跨系统设计、新增依赖等要求。局部规则仅适用于对应子树。
+- **并行任务**　`ai:begin` 省略名称会生成唯一 ID，显式名称不可重复。并行时请保存并传入各自的 ID。基线记录工作树文件指纹，无法区分作者、隔离同期改动或识别仅暂存状态的变化。敏感文件、部分隐藏路径和链接会跳过，超过 2 MB 的文件只比较大小与修改时间。创建基线需要本地文件系统支持硬链接。
+- **提交范围**　用 `bun run check:changed --base HEAD~1 --head HEAD --plan --json` 查看最近一次提交的检查计划。登记与命令取自当前检出。执行时去掉 `--plan`，确保工作区干净且目标提交为当前 HEAD。
+- **结果判断**　`--plan` 只预览。看到 `no-changes` 时没有执行检查。检查失败返回非零，`--strict` 还会在存在未覆盖项或平台、工具不可用时返回非零。工程工具回归测试可运行 `bun run workspace:test`。
 
 ## 项目管理
 

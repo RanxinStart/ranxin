@@ -12,7 +12,7 @@ export function commandEnv() {
   }
   return env;
 }
-export type Step = { cwd: string; args: string[] };
+export type Step = { cwd: string; args: string[]; platforms?: NodeJS.Platform[] };
 export type Actions = Record<string, Step[]>;
 export function commands(root: string, dir: string): Actions {
   const actions: Actions = {};
@@ -56,11 +56,11 @@ export function commands(root: string, dir: string): Actions {
     validCwd(root, cwd);
     if (!lstatSync(file).isFile()) return {};
     const pkg = JSON.parse(readFileSync(file, "utf8"));
-    for (const key of ["dev", "build", "test", "check", "lint", "typecheck"]) {
+    for (const key of ["dev", "build", "test", "check", "lint", "typecheck", "native:check"]) {
       if (typeof pkg.scripts?.[key] === "string") {
         const npm = dir === "packages/rcli" || dir === "clients/you-guan";
         actions[key] = [
-          npm
+          npm && key !== "native:check"
             ? step(cwd, "node", "../../scripts/npm-project.mjs", key)
             : step(cwd, "bun", "run", key),
         ];
@@ -69,6 +69,14 @@ export function commands(root: string, dir: string): Actions {
     actions.check ??= [
       ...(actions.typecheck ?? actions.lint ?? actions.test ?? actions.build ?? []),
     ];
+  }
+  const native = dir + "/src-tauri";
+  if (existsSync(join(root, native, "Cargo.toml"))) {
+    const manifest = join(validCwd(root, native), "Cargo.toml");
+    if (!lstatSync(manifest).isFile()) throw new Error("原生项目清单不能是链接");
+    actions["native:check"] ??= [step(native, "cargo", "check", "--locked")];
+    for (const check of actions["native:check"]) check.platforms = ["win32", "darwin", "linux"];
+    (actions.check ??= []).push(...actions["native:check"]);
   }
   if (web) {
     for (const folder of ["server", "mcp-rust", "mcp-doc", "mcp-runtime"]) {
