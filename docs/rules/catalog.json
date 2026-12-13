@@ -189,7 +189,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "147c5aa1f02368177a5ef137808aefcfd6461633d5ddee9299d2165b12e030ee"
+        "reviewedSourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a"
       }
     },
     {
@@ -792,7 +792,7 @@
           "conversation-style",
           "interaction-states"
         ],
-        "reviewedSourceHash": "65fb36b15651e76a1fd6c704fea6e1c4bbcb12a1cfb5036d9a5c3f295c9d2cb4"
+        "reviewedSourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183"
       }
     },
     {
@@ -878,7 +878,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e"
+        "reviewedSourceHash": "a64389d4cad4dddedb5c405611c82169c9ce1f5883031eef67177b5dcceb9df7"
       }
     },
     {

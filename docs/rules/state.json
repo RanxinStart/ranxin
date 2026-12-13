@@ -50,10 +50,10 @@
       "visualHash": "aa98a3e508e9e8d221603c7449f5bec5aa49f52ab8e9906a6344f668bfd33884"
     },
     "root-agents": {
-      "currentVersion": "1.22",
+      "currentVersion": "1.23",
       "source": "AGENTS.md",
-      "sourceHash": "147c5aa1f02368177a5ef137808aefcfd6461633d5ddee9299d2165b12e030ee",
-      "visualHash": "b4410a6237b5f111b38d8f9810311b31952f898b1ad7dbde52e7728c7b0bdb43"
+      "sourceHash": "7f3f5b018c49e171c14118acc6ff65a7a3b6a977b16f59fd11f098b89cc6773a",
+      "visualHash": "f1a75bf5f911b1e26718bd4562e516303d10acabcfff30052b486ca9c2fa56e9"
     },
     "rule-writing": {
       "currentVersion": "1.6",
@@ -218,10 +218,10 @@
       "visualHash": "29967e1c66c1791f70d23e8efe4c53d37d4950022865f0b0ac83eacaeaea27bf"
     },
     "workbench-local": {
-      "currentVersion": "1.11",
+      "currentVersion": "1.12",
       "source": "workbench/AGENTS.md",
-      "sourceHash": "65fb36b15651e76a1fd6c704fea6e1c4bbcb12a1cfb5036d9a5c3f295c9d2cb4",
-      "visualHash": "ef77bb9a1be741ca7cc118ffe9f29bd1297b6e1a7405291a2438ca6c8347fa05"
+      "sourceHash": "355f76c096915c9cb7df05868211b721e6bce8be473309205163694aa69c1183",
+      "visualHash": "19e8e9adb852e3616d4814124428e958a5aab2b4b1f7aa3cda0df590779c7730"
     },
     "mcp-center-plan": {
       "currentVersion": "1.4",
@@ -242,10 +242,10 @@
       "visualHash": "bc6b8846c574d0055d1d31fd8e3c6616d7e09d566d5a6535d2a059f5ad240bb8"
     },
     "dependency-allowlist": {
-      "currentVersion": "1.7",
+      "currentVersion": "1.8",
       "source": "docs/standards/dependency-allowlist.md",
-      "sourceHash": "5122bcd1b0a3a9d70b75b49cea12a25f949075f373e5020f30eed748e83da97e",
-      "visualHash": "b5c5cc90b670818e7212f373cbc7b7de41a08482d7d3e3bfbafbf9037b4e94f6"
+      "sourceHash": "a64389d4cad4dddedb5c405611c82169c9ce1f5883031eef67177b5dcceb9df7",
+      "visualHash": "38237c4435c34abc9f266663171ad2d43f95a3b0f25d6ca22ec04d53fd63c898"
     },
     "fn-component-gen": {
       "currentVersion": "1.3",
@@ -254,7 +254,7 @@
       "visualHash": "3b73ca510ab33756069c5cea09dc623aa8153e1e5e7ae3567ff98d7d92688cf7"
     }
   },
-  "catalogHash": "009d6ec055893128fb48ac6bf3cf0cc45fc89f9dca7b0114c0c0aa1cdd299afc",
+  "catalogHash": "8ad900211e5688ae83360f15475315a38903b0146a3fecfaa5641282d64cda95",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

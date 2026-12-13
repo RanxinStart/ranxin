@@ -61,3 +61,14 @@
 | `utoipa` / `utoipa-axum` | Agent 能力的 OpenAPI 3.1 描述，6 / 0.3 系列。只做描述与路由收集，不参与鉴权；参数 schema 由 serde 类型派生。 |
 
 `create-vite` 可作为一次性初始化工具运行。生成的 `package.json` 经审阅后再安装。其他生态或用途尚无批准条目时按缺项流程处理。
+
+## V4 客户端与开发包
+
+| 包名 | 适用范围 |
+|---|---|
+| `@tauri-apps/api` 2.11.1、`@tauri-apps/cli` 2.8.4 | 桌面模板及其派生客户端的 IPC 与构建工具，按能力最小授权。 |
+| `tauri` 2.11.5、`tauri-build` 2.6.3 | 上述客户端的 Rust 运行和构建。 |
+| `jsdom` 31.0.1 | fn-component-gen 的 DOM 测试，替代外部绝对路径。 |
+| `rollup` 4、`rollup-plugin-dts` 6、`rollup-plugin-esbuild` 6、`esbuild` 0.28 | stardev 开发包的库构建和类型声明打包。 |
+
+导入快照保留上游清单与锁文件，后续新增直接依赖仍逐项核对。
