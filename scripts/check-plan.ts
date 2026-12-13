@@ -5,17 +5,18 @@ import { parseArgs } from "node:util";
 import { compare } from "../workbench/server/src/modules/baselines/service.ts";
 import { commands, commandEnv, validCwd, type Step } from "./engineering.mts";
 import { canonicalPath } from "./layout.mjs";
+import { saveCheckResult, type CheckResult } from "./check-results.mts";
 
 // The CLI runs in Bun. The repository tooling only installs Node's ambient types.
 declare const Bun: { which(name: string, options: { PATH?: string }): string | null };
 
-type Graph = {
+export type Graph = {
   nodes: { id: string; project: string }[];
   edges: { from: string; to: string }[];
 };
 type Catalog = Record<string, unknown[]>;
 type Status = "planned" | "uncovered" | "unavailable" | "passed" | "failed";
-type Check = {
+export type Check = {
   project: string;
   status: Status;
   reason: string;
@@ -24,7 +25,7 @@ type Check = {
 };
 type Scope = {
   files: string[];
-  source: string;
+  source: CheckResult["source"];
   from?: string;
   to?: string;
   limitations?: string[];
@@ -52,14 +53,30 @@ export function options(args: string[]) {
   if (values.since && values.base) throw new Error("--since 和 --base 只能选一种");
   return values;
 }
-type Options = ReturnType<typeof options>;
+export type Options = ReturnType<typeof options>;
 
-export async function changeScope(root: string, worktree: string[], opts: Options): Promise<Scope> {
+export async function changeScope(
+  root: string,
+  worktree: string[],
+  opts: Options,
+  firstPush = false,
+): Promise<Scope> {
   if (opts.since) {
     const { files, from, to, limitations } = await compare(root, opts.since);
     return { source: "baseline", files, from, to, limitations };
   }
-  if (!opts.base) return { source: "worktree", files: worktree };
+  if (!opts.base) {
+    const head = spawnSync("git", ["rev-parse", "--verify", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    return {
+      source: "worktree",
+      files: worktree,
+      to: head.status === 0 ? head.stdout.trim() : undefined,
+    };
+  }
   function git(...args: string[]) {
     const result = spawnSync("git", args, {
       cwd: root,
@@ -73,12 +90,16 @@ export async function changeScope(root: string, worktree: string[], opts: Option
   }
   const commit = (ref: string) =>
     git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").trim();
-  const from = commit(opts.base);
+  const from = firstPush ? opts.base : commit(opts.base);
   const to = commit(opts.head ?? "HEAD");
   if (!opts.plan && (to !== commit("HEAD") || worktree.length))
     throw new Error("执行提交范围检查需要干净的目标 HEAD 检出，可使用 --plan 预览");
   // Disable rename detection to retain both owners of a move.
-  const files = git("diff", "--no-renames", "--name-only", "-z", from, to, "--")
+  const files = (
+    firstPush
+      ? git("ls-tree", "--name-only", "-r", "-z", to)
+      : git("diff", "--no-renames", "--name-only", "-z", from, to, "--")
+  )
     .split("\0")
     .filter(Boolean);
   return {
@@ -139,6 +160,7 @@ export function buildPlan(root: string, catalog: Catalog, files: string[], graph
     const reason = paths.length ? "直接改动" : "反向依赖";
     if (dir === ".") {
       rootCheck("scripts", "根配置与登记", "project:check");
+      if (paths.includes(".cnb.yml")) rootCheck("scripts", "CI 工作流", "workspace:test");
       if (paths.some((p) => p.includes("/") || /\.(rs|js|ts|py|go|java|vue)$/i.test(p)))
         missing(dir, "未登记路径缺少专项检查");
       continue;
@@ -177,6 +199,8 @@ export function buildPlan(root: string, catalog: Catalog, files: string[], graph
     const steps = (actions.check ?? []).filter((step) => !native.includes(step));
     if (!steps.length && (general.length || !native.length)) missing(dir, "未配置检查命令");
     for (const step of steps) add(dir, reason, step);
+    if (dir === "workbench" && actions.test?.length)
+      for (const step of actions.test) add(dir, "工作台单元测试", step);
     if (dir === "scripts") {
       rootCheck(dir, "项目登记测试", "project:test");
       rootCheck(dir, "工作区工具", "workspace:test");
@@ -187,13 +211,48 @@ export function buildPlan(root: string, catalog: Catalog, files: string[], graph
   return checks;
 }
 
+// Keep the full plan, but credit only steps that the claimed files alone select.
+export async function taskEvidence(
+  root: string,
+  catalog: Catalog,
+  files: string[],
+  baseline?: string,
+) {
+  if (!baseline?.startsWith("queue-")) return;
+  const { claimForBaseline, inScope } = await import("./task-queue.mts");
+  const claim = await claimForBaseline(root, baseline);
+  if (!claim) return;
+  const matched = files.filter((path) => inScope(path, claim.paths));
+  const expected = buildPlan(root, catalog, matched).filter(
+    (c) => c.step && c.reason !== "补充登记检查",
+  );
+  return (checks: Check[]) => ({
+    taskId: claim.id,
+    matchedFiles: matched.length,
+    checkIndexes: checks.flatMap((row, i) =>
+      row.step &&
+      (row.status === "passed" || row.status === "failed") &&
+      Number.isSafeInteger(row.exitCode) &&
+      expected.some(
+        (item) =>
+          item.project === row.project &&
+          item.step?.cwd === row.step?.cwd &&
+          item.step?.args.join("\0") === row.step?.args.join("\0"),
+      )
+        ? [i]
+        : [],
+    ),
+  });
+}
+
 export function runChecks(
   root: string,
   checks: Check[],
   opts: Options,
   platform = process.platform,
+  environment = commandEnv(),
 ) {
-  const env = commandEnv();
+  const env = environment;
   for (const check of checks) {
     const step = check.step;
     if (!step || check.status !== "planned") continue;
@@ -224,7 +283,7 @@ export function runChecks(
   }
   const failed = checks.some((c) => c.status === "failed");
   const partial = checks.some((c) => c.status === "uncovered" || c.status === "unavailable");
-  const status = failed
+  const status: CheckResult["status"] | "planned" = failed
     ? "failed"
     : partial
       ? "partial"
@@ -243,24 +302,74 @@ export async function checkChanged(
   args: string[],
   insights: () => Promise<Graph>,
 ) {
+  let scopeArgs: Options | undefined;
   try {
-    const opts = options(args);
+    const opts = (scopeArgs = options(args));
     const { files, ...scope } = await changeScope(root, worktree, opts);
+    const evidence = opts.plan ? undefined : await taskEvidence(root, catalog, files, opts.since);
     const graph = opts.related && files.length ? await insights() : undefined;
     const result = runChecks(root, buildPlan(root, catalog, files, graph), opts);
+    const saved =
+      result.status === "planned" || opts.plan
+        ? undefined
+        : saveCheckResult(root, {
+            source: scope.source,
+            baseline: opts.since,
+            from: scope.from,
+            to: scope.to,
+            origin: "local",
+            fileCount: files.length,
+            status: result.status,
+            exitCode: result.exitCode,
+            checks: result.checks,
+            evidence: evidence?.(result.checks),
+          });
     if (opts.json)
-      console.log(JSON.stringify({ ...scope, fileCount: files.length, ...result }, null, 2));
+      console.log(
+        JSON.stringify(
+          {
+            ...scope,
+            fileCount: files.length,
+            ...result,
+            resultId: saved?.id,
+            evidence: saved?.evidence,
+          },
+          null,
+          2,
+        ),
+      );
     else {
       for (const limitation of scope.limitations ?? []) console.log(limitation);
       for (const { project, step, status, reason } of result.checks)
         console.log(status, project, reason, step?.cwd ?? "", step?.args.join(" ") ?? "");
       console.log(scope.source, files.length, "个变更路径", result.status);
+      if (saved) console.log("检查记录", saved.id);
     }
     process.exitCode = result.exitCode;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "检查计划异常";
+    const message =
+      error instanceof Error && /^[\u4e00-\u9fff]/.test(error.message)
+        ? error.message
+        : "检查计划异常，请核对参数和仓库状态";
+    let resultId: string | undefined;
+    if (scopeArgs && !scopeArgs.plan) {
+      try {
+        resultId = saveCheckResult(root, {
+          origin: "local",
+          source: scopeArgs.since ? "baseline" : scopeArgs.base ? "commits" : "worktree",
+          baseline: scopeArgs.since,
+          status: "error",
+          fileCount: 0,
+          checks: [],
+          exitCode: 1,
+          errorCode: scopeArgs.since || scopeArgs.base ? "unavailable-base" : "check-setup",
+        }).id;
+      } catch {
+        /* Report failures even if local storage itself is unavailable. */
+      }
+    }
     if (args.includes("--json"))
-      console.log(JSON.stringify({ status: "error", exitCode: 1, message }));
+      console.log(JSON.stringify({ status: "error", exitCode: 1, message, resultId }));
     else console.error(message);
     process.exitCode = 1;
   }

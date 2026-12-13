@@ -1,0 +1,327 @@
+import { randomUUID } from "node:crypto";
+import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { begin, remove } from "../workbench/server/src/modules/baselines/service.ts";
+import { coversTask, listCheckResults } from "./check-results.mts";
+import { canonicalPath } from "./layout.mjs";
+
+type Entry = {
+  id: string;
+  title: string;
+  owner: string;
+  status: "queued" | "active" | "done" | "cancelled";
+  paths: string[];
+  createdAt: string;
+  updatedAt: string;
+  baseline: string | null;
+  leaseUntil: string | null;
+};
+export type Task = Entry & {
+  conflicts: string[];
+  covered: boolean;
+  check: { id: string; status: string; at: string } | null;
+};
+type Event = { action: string; actor: string; entry: Entry };
+const leaseMs = 2 * 60 * 60 * 1000;
+const actions = ["add", "assign", "claim", "next", "renew", "release", "recover", "done", "cancel"];
+
+function identifier(value: string) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,50}$/.test(value))
+    throw new Error("任务和代理标识仅限 1 至 50 个字母、数字、下划线或短横线");
+  return value;
+}
+function label(value: string) {
+  if (typeof value !== "string" || !value.trim() || value.length > 120 || /\p{Cc}/u.test(value))
+    throw new Error("请提供不超过 120 字的单行任务名");
+  return value.trim();
+}
+function scope(value: string) {
+  if (value === ".") return value;
+  if (typeof value !== "string" || value.length > 512 || /[\p{Cc}<>:"|?*~]/u.test(value))
+    throw new Error("路径无效，请使用相对仓库根的路径");
+  const path = value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/\/$/, "");
+  if (
+    path
+      .split("/")
+      .some(
+        (part) =>
+          !part ||
+          /[. ]$/.test(part) ||
+          /^(?:\.git|\.local|\.env(?:\..*)?|con|prn|aux|nul|(?:com|lpt)\d)(?:\.|$)/i.test(part),
+      )
+  )
+    throw new Error("路径必须位于工作区内，不能含特殊目录、设备名称或环境文件");
+  return canonicalPath(path);
+}
+async function stat(path: string) {
+  return lstat(path).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+}
+async function validatePaths(root: string, paths: string[]) {
+  for (const path of paths) {
+    let current = root;
+    for (const part of path.split("/")) {
+      current = join(current, part);
+      const info = await stat(current);
+      if (!info) break;
+      if (!info.isDirectory() && !(info.isFile() && info.nlink === 1))
+        throw new Error("任务路径不能经过链接或特殊文件");
+    }
+  }
+}
+function key(path: string) {
+  return canonicalPath(path.replaceAll("\\", "/").normalize("NFC").toLowerCase());
+}
+// Scope attribution is directional. A parent file cannot cover a more specific claim.
+export function inScope(path: string, paths: string[]): boolean {
+  const file = key(path);
+  if (/[:\0]/.test(file) || file.split("/").some((part) => !part || part === "." || part === ".."))
+    return false;
+  return paths.some((p) => {
+    const prefix = key(p);
+    return prefix === "." || file === prefix || file.startsWith(prefix + "/");
+  });
+}
+function overlaps(left: string, right: string) {
+  const a = key(left),
+    b = key(right);
+  return a === "." || b === "." || a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
+}
+function conflicts(entry: Entry, entries: Entry[]) {
+  return entries
+    .filter(
+      (other) =>
+        other.status === "active" &&
+        other.id !== entry.id &&
+        entry.paths.some((a) => other.paths.some((b) => overlaps(a, b))),
+    )
+    .map((other) => other.id);
+}
+function timestamp(value: string) {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value)))
+    throw new Error("任务时间异常");
+  return new Date(value).toISOString();
+}
+// Local journals can be edited outside the CLI. Return only validated, known fields to HTTP clients.
+function decode(data: string): Event {
+  const { action, actor, entry } = JSON.parse(data);
+  if (
+    !actions.includes(action) ||
+    !["queued", "active", "done", "cancelled"].includes(entry.status) ||
+    !Array.isArray(entry.paths) ||
+    !entry.paths.length ||
+    entry.paths.length > 32 ||
+    (entry.baseline !== null &&
+      (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
+    (entry.status === "active" && (!entry.owner || !entry.baseline || !entry.leaseUntil))
+  ) {
+    throw new Error("任务记录异常");
+  }
+  return {
+    action,
+    actor: identifier(actor),
+    entry: {
+      id: identifier(entry.id),
+      title: label(entry.title),
+      status: entry.status,
+      owner: entry.owner === "" ? "" : identifier(entry.owner),
+      paths: entry.paths.map(scope),
+      baseline: entry.baseline,
+      createdAt: timestamp(entry.createdAt),
+      updatedAt: timestamp(entry.updatedAt),
+      leaseUntil: entry.leaseUntil === null ? null : timestamp(entry.leaseUntil),
+    },
+  };
+}
+
+async function journal(root: string, create = false) {
+  let dir = root;
+  const events: Event[] = [];
+  for (const part of ["workbench", ".local", "task-queue"]) {
+    dir = join(dir, part);
+    if (create)
+      await mkdir(dir).catch((error) => {
+        if (error.code !== "EEXIST") throw error;
+      });
+    const info = await stat(dir);
+    if (!info && !create) return { dir, events };
+    if (!info?.isDirectory()) throw new Error("任务目录无效，不能使用链接");
+  }
+  const files = (await readdir(dir)).filter((name) => name.endsWith(".json")).sort();
+  for (const name of files) {
+    const path = join(dir, name);
+    let info = await stat(path);
+    // A writer can crash between linking and removing its temporary name. Only accept
+    // that second link when both names refer to the same file inside this journal.
+    let publishing = false;
+    if (info?.isFile() && info.nlink === 2) {
+      for (const candidate of await readdir(dir)) {
+        if (!/^[0-9a-f-]{36}\.tmp$/.test(candidate)) continue;
+        const temp = await stat(join(dir, candidate));
+        if (temp?.isFile() && temp.dev === info.dev && temp.ino === info.ino) {
+          publishing = true;
+          break;
+        }
+      }
+      if (!publishing) info = await stat(path);
+    }
+    if (
+      name !== sequence(events.length) ||
+      !info?.isFile() ||
+      (!publishing && info.nlink !== 1) ||
+      info.size > 128 * 1024
+    )
+      throw new Error("任务日志不连续或文件异常，请先核查本地任务记录");
+    try {
+      events.push(decode(await readFile(path, "utf8")));
+    } catch {
+      throw new Error("无法解析本地任务记录，请核查 " + name);
+    }
+  }
+  return { dir, events };
+}
+function sequence(previous: number) {
+  return String(previous + 1).padStart(12, "0") + ".json";
+}
+// Publishing the immutable next event is the compare-and-swap. No process lock survives a crash.
+async function publish(dir: string, previous: number, event: Event) {
+  const temp = join(dir, randomUUID() + ".tmp");
+  await writeFile(temp, JSON.stringify(event), { flag: "wx", mode: 0o600 });
+  try {
+    await link(temp, join(dir, sequence(previous)));
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  } finally {
+    await unlink(temp).catch(() => {});
+  }
+}
+function current(events: Event[]): Entry[] {
+  return [...new Map(events.map((e) => [e.entry.id, e.entry])).values()];
+}
+export async function claimForBaseline(root: string, baseline: string) {
+  if (!/^queue-[0-9a-f-]{36}$/.test(baseline)) return undefined;
+  const claims = (await journal(root)).events.filter(
+    ({ action, entry }) =>
+      (action === "claim" || action === "next") &&
+      entry.status === "active" &&
+      entry.baseline === baseline,
+  );
+  if (claims.length > 1) throw new Error("基线关联了多个领取事件，无法确定任务归属");
+  const entry = claims[0]?.entry;
+  return entry ? { id: entry.id, paths: entry.paths } : undefined;
+}
+export async function listTasks(root: string, results = listCheckResults(root)): Promise<Task[]> {
+  const entries = current((await journal(root)).events);
+  if (!entries.length) return [];
+  return entries.map((entry) => {
+    const result = entry.baseline && results.find((r) => r.baseline === entry.baseline);
+    return {
+      ...entry,
+      conflicts: entry.status === "queued" ? conflicts(entry, entries) : [],
+      covered: !!(result && entry.baseline && coversTask(result, entry.id, entry.baseline)),
+      check: result ? { id: result.id, at: result.at, status: result.status } : null,
+    };
+  });
+}
+
+function transition(entries: Entry[], args: string[], now: string): Event {
+  const [action = "", id = "", actor = "", ...parts] = args;
+  if (!actions.includes(action)) throw new Error("未知任务操作");
+  if (action === "add") {
+    identifier(id);
+    if (entries.some((e) => e.id === id)) throw new Error("任务 ID 已存在");
+    if (!parts.length || parts.length > 32) throw new Error("请指定 1 至 32 个任务路径");
+    return {
+      action,
+      actor: "local",
+      entry: {
+        id,
+        title: label(actor),
+        paths: [...new Set(parts.map(scope))],
+        owner: "",
+        status: "queued",
+        baseline: null,
+        leaseUntil: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    };
+  }
+  const who = identifier(action === "next" ? id : actor);
+  if (args.length !== (action === "next" ? 2 : 3)) throw new Error("请检查任务参数");
+  const task =
+    action === "next"
+      ? entries.find(
+          (e) =>
+            e.status === "queued" && (!e.owner || e.owner === who) && !conflicts(e, entries).length,
+        )
+      : entries.find((e) => e.id === id);
+  if (!task) throw new Error(action === "next" ? "没有可领取的任务" : "未找到任务");
+  const entry = { ...task, updatedAt: now };
+  const lease = new Date(Date.parse(now) + leaseMs).toISOString();
+  if (action === "assign") {
+    if (task.status !== "queued") throw new Error("只能分配排队中的任务");
+    entry.owner = who;
+  } else if (action === "recover") {
+    if (task.status !== "active" || !task.leaseUntil || task.leaseUntil > now)
+      throw new Error("只能回收租约到期的进行中任务");
+    Object.assign(entry, { status: "queued", owner: "", leaseUntil: null });
+  } else {
+    if (task.owner && task.owner !== who) throw new Error("任务已分配给其他代理");
+    if (action === "claim" || action === "next") {
+      if (task.status !== "queued") throw new Error("仅排队中的任务可领取");
+      const blocked = conflicts(task, entries);
+      if (blocked.length) throw new Error("路径冲突，进行中的任务 " + blocked.join(", "));
+      Object.assign(entry, {
+        status: "active",
+        owner: who,
+        leaseUntil: lease,
+        baseline: "queue-" + randomUUID(),
+      });
+    } else if (action === "cancel" && ["active", "queued"].includes(task.status)) {
+      Object.assign(entry, { status: "cancelled", leaseUntil: null });
+    } else {
+      if (task.status !== "active") throw new Error("任务未处于进行中状态");
+      if (action === "renew") entry.leaseUntil = lease;
+      if (action === "release")
+        Object.assign(entry, { status: "queued", owner: "", leaseUntil: null });
+      if (action === "done") Object.assign(entry, { status: "done", leaseUntil: null });
+    }
+  }
+  return { action, actor: action === "assign" ? "local" : who, entry };
+}
+
+export async function runTask(root: string, args: string[]) {
+  const [action = "list", id] = args;
+  if (action === "list") return listTasks(root);
+  if (action === "coverage") {
+    const tasks = await listTasks(root);
+    return {
+      total: tasks.length,
+      checked: tasks.filter((task) => task.covered).length,
+      tasks: tasks.map(({ id, baseline, check, covered }) => ({ id, baseline, check, covered })),
+    };
+  }
+  if (action === "history")
+    return (await journal(root)).events.filter((e) => !id || e.entry.id === id);
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const event = transition(current(events), args, new Date().toISOString());
+    const claim = action === "claim" || action === "next";
+    if (claim || action === "add") await validatePaths(root, event.entry.paths);
+    const baseline = claim ? event.entry.baseline : null;
+    if (baseline) await begin(root, baseline);
+    let saved = false;
+    try {
+      saved = await publish(dir, events.length, event);
+      if (saved) return event;
+    } finally {
+      if (!saved && baseline) await remove(root, baseline);
+    }
+  }
+  throw new Error("队列近期变更频繁，请稍后重试");
+}

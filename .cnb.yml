@@ -1,0 +1,23 @@
+# Only trusted v4 pushes run project code. No PR hooks, secrets, Docker socket or deployment rights.
+v4:
+  push:
+    - name: incremental-checks
+      docker:
+        image: rust:1.92.0-trixie
+      stages:
+        - name: pinned-toolchain
+          timeout: 15m
+          script: |
+            set -eu
+            sed -i -E 's|https?://deb.debian.org|https://mirrors.ustc.edu.cn|g' /etc/apt/sources.list.d/debian.sources
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git nodejs npm pkg-config libssl-dev protobuf-compiler libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+            npm install --global --no-audit --no-fund bun@1.4.4 pnpm@10.19.0
+            test "$(bun --version)" = 1.4.4
+            node --version
+            cargo --version
+        - name: incremental-json
+          timeout: 60m
+          script: |
+            set -eu
+            env -i PATH="$PATH" HOME="$HOME" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" CNB_BEFORE_SHA="$CNB_BEFORE_SHA" CNB_COMMIT="$CNB_COMMIT" bun scripts/ci-changed.ts --cnb --install

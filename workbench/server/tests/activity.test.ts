@@ -1,0 +1,191 @@
+import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { saveCheckResult } from "../../../scripts/check-results.mts";
+import { listTasks, runTask } from "../../../scripts/task-queue.mts";
+import { queueSummary } from "../../web/src/lib/aiTasks.ts";
+import type { ActivityDto } from "../../web/src/types/aiTasks.ts";
+import { createWorkbenchServer } from "../src/app.ts";
+import { loadConfig } from "../src/config.ts";
+
+test("activity is local, read-only and shows conflicts, coverage gaps and stale execution records", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-activity-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  try {
+    git("init", "-q");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=test@example.invalid",
+      "commit",
+      "--allow-empty",
+      "-qm",
+      "initial",
+    );
+    writeFileSync(join(root, ".gitignore"), "workbench/.local/\n");
+    writeFileSync(join(root, "projects.json"), "{}");
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const baseUrl = "http://127.0.0.1:" + addr.port + "/api/baselines";
+    const url = baseUrl + "/activity";
+    expect(await (await fetch(url)).json()).toEqual({ tasks: [], results: [], invalid: 0 });
+    expect((await fetch(url, { method: "POST" })).status).toBe(404);
+    await runTask(root, ["add", "first", "private-text", "apps/private-text"]);
+    await runTask(root, ["claim", "first", "worker1"]);
+    await runTask(root, ["add", "second", "private-text", "apps"]);
+    const queue = await (await fetch(url)).json();
+    expect(queue.tasks[1].conflicts).toEqual(["first"]);
+    const baseline = queue.tasks[0].baseline;
+    const report = await (await fetch(baseUrl + "?base=" + baseline)).json();
+    expect(report.recorded.before).toBe(2);
+    expect(report.recorded.after).toBe(2);
+    expect(report.coverage.before.metadataOnly).toBe(0);
+    const old = saveCheckResult(root, {
+      origin: "local",
+      source: "baseline",
+      baseline,
+      to: "a".repeat(40),
+      fileCount: 2,
+      status: "partial",
+      exitCode: 1,
+      checks: [
+        {
+          project: "scripts",
+          status: "passed",
+          reason: "private-text",
+          exitCode: 0,
+          step: { args: ["bun", "run", "workspace:test"] },
+        },
+        { project: "apps/ui", status: "uncovered", reason: "未配置检查命令" },
+        { project: "clients/ui", status: "unavailable", reason: "平台不支持" },
+      ],
+    });
+    saveCheckResult(root, {
+      origin: "imported",
+      source: "commits",
+      to: git("rev-parse", "HEAD"),
+      from: "b".repeat(40),
+      fileCount: 1,
+      status: "failed",
+      exitCode: 1,
+      checks: [{ project: "scripts", status: "failed", reason: "private-text", exitCode: 2 }],
+    });
+    saveCheckResult(root, {
+      origin: "local",
+      source: "commits",
+      fileCount: 0,
+      status: "error",
+      exitCode: 1,
+      checks: [],
+      errorCode: "invalid-scope",
+    });
+    writeFileSync(join(root, "workbench/.local/check-results/broken.json"), "private-text");
+    const response = await fetch(url);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = await response.json();
+    expect(body.invalid).toBe(1);
+    expect(JSON.stringify(body)).not.toContain("private-text");
+    expect(body.tasks[0].checkId).toBe(old.id);
+    expect(body.tasks[0].coverage).toBe("unknown");
+    expect(body.tasks[1].coverage).toBe("none");
+    expect(body.results.find((r: { id: string }) => r.id === old.id).checks[0].action).toBe(
+      "workspace:test",
+    );
+    expect(body.results).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ origin: "imported", freshness: "same", status: "failed" }),
+        expect.objectContaining({ freshness: "stale", status: "partial" }),
+        expect.objectContaining({
+          freshness: "unknown",
+          status: "error",
+          errorCode: "invalid-scope",
+        }),
+      ]),
+    );
+    writeFileSync(join(root, "workbench/.local/task-queue/000000000001.json"), "private-text");
+    const error = await fetch(url);
+    expect(error.status).toBe(503);
+    expect(await error.text()).not.toContain("private-text");
+  } finally {
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("two simultaneous claims in one project count only the changed task, even when both checks pass", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-coverage-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "initial",
+      ],
+      { cwd: root },
+    );
+    writeFileSync(join(root, ".gitignore"), "workbench/.local/\n");
+    writeFileSync(join(root, "projects.json"), JSON.stringify({ "packages/demo": [1, "Demo"] }));
+    mkdirSync(join(root, "packages/demo"), { recursive: true });
+    writeFileSync(
+      join(root, "packages/demo/package.json"),
+      JSON.stringify({ scripts: { check: "bun --version" } }),
+    );
+    for (const id of ["a", "b"]) {
+      await runTask(root, ["add", id, id, `packages/demo/${id}.ts`]);
+      await runTask(root, ["claim", id, `worker-${id}`]);
+    }
+    writeFileSync(join(root, "packages/demo/b.ts"), "export {};");
+    const moduleUrl = new URL("../../../scripts/check-plan.ts", import.meta.url);
+    const child = `
+      import { checkChanged } from ${JSON.stringify(moduleUrl.href)};
+      import { readFileSync } from "node:fs";
+      await checkChanged(process.cwd(), JSON.parse(readFileSync("projects.json","utf8")), [],
+        ["--since", process.argv.at(-1), "--json"], () => { throw new Error("unexpected graph read") });
+    `;
+    for (const task of await listTasks(root)) {
+      const summary = JSON.parse(
+        execFileSync(process.execPath, ["-e", child, task.baseline ?? ""], {
+          cwd: root,
+          encoding: "utf8",
+        }),
+      );
+      expect(summary.status).toBe("passed");
+      expect(summary.fileCount).toBe(1);
+    }
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const response = await fetch(`http://127.0.0.1:${addr.port}/api/baselines/activity`);
+    expect(response.status).toBe(200);
+    const data: ActivityDto = await response.json();
+    expect(data.tasks.map((task) => [task.id, task.coverage])).toEqual([
+      ["a", "outside"],
+      ["b", "executed"],
+    ]);
+    expect(queueSummary(data)).toEqual({ total: 2, active: 2, conflicting: 0, checked: 1 });
+    expect(data.results.find((r) => r.evidence?.taskId === "a")?.evidence?.checkIndexes).toEqual(
+      [],
+    );
+    expect(data.results.find((r) => r.evidence?.taskId === "b")?.evidence?.checkIndexes).toEqual([
+      0,
+    ]);
+  } finally {
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 15000);

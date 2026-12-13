@@ -1,0 +1,202 @@
+import { expect, setSystemTime, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import {
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { saveCheckResult } from "../check-results.mts";
+import { claimForBaseline, inScope, listTasks, runTask } from "../task-queue.mts";
+
+async function repo(check: (root: string) => Promise<void>) {
+  const root = mkdtempSync(join(tmpdir(), "rx-queue-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "test",
+      ],
+      { cwd: root },
+    );
+    writeFileSync(join(root, "projects.json"), "{}");
+    await check(root);
+  } finally {
+    setSystemTime();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("allocation, case-independent path boundaries, next, handoff and terminal states", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    expect(await listTasks(root)).toEqual([]);
+    await task("add", "a", "模块", "apps/ranxin-view");
+    await task("assign", "a", "alice");
+    await expect(task("claim", "a", "bob")).rejects.toThrow("其他代理");
+    await task("add", "b", "子目录", "APPS\\Ranxin-view\\WEB");
+    await task("add", "c", "同前缀", "apps/ranxin-view2");
+    await task("claim", "a", "alice");
+    await expect(task("claim", "b", "bob")).rejects.toThrow("路径冲突");
+    await task("next", "bob");
+    const [a, b, c] = await listTasks(root);
+    expect(a.baseline).toStartWith("queue-");
+    expect(b.conflicts).toEqual(["a"]);
+    expect(c.owner).toBe("bob");
+    const result = saveCheckResult(root, {
+      source: "baseline",
+      baseline: a.baseline!,
+      origin: "local",
+      status: "failed",
+      exitCode: 1,
+      fileCount: 1,
+      checks: [{ project: "apps/ranxin-view", status: "failed", reason: "检查失败", exitCode: 1 }],
+    });
+    expect((await listTasks(root))[0].check).toEqual({
+      id: result.id,
+      at: result.at,
+      status: "failed",
+    });
+    expect((await listTasks(root))[2].check).toBeNull();
+    expect((await listTasks(root))[0].covered).toBe(false);
+    expect(await claimForBaseline(root, c.baseline!)).toEqual({ id: "c", paths: c.paths });
+    saveCheckResult(root, {
+      source: "baseline",
+      baseline: c.baseline!,
+      origin: "local",
+      status: "passed",
+      fileCount: 1,
+      exitCode: 0,
+      checks: [{ project: "apps/ranxin-view2", status: "passed", reason: "检查通过", exitCode: 0 }],
+      evidence: { taskId: "c", matchedFiles: 1, checkIndexes: [0] },
+    });
+    expect(await task("coverage")).toMatchObject({
+      total: 3,
+      checked: 1,
+      tasks: [
+        { id: "a", covered: false },
+        { id: "b", covered: false },
+        { id: "c", covered: true },
+      ],
+    });
+    await expect(task("release", "a", "bob")).rejects.toThrow("其他代理");
+    await task("release", "a", "alice");
+    await task("claim", "b", "bob");
+    expect((await listTasks(root))[0].conflicts).toEqual(["b"]);
+    await task("done", "b", "bob");
+    await task("claim", "a", "bob");
+    expect((await listTasks(root))[0].baseline).not.toBe(a.baseline);
+    expect(await claimForBaseline(root, a.baseline!)).toEqual({ id: "a", paths: a.paths });
+    expect((await listTasks(root))[0].check).toBeNull();
+    await task("cancel", "a", "bob");
+    await expect(task("claim", "a", "bob")).rejects.toThrow("排队");
+    await expect(task("next", "bob")).rejects.toThrow("没有可领取");
+  }));
+
+test("claim attribution includes only the assigned path and its descendants", () => {
+  const paths = ["apps/ranxin-view/web", "README.md"];
+  expect(inScope("ranxin-view\\WEB\\index.ts", paths)).toBe(true);
+  expect(inScope("readme.md", paths)).toBe(true);
+  expect(inScope("apps/ranxin-view", paths)).toBe(false);
+  expect(inScope("apps/ranxin-view/web2/index.ts", paths)).toBe(false);
+  expect(inScope("apps/ranxin-view/web/../server", paths)).toBe(false);
+  expect(inScope("scripts/job.ts", ["."])).toBe(true);
+  expect(inScope("D:/outside", ["."])).toBe(false);
+});
+
+test("two real CLI processes contend for the same path and only one claim is published", () =>
+  repo(async (root) => {
+    await runTask(root, ["add", "first", "全仓", "."]);
+    await runTask(root, ["add", "second", "文件", "src/index.ts"]);
+    const module = JSON.stringify(pathToFileURL(join(import.meta.dir, "../task-queue.mts")).href);
+    const contend = async (id: string) => {
+      const code =
+        "import {runTask} from " +
+        module +
+        "; await runTask(process.cwd(),['claim','" +
+        id +
+        "','agent']);";
+      const child = Bun.spawn([process.execPath, "-e", code], { cwd: root, stderr: "pipe" });
+      const error = await new Response(child.stderr).text();
+      return { code: await child.exited, error };
+    };
+    const results = await Promise.all([contend("first"), contend("second")]);
+    expect(results.filter((r) => r.code === 0)).toHaveLength(1);
+    expect(results.find((r) => r.code !== 0)?.error).toContain("路径冲突");
+    const tasks = await listTasks(root);
+    expect(tasks.filter((t) => t.status === "active")).toHaveLength(1);
+    expect(readdirSync(join(root, "workbench/.local/workspace"))).toHaveLength(1);
+  }));
+
+test("renew and explicit expiry recovery retain the previous owner and baseline in history", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    const start = Date.now();
+    setSystemTime(new Date(start));
+    await task("add", "a", "回收", "src");
+    await task("claim", "a", "one");
+    setSystemTime(new Date(start + 3600_000));
+    await task("renew", "a", "one");
+    setSystemTime(new Date(start + 7200_000));
+    await expect(task("recover", "a", "coordinator")).rejects.toThrow("到期");
+    setSystemTime(new Date(start + 10900_000));
+    await expect(task("next", "two")).rejects.toThrow("没有可领取");
+    await task("recover", "a", "coordinator");
+    await task("next", "two");
+    const history = await task("history", "a");
+    expect(history[1].entry.owner).toBe("one");
+    expect(history[3].actor).toBe("coordinator");
+    expect(history[3].entry.baseline).toBe(history[1].entry.baseline);
+    expect(history[4].entry.owner).toBe("two");
+  }));
+
+test("traversal, NTFS aliases, symlinks, hard links and damaged journals fail closed", () =>
+  repo(async (root) => {
+    const add = (path: string) => runTask(root, ["add", "a", "路径", path]);
+    for (const path of [
+      "../src",
+      "src/../lib",
+      "/path",
+      "C:\\src",
+      ".git",
+      "a.",
+      "a ",
+      "a~1",
+      ".env.local",
+      "x:y",
+      "CON",
+      "src//file",
+    ]) {
+      await expect(add(path)).rejects.toThrow();
+    }
+    mkdirSync(join(root, "real"));
+    symlinkSync(join(root, "real"), join(root, "alias"), "junction");
+    linkSync(join(root, "projects.json"), join(root, "linked"));
+    await expect(add("alias/file")).rejects.toThrow("链接");
+    await expect(add("linked")).rejects.toThrow("链接");
+    await add("pending/new.ts");
+    const journal = join(root, "workbench/.local/task-queue");
+    linkSync(
+      join(journal, "000000000001.json"),
+      join(journal, "dc1bed26-cd2b-4d4f-8923-a760ac933982.tmp"),
+    );
+    expect(await listTasks(root)).toHaveLength(1);
+    symlinkSync(join(root, "real"), join(root, "pending"), "junction");
+    await expect(runTask(root, ["claim", "a", "one"])).rejects.toThrow("链接");
+    writeFileSync(join(root, "workbench/.local/task-queue/000000000003.json"), "{}");
+    await expect(listTasks(root)).rejects.toThrow("不连续");
+  }));

@@ -93,6 +93,7 @@ test("real repository tracks public source and moves while omitting sensitive pa
   inRepository(async (root) => {
     const sources = [
       ".gitignore",
+      ".cnb.yml",
       "apps/ranxin-control/web/src/types/credentials.ts",
       "docs/standards/secrets-management.md",
       "apps/ranxin-control/server/src/modules/api_key/service.rs",
