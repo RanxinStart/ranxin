@@ -96,7 +96,7 @@ test("registry archives and restores while preserving metadata and records an au
     ).toBe(200);
     expect((await f.get()).entries[0]?.state).toBe("active");
     expect(readFileSync(join(f.root, "projects.json"), "utf8")).toContain("preserve");
-    const log = readFileSync(join(f.root, ".tmp-workspace/registry.jsonl"), "utf8");
+    const log = readFileSync(join(f.root, "workbench/.local/workspace/registry.jsonl"), "utf8");
     expect(log).toContain("saved");
     expect(log).not.toContain("回归");
   } finally {

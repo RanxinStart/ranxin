@@ -43,7 +43,7 @@ export function commands(root: string, dir: string): Actions {
     existsSync(
       join(
         root,
-        ".tmp-archify",
+        "workbench/.local/archify",
         "archify-e49d268e89f10970039b2e14975a2da39720fa73",
         "archify",
         "bin",

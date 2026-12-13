@@ -1,6 +1,6 @@
 # Ranxin 本地工作台
 
-首页为开发项目总览。按 Ctrl + K 搜索项目与功能。项目地图位于 `/map`，架构诊断位于 `/health`，Git 对比位于 `/git`，工程任务位于 `/jobs`。原有创作总览位于 `/studio`，作品链接和规则库路径保持不变。详见 [V4 使用与验收说明](../V4.md)。
+首页为开发项目总览。按 Ctrl + K 搜索项目与功能。项目地图位于 `/map`，架构诊断位于 `/health`，Git 对比位于 `/git`，工程任务位于 `/jobs`。原有创作总览位于 `/studio`，作品链接和规则库路径保持不变。详见 [V4 使用与验收说明](../archive/v4/V4.md)。
 
 用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务与版本工作流找到它们。工作台由 Bun 应用（`workbench/`）与 Bun CLI（`scripts/workbench.js`）组成：应用负责浏览、版本归组与记录快照，CLI 负责新建任务、登记资源和修改状态。旧的静态 `index.html` 浏览页已移除，数据实时读取，不再需要 render。
 
@@ -126,3 +126,7 @@ bun run build
 ```
 
 CLI 测试在仓库根目录运行 `bun run workbench:test`，完整性检查运行 `bun run workbench:check`。管理工具仅依赖内置 `node:*` 兼容模块，由 Bun 直接运行；应用不接触生产数据库或凭证。自动登记规则见 [AGENTS.md](AGENTS.md)，流程图见 [规则展示](http://127.0.0.1:4320/rules/workbench-local)。
+
+## 本机数据
+
+本机文件集中在 `workbench/.local/`，Git 忽略整个目录。备份时优先保存 workspace 下的任务基线、登记审计和 archive 下的技能发布包、HTML 导出包。archify 保存分析工具与报告，可通过根命令重新安装和扫描。创作项目仍在 projects 下。

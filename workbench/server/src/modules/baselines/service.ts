@@ -18,10 +18,14 @@ function visible(path: string) {
   return !!path && !/(^|\/)\.|secret|credential|\.pem$|\.key$|[:\\\0]/i.test(path);
 }
 async function folder(root: string) {
-  const dir = join(root, ".tmp-workspace");
-  const stat = await lstat(dir).catch(() => null);
-  if (stat && !stat.isDirectory()) throw new AppError(400, "基线目录不能是链接");
-  return stat ? dir : undefined;
+  let dir = root;
+  for (const part of ["workbench", ".local", "workspace"]) {
+    dir = join(dir, part);
+    const stat = await lstat(dir).catch(() => null);
+    if (!stat) return;
+    if (!stat.isDirectory()) throw new AppError(400, "基线目录不能是链接");
+  }
+  return dir;
 }
 export async function list(root: string) {
   const dir = await folder(root);

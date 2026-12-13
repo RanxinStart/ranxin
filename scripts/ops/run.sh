@@ -1,4 +1,5 @@
 #!/bin/bash
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." || exit 1
 
 # Ranxin Dimension 微服务管理脚本 - 美化版
 
