@@ -10,8 +10,15 @@ const props = defineProps<{
   mode: string;
   changed: Set<string>;
 }>();
-const emit = defineEmits<{ source: [where: Location]; locate: [node: InsightNode] }>();
+const emit = defineEmits<{
+  source: [where: Location];
+  locate: [node: InsightNode];
+  chain: [node: InsightNode];
+}>();
 const query = ref("");
+const fileFilter = ref("all");
+const keyFile =
+  /(^|\/)(AGENTS(?:\.override)?\.md|README\.md|Cargo\.toml|package\.json|docker-compose\.ya?ml|Dockerfile|nginx\.conf|auth-policy\.toml|tauri\.conf\.json|main\.(rs|tsx?|jsx?)|App\.vue|router\.ts)$/i;
 const opened = ref(new Set<string>());
 const text = computed(() => query.value.trim().toLowerCase());
 const projects = computed(() =>
@@ -20,6 +27,11 @@ const projects = computed(() =>
 const files = computed(() =>
   projects.value
     .flatMap((p) => p.files)
+    .filter(
+      (path) =>
+        fileFilter.value === "all" ||
+        (fileFilter.value === "key" ? keyFile.test(path) : props.changed.has(path)),
+    )
     .filter((path) => path.toLowerCase().includes(text.value))
     .sort(),
 );
@@ -42,6 +54,7 @@ const symbols = computed(() =>
     )
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line),
 );
+const autoExpand = computed(() => Boolean(text.value) || fileFilter.value !== "all");
 const tree = computed(() => {
   const rows: { path: string; label: string; depth: number; folder: boolean }[] = [];
   const shown = new Set<string>();
@@ -55,7 +68,7 @@ const tree = computed(() => {
         rows.push({ path, label, depth, folder });
         shown.add(path);
       }
-      if (folder && !opened.value.has(path) && !text.value) break;
+      if (folder && !opened.value.has(path) && !autoExpand.value) break;
     }
   }
   return rows;
@@ -72,6 +85,7 @@ watch(
   () => [props.project, props.mode],
   () => {
     query.value = "";
+    fileFilter.value = "all";
     opened.value = new Set(
       props.project.split("/").map((_, i) =>
         props.project
@@ -101,6 +115,16 @@ const count = computed(() =>
         placeholder="搜索名称、文件路径或字段"
         class="min-w-0 flex-1 bg-transparent px-1 py-1.5"
       >
+      <select
+        v-if="mode === 'files'"
+        v-model="fileFilter"
+        aria-label="文件范围"
+        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
+      >
+        <option value="all">全部文件</option>
+        <option value="key">关键文件</option>
+        <option value="changed">有变更的文件</option>
+      </select>
       <span class="text-xs text-ink-soft">{{ count }} 项</span>
     </div>
     <div class="min-h-0 flex-1 overflow-auto px-4 py-3">
@@ -112,13 +136,13 @@ const count = computed(() =>
           type="button"
           class="flex w-full items-center gap-2 rounded-lg py-1.5 pr-3 text-left hover:bg-paper"
           :style="{ paddingLeft: `${row.depth * 18 + 8}px` }"
-          :disabled="row.folder && Boolean(text)"
-          :aria-expanded="row.folder ? opened.has(row.path) || Boolean(text) : undefined"
+          :disabled="row.folder && autoExpand"
+          :aria-expanded="row.folder ? opened.has(row.path) || autoExpand : undefined"
           @click="visit(row.path, row.folder)"
         >
           <component
             v-if="row.folder"
-            :is="opened.has(row.path) || text ? ChevronDown : ChevronRight"
+            :is="opened.has(row.path) || autoExpand ? ChevronDown : ChevronRight"
             :size="13"
           />
           <component
@@ -167,6 +191,14 @@ const count = computed(() =>
               {{ n.path }}:{{ n.line }}
             </button>
           </div>
+          <button
+            v-if="n.kind === 'api'"
+            type="button"
+            class="btn-quiet shrink-0"
+            @click="emit('chain', n)"
+          >
+            调用链
+          </button>
           <button type="button" class="btn-quiet shrink-0" @click="emit('locate', n)">
             图中定位
           </button>

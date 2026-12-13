@@ -1,5 +1,5 @@
 import type { InsightEdge, InsightNode } from "@shared/insights";
-import type { Diagram, Lens } from "@/lib/mapModel";
+import type { Diagram, Direction, Lens } from "@/lib/mapModel";
 export const tileW = 192,
   tileH = 58;
 const pitchX = 249,
@@ -13,6 +13,7 @@ export interface Tile {
 interface Wire {
   key: string;
   edge: InsightEdge;
+  members: InsightEdge[];
   d: string;
 }
 interface Scene {
@@ -39,14 +40,17 @@ function arrange(columns: Tile[][], labels: string[], edges: InsightEdge[]): Sce
     return col;
   });
   const wires: Wire[] = [];
-  const keys = new Set<string>();
+  const keys = new Map<string, Wire>();
   for (const edge of edges) {
     const a = byId.get(edge.from),
       b = byId.get(edge.to);
     if (!a || !b || a === b) continue;
     const key = JSON.stringify([a.node.id, b.node.id, edge.layer, edge.confidence]);
-    if (keys.has(key)) continue;
-    keys.add(key);
+    const existing = keys.get(key);
+    if (existing) {
+      existing.members.push(edge);
+      continue;
+    }
     const right = b.x > a.x;
     const x = a.x + (right ? tileW : 0),
       y = a.y + tileH / 2;
@@ -58,8 +62,10 @@ function arrange(columns: Tile[][], labels: string[], edges: InsightEdge[]): Sce
         ? `M${a.x + tileW} ${y} C${a.x + tileW + 36} ${y} ${b.x + tileW + 36} ${Y} ${b.x + tileW} ${Y}`
         : Math.abs(a.x - b.x) <= pitchX
           ? `M${x} ${y} C${mid} ${y} ${mid} ${Y} ${X} ${Y}`
-          : `M${x} ${y} H${x + (right ? 22 : -22)} V10 H${X + (right ? -22 : 22)} V${Y} H${X}`;
-    wires.push({ key, d, edge });
+          : `M${x} ${y} H${x + (right ? 22 : -22)} V24 H${X + (right ? -22 : 22)} V${Y} H${X}`;
+    const wire = { key, d, edge, members: [edge] };
+    keys.set(key, wire);
+    wires.push(wire);
   }
   return {
     pages: 1,
@@ -110,12 +116,21 @@ export function hub(graph: Diagram) {
   );
 }
 
-export function layout(graph: Diagram, layer: Lens, id: string, expanded: Set<string>, page = 0) {
+export function layout(
+  graph: Diagram,
+  layer: Lens,
+  id: string,
+  expanded: Set<string>,
+  page = 0,
+  depth = 1,
+  direction: Direction = "both",
+) {
   if (layer === "route") return topology(graph, expanded);
   // Show disconnected service pairs together whenever every edge fits two columns.
   const from = new Set(graph.edges.map((e) => e.from));
   const to = new Set(graph.edges.map((e) => e.to));
   if (
+    direction === "both" &&
     from.size &&
     from.size <= 7 &&
     to.size <= 7 &&
@@ -149,13 +164,40 @@ export function layout(graph: Diagram, layer: Lens, id: string, expanded: Set<st
       pages: Math.ceil(graph.nodes.length / 21),
     };
   }
-  const before = related.filter((n) => upstream.has(n.id));
-  const after = related.filter((n) => downstream.has(n.id) && !upstream.has(n.id));
+  const before = related.filter((n) => direction !== "out" && upstream.has(n.id));
+  const after = related.filter(
+    (n) =>
+      direction !== "in" && downstream.has(n.id) && (direction === "out" || !upstream.has(n.id)),
+  );
   const window = (nodes: InsightNode[]) => nodes.slice(page * 7, (page + 1) * 7).map(single);
+  const left = [window(before)],
+    right = [window(after)];
+  const seen = new Set([focus.id, ...before.map((n) => n.id), ...after.map((n) => n.id)]);
+  const extend = (lanes: Tile[][], reverse: boolean) => {
+    const previous = new Set(lanes.at(-1)?.map((t) => t.node.id));
+    if (!previous.size) return;
+    const targets = new Set<string>();
+    for (const edge of graph.edges) {
+      const source = reverse ? edge.to : edge.from;
+      const target = reverse ? edge.from : edge.to;
+      if (previous.has(source) && !seen.has(target)) targets.add(target);
+    }
+    const next = related.filter((n) => targets.has(n.id)).slice(0, 7);
+    for (const n of next) seen.add(n.id);
+    lanes.push(next.map(single));
+  };
+  for (let hop = 2; hop <= Math.min(4, depth); hop++) {
+    extend(right, false);
+    extend(left, true);
+  }
   const scene = arrange(
-    [window(before), [single(focus)], window(after)],
-    ["上游", "当前节点", "下游"],
-    graph.edges.filter((e) => e.from === focus.id || e.to === focus.id),
+    [...left.reverse(), [single(focus)], ...right],
+    [
+      ...left.map((_, i) => `上游 · ${i + 1}`).reverse(),
+      "当前节点",
+      ...right.map((_, i) => `下游 · ${i + 1}`),
+    ],
+    graph.edges,
   );
   return { ...scene, pages: Math.max(1, Math.ceil(Math.max(before.length, after.length) / 7)) };
 }

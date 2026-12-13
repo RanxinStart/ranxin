@@ -5,6 +5,7 @@ import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
 import { contentTypeOf } from "./lib/mime.ts";
+import { baselineRoutes } from "./modules/baselines/mod.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
 import { gitRoutes } from "./modules/git/mod.ts";
@@ -70,6 +71,7 @@ function routesOf(config: WorkbenchConfig, reveal?: RevealFile): Route[] {
       segments: ["api", "health"],
       handler: () => jsonResult({ ok: true }),
     },
+    ...baselineRoutes(config),
     ...projectRoutes(config),
     ...mapRoutes(config),
     ...gitRoutes(config),

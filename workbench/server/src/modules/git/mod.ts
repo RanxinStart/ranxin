@@ -51,6 +51,19 @@ function previewable(file: string) {
     /\.(?:[cm]?[jt]sx?|vue|rs|css|html|md|toml|yaml|yml|json|py|sql|conf|sh|txt)$/i.test(file)
   );
 }
+function untracked(root: string, path: string) {
+  let cursor = root;
+  for (const part of path.split("/")) {
+    cursor = join(cursor, part);
+    if (lstatSync(cursor).isSymbolicLink()) throw new AppError(403, "不读取链接");
+  }
+  const stat = lstatSync(cursor);
+  if (!stat.isFile() || stat.nlink !== 1 || stat.size > 256000)
+    throw new AppError(413, "链接或文件过大");
+  const text = readFileSync(cursor, "utf8");
+  if (text.includes("\0")) throw new AppError(403, "不读取二进制文件");
+  return text ? text.replace(/\n$/, "").split("\n") : [];
+}
 export async function history(root: string, query: URLSearchParams) {
   const git = async (...args: string[]) =>
     (
@@ -74,20 +87,48 @@ export async function history(root: string, query: URLSearchParams) {
   if (project !== "." && !/^[\w-]+(?:\/[\w-]+)?$/.test(project))
     throw new AppError(400, "目录格式错误");
   const local = !query.get("base");
+  const area = query.get("area") || "all";
+  if (!["all", "index", "worktree"].includes(area) || (!local && area !== "all"))
+    throw new AppError(400, "无效的变更范围");
   const revisions = local
     ? ["HEAD"]
     : [await rev(query.get("base")!), await rev(query.get("head") || "HEAD")];
-  const diff = ["diff", "--no-ext-diff", "--no-textconv", "-M"];
+  const diff = [
+    "diff",
+    "--no-ext-diff",
+    "--no-textconv",
+    "-M",
+    ...(area === "index" ? ["--cached"] : []),
+    ...(area === "worktree" ? [] : revisions),
+  ];
   const paths = ["--", query.get("project") === "." ? ":(top,glob)*" : project];
   const [raw, nums] = await Promise.all([
-    local
+    local && area === "all"
       ? git("status", "--porcelain=v1", "--untracked-files=all", "--renames", "-z", ...paths)
-      : git(...diff, "--name-status", "-z", ...revisions, ...paths),
-    git(...diff, "--numstat", "-z", ...revisions, ...paths),
+      : git(...diff, "--name-status", "-z", ...paths),
+    git(...diff, "--numstat", "-z", ...paths),
   ]);
   const sizes = stats(nums);
-  const files = parseFiles(raw, local).map((f) => ({ ...f, ...sizes.get(f.path) }));
   const target = query.get("file");
+  let budget = 64;
+  const files = parseFiles(raw, local && area === "all").map((f) => {
+    if (area === "index") f.status += " ";
+    if (area === "worktree") f.status = " " + f.status;
+    if (
+      !target &&
+      f.status === "??" &&
+      !f.path.startsWith("workbench/projects/") &&
+      previewable(f.path) &&
+      budget-- > 0
+    ) {
+      try {
+        sizes.set(f.path, { added: untracked(root, f.path).length, removed: 0, binary: false });
+      } catch {
+        // Protected, large or concurrently removed files have unknown counts.
+      }
+    }
+    return { ...f, ...sizes.get(f.path) };
+  });
   if (target) {
     const file = files.find((f) => f.path === target);
     if (!file) throw new AppError(404, "文件不在当前变更中");
@@ -95,23 +136,13 @@ export async function history(root: string, query: URLSearchParams) {
       throw new AppError(403, "受保护或不支持预览的文件");
     let patch = "";
     if (file.status === "??") {
-      let cursor = root;
-      for (const part of target.split("/")) {
-        cursor = join(cursor, part);
-        if (lstatSync(cursor).isSymbolicLink()) throw new AppError(403, "不读取链接");
-      }
-      const stat = lstatSync(cursor);
-      if (!stat.isFile() || stat.nlink !== 1 || stat.size > 256000)
-        throw new AppError(413, "链接或文件过大");
-      patch = readFileSync(cursor, "utf8")
-        .split("\n")
+      patch = untracked(root, target)
         .map((l) => "+" + l)
         .join("\n");
     } else {
       patch = await git(
         ...diff,
         "--unified=3",
-        ...revisions,
         "--",
         ...Array.from(new Set([file.oldPath ?? target, target]), (p) => ":(top,literal)" + p),
       );
@@ -119,7 +150,7 @@ export async function history(root: string, query: URLSearchParams) {
     const lines = patch.split("\n");
     return { lines: lines.slice(0, 1200).map(redact), truncated: lines.length > 1200 };
   }
-  const [log, refs, graph] = await Promise.all([
+  const [log, refs, graph, dag] = await Promise.all([
     git(
       "log",
       "--max-count=60",
@@ -139,6 +170,16 @@ export async function history(root: string, query: URLSearchParams) {
       "--format=%h %d",
       "-40",
     ),
+    git(
+      "log",
+      "--branches",
+      "--topo-order",
+      "--parents",
+      "--decorate=short",
+      "--simplify-by-decoration",
+      "--format=%H%x09%P%x09%D",
+      "-40",
+    ),
   ]);
   const commits = log
     .trim()
@@ -148,7 +189,14 @@ export async function history(root: string, query: URLSearchParams) {
       const [id, date, ...title] = line.split("\t");
       return { id, date, title: redact(title.join(" ")) };
     });
-  return { files, commits, branches: refs.trim().split("\n"), graph, local, revisions };
+  const tips = dag
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [id, parents, label] = line.split("\t");
+      return { id, parents: parents?.split(" ").filter(Boolean) ?? [], label };
+    });
+  return { files, commits, branches: refs.trim().split("\n"), graph, tips, local, revisions };
 }
 export function gitRoutes(config: WorkbenchConfig): Route[] {
   return [

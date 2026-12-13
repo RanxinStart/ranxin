@@ -1,5 +1,5 @@
-import { spawnSync, execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { compare, snapshot } from "../workbench/server/src/modules/baselines/service.ts";
 import {
   existsSync,
   writeFileSync,
@@ -20,10 +20,21 @@ const file = join(root, "projects.json");
 const catalog = JSON.parse(readFileSync(file, "utf8"));
 const map = await projectMap(root);
 const names = Object.keys(catalog);
-const dir = names.find(
-  (key) =>
-    key === id || key === "ranxin-" + id || key === "ranxin-agent-" + id || key.endsWith("/" + id),
+const relative = id
+  .replaceAll("\\", "/")
+  .replace(/^\.\//, "")
+  .replace(root.replaceAll("\\", "/") + "/", "");
+const alias = names.find((key) =>
+  [key, key.replace(/^ranxin-(?:agent-)?/, ""), key.split("/").at(-1)].includes(id),
 );
+const dir =
+  alias ??
+  (op === "context"
+    ? (names.find((key) => relative.toLowerCase().startsWith(key + "/")) ??
+      ([".", "README.md", "AGENTS.md", "projects.json", "package.json"].includes(relative)
+        ? "."
+        : undefined))
+    : undefined);
 const changed = map.nodes.filter((n) => n.changes).map((n) => n.dir);
 function save(path: string, data: unknown) {
   const tmp = path + "." + process.pid + ".tmp";
@@ -33,25 +44,6 @@ function save(path: string, data: unknown) {
 async function insights() {
   const { analyze } = await import("../workbench/server/src/modules/insights/mod");
   return analyze(root);
-}
-function git(...args: string[]) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
-}
-function snapshot() {
-  const files: Record<string, string> = Object.create(null);
-  for (const name of git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split(
-    "\0",
-  )) {
-    if (!name || /(^|\/)\.|secret|credential|\.pem$|\.key$/i.test(name)) continue;
-    const path = join(root, name),
-      st = lstatSync(path, { throwIfNoEntry: false });
-    if (!st?.isFile()) continue;
-    files[name] =
-      st.size > 2e6
-        ? st.size + ":" + st.mtimeMs
-        : createHash("sha256").update(readFileSync(path)).digest("hex");
-  }
-  return { at: new Date().toISOString(), head: git("rev-parse", "HEAD").trim(), files };
 }
 function run(key: string, action: string) {
   const steps = commands(root, key)[action];
@@ -72,6 +64,8 @@ function run(key: string, action: string) {
     }
   }
 }
+if (op === "context" && id && id !== "--changed" && !dir)
+  throw new Error("未匹配项目，请检查文件路径或项目名");
 if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
   catalog[dir][2] ??= "工程";
   catalog[dir][3] = value;
@@ -89,43 +83,30 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
   if (!lstatSync(store).isDirectory()) throw new Error("快照目录不能是链接");
   const path = join(store, name + ".baseline.json");
   if (op === "begin") {
-    const base = snapshot();
+    const base = await snapshot(root);
     save(path, base);
     console.log(name, base.at, base.head, Object.keys(base.files).length);
   } else if (op === "snapshots")
     console.log(readdirSync(store).filter((p) => p.endsWith(".baseline.json")));
   else if (op === "remove") unlinkSync(path);
   else {
-    if (!lstatSync(path).isFile()) throw new Error("快照必须是普通文件");
-    const old = JSON.parse(readFileSync(path, "utf8")),
-      now = snapshot();
-    const files = [...new Set([...Object.keys(old.files), ...Object.keys(now.files)])].filter(
-      (p) => old.files[p] !== now.files[p],
-    );
-    const affected = map.nodes
-      .filter((n) =>
-        files.some((f) => (n.dir === "." ? !f.includes("/") : f.startsWith(n.dir + "/"))),
-      )
-      .map((n) => n.dir);
-    const report = {
-      since: old.at,
-      from: old.head,
-      to: now.head,
-      affected,
-      files,
-      checks: affected.filter((n) => n !== ".").map((n) => "bun run check " + n),
-    };
-    console.log(JSON.stringify(report, null, 2));
+    const report = await compare(root, name, value);
+    const { changes: _changes, ...summary } = report;
+    console.log(JSON.stringify(summary, null, 2));
   }
 } else if (op === "scan" || op === "context") {
+  const lessons = "docs/troubleshooting/lessons-learned.md";
+  const records = existsSync(join(root, lessons))
+    ? readFileSync(join(root, lessons), "utf8").split(/\r?\n/)
+    : [];
   console.log(
     JSON.stringify(
       map.nodes
-        .filter((n) => !id || n.dir === dir)
+        .filter((n) => !id || (id === "--changed" ? n.changes > 0 : n.dir === dir))
         .map((n) => {
           const rules = new Set([
             "AGENTS.md",
-            n.dir + "/AGENTS.md",
+            ...(n.dir === "." ? [] : [n.dir + "/AGENTS.md"]),
             "docs/troubleshooting/lessons-learned.md",
           ]);
           if (n.stack.includes("Compose"))
@@ -134,8 +115,25 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
           if (n.stack.some((t) => ["Vue", "React", "Tauri"].includes(t)))
             rules.add("docs/preferences/frontend.md");
           if (n.dir === "ranxin-data") rules.add("docs/standards/database-migrations.md");
+          if (relative.includes("mcp")) rules.add("docs/standards/mcp-service.md");
+          if (/auth|login/.test(relative)) rules.add("docs/standards/unified-auth.md");
+          if (/package\.json|Cargo\.toml/.test(relative))
+            rules.add("docs/standards/dependency-allowlist.md");
+          if (/\/web\/|\/server\//.test(relative))
+            rules.add("docs/standards/backend-frontend-structure.md");
+          const history =
+            n.dir === "."
+              ? []
+              : records
+                  .flatMap((line, i) =>
+                    line.includes(n.dir + "/") || line.includes("`" + n.dir + "`")
+                      ? [lessons + "#L" + (i + 1)]
+                      : [],
+                  )
+                  .slice(0, 8);
           return {
             ...n,
+            history,
             files: undefined,
             commands: commands(root, n.dir),
             rules: [...rules].filter((f) => existsSync(join(root, f))),
@@ -175,11 +173,8 @@ if (op === "state" && dir && ["active", "paused", "archived"].includes(value)) {
       }
     }
   }
+  if (targets.delete(".")) targets.add("scripts");
   for (const key of targets) {
-    if (key === ".") {
-      run("scripts", "check");
-      continue;
-    }
     if (!catalog[key] || catalog[key]?.[3] === "archived") continue;
     run(key, "check");
   }

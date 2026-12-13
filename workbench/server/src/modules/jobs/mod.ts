@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { commandEnv, commands, type Step, validCwd } from "../../../../../scripts/engineering.mts";
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
@@ -32,6 +33,27 @@ function listening(port: number) {
       .setTimeout(500, () => end(false));
   });
 }
+// Only known categories and numeric compiler codes may leave the process.
+export function diagnosis(line: string) {
+  const code = line.match(/\berror (TS\d{3,6})\b/i)?.[1];
+  if (code) return "TypeScript 类型检查失败 · " + code.toUpperCase();
+  const rust = line.match(/\berror\[(E\d{4})\]/)?.[1];
+  if (rust) return "Rust 编译失败 · " + rust;
+  if (/EADDRINUSE|address already in use/i.test(line)) return "端口已被占用";
+  if (/ENOSPC|no space left/i.test(line)) return "磁盘空间不足";
+  if (/EACCES|permission denied/i.test(line)) return "文件或进程权限不足";
+  if (/cannot find (?:package|module)|module not found|failed to resolve import/i.test(line))
+    return "依赖或导入路径无法解析";
+  if (/command not found|not recognized as|ENOENT/i.test(line)) return "命令或所需文件不存在";
+  if (/lock file .*needs to be updated|lockfile .*frozen/i.test(line))
+    return "锁文件与依赖清单不一致";
+  if (/ECONNREFUSED|connection refused/i.test(line)) return "依赖服务拒绝连接";
+  if (/ETIMEDOUT|ENOTFOUND|failed to download/i.test(line)) return "网络连接或依赖下载失败";
+  if (/test result: FAILED|^\s*[1-9]\d* fail\b|^\(fail\)/i.test(line)) return "测试存在未通过用例";
+  if (/^\s*Found [1-9]\d* errors?\b/.test(line)) return "静态检查报告错误";
+  if (/could not compile/i.test(line)) return "Rust 编译失败";
+  return "";
+}
 function execute(root: string, step: Step, job: Job) {
   return new Promise<boolean>((resolve) => {
     const [exe, ...args] = step.args;
@@ -47,30 +69,58 @@ function execute(root: string, step: Step, job: Job) {
     });
     // Keep only tool summaries, never stream raw process output to the browser.
     let received = 0;
-    function collect(chunk: Buffer) {
-      received += chunk.length;
-      for (const line of chunk.toString().split(/\r?\n/)) {
-        if (
-          /^\s*(?:\d+ (?:pass|fail|tests?|warnings?|errors?)|Checked \d+ files|Found \d+ (?:errors?|warnings?)|✓ built in [\d.]+[ms]+)\.?\s*$/.test(
-            line,
-          ) &&
-          job.logs.length < 100
-        )
-          job.logs.push(line.trim());
-      }
+    let reason = "";
+    const started = Date.now();
+    function processLine(raw: string) {
+      const line = stripVTControlCharacters(raw);
+      reason ||= diagnosis(line);
+      if (
+        /^\s*(?:\d+ (?:pass|fail|tests?|warnings?|errors?)|Checked \d+ files|Found \d+ (?:errors?|warnings?)|✓ built in [\d.]+[ms]+)\.?\s*$/.test(
+          line,
+        ) &&
+        job.logs.length < 100
+      )
+        job.logs.push(line.trim());
     }
-    child.stdout.on("data", collect);
-    child.stderr.on("data", collect);
+    for (const stream of [child.stdout, child.stderr]) {
+      let tail = "";
+      stream.on("data", (chunk: Buffer) => {
+        received += chunk.length;
+        const lines = (tail + chunk.toString()).split(/\r?\n/);
+        tail = (lines.pop() ?? "").slice(-4096);
+        for (const line of lines) processLine(line);
+      });
+      stream.on("end", () => processLine(tail));
+    }
     child.once("error", () => {
-      job.logs.push("无法启动，请检查本地工具链");
+      job.logs.push("失败原因 · 无法启动，请检查本地工具链");
       resolve(false);
     });
     child.once("close", (code, signal) => {
       if (step.args[1] === "scripts/archify.mjs" && code === 2) {
         job.logs.push("报告已生成，存在待核对的警告或错误，请打开架构诊断");
         job.state = "attention";
+        job.done++;
+      } else if (code !== 0 && !job.logs.at(-1)?.startsWith("失败原因")) {
+        job.logs.push(
+          "失败原因 · " +
+            (Date.now() - started >= 900000
+              ? "步骤超过 15 分钟"
+              : reason ||
+                (signal
+                  ? "进程被终止"
+                  : "步骤 " + (job.done + 1) + " 退出码 " + code + "，未匹配详细诊断")),
+        );
       }
-      job.logs.push("退出 " + (code ?? signal) + " · 输出 " + received + " B");
+      job.logs.push(
+        "退出 " +
+          (code ?? signal) +
+          " · 输出 " +
+          received +
+          " B · 耗时 " +
+          ((Date.now() - started) / 1000).toFixed(1) +
+          " 秒",
+      );
       resolve(code === 0);
     });
   });
@@ -94,7 +144,7 @@ export function jobsRoutes(config: WorkbenchConfig): Route[] {
             job.done++;
           }
         } catch {
-          job.logs.push("目录或工具不可用");
+          job.logs.push("失败原因 · 目录或工具不可用");
         }
         if (job.state !== "attention") job.state = job.done === job.total ? "passed" : "failed";
       }

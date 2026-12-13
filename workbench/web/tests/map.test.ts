@@ -35,6 +35,75 @@ const edges = [
 ];
 const graph = { nodes, edges };
 describe("architecture map", () => {
+  test("API calls reach SQL tables through functions, not unrelated file-level queries", () => {
+    const data = fabric(
+      {
+        nodes: [
+          node("ui", "file", "alpha"),
+          node("api", "api", "alpha"),
+          node("handler", "handler", "alpha"),
+          node("function:service", "handler", "alpha"),
+          node("function:repo", "handler", "alpha"),
+          node("table", "table", "alpha"),
+          node("other", "table", "alpha"),
+          node("file", "file", "alpha"),
+        ],
+        edges: [
+          { ...edge("ui", "api", "api"), label: "客户端请求" },
+          edge("api", "handler", "call"),
+          edge("handler", "function:service", "call"),
+          edge("function:service", "function:repo", "call"),
+          edge("function:repo", "table", "database"),
+          { ...edge("handler", "file", "call"), label: "定义" },
+          edge("file", "other", "database"),
+        ],
+      },
+      "alpha",
+      "call",
+    );
+    expect(data.edges).toHaveLength(5);
+    const downstream = layout(data, "call", "api", new Set(), 0, 4, "out");
+    expect(downstream.tiles.map((t) => t.node.id)).toEqual([
+      "api",
+      "handler",
+      "function:service",
+      "function:repo",
+      "table",
+    ]);
+    expect(downstream.wires).toHaveLength(4);
+    expect(layout(data, "call", "api", new Set(), 0, 1, "in").tiles.map((t) => t.node.id)).toEqual([
+      "ui",
+      "api",
+    ]);
+    expect(layout(data, "call", "api", new Set(), 0, 2).tiles).toHaveLength(4);
+  });
+  test("collapsed wires preserve each target and trace every member", () => {
+    const data = fabric(graph, "", "route");
+    const group = layout(data, "route", "a", new Set()).wires.find((w) => w.edge.from === "a");
+    expect(group?.members).toHaveLength(2);
+    expect(trace(data.edges, ["a-api", "b-api"], "in")).toEqual(
+      new Set(["a-api", "b-api", "a", "b", "g", "h"]),
+    );
+  });
+  test("cyclic multi-level layouts keep one tile per node and bound the first page", () => {
+    const graph = {
+      nodes: [
+        node("hub", "file", "p"),
+        ...Array.from({ length: 9 }, (_, i) => node(String(i), "file", "p")),
+      ],
+      edges: [
+        ...Array.from({ length: 9 }, (_, i) => edge("hub", String(i), "import")),
+        edge("1", "hub", "import"),
+        edge("1", "7", "import"),
+      ],
+    };
+    const scene = layout(graph, "import", "hub", new Set(), 0, 4, "out");
+    expect(scene.pages).toBe(2);
+    expect(new Set(scene.tiles.map((t) => t.node.id)).size).toBe(8);
+    expect(
+      layout(graph, "import", "hub", new Set(), 1, 4, "out").tiles.map((t) => t.node.id),
+    ).toEqual(["hub", "7", "8"]);
+  });
   test("preserves real four-tier paths and never invents gateway links", () => {
     expect(fabric(graph, "alpha", "route").nodes.map((n) => n.id)).toEqual([
       "h",

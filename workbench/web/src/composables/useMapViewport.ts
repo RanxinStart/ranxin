@@ -47,6 +47,7 @@ export function useMapViewport(
     )
       return;
     surface.value?.setPointerCapture(ev.pointerId);
+    surface.value?.focus({ preventScroll: true });
     drag.value = { id: ev.pointerId, dx: ev.clientX - x.value, dy: ev.clientY - y.value };
   }
   useEventListener(surface, "pointermove", (ev) => {
@@ -77,6 +78,10 @@ export function useMapViewport(
     else if (e.key === "-") scale(1 / 1.2);
     else if (e.key === "0") fit();
     else if (e.key.toLowerCase() === "f") center();
+    else if (e.key === "ArrowLeft") x.value += 60;
+    else if (e.key === "ArrowRight") x.value -= 60;
+    else if (e.key === "ArrowUp") y.value += 60;
+    else if (e.key === "ArrowDown") y.value -= 60;
     else return;
     e.preventDefault();
   }

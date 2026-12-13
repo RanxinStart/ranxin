@@ -37,8 +37,8 @@ export function health(graph: Graph) {
     const [rust, desktop] = chunks[1].split(/^## V4/m);
     if (desktop) {
       const rows = desktop.split("\n").filter((row) => row.startsWith("| `"));
-      chunks[0] += "\n" + rows.filter((row) => !row.startsWith("| `tauri`")).join("\n");
-      chunks[1] = rust + "\n" + rows.filter((row) => row.startsWith("| `tauri`")).join("\n");
+      chunks[0] += `\n${rows.filter((row) => !row.startsWith("| `tauri`")).join("\n")}`;
+      chunks[1] = `${rust}\n${rows.filter((row) => row.startsWith("| `tauri`")).join("\n")}`;
     }
   }
   const whitelist = chunks?.map(
@@ -95,7 +95,7 @@ export function health(graph: Graph) {
     for (const path of project.files) {
       const file = graph.files.get(path);
       if (!file) continue;
-      if (/\/(?:Cargo\.toml|package\.json)$/.test(path)) {
+      if (/(?:^|\/)(?:Cargo\.toml|package\.json)$/.test(path)) {
         try {
           const deps = dependencies(file);
           project.dependencies.push(...deps);
@@ -163,6 +163,49 @@ export function health(graph: Graph) {
       if (path.endsWith("/auth-policy.toml")) {
         try {
           const policy = object(runtime.TOML.parse(file.text));
+          const exempt = Array.isArray(policy.exempt_paths)
+            ? policy.exempt_paths.filter((p): p is string => typeof p === "string")
+            : [];
+          const secured = Array.isArray(policy.secured_paths)
+            ? policy.secured_paths.filter((p): p is string => typeof p === "string")
+            : [];
+          if (typeof policy.app_name === "string" && policy.app_name !== dir.slice(7))
+            graph.issue(
+              dir,
+              file.find("app_name"),
+              "auth",
+              "认证应用名与工程名不一致",
+              "策略名称可能来自别名",
+              "核对 Control 项目登记与 public_apps 约定",
+            );
+          if (exempt.some((p) => ["*", "/", "/api/", "/api/*"].includes(p)))
+            graph.issue(
+              dir,
+              file.find("exempt_paths"),
+              "auth",
+              "认证豁免覆盖整个 API",
+              "豁免规则优先于强制保护规则",
+              "限制为健康检查和必要的公开入口",
+              "error",
+              "declared",
+            );
+          else if (
+            exempt.some((p) =>
+              secured.some(
+                (s) =>
+                  p === s ||
+                  ((p.endsWith("/") || p.endsWith("*")) && s.startsWith(p.replace(/\*$/, ""))),
+              ),
+            )
+          )
+            graph.issue(
+              dir,
+              file.find("exempt_paths"),
+              "auth",
+              "认证豁免覆盖受保护路径",
+              "存在被豁免规则完整覆盖的 secured_paths 条目",
+              "缩小豁免范围并核对匹配顺序",
+            );
           if (Array.isArray(policy.public_paths) && policy.public_paths.includes("*"))
             graph.issue(
               dir,
