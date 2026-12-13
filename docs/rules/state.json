@@ -252,9 +252,27 @@
       "source": "docs/standards/fn-component-gen.md",
       "sourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8",
       "visualHash": "3b73ca510ab33756069c5cea09dc623aa8153e1e5e7ae3567ff98d7d92688cf7"
+    },
+    "archive-index": {
+      "currentVersion": "1.0",
+      "source": "docs/archive/README.md",
+      "sourceHash": "26703ccb26657b6b4d4dd429486784f881d1ddff7ff4e483b7485ad85e365bf3",
+      "visualHash": "5db79fbf261e93467bd4c1249031cc3e0be6ab26fc33f1e1cd473af10a1a3faa"
+    },
+    "v4-report": {
+      "currentVersion": "1.0",
+      "source": "docs/archive/v4/V4.md",
+      "sourceHash": "5c230bb22867d32e06477911eaf2f9d8fabae29e45acd37185fbea1206dd259e",
+      "visualHash": "dcbaa27e9a118b690e2cffea6f48217a9c9988d0a98c98dd3fa077db6134af40"
+    },
+    "v4-checklist": {
+      "currentVersion": "1.0",
+      "source": "docs/archive/v4/V4-CHECKLIST.md",
+      "sourceHash": "6f4b4299e271ac5051c5fb11ac800096c608b1ac2108a83c27e198f6aedf1b2d",
+      "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "7acd483495ce702bd651ea375a7e9b97204125f8ac64420f9d98425c772a09f8",
+  "catalogHash": "05b02c4fe6f6c8d5a2da04278947b9784e8b48221969d7bf1df225cf43df71fc",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

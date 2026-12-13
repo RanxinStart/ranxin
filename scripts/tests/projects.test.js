@@ -63,7 +63,9 @@ test("detect duplicate package names and inner Git files without scanning build 
 
 test("workspace groups retain metadata and map changes to exact child projects", () => {
   const dirs = ["apps/a", "infra/b", "experiments/c", "projects/d"];
-  for (const dir of [...dirs, "archive"]) fs.mkdirSync(path.join(root, dir), { recursive: true });
+  for (const dir of dirs) fs.mkdirSync(path.join(root, dir), { recursive: true });
+  fs.mkdirSync(path.join(root, "docs/archive/v4"), { recursive: true });
+  dirs.push("docs");
   const meta = { description: "本机项目", domain: "", deployable: false, todos: ["检查"] };
   const catalog = Object.fromEntries(dirs.map((d) => [d, [1, d, "工具", "active", meta]]));
   const result = inventory(root, catalog, " M apps/a/a.ts\0?? projects/d/file.txt\0", true);

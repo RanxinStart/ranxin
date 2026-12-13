@@ -17,7 +17,10 @@ try {
     assert.equal(res.status, status, path);
     if (status === 200) return res.json();
   }
-  const checklist = await readFile(join(config.repositoryRoot, "archive/v4/V4-CHECKLIST.md"), "utf8");
+  const catalog = JSON.parse(await readFile(join(config.rulesRoot, "catalog.json"), "utf8"));
+  const source = catalog.documents.find((d) => d.id === "v4-checklist")?.source;
+  assert.equal(source, "docs/archive/v4/V4-CHECKLIST.md");
+  const checklist = await readFile(join(config.repositoryRoot, source), "utf8");
   assert.equal(checklist.match(/^- \[[ x]\]/gm)?.length, 165, "确认范围应保留全部 165 项");
   assert.equal(checklist.match(/^- \[x\]/gm)?.length, 165, "仍有未验收项目");
   const links = [...checklist.matchAll(/^- \[x\].*\]\(([^)]+)\)$/gm)];
@@ -31,7 +34,7 @@ try {
       .split("\0"),
   );
   for (const [, file] of links)
-    assert(known.has(posix.join("archive/v4", file)), "验收依据文件缺失 " + file);
+    assert(known.has(posix.join(posix.dirname(source), file)), "验收依据文件缺失 " + file);
   const map = await get("project-map");
   assert.deepEqual(map.errors, []);
   const registry = JSON.parse(await readFile(join(config.repositoryRoot, "projects.json"), "utf8"));
