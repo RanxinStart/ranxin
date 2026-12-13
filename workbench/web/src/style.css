@@ -1,4 +1,18 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark {
+  color-scheme: dark;
+  --color-paper: #101621;
+  --color-paper-deep: #273246;
+  --color-surface: #182233;
+  --color-ink: #e7efff;
+  --color-ink-soft: #abbcd5;
+  --color-line: #354258;
+  --color-accent: #86baff;
+  --color-accent-soft: #213958;
+  --color-ochre: #ffc881;
+}
 
 @theme {
   --color-paper: #f3f5f9;

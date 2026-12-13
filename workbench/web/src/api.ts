@@ -4,7 +4,7 @@ import type { ProjectMap } from "@/types/map";
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 import type { ProjectDetail, ProjectSummary, SnapshotDetail } from "@/types/workbench";
 
-const client = axios.create({ baseURL: "/api", timeout: 30000 });
+export const client = axios.create({ baseURL: "/api", timeout: 30000 });
 
 export async function fetchMap(): Promise<ProjectMap> {
   return (await client.get<ProjectMap>("/project-map")).data;

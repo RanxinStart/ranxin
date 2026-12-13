@@ -1,4 +1,7 @@
 export interface MapNode {
+  category: string;
+  state: string;
+  stack: string[];
   dir: string;
   name: string;
   priority: number;
