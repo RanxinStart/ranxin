@@ -4,7 +4,7 @@
 
 ## V4 工作区
 
-运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。功能入口、Archify 扫描与验收限制见 [V4 清单](V4.md)。
+运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。按 [V4 原始清单](V4-CHECKLIST.md) 逐项验收。功能入口、Archify 扫描与限制见 [V4 报告](V4.md)。
 
 | 目标 | 在根目录执行 |
 |---|---|
@@ -13,6 +13,8 @@
 | 本地启动前端、构建或测试 | `bun run dev tools`、`bun run build control`、`bun run test rcli` |
 | 检查本地改动 | `bun run check:changed`，追加 `--related` 时反向遍历依赖 |
 | 记录任务边界 | `bun run ai:begin task1`，完成后运行 `bun run ai:report task1` |
+| [比较 AI 基线](http://127.0.0.1:4320/baselines) | `bun run ai:report task1 task2`，不写第二个名称时比较当前文件 |
+| 从路径或变更定位项目 | `bun run ai:context workbench/web/src/AppRoot.vue`、`bun run ai:context --changed` |
 | 查看和移除本地基线 | `bun run ai:snapshots`、`bun run ai:remove task1` |
 | 逻辑归档和恢复 | `bun run project:state rcli archived`、`bun run project:state rcli active` |
 | 输出关系和诊断 | `bun run project:graph`、`bun run project:health` |
@@ -25,7 +27,7 @@
 
 [项目登记表](projects.json) 按目录记录优先级、用途、分类和可选状态。P0 优先核对共享配置、网关、数据和认证，P1 管理业务应用、工作台和工程工具，P2 整理参考资料。目录优先级用于日常排序，紧急问题单独判断。
 
-新增项目直接使用主仓库。独立开发包和桌面项目分别放在 packages 与 clients 下，运行 `bun run project:register packages/my-tool "个人工具"` 登记已有目录。运行 `bun run project:check` 检查登记、目录缺失和项目根目录内的独立 Git。工作台创作任务继续使用原清单。
+新增项目直接使用主仓库。独立开发包和桌面项目分别放在 packages 与 clients 下，运行 `bun run project:register packages/my-tool "个人工具"` 登记已有目录。运行 `bun run project:check` 检查登记、目录缺失、重复包名和项目内的独立 Git，跳过隐藏目录与常见构建产物。工作台创作任务继续使用原清单。
 
 ## 个人工作台
 

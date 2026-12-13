@@ -11,6 +11,7 @@
     "archify:install": "node scripts/archify.mjs install",
     "archify:scan": "node scripts/archify.mjs",
     "client:new": "bun clients/desktop-template/create.mjs",
+    "v4:verify": "bun scripts/verify-v4.mjs",
     "project:list": "bun scripts/projects.js",
     "project:changed": "bun scripts/projects.js --changed",
     "project:check": "bun scripts/projects.js --check",
