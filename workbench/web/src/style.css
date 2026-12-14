@@ -181,3 +181,43 @@ html.dark {
     scroll-behavior: auto !important;
   }
 }
+
+/* Workspace theme shared by the desktop and floating windows. */
+.rx-workspace {
+  --color-paper: #f5f6fa;
+  --color-paper-deep: #e9edf5;
+  --color-surface: #fffefa;
+  --color-ink: #202740;
+  --color-ink-soft: #58647c;
+  --color-line: #e0e4ee;
+  --color-accent: #4354a1;
+  --color-accent-soft: #e8ecfc;
+  --color-ochre: #904c15;
+}
+
+.dark .rx-workspace {
+  --color-paper: #121624;
+  --color-paper-deep: #232c43;
+  --color-surface: #1a2031;
+  --color-ink: #edf0ff;
+  --color-ink-soft: #b0bbd6;
+  --color-line: #303a53;
+  --color-accent: #b2c3ff;
+  --color-accent-soft: #303d61;
+  --color-ochre: #ffcb91;
+}
+
+@layer components {
+  .shell-control {
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent;
+  }
+  .shell-action {
+    @apply rounded-md px-3 py-2 text-left hover:bg-paper disabled:opacity-45;
+  }
+  .rx-workspace button:enabled {
+    cursor: pointer;
+  }
+  .rx-workspace label:has(select:focus-visible) {
+    outline: 2px solid var(--color-accent);
+  }
+}

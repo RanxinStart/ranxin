@@ -1,19 +1,34 @@
 <script setup lang="ts">
-import { ArrowUpRight, Box, GitBranch, Search, Star } from "@lucide/vue";
+import { ArrowUpRight, GitBranch, LayoutGrid, List, Search } from "@lucide/vue";
 import { useIntervalFn, useStorage } from "@vueuse/core";
-import { computed, onMounted, ref } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, type Ref, ref } from "vue";
 import { errorMessage, fetchMap } from "@/api";
 import { type History, historyOf } from "@/apiWorkspace";
+import { directoryState } from "@/components/project/directoryState";
+import ProjectDirectory from "@/components/project/ProjectDirectory.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
+
 import type { ProjectMap } from "@/types/map";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
-const map = ref<ProjectMap>(),
+const windowActive = inject<Ref<boolean>>("v5WindowActive", ref(true));
+const project = inject<Ref<string>>("v5Project", ref(""));
+const grid = useStorage("ranxin:v5:overview:grid", true);
+const viewport = ref<HTMLElement>();
+const previous = directoryState;
+const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref<ProjectMap>()),
   log = ref<History>(),
   error = ref(""),
-  q = ref(""),
-  tag = ref("全部");
+  q = ref(previous?.query ?? ""),
+  tag = ref(previous?.tag ?? "全部");
 const stars = useStorage<string[]>("ranxin:stars", []);
-stars.value = [...new Set(stars.value.map((dir) => canonicalPath(dir)))];
+stars.value = [
+  ...new Set(
+    (Array.isArray(stars.value) ? stars.value : [])
+      .filter((dir) => typeof dir === "string")
+      .map((dir) => canonicalPath(dir)),
+  ),
+];
 const nodes = computed(() => map.value?.nodes ?? []);
 const pending = computed(() =>
   nodes.value.flatMap((n) => {
@@ -57,35 +72,55 @@ function toggle(dir: string) {
     : [...stars.value, dir];
 }
 const total = computed(() => nodes.value.reduce((s, n) => s + n.changes, 0));
+let revision = 0;
 async function load() {
+  const request = ++revision;
   try {
-    map.value = await fetchMap();
+    const snapshot = await fetchMap();
+    if (request !== revision) return;
+    map.value = snapshot;
     log.value = await historyOf({});
     error.value = "";
   } catch (e) {
     error.value = errorMessage(e);
   }
 }
-onMounted(load);
+onMounted(async () => {
+  await load();
+  await nextTick();
+  if (previous && viewport.value && !q.value.trim() && !tags.value.includes(tag.value))
+    tag.value = "全部";
+  if (previous && viewport.value) viewport.value.scrollTop = previous.top;
+});
+onBeforeUnmount(() => {
+  revision++;
+  if (previous) {
+    previous.top = viewport.value?.scrollTop ?? 0;
+    previous.tag = tag.value;
+    previous.query = q.value;
+  }
+});
 useIntervalFn(() => {
-  if (!document.hidden) void load();
+  if (!document.hidden && windowActive.value) void load();
 }, 30000);
 </script>
 <template>
-  <div class="h-full overflow-auto">
-    <div class="mx-auto max-w-[1600px] px-8 py-8 xl:px-12">
-      <header class="mb-8 flex items-center justify-between">
-        <div>
+  <div ref="viewport" class="@container h-full overflow-auto">
+    <div class="p-4 @min-[700px]:p-5 @min-[1600px]:p-6">
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-y-3">
+        <div class="w-full @min-[630px]:w-auto">
           <p class="mb-1 flex items-center gap-2 font-mono text-xs tracking-widest text-accent">
             <GitBranch :size="15" />RANXIN / {{ map?.branch }}
           </p>
-          <h1 class="text-3xl font-semibold">项目总览</h1>
+          <h1 class="text-xl font-semibold">项目总览</h1>
         </div>
-        <RouterLink to="/registry" class="ml-auto mr-5 font-medium text-accent hover:underline"
+        <RouterLink
+          :to="{ path: '/registry', query: { project: project || undefined } }"
+          class="@min-[630px]:ml-auto mr-5 font-medium text-accent hover:underline"
           >管理项目</RouterLink
         >
         <RouterLink
-          to="/map"
+          :to="{ path: '/map', query: { project: project || undefined } }"
           class="flex items-center gap-3 rounded-xl bg-accent px-5 py-3 font-medium text-surface"
           >探索架构 <ArrowUpRight :size="18" /></RouterLink
         >
@@ -93,7 +128,7 @@ useIntervalFn(() => {
       <p v-if="error" role="alert">{{ error }} <button type="button" @click="load">重试</button></p>
       <p v-for="issue in map?.errors" :key="issue" class="text-ochre">{{ issue }}</p>
       <p v-if="!map && !error">正在读取工作区…</p>
-      <div v-else class="grid gap-7 xl:grid-cols-[minmax(0,1fr)_290px]">
+      <div v-else class="grid gap-5 @min-[1020px]:grid-cols-[minmax(0,1fr)_minmax(16rem,20%)]">
         <section class="min-w-0">
           <div class="mb-4 flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
@@ -103,74 +138,38 @@ useIntervalFn(() => {
                 aria-label="搜索目录或技术栈"
                 v-model="q"
                 type="search"
-                class="w-48 bg-transparent outline-none"
+                class="min-w-0 w-40 bg-transparent outline-none"
                 placeholder="搜索目录、技术栈"
               >
             </div>
-            <select
+            <SearchSelect
               v-model="tag"
-              class="rounded-lg border border-line bg-surface px-3 py-2"
               aria-label="项目筛选"
-            >
-              <option v-for="t in tags" :key="t">{{ t }}</option>
-            </select>
+              :options="tags.map((t) => ({ value: t, label: t }))"
+            />
             <span class="ml-auto text-xs text-ink-soft">{{ visible.length }} 个目录</span>
-          </div>
-          <div class="panel divide-y divide-line">
-            <div
-              v-for="n in visible"
-              :key="n.dir"
-              class="group flex items-center gap-4 px-4 py-3 hover:bg-accent-soft/50"
-            >
+            <div class="flex gap-1 rounded-lg border border-line bg-surface p-1">
               <button
+                v-for="g in [true, false]"
+                :key="String(g)"
                 type="button"
-                :aria-label="'收藏 ' + n.name"
-                :aria-pressed="stars.includes(n.dir)"
-                @click="toggle(n.dir)"
+                class="grid size-8 place-items-center rounded-md"
+                :class="grid === g ? 'bg-accent-soft text-accent' : 'text-ink-soft'"
+                :aria-pressed="grid === g"
+                :aria-label="g ? '网格视图' : '列表视图'"
+                @click="grid = g"
               >
-                <Star
-                  :size="16"
-                  :class="
-                    stars.includes(n.dir) ? 'fill-amber-400 text-amber-500' : 'text-ink-soft/45'
-                  "
-                />
+                <component :is="g ? LayoutGrid : List" :size="16" />
               </button>
-              <RouterLink
-                :to="{ path: '/map', query: { project: n.dir } }"
-                :title="n.metadata?.description"
-                class="flex min-w-0 flex-1 items-center gap-3"
-              >
-                <span class="rounded-xl bg-paper p-3 text-accent"><Box :size="18" /></span>
-                <span class="flex-1"
-                  ><strong class="group-hover:text-accent">{{ n.name }}</strong
-                  ><small v-if="n.state === 'paused'" class="text-ochre"> · 暂停</small
-                  ><small class="block font-mono text-ink-soft">{{ n.dir }}</small></span
-                >
-                <span class="text-xs text-ink-soft">{{ n.stack.join(" · ") || n.category }}</span>
-                <span
-                  class="rounded bg-paper px-2 py-1 font-mono text-xs"
-                  :class="n.priority === 0 ? 'text-ochre' : 'text-ink-soft'"
-                  >P{{ n.priority }}</span
-                >
-              </RouterLink>
-              <RouterLink
-                v-if="n.dir !== '.' && n.state !== 'discovered'"
-                :to="{ path: '/registry', query: { project: n.dir } }"
-                class="text-xs text-ink-soft hover:text-accent"
-                :aria-label="'管理 ' + n.name"
-                >管理</RouterLink
-              >
-              <RouterLink
-                class="w-20 text-right text-xs hover:underline"
-                :class="n.changes ? 'text-accent' : 'text-ink-soft'"
-                :to="{ path: '/git', query: { project: n.dir } }"
-                >{{
-                  n.changes ? n.changes + " 变更" : "历史 ↗"
-                }}</RouterLink
-              >
             </div>
-            <p v-if="!visible.length" class="p-8 text-center text-ink-soft">没有匹配目录</p>
           </div>
+          <ProjectDirectory
+            :nodes="visible"
+            :stars="stars"
+            :grid="grid"
+            :current="project"
+            @toggle="toggle"
+          />
         </section>
         <aside>
           <RouterLink to="/git" class="block rounded-2xl bg-[#172e54] p-6 text-white"

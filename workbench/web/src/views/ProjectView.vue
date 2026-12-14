@@ -4,9 +4,10 @@ import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchProject, fetchSnapshot } from "@/api";
 import EmptyState from "@/components/base/EmptyState.vue";
 import StatusTag from "@/components/base/StatusTag.vue";
-import RecordSnapshotForm from "@/components/project/RecordSnapshotForm.vue";
+import CopyInstruction from "@/components/project/CopyInstruction.vue";
 import VersionDetail from "@/components/project/VersionDetail.vue";
 import VersionRail from "@/components/project/VersionRail.vue";
+
 import { formatDateTime } from "@/lib/format";
 import type { ProjectDetail, SnapshotDetail, VersionView } from "@/types/workbench";
 
@@ -22,13 +23,22 @@ const loading = ref(true);
 const error = ref("");
 const snapshotError = ref("");
 const snapshotLoading = ref(false);
-const formOpen = ref(false);
+
 const mobileContent = ref(false);
 const contentPanel = ref<HTMLElement | null>(null);
 
 let requestToken = 0;
 let projectRequestToken = 0;
 
+const invalidLink = computed(() => {
+  if (!project.value) return false;
+  if (route.query.snapshot)
+    return !project.value.snapshots.some((s) => s.id === route.query.snapshot);
+  return (
+    Boolean(route.query.version) &&
+    !project.value.versions.some((v) => v.key === route.query.version)
+  );
+});
 const activeVersion = computed<VersionView | null>(
   () => project.value?.versions.find((version) => version.key === activeVersionKey.value) ?? null,
 );
@@ -127,27 +137,9 @@ async function load(): Promise<void> {
   }
 }
 
-function onRecorded(recorded: SnapshotDetail): void {
-  if (project.value) {
-    project.value.snapshots = [
-      {
-        id: recorded.id,
-        title: recorded.title,
-        note: recorded.note,
-        createdAt: recorded.createdAt,
-        artifactCount: recorded.artifacts.length,
-      },
-      ...project.value.snapshots,
-    ];
-  }
-  formOpen.value = false;
-  activateSnapshot(recorded.id, true);
-}
-
 watch(
   id,
   () => {
-    formOpen.value = false;
     mobileContent.value = false;
     if (id.value) void load();
     else {
@@ -171,7 +163,7 @@ watch([activeVersionKey, activeSnapshotId], () => contentPanel.value?.scrollTo(0
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col">
+  <div class="@container flex h-full min-h-0 flex-col">
     <div v-if="loading" class="m-auto text-sm text-ink-soft">正在读取任务…</div>
     <EmptyState
       v-else-if="error || !project"
@@ -181,8 +173,15 @@ watch([activeVersionKey, activeSnapshotId], () => contentPanel.value?.scrollTo(0
       ><button class="btn-quiet" type="button" @click="load">重新加载</button></EmptyState
     >
     <template v-else>
+      <p
+        v-if="invalidLink"
+        class="border-b border-line bg-surface px-4 py-2 text-sm text-ochre"
+        role="alert"
+      >
+        链接中的版本或快照不存在，请从列表重新选择。
+      </p>
       <header
-        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/65 px-4 py-3 sm:px-5"
+        class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/65 px-4 py-3 @min-[640px]:px-5"
       >
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -196,22 +195,22 @@ watch([activeVersionKey, activeSnapshotId], () => contentPanel.value?.scrollTo(0
             <time :datetime="project.updatedAt">{{ formatDateTime(project.updatedAt) }}</time>
           </p>
         </div>
-        <button
-          type="button"
-          class="btn-quiet"
-          :aria-expanded="formOpen"
-          @click="
-            formOpen = !formOpen;
-            if (formOpen) mobileContent = true;
+        <CopyInstruction
+          label="复制快照指令"
+          :instruction="
+            '请为 Ranxin 创作任务 ' +
+            JSON.stringify(project.id) +
+            ' 记录当前快照。先核对实际已落盘资源、待落盘项和任务说明，保留现有版本与历史快照，记录后核验可读性并汇报快照 ID。'
           "
-        >
-          {{ formOpen ? "收起快照表单" : "记录当前快照" }}
-        </button>
+        />
       </header>
       <div class="flex min-h-0 flex-1">
         <div
-          class="min-h-0 w-full shrink-0 overflow-y-auto p-4 md:w-48 md:border-r md:border-line lg:w-56"
-          :class="mobileContent ? 'hidden md:block' : 'block'"
+          class="min-h-0 w-full shrink-0 overflow-y-auto p-4"
+          :class="[
+            '@min-[720px]:w-52 @min-[720px]:border-r @min-[720px]:border-line @min-[1200px]:w-60',
+            mobileContent ? 'hidden @min-[720px]:block' : 'block',
+          ]"
         >
           <VersionRail
             :versions="project.versions"
@@ -224,23 +223,17 @@ watch([activeVersionKey, activeSnapshotId], () => contentPanel.value?.scrollTo(0
         </div>
         <div
           ref="contentPanel"
-          class="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface/35 p-4 sm:p-5"
-          :class="mobileContent ? 'block' : 'hidden md:block'"
+          class="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface/35 p-4 @min-[640px]:p-5"
+          :class="mobileContent ? 'block' : 'hidden @min-[720px]:block'"
         >
           <button
             type="button"
-            class="mb-3 text-xs text-accent md:hidden"
+            class="mb-3 text-xs text-accent @min-[720px]:hidden"
             @click="mobileContent = false"
           >
             ← 返回版本与快照
           </button>
-          <RecordSnapshotForm
-            v-if="formOpen"
-            class="mb-4"
-            :project="project"
-            @recorded="onRecorded"
-            @cancel="formOpen = false"
-          />
+
           <div v-if="snapshotLoading" class="p-6 text-sm text-ink-soft">正在读取快照…</div>
           <EmptyState v-else-if="snapshotError" title="无法读取快照" :description="snapshotError"
             ><button

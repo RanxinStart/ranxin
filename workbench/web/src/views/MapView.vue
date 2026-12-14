@@ -2,16 +2,18 @@
 import { GitBranch, RefreshCw } from "@lucide/vue";
 import type { InsightNode, Location } from "@shared/insights";
 import { onKeyStroke } from "@vueuse/core";
-import { computed, ref, watch } from "vue";
+import { computed, inject, type Ref, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import MapBoard from "@/components/map/MapBoard.vue";
 import MapCatalog from "@/components/map/MapCatalog.vue";
 import MapHealth from "@/components/map/MapHealth.vue";
 import MapSource from "@/components/map/MapSource.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useMapData } from "@/composables/useMapData";
 import { infrastructure, type Lens, lenses, projectRule } from "@/lib/mapModel";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
+const windowActive = inject<Ref<boolean>>("v5WindowActive", ref(true));
 const route = useRoute(),
   router = useRouter();
 const { data, registry, changes, base, head, busy, refresh, failures } = useMapData();
@@ -57,6 +59,11 @@ watch(
   },
   { immediate: true },
 );
+function selectNode(id: string) {
+  selected.value = id;
+  if (id !== route.query.node)
+    void router.replace({ path: route.path, query: { ...route.query, node: id } });
+}
 function navigate(dir: string, view?: string, lens?: Lens, node?: string) {
   void router.push({
     path: route.path,
@@ -73,29 +80,31 @@ function locate(n: InsightNode) {
   };
   navigate(n.project, undefined, layers[n.kind] ?? "import", n.id);
 }
-function changeProject(event: Event) {
-  navigate((event.target as HTMLSelectElement).value);
-}
 onKeyStroke("Escape", () => {
+  if (!windowActive.value) return;
   if (source.value) source.value = undefined;
   else fullscreen.value = false;
 });
 </script>
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-paper" :class="{ 'fixed inset-0 z-40': fullscreen }">
-    <header class="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-4">
+  <div
+    class="flex h-full min-h-0 flex-col bg-paper"
+    :class="{ 'fixed inset-0 z-40': fullscreen, '@container': true }"
+  >
+    <header class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2.5">
       <h1 class="mr-1 text-xl font-semibold tracking-tight">
         {{ health ? "架构诊断" : "项目地图" }}
       </h1>
-      <select
-        :value="project"
+      <SearchSelect
+        :model-value="project"
         aria-label="项目范围"
-        class="max-w-72 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
-        @change="changeProject"
-      >
-        <option value="">全仓库</option>
-        <option v-for="[ dir, name ] in choices" :key="dir" :value="dir">{{ name }}</option>
-      </select>
+        class="max-w-72"
+        :options="[
+          { value: '', label: '全仓库' },
+          ...Array.from(choices, ([value, label]) => ({ value, label })),
+        ]"
+        @change="navigate($event)"
+      />
       <RouterLink
         :to="{ path: '/git', query: { project: project || undefined, ...history } }"
         class="inline-flex max-w-60 items-center gap-1.5 rounded-md bg-accent-soft px-2 py-1 font-mono text-xs text-accent"
@@ -122,7 +131,7 @@ onKeyStroke("Escape", () => {
     </header>
     <div
       v-if="info && !health"
-      class="flex flex-wrap items-center gap-3 border-b border-line bg-paper px-5 py-2 text-xs text-ink-soft"
+      class="flex items-center overflow-x-auto whitespace-nowrap shrink-0 gap-3 border-b border-line bg-paper px-5 py-2 text-xs text-ink-soft"
     >
       <strong>P{{ info.priority }} · {{ info.category }}</strong>
       <span>{{ info.stack.join(" · ") }}</span>
@@ -131,6 +140,12 @@ onKeyStroke("Escape", () => {
         class="ml-auto text-accent"
         :to="{ name: 'rules', params: { id: projectRule(info.dir) } }"
         >项目规则 ↗</RouterLink
+      >
+      <RouterLink
+        v-if="info.dir !== '.' && info.state !== 'archived'"
+        class="text-accent"
+        :to="{ path: '/services', query: { project: info.dir } }"
+        >本地服务 ↗</RouterLink
       >
       <RouterLink class="text-accent" :to="{ path: '/jobs', query: { project: info.dir } }"
         >工程任务 ↗</RouterLink
@@ -188,7 +203,7 @@ onKeyStroke("Escape", () => {
             :changes="changes"
             :history="history"
             :fullscreen="fullscreen"
-            @select="selected = $event"
+            @select="selectNode"
             @open="navigate($event)"
             @lens="navigate(project, undefined, $event)"
             @fullscreen="fullscreen = !fullscreen"

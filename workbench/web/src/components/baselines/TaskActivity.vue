@@ -2,6 +2,7 @@
 import { useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
 import EmptyState from "@/components/base/EmptyState.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { checkCounts, executionIssue, queueSummary } from "@/lib/aiTasks";
 import type { ActivityDto } from "@/types/aiTasks";
 
@@ -124,17 +125,24 @@ function source(key: string) {
     <section class="panel min-w-0 p-5">
       <header class="flex items-center justify-between gap-2">
         <h2 class="shrink-0 text-lg font-semibold">检查历史</h2>
-        <select
+        <SearchSelect
           v-if="result"
-          :value="result.id"
-          class="max-w-[72%] rounded-lg bg-paper px-3 py-2"
+          :model-value="result.id"
+          :options="
+            data.results.map((r) => ({
+              value: r.id,
+              label:
+                new Date(r.at).toLocaleString() +
+                ' · ' +
+                source(r.source) +
+                ' · ' +
+                labels[r.status],
+            }))
+          "
           aria-label="选择执行记录"
-          @change="selected = ($event.target as HTMLSelectElement).value"
-        >
-          <option v-for="r in data.results" :key="r.id" :value="r.id">
-            {{ new Date(r.at).toLocaleString() }} · {{ source(r.source) }} · {{ labels[r.status] }}
-          </option>
-        </select>
+          class="max-w-[72%]"
+          @update:model-value="selected = String($event)"
+        />
       </header>
       <p v-if="data.invalid" role="alert" class="mt-2 text-ochre">
         已跳过 {{ data.invalid }} 条无效检查记录，统计仅包含有效记录。

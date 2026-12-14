@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import ArtifactDetails from "@/components/artifact/ArtifactDetails.vue";
 import ArtifactGrid from "@/components/artifact/ArtifactGrid.vue";
 import BriefPanel from "@/components/project/BriefPanel.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useArtifactPreview } from "@/composables/useArtifactPreview";
 import { formatDateTime } from "@/lib/format";
 import { STATUS_OPTIONS } from "@/lib/status";
@@ -150,15 +151,14 @@ async function inspect(artifact: ArtifactView): Promise<void> {
         <label class="min-w-32 flex-1"
           ><span class="sr-only">搜索当前资源</span>
           <input v-model="search" class="field" type="search" placeholder="搜索资源"></label
-        ><label
-          ><span class="sr-only">按资源状态筛选</span
-          ><select v-model="status" class="field">
-            <option value="">全部状态</option>
-            <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select></label
         >
+        <div>
+          <SearchSelect
+            v-model="status"
+            aria-label="按资源状态筛选"
+            :options="[{ value: '' as const, label: '全部状态' }, ...STATUS_OPTIONS]"
+          />
+        </div>
         <fieldset class="segmented">
           <legend class="sr-only">资源展示方式</legend>
           <button

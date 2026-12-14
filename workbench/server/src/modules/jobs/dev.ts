@@ -1,9 +1,12 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandEnv, validCwd } from "../../../../../scripts/engineering.mts";
 import { AppError } from "../../error.ts";
+
+import type { Entry } from "./catalog.ts";
 
 const ports = new Map([
   ["apps/ranxin-tools", 4531],
@@ -28,11 +31,23 @@ function previewDir(root: string, dir: string) {
     return;
   }
 }
-type Active = { state: "starting" | "running" | "stopping"; close: () => void };
+type Active = { instance: string; state: "starting" | "running" | "stopping"; close: () => void };
 type Probe = (port: number) => Promise<{ busy: boolean }>;
-export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
+
+export function devServices(
+  root: string,
+  probe: Probe,
+  signal?: AbortSignal,
+  registry?: { read: () => Entry[]; check: (row: Entry) => string },
+) {
   const owned = new Map<string, Active>();
-  const failed = new Set<string>();
+  const failed = new Map<string, string>();
+  const events: { at: string; id: string; message: string }[] = [];
+  let epoch = 0;
+  function record(id: string, message: string) {
+    events.unshift({ at: new Date().toISOString(), id, message });
+    events.length = Math.min(events.length, 100);
+  }
   signal?.addEventListener(
     "abort",
     () => {
@@ -40,10 +55,13 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
     },
     { once: true },
   );
-  async function status(eligible: string[]) {
+  const entries = () => registry?.read() ?? [];
+  async function status(eligible: string[], builtinOnly = false) {
     return Promise.all(
-      [...ports]
-        .filter(([dir]) => eligible.includes(dir) || owned.has(dir))
+      [...ports, ...entries().map((r) => [r.id, r.port] as const)]
+        .filter(
+          ([dir]) => (!builtinOnly || ports.has(dir)) && (eligible.includes(dir) || owned.has(dir)),
+        )
         .map(async ([dir, port]) => {
           const { busy } = await probe(port);
           const item = owned.get(dir);
@@ -51,7 +69,7 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
             item?.state ??
             (busy
               ? "occupied"
-              : !previewDir(root, dir)
+              : ports.has(dir) && !previewDir(root, dir)
                 ? "missing"
                 : failed.has(dir)
                   ? "failed"
@@ -66,12 +84,15 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
     item.close();
   }
   async function start(dir: string, eligible: () => boolean) {
-    const port = ports.get(dir);
-    if (!port || !eligible()) throw new AppError(400, "只允许已登记的内置 Vite 前端");
+    const generation = epoch;
+    const row = entries().find((r) => r.id === dir);
+    const port = ports.get(dir) ?? row?.port;
+    if (row?.kind === "watch") throw new AppError(400, "仅监测端口");
+    if (!port || !eligible()) throw new AppError(400, "只允许已登记的服务");
     if ((await probe(port)).busy) throw new AppError(409, "本机端口已占用，未更改现有服务");
-    if (signal?.aborted || owned.has(dir) || !eligible())
+    if (generation !== epoch || signal?.aborted || owned.has(dir) || !eligible())
       throw new AppError(409, "服务正在运行或项目状态已变化");
-    const cwd = previewDir(root, dir);
+    const cwd = row ? registry?.check(row) : previewDir(root, dir);
     if (!cwd) throw new AppError(409, "请检查前端 Vite 配置及本地依赖");
     const env = Object.fromEntries(
       Object.entries(commandEnv()).filter(([key]) =>
@@ -80,7 +101,7 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
         ),
       ),
     );
-    const child = spawn("node", [runner, String(port)], {
+    const child = spawn("node", [runner, String(port), row?.kind ?? "vite", row?.entry ?? ""], {
       env,
       cwd,
       shell: false,
@@ -89,16 +110,20 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
     });
     const item: Active = {
       state: "starting",
+      instance: randomUUID(),
       close() {
         if (item.state === "stopping") return;
+        clearTimeout(timeout);
         item.state = "stopping";
+        record(dir, "正在停止");
         child.stdin.end("stop\n");
       },
     };
     failed.delete(dir);
     owned.set(dir, item);
+    record(dir, "正在启动");
     const timeout = setTimeout(() => {
-      failed.add(dir);
+      failed.set(dir, "启动超过 30 秒，请核对入口与监听端口");
       item.close();
     }, 30000);
     child.stdin.on("error", () => {
@@ -111,16 +136,35 @@ export function devServices(root: string, probe: Probe, signal?: AbortSignal) {
       if (item.state === "starting" && lines.includes("RANXIN_READY")) {
         clearTimeout(timeout);
         item.state = "running";
+        record(dir, "服务已就绪");
       }
     });
     function done() {
       clearTimeout(timeout);
       if (owned.get(dir) !== item) return;
       owned.delete(dir);
-      if (item.state !== "stopping") failed.add(dir);
+      if (item.state !== "stopping")
+        failed.set(
+          dir,
+          item.state === "starting" ? "启动失败，请核对运行环境、入口与依赖" : "服务意外退出",
+        );
+      record(dir, failed.get(dir) ?? "已停止");
     }
     child.once("error", done);
     child.once("close", done);
   }
-  return { start, stop, status };
+  return {
+    start,
+    stop,
+    status,
+    events,
+    record,
+    instance: (id: string) => owned.get(id)?.instance,
+    issue: (id: string) => failed.get(id),
+    active: () => Array.from(owned.keys()),
+    stopAll() {
+      epoch++;
+      for (const item of owned.values()) item.close();
+    },
+  };
 }

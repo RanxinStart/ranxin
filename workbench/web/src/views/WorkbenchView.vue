@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { refDebounced } from "@vueuse/core";
+import { refDebounced, useStorage } from "@vueuse/core";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { errorMessage, fetchProjects } from "@/api";
 import ProjectCard from "@/components/project/ProjectCard.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
+
 import { compareVersionKeys } from "@/lib/format";
 import { STATUS_CLASSES, STATUS_OPTIONS } from "@/lib/status";
 import type { ArtifactStatus, ProjectSummary } from "@/types/workbench";
 
+const list = useStorage("ranxin:v5:studio:list", false);
 const route = useRoute();
 const overview = computed(() => !route.params.id);
 const projects = ref<ProjectSummary[]>([]);
@@ -78,25 +81,28 @@ watch(overview, (isOverview) => {
 </script>
 
 <template>
-  <div class="min-h-0 min-w-0 flex-1 overflow-y-auto" :class="overview ? '' : 'flex flex-col'">
-    <div :class="overview ? 'mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-10' : 'contents'">
-      <section v-if="overview" aria-labelledby="overview-title" class="pb-4 sm:pb-5">
-        <h1 id="overview-title" class="text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
-          任务总览
+  <div
+    class="@container min-h-0 min-w-0 flex-1 overflow-y-auto"
+    :class="overview ? '' : 'flex flex-col'"
+  >
+    <div :class="overview ? 'px-4 py-4 @min-[640px]:px-6' : 'contents'">
+      <section v-if="overview" aria-labelledby="overview-title" class="pb-4 @min-[640px]:pb-5">
+        <h1 id="overview-title" class="text-xl leading-tight font-semibold tracking-tight">
+          创作空间
         </h1>
         <dl
           v-if="!loading && !error"
-          class="panel mt-5 grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4"
+          class="panel mt-5 grid grid-cols-2 gap-px overflow-hidden bg-line @min-[640px]:grid-cols-4"
         >
-          <div class="flex flex-col-reverse bg-surface px-4 py-3 sm:px-5">
+          <div class="flex flex-col-reverse bg-surface px-4 py-3 @min-[640px]:px-5">
             <dt class="text-xs text-ink-soft">任务</dt>
             <dd class="text-2xl font-semibold tabular-nums">{{ projects.length }}</dd>
           </div>
-          <div class="flex flex-col-reverse bg-surface px-4 py-3 sm:px-5">
+          <div class="flex flex-col-reverse bg-surface px-4 py-3 @min-[640px]:px-5">
             <dt class="text-xs text-ink-soft">已登记资源</dt>
             <dd class="text-2xl font-semibold tabular-nums">{{ totals.artifacts }}</dd>
           </div>
-          <div class="flex flex-col-reverse bg-surface px-4 py-3 sm:px-5">
+          <div class="flex flex-col-reverse bg-surface px-4 py-3 @min-[640px]:px-5">
             <dt class="text-xs text-ink-soft">历史快照</dt>
             <dd class="text-2xl font-semibold tabular-nums">{{ totals.snapshots }}</dd>
           </div>
@@ -107,7 +113,7 @@ watch(overview, (isOverview) => {
                 type="button"
                 :aria-pressed="pendingOnly"
                 :disabled="!totals.pending"
-                class="flex min-h-full w-full flex-col px-4 py-3 text-left enabled:hover:bg-accent-soft disabled:cursor-default sm:px-5"
+                class="flex min-h-full w-full flex-col px-4 py-3 text-left enabled:hover:bg-accent-soft disabled:cursor-default @min-[640px]:px-5"
                 :class="pendingOnly ? 'bg-accent-soft text-accent' : 'text-ink'"
                 @click="pendingOnly = !pendingOnly"
               >
@@ -147,10 +153,19 @@ watch(overview, (isOverview) => {
           </fieldset>
         </div>
       </section>
-      <div :class="overview ? 'py-4 sm:py-5' : 'shrink-0 border-b border-line px-4 py-4'">
+      <div :class="overview ? 'py-4 @min-[640px]:py-5' : 'shrink-0 border-b border-line px-4 py-4'">
         <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 v-if="overview" class="text-xl font-semibold tracking-tight">创作任务</h2>
           <h2 v-else class="text-base font-semibold">任务</h2>
+          <button
+            v-if="overview"
+            class="btn-quiet ml-auto"
+            type="button"
+            :aria-pressed="list"
+            @click="list = !list"
+          >
+            {{ list ? "切换图览" : "切换列表" }}
+          </button>
           <span v-if="!loading && !error" class="text-xs text-ink-soft" role="status"
             >{{ filtered.length }}
             / {{ projects.length }} 项</span
@@ -158,35 +173,36 @@ watch(overview, (isOverview) => {
         </div>
         <div
           class="grid grid-cols-2 gap-2"
-          :class="overview ? 'sm:grid-cols-[minmax(0,1fr)_auto_auto]' : ''"
+          :class="overview ? '@min-[640px]:grid-cols-[minmax(0,1fr)_auto_auto]' : ''"
         >
-          <label class="col-span-2 block" :class="overview ? 'sm:col-span-1' : ''"
+          <label class="col-span-2 block" :class="overview ? '@min-[640px]:col-span-1' : ''"
             ><span class="sr-only">搜索任务或资源</span>
             <input v-model="search" type="search" class="field" placeholder="搜索任务或资源"></label
           >
-          <label v-if="!overview"
-            ><span class="sr-only">按任务状态筛选</span
-            ><select v-model="status" class="field">
-              <option value="">全部状态</option>
-              <option v-for="item in STATUS_OPTIONS" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select></label
-          >
-          <label
-            ><span class="sr-only">按版本筛选</span
-            ><select v-model="version" class="field">
-              <option value="">全部版本</option>
-              <option v-for="item in versionOptions" :key="item.key" :value="item.key">
-                {{ item.label }}
-              </option>
-            </select></label
-          >
+          <div v-if="!overview">
+            <SearchSelect
+              v-model="status"
+              class="w-full"
+              aria-label="按任务状态筛选"
+              :options="[{ value: '' as const, label: '全部状态' }, ...STATUS_OPTIONS]"
+            />
+          </div>
+          <div>
+            <SearchSelect
+              v-model="version"
+              class="w-full"
+              aria-label="按版本筛选"
+              :options="[
+                { value: '', label: '全部版本' },
+                ...versionOptions.map((v) => ({ value: v.key, label: v.label })),
+              ]"
+            />
+          </div>
           <button
             v-if="search || status || version || pendingOnly"
             type="button"
             class="btn-quiet justify-center"
-            :class="overview ? 'col-span-2 sm:col-span-1' : 'col-span-2'"
+            :class="overview ? 'col-span-2 @min-[640px]:col-span-1' : 'col-span-2'"
             @click="resetFilters"
           >
             清除筛选
@@ -194,11 +210,28 @@ watch(overview, (isOverview) => {
         </div>
       </div>
       <div
-        v-if="overview"
-        class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4"
+        v-if="overview && !list"
+        class="grid gap-4"
+        :class="'grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]'"
       >
         <ProjectCard v-for="project in filtered" :key="project.id" :project="project" />
       </div>
+      <nav v-else-if="overview" aria-label="创作列表" class="panel divide-y divide-line">
+        <RouterLink
+          v-for="p in filtered"
+          :key="p.id"
+          :to="'/projects/' + p.id"
+          class="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-accent-soft/60"
+          ><strong class="min-w-0 flex-1 basis-44 truncate">{{ p.title }}</strong
+          ><span class="text-xs text-ink-soft"
+            >{{ p.versionCount }}
+            组版本 · {{ p.artifactCount }} 件资源 · {{ p.snapshotCount }} 快照</span
+          ><span v-if="p.pendingCount" class="text-xs text-ochre">{{ p.pendingCount }} 待落盘</span
+          ><span class="text-xs" :class="STATUS_CLASSES[p.status]">{{
+            STATUS_OPTIONS.find((s) => s.value === p.status)?.label
+          }}</span></RouterLink
+        >
+      </nav>
       <nav v-else aria-label="任务列表" class="min-h-0 flex-1 overflow-y-auto p-2">
         <RouterLink
           v-for="project in filtered"
