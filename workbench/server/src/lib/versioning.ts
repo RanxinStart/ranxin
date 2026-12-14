@@ -151,10 +151,7 @@ export function groupByVersion(artifacts: Artifact[], config?: VersionGroups): V
     if (!group) {
       group = {
         key,
-        label:
-          key === DISCARDED_VERSION
-            ? versionLabel(key)
-            : (config?.labels[key] ?? versionLabel(key)),
+        label: config?.labels[key] ?? versionLabel(key),
         artifacts: [],
         artifactIds: [],
         updatedAt: artifact.updatedAt,
