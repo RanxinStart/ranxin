@@ -10,6 +10,7 @@ import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 
+import { catalog } from "./catalog.ts";
 import { devServices } from "./dev.ts";
 
 type Job = {
@@ -129,7 +130,9 @@ function execute(root: string, step: Step, job: Job) {
 }
 export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route[] {
   const root = config.repositoryRoot;
-  const dev = devServices(root, listening, signal);
+  let stopEpoch = 0;
+  const registry = catalog(root);
+  const dev = devServices(root, listening, signal, registry);
   const jobs: Job[] = [];
   const pending: { job: Job; steps: Step[] }[] = [];
   let running = false;
@@ -176,13 +179,106 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
   return [
     {
       method: "GET",
+      segments: ["api", "services"],
+      handler: async () => {
+        const projects = registry.mine();
+        const rows = registry.read();
+        const states = await dev.status([
+          ...eligible().filter((d) => projects.some((p) => p.dir === d)),
+          ...rows.map((r) => r.id),
+        ]);
+        return jsonResult({
+          projects,
+          events: dev.events,
+          services: states.map((state) => {
+            const row = rows.find((r) => r.id === state.dir);
+            const project = projects.find((p) => p.dir === state.dir);
+            return {
+              ...state,
+              name: row?.name ?? project?.name ?? state.dir,
+              path: row?.path ?? (project ? join(project.path, "web") : state.dir),
+              instance: dev.instance(state.dir),
+              issue: dev.issue(state.dir),
+              externalId: row && !row.project ? (row.externalId ?? row.id) : undefined,
+              externalName: row && !row.project ? (row.externalName ?? row.name) : undefined,
+              project: row?.project ?? state.dir,
+              kind: row?.kind ?? "vite",
+              manual: !!row,
+            };
+          }),
+        });
+      },
+    },
+    {
+      method: "POST",
+      segments: ["api", "services"],
+      handler: async ({ req }) => {
+        assertLocalOrigin(req);
+        if (
+          req.headers.origin !== "http://" + req.headers.host ||
+          req.headers["x-ranxin-action"] !== "run"
+        )
+          throw new AppError(403, "仅允许本机同源操作");
+        const input = (await readJsonBody(req, 4096)) as Record<string, unknown>;
+        if (!input || typeof input !== "object") throw new AppError(400, "参数无效");
+        const { action, id } = input;
+        if (action === "add") {
+          const row = registry.add(input);
+          dev.record(row.id, "已登记服务");
+          return jsonResult(row);
+        }
+        if (action === "stopAll") {
+          if (input.instances !== undefined) {
+            const expected = dev
+              .active()
+              .map((id) => dev.instance(id))
+              .sort();
+            if (
+              !Array.isArray(input.instances) ||
+              input.instances.some((id) => typeof id !== "string") ||
+              JSON.stringify(input.instances.sort()) !== JSON.stringify(expected)
+            )
+              throw new AppError(409, "托管列表已变化，请刷新后重新确认");
+          }
+          stopEpoch++;
+          dev.stopAll();
+          registry.audit(action, "*");
+          return jsonResult({ ok: true });
+        }
+        if (typeof id !== "string") throw new AppError(400, "请选择服务");
+        if (input.instance !== undefined && input.instance !== dev.instance(id))
+          throw new AppError(409, "服务实例已变化，请刷新");
+        const registered = () => registry.read().some((r) => r.id === id);
+        const epoch = stopEpoch;
+        const allowed = () =>
+          epoch === stopEpoch &&
+          (registered() || (eligible().includes(id) && registry.mine().some((p) => p.dir === id)));
+        if (action === "remove" && registered()) {
+          if (dev.active().includes(id)) throw new AppError(409, "请先停止该服务");
+          registry.remove(id);
+          dev.record(id, "已移除登记");
+        } else if (action === "stop" || action === "start" || action === "restart") {
+          if (action === "restart" && !allowed()) throw new AppError(409, "项目已移除，无法重启");
+          if (action !== "start") dev.stop(id);
+          if (action === "restart") {
+            for (let i = 0; i < 120 && dev.active().includes(id); i++)
+              await new Promise((r) => setTimeout(r, 100));
+          }
+          if (action !== "stop") await dev.start(id, allowed);
+          registry.audit(action, id);
+        } else throw new AppError(400, "无效操作");
+        return jsonResult({ ok: true });
+      },
+    },
+    {
+      method: "GET",
       segments: ["api", "jobs"],
       handler: async () => {
         const choices = options();
         return jsonResult({
           jobs,
           options: choices,
-          services: await dev.status(eligible(choices)),
+          services: await dev.status(eligible(choices), true),
           ports: await Promise.all(
             [...new Set([4311, 4320, config.port, 5173, 1420])].filter(Boolean).map(listening),
           ),

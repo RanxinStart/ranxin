@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { PanelRight, Search } from "@lucide/vue";
 import type { Insights, Location } from "@shared/insights";
-import { onClickOutside, onKeyStroke } from "@vueuse/core";
-import { computed, nextTick, ref, watch } from "vue";
+import { onClickOutside, onKeyStroke, useElementSize } from "@vueuse/core";
+import { computed, inject, nextTick, type Ref, ref, watch } from "vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { hub } from "@/lib/mapLayout";
 import {
   type Direction,
@@ -17,6 +18,10 @@ import type { ProjectMap } from "@/types/map";
 import MapCanvas from "./MapCanvas.vue";
 import MapInspector from "./MapInspector.vue";
 
+const windowActive = inject<Ref<boolean>>("v5WindowActive", ref(true));
+const board = ref<HTMLElement>();
+const { width } = useElementSize(board);
+const compact = computed(() => width.value < 760);
 const props = defineProps<{
   data: Insights;
   project: string;
@@ -79,6 +84,13 @@ const panel = ref(true),
   searching = ref(false);
 const search = ref<HTMLElement>();
 const cursor = ref(0);
+watch(
+  compact,
+  (small) => {
+    panel.value = !small;
+  },
+  { immediate: true },
+);
 watch(query, () => {
   cursor.value = 0;
 });
@@ -91,6 +103,7 @@ async function step(delta: number) {
   search.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
 }
 onKeyStroke("/", (event) => {
+  if (!windowActive.value) return;
   if (
     event.ctrlKey ||
     event.altKey ||
@@ -117,6 +130,7 @@ onClickOutside(search, () => {
   searching.value = false;
 });
 onKeyStroke("Escape", () => {
+  if (!windowActive.value) return;
   searching.value = false;
 });
 watch([() => props.layer, () => props.project], () => {
@@ -139,7 +153,7 @@ async function locate(id?: string) {
 }
 </script>
 <template>
-  <section class="flex min-h-0 flex-1 flex-col overflow-hidden">
+  <section ref="board" class="flex min-h-0 flex-1 flex-col overflow-hidden">
     <div class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2">
       <div ref="search" class="relative min-w-44 flex-1">
         <div
@@ -161,7 +175,7 @@ async function locate(id?: string) {
         </div>
         <div
           v-if="searching"
-          class="absolute top-full left-0 z-20 mt-2 max-h-72 w-full min-w-80 overflow-auto rounded-xl border border-line bg-surface p-2 shadow-lg"
+          class="absolute top-full left-0 z-20 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-line bg-surface p-2 shadow-lg"
         >
           <p v-if="!matches.length" class="p-3 text-xs text-ink-soft">无匹配节点</p>
           <button
@@ -181,34 +195,29 @@ async function locate(id?: string) {
           </button>
         </div>
       </div>
-      <select
-        :value="layer"
+      <SearchSelect
+        :model-value="layer"
         aria-label="图层"
-        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
-        @change="emit('lens', ($event.target as HTMLSelectElement).value as Lens)"
-      >
-        <option v-for="item in layers" :key="item.layer" :value="item.layer">
-          {{ item.name }}
-        </option>
-      </select>
-      <select
+        :options="layers.map((l) => ({ value: l.layer, label: l.name }))"
+        @change="emit('lens', $event)"
+      />
+      <SearchSelect
         v-model="direction"
         aria-label="追踪方向"
-        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
-      >
-        <option value="both">上下游</option>
-        <option value="in">仅上游</option>
-        <option value="out">仅下游</option>
-      </select>
-      <select
+        :options="
+          [
+            { value: 'both', label: '上下游' },
+            { value: 'in', label: '仅上游' },
+            { value: 'out', label: '仅下游' },
+          ] as const
+        "
+      />
+      <SearchSelect
         v-if="layer !== 'route'"
-        v-model.number="depth"
+        v-model="depth"
         aria-label="追踪深度"
-        title="每列最多展示七个关联节点，点击节点继续展开"
-        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
-      >
-        <option v-for="hop in 4" :value="hop" :key="hop">{{ hop }} 级</option>
-      </select>
+        :options="[1, 2, 3, 4].map((value) => ({ value, label: value + ' 级' }))"
+      />
       <button
         type="button"
         class="rounded-lg p-2 hover:bg-paper"
@@ -219,7 +228,7 @@ async function locate(id?: string) {
         <PanelRight :size="17" />
       </button>
     </div>
-    <div class="flex min-h-0 flex-1">
+    <div class="relative flex min-h-0 flex-1">
       <div class="flex min-w-0 flex-1 flex-col">
         <div class="min-h-0 flex-1">
           <MapCanvas
@@ -238,7 +247,8 @@ async function locate(id?: string) {
           />
         </div>
         <footer
-          class="flex flex-wrap items-center gap-4 border-t border-line bg-surface px-4 py-2.5 text-xs text-ink-soft"
+          class="flex items-center gap-4 border-t border-line bg-surface px-4 py-2.5 text-xs text-ink-soft"
+          :class="compact ? 'shrink-0 overflow-x-auto whitespace-nowrap' : 'flex-wrap'"
         >
           <span>{{ graph.nodes.length }} 节点 · {{ graph.edges.length }} 关系</span>
           <span class="inline-flex items-center gap-1"
@@ -258,6 +268,7 @@ async function locate(id?: string) {
       </div>
       <MapInspector
         v-if="active && panel"
+        :class="{ 'absolute inset-y-0 right-0 z-10 max-w-full shadow-lg': compact }"
         :key="active.id"
         :node="active"
         :graph="graph"

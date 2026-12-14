@@ -1,83 +1,47 @@
 <script setup lang="ts">
-import { refDebounced } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchRuleCatalog, fetchRuleDocument } from "@/api";
 import RuleDocumentView from "@/components/rules/RuleDocumentView.vue";
-import type {
-  RuleCatalog,
-  RuleCategory,
-  RuleDocumentDetail,
-  RuleDocumentSummary,
-} from "@/types/rules";
+import { useRuleFilter } from "@/components/rules/useRuleFilter";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 
-interface CategoryOption {
-  id: string;
-  title: string;
-  description: string;
-  depth: number;
-  pathIds: string[];
-}
+import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 
 const route = useRoute();
+const router = useRouter();
+const host = ref<HTMLElement>();
+const { width } = useElementSize(host);
+const narrow = computed(() => width.value < 960);
+const drawer = ref(false);
+const compactOutline = computed(() => !narrow.value && !wide.value && detail.value);
+const wide = computed(() => !!detail.value && width.value >= 1360);
+function jump(hash: string) {
+  drawer.value = false;
+  if (hash) void router.push({ path: route.path, hash: "#" + hash });
+}
+
 const catalog = ref<RuleCatalog | null>(null);
 const detail = shallowRef<RuleDocumentDetail | null>(null);
 const catalogError = ref("");
 const pageError = ref("");
 const catalogLoading = ref(true);
 const pageLoading = ref(false);
-const search = ref("");
-const debouncedSearch = refDebounced(search, 160);
-const activeCategory = ref("");
-const docs = computed(() => catalog.value?.documents ?? []);
-const categoryOptions = computed(() => {
-  const result: CategoryOption[] = [];
-  function visit(nodes: RuleCategory[], parents: string[] = []): void {
-    for (const node of nodes) {
-      const pathIds = [...parents, node.id];
-      result.push({
-        id: node.id,
-        title: node.title,
-        description: node.description,
-        depth: parents.length,
-        pathIds,
-      });
-      if (node.children) visit(node.children, pathIds);
-    }
-  }
-  visit(catalog.value?.categories ?? []);
-  return result;
-});
-const categoryPathById = computed(() => {
-  const paths = new Map<string, CategoryOption>();
-  for (const option of categoryOptions.value) paths.set(option.id, option);
-  return paths;
-});
-const filteredDocs = computed(() => {
-  const query = debouncedSearch.value.trim().toLocaleLowerCase();
-  return docs.value.filter((doc) => {
-    const category = doc.categoryId ? categoryPathById.value.get(doc.categoryId) : undefined;
-    const matchesCategory =
-      !activeCategory.value || category?.pathIds.includes(activeCategory.value) === true;
-    const matchesSearch =
-      !query ||
-      [doc.title, doc.source, doc.purpose, doc.status, doc.category, category?.title]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(query);
-    return matchesCategory && matchesSearch;
-  });
-});
+const {
+  search,
+  activeCategory,
+  docs,
+  filteredDocs,
+  categoriesForDisplay,
+  chooseCategory,
+  categoryLabel,
+} = useRuleFilter(catalog);
+const sections = computed(() => [
+  ...(detail.value?.visual.sections ?? []),
+  { id: "source", title: "Markdown 原文" },
+]);
 const selectedId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
-const categoriesForDisplay = computed(() =>
-  categoryOptions.value.filter(
-    (category) =>
-      !activeCategory.value ||
-      category.pathIds.includes(activeCategory.value) ||
-      category.id === activeCategory.value,
-  ),
-);
-
 async function loadCatalog(): Promise<void> {
   catalogLoading.value = true;
   catalogError.value = "";
@@ -116,30 +80,71 @@ async function loadPage(): Promise<void> {
 }
 
 function scrollToHash(): void {
-  const id = decodeURIComponent(route.hash.slice(1));
-  if (id) document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
-}
-
-function chooseCategory(id: string): void {
-  activeCategory.value = activeCategory.value === id ? "" : id;
-}
-
-function categoryLabel(doc: RuleDocumentSummary): string {
-  if (doc.categoryId) return categoryPathById.value.get(doc.categoryId)?.title ?? doc.category;
-  return doc.category;
+  let id = route.hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    return;
+  }
+  if (id === "source") {
+    const item = host.value?.querySelector("#source");
+    if (item instanceof HTMLDetailsElement) item.open = true;
+  }
+  if (id)
+    host.value
+      ?.querySelector("#" + CSS.escape(id))
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 onMounted(loadCatalog);
 watch([selectedId, catalog], loadPage, { immediate: true });
 watch(() => route.hash, scrollToHash);
+watch(selectedId, () => {
+  drawer.value = false;
+});
 </script>
 
 <template>
   <div
-    class="grid h-full min-h-0 min-w-0 w-full grid-rows-[auto_1fr] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1"
+    ref="host"
+    class="@container relative grid h-full min-h-0 min-w-0 w-full"
+    :class="
+      narrow
+        ? 'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]'
+        : wide
+          ? 'grid-cols-[19rem_minmax(0,1fr)_14rem] grid-rows-1'
+          : 'grid-cols-[19rem_minmax(0,1fr)] grid-rows-1'
+    "
   >
+    <div
+      v-if="narrow"
+      class="flex items-center justify-between gap-3 border-b border-line bg-surface p-2"
+    >
+      <button
+        type="button"
+        class="btn-quiet shrink-0"
+        :aria-expanded="drawer"
+        @click="drawer = !drawer"
+      >
+        {{ drawer ? "收起目录" : "规则目录" }}
+      </button>
+      <SearchSelect
+        v-if="detail"
+        aria-label="跳至章节"
+        class="max-w-[60%]"
+        :model-value="route.hash.slice(1)"
+        placeholder="本页大纲"
+        :options="sections.map((s) => ({ value: s.id, label: s.title }))"
+        @change="jump"
+      />
+    </div>
     <aside
-      class="flex min-w-0 max-h-[42dvh] min-h-0 flex-col border-b border-line bg-surface/70 lg:max-h-none lg:border-r lg:border-b-0"
+      v-show="!narrow || drawer"
+      @keydown.esc="drawer = false"
+      class="flex min-w-0 min-h-0 flex-col border-line"
+      :class="
+        narrow ? 'absolute inset-x-0 top-14 bottom-0 z-10 bg-surface' : 'border-r bg-surface/70'
+      "
     >
       <div class="min-w-0 shrink-0 border-b border-line p-4">
         <div class="flex items-center justify-between gap-2">
@@ -157,7 +162,7 @@ watch(() => route.hash, scrollToHash);
           <span class="sr-only">搜索规则</span>
           <input v-model="search" class="field" type="search" placeholder="搜索标题、用途或路径">
         </label>
-        <div class="mt-3 flex w-full min-w-0 gap-1.5 overflow-x-auto pb-1 lg:flex-wrap">
+        <div class="mt-3 flex w-full min-w-0 gap-1.5 overflow-x-auto pb-1 @min-[960px]:flex-wrap">
           <button
             type="button"
             class="shrink-0 rounded-full border px-2.5 py-1 text-[11px]"
@@ -193,6 +198,7 @@ watch(() => route.hash, scrollToHash);
           v-for="doc in filteredDocs"
           :key="doc.id"
           :to="`/rules/${doc.id}`"
+          @click="drawer = false"
           class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-accent-soft/70"
           :class="selectedId === doc.id ? 'bg-accent-soft text-accent' : ''"
           :aria-current="selectedId === doc.id ? 'page' : undefined"
@@ -219,7 +225,7 @@ watch(() => route.hash, scrollToHash);
       </p>
     </aside>
 
-    <div class="min-h-0 min-w-0 overflow-y-auto">
+    <div class="min-h-0 min-w-0 overflow-y-auto" :inert="narrow && drawer">
       <div v-if="catalogLoading || pageLoading" class="p-8 text-sm text-ink-soft" role="status">
         正在读取规则……
       </div>
@@ -230,14 +236,27 @@ watch(() => route.hash, scrollToHash);
       >
         {{ catalogError || pageError }}
       </div>
-      <RuleDocumentView v-else-if="detail && catalog" :detail="detail" :catalog="catalog" />
-      <section v-else-if="catalog" class="mx-auto max-w-6xl px-5 py-8 sm:px-9 sm:py-12">
+      <template v-else-if="detail && catalog">
+        <SearchSelect
+          v-if="compactOutline"
+          aria-label="本页大纲"
+          class="mt-4 ml-8 max-w-[80%]"
+          :model-value="route.hash.slice(1)"
+          placeholder="本页大纲"
+          :options="sections.map((s) => ({ value: s.id, label: s.title }))"
+          @change="jump"
+        />
+        <RuleDocumentView :detail="detail" :catalog="catalog" />
+      </template>
+      <section v-else-if="catalog" class="px-5 py-8 @min-[640px]:px-9 @min-[640px]:py-12">
         <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">Ranxin / Rules</p>
-        <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">规则有自己的样子。</h2>
+        <h2 class="mt-3 text-3xl font-bold tracking-tight @min-[640px]:text-4xl">
+          规则有自己的样子。
+        </h2>
         <p class="mt-3 max-w-2xl text-sm leading-7 text-ink-soft">
-          选择左侧文档阅读其语义图示、设计样张、版本和原文。规则正文仍以 Markdown 为准。
+          从目录选择文档阅读其语义图示、设计样张、版本和原文。规则正文仍以 Markdown 为准。
         </p>
-        <div class="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="mt-7 grid gap-3 @min-[640px]:grid-cols-2 @min-[1280px]:grid-cols-3">
           <RouterLink
             v-for="doc in filteredDocs.slice(0, 12)"
             :key="doc.id"
@@ -251,5 +270,22 @@ watch(() => route.hash, scrollToHash);
         </div>
       </section>
     </div>
+    <nav
+      v-if="wide"
+      class="space-y-1 overflow-auto border-l border-line px-4 py-7"
+      aria-label="本页大纲"
+    >
+      <h2 class="mb-4 px-2 text-sm font-semibold">本页大纲</h2>
+      <RouterLink
+        v-for="s in sections"
+        :key="s.id"
+        :to="{ path: route.path, hash: '#' + s.id }"
+        class="block rounded-md p-2 text-xs leading-5 hover:bg-accent-soft"
+        :class="route.hash === '#' + s.id ? 'bg-accent-soft text-accent' : 'text-ink-soft'"
+        >{{
+          s.title
+        }}</RouterLink
+      >
+    </nav>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize, useStorage } from "@vueuse/core";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
@@ -11,9 +12,17 @@ import {
   patchOf,
   type Selection,
 } from "@/apiWorkspace";
+import SideBySide from "@/components/git/SideBySide.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import type { MapNode } from "@/types/map";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
+const root = ref<HTMLElement>();
+const { width } = useElementSize(root);
+const split = useStorage("ranxin:v5:git:split", false);
+const historyOpen = ref(false);
+const tree = useStorage("ranxin:v5:git:tree", true);
+const loadedAt = ref("");
 const delta = ref<Delta>(),
   deltaError = ref("");
 
@@ -58,6 +67,19 @@ const tips = computed(() => {
   );
   return { nodes, links, width: Math.max(20, ...nodes.map((n) => n.x + 10)) };
 });
+const revisions = computed(() =>
+  [
+    ...new Set(
+      [
+        "HEAD",
+        ...(data.value?.branches ?? []),
+        ...(data.value?.commits.map((c) => c.id) ?? []),
+        base.value,
+        head.value,
+      ].filter(Boolean),
+    ),
+  ].map((value) => ({ value, label: value })),
+);
 const projects = nodes;
 const files = computed(
   () =>
@@ -65,6 +87,16 @@ const files = computed(
       (f.path + " " + (f.oldPath ?? "")).toLowerCase().includes(filter.value.toLowerCase()),
     ) ?? [],
 );
+const groups = computed(() => {
+  const grouped = new Map<string, Change[]>();
+  for (const f of files.value) {
+    const dir = tree.value ? f.path.slice(0, f.path.lastIndexOf("/") + 1) || "根目录" : "";
+    const bucket = grouped.get(dir) ?? [];
+    bucket.push(f);
+    grouped.set(dir, bucket);
+  }
+  return [...grouped.entries()];
+});
 const totals = computed(() =>
   files.value.reduce(
     (sum, f) => {
@@ -115,6 +147,7 @@ async function load() {
     const result = await historyOf(selection.value);
     if (id === sequence) {
       data.value = result;
+      loadedAt.value = new Date().toLocaleTimeString("zh-CN", { hour12: false });
       if (!result.local)
         void architectureDelta(result.revisions[0]!, result.revisions[1]!)
           .then((d) => {
@@ -123,7 +156,9 @@ async function load() {
           .catch((e) => {
             if (id === sequence) deltaError.value = errorMessage(e);
           });
-      const first = files.value.find((f) => !f.binary && !f.path.includes(".env"));
+      const first =
+        files.value.find((f) => f.path === route.query.file) ??
+        files.value.find((f) => !f.binary && !f.path.includes(".env"));
       if (first) void show(first);
     }
   } catch (e) {
@@ -172,9 +207,28 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <div class="flex h-full flex-col gap-4 overflow-auto p-6">
+  <div
+    ref="root"
+    class="flex h-full w-full min-w-0 flex-col gap-3 overflow-auto p-3 [container-type:size] lg:p-4"
+  >
     <header class="flex flex-wrap items-center gap-3">
-      <h1 class="mr-auto text-2xl font-semibold">Git 变更</h1>
+      <h1 class="mr-auto text-[22px] font-semibold">Git 变更</h1>
+
+      <span class="text-xs text-ink-soft">只读 · {{ loadedAt || "同步中" }}</span>
+      <button
+        v-if="width < 1100"
+        type="button"
+        class="btn-quiet"
+        @click="historyOpen = !historyOpen"
+      >
+        {{ historyOpen ? "隐藏历史" : "分支与历史" }}
+      </button>
+      <RouterLink
+        class="btn-quiet"
+        :to="{ path: '/jobs', query: { project: project || undefined } }"
+        >工程检查 ↗</RouterLink
+      >
+
       <button
         type="button"
         class="rounded-lg border border-line bg-surface px-3 py-2"
@@ -182,57 +236,54 @@ onMounted(async () => {
       >
         本地改动
       </button>
-      <button
-        type="button"
-        class="rounded-lg border border-line bg-surface px-3 py-2"
-        @click="compare('v3', 'v4')"
-      >
-        v3 → v4
-      </button>
+
       <RouterLink
         :to="{ path: '/map', query: { ...route.query } }"
         class="rounded-lg bg-accent px-3 py-2 text-surface"
         >在地图中查看 ↗</RouterLink
       >
     </header>
-    <form class="flex flex-wrap items-center gap-2" @submit.prevent="compare(base, head)">
-      <select
+    <div class="flex flex-wrap items-center gap-2">
+      <SearchSelect
         v-model="project"
         aria-label="按项目筛选"
-        class="rounded-lg border border-line bg-surface p-2"
+        class="w-44 max-w-full"
+        :options="[
+          { value: '', label: '全部项目' },
+          ...projects.map((p) => ({ value: p.dir, label: p.name })),
+        ]"
         @change="compare(base, head, area)"
-      >
-        <option value="">全部项目</option>
-        <option v-for="n in projects" :key="n.dir" :value="n.dir">{{ n.name }}</option>
-      </select>
-      <select
+      />
+      <SearchSelect
         v-if="data?.local"
         v-model="area"
         aria-label="本地变更范围"
-        class="rounded-lg border border-line bg-surface p-2"
+        class="w-48 max-w-full"
+        :options="[
+          { value: 'all', label: '全部本地改动' },
+          { value: 'index', label: '已暂存 · 相对 HEAD' },
+          { value: 'worktree', label: '未暂存 · 相对暂存区' },
+        ]"
         @change="compare('', '', area)"
-      >
-        <option value="all">全部本地改动</option>
-        <option value="index">已暂存 · 相对 HEAD</option>
-        <option value="worktree">未暂存 · 相对暂存区（已跟踪）</option>
-      </select>
-      <input
+      />
+      <SearchSelect
         v-model="base"
-        list="revs"
-        class="rounded-lg border border-line bg-surface p-2"
-        placeholder="起点分支 / 提交号"
-      >
-      →
-      <input
+        aria-label="比较起点"
+        class="w-44 max-w-full"
+        placeholder="起点分支或提交"
+        :options="revisions"
+      />
+      <span class="text-ink-soft">→</span>
+      <SearchSelect
         v-model="head"
-        list="revs"
-        class="rounded-lg border border-line bg-surface p-2"
-        placeholder="终点，默认 HEAD"
-      >
-      <datalist id="revs"><option v-for="r in data?.branches" :key="r">{{ r }}</option></datalist>
-      <button type="submit" class="rounded-lg bg-accent-soft px-4 py-2 text-accent">对比</button>
-      <button type="button" @click="load">刷新</button>
-    </form>
+        aria-label="比较终点"
+        class="w-44 max-w-full"
+        placeholder="终点 · HEAD"
+        :options="revisions"
+      />
+      <button type="button" class="btn" :disabled="!base" @click="compare(base, head)">对比</button>
+      <button type="button" class="btn-quiet" @click="load">刷新</button>
+    </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <details v-if="delta" class="panel max-h-60 shrink-0 overflow-auto p-3">
       <summary class="cursor-pointer">
@@ -250,9 +301,20 @@ onMounted(async () => {
     <p v-if="loading">读取中…</p>
     <div
       v-else-if="data"
-      class="grid min-h-[420px] flex-1 grid-cols-[235px_280px_minmax(0,1fr)] gap-3"
+      class="grid min-h-[420px] flex-1 gap-3"
+      :class="
+        width >= 1100
+          ? 'grid-cols-[minmax(205px,17%)_minmax(235px,22%)_minmax(0,1fr)]'
+          : width >= 740 && !historyOpen
+            ? 'grid-cols-[245px_minmax(0,1fr)]'
+            : 'grid-cols-1 auto-rows-max'
+      "
     >
-      <aside class="panel overflow-auto p-4">
+      <aside
+        v-if="historyOpen || width >= 1100"
+        class="panel overflow-auto p-4"
+        :class="{ 'max-h-72': width < 1100 }"
+      >
         <details class="mb-4" open>
           <summary class="cursor-pointer font-semibold">分支关系</summary>
           <div v-if="tips.nodes.length" class="my-2 flex max-h-64 gap-2 overflow-auto">
@@ -308,9 +370,23 @@ onMounted(async () => {
           </button>
         </div>
       </aside>
-      <section class="panel overflow-auto">
+      <section
+        class="panel min-w-0 overflow-auto"
+        :class="{ 'max-h-64': width < 740 || (historyOpen && width < 1100) }"
+      >
         <div class="sticky top-0 bg-surface p-3">
-          <input v-model="filter" class="field" type="search" placeholder="筛选文件">
+          <div class="flex items-center gap-2">
+            <input
+              v-model="filter"
+              class="field min-w-0"
+              type="search"
+              placeholder="筛选文件"
+              aria-label="筛选文件"
+            >
+            <button type="button" class="shrink-0 text-xs text-accent" @click="tree = !tree">
+              {{ tree ? "平铺" : "按目录" }}
+            </button>
+          </div>
           <p class="mt-2 text-xs text-ink-soft">
             {{ files.length }} 个文件 ·
             {{
@@ -331,33 +407,64 @@ onMounted(async () => {
             >
           </p>
         </div>
-        <button
-          v-for="f in files"
-          :key="f.path + f.status"
-          type="button"
-          class="block w-full border-t border-line p-3 text-left text-xs hover:bg-paper"
-          :class="current === f ? 'bg-accent-soft' : ''"
-          @click="show(f)"
+        <template v-for="[ dir, changes ] in groups" :key="dir">
+          <details open>
+            <summary
+              v-if="dir"
+              class="cursor-pointer break-all bg-paper px-3 py-2 font-mono text-xs"
+            >
+              {{ dir }} · {{ changes.length }}
+            </summary>
+            <summary v-else class="hidden">文件</summary>
+            <button
+              v-for="f in changes"
+              :title="f.path"
+              :key="f.path + f.status"
+              type="button"
+              class="block w-full border-t border-line p-3 text-left text-xs hover:bg-paper"
+              :class="current === f ? 'bg-accent-soft' : ''"
+              @click="show(f)"
+            >
+              <span class="float-right font-mono" v-if="f.added !== undefined && !f.binary"
+                ><span class="text-emerald-600">+{{ f.added }}</span>
+                <span class="text-red-500">−{{ f.removed }}</span></span
+              >
+              <strong>{{ label(f.status) }}</strong>
+              <span v-if="data.local && f.status !== '??'" class="text-ink-soft"
+                >{{ f.status[0] !== " " ? "已暂存 " : "" }}
+                {{ f.status[1] !== " " ? "未暂存" : "" }}</span
+              >
+              <span class="mt-1 block break-all font-mono"
+                >{{ f.oldPath ? f.oldPath + " → " : "" }}
+                {{ dir ? f.path.split("/").pop() : f.path }}</span
+              >
+            </button>
+          </details></template
         >
-          <span class="float-right font-mono" v-if="f.added !== undefined && !f.binary"
-            ><span class="text-emerald-600">+{{ f.added }}</span>
-            <span class="text-red-500">−{{ f.removed }}</span></span
-          >
-          <strong>{{ label(f.status) }}</strong>
-          <span v-if="data.local && f.status !== '??'" class="text-ink-soft"
-            >{{ f.status[0] !== " " ? "已暂存 " : "" }}
-            {{ f.status[1] !== " " ? "未暂存" : "" }}</span
-          >
-          <span class="mt-1 block break-all font-mono"
-            >{{ f.oldPath ? f.oldPath + " → " : "" }}{{ f.path }}</span
-          >
-        </button>
       </section>
-      <section class="panel flex min-w-0 flex-col overflow-hidden">
-        <h2 class="break-all border-b border-line p-4 font-mono text-xs">
+      <section
+        class="panel flex min-w-0 flex-col overflow-hidden"
+        :class="{
+          'min-h-72 max-h-[max(300px,65cqh)]': width < 740 || (historyOpen && width < 1100),
+        }"
+      >
+        <h2 class="flex items-center gap-2 break-all border-b border-line p-4 font-mono text-xs">
           {{ current?.path || "没有匹配的变更" }}
+          <button
+            v-if="width >= 1100 && patch"
+            type="button"
+            class="ml-auto shrink-0 font-sans text-accent"
+            @click="split = !split"
+          >
+            {{ split ? "行内显示" : "并排显示" }}
+          </button>
         </h2>
-        <p v-if="previewError" class="p-4 text-ochre">{{ previewError }}</p>
+        <p v-if="current?.binary" class="p-4 text-ink-soft">二进制文件不提供文本差异。</p>
+        <template v-else-if="split && width >= 1100 && patch"
+          ><SideBySide :lines="patch.lines" />
+          <p v-if="patch.truncated" class="p-3 text-xs">仅预览前 1200 行</p></template
+        >
+        <p v-else-if="previewError" class="p-4 text-ochre">{{ previewError }}</p>
         <div v-else-if="patch" class="overflow-auto py-2 font-mono text-xs leading-6">
           <div class="min-w-max">
             <div

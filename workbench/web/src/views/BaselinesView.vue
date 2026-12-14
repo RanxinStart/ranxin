@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { compareBaselines, errorMessage, fetchActivity, fetchBaselines } from "@/api";
+import CoordinationBoard from "@/components/baselines/CoordinationBoard.vue";
 import TaskActivity from "@/components/baselines/TaskActivity.vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import type { ActivityDto, BaselineReportDto } from "@/types/aiTasks";
 
 interface Baseline {
   name: string;
   time: number;
+}
+const board = ref<InstanceType<typeof CoordinationBoard>>(),
+  comparisonTitle = ref<HTMLElement>();
+function compareManual(name: string) {
+  if (busy.value) return;
+  void load(true, name);
+  comparisonTitle.value?.scrollIntoView({ block: "start" });
 }
 const activity = ref<ActivityDto>();
 const activityError = ref("");
@@ -18,6 +27,12 @@ const items = ref<Baseline[]>([]),
   error = ref(""),
   busy = ref(false),
   report = ref<BaselineReportDto>();
+const options = computed(() =>
+  items.value.map((i) => ({
+    value: i.name,
+    label: i.name + " · " + new Date(i.time).toLocaleString(),
+  })),
+);
 const points = computed(() => {
   const data = report.value;
   if (!data) return [];
@@ -66,6 +81,7 @@ async function load(initial = false, selected?: string) {
 async function refresh() {
   if (refreshing.value || busy.value) return;
   refreshing.value = true;
+  void board.value?.refresh();
   activityError.value = "";
   const comparison = load(true);
   try {
@@ -81,17 +97,18 @@ async function refresh() {
 onMounted(refresh);
 </script>
 <template>
-  <div class="h-full overflow-auto">
-    <main class="mx-auto max-w-7xl space-y-6 p-9">
-      <header class="flex items-center justify-between">
+  <div class="@container h-full overflow-auto">
+    <main class="space-y-6 p-4 @min-[880px]:p-7">
+      <header class="flex flex-wrap gap-3 items-center justify-between">
         <div>
           <h1 class="mb-1 text-3xl font-semibold">AI 任务</h1>
-          <p class="text-ink-soft">查看本机队列与检查结果。任务调度和检查执行由命令行完成。</p>
+          <p class="text-ink-soft">查看任务、检查结果与基线差异。复制请求后交给 AI 执行。</p>
         </div>
         <button type="button" class="btn-quiet" :disabled="refreshing || busy" @click="refresh">
           {{ refreshing ? "刷新中…" : "刷新全部" }}
         </button>
       </header>
+      <CoordinationBoard ref="board" @compare="compareManual" />
       <p v-if="activityError" role="alert" class="text-ochre">{{ activityError }}</p>
       <TaskActivity
         v-else-if="activity"
@@ -100,33 +117,32 @@ onMounted(refresh);
         @compare="load(true, $event)"
       />
       <p v-else role="status">正在读取任务与检查历史…</p>
-      <h2 class="text-xl font-semibold">基线比较</h2>
-      <div class="flex items-center gap-4">
-        <label
-          >起点　<select
+      <h2 ref="comparisonTitle" class="text-xl font-semibold">基线比较</h2>
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="grid min-w-0 gap-1">
+          <span class="text-xs text-ink-soft">起点</span>
+          <SearchSelect
             v-model="base"
-            class="max-w-80 rounded-lg border border-line bg-surface p-2"
             :disabled="busy"
+            :options="options"
+            aria-label="起点基线"
+            placeholder="选择基线"
+            class="max-w-[min(68vw,320px)]"
             @change="load()"
-          >
-            <option v-if="!base" disabled value="">选择基线</option>
-            <option v-for="i in items" :key="i.name" :value="i.name">
-              {{ i.name }} · {{ new Date(i.time).toLocaleString() }}
-            </option>
-          </select></label
-        >
+          />
+        </div>
         <span>→</span>
-        <label
-          >终点　<select
+        <div class="grid min-w-0 gap-1">
+          <span class="text-xs text-ink-soft">终点</span>
+          <SearchSelect
             v-model="target"
-            class="max-w-80 rounded-lg border border-line bg-surface p-2"
             :disabled="busy"
+            :options="[{ value: '', label: '当前工作区' }, ...options]"
+            aria-label="终点基线"
+            class="max-w-[min(68vw,320px)]"
             @change="load()"
-          >
-            <option value="">当前工作区</option>
-            <option v-for="i in items" :key="i.name" :value="i.name">{{ i.name }}</option>
-          </select></label
-        >
+          />
+        </div>
         <button
           type="button"
           class="rounded-lg bg-accent px-4 py-2 text-surface"
@@ -141,19 +157,27 @@ onMounted(refresh);
       <p v-else-if="!items.length">
         还没有基线。在仓库根目录运行 bun run ai:begin 任务名 后重新比较。
       </p>
-      <div v-else-if="report" class="grid grid-cols-[1fr_300px] items-start gap-7">
+      <div
+        v-else-if="report"
+        class="grid @min-[880px]:grid-cols-[minmax(0,1fr)_280px] items-start gap-7"
+      >
         <section class="panel min-w-0 p-5">
-          <div class="mb-4 flex items-center justify-between">
+          <div class="mb-4 flex flex-wrap gap-3 items-center justify-between">
             <div class="flex gap-4">
               <strong>{{ rows.length }} 个文件</strong
               ><span v-for="(label, k) in labels" :key="k" class="text-ink-soft"
                 >{{ label }} {{ rows.filter((r) => r.status === k).length }}</span
               >
             </div>
-            <select v-model="project" class="rounded-lg bg-paper p-2" aria-label="按项目筛选">
-              <option value="">全部项目</option>
-              <option v-for="p in report.affected" :key="p">{{ p }}</option>
-            </select>
+            <SearchSelect
+              v-model="project"
+              :options="[
+                { value: '', label: '全部项目' },
+                ...report.affected.map((p) => ({ value: p, label: p })),
+              ]"
+              aria-label="按项目筛选"
+              class="max-w-60"
+            />
           </div>
           <p v-if="!rows.length" class="text-ink-soft">两个时间点的文件指纹一致。</p>
           <div v-for="r in rows" :key="r.path" class="flex gap-4 border-t border-line py-2 text-sm">

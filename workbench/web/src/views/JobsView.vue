@@ -1,20 +1,33 @@
 <script setup lang="ts">
 import { useIntervalFn, useStorage } from "@vueuse/core";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import { type Job, jobs, type Queue, runJob } from "@/apiWorkspace";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const route = useRoute();
+const windowVisible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
+watch(windowVisible, (v) => {
+  if (v) void refresh();
+});
+const projectScope = inject<Ref<string>>("v5Project", ref(""));
+const focused = ref(""),
+  paused = ref(false),
+  output = ref<HTMLElement>(),
+  logQuery = ref(""),
+  problems = ref(false);
 const dir = ref(canonicalPath(String(route.query.project || "workbench")));
 watch(
   () => route.query.project,
   (project) => {
     dir.value = canonicalPath(String(project || "workbench"));
+    onlyProject.value = !!project;
+    focused.value = "";
   },
 );
-const onlyProject = ref(false);
+const onlyProject = ref(!!route.query.project);
 const failures = ref(false);
 const queue = ref<Queue>(),
   error = ref(""),
@@ -36,20 +49,54 @@ const visible = computed(() =>
       (!failures.value || ["attention", "failed"].includes(job.state)),
   ),
 );
+const selected = computed(
+  () => visible.value.find((j) => j.id === focused.value) ?? visible.value[0],
+);
+const logs = computed(
+  () =>
+    selected.value?.logs.filter(
+      (line) =>
+        (!problems.value || /失败|错误|异常|诊断|退出码/.test(line)) &&
+        line.toLowerCase().includes(logQuery.value.trim().toLowerCase()),
+    ) ?? [],
+);
+const retry = computed(
+  () =>
+    selected.value &&
+    ["failed", "attention", "passed"].includes(selected.value.state) &&
+    selected.value.dir === dir.value &&
+    available.value?.includes(selected.value.action),
+);
+watch(
+  () => selected.value?.id,
+  () => {
+    logQuery.value = "";
+    problems.value = false;
+    paused.value = false;
+  },
+);
+watch(logs, async () => {
+  if (paused.value) return;
+  await nextTick();
+  if (output.value) output.value.scrollTop = output.value.scrollHeight;
+});
+function focusBusy(action: string) {
+  const job = queue.value?.jobs.find(
+    (j) => j.dir === dir.value && j.action === action && ["running", "queued"].includes(j.state),
+  );
+  if (job) {
+    failures.value = false;
+    focused.value = job.id;
+    return;
+  }
+  void submit(action);
+}
 function busy(action: string) {
   return queue.value?.jobs.some(
     (j) => j.dir === dir.value && j.action === action && ["running", "queued"].includes(j.state),
   );
 }
-const previewState = {
-  starting: "启动中",
-  running: "运行中",
-  stopping: "正在停止",
-  missing: "缺少本地 Vite 依赖或配置",
-  failed: "启动失败或意外退出，请核对 Node 和依赖",
-  occupied: "端口被其他进程占用",
-  idle: "未启动",
-};
+
 const names: Record<string, string> = {
   "dev:start": "提交启动请求",
   "dev:stop": "提交停止请求",
@@ -64,9 +111,13 @@ const names: Record<string, string> = {
   archify: " Archify 分析",
   attention: "有诊断建议",
 };
+let generation = 0;
 async function refresh() {
+  const id = ++generation;
   try {
-    queue.value = await jobs();
+    const result = await jobs();
+    if (id !== generation) return;
+    queue.value = result;
     archive.value = all.value
       .filter((j) => ["passed", "failed", "attention", "accepted"].includes(j.state))
       .slice(0, 50);
@@ -75,10 +126,15 @@ async function refresh() {
   }
 }
 async function submit(action: string, project = dir.value) {
+  if (sending.value) return;
   sending.value = true;
   error.value = "";
   try {
-    await runJob(project, action);
+    const posted = await runJob(project, action);
+    if (project === dir.value) {
+      failures.value = false;
+      focused.value = posted.id;
+    }
     await refresh();
   } catch (e) {
     error.value = errorMessage(e);
@@ -88,149 +144,182 @@ async function submit(action: string, project = dir.value) {
 }
 onMounted(refresh);
 useIntervalFn(() => {
-  if (!document.hidden) void refresh();
+  if (!document.hidden && windowVisible.value) void refresh();
 }, 4000);
 </script>
 <template>
-  <div class="h-full overflow-auto">
-    <div class="mx-auto max-w-6xl space-y-6 p-8">
-      <h1 class="text-3xl font-semibold">工程任务</h1>
-      <section class="panel space-y-4 p-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <select
+  <div class="@container h-full w-full overflow-auto bg-paper [container-type:size]">
+    <div class="space-y-3 p-3 @3xl:p-4 @6xl:p-5">
+      <header class="flex flex-wrap items-center gap-2">
+        <h1 class="mr-auto text-[22px] font-semibold">工程任务</h1>
+        <RouterLink class="btn-quiet" :to="{ path: '/git', query: { project: dir } }"
+          >查看变更 ↗</RouterLink
+        >
+        <RouterLink class="btn-quiet" :to="{ path: '/services', query: { project: dir } }"
+          >本地服务 ↗</RouterLink
+        >
+        <button
+          type="button"
+          class="btn-quiet"
+          @click="
+            error = '';
+            refresh();
+          "
+        >
+          刷新
+        </button>
+      </header>
+      <section class="rounded-xl border border-line bg-surface p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <SearchSelect
             v-model="dir"
-            aria-label="选择项目"
-            class="rounded-lg border border-line bg-surface p-2"
-          >
-            <option v-for="o in queue?.options" :key="o.dir" :value="o.dir">
-              {{ o.name }} · {{ o.dir }}
-            </option>
-          </select>
-          <button
-            v-for="a in available"
-            :key="a"
-            type="button"
-            class="rounded-lg bg-accent px-4 py-2 text-surface"
-            :disabled="sending || busy(a)"
-            @click="submit(a)"
-          >
-            {{ busy(a) ? "队列中 · " : "运行" }}{{ names[a] }}
-          </button>
-        </div>
-        <p v-if="current?.actions.includes('dev')" class="text-ink-soft">
-          在根目录启动开发环境　<code class="rounded bg-paper px-2 py-1"
-            >bun run dev {{ dir }}</code
-          >
-        </p>
-        <p class="text-xs text-ink-soft">
-          本机串行执行。仅保留命令、退出状态与工具摘要，完整错误可在终端按下列命令复现。
-        </p>
-        <p v-if="error" class="text-ochre" role="alert">{{ error }}</p>
-      </section>
-      <section v-if="queue?.services.length" class="panel p-5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">本机开发服务</h2>
-          <button class="text-sm text-accent" type="button" @click="refresh">刷新状态</button>
-        </div>
-        <p class="my-3 text-xs text-ink-soft">
-          仅启动内置前端，禁用 Vite 代理。服务随本次工作台退出而关闭。其他项目使用上方终端命令。
-        </p>
-        <div
-          v-for="service in queue.services"
-          :key="service.dir"
-          class="grid grid-cols-[1fr_180px_1.2fr_100px] items-center gap-3 border-t border-line py-3 text-sm"
-        >
-          <strong>{{
-            queue.options.find((option) => option.dir === service.dir)?.name ?? service.dir
-          }}</strong>
-          <a
-            v-if="service.state === 'running' && service.busy"
-            class="font-mono text-accent hover:underline"
-            :href="'http://127.0.0.1:' + service.port + '/'"
-            target="_blank"
-            rel="noopener noreferrer"
-            >127.0.0.1:{{ service.port }}
-            ↗</a
-          >
-          <span v-else class="font-mono text-ink-soft">127.0.0.1:{{ service.port }}</span>
-          <span
-            :class="service.state === 'running' && service.busy ? 'text-accent' : 'text-ink-soft'"
-            >{{
-              service.state === "running" && !service.busy
-                ? "等待监听"
-                : previewState[service.state]
-            }}</span
-          >
-          <button
-            v-if="['starting', 'running', 'stopping'].includes(service.state)"
-            type="button"
-            class="rounded-lg border border-line py-1 text-ochre disabled:opacity-50"
-            :disabled="sending || service.state === 'stopping'"
-            @click="submit('dev:stop', service.dir)"
-          >
-            停止
-          </button>
-          <button
-            v-else
-            type="button"
-            class="rounded-lg border border-line py-1 text-accent disabled:opacity-40"
-            :disabled="sending || service.busy || service.state === 'missing'"
-            @click="submit('dev:start', service.dir)"
-          >
-            启动
-          </button>
-        </div>
-      </section>
-      <div class="flex flex-wrap items-center gap-4 text-xs">
-        <strong>本机 TCP</strong
-        ><span
-          v-for="p in queue?.ports"
-          :key="p.port"
-          class="rounded border border-line bg-surface px-3 py-1 font-mono"
-          >{{ p.port }}
-          · {{ p.busy ? "监听中" : "未连接" }}</span
-        >
-      </div>
-      <div class="flex items-center gap-4 text-sm">
-        <h2 class="mr-auto text-lg font-semibold">执行记录 · {{ visible.length }}</h2>
-        <label><input v-model="onlyProject" type="checkbox"> 当前项目</label>
-        <label><input v-model="failures" type="checkbox"> 失败和待核对</label>
-      </div>
-      <p v-if="!visible.length" class="panel p-8 text-center text-ink-soft">
-        {{ all.length ? "当前筛选条件下没有记录。" : "还没有执行记录，选择项目后运行检查。" }}
-      </p>
-      <details v-for="job in visible" :key="job.id" class="panel p-4">
-        <summary class="cursor-pointer">
-          <span class="float-right" :class="job.state === 'failed' ? 'text-red-500' : 'text-accent'"
-            >{{ names[job.state] }}
-            · {{ job.done }} / {{ job.total }}</span
-          ><strong>{{ job.dir }} · {{ names[job.action] }}</strong>　<small class="text-ink-soft">{{
-            new Date(job.at).toLocaleString()
-          }}</small>
-          <progress
-            v-if="job.state === 'running'"
-            class="mt-3 block h-1 w-full accent-accent"
-            :max="job.total"
-            :value="job.done || undefined"
-            aria-label="已完成步骤"
+            class="w-full min-w-0 @2xl:w-72"
+            aria-label="选择运行项目"
+            @change="projectScope = dir"
+            :options="
+              (queue?.options ?? []).map((o) => ({ value: o.dir, label: o.name + ' · ' + o.dir }))
+            "
+            :placeholder="dir"
           />
-          <span v-if="job.state === 'failed'" class="mt-2 block text-sm text-ochre">
-            {{ job.logs.find((line) => line.startsWith("失败原因")) || "展开查看失败步骤" }}
-          </span>
-        </summary>
-        <pre
-          class="mt-3 overflow-auto rounded-lg bg-paper p-4 text-xs leading-6"
-        >{{job.logs.join('\n')}}</pre>
-        <p v-if="job.state === 'failed'" class="mt-2 text-ochre">
-          在仓库根目录运行 bun run {{ job.action === "archify" ? "archify:scan" : job.action }}
-          {{ job.dir }} 查看完整诊断。
+          <button
+            v-for="action in available"
+            :key="action"
+            type="button"
+            class="btn"
+            :disabled="sending"
+            @click="focusBusy(action)"
+          >
+            {{ busy(action) ? "查看队列 · " : "运行" }}{{ names[action] }}
+          </button>
+          <p v-if="queue && !available?.length" class="text-sm text-ink-soft">
+            此项目没有已登记的工程任务
+          </p>
+        </div>
+        <p class="mt-3 text-xs text-ink-soft">
+          仅运行已登记的本机任务，按顺序执行。下方保留步骤和诊断摘要。
         </p>
-        <RouterLink
-          v-if="job.action === 'archify' && job.state === 'attention'"
-          :to="{ path: '/health', query: { project: job.dir } }"
-          class="text-sm text-accent"
-          >查看架构诊断 ↗</RouterLink
-        >
+      </section>
+      <p v-if="error" role="alert" class="text-ochre">{{ error }}</p>
+      <div class="grid items-start gap-4 @4xl:grid-cols-[minmax(300px,35%)_minmax(0,1fr)]">
+        <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
+          <div class="flex flex-wrap items-center gap-3 border-b border-line p-4 text-xs">
+            <strong class="mr-auto text-sm">执行记录 · {{ visible.length }}</strong>
+            <label><input v-model="onlyProject" type="checkbox"> 当前项目</label>
+            <label><input v-model="failures" type="checkbox"> 需处理</label>
+          </div>
+          <div class="max-h-56 overflow-auto @4xl:max-h-[max(220px,calc(100cqh-275px))]">
+            <p v-if="!visible.length" class="p-6 text-sm text-ink-soft">
+              {{ all.length ? "当前筛选条件下没有记录。" : "还没有执行记录。" }}
+            </p>
+            <button
+              v-for="job in visible"
+              :key="job.id"
+              type="button"
+              class="block w-full border-b border-line px-4 py-3 text-left text-[13px] hover:bg-paper"
+              :class="{ 'bg-accent-soft': job.id === selected?.id }"
+              @click="focused = job.id"
+            >
+              <div class="flex justify-between gap-2">
+                <strong>{{ names[job.action] }}</strong
+                ><span
+                  :class="
+                    job.state === 'failed' || job.state === 'attention'
+                      ? 'text-ochre'
+                      : 'text-accent'
+                  "
+                  >{{ names[job.state] }}
+                  · {{ job.done }}/{{ job.total }}</span
+                >
+              </div>
+              <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-ink-soft">
+                <code class="break-all">{{ job.dir }}</code
+                ><span>{{ new Date(job.at).toLocaleString() }}</span>
+              </div>
+              <progress
+                v-if="job.state === 'running'"
+                class="mt-2 h-1 w-full accent-accent"
+                :max="job.total"
+                :value="job.done || undefined"
+                aria-label="已完成步骤"
+              />
+            </button>
+          </div>
+        </section>
+        <section class="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-4">
+          <template v-if="selected">
+            <header class="flex flex-wrap items-center gap-3">
+              <h2 class="mr-auto break-all font-semibold">
+                {{ selected.dir }} · {{ names[selected.action] }}
+              </h2>
+              <span class="text-xs text-ink-soft">{{ names[selected.state] }}</span>
+              <button
+                v-if="retry"
+                type="button"
+                class="btn-quiet"
+                :disabled="sending"
+                @click="focusBusy(selected.action)"
+              >
+                {{ busy(selected.action) ? "查看队列" : "重新运行" }}
+              </button>
+              <RouterLink
+                class="text-xs text-accent"
+                :to="{ path: '/git', query: { project: selected.dir } }"
+                >项目差异 ↗</RouterLink
+              >
+              <RouterLink
+                v-if="selected.action === 'archify'"
+                class="text-xs text-accent"
+                :to="{ path: '/health', query: { project: selected.dir } }"
+                >架构诊断 ↗</RouterLink
+              >
+            </header>
+            <p
+              v-if="selected.state === 'failed'"
+              class="break-all rounded-md bg-ochre/10 p-3 text-sm text-ochre"
+            >
+              {{ selected.logs.find((line) => line.startsWith("失败原因")) || "请检查失败步骤" }} ·
+              可在仓库根目录运行 bun run
+              {{ selected.action === "archify" ? "archify:scan" : selected.action }}
+              {{ selected.dir }} 查看详细诊断。
+            </p>
+            <div class="flex flex-wrap items-center gap-3 border-t border-line pt-3 text-xs">
+              <button type="button" :class="{ 'text-accent': !problems }" @click="problems = false">
+                任务输出
+              </button>
+              <button type="button" :class="{ 'text-accent': problems }" @click="problems = true">
+                问题
+              </button>
+              <input
+                v-model="logQuery"
+                class="field min-w-0 @2xl:ml-auto @2xl:w-40"
+                type="search"
+                placeholder="筛选摘要"
+                aria-label="筛选摘要"
+              >
+              <label><input v-model="paused" type="checkbox"> 暂停跟随</label>
+            </div>
+            <pre
+              ref="output"
+              class="max-h-[max(220px,calc(100cqh-330px))] min-h-48 overflow-auto rounded-lg bg-paper p-4 text-xs leading-6"
+            >{{logs.join('\n')||'暂无匹配输出'}}</pre>
+          </template>
+          <div v-else class="py-8 text-center text-ink-soft">
+            <h2 class="font-medium text-ink">任务输出</h2>
+            <p class="mt-2 text-sm">选择执行记录查看进度、问题和检查结果。</p>
+          </div>
+        </section>
+      </div>
+      <details class="text-xs text-ink-soft">
+        <summary class="cursor-pointer">本机端口监测</summary>
+        <div class="mt-3 flex flex-wrap gap-3">
+          <span
+            v-for="p in queue?.ports"
+            :key="p.port"
+            class="rounded bg-surface px-3 py-2 font-mono"
+            >{{ p.port }}
+            · {{ p.busy ? "监听中" : "未监听" }}</span
+          >
+        </div>
       </details>
     </div>
   </div>

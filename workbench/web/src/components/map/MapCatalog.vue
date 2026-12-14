@@ -2,6 +2,7 @@
 import { ChevronDown, ChevronRight, FileCode2, Folder, Search } from "@lucide/vue";
 import type { InsightNode, Insights, Location } from "@shared/insights";
 import { computed, ref, watch } from "vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { kindNames } from "@/lib/mapModel";
 
 const props = defineProps<{
@@ -115,16 +116,18 @@ const count = computed(() =>
         placeholder="搜索名称、文件路径或字段"
         class="min-w-0 flex-1 bg-transparent px-1 py-1.5"
       >
-      <select
+      <SearchSelect
         v-if="mode === 'files'"
         v-model="fileFilter"
         aria-label="文件范围"
-        class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
-      >
-        <option value="all">全部文件</option>
-        <option value="key">关键文件</option>
-        <option value="changed">有变更的文件</option>
-      </select>
+        :options="
+          [
+            { value: 'all', label: '全部文件' },
+            { value: 'key', label: '关键文件' },
+            { value: 'changed', label: '有变更的文件' },
+          ] as const
+        "
+      />
       <span class="text-xs text-ink-soft">{{ count }} 项</span>
     </div>
     <div class="min-h-0 flex-1 overflow-auto px-4 py-3">

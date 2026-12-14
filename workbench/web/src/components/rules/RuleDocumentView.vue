@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Component, computed, defineAsyncComponent, toRefs } from "vue";
+import { type Component, computed, defineAsyncComponent, ref, toRefs } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import RuleDesign from "@/components/rules/RuleDesign.vue";
 import RuleExploration from "@/components/rules/RuleExploration.vue";
@@ -24,23 +24,31 @@ const props = defineProps<{
 }>();
 const { detail, catalog } = toRefs(props);
 const route = useRoute();
+const article = ref<HTMLElement>();
 const designComponent = computed(() => {
   const layout = props.detail.visual.design?.layout ?? "galgame";
   return designComponents[layout] ?? RuleDesign;
 });
 
 function scrollToHash(): void {
-  const id = decodeURIComponent(route.hash.slice(1));
+  let id = route.hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    return;
+  }
   if (id) {
     requestAnimationFrame(() =>
-      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" }),
+      article.value
+        ?.querySelector("#" + CSS.escape(id))
+        ?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
   }
 }
 </script>
 
 <template>
-  <article class="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-9">
+  <article ref="article" class="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-9">
     <header class="max-w-4xl">
       <div class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <RouterLink to="/rules" class="hover:text-accent">规则目录</RouterLink>
@@ -55,7 +63,7 @@ function scrollToHash(): void {
         {{ detail.document.title }}
       </h1>
       <p class="mt-3 text-base leading-7 text-ink-soft">{{ detail.visual.intro }}</p>
-      <p class="mt-3 font-mono text-[10px] text-ink-soft">{{ detail.document.source }}</p>
+      <p class="mt-3 break-all font-mono text-[10px] text-ink-soft">{{ detail.document.source }}</p>
       <RouterLink
         v-if="detail.document.source.endsWith('/AGENTS.md')"
         class="text-xs text-accent"

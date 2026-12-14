@@ -3,11 +3,13 @@ import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import type { Route } from "../../router.ts";
 import { activity } from "./activity.ts";
+import { coordinationRoutes } from "./coordination.ts";
 import { compare, list } from "./service.ts";
 
 export function baselineRoutes({ repositoryRoot: root }: WorkbenchConfig): Route[] {
   let pending: Promise<unknown> | undefined;
   return [
+    ...coordinationRoutes(root),
     {
       method: "GET",
       segments: ["api", "baselines", "activity"],

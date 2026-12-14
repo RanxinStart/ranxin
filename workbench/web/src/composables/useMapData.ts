@@ -1,6 +1,6 @@
 import type { Insights } from "@shared/insights";
 import { useIntervalFn } from "@vueuse/core";
-import { computed, markRaw, onScopeDispose, ref, watch } from "vue";
+import { computed, inject, markRaw, onScopeDispose, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { fetchMap } from "@/api";
 import { fetchInsights, fetchMapHistory } from "@/apiMap";
@@ -51,8 +51,9 @@ export function useMapData() {
     },
     { immediate: true },
   );
+  const windowActive = inject<Ref<boolean>>("v5WindowActive", ref(true));
   useIntervalFn(() => {
-    if (!document.hidden && !busy.value) void refresh();
+    if (windowActive.value && !document.hidden && !busy.value) void refresh();
   }, 60000);
   onScopeDispose(() => controller?.abort());
   const data = computed(

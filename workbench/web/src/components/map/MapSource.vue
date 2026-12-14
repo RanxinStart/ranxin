@@ -58,14 +58,14 @@ watch(
     </div>
     <div v-if="error" class="m-auto text-ochre">{{ error }}</div>
     <template v-else-if="data">
-      <form
-        class="flex items-center gap-2 border-b border-line bg-paper px-5 py-2 text-xs"
-        @submit.prevent="go(jump)"
+      <div
+        class="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-5 py-2 text-xs"
       >
         <label
           >转到行
           <input
             v-model.number="jump"
+            @keydown.enter.prevent="go(jump)"
             class="ml-2 w-20 rounded border border-line bg-surface px-2 py-1"
             type="number"
             min="1"
@@ -73,7 +73,9 @@ watch(
             required
           ></label
         >
-        <button class="btn-quiet" type="submit" title="跳转"><LocateFixed :size="14" /></button>
+        <button class="btn-quiet" type="button" @click="go(jump)" title="跳转">
+          <LocateFixed :size="14" />
+        </button>
         <button
           class="btn-quiet ml-auto disabled:opacity-40"
           type="button"
@@ -91,7 +93,7 @@ watch(
         >
           下段<ArrowDown :size="14" />
         </button>
-      </form>
+      </div>
       <div ref="code" class="relative flex-1 overflow-auto py-4 font-mono text-[13px] leading-6">
         <div
           v-for="(text, i) in data.lines"

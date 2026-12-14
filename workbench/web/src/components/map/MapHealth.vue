@@ -2,8 +2,19 @@
 import { CircleAlert, Info, Search, ShieldCheck, TriangleAlert } from "@lucide/vue";
 import type { Finding, Insights, Location } from "@shared/insights";
 import { computed, ref, watch } from "vue";
+import SearchSelect from "@/components/ui/SearchSelect.vue";
+
 import { confidenceNames } from "@/lib/mapModel";
 
+const details = ref<HTMLElement>();
+function choose(finding: Finding) {
+  selected.value = finding;
+  if (details.value) {
+    details.value.scrollTop = 0;
+    if (details.value.parentElement?.clientWidth && details.value.parentElement.clientWidth < 790)
+      details.value.scrollIntoView({ block: "nearest" });
+  }
+}
 const props = defineProps<{ data: Insights; project: string }>();
 const emit = defineEmits<{ source: [where: Location] }>();
 const severity = ref(""),
@@ -67,7 +78,10 @@ watch(
 );
 </script>
 <template>
-  <div class="grid min-h-0 flex-1 grid-cols-[minmax(440px,1.5fr)_minmax(340px,1fr)] overflow-auto">
+  <div
+    class="grid min-h-0 flex-1 overflow-auto"
+    :class="'grid-cols-[minmax(0,1fr)] grid-rows-[minmax(400px,1fr)_minmax(340px,1fr)] @min-[790px]:grid-cols-[minmax(440px,1.5fr)_minmax(340px,1fr)] @min-[790px]:grid-rows-1'"
+  >
     <section class="min-h-0 overflow-auto bg-surface">
       <header class="sticky top-0 z-10 space-y-4 border-b border-line bg-surface p-5">
         <div class="flex flex-wrap items-center gap-3 text-xs">
@@ -118,16 +132,14 @@ watch(
               placeholder="搜索问题、文件或规则"
             >
           </div>
-          <select
+          <SearchSelect
             v-model="confidence"
-            class="rounded-lg border border-line bg-surface p-2"
             aria-label="证据强度"
-          >
-            <option value="">全部证据</option>
-            <option v-for="(label, value) in confidenceNames" :key="value" :value="value">
-              {{ label }}
-            </option>
-          </select>
+            :options="[
+              { value: '', label: '全部证据' },
+              ...Object.entries(confidenceNames).map(([value, label]) => ({ value, label })),
+            ]"
+          />
         </div>
       </header>
       <p v-if="!matches.length" class="p-6 text-ink-soft">
@@ -140,7 +152,7 @@ watch(
         class="flex w-full items-start gap-3 border-b border-line px-5 py-4 text-left hover:bg-paper"
         :aria-pressed="n === current"
         :class="{ 'bg-accent-soft': n === current }"
-        @click="selected = n"
+        @click="choose(n)"
       >
         <component
           :is="icons[n.severity]"
@@ -157,7 +169,7 @@ watch(
         <span class="shrink-0 text-xs text-ink-soft">{{ confidenceNames[n.confidence] }}</span>
       </button>
     </section>
-    <aside class="min-h-0 space-y-6 overflow-auto border-l border-line p-5">
+    <aside ref="details" class="min-h-0 space-y-6 overflow-auto border-l border-line p-5">
       <section v-if="current" class="space-y-3 break-words">
         <p class="flex items-center gap-2 text-xs font-medium text-ink-soft">
           <ShieldCheck :size="16" />{{ current.project }} · {{ titles[current.severity] }} ·
