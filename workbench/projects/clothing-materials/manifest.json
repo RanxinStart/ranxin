@@ -4,7 +4,7 @@
   "title": "服饰素材库",
   "status": "draft",
   "createdAt": "2026-12-11T02:21:16.024Z",
-  "updatedAt": "2026-12-11T16:04:48.726Z",
+  "updatedAt": "2026-12-13T23:12:26.2429063Z",
   "artifacts": [
     {
       "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
@@ -82,6 +82,61 @@
       "updatedAt": "2026-12-11T16:04:48.725Z",
       "sha256": "92fe85a3e98b57f970c82b17245604eed116bf38e052f4f96debccee64d4251c",
       "bytes": 277352
+    },
+    {
+      "id": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v1.png",
+      "title": "鸢尾花裙装_三视图与配饰_v1.png",
+      "note": "用户提供的魔法少女·鸢尾花概念板，使用内置 ImageGen 提取。背领原图受头发遮挡，当前背领为候选；原图露肩，重绘肩部包覆待校对。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-13T21:51:09.11Z",
+      "sha256": "92d79a93642ade393bf3439df630ced800822953bb03b3335c573b1521c5ee1b",
+      "bytes": 1843878
+    },
+    {
+      "id": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v2.png",
+      "title": "鸢尾花裙装_三视图与配饰_v2.png",
+      "note": "内置 ImageGen 以 v1 为底修正长袜，补齐袜跟、袜底和袜尖。完整提示词见 brief.md。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-13T21:53:15.54Z",
+      "sha256": "39597eb91bf16d820789d6340032aecb072bd59fbaf411de3a8341a8bde5841e",
+      "bytes": 1930762
+    },
+    {
+      "id": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v3.png",
+      "title": "鸢尾花裙装_三视图与配饰_v3.png",
+      "note": "内置 ImageGen 以 v2 为底，参照原概念图将长袜修正为膝上，保留完整袜脚。提示词见 brief.md。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-13T22:18:31.606Z",
+      "sha256": "a2952a17cbbf72c7a33b26e5c5a9375bce805c4f7777a28156299aff77730e06",
+      "bytes": 1959806
+    },
+    {
+      "id": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v4.png",
+      "title": "鸢尾花裙装_三视图与配饰_v4.png",
+      "note": "以内置 ImageGen 仅依据用户最初提供的概念图与提示词重新生成，长袜采用狭长独立画格。完整提示词见 brief.md。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-13T22:24:18.965Z",
+      "sha256": "aef8e7779e8f53af42e443073ef49dad6161208648d505eae748254f9ea5afd4",
+      "bytes": 1748829
+    },
+    {
+      "id": "a-d0d63823-6257-4c98-a336-3d916e44875d",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v5.png",
+      "title": "鸢尾花裙装_三视图与配饰_v5.png",
+      "note": "内置 ImageGen 直接以 v4 展示板为底细化袜脚。生成提示词见 brief.md。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-13T23:12:26.215Z",
+      "sha256": "ddf11bb7f0522df5dd77c718393dffa3700065f99cd3c843700a9de72d9ad629",
+      "bytes": 1804389
     }
   ],
   "events": [
@@ -138,7 +193,7 @@
       "sha256": "5567320054871c5f6537862051c286d24925cf73c11230174ce1d297b5ef5109"
     },
     {
-      "at": "2026-12-11T02:26:56.700Z",
+      "at": "2026-12-11T02:26:56.7Z",
       "action": "artifact-registered",
       "artifactId": "a-6595187d-590d-4ef0-9445-e4eba49004e2",
       "path": "images/academy-uniform/学院制服_结构图_v1.png",
@@ -176,6 +231,109 @@
       "path": "images/academy-uniform-set/学院制服套装_设定图_v1.jpg",
       "storage": "saved",
       "sha256": "92fe85a3e98b57f970c82b17245604eed116bf38e052f4f96debccee64d4251c"
+    },
+    {
+      "at": "2026-12-13T21:51:08.867Z",
+      "action": "artifact-registered",
+      "artifactId": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v1.png",
+      "storage": "saved",
+      "sha256": "92d79a93642ade393bf3439df630ced800822953bb03b3335c573b1521c5ee1b"
+    },
+    {
+      "at": "2026-12-13T21:51:09.11Z",
+      "action": "status-changed",
+      "target": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-13T21:53:15.224Z",
+      "action": "artifact-registered",
+      "artifactId": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v2.png",
+      "storage": "saved",
+      "sha256": "39597eb91bf16d820789d6340032aecb072bd59fbaf411de3a8341a8bde5841e"
+    },
+    {
+      "at": "2026-12-13T21:53:15.54Z",
+      "action": "status-changed",
+      "target": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-13T22:18:31.388Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v3.png",
+      "storage": "saved",
+      "sha256": "a2952a17cbbf72c7a33b26e5c5a9375bce805c4f7777a28156299aff77730e06"
+    },
+    {
+      "at": "2026-12-13T22:18:31.606Z",
+      "action": "status-changed",
+      "target": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-13T22:22:02.987Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v4.png",
+      "storage": "saved",
+      "sha256": "aef8e7779e8f53af42e443073ef49dad6161208648d505eae748254f9ea5afd4"
+    },
+    {
+      "at": "2026-12-13T22:22:03.217Z",
+      "action": "status-changed",
+      "target": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-13T22:24:18.433Z",
+      "action": "artifact-registered",
+      "artifactId": "a-490f822a-c5d6-4d15-b1c1-7764327b7fe4",
+      "path": "images/iris-dress/鸢尾花裙装_脚部细节_v1.png",
+      "storage": "saved",
+      "sha256": "12283a832fd7f43edd628359f6b68926d2f05fc6a1e86cee05eacaede97adbe3"
+    },
+    {
+      "at": "2026-12-13T22:24:18.712Z",
+      "action": "status-changed",
+      "target": "a-490f822a-c5d6-4d15-b1c1-7764327b7fe4",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-13T22:24:18.965Z",
+      "action": "status-changed",
+      "target": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+      "from": "discarded",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-13T23:12:26.028Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0d63823-6257-4c98-a336-3d916e44875d",
+      "path": "images/iris-dress/鸢尾花裙装_三视图与配饰_v5.png",
+      "storage": "saved",
+      "sha256": "ddf11bb7f0522df5dd77c718393dffa3700065f99cd3c843700a9de72d9ad629"
+    },
+    {
+      "at": "2026-12-13T23:12:26.215Z",
+      "action": "status-changed",
+      "target": "a-d0d63823-6257-4c98-a336-3d916e44875d",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "artifactId": "a-490f822a-c5d6-4d15-b1c1-7764327b7fe4",
+      "path": "images/iris-dress/鸢尾花裙装_脚部细节_v1.png",
+      "action": "artifact-removed",
+      "at": "2026-12-13T23:12:26.2429063Z"
     }
   ]
 }
