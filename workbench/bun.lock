@@ -6,7 +6,7 @@
       "name": "ranxin-workbench",
       "dependencies": {
         "@lucide/vue": "^1.72.0",
-        "@stardev/fn-component-gen": "0.2.4",
+        "@stardev/fn-component-gen": "0.3.0",
         "@vueuse/core": "^14.3.0",
         "axios": "^1.21.1",
         "reka-ui": "2.11.0",
@@ -124,7 +124,7 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "https://registry.npmmirror.com/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
-    "@stardev/fn-component-gen": ["@stardev/fn-component-gen@0.2.4", "", { "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-vnG7nSrH2x5ohj1L+3tFE2tv1CzNXXCpAz+bmEuIZpQdwCxlpthj6MY+AuAG0Lye7MCRvZZeT0QTZ6gCG90Img=="],
+    "@stardev/fn-component-gen": ["@stardev/fn-component-gen@0.3.0", "https://registry.npmmirror.com/@stardev/fn-component-gen/-/fn-component-gen-0.3.0.tgz", { "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-ighpCm934pTEv5IGsGVvnETrwSxKbfvAJFERW/6UqGfOmOMkPljCWCA7kmMbg7bZvcdL47MG/5py7RvFVdJAQw=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 

@@ -3,7 +3,7 @@ import { canonicalPath, legacyPath } from "./layout.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { runBaseline } from "./task-baselines.ts";
-import { resolveTaskContext } from "./task-context.ts";
+import { creativeTaskDir, resolveTaskContext } from "./task-context.ts";
 import { checkChanged } from "./check-plan.ts";
 import { resolve, join, relative as relativeTo, isAbsolute } from "node:path";
 import { commands, validCwd, commandEnv } from "./engineering.mts";
@@ -12,7 +12,6 @@ const root = resolve(import.meta.dirname, "..");
 const [op, id = "", value = ""] = process.argv.slice(2);
 const file = join(root, "projects.json");
 const catalog = JSON.parse(readFileSync(file, "utf8"));
-const map = await projectMap(root);
 const names = Object.keys(catalog);
 const relative =
   relativeTo(root, resolve(root, id.replaceAll("\\", "/"))).replaceAll("\\", "/") || ".";
@@ -25,6 +24,12 @@ const alias = names.find((key) =>
   ].includes(id),
 );
 const inside = !isAbsolute(relative) && relative !== ".." && !relative.startsWith("../");
+const isCreative = creativeTaskDir(relative) !== undefined || relative === "workbench/projects";
+if (op === "context" && inside && isCreative) {
+  console.log(JSON.stringify(resolveTaskContext(root, [relative]), null, 2));
+  process.exit(0);
+}
+const map = await projectMap(root);
 const dir =
   alias ??
   (op === "context" && inside

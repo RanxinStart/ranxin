@@ -149,6 +149,7 @@ onKeyStroke("Escape", (e) => {
         @open="open"
         @change="Object.assign(item, $event)"
       />
+      <FunctionGenView />
     </main>
     <button
       v-if="focus"
@@ -159,6 +160,5 @@ onKeyStroke("Escape", (e) => {
       <Minimize :size="14" />退出专注 · Esc
     </button>
     <WorkspaceSearch @open="open" ref="palette" :projects="nodes" :link="link" />
-    <FunctionGenView />
   </div>
 </template>

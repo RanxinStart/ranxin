@@ -7,9 +7,23 @@ export interface Project {
   name: string;
   path: string;
 }
+export interface Probe {
+  id: string;
+  label: string;
+  url: string;
+  ok: boolean;
+  status: number | null;
+}
 export interface Service extends Project {
+  managedExternally?: boolean;
+  probes?: Probe[];
+  logs?: { label: string; path: string }[];
+  canStart?: boolean;
+  canRestart?: boolean;
+  canStop?: boolean;
+  withBatch?: boolean;
   project: string;
-  kind: "vite" | "python" | "watch";
+  kind: "vite" | "python" | "watch" | "lifecycle" | "health";
   port: number;
   busy: boolean;
   manual: boolean;
@@ -20,15 +34,57 @@ export interface Service extends Project {
   externalName?: string;
 }
 export type Snapshot = {
+  repositoryRoot: string;
   projects: Project[];
   services: Service[];
   events: { at: string; id: string; message: string }[];
 };
-export const active = (s: Service) => ["starting", "running", "stopping"].includes(s.state);
+export const monitoring = (s: Service) => s.kind === "watch" || s.kind === "health";
+export const active = (s: Service) =>
+  !monitoring(s) && ["starting", "running", "stopping"].includes(s.state);
+export const managedHere = (s: Service) =>
+  active(s) && !s.managedExternally && s.kind !== "lifecycle";
+export function probeUrl(probe: Probe) {
+  try {
+    const url = new URL(probe.url);
+    if (
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+      !url.username &&
+      !url.password
+    )
+      return url.href;
+  } catch {}
+  return "";
+}
+export function ports(s: Service) {
+  if (!s.probes?.length) return String(s.port);
+  return (
+    [
+      ...new Set(
+        s.probes.flatMap((p) => {
+          const url = probeUrl(p);
+          return url ? [new URL(url).port || "80"] : [];
+        }),
+      ),
+    ].join(" · ") || String(s.port)
+  );
+}
+export function probeSummary(s: Service) {
+  return s.probes?.length ? s.probes.filter((p) => p.ok).length + "/" + s.probes.length : "—";
+}
+
 export const fault = (s: Service) =>
   s.kind !== "watch" &&
-  (["missing", "failed", "occupied"].includes(s.state) || (s.state === "running" && !s.busy));
-export const kinds = { vite: "Vite", python: "Python", watch: "端口监测" };
+  (["missing", "failed", "occupied"].includes(s.state) ||
+    (s.state === "running" && (s.probes?.length ? s.probes.some((p) => !p.ok) : !s.busy)));
+export const kinds = {
+  vite: "Vite",
+  python: "Python",
+  watch: "端口监测",
+  lifecycle: "项目脚本",
+  health: "HTTP 监测",
+};
 export const labels = {
   running: "运行中",
   idle: "未启动",
@@ -40,12 +96,29 @@ export const labels = {
   watch: "已监听",
   silent: "未监听",
   lost: "失去监听",
+  healthy: "健康",
+  unhealthy: "检查异常",
+  partial: "部分可用",
 };
 export function status(s: Service) {
+  if (s.kind === "health") return s.probes?.[0]?.ok ? "healthy" : "unhealthy";
+  if (s.kind === "lifecycle") {
+    if (
+      ["running", "failed"].includes(s.state) &&
+      s.probes?.some((p) => p.ok) &&
+      s.probes.some((p) => !p.ok)
+    )
+      return "partial";
+    if (s.state === "running" && s.probes?.some((p) => !p.ok)) return "unhealthy";
+    return s.state;
+  }
   if (s.kind === "watch") return s.busy ? "watch" : "silent";
   return s.state === "running" && !s.busy ? "lost" : s.state;
 }
 export function message(s: Service) {
+  if (s.kind === "health") return s.issue || "仅监测 HTTP 响应，不会启动、停止或接管进程。";
+  if (s.kind === "lifecycle")
+    return s.issue || "启停由项目脚本统一处理。关闭工作台或全部停止不会结束这套服务。";
   if (s.kind === "watch") return "仅检查回环地址是否监听。不能通过端口确认进程归属。";
   if (s.state === "missing")
     return "未找到符合要求的 Vite 配置或本地依赖。请检查 web 目录及安装状态。";
@@ -56,7 +129,7 @@ export function message(s: Service) {
   return "服务已登记。仅在你选择启动时运行。";
 }
 export const useServices = createSharedComposable(() => {
-  const data = shallowRef<Snapshot>({ projects: [], services: [], events: [] });
+  const data = shallowRef<Snapshot>({ repositoryRoot: "", projects: [], services: [], events: [] });
   const offline = ref(""),
     last = ref("");
   const visibility = useDocumentVisibility();
@@ -84,7 +157,10 @@ export const useServices = createSharedComposable(() => {
   useIntervalFn(poll, 4000);
   watch(visibility, poll, { immediate: true });
   async function perform(input: Record<string, unknown>) {
-    const result = await client.post("/services", input, { headers: { "x-ranxin-action": "run" } });
+    const result = await client.post("/services", input, {
+      timeout: 120000,
+      headers: { "x-ranxin-action": "run" },
+    });
     if (pending) await pending;
     await refresh();
     return result.data;

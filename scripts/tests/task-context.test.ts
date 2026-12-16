@@ -19,7 +19,7 @@ function file(name: string, content = "") {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "ranxin-rules-"));
-  file("AGENTS.md");
+  file("AGENTS.md", "# Root");
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -31,7 +31,7 @@ test("same-directory override replaces the default only inside its own subtree",
     "apps/笔记/前端/AGENTS.md",
     "apps/笔记/后端/AGENTS.md",
   ])
-    file(path);
+    file(path, "# Local instructions");
   const localRules = (path: string) =>
     resolveTaskContext(root, [path]).rules.filter((rule) => rule.includes("AGENTS"));
   const expected = [
@@ -42,8 +42,50 @@ test("same-directory override replaces the default only inside its own subtree",
   ];
   expect(localRules("apps\\笔记\\前端\\删除的文件.ts")).toEqual(expected);
   expect(localRules(join(root, "apps/笔记/前端"))).toEqual(expected);
-  file("AGENTS.override.md");
+  file("AGENTS.override.md", " \n\t");
+  expect(localRules("apps/其他/新文件.ts")).toEqual(["AGENTS.md", "apps/AGENTS.md"]);
+  file("apps/笔记/AGENTS.override.md", "");
+  expect(localRules("apps/笔记/前端/新文件.ts")).toContain("apps/笔记/AGENTS.md");
+  file("apps/笔记/前端/AGENTS.md", " \r\n\t");
+  expect(localRules("apps/笔记/前端/新文件.ts")).toEqual(["AGENTS.md", "apps/AGENTS.md", "apps/笔记/AGENTS.md"]);
+  file("AGENTS.override.md", "# Root override");
   expect(localRules("apps/其他/新文件.ts")).toEqual(["AGENTS.override.md", "apps/AGENTS.md"]);
+});
+
+test("blank root is not treated as a nonempty default", () => {
+  file("AGENTS.md", " \r\n ");
+  expect(resolveTaskContext(root, ["apps/test.ts"]).rules).not.toContain("AGENTS.md");
+});
+
+test("workbench rules are local, ordered, and do not pull product domains into creative paths", () => {
+  const global = "workbench/PROJECT-RULES.md";
+  const first = "workbench/projects/benchmark/PROJECT-RULES.md";
+  const second = "workbench/projects/home/PROJECT-RULES.md";
+  const third = "workbench/projects/blank/PROJECT-RULES.md";
+  const parent = "workbench/AGENTS.md";
+  for (const path of [global, first, second, parent]) file(path, "# Rules");
+  file(third, "  \r\n ");
+  file("workbench/projects/legacy/brief.md", "# Legacy");
+  const choose = (...paths: string[]) => resolveTaskContext(root, paths);
+  expect(choose("workbench/projects/benchmark/html/web/login.vue").rules).toEqual([
+    "AGENTS.md", parent, global, first,
+  ]);
+  expect(choose("workbench/projects").rules).toEqual(["AGENTS.md", parent, global]);
+  expect(choose("workbench/projects/benchmarkx").rules).not.toContain(first);
+  for (const name of ["legacy", "blank"]) {
+    const result = choose("workbench/projects/" + name);
+    expect(result.rules).toEqual(["AGENTS.md", parent, global]);
+    expect(result.limitations.join(" ")).toContain("沿用工作台通用项目规则");
+  }
+  expect(choose("workbench/projects/home", "workbench/projects/benchmark").rules).toEqual([
+    "AGENTS.md", parent, global, second, first,
+  ]);
+  const project = { dir: "apps/engine", stack: [] };
+  const target = "apps/engine/new.ts";
+  expect(resolveTaskContext(root, [target], project).rules).toEqual(["AGENTS.md", global]);
+  file("apps/engine/AGENTS.md", "# Local");
+  expect(resolveTaskContext(root, [target], project).rules).toEqual(["AGENTS.md", global, "apps/engine/AGENTS.md"]);
+  expect(resolveTaskContext(root, ["apps/engineer/new.ts"], project).rules).not.toContain(global);
 });
 
 test("git change sets produce the union of per-file rules for every project", async () => {
@@ -102,20 +144,23 @@ test("real MCP and HTTP agent interfaces both require the two protocols", () => 
   ).not.toContain(agentRules[0]);
 });
 
-test("existing project hints and path rules have separate reasons", () => {
-  const context = resolveTaskContext(repo, ["infra/ranxin-data/web/src/types/credentials.ts"], {
-    dir: "infra/ranxin-data",
-    stack: ["Vue", "Compose"],
-  });
-  expect(context.rules).toEqual(
-    expect.arrayContaining([
-      "docs/standards/architecture.md",
-      "docs/standards/unified-auth.md",
-      "docs/standards/database-migrations.md",
-      "docs/standards/secrets-management.md",
-    ]),
-  );
-  expect(context.ruleReasons["docs/preferences/frontend.md"]).toHaveLength(2);
+test("concrete paths narrow domain rules while project overviews keep stack hints", () => {
+  const project = { dir: "infra/ranxin-data", stack: ["Vue", "Compose"] };
+  const specific = resolveTaskContext(repo, ["infra/ranxin-data/web/src/types/credentials.ts"], project);
+  expect(specific.rules).toEqual(expect.arrayContaining([
+    "docs/standards/secrets-management.md",
+    "docs/preferences/frontend.md",
+  ]));
+  expect(specific.rules).not.toContain("docs/standards/docker架构标准.md");
+  expect(specific.rules).not.toContain("docs/standards/unified-auth.md");
+  expect(specific.rules).not.toContain("docs/troubleshooting/lessons-learned.md");
+  expect(specific.ruleReasons["docs/preferences/frontend.md"]).toHaveLength(1);
+  const overview = resolveTaskContext(repo, [project.dir], project);
+  expect(overview.rules).toEqual(expect.arrayContaining([
+    "docs/standards/architecture.md",
+    "docs/standards/unified-auth.md",
+    "docs/standards/database-migrations.md",
+  ]));
 });
 
 test("root Compose, linked directories and escapes", () => {

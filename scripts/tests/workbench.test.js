@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -35,7 +36,12 @@ function writeWorkflow(dir, snapshots) {
 test('create, register, archive and recover retain file links and independent task state', t => {
   const { root, wb, cli } = fixture(t);
   cli('new', 'home', '--title', '首页');
+  const projectRulesFile = path.join(wb, 'projects/home/PROJECT-RULES.md');
+  assert.match(fs.readFileSync(projectRulesFile, 'utf8'), /\.\.\/\.\.\/PROJECT-RULES\.md/);
+  fs.appendFileSync(projectRulesFile, '\n- 局部规则只适用于本任务。\n');
+  const projectRules = fs.readFileSync(projectRulesFile, 'utf8');
   assert.throws(() => cli('new', 'home'), /已存在/);
+  assert.equal(fs.readFileSync(projectRulesFile, 'utf8'), projectRules);
   const source = path.join(root, 'image.png'); fs.writeFileSync(source, 'image bytes');
   cli('add', 'home', 'images/cover-v1.png', '--source', source);
   let a = load(wb, 'home').manifest.artifacts[0];
@@ -73,6 +79,59 @@ test('missing, changed and unregistered resources are surfaced before selection'
   fs.writeFileSync(file, 'v3'); assert.throws(() => cli('add', 'home', a.path), /保存为新版本/);
   fs.unlinkSync(file); assert.throws(() => check(wb), /文件缺失/);
 });
+test('blind discovery and verification do not expose other artifacts or history', t => {
+  const { root, wb, cli } = fixture(t);
+  const readCli = (...args) => execFileSync(process.execPath, [
+    '-e', 'require(' + JSON.stringify(require.resolve('../workbench')) + ').run(' + JSON.stringify(args) + ', ' + JSON.stringify(root) + ')'
+  ], { encoding: 'utf8' }).trim();
+  cli('new', 'home', '--title', '当前任务');
+  cli('new', 'other', '--title', '另一任务');
+  const dir = path.join(wb, 'projects/home');
+  const other = path.join(wb, 'projects/other');
+  fs.writeFileSync(path.join(dir, 'html/old-sample.html'), 'disposable sample');
+  fs.writeFileSync(path.join(dir, 'html/new.html'), 'new entry');
+  cli('add', 'home', 'html/old-sample.html', '--note', 'hidden note');
+  cli('add', 'home', 'html/new.html', '--discarded');
+  const [old, fresh] = load(wb, 'home').manifest.artifacts;
+  assert.equal(old.status, 'draft');
+  assert.equal(fresh.status, 'discarded');
+  assert.equal(load(wb, 'home').manifest.status, 'draft');
+  assert.throws(() => cli('add', 'home', old.path, '--discarded'), /首次登记/);
+  assert.equal(load(wb, 'home').manifest.artifacts[0].status, 'draft');
+  const details = JSON.parse(readCli('list', '--details'));
+  assert.ok(details.find(e => e.id === 'home').artifacts.some(a => a.note === 'hidden note'));
+  fs.writeFileSync(path.join(other, 'manifest.json'), '{"hidden other note"');
+  fs.unlinkSync(path.join(dir, 'html/old-sample.html'));
+  fs.writeFileSync(path.join(dir, 'workflow.json'), '{bad history');
+  assert.deepEqual(JSON.parse(readCli('list')), [
+    { id: 'home', title: '当前任务' }, { id: 'other', title: null },
+  ]);
+  const result = readCli('check', 'home', fresh.id);
+  assert.match(result, /discarded · 已核验登记与文件指纹/);
+  assert.doesNotMatch(result, /old-sample|hidden note|workflow/);
+  assert.throws(() => check(wb, 'home'), /文件缺失/);
+  fs.writeFileSync(path.join(dir, fresh.path), 'changed');
+  assert.throws(() => cli('check', 'home', fresh.id), /内容变更/);
+  assert.throws(() => cli('check', 'home', 'a-123'), /未登记/);
+});
+
+test('first registration may set discarded while pending, and later add keeps it', t => {
+  const { wb, cli } = fixture(t);
+  cli('new', 'home');
+  cli('add', 'home', 'images/cover.png', '--pending', '--discarded');
+  const a = load(wb, 'home').manifest.artifacts[0];
+  assert.equal(a.status, 'discarded');
+  assert.equal(a.storage, 'pending');
+  cli('check', 'home', a.id);
+  fs.writeFileSync(path.join(wb, 'projects/home/images/cover.png'), 'new output');
+  cli('add', 'home', a.path);
+  const completed = load(wb, 'home').manifest.artifacts[0];
+  assert.equal(completed.id, a.id);
+  assert.equal(completed.status, 'discarded');
+  assert.equal(completed.storage, 'saved');
+  cli('check', 'home', a.id);
+});
+
 test('workflow snapshots are validated without treating historical drift as corruption', t => {
   const { wb, cli } = fixture(t); cli('new', 'home');
   const dir = path.join(wb, 'projects/home');

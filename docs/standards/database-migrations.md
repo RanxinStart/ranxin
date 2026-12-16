@@ -5,7 +5,7 @@
 确保 Ranxin 多库架构下的 Schema 变更是：
 
 - **单一事实来源**：所有 DDL 集中在 `infra/ranxin-data/migrations/` 下管理。
-- **幂等可重复**：每条 migration 脚本都必须使用 `IF NOT EXISTS` / `CREATE OR REPLACE` 等幂等语法，允许重复执行不报错。
+- **幂等可重复**：使用 PostgreSQL 对该对象支持的幂等语法或存在性检查，验证空库、升级及重复重放；不要套用不支持的 `IF NOT EXISTS`。
 - **自动应用**：除首次初始化外，DB-Admin Server 每次启动时自动按顺序应用所有业务库 migration，无需手动进容器执行。
 - **业务服务无 DDL**：业务子系统只持有 DML 权限，不执行任何 Schema 变更。
 
@@ -17,6 +17,7 @@ infra/ranxin-data/migrations/
 ├── common/       # db_ranxin_common 业务库迁移
 ├── control/      # db_ranxin_control 业务库迁移
 ├── memory/       # db_ranxin_memory 业务库迁移
+├── skill/        # db_ranxin_skill 业务库迁移
 ├── tools/        # db_ranxin_tools 业务库迁移
 └── view/         # db_ranxin_view 业务库迁移（如启用）
 ```
@@ -53,7 +54,7 @@ Postgres 容器首次创建数据卷时，会自动执行挂载在 `/docker-entr
 因此，新增表/字段/索引时，只需：
 
 1. 在对应目录新增版本化 migration 文件。
-2. 在 `infra/ranxin-data/server/src/db.rs` 的 `BUSINESS_MIGRATIONS` 常量中注册该文件。
+2. 在 `infra/ranxin-data/server/src/db.rs` 注册：业务库（包括 `skill/`）用 `BUSINESS_MIGRATIONS`，`db_admin` 元库用 `ADMIN_MIGRATION_SQLS`。不要混用。
 3. 完成代码检查及隔离数据库验证；仅在目标环境部署已获授权时，重新构建并启动 `ranxin-data` 服务以应用。
 
 当前 `BUSINESS_MIGRATIONS` 没有按版本跳过已执行脚本的版本表：每次 DB-Admin 启动都重放列表，版本号只用于组织，不保证只执行一次。当前执行器会记录部分错误后继续执行，因此须检查具体错误和实际 Schema，不能只看最终完成日志。
@@ -75,11 +76,11 @@ Postgres 容器首次创建数据卷时，会自动执行挂载在 `/docker-entr
 
 ## 编写 migration 的约束
 
-1. **幂等**：所有 `CREATE` 语句必须使用 `IF NOT EXISTS`；`ALTER` 前先用 `IF NOT EXISTS` 检查列/索引是否存在。
+1. **幂等**：用对象支持的条件语法或显式存在性检查；重放后确认结构、数据和权限正确。
 2. **不可破坏性变更**：禁止直接 `DROP COLUMN`、`DROP TABLE` 等会丢失数据的变更；如需重构，应先新增列/表，再提供数据迁移脚本，最后由 DBA 确认后下架旧对象。
 3. **集中管理**：严禁在业务服务的代码或 Dockerfile 中硬编码 DDL。
 4. **版本递增**：新文件版本号必须大于当前最大版本号。
-5. **注册必填**：新增 migration 文件后必须在 `BUSINESS_MIGRATIONS` 中注册，否则不会自动应用。
+5. **注册必填**：按数据库归属加入上面的注册表；用目标清单与执行器核对是否会自动应用。
 
 ## 环境变量
 

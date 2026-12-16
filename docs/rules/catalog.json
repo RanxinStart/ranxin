@@ -39,7 +39,7 @@
         "topics": [
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "468d7081e3315ca3554bb6b82cb6f43d0cff94263972a3679ca1c90c9033b7a1"
+        "reviewedSourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46"
       }
     },
     {
@@ -61,7 +61,7 @@
           "product-constraints",
           "external-tools"
         ],
-        "reviewedSourceHash": "bf9e4b96fec823360f8761c503fdd3dfde93290fd2933e1f89626cef0f65de3a"
+        "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4"
       }
     },
     {
@@ -80,7 +80,7 @@
           "external-tools",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "f121c5c53f8f8e6e61cad4c68476cf156397c1a0c2eca7455b1825343626e1d2"
+        "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377"
       }
     },
     {
@@ -103,7 +103,7 @@
           "testing-evidence",
           "context-memory"
         ],
-        "reviewedSourceHash": "b491a616bd67db655d1820b75585b478f5c5cfbe428956a02f0d74d8776dd28b"
+        "reviewedSourceHash": "136c647fe40ff6336fed25a3f448d8c95af07e4318d3c6d311ce2983c75dde40"
       }
     },
     {
@@ -123,7 +123,7 @@
           "testing-evidence",
           "context-memory"
         ],
-        "reviewedSourceHash": "dbeb41709482ecdc5286f7f357bea71c62e1d96548b82c1a48caedbc7c8da13d"
+        "reviewedSourceHash": "3d21760737b56902d19558efd811a11359d470a3341bbcf1fb6f7ecba5284a91"
       }
     },
     {
@@ -131,7 +131,7 @@
       "source": "docs/standards/mcp-service.md",
       "title": "MCP：调用者身份与服务身份分开",
       "category": "工程约束",
-      "purpose": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
+      "purpose": "先核对远程 MCP 是否启用，区分签名 HTTP Agent 与本机 stdio；再验证 Host、Origin、身份和工具结果。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "build-protocols",
@@ -141,7 +141,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "1ca6f66759edbcacd8011a269075e4a07dcd70165dab143ca91fada5c1ad0b6e"
+        "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c"
       }
     },
     {
@@ -159,7 +159,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "9cb003953ba8c0463c798f582fd4de3648ebd35ee57bc2d07ae71b574a7a3ad1"
+        "reviewedSourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db"
       }
     },
     {
@@ -189,7 +189,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "847a888a4c70d07566f13685ae53c6042cf5c551513ae34eb8b5e41db898f744"
+        "reviewedSourceHash": "ac5aa040e74094fd59c220cb48d1a435338a522ad8e2afadcde434debb1e8a14"
       }
     },
     {
@@ -197,7 +197,7 @@
       "source": "docs/guides/how-to-write-ai-rules.md",
       "title": "规则维护：内容应该放在哪里",
       "category": "AI 规则维护",
-      "purpose": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
+      "purpose": "按范围放规则，按触发条件写行动，用客户端加载和真实行为两层检查验收。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "rule-maintenance",
@@ -210,9 +210,10 @@
           "document-roles",
           "rule-conflicts",
           "rule-experiments",
+          "testing-evidence",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "40650782afab778e1543d1ee1ae162d9c3e33c43ace7d02fce089eaaee70c835"
+        "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
       }
     },
     {
@@ -233,7 +234,7 @@
           "interaction-states",
           "motion-performance"
         ],
-        "reviewedSourceHash": "4b862f4bbb23a86237342fe1ba30c5068f4de699ccadf8aa4f1a12253b43e886"
+        "reviewedSourceHash": "dcc45899c926e13065b7603d29a101f280d1f7d04ff16e4641fcaf79eab8657d"
       }
     },
     {
@@ -274,7 +275,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "239887ed49aa911f04d3c889557633d9884fb157f1b11a9bc8f8c60213f37559"
+        "reviewedSourceHash": "5be9bd301239ebeeda6c292d79def50e681d95c8cb95c3084560f05c5e27ccd6"
       }
     },
     {
@@ -304,7 +305,7 @@
           "autonomy-clarification",
           "product-constraints"
         ],
-        "reviewedSourceHash": "bc848b3de8735bcb4af563acf8d5702593e1d1695bf9e1099f8502515cebe69f"
+        "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
       }
     },
     {
@@ -351,7 +352,7 @@
           "git-releases",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "aa5103fcefd8164bb10a6e67a563c45ebd6a91a8e50f66d52fd2dd54dd993aa9"
+        "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
       }
     },
     {
@@ -485,7 +486,7 @@
           "cross-platform-tooling",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "52742b71ce24b759298435cbaa293a6f8ad66cec411fd037c71df6caa3c786f9"
+        "reviewedSourceHash": "87399be261327194b77542e840962bb6347153060aa86f1025998c105ea79bde"
       }
     },
     {
@@ -506,7 +507,7 @@
           "interaction-states",
           "api-compatibility"
         ],
-        "reviewedSourceHash": "6ed14b42261e7aad33fd41d01cfd4457a8200d98de8cc3346d017f89386858a2"
+        "reviewedSourceHash": "78235ff6d56412a2839a05824346ed1cba01e6e078ad59dfcbd0e0e89580070f"
       }
     },
     {
@@ -545,7 +546,7 @@
           "interaction-states",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "c8f8942588748cddd30f6ca069f02c05aa7651fd762527ccfe37f7d8becc0047"
+        "reviewedSourceHash": "95c3db3a78bb93b82e93fc0849e00ea91584c713a2a4cb5d3bc933a6ab754991"
       }
     },
     {
@@ -566,7 +567,7 @@
           "testing-evidence",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "9d6d3ad6ac06b37c6e9a902de40d65ebdc5a5c6e151c1bbeafbcf8e89f046b3e"
+        "reviewedSourceHash": "3404dc6a99fc3920456c7c47e53c9e5471dd43251131795af1acff66771391a7"
       }
     },
     {
@@ -593,7 +594,7 @@
       "category": "产品计划",
       "purpose": "记录 ConfigHub v0.2 的数据模型、保存校验、字段级输出与 Token 生命周期，作为重构后的实施说明。",
       "enabled": true,
-      "status": "v0.2 已落地，细节以代码为准",
+      "status": "v0.2 实施记录，细节以当前实现为准",
       "categoryId": "product-plans",
       "associations": {
         "topics": [
@@ -629,7 +630,7 @@
       "category": "历史背景",
       "purpose": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
       "enabled": true,
-      "status": "参考，不直接执行",
+      "status": "历史修复清单，验证状态须复核",
       "categoryId": "reviews-lessons",
       "associations": {
         "topics": [
@@ -775,12 +776,12 @@
     {
       "id": "workbench-local",
       "source": "workbench/AGENTS.md",
-      "title": "本地工作台：让每次创作都有去处",
+      "title": "本地工作台：项目入口与创作管理",
       "category": "局部工作约定",
       "categoryId": "task-workflows",
-      "purpose": "从任务总览进入命名版本与快照，按资源类型浏览作品；CLI 登记素材、管理状态并备份。",
+      "purpose": "按任务定位创作规则或工程源码；CLI 支持不暴露历史的任务定位、产物核验、状态与备份。",
       "enabled": true,
-      "status": "启用，创作与产物管理时读取",
+      "status": "启用，接手工作台项目或管理创作时读取",
       "associations": {
         "topics": [
           "data-lifecycle",
@@ -790,9 +791,10 @@
           "progress-delivery",
           "autonomy-clarification",
           "conversation-style",
-          "interaction-states"
+          "interaction-states",
+          "rule-conflicts"
         ],
-        "reviewedSourceHash": "bfdd810306013ed0aa8cad364947d9051fa1915d61208f5f5ea1a350d26d04d1"
+        "reviewedSourceHash": "e563f55f5fe457e81530557a29e66f1163d0de322e0afe85e4f2e543bc65e310"
       }
     },
     {
@@ -802,7 +804,7 @@
       "category": "实施计划",
       "purpose": "说明注册、同步、限定 Key、工具组、独立 Runtime 与逐请求委托的实现、验证和发布顺序。",
       "enabled": true,
-      "status": "当前实施与生产验收记录",
+      "status": "2026-11-02 实施与验收记录，不授予新操作权限",
       "categoryId": "product-plans",
       "associations": {
         "topics": [
@@ -835,7 +837,7 @@
           "review-refactoring",
           "api-compatibility"
         ],
-        "reviewedSourceHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579"
+        "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
       }
     },
     {
@@ -900,7 +902,7 @@
           "testing-evidence",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8"
+        "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
       }
     },
     {

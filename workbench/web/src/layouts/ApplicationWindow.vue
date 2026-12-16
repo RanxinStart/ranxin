@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Copy, Minus, PanelLeft, PanelRight, Square, X } from "@lucide/vue";
+import { FunctionGenView } from "@stardev/fn-component-gen";
 import { computed, nextTick, ref, watch } from "vue";
 import { findApp } from "@/components/desktop/desktopApps";
 import type { Frame, Mode } from "@/composables/useWorkspace";
 import { useWindowMotion } from "@/composables/windowMotion";
+import { provideWindowView } from "@/composables/windowView";
 import WindowContent from "./WindowContent.vue";
 
 const props = defineProps<{
@@ -26,6 +28,7 @@ const emit = defineEmits<{
   change: [patch: Partial<Frame>];
 }>();
 const host = ref<HTMLElement>();
+provideWindowView(props.item.id);
 const motion = useWindowMotion(props.item.id);
 let entered = false;
 function enter(el: Element, done: () => void) {
@@ -274,6 +277,9 @@ function resizeKey(event: KeyboardEvent) {
           @open="emit('open', $event)"
           @update="emit('update', $event)"
         />
+        <div class="pointer-events-none absolute inset-0 z-70">
+          <FunctionGenView :view-id="item.id" />
+        </div>
       </div>
       <button
         v-if="mode === 'free'"

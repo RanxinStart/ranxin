@@ -137,18 +137,9 @@ pub struct AuthClaims {
 
 ### 3.4 中间件豁免规则
 
-鉴权中间件必须豁免以下路径：
-- `/api/health` — 健康检查
-- `/api/auth/*` — 登录/登出/验证端点（否则循环鉴权）
+仅依照 `auth-policy.toml` 与实际挂载路径跳过通用中间件。健康检查与登录保持可达；`me`、登出与 token 验证仍由处理器校验必要身份。不要用 `starts_with` 在中间件另写一套公开规则，不把敏感业务挂进豁免范围。
 
-豁免仅跳过通用中间件，不表示端点匿名授予身份。`/api/auth/me`、登出、token 验证等处理器仍自行校验必要身份；不得把其他敏感业务挂到豁免前缀下。新增服务可按实际端点缩小豁免范围，必须保证健康检查和登录可达。
-路径以中间件实际看到的 URI 为准；在 Axum `nest("/api", ...)` 内部可能是 `/health`，挂在外层则可能是 `/api/health`，应核对挂载位置并用测试确认，不直接套用其他框架的路径写法。
-
-```rust
-if path == "/api/health" || path.starts_with("/api/auth/") {
-    return Ok(next.run(req).await);
-}
-```
+核对中间件实际收到的 URI（Axum 内外挂载可能分别看到 `/health` 与 `/api/health`）。验证有效、无效身份、邻近路径和受保护路径；任何示例配置均不得覆盖现有 `secured_paths`。
 
 ### 3.5 Token 提取优先级
 
@@ -357,7 +348,7 @@ GET /api/auth/verify?token=<JWT>
 1. **添加依赖：** 按依赖白名单在 Cargo.toml 配置 `reqwest` 等已批准依赖，提交对应 Cargo.lock
 2. **配置环境变量：** `.env` 添加 `JWT_SECRET`（与 control 一致）+ `CONTROL_URL=http://ranxin-control-server:80`
 3. **实现 login handler：** 代理调用 control `/api/auth/login`，从 Set-Cookie 提取 token，本地校验签名后返回
-4. **实现鉴权中间件：** 豁免 `/api/health` 和 `/api/auth/*`，从 Bearer 或 Cookie 提取 token，本地校验 JWT
+4. **实现鉴权中间件：** 由 `auth-policy.toml` 决定适用豁免，从 Bearer 或 Cookie 提取 token 并验证；核对挂载位置、受保护路径和处理器自行验证的边界。
 5. **Claims 兼容：** AuthClaims 结构体业务字段用 `#[serde(default)]` 容错
 6. **加密 .env：** 按 [凭证规范](secrets-management.md)使用部署人持有的离线口令加密为 `.env.enc`；不在文档提供真实或通用默认口令
 7. **接入 ranxin-network：** `docker-compose.yaml` 声明 `ranxin-network` (external: true)

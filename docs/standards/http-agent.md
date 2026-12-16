@@ -35,7 +35,7 @@ GET /api/agent/openapi.json
 
 必须包含：
 
-- 每个能力的 `requestBody` schema（由 serde struct 派生，字段类型、必填、默认值、说明都在这里）
+- 每个能力实际的 `requestBody` 类型与媒体类型：JSON 参数由 serde 类型派生；二进制能力按真实字节流说明
 - 每个能力的响应说明与错误码
 - `securitySchemes`：三个签名头，见下节
 - `info.title` 与服务标识，`servers` 至少给出当前部署地址
@@ -47,9 +47,9 @@ POST /api/agent/<能力名>
 Content-Type: application/json
 ```
 
-请求体是能力的参数对象，返回该能力的结果 JSON。能力名与 OpenAPI 中的 `operationId` 一致。
+通常以 JSON 参数对象请求并返回 JSON；以该操作的 OpenAPI 为准。skill 的 `check_skill`、`upload_skill`、`import_folder_bundle` 接收二进制请求体；`export_folder_bundle` 成功时返回 ZIP。能力路径末段与 OpenAPI 中的 `operationId` 一致。
 
-**一个能力一条路径。** 不使用 `/api/agent/{name}` 这种带变量的单入口，原因有二：OpenAPI 一个路径只能描述一个操作，带变量会让所有能力挤在同一个 `POST` 上，schema 只能退化成 `oneOf`；单入口也让网关侧的按能力限流、审计和灰度失去抓手。
+**一个能力一条路径。** OpenAPI 允许同一路径描述不同 HTTP 方法，但同一路径的 `POST` 只有一个 Operation。此处所有能力都用 POST；分别注册路径才能直接给每个能力独立的参数、权限说明与 `operationId`。详见 [OpenAPI 3.1.1 Path Item](https://spec.openapis.org/oas/v3.1.1.html#path-item-object)。
 
 ## 认证：SSH 请求签名
 
@@ -58,8 +58,10 @@ Content-Type: application/json
 签名串固定六段，`|` 分隔：
 
 ```
-v1|POST|/api/agent/<能力名>|<请求体的 SHA-256>|<Unix 秒>|<nonce>
+v1|POST|<该入口核对的请求目标>|<原始请求体的 SHA-256>|<Unix 秒>|<nonce>
 ```
+
+请求目标随入口实现而异：skill 核对原始路径及查询串（例如上传参数）；view 当前处理器按匹配的路由路径验签；memory 签路径，拒绝带查询串的请求，参数放 JSON。按目标入口核对实际发送的字节，不能先解析再重编码正文。
 
 三个请求头：
 
@@ -69,11 +71,11 @@ v1|POST|/api/agent/<能力名>|<请求体的 SHA-256>|<Unix 秒>|<nonce>
 | `x-rx-canon` | 签名串的 base64 |
 | `x-rx-sig` | `ssh-keygen -Y sign -n <namespace>` 输出的 base64 |
 
-服务端校验顺序：principal 存在 → 签名串可解析 → 方法与路径一致 → 时间窗 ±60 秒 → 正文哈希一致 → nonce 格式（32 位小写十六进制，128 bit）→ `ssh-keygen -Y verify` 通过 → nonce 未使用并登记 → 命中能力清单 → 写能力再校验 `can_write`。
+服务端校验顺序：principal 存在 → 签名串可解析 → 方法与请求目标一致 → 时间窗 ±60 秒 → 正文哈希一致 → nonce 格式（32 位小写十六进制，128 bit）→ `ssh-keygen -Y verify` 通过 → nonce 未使用并登记 → 命中能力清单 → 按操作检查权限。写能力要求 `can_write`；skill 的发布、批量发布等超管能力还要求 `can_publish`，单有 `can_write` 不够。
 
-nonce 由客户端每次随机生成，只在签名验证成功后登记，保留 180 秒。同一 nonce 再次出现返回 401，因此有效期内截获的请求无法原样重放。当前实现是进程内 `HashMap`，每个服务只适用于单实例；将来多实例部署时需要换成共享存储。
+nonce 由客户端每次随机生成，只在签名验证成功后登记，保留 180 秒。同一签名者的 nonce 在同一验签进程内重复使用时返回 401。当前验签的 nonce 缓存是进程内 `HashMap`：view、skill 在本服务校验，memory 由 Control 签名授权进程校验。它不是多实例共享的重放保护。
 
-**namespace 按服务区分**，用于阻断跨服务重放：`ranxin-skill` 与 `ranxin-view` 各签各的，用错 namespace 一律 401。
+**namespace 按服务区分**，用于阻断跨服务重放：`ranxin-skill`、`ranxin-view` 与 `ranxin-agent-memory` 分开签；使用目标验签器配置的 namespace，不能跨服务复用签名。
 
 在 OpenAPI 中，这套机制表达为三个 `apiKey` 型 `securityScheme` 的 AND 组合；canonical string 规则写在 `x-rx-sig` 的 `description` 里。OpenAPI 没有「本地私钥逐请求签名」这个类型，`apiKey` 是语义上最接近的映射，不追求完全等价。
 
@@ -118,19 +120,19 @@ nonce 由客户端每次随机生成，只在签名验证成功后登记，保�
 
 两者并存，操作同一份数据，**不是替代关系**：
 
-- MCP 面向原生支持 MCP 的客户端，走 OAuth，`/mcp` 行为不变
+- MCP 面向原生支持 MCP 的客户端，调用者与委托按目标 [MCP 入口](mcp-service.md) 已支持的认证方式验证；不改写已有入口。
 - HTTP Agent 面向脚本、CI 和没有 MCP 能力的运行时，走 SSH 签名
 
 同一能力在两套入口下必须调用同一个 service 层，禁止各写一份实现。新增能力时两边一起加，或者先只在 HTTP Agent 侧加并在 MCP 工具描述里注明。
 
 ## 实现要求
 
-- 依赖 `utoipa`（`axum_extras` feature）与 `utoipa-axum`，用 `#[derive(ToSchema)]` 描述参数、`#[utoipa::path]` 标注能力、`OpenApi` derive 聚合
-- 参数是 serde struct，不是 `serde_json::Value`；必填与类型校验交给反序列化，不在 handler 里手工 `get(...).and_then(...)`
+- 在 Axum 实现中用 `utoipa` 与 `utoipa-axum`；Actix 或其他实现沿用其集成方式，不套用 Axum 语法。OpenAPI 与 `operationId` 仍由实际的参数类型与运行时能力给出。
+- JSON 能力的参数使用 serde struct，必填与类型校验交给反序列化；二进制能力按实际媒体类型和字节边界验证，不能强制改为 JSON
 - 能力路由与业务路由分别构建再合并，Agent 路由不经过 OAuth/会话中间件
-- 签名校验在分发之前完成，`can_write` 在写能力之前完成
-- 能力清单是常量表，OpenAPI 与运行时分发从同一张表读取，避免描述与行为漂移
-- 代理层需要为 `/api/agent` 配置独立转发规则，前缀精确匹配，避免被业务 `/api/` 规则接走
+- 操作在授权通过后执行；写能力先核验 `can_write`，超管发布类额外核验 `can_publish`
+- 能力注册与 OpenAPI 从同一处路由／处理器定义派生，避免维护第二份手写清单；不要求实现成独立的常量表
+- `/api/agent` 业务路径只由 Project Entry 转发，Host/Gateway 不增加路径。与 `/api/` 同一上游且行为一致时可复用现有路由；目标不同或存在抢占时才加更具体的规则，验实际处理器。
 
 ## 检查清单
 
@@ -138,7 +140,7 @@ nonce 由客户端每次随机生成，只在签名验证成功后登记，保�
 
 1. 有 struct 参数定义，`#[schema(example = ...)]` 说明非直观字段
 2. 有 `#[utoipa::path]`，`operationId` 与运行时分发的名字一致
-3. 写能力标记为需要 `can_write`
+3. 写能力需 `can_write`，超管发布类另需 `can_publish`；验证权限不足返回 403 且没有写入。
 4. `GET /api/agent/openapi.json` 能看到它
 5. 无签名 401、错 namespace 401、改正文 401、未登记 principal 401
 6. 代理层转发到正确服务

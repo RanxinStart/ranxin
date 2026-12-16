@@ -14,13 +14,15 @@ import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { validCwd } from "../../../../../scripts/engineering.mts";
 import { AppError } from "../../error.ts";
+import { localUrl } from "./health.ts";
 
 export type Entry = {
   id: string;
   name: string;
   path: string;
   port: number;
-  kind: "vite" | "watch" | "python";
+  kind: "vite" | "watch" | "python" | "health";
+  url?: string;
   entry: string;
   project: string;
   externalId?: string;
@@ -111,7 +113,30 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
     return path;
   }
   function add(input: Record<string, unknown>) {
-    const { name, path, port, kind, project = "", entry = "" } = input;
+    const { name, path, kind, project = "", entry = "" } = input;
+    if (
+      Object.keys(input).some(
+        (k) =>
+          ![
+            "action",
+            "name",
+            "path",
+            "kind",
+            "project",
+            "entry",
+            "port",
+            "externalName",
+            "externalId",
+            "url",
+          ].includes(k),
+      )
+    )
+      throw new AppError(400, "登记不允许附加参数");
+    const url = kind === "health" ? localUrl(input.url) : undefined;
+    const port = input.port ?? (url && Number(url.port));
+    if (url && port !== Number(url.port)) throw new AppError(400, "健康地址端口与登记不一致");
+    if ((port === 8058 || port === 3258) && existsSync(join(home, "sczq.json")))
+      throw new AppError(409, "SCZQ 已登记该端口");
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -124,7 +149,7 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       port < 1024 ||
       port > 65535 ||
       [4311, 4320, 4531, 4532, 4533, 4534, 4535, 4536].includes(port) ||
-      !["vite", "python", "watch"].includes(String(kind)) ||
+      !["vite", "python", "watch", "health"].includes(String(kind)) ||
       typeof kind !== "string"
     )
       throw new AppError(400, "请检查名称、类型和端口（1024–65535，避开工作台保留端口）");
@@ -149,6 +174,7 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       port,
       kind: kind as Entry["kind"],
       entry: kind === "python" ? entry : "",
+      ...(url ? { url: url.href } : {}),
       project,
     };
     if (!project) {
@@ -161,6 +187,7 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
     return row;
   }
   return {
+    home,
     mine,
     read,
     check,

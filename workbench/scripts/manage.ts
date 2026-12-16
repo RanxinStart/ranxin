@@ -1,3 +1,7 @@
+import { resolve } from "node:path";
+import { AppError } from "../server/src/error.ts";
+import { catalog } from "../server/src/modules/jobs/catalog.ts";
+import { registerSczq } from "../server/src/modules/jobs/lifecycle.ts";
 import type { RecordDto } from "../shared/coordination.ts";
 import { protectedText } from "../shared/coordination.ts";
 import type { Entry, Registry } from "../shared/registry.ts";
@@ -14,6 +18,8 @@ type Service = {
   state: string;
   busy: boolean;
   manual: boolean;
+  probes?: { ok: boolean; status: number | null; label: string }[];
+  managedExternally?: boolean;
 };
 type Catalog = { projects: { dir: string; name: string }[]; services: Service[] };
 type Route = "registry" | "services" | "baselines/coordination";
@@ -74,6 +80,8 @@ export async function manage(
     kind: r.kind,
     port: r.port,
     manual: r.manual,
+    probes: r.probes?.map(({ label, status, ok }) => ({ label, status, ok })),
+    managedExternally: r.managedExternally,
     state: r.kind === "watch" ? (r.busy ? "listening" : "unbound") : r.state,
   });
   const taskBrief = (r: RecordDto) => ({
@@ -147,6 +155,20 @@ export async function manage(
         services: rows.services.map(serviceBrief),
       };
     }
+    case "sczq-register": {
+      check(input, ["script", "sha256", "withBatch"]);
+      if (
+        typeof input.script !== "string" ||
+        typeof input.sha256 !== "string" ||
+        typeof input.withBatch !== "boolean"
+      )
+        throw new Usage("需提供 script、sha256、withBatch");
+      return registerSczq(catalog(resolve(import.meta.dir, "../..")), {
+        script: input.script,
+        sha256: input.sha256.toLowerCase(),
+        withBatch: input.withBatch,
+      });
+    }
     case "service-add": {
       check(input, [
         "project",
@@ -157,9 +179,9 @@ export async function manage(
         "entry",
         "externalName",
         "externalId",
+        "url",
       ]);
-      if (!input.project && !input.externalName && !input.externalId)
-        fail("外部服务必须明确指定分组或新分组名称");
+
       const saved = await call<{ id: string }>("services", { ...input, action: "add" });
       const row = (await getServices()).services.find((r) => r.dir === saved.id);
       return row ? serviceBrief(row) : fail("登记结果未确认，请重新查询");
@@ -170,7 +192,7 @@ export async function manage(
       if (
         !row?.manual ||
         row.port !== input.port ||
-        ["running", "starting", "stopping"].includes(row.state)
+        (row.kind !== "health" && ["running", "starting", "stopping"].includes(row.state))
       )
         fail("仅允许移除已停止且 ID 与端口一致的手动登记");
       await call("services", { action: "remove", id: input.id });
@@ -226,7 +248,7 @@ if (import.meta.main) {
     console.log(JSON.stringify(await manage(op ?? "", payload), null, 2));
   } catch (e) {
     console.error(
-      e instanceof Usage
+      e instanceof Usage || e instanceof AppError
         ? e.message
         : "请核对标准输入 JSON 与本机工作台状态。请求结果未知时先重新查询，不要重复写入。",
     );

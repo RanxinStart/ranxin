@@ -12,7 +12,7 @@
 - 保留启动后延迟协调 `reconcile_pending_events` 的恢复机制；测试 apply 失败和中断恢复，不能靠真实生产重启做验证。
 - 新 MCP 服务在 MCP 中心登记项目归属与入口；接入候选由 `/api/mcp/connection-targets` 返回，不再向前端复制 URL 常量。已有 OAuth 资源与明确的工具 scope 映射形成资源目录，工具组只取当前权限交集；登记不自动扩权，Schema 仍由 ranxin-data 集中迁移。
 - 文件中心的对象卷只挂载 Control server；内部文件路由在 Entry 屏蔽并按项目凭证校验。管理页面只读，要求超级管理员。上传与下载写入审计，Control 接口只处理文件对象元数据与内容。
-- `mcp-runtime/` 是独立低权限执行容器，只挂载临时 capability 文件，禁止注入 control `.env`、数据库、JWT 签名密钥、Docker socket 或项目写目录。后端委托保留原调用者，每次使用复核来源撤销、到期、版本和当前工具策略。
+- `mcp-runtime/` 是可独立构建的低权限执行组件，不在当前 control Compose 服务中。另行部署时只挂载临时 capability 文件，禁止注入 control `.env`、数据库、JWT 签名密钥、Docker socket 或项目写目录。后端委托保留原调用者，每次使用复核来源撤销、到期、版本和当前工具策略。
 - control server 的 Docker 构建上下文为本目录，使用 `server/Dockerfile`；`.dockerignore` 只纳入 server 与 Runtime 源码。开发依赖中的 Runtime 用于隔离集成测试，不从并发服务镜像复制产物。
 
 ## 验证命令

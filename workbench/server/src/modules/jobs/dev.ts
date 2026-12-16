@@ -58,7 +58,12 @@ export function devServices(
   const entries = () => registry?.read() ?? [];
   async function status(eligible: string[], builtinOnly = false) {
     return Promise.all(
-      [...ports, ...entries().map((r) => [r.id, r.port] as const)]
+      [
+        ...ports,
+        ...entries()
+          .filter((r) => r.kind !== "health")
+          .map((r) => [r.id, r.port] as const),
+      ]
         .filter(
           ([dir]) => (!builtinOnly || ports.has(dir)) && (eligible.includes(dir) || owned.has(dir)),
         )
@@ -87,7 +92,7 @@ export function devServices(
     const generation = epoch;
     const row = entries().find((r) => r.id === dir);
     const port = ports.get(dir) ?? row?.port;
-    if (row?.kind === "watch") throw new AppError(400, "仅监测端口");
+    if (row?.kind === "watch" || row?.kind === "health") throw new AppError(400, "仅监测端口");
     if (!port || !eligible()) throw new AppError(400, "只允许已登记的服务");
     if ((await probe(port)).busy) throw new AppError(409, "本机端口已占用，未更改现有服务");
     if (generation !== epoch || signal?.aborted || owned.has(dir) || !eligible())

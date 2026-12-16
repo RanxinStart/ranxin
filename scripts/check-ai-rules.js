@@ -34,7 +34,8 @@ try {
       if (bytes > budget) failures.push(file + ': ' + bytes + ' bytes exceeds ' + budget);
       const directory = path.dirname(file);
       const variants = instructions.get(directory) || {};
-      variants[path.basename(file)] = { file, bytes };
+      // Like Codex, empty instruction files do not shadow the next candidate.
+      if (content.trim()) variants[path.basename(file)] = { file, bytes };
       instructions.set(directory, variants);
     }
 

@@ -78,7 +78,8 @@ function move(index: number, offset: number) {
         >
           <span
             :class="app.colors"
-            class="relative grid size-[clamp(48px,8.5cqw,72px)] place-items-center overflow-hidden rounded-[27%] bg-linear-to-br text-white shadow-[0_5px_9px_-5px_#3d406a87,inset_0_1px_2px_#ffffffa0] ring-1 ring-black/5 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1"
+            :data-desktop-app="app.path"
+            class="relative grid size-[clamp(48px,8.5cqw,72px)] place-items-center overflow-hidden rounded-[27%] bg-linear-to-br text-white shadow-[0_5px_9px_-5px_#3d406a87,inset_0_1px_2px_#ffffffa0] ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
           >
             <span
               aria-hidden="true"
