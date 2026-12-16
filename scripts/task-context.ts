@@ -1,4 +1,4 @@
-import { lstatSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { legacyPath } from "./layout.mjs";
 
@@ -7,8 +7,14 @@ const docker = "docs/standards/docker架构标准.md";
 const migrations = "docs/standards/database-migrations.md";
 const auth = "docs/standards/unified-auth.md";
 const frontend = "docs/preferences/frontend.md";
+const projectDefault = "workbench/PROJECT-RULES.md";
 
-// Domain selection only needs path metadata. Never read the changed files.
+export function creativeTaskDir(file: string) {
+  const match = /^workbench\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/|$)/.exec(file);
+  return match ? "workbench/projects/" + match[1] : undefined;
+}
+
+// Domain selection uses path metadata; read only instruction candidates to reject blank overrides.
 const domains: [RegExp, string, ...string[]][] = [
   [
     /(^|\/)((docker-)?compose([.-][^/]*)?\.ya?ml|Dockerfile([.-][^/]*)?|\.dockerignore)$/i,
@@ -47,7 +53,7 @@ const domains: [RegExp, string, ...string[]][] = [
     "docs/guides/build-release.md",
   ],
   [
-    /(^|\/)AGENTS(\.override)?\.md$|^docs\/(rules\/|.*\.md$)/i,
+    /(^|\/)(AGENTS(\.override)?|PROJECT-RULES)\.md$|^docs\/(rules\/|.*\.md$)/i,
     "规则或文档展示",
     "docs/guides/how-to-write-ai-rules.md",
     "docs/guides/rule-visualization.md",
@@ -62,7 +68,7 @@ export function resolveTaskContext(
   const selected = new Map<string, Set<string>>();
   const limitations = new Set([
     "路径与技术栈只能推断部分规则。请结合任务意图补查跨系统设计、新增依赖、部署及视觉选型等要求。",
-    "局部规则仅适用于所在子树。历史经验仅供参考。",
+    "局部规则只适用于所在子树。这是候选入口，不是必读全文；遇到重复故障再查历史经验。",
   ]);
   const directories = new Map<string, boolean>([[".", true]]);
   const visited = new Set<string>();
@@ -91,15 +97,22 @@ export function resolveTaskContext(
       limitations.add(`规则缺失或路径含链接，需人工核对 ${file}`);
     }
   }
+  function nonempty(file: string) {
+    return regular(file) && !!readFileSync(join(root, file), "utf8").trim();
+  }
   function ancestors(dir: string) {
     if (visited.has(dir)) return;
     if (dir !== ".") ancestors(posix.dirname(dir));
     visited.add(dir);
     const override = posix.join(dir, "AGENTS.override.md");
     const base = posix.join(dir, "AGENTS.md");
-    if (regular(override)) add(override, "同目录 override 优先");
-    else if (dir === "." || regular(base))
+    if (nonempty(override)) {
+      add(override, "同目录非空 override 优先");
+    } else if (nonempty(base)) {
       add(base, dir === "." ? "仓库根规则" : "目标路径的局部规则");
+    } else if (dir === ".") {
+      limitations.add("根 AGENTS.md / AGENTS.override.md 不存在或为空。");
+    }
   }
 
   ancestors(".");
@@ -111,17 +124,35 @@ export function resolveTaskContext(
       throw new Error("目标路径必须位于工作区内");
     return file || ".";
   });
-  for (const file of files) ancestors(directory(file) ? file : posix.dirname(file));
-  if (project?.stack.includes("Compose"))
+  const targets = files.length ? files : [project?.dir ?? "."];
+  for (const file of targets) {
+    const creative = creativeTaskDir(file);
+    if (creative || file === "workbench/projects" || file === projectDefault) {
+      ancestors("workbench");
+      add(projectDefault, "工作台通用项目规则");
+      if (creative) {
+        const local = creative + "/PROJECT-RULES.md";
+        if (nonempty(local)) add(local, "指定创作任务的局部规则");
+        else limitations.add(`未找到非空的 ${local}，沿用工作台通用项目规则。`);
+      }
+      continue;
+    }
+    if (project && project.dir !== "." && (file === project.dir || file.startsWith(project.dir + "/"))) {
+      add(projectDefault, "工作台登记工程的通用约定（就近规则可细化）");
+    }
+    ancestors(directory(file) ? file : posix.dirname(file));
+  }
+  const overview = files.length === 0 || files.every((file) => file === "." || file === project?.dir);
+  if (overview && project?.stack.includes("Compose"))
     for (const rule of [architecture, docker, auth]) add(rule, "项目使用 Compose");
-  if (project?.stack.some((tech) => ["Vue", "React", "Preact", "Tauri"].includes(tech)))
+  if (overview && project?.stack.some((tech) => ["Vue", "React", "Preact", "Tauri"].includes(tech)))
     add(frontend, "项目前端技术栈");
-  if (project && legacyPath(project.dir) === "ranxin-data") add(migrations, "数据基础设施项目");
+  if (overview && project && legacyPath(project.dir) === "ranxin-data") add(migrations, "数据基础设施项目");
   for (const file of files)
     for (const [pattern, reason, ...rules] of domains)
-      if (pattern.test(file)) for (const rule of rules) add(rule, reason);
-  add("docs/guides/ai-workflows.md", "通用工程流程");
-  add("docs/troubleshooting/lessons-learned.md", "历史经验参考");
+      if ((!creativeTaskDir(file) || file.endsWith("/PROJECT-RULES.md")) && pattern.test(file))
+        for (const rule of rules) add(rule, reason);
+  if (overview) add("docs/guides/ai-workflows.md", "无具体目标，提供工程流程入口");
   return {
     rules: [...selected.keys()],
     ruleReasons: Object.fromEntries([...selected].map(([file, reasons]) => [file, [...reasons]])),

@@ -70,7 +70,7 @@ function handle(event: KeyboardEvent) {
         align="center"
         :collision-padding="12"
         :side-offset="10"
-        class="z-[500] flex max-h-[min(32rem,var(--reka-popover-content-available-height))] w-[min(30rem,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface/95 p-3 text-ink shadow-xl backdrop-blur-xl"
+        class="more-panel z-[500] flex max-h-[min(32rem,var(--reka-popover-content-available-height))] w-[min(30rem,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface/95 p-3 text-ink shadow-xl backdrop-blur-xl"
         @open-auto-focus.prevent="field?.focus()"
       >
         <div class="flex items-center gap-2 border-b border-line px-2 pb-2">
@@ -107,6 +107,7 @@ function handle(event: KeyboardEvent) {
               >
                 <span
                   :class="app.colors"
+                  :data-desktop-app="app.path"
                   class="grid size-7 place-items-center rounded-lg bg-linear-to-br text-white"
                   ><component :is="app.icon" :size="16" /></span
                 >{{ app.label }}
@@ -135,3 +136,36 @@ function handle(event: KeyboardEvent) {
     </PopoverPortal>
   </PopoverRoot>
 </template>
+<style scoped>
+.more-panel {
+  transform-origin: var(--reka-popover-content-transform-origin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .more-panel[data-state="open"] {
+    animation: open-apps 0.28s cubic-bezier(0.16, 1, 0.3, 1.06);
+  }
+  .more-panel[data-state="closed"] {
+    animation: close-apps 0.16s cubic-bezier(0.4, 0, 1, 1);
+  }
+}
+@keyframes open-apps {
+  from {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes close-apps {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+</style>

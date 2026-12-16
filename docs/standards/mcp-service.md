@@ -1,10 +1,12 @@
 # Ranxin MCP 服务开发规范
 
-适用于新建或修改本仓库的 Rust MCP 服务。框架行为以 `Cargo.lock` 实际解析版本为准，客户端兼容限制须标明版本；历史排障见 [经验归档](../troubleshooting/lessons-learned.md)。
+适用于本仓 Rust MCP。先区分远程 Streamable HTTP 与本机 stdio，再读相应章节；依赖版本以当前 `Cargo.lock` 为准。历史客户端问题按版本复核。
 
 ## 1. 定位与边界
 
-MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project Entry 的 `/mcp/` → MCP 容器。HTTP 内部监听 80，不直接发布公网端口。
+对于已启用的远程 HTTP MCP，路由形态是客户端 → Host Nginx → Gateway → Project Entry 的 `/mcp/` → MCP 容器；这是接入要求，不是已上线清单。内部 HTTP 监听 80，不直接暴露公网端口。本机 stdio（如 [ranxin-skill](../../apps/ranxin-skill/AGENTS.md)）沿用本地进程、所属 API、权限和缓存检查，不为了符合 HTTP 示例加容器入口或公网代理。
+
+**本仓当前配置：** view、memory、skill 的 Entry 都对 `/mcp`、`/mcp/` 及其 OAuth 保护资源元数据返回 404。[view 进程入口](../../apps/ranxin-view/mcp-doc/src/main.rs)与 [memory 进程入口](../../apps/ranxin-agent-memory/mcp-rust/src/main.rs)只装配 HTTP Agent Router；现行签名能力见 [HTTP Agent 规范](http-agent.md)，skill 的本机 stdio 入口不受此影响。这里核对的是仓内路由和启动代码，不是生产运行状态。
 
 - 遵循 [架构规范](architecture.md)：Host/Gateway 只做域名分发；项目内部路径由 Entry 管理。
 - 数据读写通过所属后端 API，MCP 不直连数据库、不维护独立用户表。
@@ -12,7 +14,7 @@ MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project 
 
 ## 2. 技术栈与目录
 
-现有服务使用 rmcp + Axum，独立 crate 与容器，例如 `mcp-doc/`、`mcp-rust/`。新增服务沿用既有依赖与 lockfile，不因文档示例升级版本。
+现有远程 HTTP 服务以 rmcp + Axum 独立 crate 和容器为例。修改现有工具沿用其模块与锁文件；stdio 以对应子系统规则为准，不照搬 HTTP Router。
 
 | 文件 | 职责 |
 | --- | --- |
@@ -24,12 +26,12 @@ MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project 
 
 不再采用 `context.rs` 的隐式 task-local 凭证方案。请求身份可以由显式对象携带，不能因旧方案失败就把所有请求都转换为同一个调用者。
 
-## 3. Docker 与配置
+## 3. 远程 HTTP 的 Docker 与配置
 
 - 按 [Docker 规范](docker架构标准.md)独立构建，HTTP 监听 80，接入 `ranxin-network`。
 - 按 [凭证规范](secrets-management.md)从子系统根目录 `.env` 注入配置；后端地址用唯一容器名或显式唯一别名，禁止裸 `server`。
 - 同 Compose 后端依赖绑定 `service_healthy`；跨项目依赖采用有界重试与就绪检查。
-- Entry 配置 `/mcp/` 反代，SSE 场景使用 `proxy_buffering off` 和 `proxy_read_timeout 300s`；不将此路径写到 Gateway。
+- 仅对已授权启用的远程 MCP，由 Entry 配置 `/mcp/` 反代；SSE 场景使用 `proxy_buffering off` 和 `proxy_read_timeout 300s`；不将此路径写到 Gateway。
 - 配置字段按现有服务维护：`MCP_SERVER_URL`、`MCP_PORT`、`MCP_ALLOWED_HOSTS`、`MCP_ALLOWED_ORIGINS`、`MCP_API_KEY` 及必要的 `CONTROL_URL`。不使用默认端口变量时删除其行；Origin 空列表不属于端口留空禁令。
 - 公网入口的 `MCP_ALLOWED_HOSTS` 必须明确包含实际访问域名，不能因默认只接受本机地址而遗漏，也不能随意关闭 Host 校验。
 
@@ -37,23 +39,23 @@ MCP 是子系统内部服务：客户端 → Host Nginx → Gateway → Project 
 
 先明确两种不同身份：
 
-1. **调用者身份**：客户端请求携带的 `X-API-Key`（由 control 签发）。入口/后端必须按选定模式验证调用者权限，缺失、无效和撤销凭证的拒绝应有测试证据。
+1. **调用者身份**：按目标入口核实已支持的 Bearer 或 `X-API-Key` 模式，并验证缺失、无效、撤销凭证及作用域不足时拒绝；服务密钥不代表入站用户。
 2. **服务身份**：部署配置中的 `MCP_API_KEY`。现有 `BackendClient` 启动时持有该值，对后端发送 `X-API-Key`。这属于服务调用凭证，不是客户端头的透传，也不能证明客户端已鉴权。
 
 新建或修改工具时，不得把“后端接受了服务密钥”写成“入站用户已通过认证”。若需要逐调用者鉴权与审计，应显式携带经过校验的请求/会话身份，并验证并发隔离；禁止把请求凭证写入全局可变字段。
 
-当前 view / memory 的 gate 使用 control 的 `/api/mcp/authorize` 进行 resource、target、工具与 scope 校验。每次请求创建持有短期后端委托的独立客户端，后端优先验证 `X-MCP-Delegation` 并复核当前来源凭证和工具策略；失败不能回退为 Root。不得通过旧的无目标 Key verify 接口接受限定 Key。目录采集委托只允许元数据，不允许 tools/call；OAuth token 不跨受众透传。
+view / memory 保留的远程 MCP gate 代码曾用 control 的 `/api/mcp/authorize` 校验 resource、target、工具与 scope，但当前进程入口不挂载这些 gate。若授权重新启用该链路，请逐请求传递短期后端委托；后端优先验证 `X-MCP-Delegation`，复核来源凭证和工具策略，失败不回退为 Root。旧的无目标 Key verify 不能用来接受限定 Key；目录采集只读元数据，OAuth token 不跨受众透传。
 
-工具组与采集由 control 下的独立低权限 `mcp-runtime/` 执行，不能继承管理进程的数据库、JWT、Docker 或项目目录权限。聚合入口只宣告已验证的 tools 能力和 2025 协议版本，不因规范更新而宣称已支持全部新版行为。实现和发布顺序见 [MCP 中心说明](../plans/mcp-center.md)。
+control 的 `mcp-runtime/` 保留独立构建的工具组与采集实现，不是当前 control Compose 服务；如另行部署，不继承管理进程的数据库、JWT、Docker 或项目目录权限。其聚合服务端实现只宣告 tools，接受 2025-03-26、2025-06-18、2025-11-25 三个协议版本；这不证明运行实例在位。旧实现及发布记录见 [MCP 中心说明](../plans/mcp-center.md)。
 
-**历史检查记录（2026-10-26，仅静态核查）**：当时 view 与 memory 的 `touch_key_middleware` 异步留痕后继续请求，不能作为入口访问控制的证据。后续代码已引入 [view AuthGate](../../apps/ranxin-view/mcp-doc/src/auth.rs) 与 [memory AuthGate](../../apps/ranxin-agent-memory/mcp-rust/src/auth.rs) 的入站拒绝逻辑；该历史记录不代表当前缺少入站鉴权。修改时核对当前 gate、工具权限和完整调用链测试，不能把异步留痕视为访问控制。
+**历史检查记录（2026-10-26，仅静态核查）**：当时 view 与 memory 的 `touch_key_middleware` 异步留痕后继续请求，不能作为入口访问控制的证据。后续代码已引入 [view AuthGate](../../apps/ranxin-view/mcp-doc/src/auth.rs) 与 [memory AuthGate](../../apps/ranxin-agent-memory/mcp-rust/src/auth.rs) 的入站拒绝逻辑；这些源码和测试仍在，但不证明当前对外开启了相应入口。修改时先核对实际路由装配，再验证工具权限及调用链；不能把异步留痕视为访问控制。
 
 ## 5. 开发流程
 
 1. 阅读本规范、子系统规则及涉及的领域标准，明确工具权限、后端边界与支持的客户端。
-2. 创建独立 crate，配置显式客户端身份和环境变量；工具输入模型派生现有 rmcp 所需类型。
+2. 修改已有工具时沿用现有 crate 与模块；新增远程服务才按设计创建独立 crate。显式处理请求身份，工具类型使用当前 rmcp 版本。
 3. 工具调用后端 API，遵循 §6 的返回格式、Host/Origin、上下文与传输限制。
-4. Entry 配置服务路径；在 [control MCP 中心](../../apps/ranxin-control/web/src/views/McpCenter.vue)登记项目归属、endpoint、客户端标识、resource 和必要的 `target`。接入候选由 `/api/mcp/connection-targets` 提供，不向前端复制另一份 URL 常量；登记不代表部署成功、同步成功或 OAuth 自动授权。已有 OAuth 资源与明确的工具 scope 映射共同形成资源目录，工具组资源由当前成员策略生成；工具组与目录都不能扩大已授予的权限。
+4. 仅远程 HTTP 接入才由 Entry 配置业务路径；需要进入统一发现时在 [control MCP 中心](../../apps/ranxin-control/web/src/views/McpCenter.vue)登记项目归属、endpoint、客户端标识、resource 和必要的 `target`。接入候选来自 `/api/mcp/connection-targets`；登记不代表部署、同步成功或 OAuth 自动授权，不扩大既有 scope。
 5. 新增子系统时更新根导航；新增工具时更新所属服务的接入说明，无需复制全部规则到根文件。
 6. 在 crate 目录执行 `cargo check`、相关 `cargo test`，用隔离环境完成 §9 协议和权限验证。
 7. 按凭证规范更新需要的 `.env.enc`；缺少离线口令时报告待办。提交、推送、服务器 pull 和重建仅在当前任务已经授权发布时执行。
@@ -86,7 +88,7 @@ Origin 白名单独立于 Host 和身份校验。历史 CLI 客户端曾发送�
 
 ### 6.5 无状态 JSON 与会话
 
-历史 TRAE 0.1.51 存在旧 session ID 不重新 initialize、以及 SSE 首帧解析兼容问题。现有简单请求响应工具使用 `with_stateful_mode(false).with_json_response(true)`，适用于不需要服务器推送或断线恢复的服务。
+历史 TRAE 0.1.51 存在旧 session ID 不重新 initialize、以及 SSE 首帧解析兼容问题。留存的简单 MCP 请求响应实现示例使用 `with_stateful_mode(false).with_json_response(true)`，适用于不需要服务器推送或断线恢复的服务。
 
 需要 SSE、推送或有状态会话时，另行验证会话生命周期、重连与客户端兼容；不把特定客户端的兼容模式推广成所有 MCP 服务的协议限制。
 
@@ -100,16 +102,15 @@ Origin 白名单独立于 Host 和身份校验。历史 CLI 客户端曾发送�
 
 ## 8. 客户端接入
 
-常驻 `mcpServers` 或按需调用按客户端能力选择。文档只提供占位凭证，例如：
+常驻 `mcpServers` 或按需调用按客户端能力选择。以下仅为已启用远程 MCP 的占位示例，不是 view、memory 或 skill 的当前接入地址；使用已核实的目标及客户端支持的配置：
 
 ~~~json
 {
   "mcpServers": {
-    "ranxin-blog-doc": {
-      "url": "https://ranxin.cc/mcp/",
+    "example-mcp": {
+      "url": "https://mcp.example.org/mcp/",
       "type": "http",
-      "headers": { "X-API-Key": "<control 签发的调用者 key>" },
-      "transport": "streamable"
+      "headers": { "X-API-Key": "<该入口支持的调用者凭证>" }
     }
   }
 }

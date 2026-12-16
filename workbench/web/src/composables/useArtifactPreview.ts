@@ -1,40 +1,43 @@
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { markRaw, onBeforeUnmount, watch } from "vue";
 import { useRoute } from "vue-router";
+import { useWindowView } from "@/composables/windowView";
 import { canPreviewArtifact } from "@/lib/artifact-preview";
 import ArtifactPreview from "@/popup/artifact/ArtifactPreview.vue";
 import type { ArtifactView } from "@/types/workbench";
 
 export function useArtifactPreview(setError: (message: string) => void) {
   const route = useRoute();
-  let active: AbortController | null = null;
-  watch(
-    () => route.fullPath,
-    () => active?.abort(),
-  );
-  onBeforeUnmount(() => active?.abort());
+  const view = useWindowView();
+  let controller: AbortController | null = null;
+  let trigger: HTMLElement | null = null;
 
-  return async function openPreview(
-    artifact: ArtifactView,
-    trigger: EventTarget | null,
-  ): Promise<void> {
-    if (!canPreviewArtifact(artifact) || active) return;
-    const controller = new AbortController();
-    active = controller;
+  async function openPreview(artifact: ArtifactView, source: EventTarget | null) {
+    if (!canPreviewArtifact(artifact) || controller) return;
     setError("");
+    trigger = source instanceof HTMLElement ? source : null;
+    const active = new AbortController();
+    controller = active;
     try {
       await useFunctionComponent({
+        viewId: view ?? "default",
         component: markRaw(ArtifactPreview),
-        props: { artifact, signal: controller.signal },
+        props: { artifact, signal: active.signal },
       });
-    } catch (reason) {
-      if (reason === "back") controller.abort("back");
-      if (reason !== "cancel" && reason !== "back") setError("无法打开预览，请重试。");
+    } catch {
+      // 预览被关闭，无需额外处理。
     } finally {
-      active = null;
-      if (!controller.signal.aborted && trigger instanceof HTMLElement && trigger.isConnected) {
-        trigger.focus({ preventScroll: true });
-      }
+      controller = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      trigger = null;
     }
-  };
+  }
+
+  watch(
+    () => route.fullPath,
+    () => controller?.abort("back"),
+  );
+  onBeforeUnmount(() => controller?.abort("back"));
+
+  return openPreview;
 }

@@ -98,7 +98,7 @@
   "database-migrations": {
     "kind": "rule",
     "intro": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
-    "reviewedSourceHash": "468d7081e3315ca3554bb6b82cb6f43d0cff94263972a3679ca1c90c9033b7a1",
+    "reviewedSourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46",
     "sections": [
       {
         "id": "migration-flow",
@@ -107,11 +107,11 @@
         "items": [
           {
             "title": "集中脚本",
-            "body": "migrations/<domain>/V__版本__描述.sql"
+            "body": "migrations/<domain>/V__版本__描述.sql 【两张注册表】业务（含 skill）走 BUSINESS_MIGRATIONS；db_admin 走 ADMIN_MIGRATION_SQLS。使用对象支持的幂等方式。"
           },
           {
             "title": "显式注册",
-            "body": "加入 BUSINESS_MIGRATIONS"
+            "body": "业务（含 skill）注册 BUSINESS_MIGRATIONS；db_admin 元库注册 ADMIN_MIGRATION_SQLS。"
           },
           {
             "title": "隔离验证",
@@ -173,7 +173,7 @@
   "docker-standard": {
     "kind": "rule",
     "intro": "独立构建复用官方层；下载、编译与原生产物分层缓存，运行镜像只保留必要产物与依赖。",
-    "reviewedSourceHash": "bf9e4b96fec823360f8761c503fdd3dfde93290fd2933e1f89626cef0f65de3a",
+    "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4",
     "sections": [
       {
         "id": "build",
@@ -185,7 +185,8 @@
             "kind": "good",
             "points": [
               "同一 Dockerfile：COPY --from=builder",
-              "前端自带轻量 Web Server；Entry 只代理"
+              "前端自带轻量 Web Server；Entry 只代理",
+              "【路由边界】Host → Gateway → Entry；业务路径只在 Entry 分发。"
             ]
           },
           {
@@ -359,7 +360,7 @@
   "secrets": {
     "kind": "rule",
     "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-    "reviewedSourceHash": "f121c5c53f8f8e6e61cad4c68476cf156397c1a0c2eca7455b1825343626e1d2",
+    "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377",
     "sections": [
       {
         "id": "vault-flow",
@@ -368,7 +369,7 @@
         "items": [
           {
             "title": "定义源",
-            "body": "PG 业务凭证以 infra/ranxin-data/.env 为准"
+            "body": "PG 业务凭证以 infra/ranxin-data/.env 为准 【表是定位线索】仅按任务核对配置定义和变量名；例子不授予读取、创建或修改凭证的权限。"
           },
           {
             "title": "消费方",
@@ -464,7 +465,7 @@
   "project-structure": {
     "kind": "rule",
     "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
-    "reviewedSourceHash": "b491a616bd67db655d1820b75585b478f5c5cfbe428956a02f0d74d8776dd28b",
+    "reviewedSourceHash": "136c647fe40ff6336fed25a3f448d8c95af07e4318d3c6d311ce2983c75dde40",
     "sections": [
       {
         "id": "module",
@@ -518,7 +519,7 @@
         "items": [
           {
             "title": "组件目录",
-            "body": "跨页面复用组件放 components/{type}/，基础封装放 components/base/。"
+            "body": "跨页面复用组件放 components/{type}/，基础封装放 components/base/。 【职责与示例】保持模块职责与安全边界；树中模块名可按项目，修复不触发全量重构。"
           },
           {
             "title": "弹窗目录",
@@ -569,7 +570,7 @@
   "auth": {
     "kind": "rule",
     "intro": "control 管理账号，子系统代理登录并校验令牌；公开策略不等于放弃接口和资源权限。",
-    "reviewedSourceHash": "dbeb41709482ecdc5286f7f357bea71c62e1d96548b82c1a48caedbc7c8da13d",
+    "reviewedSourceHash": "3d21760737b56902d19558efd811a11359d470a3341bbcf1fb6f7ecba5284a91",
     "sections": [
       {
         "id": "login",
@@ -602,7 +603,7 @@
           {
             "when": "豁免路径命中",
             "action": "跳过通用中间件",
-            "evidence": "me、登出、token 验证处理器仍校验必要身份"
+            "evidence": "me、登出、token 验证处理器仍校验必要身份 【豁免来源】用 auth-policy.toml 与实际挂载，处理器仍校验必要身份，既有受保护路径不能放宽。"
           },
           {
             "when": "secured_paths 命中",
@@ -689,8 +690,8 @@
   },
   "mcp": {
     "kind": "rule",
-    "intro": "工具通过所属后端操作数据；Host、Origin、返回格式和身份传递分别验证。",
-    "reviewedSourceHash": "1ca6f66759edbcacd8011a269075e4a07dcd70165dab143ca91fada5c1ad0b6e",
+    "intro": "远程 MCP 先确认入口已启用；当前 view、memory、skill 的 Entry 拒绝 /mcp，HTTP Agent 与本机 stdio 分开。",
+    "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c",
     "sections": [
       {
         "id": "call",
@@ -699,11 +700,11 @@
         "items": [
           {
             "title": "AI 客户端",
-            "body": "携带 control 签发的调用者 Key"
+            "body": "远程客户端按目标入口提交已支持的调用者凭证；本机 stdio 不走该路径。"
           },
           {
             "title": "Project Entry",
-            "body": "项目 /mcp/ 路径进入内部服务"
+            "body": "只有已启用远程 MCP 的 Entry 才转发 /mcp/；当前 view、memory 主程序只挂 HTTP Agent Router。"
           },
           {
             "title": "MCP 工具",
@@ -767,7 +768,7 @@
         "items": [
           {
             "title": "历史留痕不能作为鉴权证据",
-            "body": "2026-10-26 的 touch_key_middleware 是历史检查；当前已有 AuthGate，仍须按实际代码验证完整入站与后端身份链路。"
+            "body": "touch_key_middleware 为历史检查；view、memory 的 AuthGate 仍有源码和测试，但当前入口未装配，不代表远程可用。"
           },
           {
             "title": "兼容性有版本边界",
@@ -782,7 +783,7 @@
         "items": [
           {
             "title": "项目 Entry 就绪",
-            "body": "项目内部配置 /mcp；不把路径路由上移"
+            "body": "先核实入口状态；只有已获授权启用远程 MCP 才在项目 Entry 配置，不把路径路由上移。"
           },
           {
             "title": "MCP 中心登记",
@@ -805,7 +806,7 @@
         "items": [
           {
             "title": "逐请求委托链",
-            "body": "control 校验资源 / target / 工具 → 独立 BackendClient → 后端优先验证委托；失效不回退 Root"
+            "body": "已启用的 MCP 委托链才适用：control 校验资源和工具，后端优先验证委托；失败不回退 Root。独立 Runtime 构建目标不等于存在运行实例。"
           },
           {
             "title": "验证依据",
@@ -817,8 +818,8 @@
   },
   "root-agents": {
     "kind": "rule",
-    "intro": "按 projects.json 定位 apps、infra、projects 或 experiments 中的项目，读取局部规则。规则改动同步正文、语义展示和版本。",
-    "reviewedSourceHash": "847a888a4c70d07566f13685ae53c6042cf5c551513ae34eb8b5e41db898f744",
+    "intro": "用 projects.json 定位仓内工程；工作台创作和登记工程先看工作台项目规则，再进目标局部。规则改动同步正文、语义展示和版本。",
+    "reviewedSourceHash": "ac5aa040e74094fd59c220cb48d1a435338a522ad8e2afadcde434debb1e8a14",
     "sections": [
       {
         "id": "read",
@@ -827,19 +828,19 @@
         "items": [
           {
             "title": "读根规则",
-            "body": "确认全局边界及当前用户要求"
+            "body": "确认授权和凭证边界。业务架构、鉴权只在适用的工程中执行，不套到纯本机工作台、离线创作或独立工程。路径和任务只触发相关段落。"
           },
           {
             "title": "核对任务边界",
-            "body": "projects.json 定位项目。ai:begin 记录原有变更，ai:report 比对结束状态，人工核对并发修改。"
+            "body": "用 projects.json 定位项目；写入类工程任务以唯一任务 ID 记录与对照基线，纯问答不建快照。"
           },
           {
             "title": "识别任务",
-            "body": "路由到领域标准和局部 AGENTS"
+            "body": "工作台按通用项目规则定位；仓内工程按目标路径选非空 AGENTS.override.md 或 AGENTS.md，同层优先非空 override；创作只读目标项目的 PROJECT-RULES.md。"
           },
           {
             "title": "读取正文",
-            "body": "理解相关文档、例外和历史关系"
+            "body": "只查命中的领域章节；计划和历史按问题取证，不当作当次指令。"
           },
           {
             "title": "完成并交付",
@@ -900,7 +901,7 @@
             "points": [
               "保留已有工作，完成授权范围内的必要改动",
               "文档写入后同步 Vue 语义展示和当前版本索引",
-              "新克隆安装本地提交检查，保留已有自定义 hook"
+              "提交规则时验证实际暂存内容；保留已有自定义 hook，不为普通任务安装或改动 hook。"
             ]
           },
           {
@@ -966,7 +967,7 @@
         "items": [
           {
             "title": "说“保存到工作台”",
-            "body": "直接保存当前对话指向的作品；AI 判断任务、类型与文件位置，不要求用户提供目录或运行命令。"
+            "body": "处理用户明确要求保存的工作台作品；先定位任务和类型，不移动正式业务代码。"
           },
           {
             "title": "读取工作台局部规则",
@@ -1040,114 +1041,128 @@
   },
   "rule-writing": {
     "kind": "workflow",
-    "intro": "根入口、领域正文、局部约定和历史经验各有职责；完整文档保留上下文。",
-    "reviewedSourceHash": "40650782afab778e1543d1ee1ae162d9c3e33c43ace7d02fce089eaaee70c835",
+    "intro": "按范围放规则，按触发条件写行动，用客户端加载和真实行为两层检查验收。",
     "sections": [
       {
         "id": "ownership",
-        "title": "内容的归属",
+        "title": "先决定规则放在哪里",
         "type": "layers",
         "items": [
           {
-            "title": "根 AGENTS",
-            "body": "全局边界、读取入口、操作范围、完成标准",
-            "boundary": "12 KiB 预算"
+            "title": "根入口",
+            "body": "全仓长期边界、读取入口、授权与完成标准",
+            "boundary": "12 KiB；整条项目指令链 32 KiB"
           },
           {
-            "title": "局部 AGENTS",
-            "body": "框架差异、工作目录、验证命令",
-            "boundary": "每份 8 KiB 预算"
+            "title": "子树与领域",
+            "body": "局部差异放子树；原因、范例与例外放领域正文",
+            "boundary": "每份局部规则 8 KiB；详细正文只维护一份"
           },
           {
-            "title": "领域 Markdown",
-            "body": "理念、推理、范例、适用条件与例外",
-            "boundary": "唯一详细正文"
+            "title": "流程与强约束",
+            "body": "偶尔执行的流程放手册、脚本或显式技能；不可越过的边界由测试、CI 或权限拦截",
+            "boundary": "SOP 不授予发布、重启和删除权限"
           },
           {
-            "title": "历史 / 经验",
-            "body": "版本差异、证据及排障时间线",
-            "boundary": "按问题检索，不自动执行"
+            "title": "背景或本次任务",
+            "body": "经验、历史、规划及单次要求按需查阅",
+            "boundary": "不自动升级为永久规则"
           }
         ]
       },
       {
-        "id": "evolve",
-        "title": "重复错误如何形成改进",
+        "id": "client-loading",
+        "title": "项目适用范围与客户端加载",
         "type": "flow",
         "items": [
           {
-            "title": "核实根因",
-            "body": "信息缺失、冲突、范围或实现缺陷"
+            "title": "Codex",
+            "body": "项目根到当前工作目录；同级取首个非空候选。根启动时主动查待改子树，不用空白 override 占位。"
           },
           {
-            "title": "选择归属",
-            "body": "去重，补全适用条件"
+            "title": "Claude Code",
+            "body": "核对版本、项目 CLAUDE.md 与 AGENTS.md 回退条件；原生入口不读 AGENTS.override.md，需要时显式导入共享规则。"
           },
           {
-            "title": "修改与呈现",
-            "body": "更新完整正文与语义数据，由同步器更新当前版本索引"
-          },
-          {
-            "title": "验证与定位",
-            "body": "检查版本、链接、页面与预算"
+            "title": "Copilot 与 Grok Build（原 Cursor）",
+            "body": "Copilot 按产品界面核对作用域；Grok Build 的 Agents Window 读 .cursor/rules/*.mdc，Terminal 不读这些 .mdc。两端都可用 AGENTS.md。"
           }
         ]
       },
       {
         "id": "writing",
-        "title": "规则应该清楚而可执行",
+        "title": "让一条规则能改变实际操作",
         "type": "compare",
         "items": [
           {
-            "title": "允许 / 应当",
+            "title": "可验证",
             "kind": "good",
             "points": [
-              "触发条件 → 行动 → 验证，必要时补理由与例外",
-              "用项目配置、路径、操作类型或明确定义的阈值判定规则是否触发",
-              "优先用脚本或测试自动检查稳定条件（如 bun run rules:check 校验预算与链接）"
+              "写清何时触发、做什么、怎样验；例外只在有真实分支时写",
+              "以 Compose 为例，区分同项目健康检查和跨项目就绪重试",
+              "区分当前事实、项目要求、待核实与历史；关键命令、接口、权限和发布门槛就近链接依据。",
+              "能力目录、真实注册和实际调用分开核验；证据冲突时标清范围，不猜。"
             ]
           },
           {
-            "title": "禁止 / 不代表",
+            "title": "不可验证",
             "kind": "bad",
             "points": [
-              "把单次预期拒绝升级为永久全局禁令",
-              "只靠强硬措辞、头衔或冗长重复提高约束"
+              "重复写严禁，但没有范围、例外或检查手段",
+              "把构建目标当成 Compose 服务、把留存代码当成运行入口，或把本地证据当成生产已启用。"
             ]
           }
         ]
       },
       {
+        "id": "evolve",
+        "title": "从真实失败到可复核交付",
+        "type": "flow",
+        "items": [
+          {
+            "title": "核实根因与去向",
+            "body": "先查冲突、范围、实现和自动检查，再决定保留、改写、下沉、自动化或删除。 【分层验收】规则库数据核对与实际客户端行为分开；纯文档不默认全量构建。"
+          },
+          {
+            "title": "分验加载与行为",
+            "body": "干净会话测根、目标与范围外；实际任务测应触发、不应触发及应拒绝。比较执行命令和改动。"
+          },
+          {
+            "title": "同步规则库",
+            "body": "依据变化时同步核对受影响的规则、命令示例与链接。纯文档核对索引和展示；改动 Vue、API 或构建才补工作台检查与构建。"
+          }
+        ]
+      },
+      {
         "id": "creative-writing",
-        "title": "创作指导要留出生长空间",
+        "title": "保留创作空间",
         "type": "compare",
         "items": [
           {
-            "title": "用意图打开创作",
+            "title": "写意图",
             "kind": "good",
             "points": [
-              "从情绪、反差、材质与体验传达设计理念",
-              "区分事实边界、艺术方向和可变建议",
-              "同质化时重审内容组织与视觉隐喻"
+              "用材质、构图和节奏表达选定方向",
+              "区分事实边界、艺术方向和可试验的建议"
             ]
           },
           {
-            "title": "避免把灵感写成禁令",
+            "title": "避免给创意套模板",
             "kind": "bad",
             "points": [
-              "每份设计都用同一章节目录与组件名单",
-              "把示例尺寸、色值和样张变成永久处方",
-              "用更多必须规定一种新的统一创意模板"
+              "样张和示例不是永久处方",
+              "不以新增一批必须项应对风格同质化"
             ]
           }
         ]
       }
-    ]
+    ],
+    "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
   },
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "4b862f4bbb23a86237342fe1ba30c5068f4de699ccadf8aa4f1a12253b43e886",
+    "reviewedSourceHash": "dcc45899c926e13065b7603d29a101f280d1f7d04ff16e4641fcaf79eab8657d",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1176,7 +1191,7 @@
         "items": [
           {
             "title": "修改完整 MD",
-            "body": "保留理念、推理、范例和边界"
+            "body": "保留理念、推理、范例和边界 【按变化范围】文档和语义变更不默认改 Vue；改读写链路或构建配置时才加工作台检查与构建。"
           },
           {
             "title": "复核语义展示",
@@ -1184,11 +1199,11 @@
           },
           {
             "title": "同步当前版本",
-            "body": "正文、语义数据和当前版本索引一起提交到 Git"
+            "body": "rules:sync 核对展示结构及来源指纹，写入索引；不能代替 rules:check。提交时正文、语义数据和索引一起进入 Git。"
           },
           {
             "title": "检查并打开",
-            "body": "bun run rules:sync 更新当前版本索引，通过 rules:check 后在工作台定位改动区"
+            "body": "纯内容同步和检查，工作台可用时查看；变更读写或渲染代码才额外构建。"
           },
           {
             "title": "集中目录",
@@ -1341,8 +1356,8 @@
           },
           {
             "title": "实际提交",
-            "body": "本地链接与跨页锚点校验；提交前使用暂存快照中的工具。",
-            "boundary": "工作区正确不能掩盖漏暂存；语义仍由 AI 核对"
+            "body": "在扫描范围内检查行内本地链接、目录、索引和所需 Vue 文件；提交前可用暂存快照验证，不以工作区代替。",
+            "boundary": "不覆盖工作台 PROJECT-RULES、普通章节锚点或真实 Vue 路由；展示及语义另核验。"
           }
         ]
       },
@@ -1429,7 +1444,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "239887ed49aa911f04d3c889557633d9884fb157f1b11a9bc8f8c60213f37559",
+    "reviewedSourceHash": "5be9bd301239ebeeda6c292d79def50e681d95c8cb95c3084560f05c5e27ccd6",
     "sections": [
       {
         "id": "common",
@@ -1462,7 +1477,7 @@
           {
             "when": "新增子系统",
             "action": "架构 + Docker + 结构 + 涉及的数据/鉴权规范",
-            "evidence": "同步入口导航和局部规则"
+            "evidence": "同步入口导航和局部规则 【验证按风险】纯文档同步版本并核对；纯后端不跑前端检查；变更工作台渲染才加构建。"
           },
           {
             "when": "Schema / 容器 / Gateway",
@@ -1472,7 +1487,7 @@
           {
             "when": "新建、迁移或维护前端",
             "action": "从前端入口读取对应规范并核对白名单",
-            "evidence": "快检每轮运行，类型检查在任务完成与提交前运行，CI 冷启动全量验证。"
+            "evidence": "只在实际触及前端时触发，普通维护用现有局部检查；冷启动由 CI 验收。"
           },
           {
             "when": "API / MCP",
@@ -2115,7 +2130,7 @@
   "memory-local": {
     "kind": "local",
     "intro": "Rust 1.92/Axum 处理记忆与文档，Bun 管理 Vue 前端；保留独立 MCP、原接口和共享向量数据。",
-    "reviewedSourceHash": "52742b71ce24b759298435cbaa293a6f8ad66cec411fd037c71df6caa3c786f9",
+    "reviewedSourceHash": "87399be261327194b77542e840962bb6347153060aa86f1025998c105ea79bde",
     "sections": [
       {
         "id": "stack",
@@ -2124,7 +2139,7 @@
         "items": [
           {
             "title": "业务后端",
-            "body": "server/ · Rust 1.92 + Axum + SQLx；auth/memory/project/policy 四件套，保留 24 个方法/路径与 detail 错误体。"
+            "body": "server/ · Rust 1.92 + Axum + SQLx；保持现有 HTTP 契约，24 条是盘点而非数量上限。"
           },
           {
             "title": "前端",
@@ -2218,7 +2233,7 @@
   "tools-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "6ed14b42261e7aad33fd41d01cfd4457a8200d98de8cc3346d017f89386858a2",
+    "reviewedSourceHash": "78235ff6d56412a2839a05824346ed1cba01e6e078ad59dfcbd0e0e89580070f",
     "sections": [
       {
         "id": "stack",
@@ -2278,7 +2293,7 @@
           {
             "title": "web/",
             "command": "bun run check; bun run build",
-            "note": "Biome + vue-tsc，build 打包；另验证窗口生命周期、应用通信与旧入口"
+            "note": "按改动选窗口、应用协议或旧入口；共享边界改动才组合。"
           },
           {
             "title": "server/",
@@ -2373,7 +2388,7 @@
   "control-local": {
     "kind": "local",
     "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "c8f8942588748cddd30f6ca069f02c05aa7651fd762527ccfe37f7d8becc0047",
+    "reviewedSourceHash": "95c3db3a78bb93b82e93fc0849e00ea91584c713a2a4cb5d3bc933a6ab754991",
     "sections": [
       {
         "id": "stack",
@@ -2468,7 +2483,7 @@
         "items": [
           {
             "title": "独立 Runtime",
-            "body": "低权限执行容器只读临时 capability；PG/HTTP 集成测试与生产发布分开"
+            "body": "Runtime 可独立构建，非当前 control Compose 服务；另行部署时只读临时 capability，不继承控制面权限。"
           },
           {
             "title": "验证依据",
@@ -3534,7 +3549,7 @@
           },
           {
             "title": "生成执行清单",
-            "body": "列服务、镜像时间、变化路径、数据库与依赖动作；有证据就继续，仅询问剩余疑点"
+            "body": "按当前 Compose 服务和实态列发布动作，包含已登记的 skill；control-runtime 是独立镜像构建目标，不是 control Compose 服务键。"
           }
         ]
       },
@@ -3909,7 +3924,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "bc848b3de8735bcb4af563acf8d5702593e1d1695bf9e1099f8502515cebe69f"
+    "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
   },
   "visual-workbench": {
     "kind": "design",
@@ -5777,7 +5792,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "工程项目从首页进入，创作资源以任务清单为准。",
-    "reviewedSourceHash": "bfdd810306013ed0aa8cad364947d9051fa1915d61208f5f5ea1a350d26d04d1",
+    "reviewedSourceHash": "e563f55f5fe457e81530557a29e66f1163d0de322e0afe85e4f2e543bc65e310",
     "sections": [
       {
         "id": "workspace",
@@ -5809,7 +5824,11 @@
           },
           {
             "title": "自动判断归属",
-            "body": "同一任务沿用目录，独立作品新建描述性任务；确实无法归类则暂存 inbox 并附来源说明。"
+            "body": "未定位时用 workbench list 看 ID、标题，结合本次用途选目标。先读通用和目标规则，再按需查 brief 与允许的清单资料；独立目标无合适项目时新建。"
+          },
+          {
+            "title": "处理歧义并遵守约定",
+            "body": "比较候选；仍不明确先完成独立工作。已有作品可附说明暂存 inbox；归属影响生成且无法判断时澄清。遵守项目命名、提示词、状态和记录约定，不自动迁移历史文件。"
           },
           {
             "title": "按内容保存",
@@ -5817,7 +5836,7 @@
           },
           {
             "title": "登记并简短回报",
-            "body": "新生成的创作作品先登记为废稿；用户指定其他状态时遵照指定。已有作品保留状态；反馈后调整，不清楚可询问并建议。"
+            "body": "新生成的创作作品首次登记用 add --discarded；明确指定其他状态时按用户选择，普通导入及已有作品不重置状态。"
           }
         ]
       },
@@ -5828,7 +5847,7 @@
         "items": [
           {
             "title": "确定任务",
-            "body": "独立目标 new；同一迭代沿用任务。在 brief 中写需求与当前方向。"
+            "body": "先检索候选任务和适用约定，按用户指定、同一任务、集合收录范围判断；无合适项目的独立目标才新建。"
           },
           {
             "title": "保存文件",
@@ -5836,11 +5855,11 @@
           },
           {
             "title": "登记产物",
-            "body": "add 保存路径、用途、指纹与事件；新创作作品随后设为废稿，只有预览则登记 pending。"
+            "body": "add 记录路径与指纹并返回产物 ID；新作品用 --discarded，只有预览加 --pending，待取得源文件再补落盘。"
           },
           {
             "title": "检查与交付",
-            "body": "check 检测缺失、变更与漏登记；启动应用打开任务、版本与快照。"
+            "body": "按 add 返回的 ID 核验本次登记与文件指纹；待落盘只确认登记。盲评不看项目总览、历史或全量检查。"
           }
         ]
       },
@@ -5932,7 +5951,7 @@
             "evidence": "待落盘不生成文件链接、不能选用；后续同路径取得文件后更新。"
           },
           {
-            "when": "暂时无法明确所属任务",
+            "when": "已有作品但所属任务仍无法明确",
             "action": "暂存 inbox 并说明待归类",
             "evidence": "不自动批量搬动历史文件。"
           }
@@ -5993,12 +6012,12 @@
           {
             "command": "bun run workbench -- new <任务ID> --title \"名称\"",
             "title": "创建任务",
-            "note": "创建任务目录、说明和清单。"
+            "note": "创建任务目录、说明、清单和最小项目规则。"
           },
           {
             "command": "bun run workbench -- add <任务ID> images/cover-v1.png --source \"本地文件路径\"",
             "title": "保存与登记",
-            "note": "复制并登记；仅预览时改用 --pending。"
+            "note": "新生成作品初次登记加 --discarded；仅预览用 --pending，不加 --source。保留命令返回的产物 ID。"
           },
           {
             "command": "bun run workbench -- status <任务ID> <产物ID或project> archived",
@@ -6006,14 +6025,36 @@
             "note": "更新状态、记录事件；应用读取最新清单。"
           },
           {
-            "command": "bun run workbench:check && bun run workbench:dev",
-            "title": "完整性与入口",
-            "note": "核查完整性后在桌面与窄屏打开任务、版本和快照，查看分组与状态。"
+            "command": "bun run workbench -- check <任务ID> <add返回的产物ID>",
+            "title": "只核验本次产物",
+            "note": "核对本次登记与文件；全量维护使用 workbench:check。仅已运行或本次获授权才核对页面。"
           },
           {
             "command": "bun run workbench:test",
             "title": "管理工具测试",
             "note": "管理工具变更时验证路径、落盘、生命周期与备份。"
+          }
+        ]
+      },
+      {
+        "id": "project-rules",
+        "title": "每个项目有自己的规则",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "已确定创作任务",
+            "action": "先读工作台通用 PROJECT-RULES.md，再读当前任务的 PROJECT-RULES.md；然后按需读本次 brief。",
+            "evidence": "未定位只用 workbench list（仅 ID、标题）结合本次用途。独立盲评不打开工作室总览、完整清单、其他样本及历史。"
+          },
+          {
+            "when": "工程项目已明确范围",
+            "action": "从工作台通用规则定位实际源码，在目标路径加载非空 AGENTS.override.md 或 AGENTS.md；同层优先非空 override。",
+            "evidence": "外部目录须明确授权；工作台不复制进外部项目"
+          },
+          {
+            "when": "缺少项目约定",
+            "action": "沿用工作台通用及适用的上级规则，只在有长期且已确认的差异时补充项目规则。",
+            "evidence": "保留状态与原文件，不猜技术栈、风格或授权"
           }
         ]
       }
@@ -6307,7 +6348,7 @@
         "items": [
           {
             "title": "各子项目开启",
-            "body": "按照前端配置基线引用 app 与 node 项目，统一严格选项，分别指定缓存路径。"
+            "body": "按照前端配置基线引用 app 与 node 项目，统一严格选项，分别指定缓存路径。 【基准触发】只有增量配置变化或需要验证性能主张时才做三组对照。"
           },
           {
             "title": "只保留本地缓存",
@@ -6315,12 +6356,12 @@
           },
           {
             "title": "实测三种场景",
-            "body": "比较冷启动、无改动和典型小改动的中位数。"
+            "body": "仅改动增量配置或验证性能主张时比较三种真实场景。"
           }
         ]
       }
     ],
-    "reviewedSourceHash": "5f12c097aa9561e39c297e2812405c731569a3d9a2aa134b59fb4d9e7913f579"
+    "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
   },
   "frontend-styles": {
     "kind": "rule",
@@ -6566,7 +6607,7 @@
           {
             "when": "SSR 或 SSG",
             "action": "仅在客户端加载包入口",
-            "evidence": "0.2.4 导入即读取 window。"
+            "evidence": "0.2.4 导入即读取 window；其他版本按目标锁文件验证。"
           }
         ]
       },
@@ -6608,7 +6649,7 @@
           },
           {
             "title": "依赖声明",
-            "body": "固定基线检查调用处。需要额外校验依赖声明时，用隔离检查记录 0.2.4 的已知失败，采用经验证的修正版。"
+            "body": "独立验证目标锁定版本的声明；只在目标版本是 0.2.4 时引用该版报错，不要求其他版本复现历史问题。"
           }
         ]
       },
@@ -6619,7 +6660,7 @@
         "items": [
           {
             "title": "结束与卸载",
-            "body": "上游独立 App 模式重复结束会抛 NotFoundError；宿主卸载后新弹窗挂起，多宿主会重复渲染。",
+            "body": "上游独立 App 模式重复结束会抛 NotFoundError；宿主卸载后新弹窗挂起，多宿主会重复渲染。 【旧版本证据】本区只记录 0.2.4；按当前锁定版本验证类型、导航与宿主生命周期，不回退以复现历史报错。",
             "boundary": "清理需幂等，宿主订阅与模式需绑定生命周期。"
           },
           {
@@ -6640,7 +6681,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "4719a53e88a72e920bc10fcf54f86e0189e6da5100e238ffd6fdc78857c59cb8"
+    "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
   },
   "frontend-config": {
     "kind": "rule",
@@ -6654,7 +6695,7 @@
           {
             "when": "普通功能开发",
             "action": "核对并沿用当前项目的生效配置",
-            "evidence": "公共配置默认固定，项目主题、代理和指定入口按需调整。"
+            "evidence": "公共配置默认固定，项目主题、代理和指定入口按需调整。 【按需核对】只有初始化、迁移、工具链升级或配置缺陷才对照本页；普通功能不重铺基线。"
           },
           {
             "when": "新建、迁移、升级或证实配置有缺陷",
@@ -6732,7 +6773,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "aa5103fcefd8164bb10a6e67a563c45ebd6a91a8e50f66d52fd2dd54dd993aa9"
+    "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
   },
   "skill-local": {
     "kind": "local",
@@ -6802,29 +6843,29 @@
         "items": [
           {
             "title": "网页",
-            "body": "skill.ranxin.cc 的 Project Entry 将根路径交给前端，/api/ 交给业务后端。"
+            "body": "skill.ranxin.cc 的 Project Entry 将根路径交给前端，/api/ 交给业务后端。 【当前 Entry】本机 stdio 和 HTTP Agent；不公开远程 MCP、OAuth 元数据及传输路径。"
           },
           {
-            "title": "远程 MCP",
-            "body": "/mcp 使用 Streamable HTTP。Control 校验 skill:read（查询及导出）与 skill:write（管理员上传草稿）。"
+            "title": "远程 MCP 未开放",
+            "body": "当前 Entry 拒绝 /mcp、OAuth 元数据和 /api/skill-transfers/；新增能力不默认打开。"
           },
           {
-            "title": "本机 MCP",
-            "body": "stdio 在本机维护下载缓存，远程入口返回正文与下载信息。"
+            "title": "本机 stdio 与 HTTP Agent",
+            "body": "本机 stdio 经技能 API 验证版本、权限、摘要和缓存；HTTP Agent 按自身接口鉴权。"
           },
           {
-            "title": "文件直传",
-            "body": "MCP 参数只包含路径或元数据。远程工具返回短期传输凭证，本机 HTTP 客户端直接 PUT 或下载 .skill，文件字节不进入会话。"
+            "title": "文件边界",
+            "body": "缓存和数据传输走受授权的现有文件接口，不从历史凭证或旧路径推断可用性。"
           }
         ]
       }
     ],
-    "reviewedSourceHash": "9d6d3ad6ac06b37c6e9a902de40d65ebdc5a5c6e151c1bbeafbcf8e89f046b3e"
+    "reviewedSourceHash": "3404dc6a99fc3920456c7c47e53c9e5471dd43251131795af1acff66771391a7"
   },
   "http-agent": {
     "kind": "rule",
     "intro": "业务接口保留资源语义，Agent 能力走 RPC 前缀；描述来自 OpenAPI，身份来自 SSH 签名。",
-    "reviewedSourceHash": "9cb003953ba8c0463c798f582fd4de3648ebd35ee57bc2d07ae71b574a7a3ad1",
+    "reviewedSourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db",
     "sections": [
       {
         "id": "split",
@@ -6837,14 +6878,15 @@
             "points": [
               "资源路径 + HTTP 方法语义",
               "前端、其它服务按资源读写",
-              "既有资源名不为对齐规范改名"
+              "既有资源名不为对齐规范改名",
+              "【框架与代理】Axum 示例不套到 Actix；同一上游且无抢占时可复用 Entry 路由，Host/Gateway 不加业务路径。"
             ]
           },
           {
             "title": "Agent 能力",
             "kind": "bad",
             "points": [
-              "全部 POST，路径写动作，一个能力一条路径",
+              "全部 POST，路径写动作，一个能力一条路径；OpenAPI 限制的是同一路径同一方法的 Operation",
               "必须暴露 OpenAPI，供 agent 发现",
               "不把资源语义塞进能力路径"
             ]
@@ -6858,7 +6900,7 @@
         "items": [
           {
             "title": "serde struct",
-            "body": "参数类型、必填与默认值由类型定义"
+            "body": "JSON 参数由类型定义；skill 的检查、上传与导入可用二进制请求体，文件夹导出可返回 ZIP。"
           },
           {
             "title": "utoipa 注解",
@@ -6870,7 +6912,7 @@
           },
           {
             "title": "运行时分发",
-            "body": "与 OpenAPI 读取同一张能力表"
+            "body": "OpenAPI 从同一处路由／处理器注册派生，不另维护清单，不要求独立常量表。"
           }
         ]
       },
@@ -6908,7 +6950,7 @@
           },
           {
             "title": "canonical",
-            "body": "六段可解析，方法与路径一致"
+            "body": "六段可解析；skill 签路径及查询串，view 按匹配的路由路径，memory 签路径并拒绝查询串。"
           },
           {
             "title": "时间与正文",
@@ -6924,7 +6966,7 @@
           },
           {
             "title": "权限",
-            "body": "写能力再校验 can_write"
+            "body": "写能力核验 can_write；skill 的发布等超管操作另外核验 can_publish。"
           }
         ]
       },
@@ -6945,8 +6987,8 @@
           },
           {
             "when": "代理层转发",
-            "action": "为 /api/agent 配置精确前缀规则",
-            "evidence": "否则被业务 /api/ 规则接走"
+            "action": "按实际目标判断是否需要更具体的 Entry 路由",
+            "evidence": "与 /api/ 上游不同时分开；同一上游且不抢占时可复用，核验真实处理器。"
           },
           {
             "when": "同一能力 MCP 与 HTTP 并存",

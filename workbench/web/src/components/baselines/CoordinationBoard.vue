@@ -5,6 +5,7 @@ import { useClipboard } from "@vueuse/core";
 import { computed, inject, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
+import { useServices } from "@/components/services/api";
 import { manualTasks } from "@/composables/useCoordination";
 
 const emit = defineEmits<{ compare: [baseline: string] }>();
@@ -17,6 +18,7 @@ const rows = ref<RecordDto[]>([]),
   text = ref(""),
   preview = ref(false);
 const { copy, copied } = useClipboard({ legacy: true });
+const { data: servicesData } = useServices();
 const visible = computed(() =>
   rows.value.filter(
     (row) =>
@@ -81,7 +83,9 @@ const request = computed(() => {
           "下一步：" + (item.next || "请核实待完成项并给出安排"),
           "结束时列出改动、验证结果和风险。不要自动提交或推送。",
         ].join("\n")
-      : "请检查 Ranxin 仓库" +
+      : (servicesData.value.repositoryRoot
+          ? "请检查 " + servicesData.value.repositoryRoot + " 目录"
+          : "请先读取当前工作目录（pwd）下的工作台目录，") +
           (project.value ? "中 " + project.value + " 项目" : "") +
           "的本机任务、基线和未提交变更，梳理待办、并行修改风险和建议的下一步。先只读检查，不修改文件或执行发布。",
   );

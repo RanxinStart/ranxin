@@ -42,10 +42,13 @@ bun run workbench -- add personal-home images/cover-v1.png --source "D:\实际�
 # HTML 直接写入 projects/personal-home/html/v1/index.html 后登记
 bun run workbench -- add personal-home html/v1/index.html --title "主页方案一"
 bun run workbench -- list
-# 用 list 或应用中显示的真实产物 ID 替换 a-...
+# list 只列 ID 和标题；维护时可用 list --details 读取完整登记
+# 新生成作品首次登记时加 --discarded；已有作品按原状态保存
+# 用 add 返回的真实产物 ID 替换 a-...（盲评逐件查，不打开工作室总览）
+bun run workbench -- check personal-home a-...
 bun run workbench -- status personal-home a-... selected
 bun run workbench -- status personal-home project archived
-bun run workbench:check
+bun run workbench:check # 全量维护时使用，不用于独立盲评
 ```
 
 add、status 成功后无需重新生成页面，刷新应用即可看到最新清单。所有命令也可在任意目录通过 bun 加脚本绝对路径运行；源文件相对路径按当前终端目录解释。

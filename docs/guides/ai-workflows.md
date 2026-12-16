@@ -16,7 +16,7 @@
 3. 由 control 管理域名到 Entry 的映射，不向 Host/Gateway 添加业务路径。
 4. 需要 Schema 时按 [迁移规范](../standards/database-migrations.md)增加并注册脚本；同项目依赖使用健康检查，跨项目依赖验证重试与就绪逻辑。
 5. 按 [统一鉴权](../standards/unified-auth.md)接入 control，按 [凭证规范](../standards/secrets-management.md)维护加密配置参照。
-6. 添加该子系统 `AGENTS.md`（实际工作目录、构建/测试命令、局部约定），更新根导航表；不写未经核验的“正在运行”状态。
+6. 添加该子系统 `AGENTS.md`，记录实际工作目录、验证命令和局部约定；更新根导航的局部规则链接，不推断部署状态。
 7. 完成本地验证与规则检查；部署后的验证仅在部署已授权时执行。
 
 ## 3. Schema 变更
@@ -38,7 +38,7 @@
 
 ## 6. 新建前端或 API
 
-- 先读 [前端技术规范及分项入口](../preferences/frontend.md)，按任务查阅编码、样式和弹窗规范。新建及迁移按规定配置脚本，局部维护执行适用的快检、增量类型检查和 CI 冷启动检查。实现通用组合式逻辑前，按 [VueUse 使用规范](../standards/vueuse.md) 查找可复用 API。
+- 涉及前端时从 [前端技术规范](../preferences/frontend.md) 只读命中的章节。新建或迁移按基线配置，局部维护跑现有相关检查，CI 负责冷启动验证。仅改后端 API 不触发前端工具链。新增通用组合式逻辑时先查 [VueUse](../standards/vueuse.md)。
 - 新增直接依赖前核对 [依赖白名单](../standards/dependency-allowlist.md)。未列项先请用户确认。
 - 模块结构、业务数据经 API 获取、审计和路由前缀遵循 [结构规范](../standards/backend-frontend-structure.md)。框架特有路由及中间件路径按实际挂载层核实，不套用其他框架写法。
 - 保持健康检查和登录可达；`me`、登出和 token 验证等处理器各自校验必要身份。
@@ -66,7 +66,7 @@
 
 ## 9. 纯文档与规则
 
-按 [规则编写指南](how-to-write-ai-rules.md)与 [版本及可视化约定](rule-visualization.md)维护完整正文和语义图示数据。修改后同步当前版本索引，提交时让 Markdown、视觉数据和索引一同留痕；执行 `bun run rules:sync`、`bun run rules:check` 与 `git diff --check` 后，交付工作台规则库入口并定位改动区。无需为此执行业务服务构建、真实迁移或部署。
+按 [规则编写指南](how-to-write-ai-rules.md#5-ranxin-规则维护的完成条件) 和 [版本及可视化约定](rule-visualization.md) 执行。正文与语义一同更新；纯文档不默认构建工作台，更不启动业务服务或部署。
 
 ## 10. 构建与发布
 

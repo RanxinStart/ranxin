@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { errorMessage } from "@/api";
 import { loadRegistry } from "@/apiRegistry";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
+import { useServices } from "@/components/services/api";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 
 const route = useRoute(),
@@ -69,22 +70,28 @@ const attributes = computed(() => {
       }
     : {};
 });
+const { data: servicesData } = useServices();
 const prompt = computed(() => {
   const e = current.value;
   const id = JSON.stringify(e?.dir);
+  const home = servicesData.value.repositoryRoot;
+  const at = home ? "请在 " + home + " 目录" : "请先读取当前工作目录（pwd）下的工作台目录";
   return {
     edit:
-      "请在 Ranxin 仓库核对项目 " +
+      at +
+      "核对项目 " +
       id +
       " 的登记资料，先询问我要调整的字段和新值，确认后仅更新该项目并核验，保留其余项目及待办。",
     state:
-      "请在 Ranxin 仓库" +
+      at +
       (e?.state === "archived" ? "恢复" : "逻辑归档") +
       "项目 " +
       id +
       "，仅变更登记状态，不删除或移动任何源文件。核验并报告变更。",
     todo:
-      "请先询问我希望添加或完成的待办，核对 Ranxin 项目 " +
+      "请先询问我希望添加或完成的待办，" +
+      at +
+      "核对项目 " +
       id +
       " 当前待办后按我的说明更新，保留其余记录。",
   };
@@ -130,7 +137,12 @@ onMounted(refresh);
       </button>
       <CopyInstruction
         label="复制新建指令"
-        instruction="请在 Ranxin 仓库新建并登记一个项目。先向我确认名称、用途和所在分组，检查目录是否重复，仅建立约定的基础目录与说明文件，登记后核验结果。"
+        :instruction="
+          (servicesData.repositoryRoot
+            ? '请在 ' + servicesData.repositoryRoot + ' 目录'
+            : '请先读取当前工作目录（pwd）下的工作台目录') +
+          '新建并登记一个项目。先向我确认名称、用途和所在分组，检查目录是否重复，仅建立约定的基础目录与说明文件，登记后核验结果。'
+        "
       />
     </header>
     <div v-if="error" role="alert" class="p-4 text-ochre">{{ error }}</div>
@@ -263,7 +275,9 @@ onMounted(refresh);
             <CopyInstruction
               label="复制登记指令"
               :instruction="
-                '请检查 Ranxin 仓库已有目录 ' +
+                (servicesData.repositoryRoot
+                  ? '请检查 ' + servicesData.repositoryRoot + ' 目录已有目录 '
+                  : '请先读取当前工作目录（pwd）下的工作台目录，检查已有目录 ') +
                 JSON.stringify(dir) +
                 '，确认资料后将其登记到项目清单，不移动文件或执行启动脚本。'
               "

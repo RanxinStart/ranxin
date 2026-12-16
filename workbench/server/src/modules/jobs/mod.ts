@@ -12,6 +12,8 @@ import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 
 import { catalog } from "./catalog.ts";
 import { devServices } from "./dev.ts";
+import { localUrl, probe } from "./health.ts";
+import { sczqController } from "./lifecycle.ts";
 
 type Job = {
   id: string;
@@ -133,6 +135,7 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
   let stopEpoch = 0;
   const registry = catalog(root);
   const dev = devServices(root, listening, signal, registry);
+  const lifecycle = sczqController(registry, listening, dev.record);
   const jobs: Job[] = [];
   const pending: { job: Job; steps: Step[] }[] = [];
   let running = false;
@@ -180,32 +183,72 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
     {
       method: "GET",
       segments: ["api", "services"],
-      handler: async () => {
+      handler: async ({ req }) => {
         const projects = registry.mine();
         const rows = registry.read();
-        const states = await dev.status([
-          ...eligible().filter((d) => projects.some((p) => p.dir === d)),
-          ...rows.map((r) => r.id),
+        const [sczq, checks, states] = await Promise.all([
+          lifecycle.status(),
+          Promise.all(
+            rows
+              .filter((r) => r.kind === "health")
+              .map(async (row) => {
+                const endpoint = await probe(
+                  {
+                    id: "health",
+                    label: "HTTP 健康检查",
+                    url: row.url ?? "",
+                  },
+                  req.socket.localPort ?? config.port,
+                );
+                return {
+                  dir: row.id,
+                  name: row.name,
+                  project: row.project,
+                  path: row.path,
+                  port: row.port,
+                  kind: row.kind,
+                  manual: true,
+                  externalId: row.externalId,
+                  externalName: row.externalName,
+                  state: endpoint.ok ? "running" : "failed",
+                  busy: endpoint.status !== null,
+                  probes: [endpoint],
+                  managedExternally: true,
+                  canStart: false,
+                  canStop: false,
+                  canRestart: false,
+                };
+              }),
+          ),
+          dev.status([
+            ...eligible().filter((d) => projects.some((p) => p.dir === d)),
+            ...rows.map((r) => r.id),
+          ]),
         ]);
         return jsonResult({
+          repositoryRoot: root,
           projects,
           events: dev.events,
-          services: states.map((state) => {
-            const row = rows.find((r) => r.id === state.dir);
-            const project = projects.find((p) => p.dir === state.dir);
-            return {
-              ...state,
-              name: row?.name ?? project?.name ?? state.dir,
-              path: row?.path ?? (project ? join(project.path, "web") : state.dir),
-              instance: dev.instance(state.dir),
-              issue: dev.issue(state.dir),
-              externalId: row && !row.project ? (row.externalId ?? row.id) : undefined,
-              externalName: row && !row.project ? (row.externalName ?? row.name) : undefined,
-              project: row?.project ?? state.dir,
-              kind: row?.kind ?? "vite",
-              manual: !!row,
-            };
-          }),
+          services: [
+            ...sczq,
+            ...checks,
+            ...states.map((state) => {
+              const row = rows.find((r) => r.id === state.dir);
+              const project = projects.find((p) => p.dir === state.dir);
+              return {
+                ...state,
+                name: row?.name ?? project?.name ?? state.dir,
+                path: row?.path ?? (project ? join(project.path, "web") : state.dir),
+                instance: dev.instance(state.dir),
+                issue: dev.issue(state.dir),
+                externalId: row && !row.project ? (row.externalId ?? row.id) : undefined,
+                externalName: row && !row.project ? (row.externalName ?? row.name) : undefined,
+                project: row?.project ?? state.dir,
+                kind: row?.kind ?? "vite",
+                manual: !!row,
+              };
+            }),
+          ],
         });
       },
     },
@@ -222,7 +265,12 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
         const input = (await readJsonBody(req, 4096)) as Record<string, unknown>;
         if (!input || typeof input !== "object") throw new AppError(400, "参数无效");
         const { action, id } = input;
+        if (id === lifecycle.id) {
+          await lifecycle.execute(input);
+          return jsonResult({ ok: true }, 202);
+        }
         if (action === "add") {
+          if (input.kind === "health") localUrl(input.url, req.socket.localPort ?? config.port);
           const row = registry.add(input);
           dev.record(row.id, "已登记服务");
           return jsonResult(row);

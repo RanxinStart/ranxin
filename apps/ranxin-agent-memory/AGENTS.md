@@ -5,7 +5,7 @@
 ## 实现与边界
 
 - `server/` 使用 Rust 1.92 + Axum + SQLx，按 `modules/{auth,memory,project,policy}/` 四件套分层；`web/` 是 Bun + Vue + Vite；`mcp-rust/` 是独立 Rust rmcp + Axum 服务。目录职责见 [结构规范](../../docs/standards/backend-frontend-structure.md)。
-- 保留原有 24 个 HTTP 方法/路径契约、分页与 `detail` 错误格式；MCP 通过后端 API 访问数据，不因后端同为 Rust 而合并容器或直连数据库。
+- 保持已发布 HTTP 方法、路径、分页和 `detail` 错误格式的兼容；24 条是既有盘点，不是接口数量上限。MCP 通过后端 API 访问，不合并容器或直连数据库。
 - 登录仅代理 control，验证共享 HS256 JWT；control 不可达返回 503，拒绝或限流不能回退本地账号。旧 `ADMIN_USER` / `ADMIN_PASS` 不再消费，配置维护按 [统一鉴权](../../docs/standards/unified-auth.md)与 [凭证规范](../../docs/standards/secrets-management.md)执行，不为清理旧变量自动读取或重加密凭证。
 - 客户端 IP 仅信任 `MEMORY_TRUSTED_PROXY_IPS` 中逗号分隔的精确 IP，默认列表为空。只有 socket 对端在信任列表中才解析 `X-Forwarded-For`，从右向左剥离明确登记的 Entry / Gateway / Host 代理 IP；否则使用 socket 对端，保持安全但多个客户端可能共享限流桶。部署前核对实际代理地址并在授权配置维护中登记，不自动修改 `.env`。
 - 委托头 `X-MCP-Delegation` 优先于 API Key 和 Bearer；委托校验失败必须拒绝，不降级为服务身份。请求身份保持隔离，API Key 正向缓存最长 60 秒。

@@ -2,10 +2,19 @@
 
 适用于仓内项目、外部服务和协作记录。页面上的“复制 AI 请求”只把文本复制到本机剪贴板，尚未发送给任何工具，不会直接登记、启动或移除服务。用户把请求发给具有本机访问权限的 AI 后，AI 可按以下步骤操作并回报验证结果。页面继续支持查看、搜索、启停与运行已登记的工程检查。
 
+## 对接方式
+
+复制的请求由工作台填入其所在仓库的绝对路径（形如 `D:\MY-Project\ranxin`），不写死仓库名。AI 收到后按此顺序对齐，再执行用户授权的操作：
+
+1. 以请求中写出的路径为准，读取该目录下 `workbench/AI-MANAGEMENT.md`（即本文件）与 `workbench/scripts/manage.ts`。工作台只属于这一个仓库，不同机器或目录初始化后路径会不同，一律以请求里给出的路径为准，不从旧记忆或仓库名推断。若任务另涉及源码，按[工作台项目规则](PROJECT-RULES.md)进入该工程；登记资料仅用于定位。
+2. 若该路径不存在或找不到上述文件，先停下并说明请求中的路径，请用户确认工作台所在目录；不要按仓库名去猜测或搜索其它路径，也不要在错误目录里运行管理命令。
+3. 确认目录后再按本文规则查询、写入、复查。用户请求里指向的外部目录只在对话中明确指定后才登记；仓内项目仅限 `projects`、`experiments`、`packages`、`clients` 下的单级目录。
+4. 页面文案里的“复制 AI 登记请求”只提供上下文，不构成授权。授权来自用户在这次对话中明确说的话。
+
 ## 用户可以直接说
 
 - “把 projects/demo 这个已有目录登记为『演示项目』，登记后不要启动。”
-- “把我刚指定的外部目录登记为『演示站』，只监测 5101 端口，不扫描其他目录。”
+- “把我刚指定的外部目录登记成一项服务，名称、类型和端口你按目录内容判断，不扫描其它目录。”
 - “移除演示站 5101 的服务登记，项目文件保留。若仍在运行，先告诉我。”
 - “为 workbench 记录一个待办，负责人是我，目标是检查新工作区，验收条件是 390px 下能看到全部主操作。”
 
@@ -13,7 +22,7 @@
 
 ## 本地命令
 
-从 Ranxin 仓库根目录运行，依赖 Bun 和当前工作台 API。默认连接 http://127.0.0.1:4320，仅支持用 WORKBENCH_PORT 修改本机端口，拒绝重定向。先核对工作台进程属于目标仓库。用户要求停机时保留停机状态，不要为了检查而自动启动。没有运行中的工作台时报告连接受阻。
+从「对接方式」确认的工作台仓库根目录运行，依赖 Bun 和当前工作台 API。默认连接 http://127.0.0.1:4320，仅支持用 WORKBENCH_PORT 修改本机端口，拒绝重定向。先核对工作台进程属于当前目录这个仓库。用户要求停机时保留停机状态，不要为了检查而自动启动。没有运行中的工作台时报告连接受阻。
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -44,6 +53,18 @@ $registry = bun $tool projects | ConvertFrom-Json
 
 ### 服务登记
 
+#### SCZQ 项目脚本
+
+先运行 `bun $tool services` 查询 `lifecycle-sczq`。SCZQ 作为一套外部服务登记，禁止再把其中的前端、后端或跑批登记成独立进程。当前适配器仅支持这套已核对的 PowerShell 入口。脚本更新时，先检查变更和来源，再用本地命令 `sczq-register` 传入 script 绝对路径、经核对的 sha256 和布尔值 withBatch。该命令只登记，不启动。项目脚本的路径和指纹保存在本机，不能从网页提交可执行命令。
+
+工作台直接调用 `07-脚本/sczq-dev.ps1 -Action Start|Restart|Stop`，仅在启动或重启并选择跑批时追加 `-WithBatch`。停止、重启请求携带当前实例 ID。批量停止和退出工作台不向项目脚本发出停止请求。检查前端 3258 的 /bizhub/ 返回 HTTP 200，后端 8058 的 /health 还需 JSON status 为 ok。两个端点通过不能证明跑批在线，数据库心跳以业务管理台为准。工作台不连接业务数据库。启动失败时只输出预定义错误类别，详细信息在项目 .local 下各角色的 .err.log。
+
+#### 独立 HTTP 监测
+
+对仅需 HTTP 监测的项目，使用 `service-add` 指定 kind 为 `health`、目录、名称和 url，例如 `http://127.0.0.1:5101/health`。端口默认从 URL 提取，不跟随重定向，只有 HTTP 200 算通过。不启动或停止进程。
+
+#### 普通服务
+
 读取 /api/services，只输出项目、服务 ID、分组、运行类型、端口和状态等摘要。仓内项目按真实目录自动发现；未识别的入口由 AI 按授权登记。外部项目不自动加入仓库项目清单。服务登记需要明确的本机绝对目录，仅登记服务所需目录，不扫描父目录。监测类型 watch 只检查端口，不代表监听器属于这个项目。
 
 ```powershell
@@ -51,10 +72,19 @@ $directory = (Resolve-Path -LiteralPath 'projects/demo').Path
 @{project='projects/demo';name='页面预览';path=$directory;kind='vite';port=5100} | ConvertTo-Json -Compress | bun $tool service-add
 ```
 
-外部服务首次登记指定 externalName；同一外部项目后续登记使用 services 输出的 externalId。禁止通过相同名字猜测同一项目。可选类型 vite、python、watch，Python 需指定 entry 为当前目录内的文件名，并能读取 HOST 与 PORT。启动前应确认代码可信。登记不会执行程序。
+外部服务由用户只给出本机目录绝对路径并确认归属，其余字段由 AI 读取该目录后推断，不要逐项向用户索要：
+
+- `name`：用目录名，用户另有说法时用他的说法。
+- `kind`：目录内有 `vite.config.ts` 且 `package.json` 的 `dev` 脚本为 vite → `vite`；有能读取 `HOST` 与 `PORT` 的 `.py` 入口 → `python`；其余 → `watch`（只监测端口，不代表监听器属于该项目）。
+- `port`：从 `services` 已登记端口中挑一个未占用的，范围 1024–65535，避开保留端口 4311、4320、4531–4536，并确认本机没有其它进程监听。
+- `entry`：仅 `python` 需要，取目录内该 `.py` 文件名。
+- 分组：`externalName` 可省略，省略后工作台用服务名作分组名；只有用户明确要挂到某个已有外部项目时，才传 `services` 输出里的 `externalId`，禁止按同名猜测。
+
+推断只读用户给出的目标目录，不扫描父目录、不读取无关文件。写入前把推断结果一句话报给用户确认；确认后才登记。启动前应确认代码可信，登记本身不会执行程序。
 
 ```powershell
-@{externalName='演示站';name='端口监测';path='D:\Demo\web';kind='watch';port=5101} | ConvertTo-Json -Compress | bun $tool service-add
+# 下列字段由 AI 读目标目录推断后填入，用户只需给出 path
+@{name='页面预览';path='D:\Demo\web';kind='watch';port=5101} | ConvertTo-Json -Compress | bun $tool service-add
 bun $tool services
 ```
 

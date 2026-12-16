@@ -1,6 +1,6 @@
 # 函数式弹窗使用规范与源码审查
 
-Ranxin Vue 前端的业务弹窗和命令式弹出统一通过 `@stardev/fn-component-gen` 调用，组件放在 `src/popup/{type}/`。组件内部使用 Reka UI 原语，样式遵守 [前端样式规范](frontend-styles.md)。本指南核对的是本地 `stardev` 仓库 `packages/fn-component-gen` 的 `ca736cf` 及 npm `0.2.4`。 [npm 发布包](https://www.npmjs.com/package/@stardev/fn-component-gen/v/0.2.4)
+Ranxin Vue 前端的业务弹窗和命令式弹出统一通过 `@stardev/fn-component-gen` 调用，组件放在 `src/popup/{type}/`。组件内部使用 Reka UI 原语，样式遵守 [前端样式规范](frontend-styles.md)。先查目标 `bun.lock` 的解析版本。单宿主、取消、端到端权限和结果校验是项目边界；下面的源码审查只记录 `0.2.4`（`ca736cf`），不要求其他版本复现旧报错或降级。 [npm 发布包](https://www.npmjs.com/package/@stardev/fn-component-gen/v/0.2.4)
 
 ## 接入模式
 
@@ -113,7 +113,7 @@ onBeforeUnmount(() => props.signal.removeEventListener("abort", cancel));
 ## 类型兼容验收
 
 - 接入或升级时按 [前端配置基线](frontend-config.md#typescript) 运行 `vue-tsc --build`，用项目自有 Props 和结果类型核对实际调用。`0.2.4` 的声明问题已知，业务代码禁止使用其 `FnComponentProps` 作为类型事实来源。返回值从 `unknown` 收窄。
-- 基线 `skipLibCheck: true` 是固定选项。要求校验第三方声明的项目应在独立检查中复现并记录 `0.2.4` 的报错，采用经验证的修正版后再通过该项验收。禁止为接入库放宽应用源码检查或隐去依赖检查失败。
+- 基线 `skipLibCheck: true` 不等于依赖声明已测试。需要校验第三方声明时，以目标锁定版本做独立检查，实测类型、导航、重复结束和宿主生命周期；仅目标为 `0.2.4` 时才引用该版本记录。不要放宽应用检查或隐去失败。
 
 ## 0.2.4 源码审查
 

@@ -45,16 +45,19 @@ ssh -o BatchMode=yes -o ConnectTimeout=12 -o StrictHostKeyChecking=yes ranxin 'i
 
 仅在用户要求实际发布且触发本节条件时执行远程调查；维护本文不需要访问生产。先记录服务器仓库的 HEAD 和工作区状态。目标明确且记录可信时，只检查目标服务及实际依赖；目标不明时，先一次性取得本仓库容器摘要，再对候选深入检查。首次建档、共享输入影响不明或记录与运行实态冲突时才扩大到全部相关 Compose 项目，不把全仓逐容器调查作为每次发布的固定步骤。以 Compose 文件、容器的 `com.docker.compose.project` / `com.docker.compose.service` 标签和实际镜像为准，避免跨项目同名 `server` / `web` 混淆。
 
-当前清单用于定位，发布时仍须复核实际文件及容器：
+仓内 Compose 清单用于定位，不代表已经上线；发布时仍须复核实际文件及容器：
 
 | 应用 / 基础设施 | Compose 文件（相对仓库根） | 服务键 | 特殊依赖 |
 | --- | --- | --- | --- |
 | view | `apps/ranxin-view/docker-compose.yaml` | `web`、`server`、`mcp-doc`、`nginx` | 共享 PG、统一认证；`files/docs` 是挂载内容 |
 | tools | `apps/ranxin-tools/docker-compose.yaml` | `web`、`server`、`nginx` | 共享 PG、统一认证；鉴权策略是挂载内容 |
 | memory | `apps/ranxin-agent-memory/docker-compose.yaml` | `web`、`server`、`mcp`、`nginx` | 共享 PG、统一认证；保留模型卷 |
-| control | `apps/ranxin-control/docker-compose.yaml` | `web`、`server`、`mcp-runtime`、`nginx` | 共享 PG；生成 Gateway 配置并管理生命周期；MCP 独立执行 |
+| control | `apps/ranxin-control/docker-compose.yaml` | `web`、`server`、`nginx` | 共享 PG；生成 Gateway 配置并管理生命周期 |
+| skill | `apps/ranxin-skill/docker-compose.yaml` | `web`、`server`、`nginx` | 共享 PG、统一认证；技能包放入 Control 文件中心 |
 | data | `infra/ranxin-data/docker-compose.yaml` | `db-admin-web`、`db-admin-server`、`nginx`、`postgres-data` | 后端负责迁移；PG 使用外部镜像且保留数据卷 |
 | Gateway | `docker-compose.yml` | `gateway` | 域名 → Project Entry；生成配置由 control 管理 |
+
+`control-runtime` 是 `bun run docker:list` 中的独立镜像构建目标，不是 control Compose 服务键。不要对它执行该 Compose 的服务操作；如现场另有独立部署，按实际配置与授权核实。
 
 每个服务至少记录：容器名、运行状态和健康状态、容器实际 `.Image` ID、该镜像的 `.Created`、配置引用的镜像名及其当前 ID、已有的源提交标识。镜像的 `.Created` 是可用的构建产物时间线索；容器 `.Created` / `.State.StartedAt` 分别表示创建和启动，不能代替构建时间。外部 PG 镜像的创建时间也不代表本项目最后一次发布。
 

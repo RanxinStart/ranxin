@@ -56,7 +56,7 @@ server/src/
 | 子系统 | 当前结构 | 维护边界 |
 |---|---|---|
 | `apps/ranxin-view/server` | Actix 的等效 handler/service/model 分层，历史重构见 commit `8309891` | 沿用 Actix；不套用 Axum 路由语法 |
-| `apps/ranxin-agent-memory/server` | Rust 1.92 + Axum + SQLx，`modules/{auth,memory,project,policy}/` 四件套 | 保留 24 个 HTTP 方法/路径、分页和 `detail` 错误契约；不合并 MCP 容器或改变共享 Schema |
+| `apps/ranxin-agent-memory/server` | Rust 1.92 + Axum + SQLx，`modules/{auth,memory,project,policy}/` 四件套 | 按当前路由清单保护已发布的 HTTP 方法、路径、分页和 `detail` 错误契约；不合并 MCP 容器或改变共享 Schema |
 
 记忆后端的本地向量推理与 LLM HTTP 客户端独立于 handler；阻塞推理采用有界执行，不能阻塞异步 HTTP 处理器。沿用原 512 维 ONNX 产物时仍须核对 tokenizer、截断、pooling 和归一化，模型名称相同不证明历史向量已兼容。目录或运行时替换不授权删除数据库、模型卷和历史归档。
 
@@ -68,7 +68,7 @@ server/src/
 
 ### §2.1 Vue 3 前端 — 目录结构
 
-**[MANDATORY]** 所有新建 Vue 3 前端**必须**遵循以下目录结构：
+新建 Vue 前端按下列职责划分目录。树中的业务模块名与文件拆分是示例；保留层级、跨模块与 API 边界。已有页面的局部修复不触发目录重构。
 
 ```
 web/src/

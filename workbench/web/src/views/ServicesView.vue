@@ -19,8 +19,9 @@ import {
   Terminal,
   X,
 } from "@lucide/vue";
+import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useClipboard, useElementSize, useStorage } from "@vueuse/core";
-import { computed, inject, nextTick, type Ref, ref, watch } from "vue";
+import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import {
@@ -28,12 +29,19 @@ import {
   fault,
   kinds,
   labels,
+  managedHere,
   message,
+  monitoring,
+  ports,
+  probeSummary,
   type Service,
   status,
   useServices,
 } from "@/components/services/api";
+import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useWindowView } from "@/composables/windowView";
+import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 
 const { data, last, offline, refresh, perform } = useServices();
 const project = inject<Ref<string>>("v5Project", ref(""));
@@ -58,10 +66,11 @@ watch(search, () => {
 const density = useStorage("ranxin:v5:services:density", "44");
 const openEmpty = ref(false),
   closed = ref(new Set<string>());
-const confirm = ref<{ action: string; rows: Service[] }>();
+const view = useWindowView();
+const asking = ref(false);
 let focusSource: HTMLElement | null = null;
 const owner = (s: Service) => s.project || s.externalId || s.dir;
-const managed = computed(() => data.value.services.filter(active));
+const managed = computed(() => data.value.services.filter(managedHere));
 const others = computed(
   () => new Set(data.value.services.filter((s) => !s.project).map(owner)).size,
 );
@@ -81,24 +90,36 @@ const totals = computed(() => [
   {
     id: "idle",
     label: "未启动",
-    count: scope.value.filter((s) => s.state === "idle" && s.kind !== "watch").length,
+    count: scope.value.filter((s) => s.state === "idle" && !monitoring(s)).length,
   },
-  { id: "watch", label: "监测", count: scope.value.filter((s) => s.kind === "watch").length },
+  { id: "watch", label: "监测", count: scope.value.filter(monitoring).length },
 ]);
 const match = (...fields: (string | number)[]) =>
   fields.join(" ").toLowerCase().includes(search.value.trim().toLowerCase());
 const rows = computed(() =>
   scope.value.filter((s) => {
-    if (!match(s.name, s.path, s.port, groupName(s), kinds[s.kind], s.project)) return false;
+    if (
+      !match(
+        s.name,
+        s.path,
+        s.port,
+        groupName(s),
+        kinds[s.kind],
+        s.project,
+        ports(s),
+        ...(s.probes ?? []).map((p) => p.url),
+      )
+    )
+      return false;
     switch (filter.value) {
       case "issues":
         return fault(s);
       case "running":
         return active(s);
       case "idle":
-        return s.kind !== "watch" && s.state === "idle";
+        return !monitoring(s) && s.state === "idle";
       case "watch":
-        return s.kind === "watch";
+        return monitoring(s);
       default:
         return true;
     }
@@ -142,6 +163,9 @@ const icon = {
   stopping: LoaderCircle,
   watch: Activity,
   silent: Circle,
+  healthy: CheckCircle2,
+  unhealthy: AlertTriangle,
+  partial: AlertTriangle,
 };
 function reset() {
   filter.value = "all";
@@ -151,7 +175,6 @@ function reset() {
   note.value = "";
   draft.value = "";
   error.value = "";
-  confirm.value = undefined;
 }
 watch(
   project,
@@ -212,8 +235,8 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
   const scope = external.value
     ? "外部项目" + (s?.externalId ? "分组 " + s.externalId : "（仅限我在对话中指定的目录）")
     : id
-      ? "仓内项目 " + id
-      : "我在对话中指定的 Ranxin 仓内项目";
+      ? "当前工作目录内项目 " + id
+      : "我在对话中指定的项目（限当前工作目录内）";
   const task =
     mode === "remove" && s
       ? "仅移除服务登记 ID " +
@@ -224,10 +247,13 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
       : "为" +
         scope +
         "登记一项服务。先核对目录、入口、端口及归属，缺少信息时询问我；不要自动启动。";
+  const home = data.value.repositoryRoot;
   draft.value =
-    "请按 Ranxin 仓库 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再" +
+    (home
+      ? "请按 " + home + " 目录下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再"
+      : "先读取当前工作目录（pwd）下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再") +
     task +
-    "完成后复查并告知结果。";
+    "完成后复查并告知结果。找不到该文档时先停下并说明路径，不要猜测其它仓库。";
   note.value = "未发送，请复制给 AI。";
   try {
     if (!navigator.clipboard?.writeText) throw new Error("clipboard");
@@ -238,25 +264,70 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
   }
   root.value?.scrollTo({ top: 0 });
 }
-function ask(action: string, items: Service[]) {
-  confirm.value = { action, rows: [...items] };
-  nextTick(() => root.value?.querySelector<HTMLElement>("[data-cancel]")?.focus());
+async function ask(action: string, items: Service[], withBatch?: boolean) {
+  if (asking.value || sending.value || offline.value || !items.length) return;
+  asking.value = true;
+  const title =
+    action === "stopAll"
+      ? "停止所有分组的工作台托管服务？"
+      : action === "stop"
+        ? "通过项目脚本停止整套服务？"
+        : (action === "start" ? "启动" : "重启") +
+          "整套服务" +
+          (withBatch ? "（含跑批）" : "（不含跑批）") +
+          "？";
+  try {
+    const approved = await useFunctionComponent({
+      viewId: view ?? "default",
+      component: markRaw(ServiceConfirmDialog),
+      props: {
+        title,
+        description:
+          action === "stopAll" ? "不会停止项目脚本管理的服务或仅监测的进程。" : undefined,
+        lines: items.map(
+          (row) =>
+            (row.project ? "我的项目" : "其他项目") +
+            " / " +
+            groupName(row) +
+            " · " +
+            row.name +
+            " · " +
+            ports(row),
+        ),
+        confirmText:
+          action === "start" ? "确认启动" : action === "restart" ? "确认重启" : "确认停止",
+        tone: action === "stop" || action === "stopAll" ? "danger" : "neutral",
+      },
+    });
+    if (approved !== true) return;
+  } catch {
+    return;
+  } finally {
+    asking.value = false;
+  }
+  await run(action, items[0], items, withBatch);
 }
-async function run(action: string, row?: Service) {
-  if (sending.value) return;
+async function run(action: string, row?: Service, items: Service[] = [], withBatch?: boolean) {
+  if (sending.value || offline.value || (row && monitoring(row))) return;
   sending.value = true;
   error.value = "";
   try {
     await perform(
       action === "stopAll"
-        ? { action, instances: confirm.value?.rows.map((s) => s.instance) }
-        : { action, id: row?.dir, instance: row?.instance },
+        ? { action, instances: items.map((s) => s.instance) }
+        : {
+            action,
+            id: row?.dir,
+            instance: row?.instance,
+            ...(row?.kind === "lifecycle" && action !== "stop"
+              ? { withBatch: withBatch ?? row.withBatch ?? true }
+              : {}),
+          },
     );
   } catch (e) {
     error.value = errorMessage(e);
     await refresh();
   } finally {
-    confirm.value = undefined;
     sending.value = false;
   }
 }
@@ -294,6 +365,7 @@ function changeTab(value: boolean) {
             type="button"
             class="btn-quiet"
             :disabled="!managed.length || sending || !!offline"
+            title="仅停止工作台托管的进程，跳过独立监测与项目脚本"
             @click="ask('stopAll', managed)"
           >
             <Square :size="13" />全部停止
@@ -301,7 +373,7 @@ function changeTab(value: boolean) {
           <button
             type="button"
             class="btn"
-            :disabled="sending || !!offline"
+            :disabled="sending || !!offline || asking"
             @click="requestAI('add', external ? '' : project)"
           >
             <Copy :size="16" />复制 AI 登记请求
@@ -343,38 +415,6 @@ function changeTab(value: boolean) {
           刷新
         </button>
       </div>
-      <section
-        v-if="confirm"
-        class="rounded-lg border border-ochre/40 bg-surface p-4"
-        aria-label="操作确认"
-        @keydown.esc="confirm = undefined"
-      >
-        <h2 class="font-semibold">停止所有分组的托管服务？</h2>
-        <ul class="my-2 max-h-40 overflow-auto text-sm text-ink-soft">
-          <li v-for="row in confirm.rows" :key="row.dir">
-            {{ row.project ? "我的项目" : "其他项目" }} / {{ groupName(row) }} · {{ row.name }} ·
-            {{ row.port }}
-          </li>
-        </ul>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            data-cancel
-            class="btn-quiet"
-            :disabled="sending"
-            @click="confirm = undefined"
-          >
-            取消
-          </button><button
-            type="button"
-            class="btn-quiet text-ochre"
-            :disabled="sending"
-            @click="run(confirm.action, confirm.rows[0])"
-          >
-            确认停止
-          </button>
-        </div>
-      </section>
       <section v-if="note" role="status" class="rounded-lg bg-accent-soft p-3 text-sm text-accent">
         <div class="flex items-center justify-between gap-3">
           <strong>{{ note }}</strong
@@ -491,7 +531,7 @@ function changeTab(value: boolean) {
                               {{ s.name }}
                             </div>
                             <div class="font-mono text-[11px] text-ink-soft @xl:hidden">
-                              {{ kinds[s.kind] }} · :{{ s.port }}
+                              {{ kinds[s.kind] }} · {{ ports(s) }}
                             </div>
                           </div>
                         </button>
@@ -499,13 +539,18 @@ function changeTab(value: boolean) {
                       <td class="hidden text-ink-soft @2xl:table-cell">{{ kinds[s.kind] }}</td>
                       <td class="hidden font-mono text-xs @xl:table-cell">
                         <a
-                          v-if="s.state === 'running' && s.busy"
+                          v-if="
+                            !s.managedExternally &&
+                            !s.probes?.length &&
+                            s.state === 'running' &&
+                            s.busy
+                          "
                           :href="'http://127.0.0.1:' + s.port"
                           target="_blank"
                           rel="noreferrer"
                           class="inline-flex items-center gap-1 text-accent"
                           >{{ s.port }}<ArrowUpRight :size="13" /></a
-                        ><span v-else>{{ s.port }}</span>
+                        ><span v-else class="break-words">{{ ports(s) }}</span>
                       </td>
                       <td>
                         <button
@@ -522,31 +567,38 @@ function changeTab(value: boolean) {
                               'motion-safe:animate-spin':
                                 s.state === 'starting' || s.state === 'stopping',
                             }"
-                          />{{ labels[status(s)] }}
+                          />{{ labels[status(s)]
+                          }}<small v-if="s.kind === 'lifecycle'" class="hidden @2xl:inline">{{
+                            probeSummary(s)
+                          }}</small>
                         </button>
                       </td>
                       <td class="pr-2 @2xl:pr-4">
                         <div class="flex items-center justify-end gap-1">
                           <button
-                            v-if="s.state === 'running'"
+                            v-if="managedHere(s) && s.state === 'running'"
                             type="button"
                             class="hidden rounded p-1.5 text-ink-soft hover:bg-paper-deep @2xl:block"
                             title="重启"
                             :aria-label="'重启 ' + s.name"
-                            :disabled="sending || !!offline"
+                            :disabled="sending || !!offline || asking"
                             @click="run('restart', s)"
                           >
                             <RotateCw :size="14" />
                           </button>
                           <button
                             v-if="
-                              s.kind === 'watch' || s.state === 'missing' || s.state === 'occupied'
+                              monitoring(s) ||
+                              s.kind === 'lifecycle' ||
+                              s.managedExternally ||
+                              s.state === 'missing' ||
+                              s.state === 'occupied'
                             "
                             type="button"
                             class="action"
                             @click="show(s)"
                           >
-                            查看
+                            {{ s.kind === "lifecycle" ? "管理" : "查看" }}
                           </button>
                           <button
                             v-else
@@ -661,43 +713,57 @@ function changeTab(value: boolean) {
           <p class="my-3 rounded-lg bg-paper px-3 py-2.5 text-xs leading-5 text-ink-soft">
             {{ message(current) }}
           </p>
-          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-[13px]">
+          <ServiceEndpoints
+            v-if="current.kind === 'lifecycle' || current.kind === 'health'"
+            :key="current.dir"
+            :row="current"
+            :disabled="sending || !!offline || asking"
+            @execute="(action, batch) => current && ask(action, [current], batch)"
+          />
+          <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-[13px]">
             <dt>项目</dt>
             <dd class="break-all">{{ groupName(current) }}</dd>
             <dt>来源</dt>
             <dd>
               {{ current.project ? "Ranxin" : "其他项目" }} ·
-              {{ current.manual ? "按需登记" : "自动配置" }}
+              {{
+                current.managedExternally ? "独立管理" : current.manual ? "按需登记" : "自动配置"
+              }}
             </dd>
             <dt>方式</dt>
             <dd>{{ kinds[current.kind] }}</dd>
-            <dt>地址</dt>
-            <dd class="break-all font-mono text-xs">
-              <a
-                v-if="current.state === 'running' && current.busy"
-                class="text-accent"
-                :href="'http://127.0.0.1:' + current.port"
-                target="_blank"
-                rel="noreferrer"
-                >127.0.0.1:{{ current.port }}
-                ↗</a
-              ><span v-else>127.0.0.1:{{ current.port }}</span>
-            </dd>
+            <template v-if="!current.probes?.length"
+              ><dt>地址</dt>
+              <dd class="break-all font-mono text-xs">
+                <a
+                  v-if="current.state === 'running' && current.busy"
+                  class="text-accent"
+                  :href="'http://127.0.0.1:' + current.port"
+                  target="_blank"
+                  rel="noreferrer"
+                  >127.0.0.1:{{ current.port }}
+                  ↗</a
+                ><span v-else>127.0.0.1:{{ current.port }}</span>
+              </dd>
+            </template>
             <dt>目录</dt>
             <dd class="break-all font-mono text-xs leading-5">{{ current.path }}</dd>
           </dl>
           <div class="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
             <button
-              v-if="current.state === 'running'"
+              v-if="managedHere(current) && current.state === 'running'"
               type="button"
               class="btn-quiet"
-              :disabled="sending || !!offline"
+              :disabled="sending || !!offline || asking"
               @click="run('restart', current)"
             >
               重启
             </button>
             <button
-              v-if="!current.project || projectNames.has(current.project)"
+              v-if="
+                current.kind !== 'lifecycle' &&
+                (!current.project || projectNames.has(current.project))
+              "
               type="button"
               class="btn-quiet"
               @click="requestAI('add', current.project, current)"
@@ -705,10 +771,10 @@ function changeTab(value: boolean) {
               <Copy :size="14" />复制同项目登记请求
             </button>
             <button
-              v-if="current.manual && !active(current)"
+              v-if="current.kind !== 'lifecycle' && current.manual && !active(current)"
               type="button"
               class="btn-quiet text-ochre"
-              :disabled="sending || !!offline"
+              :disabled="sending || !!offline || asking"
               @click="requestAI('remove', current.project, current)"
             >
               复制 AI 移除请求
@@ -762,14 +828,17 @@ dt,
 .tone-silent {
   @apply text-ink-soft;
 }
+.tone-healthy,
 .tone-running,
 .tone-watch {
   @apply text-emerald-700 dark:text-emerald-300;
 }
+.tone-unhealthy,
 .tone-failed,
 .tone-lost {
   @apply text-red-700 dark:text-red-300;
 }
+.tone-partial,
 .tone-missing {
   @apply text-ochre;
 }

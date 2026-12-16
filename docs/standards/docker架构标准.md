@@ -18,7 +18,7 @@ COPY --from=my-web-app:latest /usr/share/nginx/html /usr/share/nginx/html
 ### ✅ 最佳实践 (必须遵循)
 **纯粹的代理与独立的服务端**：
 * **前端/静态服务容器**：应当自己在其 `Dockerfile` 中将产物打包进轻量级 Web 服务器（如 `nginx:alpine`）并独立运行，暴露 80 端口。
-* **网关/反向代理容器**：只负责将流量按照路由规则分发。在配置文件中直接使用 `proxy_pass http://<前端容器名>;` 即可。网关内部**绝对不要**塞入静态页面文件。
+* **代理边界**：Host 只按域名到 Gateway，Gateway 只按域名到 Project Entry。只有 Project Entry 按业务路径代理前端等项目服务；任何代理不拷贝其他服务的前端构建产物。
 
 同一 Dockerfile 内从已声明阶段执行 `COPY --from=builder` 正常允许；禁止的是依赖另一个由 Compose 并发构建的服务镜像产物。
 
