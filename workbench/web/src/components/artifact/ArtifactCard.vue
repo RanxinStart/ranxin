@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Braces, Code2, FileText, Image, Info } from "@lucide/vue";
+import { Braces, Code2, FileText, Image, Info, Video } from "@lucide/vue";
 import { computed } from "vue";
 import StatusTag from "@/components/base/StatusTag.vue";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
@@ -12,7 +12,7 @@ defineEmits<{
   open: [artifact: ArtifactView, trigger: EventTarget | null];
   inspect: [artifact: ArtifactView];
 }>();
-const icons = { html: Code2, json: Braces, file: FileText, image: Image, svg: Image };
+const icons = { html: Code2, json: Braces, file: FileText, image: Image, svg: Image, video: Video };
 const available = computed(() => availableFile(props.artifact));
 const preview = computed(() => available.value && canPreviewArtifact(props.artifact));
 const page = computed(
@@ -83,14 +83,14 @@ const page = computed(
       <span v-if="artifact.drift === 'missing'">文件缺失</span>
       <span v-else-if="artifact.drift === 'changed'">内容已变</span>
       <span v-if="artifact.versionConflict">版本标记冲突</span>
-      <a
+      <button
         v-if="available && artifact.kind === 'image' && artifact.fileUrl"
-        :href="artifact.fileUrl"
-        target="_blank"
-        rel="noopener noreferrer"
+        type="button"
         class="text-accent hover:underline"
-        >原图</a
+        @click="$emit('open', artifact, $event.currentTarget)"
       >
+        看原图
+      </button>
     </div>
     <p
       v-if="artifact.note"

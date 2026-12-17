@@ -1,13 +1,14 @@
+import { DESKTOP_ORIGIN, DESKTOP_PORT } from "@shared/ports";
 import { createSharedComposable, useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { ref, shallowRef, watch } from "vue";
 import { client, errorMessage } from "@/api";
 
 // 复制给 AI 的请求需指向当前窗口，不把桌面端写操作误发给同机的开发端。
 export function withDesktopEndpoint(text: string, origin = window.location.origin): string {
-  if (origin !== "http://127.0.0.1:4321" && origin !== "http://localhost:4321") return text;
+  if (origin !== DESKTOP_ORIGIN && origin !== `http://localhost:${DESKTOP_PORT}`) return text;
   return (
     text +
-    "\n本次工作台是 Windows 日常版：使用本机 API http://127.0.0.1:4321（WORKBENCH_PORT=4321）。"
+    `\n本次工作台是 Windows 日常版：使用本机 API ${DESKTOP_ORIGIN}（WORKBENCH_PORT=${DESKTOP_PORT}）。`
   );
 }
 

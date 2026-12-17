@@ -7,7 +7,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "@lucide/vue";
-import { refDebounced, useStorage } from "@vueuse/core";
+import { refDebounced } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { errorMessage, fetchProjects } from "@/api";
@@ -19,6 +19,7 @@ import StudioFolderFilters from "@/components/project/StudioFolderFilters.vue";
 import StudioFolderState from "@/components/project/StudioFolderState.vue";
 import { orderStudioProjects } from "@/components/project/studioSort";
 import { useStudioTitles } from "@/composables/useStudioTitles";
+import { usePreference } from "@/lib/desktopPreferences";
 
 import { STATUS_CLASSES, STATUS_OPTIONS } from "@/lib/status";
 import type { ArtifactStatus, ProjectSummary } from "@/types/workbench";
@@ -33,7 +34,7 @@ const viewModes = [
 const titles = useStudioTitles();
 const emit = defineEmits<{ dismiss: [] }>();
 const filtersOpen = ref(false);
-const sortPreference = useStorage("ranxin:v5:studio:sort:1", "updatedAt");
+const sortPreference = usePreference("ranxin:v5:studio:sort:1", "updatedAt");
 const byCreation = computed(() => sortPreference.value === "createdAt");
 const sortBy = computed(() => (byCreation.value ? "createdAt" : "updatedAt"));
 const sortHint = computed(() =>

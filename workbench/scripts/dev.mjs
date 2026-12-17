@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { DESKTOP_PORT } from "../shared/ports.ts";
 import { buildNative, checkDesktopPorts } from "./desktop.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -58,9 +59,9 @@ async function main() {
       backendPort < 1024 ||
       backendPort > 65535 ||
       backendPort === 4311 ||
-      backendPort === 4321
+      backendPort === DESKTOP_PORT
     )
-      throw new Error("桌面开发模式需要有效、且不同于 4311、4321 的后端端口");
+      throw new Error(`桌面开发模式需要有效、且不同于 4311、${DESKTOP_PORT} 的后端端口`);
     await checkDesktopPorts(4311, backendPort);
     const executable = buildNative("debug");
     // 首次编译较久，启动前再检查一次，避免接管期间启动的服务。

@@ -81,20 +81,30 @@ defineExpose({ focusTitle: () => title.value?.focus() });
       >
         <component :is="artifact.kind === 'json' ? Braces : Eye" :size="15" aria-hidden="true" />
         {{
-          artifact.kind === "json" ? "预览 JSON" : artifact.kind === "svg" ? "预览 SVG" : "预览图片"
+          artifact.kind === "json"
+            ? "预览 JSON"
+            : artifact.kind === "svg"
+              ? "预览 SVG"
+              : artifact.kind === "video"
+                ? "播放视频"
+                : "预览图片"
         }}
       </button>
       <WorkbenchLink
-        v-if="artifact.kind === 'html' || artifact.kind === 'image'"
+        v-if="artifact.kind === 'html'"
         :href="artifact.fileUrl"
         external
         class="btn-quiet"
-        :class="artifact.kind === 'image' ? 'ml-2' : ''"
       >
-        {{ artifact.kind === "html" ? "打开页面" : "打开原图" }}
+        打开页面
       </WorkbenchLink>
       <template
-        v-if="artifact.kind === 'file' || artifact.kind === 'json' || artifact.kind === 'svg'"
+        v-if="
+          artifact.kind === 'file' ||
+          artifact.kind === 'json' ||
+          artifact.kind === 'svg' ||
+          artifact.kind === 'video'
+        "
       >
         <button
           type="button"

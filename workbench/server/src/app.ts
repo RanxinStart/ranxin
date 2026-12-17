@@ -1,6 +1,7 @@
 import { existsSync, lstatSync } from "node:fs";
 import { createServer, type RequestListener, type Server } from "node:http";
 import { join, resolve, sep } from "node:path";
+import { DESKTOP_PORT } from "../../shared/ports.ts";
 import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
@@ -12,6 +13,7 @@ import { gitRoutes } from "./modules/git/mod.ts";
 import { insightsRoutes } from "./modules/insights/mod.ts";
 import { jobsRoutes } from "./modules/jobs/mod.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
+import { preferenceRoutes } from "./modules/preferences/mod.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
 import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
@@ -75,6 +77,7 @@ function routesOf(config: WorkbenchConfig, signal: AbortSignal, reveal?: RevealF
       segments: ["api", "health"],
       handler: () => jsonResult({ ok: true }),
     },
+    ...preferenceRoutes(config),
     ...baselineRoutes(config),
     ...projectRoutes(config),
     ...registryRoutes(config),
@@ -123,6 +126,7 @@ export function createWorkbenchServer(
         !url.pathname.startsWith("/api/") &&
         !url.pathname.startsWith("/files/")
       ) {
+        if (config.desktopProfileBase) res.setHeader("X-Frame-Options", "DENY");
         // 仅网页开发请求交给 Vite；API 和已登记文件仍由上面的工作台路由处理。
         if (livePage) {
           livePage(req, res);
@@ -131,7 +135,7 @@ export function createWorkbenchServer(
         sendResult(
           req,
           res,
-          staticResult(config.webDist, url.pathname, req.socket.localPort === 4321),
+          staticResult(config.webDist, url.pathname, req.socket.localPort === DESKTOP_PORT),
         );
         return;
       }

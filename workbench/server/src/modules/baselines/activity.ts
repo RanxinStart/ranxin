@@ -35,6 +35,7 @@ export async function activity(root: string) {
     return {
       id,
       displayName: task.displayName,
+      updatedAt: task.updatedAt,
       owner,
       status,
       conflicts,

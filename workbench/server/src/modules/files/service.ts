@@ -2,12 +2,13 @@ import { spawn } from "node:child_process";
 import { existsSync, lstatSync } from "node:fs";
 import { AppError } from "../../error.ts";
 import { loadProject } from "../../lib/manifest.ts";
-import { contentTypeOf, isHtml, isPreviewImage, isSvg } from "../../lib/mime.ts";
+import { contentTypeOf, isHtml, isMp4, isPreviewImage, isSvg } from "../../lib/mime.ts";
 import { artifactPath, toSlash } from "../../lib/paths.ts";
 
 export interface RegisteredFile {
   file: string;
   contentType: string;
+  size: number;
   headers: Record<string, string>;
 }
 
@@ -69,8 +70,12 @@ export function resolveRegisteredFile(
     headers["content-security-policy"] = HTML_CSP;
   } else if (isSvg(normalized)) {
     headers["content-security-policy"] = SVG_CSP;
-  } else if (!isPreviewImage(normalized) && !/\.(?:css|m?js)$/i.test(normalized)) {
+  } else if (
+    !isPreviewImage(normalized) &&
+    !isMp4(normalized) &&
+    !/\.(?:css|m?js)$/i.test(normalized)
+  ) {
     headers["content-disposition"] = "attachment";
   }
-  return { file, contentType: contentTypeOf(normalized), headers };
+  return { file, contentType: contentTypeOf(normalized), headers, size: stat.size };
 }

@@ -29,7 +29,7 @@ const error = ref("");
 const snapshotError = ref("");
 const snapshotLoading = ref(false);
 
-const mobileContent = ref(true);
+const historyOpen = ref(false);
 
 let requestToken = 0;
 let projectRequestToken = 0;
@@ -47,14 +47,6 @@ const activeVersion = computed<VersionView | null>(
   () => project.value?.versions.find((version) => version.key === activeVersionKey.value) ?? null,
 );
 
-function latestVersion(data: ProjectDetail): VersionView | null {
-  let latest: VersionView | null = null;
-  for (const version of data.versions) {
-    if (!latest || version.updatedAt > latest.updatedAt) latest = version;
-  }
-  return latest;
-}
-
 function activateVersion(key: string | null, syncQuery: boolean): void {
   activeVersionKey.value = key;
   activeSnapshotId.value = null;
@@ -63,7 +55,7 @@ function activateVersion(key: string | null, syncQuery: boolean): void {
   requestToken += 1;
   snapshotLoading.value = false;
   if (syncQuery) {
-    mobileContent.value = true;
+    historyOpen.value = false;
     void router.push({ query: key ? { version: key } : {} });
   }
 }
@@ -95,7 +87,7 @@ function activateSnapshot(snapshotId: string, syncQuery: boolean): void {
   snapshot.value = null;
   snapshotError.value = "";
   if (syncQuery) {
-    mobileContent.value = true;
+    historyOpen.value = false;
     void router.push({ query: { snapshot: snapshotId } });
   }
   void loadSnapshot(snapshotId);
@@ -106,15 +98,15 @@ function applyRouteQuery(data: ProjectDetail): void {
   const querySnapshot = typeof route.query.snapshot === "string" ? route.query.snapshot : null;
   if (querySnapshot && data.snapshots.some((entry) => entry.id === querySnapshot)) {
     if (activeSnapshotId.value !== querySnapshot) activateSnapshot(querySnapshot, false);
-    mobileContent.value = true;
+    historyOpen.value = false;
     return;
   }
   const matchedVersion = data.versions.find((entry) => entry.key === queryVersion);
-  const key = matchedVersion?.key ?? latestVersion(data)?.key ?? null;
+  const key = matchedVersion?.key ?? null;
   if (activeSnapshotId.value || activeVersionKey.value !== key) {
     activateVersion(key, false);
   }
-  mobileContent.value = true;
+  historyOpen.value = false;
 }
 
 async function load(): Promise<void> {
@@ -145,7 +137,7 @@ async function load(): Promise<void> {
 watch(
   id,
   () => {
-    mobileContent.value = true;
+    historyOpen.value = false;
     if (id.value) void load();
     else {
       projectRequestToken += 1;
@@ -187,10 +179,11 @@ watch(
       </p>
       <div class="flex min-h-0 flex-1">
         <aside
-          class="min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-paper/85 @min-[640px]/project:w-46 @min-[640px]/project:border-r @min-[640px]/project:border-line @min-[960px]/project:w-52"
-          :class="mobileContent ? 'hidden @min-[640px]/project:flex' : 'flex'"
+          v-if="historyOpen"
+          class="flex min-h-0 w-full shrink-0 flex-col overflow-y-auto bg-paper/85 @min-[640px]/project:w-56 @min-[640px]/project:border-r @min-[640px]/project:border-line @min-[960px]/project:w-64"
         >
           <VersionRail
+            :artifacts="project.artifacts"
             :versions="project.versions"
             :snapshots="project.snapshots"
             :active-version="activeVersionKey"
@@ -212,7 +205,7 @@ watch(
         </aside>
         <div
           class="min-h-0 min-w-0 flex-1 flex-col"
-          :class="mobileContent ? 'flex' : 'hidden @min-[640px]/project:flex'"
+          :class="historyOpen ? 'hidden @min-[640px]/project:flex' : 'flex'"
         >
           <div v-if="snapshotLoading" class="m-auto text-sm text-ink-soft">正在读取快照…</div>
           <EmptyState v-else-if="snapshotError" title="无法读取快照" :description="snapshotError"
@@ -225,7 +218,15 @@ watch(
               重新加载
             </button></EmptyState
           >
-          <VersionDetail v-else :project="project" :version="activeVersion" :snapshot="snapshot" />
+          <VersionDetail
+            v-else
+            :project="project"
+            :version="activeVersion"
+            :snapshot="snapshot"
+            :history-open="historyOpen"
+            @toggle-history="historyOpen = !historyOpen"
+            @select-version="activateVersion($event, true)"
+          />
         </div>
       </div>
     </template>
@@ -244,11 +245,11 @@ watch(
       <template v-if="project">
         <button
           type="button"
-          class="flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-accent hover:bg-accent-soft @min-[640px]/project:hidden"
-          :aria-expanded="!mobileContent"
-          @click="mobileContent = !mobileContent"
+          class="flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-accent hover:bg-accent-soft"
+          :aria-expanded="historyOpen"
+          @click="historyOpen = !historyOpen"
         >
-          <PanelLeft :size="14" aria-hidden="true" />{{ mobileContent ? "版本与快照" : "返回内容" }}
+          <PanelLeft :size="14" aria-hidden="true" />{{ historyOpen ? "收起历史" : "版本与快照" }}
         </button>
         <StatusTag class="ml-auto" :status="project.status" />
         <span class="truncate">{{ project.artifacts.length }} 件资源</span>

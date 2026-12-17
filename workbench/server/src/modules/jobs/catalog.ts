@@ -14,6 +14,7 @@ import {
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { validCwd } from "../../../../../scripts/engineering.mts";
+import { DESKTOP_PORT } from "../../../../shared/ports.ts";
 import { AppError } from "../../error.ts";
 import { localUrl } from "./health.ts";
 
@@ -164,7 +165,7 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       !Number.isInteger(port) ||
       port < 1024 ||
       port > 65535 ||
-      [4311, 4320, 4321, 4531, 4532, 4533, 4534, 4535, 4536].includes(port) ||
+      [4311, 4320, DESKTOP_PORT, 4531, 4532, 4533, 4534, 4535, 4536].includes(port) ||
       !["vite", "python", "bun", "watch", "health"].includes(String(kind)) ||
       typeof kind !== "string"
     )

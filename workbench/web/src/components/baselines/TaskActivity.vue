@@ -4,7 +4,8 @@ import { computed, nextTick, ref, watch } from "vue";
 import EmptyState from "@/components/base/EmptyState.vue";
 import TaskCheckHistory from "@/components/baselines/TaskCheckHistory.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
-import { leaseExpired, queueSummary } from "@/lib/aiTasks";
+import { leaseExpired, queueSummary, recentTasks } from "@/lib/aiTasks";
+import { formatDateTime } from "@/lib/format";
 import type { ActivityDto } from "@/types/aiTasks";
 
 const props = defineProps<{ data: ActivityDto; busy: boolean }>();
@@ -12,12 +13,11 @@ const emit = defineEmits<{ compare: [baseline: string] }>();
 const now = useNow({ interval: 10000 });
 const selected = ref("");
 const summary = computed(() => queueSummary(props.data, now.value.getTime()));
-const result = computed(
-  () => props.data.results.find((r) => r.id === selected.value) ?? props.data.results[0],
-);
+const result = computed(() => props.data.results.find((r) => r.id === selected.value));
+const ordered = computed(() => recentTasks(props.data.tasks));
 
 const tasks = computed(() =>
-  props.data.tasks.map((task) => ({
+  ordered.value.map((task) => ({
     ...task,
     expired: leaseExpired(task, now.value.getTime()),
     latest: props.data.results.find((r) => r.id === task.checkId),
@@ -49,11 +49,18 @@ function resetFilter() {
   query.value = "";
   filter.value = "";
 }
-async function inspect(id: string) {
+const trigger = ref<HTMLElement>();
+async function inspect(event: MouseEvent, id?: string) {
+  if (!id) return;
+  trigger.value = event.currentTarget as HTMLElement;
   selected.value = id;
   await nextTick();
   history.value?.focus({ preventScroll: true });
-  history.value?.scrollIntoView({ block: "nearest" });
+}
+async function closeHistory() {
+  selected.value = "";
+  await nextTick();
+  trigger.value?.focus({ preventScroll: true });
 }
 watch(
   () => result.value?.id,
@@ -64,25 +71,38 @@ const coverage = {
   unknown: "覆盖未知",
   outside: "范围内无改动",
   unchecked: "范围内未执行",
-  none: "暂无检查记录",
+  none: "暂无验证记录",
 };
 </script>
 
 <template>
   <div
-    class="grid min-h-full grid-cols-1 items-start text-[13px] @min-[760px]/app:h-full @min-[760px]/app:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @min-[760px]/app:grid-rows-1 @min-[760px]/app:items-stretch"
+    class="grid h-full grid-cols-1 grid-rows-1 text-[13px]"
+    :class="{ '@min-[760px]/app:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]': result }"
   >
     <section
-      class="flex min-h-0 min-w-0 flex-col border-b border-line bg-paper/50 @min-[760px]/app:border-r @min-[760px]/app:border-b-0"
+      class="min-h-0 min-w-0 flex-col border-line bg-paper/50"
+      :class="result ? 'hidden @min-[760px]/app:flex @min-[760px]/app:border-r' : 'flex'"
       aria-label="任务队列"
     >
       <header class="shrink-0 border-b border-line p-3 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <h2 class="font-semibold">执行中 {{ summary.active }} · 排队中 {{ queued }}</h2>
-          <span :class="summary.conflicting ? 'text-ochre' : 'text-ink-soft'"
-            >冲突 {{ summary.conflicting }}</span
+          <span v-if="summary.conflicting" class="text-ochre">冲突 {{ summary.conflicting }}</span>
+          <span v-if="summary.total" class="ml-auto text-ink-soft">最近更新优先</span>
+          <button
+            v-if="data.results.length"
+            type="button"
+            class="rounded-md px-2 py-1 text-accent hover:bg-accent-soft"
+            :aria-expanded="!!result"
+            @click="result ? closeHistory() : inspect($event, data.results[0]?.id)"
           >
+            验证记录 · {{ data.results.length }}
+          </button>
         </div>
+        <p v-if="data.invalid && !result" role="alert" class="mt-2 text-ochre">
+          已跳过 {{ data.invalid }} 条无效验证记录。
+        </p>
         <div v-if="summary.total" class="mt-2 flex items-center gap-1">
           <input
             v-model="query"
@@ -103,7 +123,7 @@ const coverage = {
         <ul
           v-if="visible.length"
           ref="queue"
-          class="max-h-80 min-h-0 flex-1 divide-y divide-line overflow-auto @min-[760px]/app:max-h-none"
+          class="min-h-0 flex-1 divide-y divide-line overflow-auto"
         >
           <li
             v-for="task in visible"
@@ -135,6 +155,14 @@ const coverage = {
               范围冲突 · {{ task.conflicts.join("、") }}
             </p>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <time
+                v-if="task.updatedAt"
+                class="tabular-nums text-ink-soft"
+                :datetime="task.updatedAt"
+                :title="new Date(task.updatedAt).toLocaleString()"
+                >{{ formatDateTime(task.updatedAt) }}
+                更新</time
+              >
               <span class="break-all text-ink-soft"
                 >{{ task.owner || "待分配" }}
                 · {{ task.pathCount }} 个路径范围</span
@@ -154,12 +182,11 @@ const coverage = {
                 type="button"
                 class="ml-auto text-accent hover:underline"
                 :aria-pressed="result?.id === task.latest.id"
-                @click="inspect(task.latest.id)"
+                @click="inspect($event, task.latest.id)"
               >
                 {{ task.latest.freshness === "stale" ? "已过期 · " : "" }}
                 {{ coverage[task.coverage] ?? "覆盖未知" }} →
               </button>
-              <span v-else class="ml-auto text-ink-soft">暂无检查记录</span>
             </div>
           </li>
         </ul>
@@ -186,12 +213,18 @@ const coverage = {
       />
     </section>
     <section
+      v-if="result"
       ref="history"
       tabindex="-1"
-      aria-label="检查历史"
-      class="min-h-0 min-w-0 px-3 pb-3 outline-none @min-[760px]/app:overflow-auto"
+      aria-label="验证记录"
+      class="min-h-0 min-w-0 overflow-auto px-3 pb-3 outline-none"
     >
-      <TaskCheckHistory :data="data" :result="result" @select="selected = $event" />
+      <TaskCheckHistory
+        :data="data"
+        :result="result"
+        @select="selected = $event"
+        @close="closeHistory"
+      />
     </section>
   </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Columns2, Keyboard, Layers, Moon, Search, Sun } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
-import { onKeyStroke, useDark, useNow, useStorage } from "@vueuse/core";
+import { onKeyStroke, useDark, useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
 import DesktopControls from "@/components/desktop/DesktopControls.vue";
 import DesktopDock from "@/components/desktop/DesktopDock.vue";
@@ -10,6 +10,7 @@ import { useDesktopDock } from "@/composables/useDesktopDock";
 import { hasOverlay, useNativeDesktop } from "@/composables/useNativeDesktop";
 import { useWorkspace } from "@/composables/useWorkspace";
 import { type DesktopPosition, normalizeDesktopPosition } from "@/lib/desktopPosition";
+import { usePreference } from "@/lib/desktopPreferences";
 import { WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
 import DesktopV5 from "@/views/DesktopV5.vue";
 import ApplicationWindow from "./ApplicationWindow.vue";
@@ -23,6 +24,7 @@ const {
   windowApp,
   closing,
   finishClose,
+  changeWindow,
   active,
   phone,
   focus,
@@ -40,15 +42,11 @@ const {
   canScope,
 } = useWorkspace();
 const { items: dockItems, togglePin } = useDesktopDock(tabs);
-const dark = useDark({ storageKey: "ranxin:theme" });
-const desktopPosition = useStorage<DesktopPosition>(
-  "ranxin:v5:desktop:position:1",
-  "center",
-  undefined,
-  {
-    serializer: { read: normalizeDesktopPosition, write: (value) => value },
-  },
-);
+const colorMode = usePreference<"light" | "dark" | "auto">("ranxin:theme", "auto");
+const dark = useDark({ storageRef: colorMode });
+const desktopPosition = usePreference<DesktopPosition>("ranxin:v5:desktop:position:1", "center", {
+  serializer: { read: normalizeDesktopPosition, write: (value) => value },
+});
 const now = useNow({ interval: 15000 });
 const clock = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit",
@@ -256,7 +254,7 @@ onKeyStroke("Escape", (e) => {
         @minimize="requestWindow({ type: 'minimize', id: item.id })"
         @update="update(item.id, $event)"
         @open="requestWindow({ type: 'open', target: $event })"
-        @change="Object.assign(item, $event)"
+        @change="changeWindow(item, $event)"
       />
       <RouterView v-if="$route.name === 'workbench'" name="catalog" @dismiss="dismissStudio" />
       <FunctionGenView />

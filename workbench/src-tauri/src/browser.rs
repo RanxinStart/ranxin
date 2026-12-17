@@ -24,7 +24,7 @@ fn allowed(url: &Url) -> bool {
         || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|ip| {
             ip.is_loopback() || matches!(ip, std::net::IpAddr::V6(v6) if v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback()))
         });
-    !loopback || !matches!(url.port_or_known_default(), Some(4311 | 4320 | 4321))
+    !loopback || !matches!(url.port_or_known_default(), Some(4311 | 4320 | 23600))
 }
 
 fn open(main: &Webview, url: Url, area: tauri::Rect) -> Result<Webview, String> {
@@ -178,10 +178,10 @@ mod tests {
             "https://user:pass@example.org",
             "http://ipc.localhost",
             "http://tauri.localhost",
-            "http://127.0.0.1:4321/api/jobs",
+            "http://127.0.0.1:23600/api/jobs",
             "http://localhost.:4320",
             "http://[::1]:4311",
-            "http://[::ffff:127.0.0.1]:4321",
+            "http://[::ffff:127.0.0.1]:23600",
         ] {
             assert!(!allowed(&Url::parse(raw).unwrap()), "{raw}");
         }

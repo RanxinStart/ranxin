@@ -53,7 +53,7 @@ impl Server {
             .ok_or("未找到 scripts/desktop.mjs。请将 workbench.exe 放回工作台根目录。")?;
         let bun = installed_bun().ok_or("未找到 Bun。请检查本机 Bun 安装或重新构建桌面版。")?;
         TcpListener::bind(("127.0.0.1", PORT)).map_err(|_| {
-            format!("无法使用本机端口 {PORT}。请检查工作台是否已打开，或端口是否被占用。")
+            format!("无法使用本机端口 {PORT}。请检查工作台是否正在启动或端口是否被占用。未接管或关闭其他进程。")
         })?;
 
         let child = Command::new(bun)

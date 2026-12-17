@@ -623,3 +623,52 @@ describe("static hosting", () => {
     expect((await fetch(`${base}/assets/missing.js`)).status).toBe(404);
   });
 });
+
+test("registered MP4 streams a byte range and rejects missing or unpublished files", async () => {
+  const { root, dir } = workspace();
+  const clip = saved(dir, "attachments/clip.MP4", "0123456789");
+  saved(dir, "attachments/unregistered.mp4");
+  const missing = saved(dir, "attachments/missing.mp4");
+  unlinkSync(join(dir, missing.path));
+  writeManifest(dir, [clip, missing, pending("attachments/pending.mp4")]);
+  const url = await serve(root);
+  const detail = (await (await fetch(url + "/api/projects/home")).json()) as {
+    project: {
+      artifacts: Array<{ id: string; kind: string; fileUrl: string; previewUrl: string | null }>;
+    };
+  };
+  const entry = detail.project.artifacts.find((item) => item.id === clip.id);
+  expect(entry).toMatchObject({ kind: "video", previewUrl: null });
+  const media = url + entry?.fileUrl;
+  const head = await fetch(media, { method: "HEAD" });
+  expect(head.status).toBe(200);
+  expect(head.headers.get("content-type")).toBe("video/mp4");
+  expect(head.headers.get("content-disposition")).toBe("inline");
+  expect(head.headers.get("content-length")).toBe("10");
+  expect(head.headers.get("accept-ranges")).toBe("bytes");
+  expect(await head.text()).toBe("");
+  const full = await fetch(media);
+  expect(full.status).toBe(200);
+  expect(await full.text()).toBe("0123456789");
+  for (const [range, expectedHeader, expectedBody] of [
+    ["bytes=2-5", "bytes 2-5/10", "2345"],
+    ["bytes=-2", "bytes 8-9/10", "89"],
+    ["bytes=8-", "bytes 8-9/10", "89"],
+  ] as const) {
+    const part = await fetch(media, { headers: { range } });
+    expect(part.status).toBe(206);
+    expect(part.headers.get("content-range")).toBe(expectedHeader);
+    expect(part.headers.get("content-length")).toBe(String(expectedBody.length));
+    expect(await part.text()).toBe(expectedBody);
+  }
+  const beyond = await fetch(media, { headers: { range: "bytes=10-" } });
+  expect(beyond.status).toBe(416);
+  expect(beyond.headers.get("content-range")).toBe("bytes */10");
+  expect(await beyond.text()).toBe("");
+  for (const name of ["missing", "pending", "unregistered"]) {
+    const denied = await fetch(url + "/files/projects/home/attachments/" + name + ".mp4", {
+      headers: { range: "bytes=0-4" },
+    });
+    expect(denied.status).toBe(404);
+  }
+});

@@ -205,7 +205,7 @@
       "title": "本地工作台：项目入口与创作管理",
       "category": "局部工作约定",
       "categoryId": "subsystem-contexts",
-      "purpose": "约定工作台宿主、本机服务、桌面创作文件夹、项目 App 与预览边界，以及创作规则和备份。",
+      "purpose": "约定工作台宿主、项目 App、作品与版本浏览、预览边界，以及创作规则和备份。",
       "enabled": true,
       "status": "启用，接手工作台项目或管理创作时读取",
       "associations": {
@@ -220,7 +220,7 @@
           "interaction-states",
           "rule-conflicts"
         ],
-        "reviewedSourceHash": "bd0237c6fa0a9e216f37b3e526822125c4008e2d1d9008bbaf3f3ac0647b9911"
+        "reviewedSourceHash": "b158bc86d9c3827edb900ad8db21396aab09d74d7247df93031339cce9e905c5"
       }
     },
     {

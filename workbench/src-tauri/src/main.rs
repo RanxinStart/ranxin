@@ -17,12 +17,14 @@ mod preview;
 
 #[cfg(all(windows, feature = "custom-protocol"))]
 mod daily;
+#[cfg(all(windows, feature = "custom-protocol"))]
+mod instance;
 
 #[cfg(all(windows, not(debug_assertions), not(feature = "custom-protocol")))]
 compile_error!("正式版需启用 custom-protocol，请使用 bun run desktop:build。");
 
 #[cfg(feature = "custom-protocol")]
-const FRONTEND_PORT: u16 = 4321;
+const FRONTEND_PORT: u16 = 23600;
 #[cfg(not(feature = "custom-protocol"))]
 const FRONTEND_PORT: u16 = 4311;
 
@@ -177,6 +179,10 @@ fn main() {
 }
 
 fn run() -> Result<(), String> {
+    #[cfg(all(windows, feature = "custom-protocol"))]
+    if instance::focus_existing() {
+        return Ok(());
+    }
     let app = tauri::Builder::default()
         // Tao 0.35.3 在 Windows 下会移除自身 Raw Input 注册，避免低层键盘钩子在 WebView 聚焦时失效。
         .device_event_filter(tauri::DeviceEventFilter::Always)
@@ -266,7 +272,7 @@ mod tests {
             }
         };
         let ok = |s: &str| is_workbench(&app.join(s).unwrap());
-        let other = if FRONTEND_PORT == 4321 { 4311 } else { 4321 };
+        let other = if FRONTEND_PORT == 23600 { 4311 } else { 23600 };
         assert!(!ok(&format!("http://127.0.0.1:{other}/")));
         assert!(ok("/"));
         assert!(ok("/rules/rule-writing#writing"));
@@ -288,6 +294,7 @@ mod tests {
             "http://127.0.0.1:{FRONTEND_PORT}@other.test/"
         )));
         assert!(!ok("http://127.0.0.1:4320/"));
+        assert!(!ok("http://127.0.0.1:23601/"));
     }
 
     #[test]

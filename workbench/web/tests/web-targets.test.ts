@@ -2,15 +2,15 @@ import { expect, test } from "bun:test";
 import { dockApps, findApp, findWindowApp, validPins } from "../src/components/desktop/desktopApps";
 import { filePreview, forgetPreview, previewByPath, requestPreview } from "../src/lib/webTargets";
 
-const origin = "http://127.0.0.1:4321";
+const origin = "http://127.0.0.1:23600";
 const a = new URL("/files/projects/alpha-2/html/sub/样稿%201.HTM", origin);
 
 test("项目 HTML 入口不接受外站、非预览文件、越界路径或调用者指定的预览参数", () => {
   expect(filePreview(a, origin)).toBe(true);
   expect(filePreview(new URL("b.html#part", a), origin)).toBe(true);
   for (const path of [
-    "http://localhost:4321/files/projects/alpha-2/html/a.html",
-    "http://user@127.0.0.1:4321/files/projects/alpha-2/html/a.html",
+    "http://localhost:23600/files/projects/alpha-2/html/a.html",
+    "http://user@127.0.0.1:23600/files/projects/alpha-2/html/a.html",
     "/api/a.html",
     "/files/projects/alpha-2/metadata/a.html",
     "a.css",

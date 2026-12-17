@@ -1,11 +1,24 @@
 import { join } from "node:path";
 import type { ViteDevServer } from "vite";
+import { DESKTOP_PORT } from "../../shared/ports.ts";
 import { createWorkbenchServer } from "./app.ts";
 import { loadConfig } from "./config.ts";
 
 const config = loadConfig();
 const desktop = process.argv.includes("--desktop");
 const live = desktop && process.env.WORKBENCH_DESKTOP_MODE === "live";
+// 仅正式桌面启动链（含其 live 模式）接入本机偏好，普通开发和独立服务不读取用户目录。
+const local = process.env.LOCALAPPDATA;
+if (
+  desktop &&
+  config.port === DESKTOP_PORT &&
+  (live || process.env.WORKBENCH_DESKTOP_MODE === "built") &&
+  process.platform === "win32" &&
+  local &&
+  /^[a-z]:[\\/]/i.test(local)
+) {
+  config.desktopProfileBase = local;
+}
 let vite: ViteDevServer | undefined;
 const server = createWorkbenchServer(
   config,

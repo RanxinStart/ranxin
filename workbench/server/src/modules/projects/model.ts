@@ -2,7 +2,7 @@ import type { Artifact } from "../../lib/manifest.ts";
 import type { ArtifactStatus } from "../../lib/paths.ts";
 import type { SnapshotSummary } from "../../lib/workflow.ts";
 
-export type ArtifactKind = "image" | "svg" | "json" | "html" | "file";
+export type ArtifactKind = "image" | "svg" | "json" | "html" | "video" | "file";
 
 export interface ArtifactView extends Artifact {
   versionKey: string;

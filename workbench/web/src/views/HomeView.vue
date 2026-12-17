@@ -8,13 +8,14 @@ import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { directoryState } from "@/components/project/directoryState";
 import ProjectDirectory from "@/components/project/ProjectDirectory.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { usePreference } from "@/lib/desktopPreferences";
 
 import type { ProjectMap } from "@/types/map";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const windowActive = inject<Ref<boolean>>("v5WindowActive", ref(true));
 const project = inject<Ref<string>>("v5Project", ref(""));
-const grid = useStorage("ranxin:v5:overview:grid", false);
+const grid = usePreference("ranxin:v5:overview:grid", false);
 const activity = ref(false);
 const viewport = ref<HTMLElement>();
 const previous = directoryState;

@@ -5,7 +5,7 @@
   "identifier": "cc.ranxin.workbench",
   "build": {
     "devUrl": "http://127.0.0.1:4311",
-    "frontendDist": "http://127.0.0.1:4321"
+    "frontendDist": "http://127.0.0.1:23600"
   },
   "app": {
     "withGlobalTauri": true,

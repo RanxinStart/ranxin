@@ -19,7 +19,7 @@ import {
   X,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { useClipboard, useElementSize, useStorage } from "@vueuse/core";
+import { useClipboard, useElementSize } from "@vueuse/core";
 import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
@@ -43,6 +43,7 @@ import {
 import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useWindowView } from "@/composables/windowView";
+import { usePreference } from "@/lib/desktopPreferences";
 import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 
 const { data, last, offline, refresh, perform } = useServices();
@@ -66,7 +67,7 @@ const error = ref(""),
 watch(search, () => {
   detail.value = false;
 });
-const density = useStorage("ranxin:v5:services:density", "44");
+const density = usePreference("ranxin:v5:services:density", "44");
 const openEmpty = ref(false),
   closed = ref(new Set<string>());
 const view = useWindowView();
