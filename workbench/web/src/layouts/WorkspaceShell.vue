@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Columns2, Keyboard, Layers, Moon, Search, Sun } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
-import { onKeyStroke, useDark, useNow } from "@vueuse/core";
+import { onKeyStroke, useDark, useNow, useStorage } from "@vueuse/core";
 import { computed, ref } from "vue";
 import DesktopControls from "@/components/desktop/DesktopControls.vue";
 import DesktopDock from "@/components/desktop/DesktopDock.vue";
@@ -9,6 +9,7 @@ import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useDesktopDock } from "@/composables/useDesktopDock";
 import { hasOverlay, useNativeDesktop } from "@/composables/useNativeDesktop";
 import { useWorkspace } from "@/composables/useWorkspace";
+import { type DesktopPosition, normalizeDesktopPosition } from "@/lib/desktopPosition";
 import { WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
 import DesktopV5 from "@/views/DesktopV5.vue";
 import ApplicationWindow from "./ApplicationWindow.vue";
@@ -32,6 +33,7 @@ const {
   recent,
   link,
   projectTitle,
+  dismissStudio,
   activeProject,
   pick,
   update,
@@ -39,6 +41,14 @@ const {
 } = useWorkspace();
 const { items: dockItems, togglePin } = useDesktopDock(tabs);
 const dark = useDark({ storageKey: "ranxin:theme" });
+const desktopPosition = useStorage<DesktopPosition>(
+  "ranxin:v5:desktop:position:1",
+  "center",
+  undefined,
+  {
+    serializer: { read: normalizeDesktopPosition, write: (value) => value },
+  },
+);
 const now = useNow({ interval: 15000 });
 const clock = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit",
@@ -216,9 +226,10 @@ onKeyStroke("Escape", (e) => {
     </header>
     <main class="relative min-h-0 flex-1">
       <div v-show="!focus" class="h-full" :inert="!!active && (phone || focus)">
-        <DesktopV5>
+        <DesktopV5 :position="desktopPosition">
           <template #controls>
             <DesktopControls
+              v-model:position="desktopPosition"
               :native="native"
               :maximized="maximized"
               :can-focus="tabs.length > 0"
@@ -247,6 +258,7 @@ onKeyStroke("Escape", (e) => {
         @open="requestWindow({ type: 'open', target: $event })"
         @change="Object.assign(item, $event)"
       />
+      <RouterView v-if="$route.name === 'workbench'" name="catalog" @dismiss="dismissStudio" />
       <FunctionGenView />
     </main>
     <DesktopDock

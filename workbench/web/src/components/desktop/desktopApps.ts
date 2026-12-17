@@ -1,17 +1,27 @@
 import {
   Activity,
+  Aperture,
+  Blend,
+  BookImage,
   BookOpen,
+  Brush,
+  Code2,
+  Flower2,
   FolderKanban,
   FolderOpen,
+  GalleryHorizontalEnd,
+  Gem,
   GitBranch,
   Globe2,
   LayoutGrid,
   Network,
+  Palette,
   PanelsTopLeft,
   Server,
   Sparkles,
   Terminal,
 } from "@lucide/vue";
+import { previewByPath } from "../../lib/webTargets";
 
 export const desktopApps = [
   { path: "/overview", label: "项目总览", icon: LayoutGrid, colors: "from-[#6695ed] to-[#3751ad]" },
@@ -61,18 +71,46 @@ export function studioProjectId(path: string) {
   return /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(route)?.[1];
 }
 
-export const studioProjectIcon = { icon: PanelsTopLeft, colors: "from-[#dc9ed3] to-[#86437d]" };
+export const studioIcons = [
+  { icon: Palette, colors: "from-[#bb9cf9] to-[#6752c8]" },
+  { icon: Aperture, colors: "from-[#59cce9] to-[#2771c9]" },
+  { icon: Flower2, colors: "from-[#f4a0c5] to-[#cc4475]" },
+  { icon: GalleryHorizontalEnd, colors: "from-[#388db8] to-[#33509f]" },
+  { icon: Gem, colors: "from-[#ffaa71] to-[#df5450]" },
+  { icon: BookImage, colors: "from-[#72cfb1] to-[#208674]" },
+  { icon: Brush, colors: "from-[#e89bd4] to-[#9a41a9]" },
+  { icon: PanelsTopLeft, colors: "from-[#819cd9] to-[#424985]" },
+  { icon: Blend, colors: "from-[#fdc96d] to-[#dc7629]" },
+] as const;
+
+export function studioIconFor(id: string) {
+  // 按清单 ID 决定外观，不依赖排序、标题或作品内容。
+  let hash = 0;
+  for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return studioIcons[hash % studioIcons.length] ?? studioIcons[0];
+}
 
 // 创作项目使用自己的窗口身份，但不加入正式 App 清单。
 export function findWindowApp(path: string, title?: string): DesktopApp | undefined {
+  // 文件夹是可固定的桌面入口，不是可恢复、平铺或切换的任务。
+  const html = previewByPath(path);
+  if (html)
+    return {
+      path: html.path,
+      label: html.label,
+      icon: Code2,
+      colors: "from-[#53bfbd] to-[#176b9c]",
+    };
+  const app = findApp(path);
+  if (app?.path === "/studio") return;
   const project = studioProjectId(path);
   return project
     ? {
         path: `/projects/${project}`,
         label: title || project,
-        ...studioProjectIcon,
+        ...studioIconFor(project),
       }
-    : findApp(path);
+    : app;
 }
 
 // 任务栏按首次打开顺序排列；窗口层级不改变 Dock 的图标顺序。

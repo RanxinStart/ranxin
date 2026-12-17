@@ -4,7 +4,7 @@
   "title": "服饰素材库",
   "status": "draft",
   "createdAt": "2026-12-11T02:21:16.024Z",
-  "updatedAt": "2026-12-13T23:12:26.2429063Z",
+  "updatedAt": "2026-12-15T04:53:57.870Z",
   "artifacts": [
     {
       "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
@@ -137,6 +137,17 @@
       "updatedAt": "2026-12-13T23:12:26.215Z",
       "sha256": "ddf11bb7f0522df5dd77c718393dffa3700065f99cd3c843700a9de72d9ad629",
       "bytes": 1804389
+    },
+    {
+      "id": "a-691fee05-a111-475d-b013-620f91e6bbf8",
+      "path": "images/asymmetric-racing-dress/斜肩赛车短裙套装_正面与部件拆解_v1.png",
+      "title": "斜肩赛车短裙套装_正面与部件拆解_v1.png",
+      "note": "根据用户提供的角色正面参考重新生成；背面及遮挡处无依据，长手套与衣身连接关系有偏差，均待核对。完整提示词见项目 brief。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-15T04:53:57.870Z",
+      "sha256": "afc5fb0da94a4d4327e8c6882d738717866bb531fd293849dd9445dadc89333f",
+      "bytes": 1972525
     }
   ],
   "events": [
@@ -334,6 +345,28 @@
       "path": "images/iris-dress/鸢尾花裙装_脚部细节_v1.png",
       "action": "artifact-removed",
       "at": "2026-12-13T23:12:26.2429063Z"
+    },
+    {
+      "at": "2026-12-15T04:50:07.939Z",
+      "action": "artifact-registered",
+      "artifactId": "a-691fee05-a111-475d-b013-620f91e6bbf8",
+      "path": "images/asymmetric-racing-dress/斜肩赛车短裙套装_正面与部件拆解_v1.png",
+      "storage": "saved",
+      "sha256": "afc5fb0da94a4d4327e8c6882d738717866bb531fd293849dd9445dadc89333f"
+    },
+    {
+      "at": "2026-12-15T04:50:10.997Z",
+      "action": "status-changed",
+      "target": "a-691fee05-a111-475d-b013-620f91e6bbf8",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-15T04:53:57.870Z",
+      "action": "status-changed",
+      "target": "a-691fee05-a111-475d-b013-620f91e6bbf8",
+      "from": "discarded",
+      "to": "selected"
     }
   ]
 }

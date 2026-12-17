@@ -38,6 +38,8 @@ export function useRuleFilter(catalog: Ref<RuleCatalog | null>) {
     for (const option of categoryOptions.value) paths.set(option.id, option);
     return paths;
   });
+
+  const rootCategories = computed(() => catalog.value?.categories ?? []);
   const filteredDocs = computed(() => {
     const query = debouncedSearch.value.trim().toLocaleLowerCase();
     return docs.value.filter((doc) => {
@@ -46,7 +48,14 @@ export function useRuleFilter(catalog: Ref<RuleCatalog | null>) {
         !activeCategory.value || category?.pathIds.includes(activeCategory.value) === true;
       const matchesSearch =
         !query ||
-        [doc.title, doc.source, doc.purpose, doc.status, doc.category, category?.title]
+        [
+          doc.title,
+          doc.source,
+          doc.purpose,
+          doc.status,
+          doc.category,
+          ...(category?.pathIds.map((id) => categoryPathById.value.get(id)?.title) ?? []),
+        ]
           .join(" ")
           .toLocaleLowerCase()
           .includes(query);
@@ -54,14 +63,30 @@ export function useRuleFilter(catalog: Ref<RuleCatalog | null>) {
     });
   });
 
-  const categoriesForDisplay = computed(() =>
+  const activeRoot = computed(() => categoryPathById.value.get(activeCategory.value)?.pathIds[0]);
+  const subcategories = computed(() =>
     categoryOptions.value.filter(
-      (category) =>
-        !activeCategory.value ||
-        category.pathIds.includes(activeCategory.value) ||
-        category.id === activeCategory.value,
+      (category) => category.depth > 0 && category.pathIds[0] === activeRoot.value,
     ),
   );
+  const groups = computed(() => {
+    const byRoot = new Map<string, RuleDocumentSummary[]>();
+    for (const doc of filteredDocs.value) {
+      const root = categoryPathById.value.get(doc.categoryId ?? "")?.pathIds[0] ?? "";
+      const group = byRoot.get(root) ?? [];
+      group.push(doc);
+      byRoot.set(root, group);
+    }
+    const fallback = {
+      id: "",
+      title: "其他",
+      description: "未分类的文档",
+    };
+    return [...rootCategories.value, fallback].flatMap((root) => {
+      const entries = byRoot.get(root.id);
+      return entries?.length ? [{ ...root, documents: entries }] : [];
+    });
+  });
 
   function chooseCategory(id: string): void {
     activeCategory.value = activeCategory.value === id ? "" : id;
@@ -77,7 +102,10 @@ export function useRuleFilter(catalog: Ref<RuleCatalog | null>) {
     activeCategory,
     docs,
     filteredDocs,
-    categoriesForDisplay,
+    rootCategories,
+    activeRoot,
+    subcategories,
+    groups,
     chooseCategory,
     categoryLabel,
   };

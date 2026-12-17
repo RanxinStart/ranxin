@@ -177,6 +177,7 @@ function updatePin(item: DockItem) {
   <Transition name="tip">
     <span
       v-if="hover"
+      data-dock-tooltip
       :style="{ left: `${hover.x}px`, bottom: `${hover.bottom}px` }"
       class="pointer-events-none fixed z-[112] -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur"
       aria-hidden="true"

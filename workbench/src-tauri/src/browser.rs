@@ -27,23 +27,12 @@ fn allowed(url: &Url) -> bool {
     !loopback || !matches!(url.port_or_known_default(), Some(4311 | 4320 | 4321))
 }
 
-fn bounds(raw: Option<[u32; 4]>, size: tauri::PhysicalSize<u32>) -> Result<tauri::Rect, String> {
-    let [x, y, w, h] = raw.ok_or("缺少浏览器显示区域，请刷新工作台。")?;
-    if x >= size.width || y >= size.height || w == 0 || h == 0 {
-        return Err("浏览器显示区域不可用。".into());
-    }
-    Ok(tauri::Rect {
-        position: tauri::PhysicalPosition::new(x as i32, y as i32).into(),
-        size: tauri::PhysicalSize::new(w.min(size.width - x), h.min(size.height - y)).into(),
-    })
-}
-
-fn open(main: &Webview, url: Url, area: tauri::Rect) -> Result<(), String> {
+fn open(main: &Webview, url: Url, area: tauri::Rect) -> Result<Webview, String> {
     if let Some(existing) = main.get_webview(LABEL) {
         return existing
             .set_bounds(area)
             .and_then(|_| existing.navigate(url))
-            .and_then(|_| existing.show())
+            .map(|_| existing)
             .map_err(|e| e.to_string());
     }
     let profile = main
@@ -82,44 +71,71 @@ fn open(main: &Webview, url: Url, area: tauri::Rect) -> Result<(), String> {
         .on_download(|_, _| false);
     main.window()
         .add_child(child, area.position, area.size)
-        .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-pub fn close(app: &tauri::AppHandle) -> Result<(), String> {
-    if let Some(view) = app.get_webview(LABEL) {
-        view.close().map_err(|e| e.to_string())?;
+pub fn close_all(app: &tauri::AppHandle) {
+    for (label, view) in app.webviews() {
+        if label == LABEL || crate::preview::valid_label(&label) {
+            let _ = view.close();
+        }
     }
-    Ok(())
 }
 
 pub fn act(
     main: &Webview,
     action: &str,
     address: Option<String>,
-    rect: Option<[u32; 4]>,
+    rect: Option<[i32; 4]>,
+    dock: Option<Vec<[i32; 5]>>,
+    preview: Option<&str>,
 ) -> Result<(), String> {
-    let area = || bounds(rect, main.window().inner_size().map_err(|e| e.to_string())?);
-    if action == "open_embedded" {
+    let area = || {
+        crate::browser_layout::bounds(rect, main.window().inner_size().map_err(|e| e.to_string())?)
+    };
+    let label = match preview {
+        Some(id) if crate::preview::valid_label(id) => id,
+        Some(_) => return Err("无效的预览标识。".into()),
+        None => LABEL,
+    };
+    let show = |view: &Webview| {
+        crate::browser_layout::clip(view, dock)?;
+        view.show().map_err(|e| e.to_string())
+    };
+    if matches!(action, "open_embedded" | "open_preview") {
         let raw = address
             .as_deref()
             .filter(|s| s.len() <= 8192)
             .ok_or("请输入有效的网址。")?;
         let target = Url::parse(raw).map_err(|_| "请输入有效的网址。")?;
-        if !allowed(&target) {
-            return Err("仅允许 HTTP(S) 网页；不允许打开工作台内部端口或带凭证的网址。".into());
+        let view = match (action, preview) {
+            ("open_embedded", None) if allowed(&target) => open(main, target, area()?)?,
+            ("open_preview", Some(id)) => crate::preview::open(main, id, target, area()?)?,
+            _ => {
+                return Err("仅允许 HTTP(S) 网页；不允许打开工作台内部端口或带凭证的网址。".into())
+            }
+        };
+        let result = show(&view);
+        if result.is_err() {
+            let _ = view.close();
         }
-        return open(main, target, area()?);
+        return result;
     }
     if action == "close" {
-        return close(main.app_handle());
+        if let Some(view) = main.get_webview(label) {
+            view.close().map_err(|e| e.to_string())?;
+        }
+        return Ok(());
     }
-    let view = main.get_webview(LABEL).ok_or("先打开一个网页。")?;
+    let view = main.get_webview(label).ok_or("先打开一个网页。")?;
     match action {
-        "layout" => view.set_bounds(area()?).and_then(|_| view.show()),
+        "layout" => {
+            view.set_bounds(area()?).map_err(|e| e.to_string())?;
+            return show(&view);
+        }
         "hide" => view.hide(),
         "reload" => view.reload(),
-        "back" | "forward" => {
+        "back" | "forward" if preview.is_none() => {
             let back = action == "back";
             view.with_webview(move |platform| {
                 // SAFETY: Tauri 将闭包派发到所属 WebView 的 GUI 线程；只使用 WebView2 原生历史。
@@ -171,18 +187,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn child_rect_is_clipped_to_the_client_area() {
-        let size = tauri::PhysicalSize::new(1280, 800);
-        assert!(bounds(None, size).is_err());
-        assert!(bounds(Some([1280, 20, 100, 60]), size).is_err());
-        assert!(bounds(Some([0, 0, 0, 60]), size).is_err());
-        let area = bounds(Some([100, 50, u32::MAX, 600]), size).unwrap();
-        assert_eq!(
-            area.size,
-            tauri::Size::Physical(tauri::PhysicalSize::new(1180, 600))
-        );
-    }
     #[test]
     fn compiled_acl_grants_browser_commands_only_to_local_main() {
         let mut context: tauri::Context<tauri::Wry> = tauri::generate_context!();

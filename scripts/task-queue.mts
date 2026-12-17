@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { begin, remove } from "../workbench/server/src/modules/baselines/service.ts";
+import { protectedText } from "../workbench/shared/coordination.ts";
 import { coversTask, listCheckResults } from "./check-results.mts";
 import { canonicalPath } from "./layout.mjs";
 
 type Entry = {
   id: string;
   title: string;
+  displayName?: string;
   owner: string;
   status: "queued" | "active" | "done" | "cancelled";
   paths: string[];
@@ -33,6 +35,17 @@ function identifier(value: string) {
 function label(value: string) {
   if (typeof value !== "string" || !value.trim() || value.length > 120 || /\p{Cc}/u.test(value))
     throw new Error("请提供不超过 120 字的单行任务名");
+  return value.trim();
+}
+// 只有显式提供的工作台短标题可以离开本机队列，旧任务不从私有标题推断。
+function displayLabel(value: string) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    !/^[\p{L}\p{N} ()（）·，、_-]{1,48}$/u.test(value) ||
+    protectedText(value) !== value
+  )
+    throw new Error("工作台短标题限 1 至 48 字，请使用简短描述，不含路径或凭证");
   return value.trim();
 }
 function scope(value: string) {
@@ -125,6 +138,7 @@ function decode(data: string): Event {
     entry: {
       id: identifier(entry.id),
       title: label(entry.title),
+      ...(entry.displayName !== undefined && { displayName: displayLabel(entry.displayName) }),
       status: entry.status,
       owner: entry.owner === "" ? "" : identifier(entry.owner),
       paths: entry.paths.map(scope),
@@ -231,6 +245,13 @@ export async function listTasks(root: string, results = listCheckResults(root)):
 function transition(entries: Entry[], args: string[], now: string): Event {
   const [action = "", id = "", actor = "", ...parts] = args;
   if (!actions.includes(action)) throw new Error("未知任务操作");
+  let displayName: string | undefined;
+  if ((action === "add" || action === "renew") && parts.includes("--display")) {
+    if (parts.indexOf("--display") !== parts.length - 2)
+      throw new Error("请将 --display <工作台短标题> 放在最后");
+    displayName = displayLabel(parts.pop()!);
+    parts.pop();
+  }
   if (action === "add") {
     identifier(id);
     if (entries.some((e) => e.id === id)) throw new Error("任务 ID 已存在");
@@ -241,6 +262,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
       entry: {
         id,
         title: label(actor),
+        ...(displayName && { displayName }),
         paths: [...new Set(parts.map(scope))],
         owner: "",
         status: "queued",
@@ -252,7 +274,8 @@ function transition(entries: Entry[], args: string[], now: string): Event {
     };
   }
   const who = identifier(action === "next" ? id : actor);
-  if (args.length !== (action === "next" ? 2 : 3)) throw new Error("请检查任务参数");
+  if (args.length !== (action === "next" ? 2 : displayName ? 5 : 3))
+    throw new Error("请检查任务参数");
   const task =
     action === "next"
       ? entries.find(
@@ -286,7 +309,10 @@ function transition(entries: Entry[], args: string[], now: string): Event {
       Object.assign(entry, { status: "cancelled", leaseUntil: null });
     } else {
       if (task.status !== "active") throw new Error("任务未处于进行中状态");
-      if (action === "renew") entry.leaseUntil = lease;
+      if (action === "renew") {
+        entry.leaseUntil = lease;
+        if (displayName) entry.displayName = displayName;
+      }
       if (action === "release")
         Object.assign(entry, { status: "queued", owner: "", leaseUntil: null });
       if (action === "done") Object.assign(entry, { status: "done", leaseUntil: null });

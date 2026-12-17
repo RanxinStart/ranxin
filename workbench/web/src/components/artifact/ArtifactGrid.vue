@@ -14,12 +14,11 @@ function open(artifact: ArtifactView, trigger: EventTarget | null): void {
 </script>
 
 <template>
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3">
+  <div class="col-span-full grid grid-cols-subgrid gap-y-1.5">
     <ArtifactCard
       v-for="artifact in artifacts"
       :key="artifact.id"
       :artifact="artifact"
-      :drift="'drift' in artifact ? artifact.drift : undefined"
       @open="open"
       @inspect="$emit('inspect', $event)"
     />

@@ -139,7 +139,7 @@ const title = computed(() => props.artifact.title);
                     {{ copied ? "已复制" : "复制源码" }}
                   </button>
                   <a
-                    v-if="artifact.fileUrl"
+                    v-if="artifact.kind !== 'html' && artifact.fileUrl"
                     :href="artifact.fileUrl"
                     target="_blank"
                     rel="noopener noreferrer"

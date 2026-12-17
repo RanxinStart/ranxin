@@ -6,8 +6,10 @@ if (args[0] === "--") args.shift();
 if (args[0] === "--help") {
   console.log(
     [
-      "bun run ai:task add <ID> <标题> <路径...>",
-      "bun run ai:task assign|claim|renew|release|recover|done|cancel <ID> <代理>",
+      "bun run ai:task add <ID> <本地标题> <路径...> [--display <工作台短标题>]",
+      "bun run ai:task assign|claim|release|recover|done|cancel <ID> <代理>",
+      "bun run ai:task renew <ID> <代理> [--display <工作台短标题>]",
+      "短标题用于桌面和任务详情，不含路径、凭证或私密内容。未指定时仅展示任务 ID。",
       "bun run ai:task next <代理>",
       "bun run ai:task list|coverage",
       "bun run ai:task history [ID]",

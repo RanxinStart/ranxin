@@ -21,6 +21,11 @@ const routes: RouteRecordRaw[] = [
   { path: "/overview", name: "home", component: () => import("@/views/HomeView.vue") },
   { path: "/baselines", name: "baselines", component: () => import("@/views/BaselinesView.vue") },
   { path: "/git", name: "git", component: () => import("@/views/GitView.vue") },
+  {
+    path: "/html/:preview",
+    name: "htmlPreview",
+    component: () => import("@/views/HtmlPreviewView.vue"),
+  },
   { path: "/browser", name: "browser", component: () => import("@/views/BrowserView.vue") },
   {
     path: "/services",
@@ -33,7 +38,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/projects/:id",
     name: "project",
-    components: { default: ProjectView, catalog: WorkbenchView },
+    component: ProjectView,
   },
   { path: "/rules/:id?", name: "rules", component: RuleLibraryView },
   {

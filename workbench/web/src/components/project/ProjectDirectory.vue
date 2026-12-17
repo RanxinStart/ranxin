@@ -23,54 +23,58 @@ const list = computed(() =>
 </script>
 <template>
   <div
-    class="@container"
+    class="@container/directory"
     :class="
       grid
-        ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4'
-        : 'overflow-hidden rounded-xl border border-line bg-surface divide-y divide-line'
+        ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]'
+        : 'divide-y divide-line'
     "
   >
     <article
       v-for="n in list"
       :key="n.dir"
-      class="group flex min-w-0 gap-3 p-4"
+      class="flex min-w-0 flex-col hover:bg-accent-soft/40"
       :class="[
         grid
-          ? 'flex-col rounded-xl border border-line bg-surface hover:border-accent/50'
-          : 'flex-col @min-[790px]:flex-row @min-[790px]:items-center hover:bg-accent-soft/40',
-        current === n.dir ? 'ring-1 ring-inset ring-accent' : '',
+          ? 'gap-2 border-r border-b border-line p-3'
+          : 'gap-x-3 gap-y-1 px-3 py-2 @min-[660px]/directory:flex-row @min-[660px]/directory:items-center',
+        current === n.dir ? 'bg-accent-soft ring-1 ring-inset ring-accent/40' : '',
       ]"
     >
-      <div class="flex min-w-0 flex-1 items-center gap-3">
-        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"
-          ><Folder :size="20" /></span
-        >
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <Folder :size="grid ? 24 : 19" class="shrink-0 fill-accent-soft text-accent" />
         <RouterLink
           :to="{ path: '/map', query: { project: n.dir } }"
           class="min-w-0 flex-1 hover:text-accent"
         >
-          <strong class="block truncate" :title="n.name">{{ n.name }}</strong>
-          <code class="block truncate text-xs text-ink-soft" :title="n.dir">{{ n.dir }}</code>
+          <strong class="block truncate text-[13px] font-semibold" :title="n.name">{{
+            n.name
+          }}</strong>
+          <code class="block truncate text-[11px] text-ink-soft" :title="n.dir">{{ n.dir }}</code>
         </RouterLink>
         <button
           type="button"
           :aria-label="'收藏 ' + n.name"
           :aria-pressed="stars.includes(n.dir)"
-          class="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-paper"
+          class="grid size-7 shrink-0 place-items-center rounded-md hover:bg-paper"
           @click="$emit('toggle', n.dir)"
         >
           <Star
-            :size="16"
+            :size="15"
             :class="stars.includes(n.dir) ? 'fill-amber-400 text-amber-600' : 'text-ink-soft'"
           />
         </button>
       </div>
-      <p v-if="grid" class="line-clamp-2 min-h-10 text-[13px] leading-5 text-ink-soft">
+      <p
+        v-if="grid"
+        class="line-clamp-2 min-h-9 break-all text-xs leading-[18px] text-ink-soft"
+        :title="n.metadata?.description"
+      >
         {{ n.metadata?.description || n.category }}
       </p>
       <div
         class="flex min-w-0 items-center gap-2 text-xs text-ink-soft"
-        :class="{ '@min-[790px]:w-48': !grid }"
+        :class="{ '@min-[660px]/directory:w-[22%]': !grid }"
       >
         <span class="font-mono" :class="{ 'text-ochre': !n.priority }">P{{ n.priority }}</span>
         <span
@@ -85,20 +89,23 @@ const list = computed(() =>
         }}</span>
       </div>
       <nav
-        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-        :class="grid ? 'border-t border-line pt-2' : '@min-[790px]:w-72 @min-[790px]:justify-end'"
+        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
+        :class="{ '@min-[660px]/directory:w-60 @min-[660px]/directory:justify-end': !grid }"
         :aria-label="n.name + '快捷入口'"
       >
         <RouterLink
           v-for="a in n.links"
           :key="a.path"
           :to="{ path: a.path, query: { project: n.dir } }"
-          class="flex min-h-8 items-center gap-1 rounded-md hover:text-accent"
+          class="flex min-h-7 items-center gap-1 rounded-md px-0.5 hover:text-accent"
           :class="a.path === '/git' && n.changes ? 'text-accent' : 'text-ink-soft'"
-          ><component :is="a.icon" :size="14" />{{ a.label }}</RouterLink
         >
+          <component :is="a.icon" :size="14" />{{ a.label }}
+        </RouterLink>
       </nav>
     </article>
-    <p v-if="!list.length" class="col-span-full p-8 text-center text-ink-soft">没有匹配目录</p>
+    <p v-if="!list.length" class="col-span-full p-8 text-center text-sm text-ink-soft">
+      没有匹配目录
+    </p>
   </div>
 </template>

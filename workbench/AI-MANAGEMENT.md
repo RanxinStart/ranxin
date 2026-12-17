@@ -121,6 +121,8 @@ bun $tool services
 
 ### 协作记录
 
+这里记录项目协作，不等于桌面 AI 执行队列。需要在「工作动态」显示真实在途任务时，走[本机 AI 任务登记](../docs/guides/ai-workflows.md#本机-ai-任务登记)，不重复登记。
+
 复用 /api/baselines/coordination。task-create 需明确项目、目标、执行方、验收条件，默认 todo。paths 仅允许项目内相对路径，多行以换行分隔。记录执行方不代表已经通知对方或连接该 AI。只在有真实证据时更新进度。
 
 ```powershell

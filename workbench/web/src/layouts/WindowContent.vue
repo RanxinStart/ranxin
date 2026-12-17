@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ArrowLeft } from "@lucide/vue";
 import { computed, onUnmounted, provide, ref, shallowReactive, watch } from "vue";
 import {
   type RouteLocationNormalizedLoaded,
@@ -8,7 +7,7 @@ import {
   routerViewLocationKey,
   START_LOCATION,
 } from "vue-router";
-import { findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
+import { findWindowApp } from "@/components/desktop/desktopApps";
 import { validDir } from "@/composables/useWorkspace";
 import { paneRouter } from "@/router";
 
@@ -83,28 +82,6 @@ onUnmounted(() => {
 <template>
   <div v-if="error" role="alert" class="p-6 text-ochre">{{ error }}</div>
   <div v-else-if="loading" class="p-6 text-ink-soft">正在打开…</div>
-  <div
-    v-else-if="props.id === '/studio' || studioProjectId(props.id)"
-    class="@container flex h-full min-w-0 overflow-hidden"
-  >
-    <div
-      class="min-h-0 min-w-0"
-      :class="
-        route.params.id
-          ? 'hidden @min-[920px]:block w-64 shrink-0 border-r border-line bg-surface/65'
-          : 'flex flex-1'
-      "
-    >
-      <RouterView name="catalog" />
-    </div>
-    <section v-if="route.params.id" class="flex min-h-0 min-w-0 flex-1 flex-col">
-      <RouterLink
-        to="/studio"
-        class="flex items-center gap-2 bg-surface p-2 text-xs text-accent @min-[920px]:hidden"
-        ><ArrowLeft :size="14" />创作空间</RouterLink
-      >
-      <div class="min-h-0 flex-1"><RouterView /></div>
-    </section>
-  </div>
+  <RouterView v-else-if="props.id === '/studio'" name="catalog" />
   <RouterView v-else />
 </template>

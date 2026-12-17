@@ -24,6 +24,7 @@ export interface ActivityDto {
   invalid: number;
   tasks: {
     id: string;
+    displayName?: string;
     owner: string;
     status: "queued" | "active" | "done" | "cancelled";
     baseline: string | null;

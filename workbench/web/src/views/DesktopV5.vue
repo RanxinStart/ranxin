@@ -7,9 +7,11 @@ import portrait from "@/components/desktop/desktop-character.webp";
 import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
+import type { DesktopPosition } from "@/lib/desktopPosition";
 import type { ProjectMap } from "@/types/map";
 
 const requestWindow = useWindowCommands();
+const { position = "center" } = defineProps<{ position?: DesktopPosition }>();
 const lastTab = inject<ComputedRef<DesktopTab | undefined>>("v5LastTab");
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
@@ -103,9 +105,14 @@ const resume = computed(() => {
         >
       </div>
     </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[76px] max-[819px]:pb-16">
+
+    <div
+      data-desktop-operation-viewport
+      class="desk-scroll mb-[76px] flex min-h-0 flex-1 flex-col overflow-y-auto max-[819px]:mb-16"
+    >
       <main
-        class="desk-body @container my-auto flex flex-col gap-[clamp(2rem,5vh,5.5rem)] py-[clamp(2rem,6vh,6rem)]"
+        :data-operation-position="position"
+        class="desk-body @container flex shrink-0 flex-col gap-[clamp(0.75rem,calc(8vh-2.85rem),3rem)]"
       >
         <header class="relative">
           <div class="flex items-center gap-3 text-[13px] font-medium tracking-wide text-ink-soft">
@@ -129,7 +136,7 @@ const resume = computed(() => {
             </div>
           </div>
           <h1
-            class="mt-2 mb-7 text-[clamp(2rem,7.8cqw,4.6rem)] font-semibold leading-tight tracking-[-.045em]"
+            class="mt-2 mb-[clamp(1rem,calc(7vh-2.15rem),1.75rem)] text-[clamp(2rem,7.8cqw,4.6rem)] font-semibold leading-tight tracking-[-.045em]"
           >
             {{ greeting }}，燃芯<span class="text-[#8373bb] dark:text-[#b3a6ea]">。</span>
           </h1>
@@ -179,6 +186,18 @@ html.dark .scene {
   background:
     radial-gradient(ellipse at 78% 40%, #393453 0%, transparent 48%),
     linear-gradient(125deg, #141b32, #1b2036 46%, #24223a);
+}
+.desk-scroll {
+  padding-block: clamp(16px, 3vh, 38px);
+}
+.desk-body[data-operation-position="top"] {
+  margin-block-end: auto;
+}
+.desk-body[data-operation-position="center"] {
+  margin-block: auto;
+}
+.desk-body[data-operation-position="bottom"] {
+  margin-block-start: auto;
 }
 .desk-body {
   width: min(90%, 880px);

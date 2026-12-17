@@ -23,7 +23,7 @@ const matches = computed<Result[]>(() =>
   [
     ...apps.map((a) => ({
       name: a.label,
-      description: "应用",
+      description: a.path === "/studio" ? "文件夹" : "应用",
       url: props.link(a.path),
       app: findApp(a.path),
     })),
@@ -79,8 +79,8 @@ async function show() {
   if (tasks.status === "fulfilled")
     extra.value.push(
       ...tasks.value.tasks.map((t) => ({
-        name: t.id,
-        description: "任务 · " + t.owner,
+        name: t.displayName || t.id,
+        description: ["任务", t.displayName ? t.id : "", t.owner].filter(Boolean).join(" · "),
         url: "/baselines?task=" + encodeURIComponent(t.id),
       })),
     );

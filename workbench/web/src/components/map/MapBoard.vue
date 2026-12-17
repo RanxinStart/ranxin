@@ -153,11 +153,13 @@ async function locate(id?: string) {
 }
 </script>
 <template>
-  <section ref="board" class="flex min-h-0 flex-1 flex-col overflow-hidden">
-    <div class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2">
-      <div ref="search" class="relative min-w-44 flex-1">
+  <section ref="board" class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div
+      class="flex shrink-0 flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5"
+    >
+      <div ref="search" class="relative min-w-32 flex-1">
         <div
-          class="flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm text-ink-soft"
+          class="flex items-center gap-2 rounded-lg border border-line bg-paper px-2 py-1 text-xs text-ink-soft"
         >
           <Search :size="15" />
           <input
@@ -196,12 +198,14 @@ async function locate(id?: string) {
         </div>
       </div>
       <SearchSelect
+        size="compact"
         :model-value="layer"
         aria-label="图层"
         :options="layers.map((l) => ({ value: l.layer, label: l.name }))"
         @change="emit('lens', $event)"
       />
       <SearchSelect
+        size="compact"
         v-model="direction"
         aria-label="追踪方向"
         :options="
@@ -213,6 +217,7 @@ async function locate(id?: string) {
         "
       />
       <SearchSelect
+        size="compact"
         v-if="layer !== 'route'"
         v-model="depth"
         aria-label="追踪深度"
@@ -220,7 +225,8 @@ async function locate(id?: string) {
       />
       <button
         type="button"
-        class="rounded-lg p-2 hover:bg-paper"
+        class="rounded-lg p-1.5 hover:bg-paper"
+        :class="{ 'bg-accent-soft text-accent': panel }"
         title="切换详情面板"
         :aria-pressed="panel"
         @click="panel = !panel"
@@ -247,8 +253,7 @@ async function locate(id?: string) {
           />
         </div>
         <footer
-          class="flex items-center gap-4 border-t border-line bg-surface px-4 py-2.5 text-xs text-ink-soft"
-          :class="compact ? 'shrink-0 overflow-x-auto whitespace-nowrap' : 'flex-wrap'"
+          class="flex shrink-0 items-center gap-3 overflow-x-auto border-t border-line bg-surface px-3 py-1 text-xs whitespace-nowrap text-ink-soft [&>*]:shrink-0"
         >
           <span>{{ graph.nodes.length }} 节点 · {{ graph.edges.length }} 关系</span>
           <span class="inline-flex items-center gap-1"
