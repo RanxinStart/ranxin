@@ -41,7 +41,10 @@ const visible = computed(() => {
   return tasks.value.filter(
     (task) =>
       (!filter.value || task.status === filter.value) &&
-      [task.id, task.displayName, task.owner].join(" ").toLocaleLowerCase().includes(needle),
+      [task.id, task.displayName, task.summary, task.owner]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(needle),
   );
 });
 watch([query, filter], () => queue.value?.scrollTo({ top: 0 }));
@@ -109,7 +112,7 @@ const coverage = {
             aria-label="搜索任务"
             type="search"
             class="field min-w-0 flex-1 py-1.5"
-            placeholder="搜索任务名、ID 或执行方"
+            placeholder="搜索任务名、简述、ID 或执行方"
           >
           <SearchSelect
             v-model="filter"
@@ -151,6 +154,7 @@ const coverage = {
                 {{ task.expired ? "租约到期，待回收" : states[task.status] }}
               </span>
             </div>
+            <p v-if="task.summary" class="break-words leading-relaxed">{{ task.summary }}</p>
             <p v-if="task.conflicts.length" class="break-all text-ochre">
               范围冲突 · {{ task.conflicts.join("、") }}
             </p>
@@ -165,7 +169,7 @@ const coverage = {
               >
               <span class="break-all text-ink-soft"
                 >{{ task.owner || "待分配" }}
-                · {{ task.pathCount }} 个路径范围</span
+                · {{ task.readOnly ? "只读任务" : `${task.pathCount} 个路径范围` }}</span
               >
               <button
                 v-if="task.baseline"
@@ -176,7 +180,7 @@ const coverage = {
               >
                 比较基线
               </button>
-              <span v-else class="text-ink-soft">无基线</span>
+              <span v-else-if="!task.readOnly" class="text-ink-soft">无基线</span>
               <button
                 v-if="task.latest"
                 type="button"

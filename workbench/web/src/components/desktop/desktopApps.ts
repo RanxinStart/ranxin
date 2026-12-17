@@ -47,7 +47,7 @@ export const desktopApps = [
 ];
 
 export const desktopPinsKey = "ranxin:v5:desktop:pins:1";
-export const defaultDesktopPins = desktopApps.slice(0, 6).map((app) => app.path);
+export const defaultDesktopPins = ["/overview", "/registry", "/map", "/jobs", "/studio", "/rules"];
 
 export type DesktopApp = (typeof desktopApps)[number];
 export type DesktopTab = {
@@ -96,6 +96,15 @@ export function studioIconFor(id: string) {
 
 // 创作项目使用自己的窗口身份，但不加入正式 App 清单。
 export function findWindowApp(path: string, title?: string): DesktopApp | undefined {
+  const route = path.split(/[?#]/, 1)[0] ?? "";
+  const external = /^\/services\/manage\/([a-z0-9-]{1,64})$/.exec(route)?.[1];
+  if (external)
+    return {
+      path: route,
+      label: external === "lifecycle-sczq" ? "SCZQ 服务管理" : "外部服务管理",
+      icon: Server,
+      colors: "from-[#58b6c2] to-[#236f87]",
+    };
   // 文件夹是可固定的桌面入口，不是可恢复、平铺或切换的任务。
   const html = previewByPath(path);
   if (html)

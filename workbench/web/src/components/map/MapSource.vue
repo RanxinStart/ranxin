@@ -55,6 +55,9 @@ watch(
       </button>
       <strong class="font-mono text-sm break-all">{{ where.path }}</strong>
       <span class="ml-auto text-xs text-ink-soft">只读 · 工作区文件</span>
+      <RouterLink class="text-xs text-accent" :to="{ path: '/git', query: { history: where.path } }"
+        >Git 文件历史 ↗</RouterLink
+      >
     </div>
     <div v-if="error" class="m-auto text-ochre">{{ error }}</div>
     <template v-else-if="data">

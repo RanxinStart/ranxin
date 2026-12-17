@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, FileCode2, Folder, Search } from "@lucide/vue";
+import { Search } from "@lucide/vue";
 import type { InsightNode, Insights, Location } from "@shared/insights";
 import { computed, ref, watch } from "vue";
+import ProjectFileTree from "@/components/ui/ProjectFileTree.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { kindNames } from "@/lib/mapModel";
 
@@ -56,32 +57,6 @@ const symbols = computed(() =>
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line),
 );
 const autoExpand = computed(() => Boolean(text.value) || fileFilter.value !== "all");
-const tree = computed(() => {
-  const rows: { path: string; label: string; depth: number; folder: boolean }[] = [];
-  const shown = new Set<string>();
-  for (const file of files.value) {
-    const parts = file.split("/");
-    let path = "";
-    for (const [depth, label] of parts.entries()) {
-      path = path ? `${path}/${label}` : label;
-      const folder = depth < parts.length - 1;
-      if (!shown.has(path)) {
-        rows.push({ path, label, depth, folder });
-        shown.add(path);
-      }
-      if (folder && !opened.value.has(path) && !autoExpand.value) break;
-    }
-  }
-  return rows;
-});
-function visit(path: string, folder: boolean) {
-  if (!folder) {
-    emit("source", { path, line: 1 });
-    return;
-  }
-  if (opened.value.has(path)) opened.value.delete(path);
-  else opened.value.add(path);
-}
 watch(
   () => [props.project, props.mode],
   () => {
@@ -134,31 +109,17 @@ const count = computed(() =>
     </div>
     <div class="min-h-0 flex-1 overflow-auto overscroll-contain p-2">
       <p v-if="!count" class="p-8 text-center text-ink-soft">扫描范围内暂无匹配结果</p>
-      <template v-else-if="mode === 'files'">
-        <button
-          v-for="row in tree"
-          :key="row.path"
-          type="button"
-          class="flex w-full items-center gap-2 rounded-lg py-1.5 pr-3 text-left hover:bg-paper"
-          :style="{ paddingLeft: `${row.depth * 18 + 8}px` }"
-          :disabled="row.folder && autoExpand"
-          :aria-expanded="row.folder ? opened.has(row.path) || autoExpand : undefined"
-          @click="visit(row.path, row.folder)"
-        >
-          <component
-            v-if="row.folder"
-            :is="opened.has(row.path) || autoExpand ? ChevronDown : ChevronRight"
-            :size="13"
-          />
-          <component
-            :is="row.folder ? Folder : FileCode2"
-            :size="15"
-            :class="row.folder ? 'text-accent' : 'ml-5 text-ink-soft'"
-          />
-          <span class="truncate font-mono text-[13px]" :title="row.path">{{ row.label }}</span
-          ><span v-if="changed.has(row.path)" class="ml-auto text-xs text-ochre">变更</span>
-        </button>
-      </template>
+      <ProjectFileTree
+        v-else-if="mode === 'files'"
+        v-model:opened="opened"
+        :paths="files"
+        :expand="autoExpand"
+        @open="emit('source', { path: $event, line: 1 })"
+      >
+        <template #suffix="{ path }">
+          <span v-if="changed.has(path)" class="shrink-0 text-xs text-ochre">变更</span>
+        </template>
+      </ProjectFileTree>
       <template v-else-if="mode === 'deps'">
         <button
           v-for="(dep, i) in dependencies"

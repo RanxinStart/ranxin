@@ -2,6 +2,7 @@
 import { ArrowRight, Image, ImageOff, LayoutGrid } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
 import { type ComputedRef, computed, inject, type Ref, ref } from "vue";
+import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
 import portrait from "@/components/desktop/desktop-character.webp";
 import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps";
@@ -62,39 +63,17 @@ const resume = computed(() => {
       aria-hidden="true"
     >
       <NightSky />
-      <svg
-        aria-hidden="true"
-        class="absolute inset-0 h-full w-full"
-        viewBox="0 0 1600 900"
-        fill="none"
-        preserveAspectRatio="none"
-      >
-        <path
-          d="M-80 780C490 914 1264 716 1680 60V1000H-80Z"
-          fill="currentColor"
-          class="text-[#b2add7]/25 dark:text-[#383766]/35"
-        />
-        <path
-          d="M-80 836Q980 1040 1660 238"
-          stroke="currentColor"
-          class="text-white/80 dark:text-white/15"
-        />
-        <path
-          d="M-20 190Q200 48 652 -10H-20Z"
-          fill="currentColor"
-          class="text-[#c5b4cb]/15 dark:text-white/4"
-        />
-      </svg>
-      <div class="portrait absolute inset-y-0 right-0 hidden w-[51%] @min-[940px]:block">
+      <BackgroundRing />
+      <div class="portrait" data-desktop-portrait>
         <PortraitOrbit
-          class="absolute top-[42%] left-[60%] aspect-square w-4/5 -translate-x-1/2 -translate-y-1/2"
+          class="portrait-orbit absolute top-[28%] left-[57%] aspect-square -translate-x-1/2 -translate-y-1/2"
         />
         <img
           :src="portrait"
           alt=""
           draggable="false"
           fetchpriority="high"
-          class="absolute right-0 bottom-0 h-[96%] w-full object-contain object-right-bottom drop-shadow-[0_14px_35px_rgba(80,68,122,.12)] dark:brightness-85"
+          class="absolute right-0 bottom-0 h-full w-full object-contain object-bottom drop-shadow-[0_14px_35px_rgba(80,68,122,.12)] dark:brightness-85"
           @error="failed = true"
         >
       </div>
@@ -197,10 +176,51 @@ html.dark .scene {
   width: min(90%, 880px);
   margin-inline: auto;
 }
-@container (min-width: 940px) {
-  .with-art .desk-body {
-    width: clamp(486px, 43cqw, 960px);
-    margin-inline-start: clamp(40px, calc(13cqw - 96px), 19cqw);
+/* 大屏只放大构图，不把操作区和人物分别推到屏幕两端。 */
+.portrait {
+  display: none;
+}
+@media (min-aspect-ratio: 5 / 4) and (min-height: 600px) {
+  @container (min-width: 940px) {
+    .with-art .desk-scroll,
+    .portrait {
+      /* 原图人物几乎占满画布高度，按可见人物约 2/3 屏高反推宽度。 */
+      --portrait-target: calc(100vh * 2 / 3 * 1444 / 1089);
+      --desk-gap: clamp(16px, 2cqw, 40px);
+      --desk-composition: max(2180px, calc(980px + var(--desk-gap) + var(--portrait-target)));
+      --desk-side: max(clamp(26px, 6cqw, 126px), calc((100% - var(--desk-composition)) / 2));
+      --desk-span: calc(100% - 2 * var(--desk-side));
+      --desk-control-floor: min(640px, calc(var(--desk-span) * 0.44));
+      --portrait-width: min(
+        var(--portrait-target),
+        calc(var(--desk-span) - var(--desk-control-floor) - var(--desk-gap))
+      );
+    }
+    .with-art .desk-body {
+      inline-size: min(
+        980px,
+        calc(var(--desk-span) * 0.52),
+        calc(var(--desk-span) - var(--portrait-width) - var(--desk-gap))
+      );
+      margin-inline-start: var(--desk-side);
+    }
+    .portrait {
+      display: block;
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: var(--desk-side);
+      /* 装饰与实际人物共用插画比例，不按整块屏幕高度定位。 */
+      inline-size: var(--portrait-width);
+      aspect-ratio: 1444 / 1089;
+    }
+    .portrait-orbit {
+      inline-size: min(79%, 73vh);
+    }
+  }
+}
+@media (max-height: 650px) {
+  .desk-scroll {
+    padding-block: 14px;
   }
 }
 </style>

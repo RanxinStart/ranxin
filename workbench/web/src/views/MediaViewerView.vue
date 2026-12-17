@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { Download, Film, Image, Maximize, Minus, Plus } from "@lucide/vue";
+import { Download, Film, History, Image, Maximize, Minus, Plus } from "@lucide/vue";
 import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
 import { computed, inject, onBeforeUnmount, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage, fetchArtifactSource } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
+import MediaHistoryList from "@/components/artifact/MediaHistoryList.vue";
+import { useRecentMedia } from "@/components/artifact/useRecentMedia";
+import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
-import { mediaFor } from "@/lib/mediaViewer";
+import { useMediaHistory } from "@/lib/mediaHistory";
+import { forgetMediaWindow, mediaFor } from "@/lib/mediaViewer";
 
 const isVideo = useRoute().path === "/video";
 const label = isVideo ? "视频播放器" : "图片查看器";
-const artifact = mediaFor(isVideo ? "video" : "image");
+const kind = isVideo ? "video" : "image";
+const artifact = mediaFor(kind);
+const { history, remember } = useMediaHistory(kind);
 const mediaUrl = computed(() => (isVideo ? artifact.value?.fileUrl : artifact.value?.previewUrl));
 const requestWindow = useWindowCommands();
 const video = ref<HTMLVideoElement>();
@@ -20,6 +26,7 @@ const page = useDocumentVisibility();
 const ready = ref(false);
 const failed = ref(false);
 const attempt = ref(0);
+const { historyError, historyBusy, autoPlay, openHistory, cancel } = useRecentMedia(kind);
 
 function pause() {
   video.value?.pause();
@@ -28,6 +35,22 @@ watch([visible, page], ([shown, state]) => {
   if (!shown || state === "hidden") pause();
 });
 onBeforeUnmount(pause);
+
+function showHistory() {
+  cancel();
+  pause();
+  forgetMediaWindow(isVideo ? "/video" : "/images");
+}
+
+function videoLoaded() {
+  const item = artifact.value;
+  ready.value = true;
+  if (!item) return;
+  remember(item);
+  if (autoPlay.value !== item.id) return;
+  autoPlay.value = "";
+  if (visible.value && page.value !== "hidden") void video.value?.play().catch(() => {});
+}
 
 function openStudio() {
   requestWindow({ type: "open", target: "/studio" });
@@ -51,6 +74,7 @@ function loaded(event: Event) {
   if (!(image instanceof HTMLImageElement)) return;
   natural.value = { width: image.naturalWidth, height: image.naturalHeight };
   ready.value = true;
+  if (artifact.value) remember(artifact.value);
 }
 
 function adjust(factor: number) {
@@ -129,6 +153,9 @@ const status = computed(() => {
       <span class="min-w-12 flex-1 truncate text-sm font-medium" :title="artifact?.title">
         {{ artifact?.title || label }}
       </span>
+      <AppButton v-if="artifact" variant="ghost" size="sm" @click="showHistory"
+        ><History :size="14" />最近记录</AppButton
+      >
       <fieldset v-if="artifact?.kind === 'svg'" class="segmented">
         <legend class="sr-only">SVG 查看方式</legend>
         <button
@@ -201,13 +228,15 @@ const status = computed(() => {
       </a>
     </template>
 
-    <div
+    <MediaHistoryList
       v-if="!artifact"
-      class="flex h-full flex-col items-center justify-center gap-3 p-4 text-sm text-ink-soft"
-    >
-      <p>在创作空间的项目中选择{{ isVideo ? "视频" : "图片" }}，即可在这里打开。</p>
-      <button type="button" class="btn-quiet" @click="openStudio">打开创作空间</button>
-    </div>
+      :is-video="isVideo"
+      :history="history"
+      :history-error="historyError"
+      :history-busy="historyBusy"
+      @open="openHistory"
+      @studio="openStudio"
+    />
     <div
       v-else-if="failure"
       class="flex h-full flex-col items-center justify-center gap-3 p-4 text-sm text-ink-soft"
@@ -230,7 +259,7 @@ const status = computed(() => {
       controls
       playsinline
       preload="metadata"
-      @loadedmetadata="ready = true"
+      @loadedmetadata="videoLoaded"
       @error="failed = true"
     >
       此浏览器不支持视频播放。

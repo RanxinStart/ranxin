@@ -1,3 +1,8 @@
+import type {
+  BatchCheck,
+  ExternalServicePanel,
+  ServiceEnvironment,
+} from "@shared/external-service-panel";
 import { DESKTOP_ORIGIN, DESKTOP_PORT } from "@shared/ports";
 import { createSharedComposable, useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { ref, shallowRef, watch } from "vue";
@@ -27,6 +32,10 @@ export interface Probe {
 export interface Service extends Project {
   managedExternally?: boolean;
   probes?: Probe[];
+  panel?: ExternalServicePanel;
+  panelIssue?: string;
+
+  batchCheck?: BatchCheck;
   logs?: { label: string; path: string }[];
   canStart?: boolean;
   canRestart?: boolean;
@@ -54,7 +63,7 @@ export const active = (s: Service) =>
   !monitoring(s) && ["starting", "running", "stopping"].includes(s.state);
 export const managedHere = (s: Service) =>
   active(s) && !s.managedExternally && s.kind !== "lifecycle";
-export function probeUrl(probe: Probe) {
+export function probeUrl(probe: Pick<Probe, "url">) {
   try {
     const url = new URL(probe.url);
     if (
@@ -139,6 +148,16 @@ export function message(s: Service) {
   if (active(s)) return "当前工作台持有该进程。退出工作台后将停止服务。";
   return "服务已登记。仅在你选择启动时运行。";
 }
+export async function fetchEnvironments(id: string, signal?: AbortSignal) {
+  return (
+    await client.get<ServiceEnvironment[]>("/services/environment", {
+      params: { id },
+      signal,
+      headers: { "x-ranxin-view": "environment" },
+    })
+  ).data;
+}
+
 export const useServices = createSharedComposable(() => {
   const data = shallowRef<Snapshot>({ repositoryRoot: "", projects: [], services: [], events: [] });
   const offline = ref(""),

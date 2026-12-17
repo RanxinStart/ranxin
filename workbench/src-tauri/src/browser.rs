@@ -98,7 +98,7 @@ pub fn act(
         Some(_) => return Err("无效的预览标识。".into()),
         None => LABEL,
     };
-    let show = |view: &Webview| {
+    let show = |view: &Webview, dock| {
         crate::browser_layout::clip(view, dock)?;
         view.show().map_err(|e| e.to_string())
     };
@@ -115,7 +115,7 @@ pub fn act(
                 return Err("仅允许 HTTP(S) 网页；不允许打开工作台内部端口或带凭证的网址。".into())
             }
         };
-        let result = show(&view);
+        let result = show(&view, dock);
         if result.is_err() {
             let _ = view.close();
         }
@@ -131,8 +131,9 @@ pub fn act(
     match action {
         "layout" => {
             view.set_bounds(area()?).map_err(|e| e.to_string())?;
-            return show(&view);
+            return show(&view, dock);
         }
+        "mask" => return crate::browser_layout::clip(&view, dock),
         "hide" => view.hide(),
         "reload" => view.reload(),
         "back" | "forward" if preview.is_none() => {

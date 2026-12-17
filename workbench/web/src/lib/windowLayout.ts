@@ -25,6 +25,22 @@ const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(ma
 const MIN_WINDOW_WIDTH = 460;
 const MIN_WINDOW_HEIGHT = 320;
 
+// 首次开窗使用当前的有效像素；有已保存位置时由调用方恢复，不覆盖它。
+export function defaultWindowBox(screen: Area, count: number): Box {
+  const { w, h } = screen;
+  const offset = (count % 5) * 22;
+  const wideLimit = w >= 1920 && w > h * 2 ? Math.min(1960, Math.max(1560, h * 1.48)) : 1560;
+  const heightLimit = h > w * 1.24 ? 1120 : h;
+  const width = Math.min(w, Math.max(940, Math.min(Math.round(w * 0.88), Math.round(wideLimit))));
+  const height = Math.min(h, heightLimit, Math.max(590, Math.round(h * 0.91)));
+  return {
+    x: Math.min(w - width, Math.max(0, Math.round((w - width) / 2) + offset - 30)),
+    y: Math.min(h - height, Math.max(0, Math.round((h - height) / 2) + offset - 18)),
+    w: width,
+    h: height,
+  };
+}
+
 export function resizeWindowBox(
   start: Box,
   direction: ResizeDirection,

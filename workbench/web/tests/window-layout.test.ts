@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  defaultWindowBox,
   desktopWindows,
   type ResizeDirection,
   resizeWindowBox,
@@ -72,4 +73,16 @@ test("show desktop remembers only visible windows, never prior minimized or clos
       new Set(["C"]),
     ),
   ).toEqual(["A", "D"]);
+});
+
+test("first open uses available width and height for ultrawide, portrait and compact windows", () => {
+  const wide = defaultWindowBox({ w: 3440, h: 1408 }, 0);
+  const standard = defaultWindowBox({ w: 1920, h: 1048 }, 0);
+  const portrait = defaultWindowBox({ w: 1080, h: 1888 }, 0);
+  const small = defaultWindowBox({ w: 800, h: 512 }, 0);
+  expect(standard.w).toBe(1560);
+  expect(wide.w).toBe(1960);
+  expect(portrait.h).toBe(1120);
+  expect(portrait.y).toBeGreaterThan(0);
+  expect(small).toEqual({ x: 0, y: 0, w: 800, h: 512 });
 });

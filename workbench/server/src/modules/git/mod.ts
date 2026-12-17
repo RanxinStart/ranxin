@@ -7,6 +7,7 @@ import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import type { Route } from "../../router.ts";
+import { readFileHistory } from "./file-history.ts";
 
 const exec = promisify(execFile);
 const blocked =
@@ -67,7 +68,7 @@ function untracked(root: string, path: string) {
   if (text.includes("\0")) throw new AppError(403, "不读取二进制文件");
   return text ? text.replace(/\n$/, "").split("\n") : [];
 }
-export async function history(root: string, query: URLSearchParams) {
+function repositoryGit(root: string) {
   const git = async (...args: string[]) =>
     (
       await exec("git", ["--no-optional-locks", ...args], {
@@ -86,6 +87,16 @@ export async function history(root: string, query: URLSearchParams) {
       throw new AppError(400, "版本不存在");
     }
   };
+  return { git, rev };
+}
+
+export function fileHistory(root: string, query: URLSearchParams) {
+  const { git, rev } = repositoryGit(root);
+  return readFileHistory(git, rev, query, (path) => !blocked.test(path), previewable, redact);
+}
+
+export async function history(root: string, query: URLSearchParams) {
+  const { git, rev } = repositoryGit(root);
   const project = query.get("project") || ".";
   if (project !== "." && !/^[\w-]+(?:\/[\w-]+)?$/.test(project))
     throw new AppError(400, "目录格式错误");
@@ -208,6 +219,18 @@ export async function history(root: string, query: URLSearchParams) {
 }
 export function gitRoutes(config: WorkbenchConfig): Route[] {
   return [
+    {
+      method: "GET",
+      segments: ["api", "git", "file-history"],
+      handler: async ({ url }) => {
+        try {
+          return jsonResult(await fileHistory(config.repositoryRoot, url.searchParams));
+        } catch (err) {
+          if (err instanceof AppError) throw err;
+          throw new AppError(503, "文件历史暂不可用，请稍后重试");
+        }
+      },
+    },
     {
       method: "GET",
       segments: ["api", "git"],

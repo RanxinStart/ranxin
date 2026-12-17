@@ -127,3 +127,12 @@ test("创作空间只做文件夹，不恢复旧窗口或进入 Dock / Alt+Tab",
   expect(findWindowApp("/projects/demo?snapshot=s1", "重命名")).toMatchObject(icon);
   expect(findWindowApp("/projects/demo?version=v2")).toMatchObject(icon);
 });
+
+test("外部项目管理窗有独立身份，重复打开复用，不加入启动器", () => {
+  const path = "/services/manage/lifecycle-sczq";
+  expect(findApp(path)).toBeUndefined();
+  expect(findWindowApp(path + "?tab=env")?.path).toBe(path);
+  expect(findWindowApp(path)?.label).toBe("SCZQ 服务管理");
+  expect(findWindowApp("/services/manage/../other")).toBeUndefined();
+  expect(validPins(["/services", path])).toEqual(["/services"]);
+});

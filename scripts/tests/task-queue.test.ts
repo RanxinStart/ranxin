@@ -147,6 +147,34 @@ test("workbench labels are opt-in, validated and preserved across claims and ren
     });
   }));
 
+test("read-only tasks coexist with writers, keep summaries and never create a baseline", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    await task("add", "writer", "修改", ".");
+    await task("claim", "writer", "alice");
+    await expect(task("add", "bad", "问答", "src", "--read-only")).rejects.toThrow();
+    await task("add", "question", "内部标题", "--read-only", "--summary", "解释星环位置", "--display", "说明星环");
+    await task("claim", "question", "bob");
+    expect((await listTasks(root))[1]).toMatchObject({
+      readOnly: true, paths: [], baseline: null, status: "active", summary: "解释星环位置",
+    });
+    await task("renew", "question", "bob", "--summary", "核对星环轮廓");
+    await expect(task("done", "question", "alice", "--summary", "接管")).rejects.toThrow("其他代理");
+    expect((await listTasks(root))[1]?.summary).toBe("核对星环轮廓");
+    await task("done", "question", "bob", "--summary", "已说明星环轮廓。");
+    expect((await listTasks(root))[1]).toMatchObject({ status: "done", summary: "已说明星环轮廓。" });
+    expect(readdirSync(join(root, "workbench/.local/workspace"))).toHaveLength(1);
+  }));
+
+test("rejects invalid or repeated summaries without changing the journal", () =>
+  repo(async (root) => {
+    for (const value of ["", " ", "--read-only", "a".repeat(121), "apps/private", "token=hidden", "a\nb", "Bearer sensitive", "a\u202eb"]) {
+      await expect(runTask(root, ["add", "id", "内部", "src", "--summary", value])).rejects.toThrow();
+    }
+    await expect(runTask(root, ["add", "id", "内部", "src", "--summary", "一", "--summary", "二"])).rejects.toThrow();
+    expect(await listTasks(root)).toEqual([]);
+  }));
+
 test("claim attribution includes only the assigned path and its descendants", () => {
   const paths = ["apps/ranxin-view/web", "README.md"];
   expect(inScope("ranxin-view\\WEB\\index.ts", paths)).toBe(true);

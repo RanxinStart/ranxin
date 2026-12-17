@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  // 已打开的窗口可能仍引用上一版按需加载的文件。
+  build: { emptyOutDir: false },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

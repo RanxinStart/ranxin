@@ -819,7 +819,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "用 projects.json 定位仓内工程；工作台创作和登记工程先看工作台项目规则，再进目标局部。规则改动同步正文、语义展示和版本。",
-    "reviewedSourceHash": "e6f40edbde41459cf0996cb67ea6d9e19086f97663e8846d9b3d627f0bca70ff",
+    "reviewedSourceHash": "21ddb572fc721a723c209d46e5889783c8d32fd6f84b6653291a13acfcabfa28",
     "sections": [
       {
         "id": "read",
@@ -831,8 +831,8 @@
             "body": "确认授权和凭证边界。业务架构、鉴权只在适用的工程中执行，不套到纯本机工作台、离线创作或独立工程。路径和任务只触发相关段落。"
           },
           {
-            "title": "核对任务边界",
-            "body": "用 projects.json 定位；需跟踪的多步写入进真实 AI 队列，领取即建基线；其他写入按唯一任务 ID 建基线，纯问答不登记。"
+            "title": "每项任务开始前登记",
+            "body": "问答、只读检查、单步修改和创作都先登记短标题与简述，再领取。只读用 --read-only，不占写入路径。写入领取时自动建基线，交付前比较变更。完成时用 done --summary 记录实际结果。"
           },
           {
             "title": "识别任务",
@@ -1444,7 +1444,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "913441d0614e67574f630d13f0be735c9961f539c4a34b0d78f91954cf4753a8",
+    "reviewedSourceHash": "57af6e14ff6f68f8421eb27020852b7b7f6623f8e6fe4c46f3ad897a50e9af03",
     "sections": [
       {
         "id": "common",
@@ -1452,13 +1452,13 @@
         "type": "flow",
         "items": [
           {
-            "title": "确认范围",
-            "body": "检查工作区，读取局部规则与标准"
+            "title": "先登记再开始",
+            "body": "所有任务都用 ai:task add 登记短标题与简述，再 claim。已有任务沿用原 ID。问答或只读检查用 --read-only，不建基线。写入任务按实际路径领取并保留基线。"
           },
           {
-            "title": "登记真实在途任务",
-            "body": "ai:task add 登记并给可展示短标题；开始才 claim，核验后报告基线并 done。ai:begin 本身不显示为任务。",
-            "boundary": "不导入或编造外部会话与旧任务，不把私有内容当桌面标题。"
+            "title": "核对范围与进度",
+            "body": "检查工作区，读取局部规则与标准。用 renew --summary 更新进展。只读转为写入时先登记并领取写入任务。",
+            "boundary": "短标题和简述分别限 48 字和 120 字，排除凭证、私聊、路径和日志。旧任务不从内部标题推断内容。"
           },
           {
             "title": "最小必要实现",
@@ -1466,7 +1466,7 @@
           },
           {
             "title": "局部验证",
-            "body": "记录检查和未运行条件"
+            "body": "记录检查与未验证项。写入任务先 ai:report 对照领取基线。实际完成后用 done --summary 说明处理结果，交回用 release，取消用 cancel，最后用 list 核实。"
           },
           {
             "title": "交付 / 授权发布",

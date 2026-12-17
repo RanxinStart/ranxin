@@ -10,6 +10,8 @@ type Entry = {
   id: string;
   title: string;
   displayName?: string;
+  summary?: string;
+  readOnly?: true;
   owner: string;
   status: "queued" | "active" | "done" | "cancelled";
   paths: string[];
@@ -37,7 +39,7 @@ function label(value: string) {
     throw new Error("请提供不超过 120 字的单行任务名");
   return value.trim();
 }
-// 只有显式提供的工作台短标题可以离开本机队列，旧任务不从私有标题推断。
+// 展示字段只能显式提供，旧任务不从私有标题推断。
 function displayLabel(value: string) {
   if (
     typeof value !== "string" ||
@@ -46,6 +48,16 @@ function displayLabel(value: string) {
     protectedText(value) !== value
   )
     throw new Error("工作台短标题限 1 至 48 字，请使用简短描述，不含路径或凭证");
+  return value.trim();
+}
+function summaryLabel(value: string) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    !/^[\p{L}\p{N} ()（）·，、。！？「」_-]{1,120}$/u.test(value) ||
+    protectedText(value) !== value
+  )
+    throw new Error("任务简述限 1 至 120 字，请使用单行文字，不含路径或凭证");
   return value.trim();
 }
 function scope(value: string) {
@@ -124,11 +136,12 @@ function decode(data: string): Event {
     !actions.includes(action) ||
     !["queued", "active", "done", "cancelled"].includes(entry.status) ||
     !Array.isArray(entry.paths) ||
-    !entry.paths.length ||
+    (entry.readOnly !== undefined && entry.readOnly !== true) ||
+    (entry.readOnly ? entry.paths.length !== 0 || entry.baseline !== null : !entry.paths.length) ||
     entry.paths.length > 32 ||
     (entry.baseline !== null &&
       (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
-    (entry.status === "active" && (!entry.owner || !entry.baseline || !entry.leaseUntil))
+    (entry.status === "active" && (!entry.owner || (!entry.readOnly && !entry.baseline) || !entry.leaseUntil))
   ) {
     throw new Error("任务记录异常");
   }
@@ -139,6 +152,8 @@ function decode(data: string): Event {
       id: identifier(entry.id),
       title: label(entry.title),
       ...(entry.displayName !== undefined && { displayName: displayLabel(entry.displayName) }),
+      ...(entry.summary !== undefined && { summary: summaryLabel(entry.summary) }),
+      ...(entry.readOnly && { readOnly: true as const }),
       status: entry.status,
       owner: entry.owner === "" ? "" : identifier(entry.owner),
       paths: entry.paths.map(scope),
@@ -245,24 +260,38 @@ export async function listTasks(root: string, results = listCheckResults(root)):
 function transition(entries: Entry[], args: string[], now: string): Event {
   const [action = "", id = "", actor = "", ...parts] = args;
   if (!actions.includes(action)) throw new Error("未知任务操作");
-  let displayName: string | undefined;
-  if ((action === "add" || action === "renew") && parts.includes("--display")) {
-    if (parts.indexOf("--display") !== parts.length - 2)
-      throw new Error("请将 --display <工作台短标题> 放在最后");
-    displayName = displayLabel(parts.pop()!);
-    parts.pop();
+  const fields: Pick<Entry, "displayName" | "summary" | "readOnly"> = {};
+  const start = parts.findIndex((part) => part.startsWith("--"));
+  const options = start < 0 ? [] : parts.splice(start);
+  function optionValue() {
+    const value = options.shift();
+    if (!value || value.startsWith("--")) throw new Error("缺少任务选项值");
+    return value;
+  }
+  while (options.length) {
+    const flag = options.shift();
+    if (flag === "--read-only" && action === "add" && !fields.readOnly) {
+      fields.readOnly = true;
+    } else if (flag === "--display" && ["add", "renew"].includes(action) && !fields.displayName) {
+      fields.displayName = displayLabel(optionValue());
+    } else if (flag === "--summary" && ["add", "renew", "done"].includes(action) && !fields.summary) {
+      fields.summary = summaryLabel(optionValue());
+    } else {
+      throw new Error("请检查任务选项，路径应放在选项之前");
+    }
   }
   if (action === "add") {
     identifier(id);
     if (entries.some((e) => e.id === id)) throw new Error("任务 ID 已存在");
-    if (!parts.length || parts.length > 32) throw new Error("请指定 1 至 32 个任务路径");
+    if (fields.readOnly && parts.length) throw new Error("只读任务不指定写入路径");
+    if (!fields.readOnly && (!parts.length || parts.length > 32)) throw new Error("请指定 1 至 32 个任务路径");
     return {
       action,
       actor: "local",
       entry: {
         id,
         title: label(actor),
-        ...(displayName && { displayName }),
+        ...fields,
         paths: [...new Set(parts.map(scope))],
         owner: "",
         status: "queued",
@@ -274,7 +303,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
     };
   }
   const who = identifier(action === "next" ? id : actor);
-  if (args.length !== (action === "next" ? 2 : displayName ? 5 : 3))
+  if (parts.length || (action === "next" && args.length !== 2))
     throw new Error("请检查任务参数");
   const task =
     action === "next"
@@ -284,7 +313,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
         )
       : entries.find((e) => e.id === id);
   if (!task) throw new Error(action === "next" ? "没有可领取的任务" : "未找到任务");
-  const entry = { ...task, updatedAt: now };
+  const entry = { ...task, ...fields, updatedAt: now };
   const lease = new Date(Date.parse(now) + leaseMs).toISOString();
   if (action === "assign") {
     if (task.status !== "queued") throw new Error("只能分配排队中的任务");
@@ -303,7 +332,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
         status: "active",
         owner: who,
         leaseUntil: lease,
-        baseline: "queue-" + randomUUID(),
+        baseline: task.readOnly ? null : "queue-" + randomUUID(),
       });
     } else if (action === "cancel" && ["active", "queued"].includes(task.status)) {
       Object.assign(entry, { status: "cancelled", leaseUntil: null });
@@ -311,7 +340,6 @@ function transition(entries: Entry[], args: string[], now: string): Event {
       if (task.status !== "active") throw new Error("任务未处于进行中状态");
       if (action === "renew") {
         entry.leaseUntil = lease;
-        if (displayName) entry.displayName = displayName;
       }
       if (action === "release")
         Object.assign(entry, { status: "queued", owner: "", leaseUntil: null });

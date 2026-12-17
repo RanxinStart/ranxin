@@ -23,6 +23,7 @@ import { useClipboard, useElementSize } from "@vueuse/core";
 import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
+import AppButton from "@/components/base/AppButton.vue";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import {
@@ -42,6 +43,7 @@ import {
 } from "@/components/services/api";
 import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWindowView } from "@/composables/windowView";
 import { usePreference } from "@/lib/desktopPreferences";
 import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
@@ -52,13 +54,13 @@ const route = useRoute();
 const root = ref<HTMLElement>(),
   inspector = ref<HTMLElement>();
 const { width } = useElementSize(root);
-const split = computed(() => width.value >= 810);
 const { copy } = useClipboard();
 const search = ref(""),
   filter = ref("all"),
   external = ref(false),
   selected = ref(""),
   detail = ref(false);
+const split = computed(() => !external.value && width.value >= 810);
 const error = ref(""),
   sending = ref(false),
   note = ref(""),
@@ -71,6 +73,7 @@ const density = usePreference("ranxin:v5:services:density", "44");
 const openEmpty = ref(false),
   closed = ref(new Set<string>());
 const view = useWindowView();
+const requestWindow = useWindowCommands();
 const asking = ref(false);
 let focusSource: HTMLElement | null = null;
 const owner = (s: Service) => s.project || s.externalId || s.dir;
@@ -219,7 +222,8 @@ watch(
     reset();
     external.value = !row.project;
     selected.value = id;
-    detail.value = true;
+    detail.value = row.kind !== "lifecycle";
+    if (row.kind === "lifecycle") show(row);
     closed.value.delete(owner(row));
     nextTick(() =>
       root.value?.querySelector("[data-selected=true]")?.scrollIntoView({ block: "nearest" }),
@@ -228,6 +232,10 @@ watch(
   { immediate: true },
 );
 function show(s: Service) {
+  if (s.kind === "lifecycle" && !s.project) {
+    requestWindow({ type: "open", target: { name: "externalService", params: { id: s.dir } } });
+    return;
+  }
   selected.value = s.dir;
   detail.value = true;
   focusSource = document.activeElement as HTMLElement;
@@ -284,7 +292,11 @@ async function ask(action: string, items: Service[], withBatch?: boolean) {
         ? "通过项目脚本停止整套服务？"
         : (action === "start" ? "启动" : "重启") +
           "整套服务" +
-          (withBatch ? "（含跑批）" : "（不含跑批）") +
+          (items[0]?.panel && !items[0].panel.batch
+            ? ""
+            : withBatch
+              ? "（含跑批）"
+              : "（不含跑批）") +
           "？";
   try {
     const approved = await useFunctionComponent({
@@ -354,19 +366,20 @@ function serviceAddress(port: number | undefined) {
     <AppWorkspace label="本地服务" :scroll="false">
       <template #toolbar>
         <div class="segmented shrink-0">
-          <button
+          <AppButton
+            variant="segment"
+            size="sm"
             v-for="tab in [false, true]"
             :key="String(tab)"
-            type="button"
             :aria-pressed="external === tab"
-            class="segment flex items-center gap-1.5 px-2 py-1"
+            class="flex items-center gap-1.5"
             @click="changeTab(tab)"
           >
             {{ tab ? "其他项目" : "我的项目"
             }}<span class="text-xs tabular-nums text-ink-soft">{{
               tab ? others : data.projects.length
             }}</span>
-          </button>
+          </AppButton>
         </div>
 
         <button
@@ -380,25 +393,23 @@ function serviceAddress(port: number | undefined) {
         </button>
 
         <div class="ml-auto flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            class="btn-quiet px-2 py-1.5 text-xs"
+          <AppButton
+            variant="danger"
             :disabled="!managed.length || sending || !!offline"
             title="仅停止工作台托管的进程，跳过独立监测与项目脚本"
             @click="ask('stopAll', managed)"
           >
-            <Square :size="13" />全部停止
-          </button>
-          <button
-            type="button"
-            class="btn px-2 py-1.5 text-xs"
+            <Square :size="14" />全部停止
+          </AppButton>
+          <AppButton
+            variant="primary"
             title="复制 AI 登记请求"
             :disabled="sending || !!offline || asking"
             @click="requestAI('add', external ? '' : project)"
           >
-            <Copy :size="16" /><span class="hidden @min-[420px]/app:inline">复制 AI 登记请求</span
+            <Copy :size="14" /><span class="hidden @min-[420px]/app:inline">复制 AI 登记请求</span
             ><span class="@min-[420px]/app:hidden">复制登记</span>
-          </button>
+          </AppButton>
         </div>
       </template>
       <div class="flex h-full min-h-0 flex-col">
@@ -607,7 +618,9 @@ function serviceAddress(port: number | undefined) {
                           >
                             <RotateCw :size="14" />
                           </button>
-                          <button
+                          <AppButton
+                            variant="secondary"
+                            size="sm"
                             v-if="
                               monitoring(s) ||
                               s.kind === 'lifecycle' ||
@@ -615,23 +628,21 @@ function serviceAddress(port: number | undefined) {
                               s.state === 'missing' ||
                               s.state === 'occupied'
                             "
-                            type="button"
-                            class="action"
                             @click="show(s)"
                           >
                             {{ s.kind === "lifecycle" ? "管理" : "查看" }}
-                          </button>
-                          <button
+                          </AppButton>
+                          <AppButton
+                            :variant="active(s) ? 'danger' : 'primary'"
+                            size="sm"
                             v-else
-                            type="button"
-                            class="action"
-                            :class="active(s) ? 'text-ochre' : 'text-accent'"
                             :disabled="sending || !!offline || s.state === 'stopping'"
                             @click="run(active(s) ? 'stop' : 'start', s)"
                           >
                             {{ active(s) ? "停止" : s.state === "failed" ? "重试" : "启动" }}
-                          </button>
+                          </AppButton>
                           <button
+                            v-if="!external"
                             type="button"
                             class="hidden rounded p-1 text-ink-soft hover:bg-paper-deep @2xl:block"
                             :aria-label="'查看 ' + s.name + ' 详情'"
@@ -734,10 +745,13 @@ function serviceAddress(port: number | undefined) {
                 <component :is="icon[status(current)]" :size="14" />{{ labels[status(current)] }}
               </span>
             </div>
-            <div class="p-3">
+            <div class="p-3" :class="{ 'mx-auto w-full max-w-5xl @min-[760px]/app:p-5': external }">
               <p class="mb-3 break-words text-xs leading-5 text-ink-soft">{{ message(current) }}</p>
+              <p v-if="current.panelIssue" role="alert" class="mb-3 text-xs text-ochre">
+                {{ current.panelIssue }}
+              </p>
               <ServiceEndpoints
-                v-if="current.kind === 'lifecycle' || current.kind === 'health'"
+                v-if="current.kind === 'health'"
                 :key="current.dir"
                 :row="current"
                 :disabled="sending || !!offline || asking"
@@ -776,35 +790,32 @@ function serviceAddress(port: number | undefined) {
                 <dd class="break-all font-mono text-xs leading-5">{{ current.path }}</dd>
               </dl>
               <div class="mt-3 flex flex-wrap gap-2 empty:hidden">
-                <button
+                <AppButton
+                  variant="secondary"
                   v-if="managedHere(current) && current.state === 'running'"
-                  type="button"
-                  class="btn-quiet"
                   :disabled="sending || !!offline || asking"
                   @click="run('restart', current)"
                 >
                   重启
-                </button>
-                <button
+                </AppButton>
+                <AppButton
+                  variant="secondary"
                   v-if="
                     current.kind !== 'lifecycle' &&
                     (!current.project || projectNames.has(current.project))
                   "
-                  type="button"
-                  class="btn-quiet"
                   @click="requestAI('add', current.project, current)"
                 >
                   <Copy :size="14" />复制同项目登记请求
-                </button>
-                <button
+                </AppButton>
+                <AppButton
+                  variant="danger"
                   v-if="current.kind !== 'lifecycle' && current.manual && !active(current)"
-                  type="button"
-                  class="btn-quiet text-ochre"
                   :disabled="sending || !!offline || asking"
                   @click="requestAI('remove', current.project, current)"
                 >
                   复制 AI 移除请求
-                </button>
+                </AppButton>
               </div>
               <div class="mt-4 border-t border-line pt-3 text-xs text-ink-soft">最近事件</div>
               <p class="mt-2 break-words text-xs">

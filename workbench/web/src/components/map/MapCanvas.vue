@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Focus, Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/vue";
+import { Maximize2, Minimize2 } from "@lucide/vue";
 import type { InsightNode } from "@shared/insights";
-import { computed, nextTick, ref, toRef, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import AppButton from "@/components/base/AppButton.vue";
+import DiagramViewportControls from "@/components/ui/DiagramViewportControls.vue";
 import { useMapViewport } from "@/composables/useMapViewport";
-import { layout, type Tile } from "@/lib/mapLayout";
+import { layout, type Tile, tileH, tileW } from "@/lib/mapLayout";
 import { type Diagram, type Direction, type Lens, trace } from "@/lib/mapModel";
 import MapTile from "./MapTile.vue";
 
@@ -46,8 +48,15 @@ watch(
 );
 const { zoom, drag, transform, fit, scale, center, pan, shortcut } = useMapViewport(
   scene,
-  toRef(props, "id"),
   identity,
+  {
+    selectedBox: () => {
+      const tile = scene.value.tiles.find((item) =>
+        item.members.some((node) => node.id === props.id),
+      );
+      return tile && { x: tile.x, y: tile.y, w: tileW, h: tileH };
+    },
+  },
 );
 const focus = computed(() => hovered.value || props.id);
 const reach = computed(() => trace(props.graph.edges, focus.value, props.direction));
@@ -111,6 +120,7 @@ defineExpose({ reveal, fit });
   >
     <div
       v-if="graph.nodes.length"
+      data-diagram-stage
       class="absolute origin-top-left motion-reduce:transition-none"
       :class="{ 'motion-safe:transition-transform motion-safe:duration-150': !drag }"
       :style="{ transform }"
@@ -176,46 +186,16 @@ defineExpose({ reveal, fit });
       <strong>当前范围没有匹配节点</strong>
       <p class="mt-1 text-xs">切换图层，或在项目文件中查看扫描范围。</p>
     </div>
-    <div
-      class="absolute right-4 bottom-4 flex cursor-auto items-center gap-1 rounded-xl border border-line bg-surface p-1 text-sm shadow-sm"
-    >
-      <button
-        type="button"
-        class="rounded-lg p-2 hover:bg-paper"
-        title="缩小 (-)"
-        @click="scale(0.8)"
-      >
-        <Minus :size="15" />
-      </button>
-      <span class="min-w-11 text-center font-mono text-xs">{{ Math.round(zoom * 100) }}%</span>
-      <button
-        type="button"
-        class="rounded-lg p-2 hover:bg-paper"
-        title="放大 (+)"
-        @click="scale(1.25)"
-      >
-        <Plus :size="15" />
-      </button>
-      <button
-        type="button"
-        class="rounded-lg p-2 hover:bg-paper"
-        title="定位节点 (F)"
-        @click="center"
-      >
-        <Focus :size="15" />
-      </button>
-      <button type="button" class="rounded-lg p-2 hover:bg-paper" title="复位 (0)" @click="fit">
-        <Scan :size="15" />
-      </button>
-      <button
-        type="button"
-        class="rounded-lg p-2 hover:bg-paper"
-        :title="fullscreen ? '退出全屏' : '全屏探索'"
+    <DiagramViewportControls :zoom="zoom" @scale="scale" @center="center" @fit="fit">
+      <AppButton
+        variant="ghost"
+        size="sm"
+        :icon-label="fullscreen ? '退出全屏' : '全屏探索'"
         @click="emit('fullscreen')"
       >
         <component :is="fullscreen ? Minimize2 : Maximize2" :size="15" />
-      </button>
-    </div>
+      </AppButton>
+    </DiagramViewportControls>
     <div
       v-if="scene.pages > 1"
       class="absolute bottom-4 left-4 flex items-center gap-2 rounded-xl border border-line bg-surface p-1 text-xs"
@@ -245,12 +225,3 @@ defineExpose({ reveal, fit });
     >
   </section>
 </template>
-<style scoped>
-.map-grid {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink-soft) 19%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 20px 20px;
-}
-</style>

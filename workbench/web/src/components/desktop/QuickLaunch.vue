@@ -5,12 +5,14 @@ import { computed, inject, type Ref, ref } from "vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { reorderApp } from "@/lib/appOrder";
 import { usePreference } from "@/lib/desktopPreferences";
+import { forgetMediaWindow } from "@/lib/mediaViewer";
 import AllApps from "./AllApps.vue";
 import AppIcon from "./AppIcon.vue";
 import { defaultDesktopPins, desktopApps, desktopPinsKey, validPins } from "./desktopApps";
 
 const requestWindow = useWindowCommands();
 function launch(path: string) {
+  if (path === "/images" || path === "/video") forgetMediaWindow(path);
   requestWindow({ type: "open", target: target(path) });
 }
 const project = inject<Ref<string>>("v5Project", ref(""));
@@ -31,9 +33,11 @@ const pins = computed(() =>
 );
 const available = computed(() => desktopApps.filter((app) => !pins.value.includes(app)));
 function pin(path: string) {
+  if (!editing.value || !available.value.some((app) => app.path === path)) return;
   order.value = [...pins.value.map((item) => item.path), path];
 }
 function remove(path: string) {
+  if (!editing.value) return;
   order.value = pins.value.filter((app) => app.path !== path).map((app) => app.path);
 }
 const grid = ref<HTMLElement>();
@@ -121,7 +125,9 @@ function orderKey(event: KeyboardEvent, path: string) {
         <component :is="editing ? Check : Settings2" :size="15" />{{ editing ? "完成" : "自定义" }}
       </button>
     </div>
-    <p v-if="editing" class="mb-3 text-xs text-ink-soft">按住图标拖动排序</p>
+    <p v-if="editing" class="mb-3 text-xs text-ink-soft">
+      添加或移除常用应用，也可拖动图标调整顺序
+    </p>
     <p class="sr-only" role="status">{{ announcement }}</p>
     <div ref="grid" class="grid grid-cols-4 gap-y-5 @min-[480px]:grid-cols-7">
       <div
@@ -172,7 +178,7 @@ function orderKey(event: KeyboardEvent, path: string) {
           </button>
         </div>
       </div>
-      <AllApps :pinned="pins.map((a) => a.path)" @launch="launch" @remove="remove" @pin="pin" />
+      <AllApps @launch="launch" />
     </div>
     <div v-if="editing && available.length" class="mt-5 flex flex-wrap gap-2">
       <button
@@ -180,6 +186,7 @@ function orderKey(event: KeyboardEvent, path: string) {
         :key="app.path"
         type="button"
         class="flex min-h-10 items-center gap-1 rounded-lg bg-surface/70 px-3 text-xs hover:text-accent"
+        :aria-label="'添加 ' + app.label + ' 到常用应用'"
         @click="pin(app.path)"
       >
         <Plus :size="14" />{{ app.label }}

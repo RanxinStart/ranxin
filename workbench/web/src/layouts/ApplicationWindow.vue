@@ -212,8 +212,8 @@ function resizeKey(event: KeyboardEvent) {
     >
       <div
         v-if="!focus"
-        class="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2.5"
-        :class="active ? 'bg-surface' : 'bg-paper-deep'"
+        class="app-window-title flex h-10 shrink-0 items-center gap-1 border-b border-line px-2.5"
+        :data-active="active"
       >
         <button
           type="button"

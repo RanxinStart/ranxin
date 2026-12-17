@@ -138,7 +138,7 @@ const highlights = computed(() => {
                 v-for="entry in group.rows"
                 :key="entry.id"
                 class="flex h-5 min-w-0 items-center gap-1.5 @min-[740px]:text-[13px]"
-                :title="entry.title"
+                :title="entry.summary ? `${entry.title} · ${entry.summary}` : entry.title"
               >
                 <span class="size-1 shrink-0 rounded-full bg-ink-soft/55" aria-hidden="true" />
                 <span class="truncate">{{ entry.title }}</span>

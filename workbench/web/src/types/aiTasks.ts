@@ -25,6 +25,8 @@ export interface ActivityDto {
   tasks: {
     id: string;
     displayName?: string;
+    summary?: string;
+    readOnly?: boolean;
     updatedAt: string;
     owner: string;
     status: "queued" | "active" | "done" | "cancelled";
