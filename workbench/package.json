@@ -9,11 +9,15 @@
     "dev": "bun scripts/dev.mjs",
     "build": "bun run --cwd web build",
     "start": "bun server/src/index.ts",
-    "lint": "biome check web server scripts",
-    "format": "biome format --write web server scripts",
-    "typecheck": "bun run --cwd web typecheck && tsc -p server/tsconfig.json --noEmit",
+
+    "desktop:dev": "bun scripts/dev.mjs --desktop",
+    "desktop:build": "bun scripts/desktop.mjs",
+
     "check": "bun run lint && bun run typecheck",
-    "test": "bun test server/tests web/tests"
+    "test": "bun test server/tests web/tests",
+    "lint": "biome check web server scripts",
+    "typecheck": "bun run --cwd web typecheck && tsc -p server/tsconfig.json --noEmit",
+    "format": "biome format --write web server scripts"
   },
   "dependencies": {
     "@lucide/vue": "^1.72.0",

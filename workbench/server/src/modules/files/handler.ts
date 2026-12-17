@@ -1,6 +1,6 @@
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
-import { fileResult, jsonResult } from "../../http/response.ts";
+import { fileResult, jsonResult, textResult } from "../../http/response.ts";
 import { param, type RequestContext, readJsonBody } from "../../router.ts";
 import { type RevealFile, resolveRegisteredFile, revealArtifact } from "./service.ts";
 
@@ -38,11 +38,71 @@ export function revealHandler(config: WorkbenchConfig, reveal: RevealFile) {
 
 export function fileHandler(config: WorkbenchConfig) {
   return (ctx: RequestContext) => {
+    const project = param(ctx, "id");
     const { file, contentType, headers } = resolveRegisteredFile(
       config.root,
-      param(ctx, "id"),
+      project,
       param(ctx, "path"),
     );
+    const destination = ctx.req.headers["sec-fetch-dest"];
+    // An iframe navigating to the same artifact without its query keeps the strict policy.
+    if (
+      (ctx.url.search === "?preview=desktop" ||
+        destination === "iframe" ||
+        destination === "frame") &&
+      contentType.startsWith("text/html;")
+    ) {
+      // Fixed loopback host + the actual listener port; never trust the Host header.
+      const origin = previewOrigin(ctx);
+      const resource = `${origin}/files/projects/${encodeURIComponent(project)}/`;
+      headers["content-security-policy"] = [
+        "sandbox allow-scripts",
+        "default-src 'none'",
+        `script-src 'unsafe-inline' ${resource}`,
+        `style-src 'unsafe-inline' ${resource}`,
+        `img-src data: ${resource}`,
+        `font-src data: ${resource}`,
+        `media-src ${resource}`,
+        "connect-src 'none'",
+        "form-action 'none'",
+        "base-uri 'none'",
+        `frame-ancestors ${origin}`,
+      ].join("; ");
+      headers["referrer-policy"] = "no-referrer";
+      headers["cache-control"] = "no-store";
+    }
     return fileResult(file, contentType, headers);
+  };
+}
+
+function previewOrigin(ctx: RequestContext) {
+  const port = ctx.req.socket.localPort;
+  if (!port) throw new AppError(400, "本机预览端口不可用");
+  return `http://127.0.0.1:${port}`;
+}
+
+export function desktopPreviewHandler(config: WorkbenchConfig) {
+  return (ctx: RequestContext) => {
+    const project = param(ctx, "id");
+    const path = param(ctx, "path");
+    const { contentType } = resolveRegisteredFile(config.root, project, path);
+    if (!contentType.startsWith("text/html;")) throw new AppError(404, "仅预览已登记的 HTML");
+    const origin = previewOrigin(ctx);
+    const resource = `/files/projects/${encodeURIComponent(project)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+    const frame = new URL(resource, origin);
+    frame.search = "preview=desktop";
+    const src = frame.href
+      .replaceAll("&", "&amp;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+    return textResult(
+      `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>HTML 预览</title><style>html,body,iframe{width:100%;height:100%;margin:0;border:0;display:block}</style><iframe title="HTML 产物" sandbox="allow-scripts" referrerpolicy="no-referrer" src="${src}"></iframe></html>`,
+      200,
+      {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; frame-src ${origin}${resource}; frame-ancestors 'none'; form-action 'none'; base-uri 'none'`,
+      },
+    );
   };
 }

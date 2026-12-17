@@ -4,10 +4,11 @@ import { useAsyncState, useDocumentVisibility, useIntervalFn } from "@vueuse/cor
 import { computed, inject, type Ref, ref, watch } from "vue";
 import { fetchActivity } from "@/api";
 import { fault, status, useServices } from "@/components/services/api";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import { queueSummary } from "@/lib/aiTasks";
 import type { ProjectMap } from "@/types/map";
 
-const open = inject<(path: string) => void>("openV5Tab");
+const requestWindow = useWindowCommands();
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 
 const { data, offline, last } = useServices();
@@ -83,7 +84,7 @@ const highlights = computed(() => {
         type="button"
         v-for="item in highlights"
         :key="item.title"
-        @click="open?.(item.to)"
+        @click="requestWindow({ type: 'open', target: item.to })"
         class="group flex min-h-14 text-left items-center gap-2.5 rounded-md p-1.5 hover:text-accent @min-[480px]:flex-wrap @min-[480px]:px-[1.4cqw]"
       >
         <component

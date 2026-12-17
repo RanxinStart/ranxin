@@ -3,8 +3,12 @@ import { useStorage, useWindowSize } from "@vueuse/core";
 import { computed, onMounted, provide, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
-import { desktopApps, findApp } from "@/components/desktop/desktopApps";
+import { desktopApps, findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
+import { createWindowDispatcher } from "@/lib/windowCommands";
+import { desktopWindows, layoutMode, WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
 import type { ProjectMap } from "@/types/map";
+import { provideStudioTitles } from "./useStudioTitles";
+import { provideWindowCommands } from "./useWindowCommands";
 import { trackLaunchers } from "./windowMotion";
 
 export const apps = [{ path: "/", label: "个人桌面", icon: House }, ...desktopApps];
@@ -13,6 +17,7 @@ export interface Frame {
   id: string;
   path: string;
   mode: Mode;
+  beforeMaximize?: Exclude<Mode, "full">;
   x: number;
   y: number;
   w: number;
@@ -69,13 +74,19 @@ function recover(input: string) {
         item.path.length > 1024
       )
         continue;
-      const app = findApp(item.path);
+      const app = findWindowApp(item.path);
       if (!app || clean.some((t) => t.id === app.path)) continue;
       if (![item.w, item.h, item.x, item.y].every(Number.isFinite)) continue;
       clean.push({
         id: app.path,
         path: safePath(item.path),
-        mode: ["full", "left", "right"].includes(item.mode) ? item.mode : "free",
+        mode: layoutMode(item.mode),
+        beforeMaximize:
+          item.mode === "full" && item.beforeMaximize !== "full"
+            ? item.beforeMaximize === "left" || item.beforeMaximize === "right"
+              ? item.beforeMaximize
+              : "free"
+            : undefined,
         x: item.x,
         y: item.y,
         w: item.w,
@@ -106,6 +117,9 @@ export function useWorkspace() {
   trackLaunchers();
   const closing = ref(new Set<string>());
   const desktopProject = ref("");
+  const hiddenByDesktop = ref<string[]>([]);
+  // 帧的层叠顺序同时记录最近使用；最小化不改使用顺序。
+  const recent = computed(() => frames.value.map((w) => w.id).reverse());
   const active = computed(() => frames.value.filter((w) => !w.minimized).at(-1));
   const nodes = computed(
     () => map.value?.nodes.filter((n) => n.state !== "archived" && validDir(n.dir)) ?? [],
@@ -115,11 +129,19 @@ export function useWorkspace() {
   );
   const screen = computed(() => ({
     w: width.value,
-    h: Math.max(200, height.value - (focus.value ? 0 : 48 + (phone.value ? 64 : 76))),
+    h: Math.max(
+      200,
+      height.value - (phone.value ? 64 : 76) - (focus.value ? 0 : WORKSPACE_STATUS_HEIGHT),
+    ),
   }));
+  const studioTitles = provideStudioTitles();
+  function windowApp(path: string) {
+    const id = studioProjectId(path);
+    return findWindowApp(path, id ? studioTitles.get(id) : undefined);
+  }
   const tabs = computed(() =>
     frames.value.flatMap((w) => {
-      const app = findApp(w.path);
+      const app = windowApp(w.path);
       return app
         ? [
             {
@@ -153,6 +175,7 @@ export function useWorkspace() {
     const item = frames.value[index];
     if (!item) return;
     closing.value.delete(id);
+    hiddenByDesktop.value = [];
     item.minimized = false;
     if (index !== frames.value.length - 1) {
       frames.value.splice(index, 1);
@@ -160,17 +183,18 @@ export function useWorkspace() {
     }
   }
   function activate(id: string) {
-    if (active.value?.id === id) return;
+    if (active.value?.id === id && !closing.value.has(id)) return;
     raise(id);
     sync(active.value?.path ?? "/", true);
   }
   function navigate(path: string) {
     if (path === "/") {
-      showDesktop();
+      hideDesktop();
       return;
     }
-    const app = findApp(path);
+    const app = findWindowApp(path);
     if (!app) return;
+    hiddenByDesktop.value = [];
     const item = frames.value.find((w) => w.id === app.path);
     if (item) {
       item.path = path;
@@ -222,32 +246,21 @@ export function useWorkspace() {
     if (item) item.minimized = true;
     leave();
   }
-  function toggle(id: string) {
-    const item = frames.value.find((w) => w.id === id);
-    if (!item) return;
-    const { w, h } = screen.value;
-    const outside =
-      !phone.value &&
-      item.mode === "free" &&
-      (item.x < 0 || item.y < 0 || item.x + item.w > w || item.y + item.h > h);
-    if (outside) {
-      item.w = Math.min(item.w, w);
-      item.h = Math.min(item.h, h);
-      item.x = Math.round((w - Math.min(item.w, w)) / 2);
-      item.y = Math.round((h - Math.min(item.h, h)) / 2);
-    }
-    if (closing.value.has(id)) {
-      closing.value.delete(id);
-      activate(id);
-      return;
-    }
-    if (active.value?.id === id && !outside) minimize(id);
-    else activate(id);
-  }
-  function showDesktop() {
+  function hideDesktop() {
     focus.value = false;
     for (const w of frames.value) w.minimized = true;
     sync("/", true);
+  }
+  function toggleDesktop() {
+    if (active.value) {
+      hiddenByDesktop.value = desktopWindows(frames.value, closing.value);
+      hideDesktop();
+      return;
+    }
+    const restore = new Set(hiddenByDesktop.value);
+    hiddenByDesktop.value = [];
+    for (const w of frames.value) if (restore.has(w.id)) w.minimized = false;
+    sync(frames.value.filter((w) => !w.minimized).at(-1)?.path ?? "/", true);
   }
   function tile() {
     const list = frames.value.filter((w) => !w.minimized);
@@ -279,7 +292,7 @@ export function useWorkspace() {
       error.value = errorMessage(e);
     }
   }
-  // Booting at / keeps the saved windows on the dock without launching actions.
+  // 从桌面启动仅在任务栏保留窗口，不主动打开其内容。
   watch(
     () => route.fullPath,
     () => {
@@ -293,15 +306,28 @@ export function useWorkspace() {
   onMounted(refresh);
   provide("v5RefreshMap", refresh);
   provide("v5Map", map);
-  provide("v5Focus", focus);
   provide("v5Project", desktopProject);
-  provide("v5Tabs", tabs);
   provide("v5LastTab", last);
-  provide("openV5Tab", open);
-  provide("closeV5Tab", close);
-  provide("toggleV5Tab", toggle);
+  const requestWindow = createWindowDispatcher({
+    state(id) {
+      const frame = frames.value.find((item) => item.id === id);
+      return frame ? { active: active.value?.id === id, minimized: frame.minimized } : undefined;
+    },
+    open,
+    link,
+    activate,
+    minimize,
+    close,
+    toggleDesktop,
+    tile,
+  });
+  provideWindowCommands(requestWindow);
   return {
     frames,
+    tabs,
+    requestWindow,
+    windowApp,
+    recent,
     active,
     closing,
     finishClose,
@@ -311,12 +337,6 @@ export function useWorkspace() {
     nodes,
     map,
     error,
-    open,
-    activate,
-    minimize,
-    close,
-    showDesktop,
-    tile,
     link,
     projectTitle,
     activeProject,

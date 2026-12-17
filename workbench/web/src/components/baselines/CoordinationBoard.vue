@@ -5,7 +5,7 @@ import { useClipboard } from "@vueuse/core";
 import { computed, inject, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
-import { useServices } from "@/components/services/api";
+import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { manualTasks } from "@/composables/useCoordination";
 
 const emit = defineEmits<{ compare: [baseline: string] }>();
@@ -59,35 +59,37 @@ async function refresh() {
 }
 const request = computed(() => {
   const item = current.value;
-  return protectedText(
-    item
-      ? [
-          "请接手以下本地任务。先核对工作区、任务范围和现有改动，保留其他执行者的代码。",
-          "目标：" + item.goal,
-          "记录：" + item.id + " · v" + item.revision + " · " + item.at,
-          "项目：" +
-            item.project +
-            " · " +
-            (item.branch || "未开始") +
-            " · " +
-            (item.head || "无基点"),
-          "执行方：" + item.owner + "（本地记录） · " + states[item.state],
-          "验收条件：" + item.acceptance,
-          "声明写入范围：" + (item.paths || "未声明"),
-          "同文件风险：" +
-            (conflicts.value.map((c) => c.other.goal + " / " + c.hits.join("、")).join("；") ||
-              "未发现本地记录重叠"),
-          "基线：" + (item.baseline || "未记录") + "。期间变化需核对归属。",
-          "验证证据：" + (item.evidence || "未记录"),
-          "验收人：" + (item.reviewer || "待确认"),
-          "下一步：" + (item.next || "请核实待完成项并给出安排"),
-          "结束时列出改动、验证结果和风险。不要自动提交或推送。",
-        ].join("\n")
-      : (servicesData.value.repositoryRoot
-          ? "请检查 " + servicesData.value.repositoryRoot + " 目录"
-          : "请先读取当前工作目录（pwd）下的工作台目录，") +
-          (project.value ? "中 " + project.value + " 项目" : "") +
-          "的本机任务、基线和未提交变更，梳理待办、并行修改风险和建议的下一步。先只读检查，不修改文件或执行发布。",
+  return withDesktopEndpoint(
+    protectedText(
+      item
+        ? [
+            "请接手以下本地任务。先核对工作区、任务范围和现有改动，保留其他执行者的代码。",
+            "目标：" + item.goal,
+            "记录：" + item.id + " · v" + item.revision + " · " + item.at,
+            "项目：" +
+              item.project +
+              " · " +
+              (item.branch || "未开始") +
+              " · " +
+              (item.head || "无基点"),
+            "执行方：" + item.owner + "（本地记录） · " + states[item.state],
+            "验收条件：" + item.acceptance,
+            "声明写入范围：" + (item.paths || "未声明"),
+            "同文件风险：" +
+              (conflicts.value.map((c) => c.other.goal + " / " + c.hits.join("、")).join("；") ||
+                "未发现本地记录重叠"),
+            "基线：" + (item.baseline || "未记录") + "。期间变化需核对归属。",
+            "验证证据：" + (item.evidence || "未记录"),
+            "验收人：" + (item.reviewer || "待确认"),
+            "下一步：" + (item.next || "请核实待完成项并给出安排"),
+            "结束时列出改动、验证结果和风险。不要自动提交或推送。",
+          ].join("\n")
+        : (servicesData.value.repositoryRoot
+            ? "请检查 " + servicesData.value.repositoryRoot + " 目录"
+            : "请先读取当前工作目录（pwd）下的工作台目录，") +
+            (project.value ? "中 " + project.value + " 项目" : "") +
+            "的本机任务、基线和未提交变更，梳理待办、并行修改风险和建议的下一步。先只读检查，不修改文件或执行发布。",
+    ),
   );
 });
 onMounted(refresh);

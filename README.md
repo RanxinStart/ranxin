@@ -2,9 +2,9 @@
 
 这里统一管理业务子系统、开发包、桌面客户端与本地工作台。使用同一份 Git 历史，各项目保留自己的锁文件和构建边界。
 
-## V4 工作区
+## 开发工作区
 
-运行 `bun run workbench:dev` 打开[开发工作台](http://127.0.0.1:4311/)。已构建的本地版本可用 `bun run workbench:start` 在 [4320](http://127.0.0.1:4320/) 预览。按 [V4 原始清单](docs/archive/v4/V4-CHECKLIST.md) 逐项验收。功能入口、Archify 扫描与限制见 [V4 报告](docs/archive/v4/V4.md)。
+工作台的日常双击入口、热更新和网页开发方式统一见 [工作台使用说明](workbench/README.md#启动工作台)。历史单仓迁移验收见 [V4 报告](docs/archive/v4/V4.md)。
 
 | 目标 | 在根目录执行 |
 |---|---|
@@ -84,12 +84,7 @@ bun run ai:task history view-01
 
 日常图片、独立 HTML 和附件按任务保存，支持草稿、选用、归档、废稿及待落盘登记。
 
-```powershell
-bun run workbench -- new personal-home --title "个人主页探索"
-bun run workbench:dev
-```
-
-运行后在本机浏览工作台应用，或阅读 [使用与备份说明](workbench/README.md)。AI 创作前读取 [工作台规则](workbench/AGENTS.md)。应用实时读取清单，无需生成静态浏览页；原始素材默认不进 Git，需要单独备份。
+启动与备份见[工作台使用说明](workbench/README.md)。AI 创作前读取[工作台规则](workbench/AGENTS.md)。原始素材默认不进 Git，需要单独备份。
 
 ## 架构说明
 线上流量遵循 Host Nginx → Gateway → Project Entry → 内部服务。Host 和 Gateway 仅按域名转发，业务路径由各项目 Entry 管理。完整约定见 [架构规范](docs/standards/architecture.md)。

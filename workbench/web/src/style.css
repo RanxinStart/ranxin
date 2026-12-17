@@ -193,6 +193,21 @@ html.dark {
   --color-accent: #4354a1;
   --color-accent-soft: #e8ecfc;
   --color-ochre: #904c15;
+
+  /* 程序坞和应用切换器共享一套 iOS 启发比例：热区与图标分开。 */
+  --rx-glass-hit: 48px;
+  --rx-glass-icon: 40px;
+  --rx-glass-gap: 8px;
+  --rx-glass-pad: 8px;
+  --rx-glass-radius: 24px;
+  --rx-glass-tint: rgb(249 250 255 / 48%);
+  --rx-glass-edge: rgb(255 255 255 / 75%);
+  --rx-glass-shine: rgb(255 255 255 / 48%);
+  --rx-glass-ink: #252740;
+  --rx-glass-soft: #454d67;
+  --rx-glass-select: rgb(52 68 130 / 15%);
+  --rx-glass-select-edge: rgb(52 68 130 / 38%);
+  --rx-glass-shadow: rgb(34 35 81 / 19%);
 }
 
 .dark .rx-workspace {
@@ -205,9 +220,113 @@ html.dark {
   --color-accent: #b2c3ff;
   --color-accent-soft: #303d61;
   --color-ochre: #ffcb91;
+
+  --rx-glass-tint: rgb(23 25 40 / 58%);
+  --rx-glass-edge: rgb(231 235 255 / 26%);
+  --rx-glass-shine: rgb(231 235 255 / 14%);
+  --rx-glass-ink: #f4f5ff;
+  --rx-glass-soft: #d9def4;
+  --rx-glass-select: rgb(219 226 255 / 18%);
+  --rx-glass-select-edge: rgb(219 226 255 / 47%);
+  --rx-glass-shadow: rgb(4 6 16 / 45%);
+}
+
+@media (max-width: 819px) {
+  .rx-workspace {
+    --rx-glass-hit: 44px;
+    --rx-glass-icon: 36px;
+    --rx-glass-gap: 6px;
+    --rx-glass-pad: 6px;
+    --rx-glass-radius: 21px;
+  }
+}
+
+.rx-dock-glass {
+  --rx-glass-hit: 38px;
+  --rx-glass-icon: 32px;
+  --rx-glass-gap: 2px;
+  --rx-glass-pad: 4px 6px;
+}
+
+@media (pointer: coarse) {
+  .rx-dock-glass {
+    --rx-glass-hit: 44px;
+  }
+}
+
+.rx-switcher-glass {
+  --rx-glass-hit: clamp(64px, 9vw, 122px);
+  --rx-glass-icon: clamp(50px, 7.2vw, 98px);
+  --rx-glass-gap: clamp(7px, 1.2vw, 16px);
+  --rx-glass-pad: clamp(12px, 2vw, 26px);
+  --rx-glass-radius: clamp(24px, 3vw, 38px);
+}
+
+@media (max-width: 819px) {
+  .rx-dock-glass {
+    --rx-glass-icon: 28px;
+  }
+}
+
+.rx-glass-tray {
+  gap: var(--rx-glass-gap);
+  padding: var(--rx-glass-pad);
+  border: 1px solid var(--rx-glass-edge);
+  border-radius: var(--rx-glass-radius);
+  background: linear-gradient(155deg, var(--rx-glass-shine), transparent 77%), var(--rx-glass-tint);
+  color: var(--rx-glass-ink);
+  box-shadow:
+    0 12px 30px -9px var(--rx-glass-shadow),
+    inset 0 1px 1px var(--rx-glass-shine);
+  backdrop-filter: blur(24px) saturate(155%);
+}
+
+.rx-glass-target {
+  display: grid;
+  flex-shrink: 0;
+  inline-size: var(--rx-glass-hit);
+  block-size: var(--rx-glass-hit);
+  place-items: center;
+  border-radius: calc(var(--rx-glass-hit) * 0.29);
+  touch-action: manipulation;
+}
+
+.rx-glass-target:hover:not(:disabled) {
+  background-color: var(--rx-glass-select);
+}
+
+.rx-glass-target[data-glass-selected],
+.rx-glass-target:active:not(:disabled) {
+  background-color: var(--rx-glass-select);
+  box-shadow: inset 0 0 0 1px var(--rx-glass-select-edge);
+}
+
+.rx-app-icon {
+  inline-size: var(--rx-app-icon-size, var(--rx-glass-icon, 32px));
+  block-size: var(--rx-app-icon-size, var(--rx-glass-icon, 32px));
+  border-radius: 25%;
+  box-shadow:
+    0 3px 8px rgb(14 17 41 / 20%),
+    inset 0 1px 1px rgb(255 255 255 / 45%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .rx-glass-tray {
+    background: var(--color-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .rx-glass-tray {
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
 }
 
 @layer components {
+  .rx-status-control {
+    @apply grid size-7 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-accent-soft hover:text-ink;
+  }
   .shell-control {
     @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink aria-pressed:bg-accent-soft aria-pressed:text-accent;
   }

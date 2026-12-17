@@ -10,6 +10,7 @@ const props = defineProps<{
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  size?: "compact";
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: T]; change: [value: T] }>();
 const opened = ref(false),
@@ -102,7 +103,12 @@ watch(
         :aria-label="ariaLabel || placeholder"
         :title="selected?.label"
         :disabled="disabled"
-        class="inline-flex min-h-9 min-w-0 max-w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-[13px] text-ink hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex min-w-0 max-w-full items-center justify-between rounded-lg border text-left text-ink disabled:cursor-not-allowed disabled:opacity-50"
+        :class="
+          size === 'compact'
+            ? 'h-6 gap-1 border-transparent px-1.5 text-xs hover:bg-accent-soft'
+            : 'min-h-9 gap-2 border-line bg-surface px-3 py-1.5 text-[13px] hover:border-accent/50'
+        "
         @keydown.down.prevent="opened = true"
         @keydown.up.prevent="opened = true"
       >

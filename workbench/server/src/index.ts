@@ -1,12 +1,70 @@
+import { join } from "node:path";
+import type { ViteDevServer } from "vite";
 import { createWorkbenchServer } from "./app.ts";
 import { loadConfig } from "./config.ts";
 
 const config = loadConfig();
-const server = createWorkbenchServer(config);
+const desktop = process.argv.includes("--desktop");
+const live = desktop && process.env.WORKBENCH_DESKTOP_MODE === "live";
+let vite: ViteDevServer | undefined;
+const server = createWorkbenchServer(
+  config,
+  undefined,
+  live ? (req, res) => vite?.middlewares(req, res) : undefined,
+);
 
-server.listen(config.port, config.host, () => {
+// 正式桌面只由父进程启动。管道随主窗关闭或进程异常退出而断开，不按端口终止进程。
+if (desktop) {
+  const stop = () => {
+    void vite?.close();
+    server.close();
+    server.closeAllConnections();
+    process.stdin.pause();
+  };
+  process.stdin.once("end", stop).once("error", stop).resume();
+}
+
+if (live) {
+  // 在同一进程和同一本机端口运行 API、页面与 HMR，避免代理接管已有服务。
+  const { createServer } = await import("vite");
+  const web = join(config.root, "web");
+  vite = await createServer({
+    root: web,
+    envFile: false,
+    logLevel: "error",
+    server: {
+      host: config.host,
+      port: config.port,
+      middlewareMode: true,
+      ws: { server, host: config.host, clientPort: config.port },
+      cors: false,
+      fs: {
+        strict: true,
+        allow: [web, join(config.root, "shared"), join(config.root, "node_modules")],
+      },
+    },
+  });
+}
+
+server.listen(config.port, config.host, async () => {
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : config.port;
+  if (desktop) {
+    const origin = `http://${config.host}:${port}`;
+    const options = { redirect: "error", signal: AbortSignal.timeout(5000) } as const;
+    const health = await fetch(`${origin}/api/health`, options);
+    const home = await fetch(origin, options);
+    if (
+      !health.ok ||
+      (await health.text()) !== '{"ok":true}' ||
+      !home.ok ||
+      !(await home.text()).includes('id="app"')
+    ) {
+      throw new Error("工作台桌面启动自检未通过");
+    }
+    console.log(`WORKBENCH_READY ${origin}`);
+    return;
+  }
   console.log(`[workbench] 工作台已启动: http://${config.host}:${port}`);
   console.log(`[workbench] 工作区: ${config.root}`);
 });

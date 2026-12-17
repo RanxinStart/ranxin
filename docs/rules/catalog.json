@@ -779,7 +779,7 @@
       "title": "本地工作台：项目入口与创作管理",
       "category": "局部工作约定",
       "categoryId": "task-workflows",
-      "purpose": "按任务定位创作规则或工程源码；CLI 支持不暴露历史的任务定位、产物核验、状态与备份。",
+      "purpose": "约定工作台宿主、本机服务、创作 App 文件夹、原生网页与 HTML 预览边界，以及创作规则和备份。",
       "enabled": true,
       "status": "启用，接手工作台项目或管理创作时读取",
       "associations": {
@@ -794,7 +794,7 @@
           "interaction-states",
           "rule-conflicts"
         ],
-        "reviewedSourceHash": "e563f55f5fe457e81530557a29e66f1163d0de322e0afe85e4f2e543bc65e310"
+        "reviewedSourceHash": "fa69b28d66c0ea7ebec1c0e929740b20e8e6c98b3055b82c275bec1820d5e33f"
       }
     },
     {

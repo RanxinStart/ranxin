@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-browser-action"
+description = "仅本机工作台主 WebView 控制嵌入主窗口的网页视图，不向网页授予工作台命令权限。"
+commands.allow = ["browser_action"]

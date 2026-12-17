@@ -15,15 +15,18 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 4311,
     strictPort: true,
-    proxy: {
-      "/api": {
-        target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
-        changeOrigin: false,
-      },
-      "/files": {
-        target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
-        changeOrigin: false,
-      },
-    },
+    proxy:
+      process.env.WORKBENCH_DESKTOP_MODE === "live"
+        ? undefined
+        : {
+            "/api": {
+              target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
+              changeOrigin: false,
+            },
+            "/files": {
+              target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
+              changeOrigin: false,
+            },
+          },
   },
 });

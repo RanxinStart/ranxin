@@ -2,6 +2,15 @@ import { createSharedComposable, useDocumentVisibility, useIntervalFn } from "@v
 import { ref, shallowRef, watch } from "vue";
 import { client, errorMessage } from "@/api";
 
+// 复制给 AI 的请求需指向当前窗口，不把桌面端写操作误发给同机的开发端。
+export function withDesktopEndpoint(text: string, origin = window.location.origin): string {
+  if (origin !== "http://127.0.0.1:4321" && origin !== "http://localhost:4321") return text;
+  return (
+    text +
+    "\n本次工作台是 Windows 日常版：使用本机 API http://127.0.0.1:4321（WORKBENCH_PORT=4321）。"
+  );
+}
+
 export interface Project {
   dir: string;
   name: string;
@@ -23,7 +32,7 @@ export interface Service extends Project {
   canStop?: boolean;
   withBatch?: boolean;
   project: string;
-  kind: "vite" | "python" | "watch" | "lifecycle" | "health";
+  kind: "vite" | "python" | "bun" | "watch" | "lifecycle" | "health";
   port: number;
   busy: boolean;
   manual: boolean;
@@ -81,6 +90,7 @@ export const fault = (s: Service) =>
 export const kinds = {
   vite: "Vite",
   python: "Python",
+  bun: "Bun",
   watch: "端口监测",
   lifecycle: "项目脚本",
   health: "HTTP 监测",

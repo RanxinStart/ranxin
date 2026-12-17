@@ -11,6 +11,7 @@ export interface WorkbenchConfig {
   host: string;
   port: number;
   webDist: string;
+  servicesBase?: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkbenchConfig {

@@ -1,16 +1,25 @@
 <script setup lang="ts">
-import { Columns2, Layers, Maximize, Minimize, Monitor, Moon, Search, Sun } from "@lucide/vue";
+import { Columns2, Keyboard, Layers, Moon, Search, Sun } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
-import { onKeyStroke, useDark } from "@vueuse/core";
+import { onKeyStroke, useDark, useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
+import DesktopControls from "@/components/desktop/DesktopControls.vue";
+import DesktopDock from "@/components/desktop/DesktopDock.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useDesktopDock } from "@/composables/useDesktopDock";
+import { hasOverlay, useNativeDesktop } from "@/composables/useNativeDesktop";
 import { useWorkspace } from "@/composables/useWorkspace";
+import { WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
 import DesktopV5 from "@/views/DesktopV5.vue";
 import ApplicationWindow from "./ApplicationWindow.vue";
+import AppSwitcher from "./AppSwitcher.vue";
 import WorkspaceSearch from "./WorkspaceSearch.vue";
 
 const {
   frames,
+  tabs,
+  requestWindow,
+  windowApp,
   closing,
   finishClose,
   active,
@@ -20,12 +29,7 @@ const {
   nodes,
   map,
   error,
-  open,
-  activate,
-  minimize,
-  close,
-  showDesktop,
-  tile,
+  recent,
   link,
   projectTitle,
   activeProject,
@@ -33,7 +37,22 @@ const {
   update,
   canScope,
 } = useWorkspace();
+const { items: dockItems, togglePin } = useDesktopDock(tabs);
 const dark = useDark({ storageKey: "ranxin:theme" });
+const now = useNow({ interval: 15000 });
+const clock = new Intl.DateTimeFormat("zh-CN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const statusTime = computed(() => clock.format(now.value));
+const currentApp = computed(() => (active.value ? windowApp(active.value.path)?.label : "桌面"));
+function focusApp() {
+  const target = active.value?.id ?? recent.value[0];
+  if (!target) return;
+  requestWindow({ type: "activate", id: target });
+  focus.value = true;
+}
 const palette = ref<InstanceType<typeof WorkspaceSearch>>();
 const options = computed(() => {
   const items = [
@@ -44,43 +63,68 @@ const options = computed(() => {
     items.push({ label: activeProject.value, value: activeProject.value });
   return items;
 });
-const modal = () =>
-  document.querySelector("dialog[open],[role=dialog],[data-reka-popper-content-wrapper]");
+const {
+  native,
+  drag,
+  maximized,
+  selected,
+  ids,
+  candidates,
+  selectSwitch,
+  commitSwitch,
+  cancel,
+  warning,
+  switchReady,
+  diagnosticsOpen,
+  setDiagnosticsOpen,
+  checks,
+  lastChord,
+  nativeState,
+  probeStatus,
+} = useNativeDesktop(dockItems, () => recent.value, requestWindow);
 onKeyStroke(["k", "K"], (e) => {
-  if ((e.ctrlKey || e.metaKey) && !e.isComposing && !modal()) {
+  if ((e.ctrlKey || e.metaKey) && !e.isComposing && !hasOverlay() && !selected.value) {
     e.preventDefault();
     palette.value?.show();
   }
 });
 onKeyStroke("Escape", (e) => {
-  if (!e.defaultPrevented && !modal() && focus.value) focus.value = false;
+  if (e.defaultPrevented) return;
+  if (selected.value) {
+    e.preventDefault();
+    cancel();
+  } else if (diagnosticsOpen.value && !hasOverlay()) setDiagnosticsOpen(false);
+  else if (!hasOverlay() && focus.value) focus.value = false;
 });
 </script>
 <template>
-  <div class="rx-workspace flex h-dvh flex-col overflow-hidden bg-paper text-ink">
+  <div class="rx-workspace relative flex h-dvh flex-col overflow-hidden bg-paper text-ink">
     <header
       v-if="!focus"
-      class="relative z-50 flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface/90 px-2 md:gap-3 md:px-5"
+      data-workspace-status
+      :style="{ height: WORKSPACE_STATUS_HEIGHT + 'px' }"
+      class="relative z-50 flex shrink-0 items-center gap-1 border-b border-line/80 bg-surface/90 px-2 text-[12px] backdrop-blur-xl md:gap-2 md:px-3"
     >
       <button
         type="button"
         aria-label="Ranxin 桌面"
-        class="flex shrink-0 items-center gap-2 text-[17px] font-bold tracking-tight"
-        @click="showDesktop"
+        class="flex h-6 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold tracking-tight hover:bg-accent-soft"
+        @click="requestWindow({ type: 'toggleDesktop' })"
       >
         <span
-          class="grid size-7 place-items-center rounded-[9px] bg-linear-to-br from-[#516ac0] to-[#302d67] text-white shadow-sm"
-          ><Layers :size="17" /></span
+          class="grid size-5 place-items-center rounded-md bg-linear-to-br from-[#516ac0] to-[#302d67] text-white"
+          ><Layers :size="12" /></span
         >
-        <span class="max-sm:hidden">Ranxin</span>
+        <span>Ranxin</span>
       </button>
-      <span class="mx-1 h-4 w-px bg-line max-sm:hidden"></span>
+      <span class="hidden shrink-0 font-medium text-ink-soft md:inline">{{ currentApp }}</span>
       <SearchSelect
         v-if="canScope"
         :model-value="activeProject"
         :options="options"
         aria-label="当前项目"
-        class="min-w-0 max-w-36 md:max-w-56"
+        size="compact"
+        class="min-w-0 max-w-24 md:max-w-44"
         @update:model-value="pick(String($event))"
       />
       <span v-if="error" class="truncate text-xs text-ochre" :title="error">项目信息不可用</span>
@@ -91,45 +135,98 @@ onKeyStroke("Escape", (e) => {
           map.branch
         }}</span
       >
-      <div class="ml-auto flex shrink-0 items-center gap-1">
+      <div class="relative flex h-full min-w-1 flex-1 select-none items-center justify-end">
+        <button
+          v-if="native"
+          type="button"
+          tabindex="-1"
+          aria-label="拖动工作台"
+          class="absolute inset-0 enabled:cursor-move"
+          @mousedown.left.prevent="drag"
+        />
+        <span
+          v-if="warning"
+          class="pointer-events-none hidden truncate text-ochre lg:inline"
+          role="status"
+          >{{
+            warning
+          }}</span
+        >
+      </div>
+      <div class="ml-auto flex shrink-0 items-center gap-0.5">
+        <div v-if="native" class="relative">
+          <button
+            type="button"
+            class="rx-status-control"
+            title="快捷键检查"
+            aria-label="快捷键检查"
+            :aria-expanded="diagnosticsOpen"
+            @click="setDiagnosticsOpen(!diagnosticsOpen)"
+          >
+            <Keyboard :size="14" />
+          </button>
+          <aside
+            v-if="diagnosticsOpen"
+            aria-label="快捷键检查状态"
+            class="absolute top-8 right-0 z-[1300] grid w-58 gap-2 rounded-xl border border-line bg-surface p-3 text-xs text-ink shadow-xl"
+          >
+            <p>点击工作台，再测试 Alt+Tab。候选与任务栏一致，只有一个窗口也可打开选择器。</p>
+            <p>可切换目标：{{ ids.length }} · 原生钩子：{{ nativeState }}</p>
+            <p v-if="probeStatus.stage">按键检测：{{ probeStatus.stage }}</p>
+            <p v-if="probeStatus.registration">钩子复查：{{ probeStatus.registration }}</p>
+            <p>
+              页面焦点：{{ checks.focus ? "有" : "无" }} · 弹层：{{ checks.modal ? "有" : "无" }} ·
+              编辑：{{ checks.editing ? "是" : "否" }}
+            </p>
+            <p aria-live="polite">{{ lastChord || "尚未收到 Alt+Tab" }}</p>
+          </aside>
+        </div>
         <button
           type="button"
           title="全局搜索 Ctrl+K"
-          class="mr-1 flex h-8 items-center gap-2 rounded-lg px-2 text-xs text-ink-soft hover:bg-accent-soft md:w-52 md:border md:border-line md:bg-paper"
+          aria-label="全局搜索"
+          class="rx-status-control"
           @click="palette?.show()"
         >
-          <Search :size="15" /><span class="max-md:hidden">搜索工作区</span
-          ><kbd class="ml-auto font-mono text-[11px] max-md:hidden">Ctrl K</kbd>
-        </button>
-        <button type="button" title="显示桌面" class="shell-control" @click="showDesktop">
-          <Monitor :size="17" />
+          <Search :size="14" />
         </button>
         <button
           v-if="!phone"
           type="button"
-          class="shell-control disabled:opacity-40"
+          class="rx-status-control disabled:opacity-40"
           title="最近两个窗口左右平铺"
           :disabled="frames.filter((t) => !t.minimized).length < 2"
-          @click="tile"
+          @click="requestWindow({ type: 'tile' })"
         >
-          <Columns2 :size="17" />
+          <Columns2 :size="14" />
         </button>
         <button
-          v-if="active"
           type="button"
-          title="专注模式"
-          class="shell-control"
-          @click="focus = true"
+          title="切换主题"
+          aria-label="切换主题"
+          class="rx-status-control"
+          @click="dark = !dark"
         >
-          <Maximize :size="16" />
+          <Sun v-if="dark" :size="14" /><Moon v-else :size="14" />
         </button>
-        <button type="button" title="切换主题" class="shell-control" @click="dark = !dark">
-          <Sun v-if="dark" :size="17" /><Moon v-else :size="17" />
-        </button>
+        <time data-status-clock class="ml-1 shrink-0 font-medium text-ink tabular-nums">{{
+          statusTime
+        }}</time>
       </div>
     </header>
     <main class="relative min-h-0 flex-1">
-      <div v-show="!focus" class="h-full" :inert="!!active && (phone || focus)"><DesktopV5 /></div>
+      <div v-show="!focus" class="h-full" :inert="!!active && (phone || focus)">
+        <DesktopV5>
+          <template #controls>
+            <DesktopControls
+              :native="native"
+              :maximized="maximized"
+              :can-focus="tabs.length > 0"
+              @focus-app="focusApp"
+            />
+          </template>
+        </DesktopV5>
+      </div>
       <ApplicationWindow
         v-for="(item, index) in frames"
         :key="item.id"
@@ -137,28 +234,47 @@ onKeyStroke("Escape", (e) => {
         :screen="screen"
         :index="index"
         :project="projectTitle(item.path)"
+        :label="windowApp(item.path)?.label"
         :active="active?.id === item.id"
         :closing="closing.has(item.id)"
         @closed="finishClose(item.id)"
         :phone="phone"
         :focus="focus"
-        @activate="activate(item.id)"
-        @close="close(item.id)"
-        @minimize="minimize(item.id)"
+        @activate="requestWindow({ type: 'activate', id: item.id })"
+        @close="requestWindow({ type: 'close', id: item.id })"
+        @minimize="requestWindow({ type: 'minimize', id: item.id })"
         @update="update(item.id, $event)"
-        @open="open"
+        @open="requestWindow({ type: 'open', target: $event })"
         @change="Object.assign(item, $event)"
       />
       <FunctionGenView />
     </main>
-    <button
-      v-if="focus"
-      type="button"
-      class="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs shadow-lg"
-      @click="focus = false"
-    >
-      <Minimize :size="14" />退出专注 · Esc
-    </button>
-    <WorkspaceSearch @open="open" ref="palette" :projects="nodes" :link="link" />
+    <DesktopDock
+      :items="dockItems"
+      :toggle-pin="togglePin"
+      :focus="focus"
+      :switch-ready="switchReady"
+      :window-title="projectTitle"
+      @activate="requestWindow({ type: 'activate', id: $event })"
+      @press="requestWindow({ type: 'pressDock', id: $event })"
+      @desktop="requestWindow({ type: 'toggleDesktop' })"
+      @search="palette?.show()"
+      @exit-focus="focus = false"
+    />
+    <AppSwitcher
+      v-if="selected"
+      :ids="candidates"
+      :selected="selected"
+      :app-for="windowApp"
+      @select="selectSwitch"
+      @commit="commitSwitch"
+      @cancel="cancel"
+    />
+    <WorkspaceSearch
+      @open="requestWindow({ type: 'open', target: $event })"
+      ref="palette"
+      :projects="nodes"
+      :link="link"
+    />
   </div>
 </template>
