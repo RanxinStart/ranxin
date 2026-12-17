@@ -41,14 +41,24 @@ test("activity is local, read-only and shows conflicts, coverage gaps and stale 
     await runTask(root, ["add", "second", "private-text", "apps", "--display", "整理工作动态"]);
     const queue = await (await fetch(url)).json();
     expect(queue.tasks[0]).not.toHaveProperty("displayName");
+    expect(queue.tasks[0]).not.toHaveProperty("summary");
     expect(queue.tasks.map((task: { updatedAt: string }) => task.updatedAt)).toEqual(
       (await listTasks(root)).map((task) => task.updatedAt),
     );
     expect(queue.tasks[1].displayName).toBe("整理工作动态");
     expect(queue.tasks[1].conflicts).toEqual(["first"]);
-    await runTask(root, ["renew", "first", "worker1", "--display", "更新任务登记"]);
+    await runTask(root, [
+      "renew",
+      "first",
+      "worker1",
+      "--display",
+      "更新任务登记",
+      "--summary",
+      "验证任务简述",
+    ]);
     const renewed = await (await fetch(url)).json();
     expect(renewed.tasks[0].displayName).toBe("更新任务登记");
+    expect(renewed.tasks[0].summary).toBe("验证任务简述");
     expect(renewed.tasks[0].updatedAt).toBe((await listTasks(root))[0]?.updatedAt);
     expect(renewed.tasks[1].updatedAt).toBe(queue.tasks[1].updatedAt);
     expect(renewed.tasks[0].baseline).toBe(queue.tasks[0].baseline);

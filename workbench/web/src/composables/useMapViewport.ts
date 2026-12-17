@@ -1,12 +1,16 @@
 import { useElementSize, useEventListener } from "@vueuse/core";
 import { computed, type Ref, ref, useTemplateRef, watch } from "vue";
-import type { Tile } from "@/lib/mapLayout";
-import { tileH, tileW } from "@/lib/mapLayout";
+
+interface ViewportOptions {
+  selectedBox: () => { x: number; y: number; w: number; h: number } | undefined;
+  minFit?: number;
+  preserveOnLayout?: boolean;
+}
 
 export function useMapViewport(
-  scene: Ref<{ width: number; height: number; tiles: Tile[] }>,
-  selected: Ref<string>,
+  scene: Ref<{ width: number; height: number }>,
   key: Ref<string>,
+  options: ViewportOptions,
 ) {
   const surface = useTemplateRef<HTMLElement>("surface");
   const { width, height } = useElementSize(surface);
@@ -20,11 +24,13 @@ export function useMapViewport(
       h = height.value;
     if (!w || !h) return;
     zoom.value = Math.max(
-      0.26,
+      options.minFit ?? 0.26,
       Math.min(1.25, (w - 54) / scene.value.width, (h - 90) / scene.value.height),
     );
-    x.value = (w - scene.value.width * zoom.value) / 2;
-    y.value = (h - scene.value.height * zoom.value) / 2 - 16;
+    const offsetX = (w - scene.value.width * zoom.value) / 2;
+    const offsetY = (h - scene.value.height * zoom.value) / 2 - 16;
+    x.value = options.minFit === undefined ? offsetX : Math.max(8, offsetX);
+    y.value = options.minFit === undefined ? offsetY : Math.max(8, offsetY);
   }
   function scale(amount: number, u = width.value / 2, v = height.value / 2) {
     const next = Math.min(3, Math.max(0.22, zoom.value * amount));
@@ -33,11 +39,11 @@ export function useMapViewport(
     zoom.value = next;
   }
   function center() {
-    const t = scene.value.tiles.find((tile) => tile.members.some((n) => n.id === selected.value));
-    if (!t) return;
+    const target = options.selectedBox();
+    if (!target) return;
     zoom.value = Math.max(zoom.value, 1);
-    x.value = width.value / 2 - (t.x + tileW / 2) * zoom.value;
-    y.value = height.value / 2 - (t.y + tileH / 2) * zoom.value;
+    x.value = width.value / 2 - (target.x + target.w / 2) * zoom.value;
+    y.value = height.value / 2 - (target.y + target.h / 2) * zoom.value;
   }
   function pan(ev: PointerEvent) {
     if (
@@ -63,15 +69,15 @@ export function useMapViewport(
     "wheel",
     (ev) => {
       const box = surface.value?.getBoundingClientRect();
-      if (!box) return;
+      if (!box || ev.deltaY === 0) return;
       ev.preventDefault();
       scale(Math.exp(-Math.sign(ev.deltaY) * 0.14), ev.clientX - box.left, ev.clientY - box.top);
     },
     { passive: false },
   );
-  watch([width, height, key, () => scene.value.width, () => scene.value.height], fit, {
-    flush: "post",
-  });
+  watch([width, height, key], fit, { flush: "post", immediate: true });
+  if (!options.preserveOnLayout)
+    watch([() => scene.value.width, () => scene.value.height], fit, { flush: "post" });
   function shortcut(e: KeyboardEvent) {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === "=" || e.key === "+") scale(1.2);

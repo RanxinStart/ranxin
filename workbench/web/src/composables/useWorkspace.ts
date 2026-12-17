@@ -15,7 +15,12 @@ import { usePreference } from "@/lib/desktopPreferences";
 import { forgetMediaWindow } from "@/lib/mediaViewer";
 import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
-import { desktopWindows, layoutMode, WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
+import {
+  defaultWindowBox,
+  desktopWindows,
+  layoutMode,
+  WORKSPACE_STATUS_HEIGHT,
+} from "@/lib/windowLayout";
 import type { ProjectMap } from "@/types/map";
 import { provideStudioTitles } from "./useStudioTitles";
 import { provideWindowCommands } from "./useWindowCommands";
@@ -240,19 +245,13 @@ export function useWorkspace() {
       item.path = path;
       raise(item.id);
     } else {
-      const { w, h } = screen.value;
-      const offset = (frames.value.length % 5) * 22;
-      const fw = Math.min(w, Math.max(940, Math.min(Math.round(w * 0.88), 1560))),
-        fh = Math.min(h, Math.max(590, Math.round(h * 0.91)));
+      const box = defaultWindowBox(screen.value, frames.value.length);
       frames.value.push({
         id: app.path,
         path,
         mode: "free",
         minimized: false,
-        x: Math.min(w - fw, Math.max(0, Math.round((w - fw) / 2) + offset - 30)),
-        y: Math.min(h - fh, Math.max(0, Math.round((h - fh) / 2) + offset - 18)),
-        w: fw,
-        h: fh,
+        ...box,
         ...savedWindowBox(geometry.value, app.path),
       });
     }

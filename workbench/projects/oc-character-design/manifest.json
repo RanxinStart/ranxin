@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-11T08:31:19.821Z",
+  "updatedAt": "2026-12-17T08:34:59.596Z",
   "artifacts": [
     {
       "id": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
@@ -700,28 +700,6 @@
       "bytes": 2386123
     },
     {
-      "id": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
-      "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
-      "title": "清冷眼型单幅探索 v3",
-      "note": "用户反馈睫毛明显不对、眼睛过窄有眯眼感；保留历史对照，不作眼型参考。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:29.858Z",
-      "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed",
-      "bytes": 2265586
-    },
-    {
-      "id": "a-ee992a9b-e762-48a3-b2b8-9b5f61d94b60",
-      "path": "images/08_组件设计/清冷眼型_单幅探索_v4.png",
-      "title": "清冷眼型单幅探索 v4",
-      "note": "按用户反馈以万华镜mu参考眼型及睫毛，恢复自然睁眼，避免过度眯眼；视觉草稿，待确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-10T19:47:18.418Z",
-      "sha256": "74abaadb19f08b77409175e5eadaa01ddb65fc5a9f0627d3d70c9c18a39af415",
-      "bytes": 2250618
-    },
-    {
       "id": "a-a68cf815-09ca-407c-b1db-fa52c92695bc",
       "path": "images/08_组件设计/面部发型_多视角探索_v5.png",
       "title": "面部与发型多视角探索 v5",
@@ -742,50 +720,6 @@
       "updatedAt": "2026-11-10T20:03:09.670Z",
       "sha256": "6eb4952464e00e991be6a53abdb3feb8e862aaf7d6becb18512e48ef27e0f73c",
       "bytes": 1305436
-    },
-    {
-      "id": "a-64802d54-b163-4e92-8234-c5c8bca6f6bd",
-      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v2.png",
-      "title": "15岁学院制服立绘草稿 v2",
-      "note": "用户指出头部大小比例不正确；保留历史对照，不作为15岁头身比例基准。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-10T20:06:41.726Z",
-      "sha256": "e0b8bc2de11b02d125339203fe08400f91e291599fbbcfb3c4b2f2aa7ef03ae4",
-      "bytes": 1612205
-    },
-    {
-      "id": "a-0510a1ef-de69-4b47-bda7-67f47327481d",
-      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v3.png",
-      "title": "15岁学院制服立绘草稿 v3",
-      "note": "以用户指定的 a_detailed_polished_anime_style_character_desig.png 为15岁形态、头身和脸型基准，并结合最新发瞳色；生成比例和校徽细节待用户核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-10T20:06:40.549Z",
-      "sha256": "e560c44439b47197e3b8cd4dcbc60df215ee8161b365c162b29e688e533c7375",
-      "bytes": 1330917
-    },
-    {
-      "id": "a-09a45c1d-fcc3-4c28-a40f-5d7989d1e361",
-      "path": "images/08_组件设计/15岁_学院制服立绘草稿_v4.png",
-      "title": "15岁学院制服立绘草稿 v4",
-      "note": "根据用户反馈尝试缩短面部、柔化脸颊及下巴，使15岁脸型长宽比更小；调整幅度较细微，待确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-10T20:09:32.692Z",
-      "sha256": "e05a624a492b740cda697d13fb65fa7ec48163b410b510bee41d794ba8f37e82",
-      "bytes": 1556349
-    },
-    {
-      "id": "a-69843fe6-2571-4deb-a967-b2ca487695b2",
-      "path": "images/08_组件设计/15岁_学院制服三分之四立绘_v1.png",
-      "title": "15岁学院制服四分之三立绘 v1",
-      "note": "依据已认可的15岁正面脸型与面部、制服参考制作；用于核对侧面年龄感、头饰和服装，校徽仅示意，尚待用户确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-10T20:12:12.848Z",
-      "sha256": "0c3773b71d051d2c6b66b5fa0b5df52310576652b4806c2c4c5bd6231c998196",
-      "bytes": 1677391
     },
     {
       "id": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
@@ -832,17 +766,6 @@
       "bytes": 2383850
     },
     {
-      "id": "a-1f5e05dd-4f91-4571-9f1c-0339ac266108",
-      "path": "images/08_组件设计/15岁_制服正面_头发前后分布探索_v1.png",
-      "title": "15岁_制服正面_头发前后分布探索_v1.png",
-      "note": "内置imagegen编辑正面v4，仅借鉴用户参考图长发主要垂在肩后、前方少量发丝的分布，不借鉴参考发型；草稿待核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T04:15:25.417Z",
-      "sha256": "e8742a7232747dc01ab8d818770e0d1b816590672a9a8cb9c7ab8e3738b09d1c",
-      "bytes": 1604092
-    },
-    {
       "id": "a-c398e99d-82b7-4bff-9293-bea4ca71d9cd",
       "path": "images/08_组件设计/15岁_学院制服四视图探索_v1.png",
       "title": "15岁_学院制服四视图探索_v1.png",
@@ -852,17 +775,6 @@
       "updatedAt": "2026-11-11T04:20:40.572Z",
       "sha256": "a0323d866e6734e8d8e54bb94294a11418a4b130717d3fc778139dd37d38a1ba",
       "bytes": 1741080
-    },
-    {
-      "id": "a-2c01ef52-c28e-4f41-85f7-6fa9ee7b5f34",
-      "path": "images/08_组件设计/18岁_学院制服正面探索_v1.png",
-      "title": "18岁_学院制服正面探索_v1.png",
-      "note": "内置imagegen：以已获认可的15岁四视图及正面为参考，探索同一人物18岁脸型与成长比例；校徽示意，整体待用户确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T04:23:41.042Z",
-      "sha256": "80972c1529d8f3d2411d4d200199bc1c8fa7375686cb58a2c1b6ec39b4a32002",
-      "bytes": 1601684
     },
     {
       "id": "a-20cad20e-b552-4117-aee0-82991d72d92d",
@@ -887,39 +799,6 @@
       "bytes": 1709931
     },
     {
-      "id": "a-4d761d89-c362-4c22-aa1b-6207431aff45",
-      "path": "images/08_组件设计/18岁_深蓝常服正面探索_v1.png",
-      "title": "18岁_深蓝常服正面探索_v1.png",
-      "note": "内置imagegen：参照18岁制服正面及15岁常服正面，探索18岁常服，同一服装适配成长身形；细节及整体待确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T04:31:23.537Z",
-      "sha256": "b6a5c8fce300a92a790daf1745042a5f34175924f8cd2a1a98b9742caf452a57",
-      "bytes": 1640625
-    },
-    {
-      "id": "a-f17c6b6a-d7d6-4b37-b3e5-af698b5cfe9e",
-      "path": "images/08_组件设计/18岁_深蓝常服四视图探索_v1.png",
-      "title": "18岁_深蓝常服四视图探索_v1.png",
-      "note": "内置imagegen：依据18岁常服正面与15岁常服四视图制作；年龄差异较难辨认，待用户核对。背部服装受头发遮挡，细节未单独定稿。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T05:57:26.866Z",
-      "sha256": "2aaa35479d1ff07b8a66eed4c29015c0656649434c01ed79c5e724da89d8105b",
-      "bytes": 1783297
-    },
-    {
-      "id": "a-a85b195b-046d-40d5-b596-50e9cc081bf6",
-      "path": "images/08_组件设计/18岁_学院制服四视图探索_v1.png",
-      "title": "18岁_学院制服四视图探索_v1.png",
-      "note": "内置imagegen：依据18岁制服正面和15岁制服四视图生成；年龄差异和跨角度细节待核对，校徽为示意，后背受遮挡。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T06:10:39.799Z",
-      "sha256": "64fb0cfc70cc1c1194c77c7c63ba726ba163a70e95cf1b31673dd629108f36c3",
-      "bytes": 1698987
-    },
-    {
       "id": "a-7f5ec10a-7521-42bd-ac1a-ecc86bc85a21",
       "path": "images/08_组件设计/15岁_面部固定参考候选_v1.png",
       "title": "15岁_面部固定参考候选_v1.png",
@@ -942,39 +821,6 @@
       "bytes": 1770611
     },
     {
-      "id": "a-c0408e79-b611-4664-b240-d0dc792a0b22",
-      "path": "images/08_组件设计/15岁_面部固定参考候选_v2.png",
-      "title": "15岁_面部固定参考候选_v2.png",
-      "note": "内置imagegen：根据用户新参考探索更圆更有年龄感的15岁面部，正面、三分之四和侧面待核对；误用了参考图白色制服和校徽，仅供看脸，服装不作为设定。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-11T07:36:17.469Z",
-      "sha256": "809268687f162f08cfc8a1166bc9239ade44ed40ceb09cbdd44f55a30b952618",
-      "bytes": 1991428
-    },
-    {
-      "id": "a-6c9fd519-c853-48a6-9805-b58a1e4420eb",
-      "path": "images/08_组件设计/眼睛与睫毛多视角参考候选_v1.png",
-      "title": "眼睛与睫毛多视角参考候选_v1.png",
-      "note": "内置imagegen：参照15岁脸型候选v2与用户指定万华镜mu原图，分离眼睛绘制正面、三分之四、侧面及局部放大；睫毛偏突出，待用户核对，非定稿。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:30.036Z",
-      "sha256": "73841e89254eff07cbbd37e9187753d28d87fd041a5d41580c1bd7a1fbc64c4d",
-      "bytes": 1732153
-    },
-    {
-      "id": "a-45e8dc30-4f67-4db2-9770-d21fd7688f18",
-      "path": "images/08_组件设计/眼睛画法_三参考候选_v2.png",
-      "title": "眼睛画法_三参考候选_v2.png",
-      "note": "参考三张用户原图的眼型、上眼睑与睫毛，以已认可15岁脸型为背景；金灰瞳，正面、局部和三分之四角度。候选待核对，正面眼睛偏窄，刘海略有遮挡。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:30.222Z",
-      "sha256": "955daf4cdb5974f304dcb29d0b9df7b96c053b6719c8e69929d9dd71a453bd43",
-      "bytes": 1889838
-    },
-    {
       "id": "a-ed8ba5c3-cee4-4ebf-a427-bc099f64c199",
       "path": "images/08_组件设计/眼睛_三张原图直接参考_v1.png",
       "title": "眼睛_三张原图直接参考_v1.png",
@@ -995,39 +841,6 @@
       "updatedAt": "2026-11-11T08:20:42.801Z",
       "sha256": "88ab91b692a481c11be0b0b3dee70a1c64d48e875827f8e74c817ac7b68f24d0",
       "bytes": 1710030
-    },
-    {
-      "id": "a-0f6f649d-a05b-441a-8eb8-0e0e845a631d",
-      "path": "images/08_组件设计/15岁_面部正面参考探索_v1.png",
-      "title": "15岁_面部正面参考探索_v1.png",
-      "note": "内置 ImageGen 正面头肩草稿。以面部固定参考候选 v2 最左正面的圆脸为基础，眼型优先参照眼部逐张重绘 v1 的下排。明亮金灰瞳、清冷眼神、灰薄荷绿长直发。待核对脸型、眼神和睫线，衣领仅作画面示意。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-02T18:35:06.248Z",
-      "sha256": "d56e7ae1130579a2dce38aaaf17c5ef0160becf84b8361fb5218b34288cf326f",
-      "bytes": 1849754
-    },
-    {
-      "id": "a-b6f8621a-ce18-4986-9d3c-743f3785e960",
-      "path": "images/08_组件设计/15岁_面部正面参考探索_v2.png",
-      "title": "15岁_面部正面参考探索_v2.png",
-      "note": "绘图子代理用内置 ImageGen 以 v1 为目标局部修订左右眼。参照逐张重绘 v1 下排的灰蓝上睫线、上睑遮虹膜和长眼裂，并微调下眼缘弧度、增加虹膜和少量眼白露出；正面上睑角度仍比参考偏平。待用户核对，衣领仅示意。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-02T18:40:02.208Z",
-      "sha256": "c44d74fde4e46d1f5e1ac2373f11ff9d8e0a32db204e880558862d769435a91a",
-      "bytes": 1873088
-    },
-    {
-      "id": "a-b545647e-4de9-4ca8-ad8b-073f8dfc71f7",
-      "path": "images/08_组件设计/15岁_面部正面参考探索_v3.png",
-      "title": "15岁_面部正面参考探索_v3.png",
-      "note": "绘图子代理用内置 ImageGen 以 v2 为底稿，提示词要求仅修改闭合唇线：短、浅、近水平，嘴角自然放松，保留极轻微不悦。眼睛形状和眼神目测接近获确认的 v2，生成有细微重绘差异。表情待核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-02T18:45:02.473Z",
-      "sha256": "ab96e5eb272976bf9179127e4501e1eef0e411ad5271e72069164feb7010eb02",
-      "bytes": 1855575
     },
     {
       "id": "a-aa6d4754-0fd0-4af6-82c5-62cc99f46345",
@@ -1085,17 +898,6 @@
       "bytes": 1813970
     },
     {
-      "id": "a-8f244172-cfec-4786-9636-2262e1fcf349",
-      "path": "images/08_组件设计/15岁_平面百合发夹探索_v1.png",
-      "title": "15岁_平面百合发夹探索_v1.png",
-      "note": "方案 2。绘图子代理用内置 ImageGen 以整眼正面稿为底，将花改为贴发的哑光白百合薄片。用淡灰线分瓣、浅金小点作花心，轮廓略收小，蓝白丝带延续。待用户核对。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:30.741Z",
-      "sha256": "3dc424ec52da6e2cae6719f76f7d90449e042f0e4b3cbc15c856dc27466a8f39",
-      "bytes": 1805696
-    },
-    {
       "id": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
       "path": "images/08_组件设计/15岁_刺绣百合丝带探索_v1.png",
       "title": "15岁_刺绣百合丝带探索_v1.png",
@@ -1116,39 +918,6 @@
       "updatedAt": "2026-12-04T07:26:31.117Z",
       "sha256": "1bb11351a928b98b24636b2dfc1b5fb2c0d4da69cae8ebbb3ccf3e79433e6b68",
       "bytes": 1776479
-    },
-    {
-      "id": "a-897149a0-f5fa-4430-bdcb-bf3789cec87f",
-      "path": "images/08_组件设计/15岁_三瓣百合标志头饰探索_v1.png",
-      "title": "15岁_三瓣百合标志头饰探索_v1.png",
-      "note": "绘图子代理用内置 ImageGen 以窄幅丝带稿为底，画一枚雾枝个人标志。三片冷白色尖瓣、一长两短、瓣间留两条间隙，灰蓝短横带衬底，去掉垂带。轮廓可辨，花形仍略有三叶芽感，待用户核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T01:16:32.256Z",
-      "sha256": "dcc4f26873e2bd15ff9aa7678e54f77a66b16cc71a08317105a9111561fa6f99",
-      "bytes": 1746396
-    },
-    {
-      "id": "a-f110e13e-a211-47ed-8f22-8ae0dae2ea7f",
-      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v1.png",
-      "title": "15岁_六瓣百合细丝带探索_v1.png",
-      "note": "绘图子代理用内置 ImageGen 以已选整眼正面稿为底。白色平面标志六瓣可辨，收小约三成，底瓣接结心；深灰蓝细丝带参考单股带宽约 0.8 厘米，保留双结环、细浅边线和两条略有长短的垂带。尺寸为视觉示意，待用户核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T01:23:21.691Z",
-      "sha256": "0d954d2c33b231a77e99f2b9cce53cc65375f5e7d08206cf7df07a3ea918a76d",
-      "bytes": 1767495
-    },
-    {
-      "id": "a-2b64b283-e62b-456e-be60-c080cd07a8cc",
-      "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v2.png",
-      "title": "15岁_六瓣百合细丝带探索_v2.png",
-      "note": "绘图子代理用内置 ImageGen 以 v1 为底，将平面六瓣花心移到蝴蝶结结心正前；两侧露出细结环，双垂带从下方垂落。单股约 0.8 厘米为视觉设定，组合位置较 v1 略低，待核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T01:46:16.993Z",
-      "sha256": "c32dec5b02a7572de226b8c539b6570e4809a00ee3b056e47ebeab34c0667980",
-      "bytes": 1735294
     },
     {
       "id": "a-afd4a12c-faec-4870-bb94-2d9a840d0664",
@@ -1303,17 +1072,6 @@
       "updatedAt": "2026-12-03T07:26:15.261Z",
       "sha256": "d183a667721e2e3205c9ac022d77d3c4be7805ba4ae7602a2bdfee85a1ffb2d9",
       "bytes": 50687
-    },
-    {
-      "id": "a-2c03ae87-21f8-4c3b-bd70-713004109e08",
-      "path": "images/08_组件设计/15岁_面部正面参考探索_v4.png",
-      "title": "15岁_面部正面参考探索_v4.png",
-      "note": "绘图子代理用内置 ImageGen，以已选高位百合佩戴稿作唯一视觉底稿，按 v3 平静闭口的表情描述重画正面。保留金瞳和高位百合，轻调脸颊到下巴的过渡及近水平唇线。候选待确认。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T06:57:13.150Z",
-      "sha256": "d8c10e5b746e5085d2b4f80005a1f6fab1a22498c71ea1b4d3ee60444b9b6fe2",
-      "bytes": 1769341
     },
     {
       "id": "a-585dba75-cbbf-4676-a7b1-f0ca09dda718",
@@ -1523,17 +1281,6 @@
       "updatedAt": "2026-12-04T05:32:38.973Z",
       "sha256": "d6c4ef352f6f4aad51a34c0c889a2511251221d22037db60907f0aed5c405231",
       "bytes": 72076
-    },
-    {
-      "id": "a-ac8f7d08-a3ad-4296-88ef-968156868888",
-      "path": "images/08_组件设计/15岁_色卡发色应用探索_v1.png",
-      "title": "15岁_色卡发色应用探索_v1.png",
-      "note": "以亮发色探索 v2 为底，参考六瓣百合稿色卡调整头发；生成效果偏灰紫，非精确色值，面部不采用。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:31.498Z",
-      "sha256": "eddfea166709fe3f63dc5b75ba8f6aafe79fb8461a016ce970fb0752d4480aa3",
-      "bytes": 1666656
     },
     {
       "id": "a-fdbba531-b593-46ea-994e-45bad25072a5",
@@ -2667,17 +2414,6 @@
       "updatedAt": "2026-12-11T07:20:31.069Z",
       "sha256": "d7d9164388ac29fab605a87d1ebf92bc7d8966c07b5718c7801d033e6c63c652",
       "bytes": 937
-    },
-    {
-      "id": "a-e8b62100-2420-4cf9-a32f-274796fb4c81",
-      "path": "images/10_成品图/壁纸素材/雾枝_静坐透明人物_蓝灰银白渐变_v1.png",
-      "title": "雾枝_静坐透明人物_蓝灰银白渐变_v1.png",
-      "note": "依据渐变色卡尝试发根 #97BCD6 向下过渡至 #E3E1EF；高亮 #DAEAF7，受光 #FBFBFB；透明 PNG、人物色值为生成近似。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-11T07:24:15.895Z",
-      "sha256": "61982bf3cf4d59efd33a1156baa0d2d5e3bcfabf3656de332b4acabfc37d8026",
-      "bytes": 1545119
     },
     {
       "id": "a-8fa64186-f2e4-4d2a-a386-9bd09bec667b",
@@ -6864,6 +6600,366 @@
       "path": "attachments/OC_雾枝_完整主设定_v2.28.yaml",
       "storage": "saved",
       "sha256": "bb29419ba3d13d152d9aa79e8765f1ddeb88579fb82aef1d510057f89c24018c"
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-6d8f17c5-7da5-4e5d-89e5-eec1203f6766",
+        "path": "images/08_组件设计/清冷眼型_单幅探索_v3.png",
+        "title": "清冷眼型单幅探索 v3",
+        "note": "用户反馈睫毛明显不对、眼睛过窄有眯眼感；保留历史对照，不作眼型参考。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:29.858Z",
+        "sha256": "90e9e3be77e56bbd7f1083eba4fcceaa1661749cf432cc9f850cb0e670f7d2ed",
+        "bytes": 2265586
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-ee992a9b-e762-48a3-b2b8-9b5f61d94b60",
+        "path": "images/08_组件设计/清冷眼型_单幅探索_v4.png",
+        "title": "清冷眼型单幅探索 v4",
+        "note": "按用户反馈以万华镜mu参考眼型及睫毛，恢复自然睁眼，避免过度眯眼；视觉草稿，待确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-10T19:47:18.418Z",
+        "sha256": "74abaadb19f08b77409175e5eadaa01ddb65fc5a9f0627d3d70c9c18a39af415",
+        "bytes": 2250618
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-64802d54-b163-4e92-8234-c5c8bca6f6bd",
+        "path": "images/08_组件设计/15岁_学院制服立绘草稿_v2.png",
+        "title": "15岁学院制服立绘草稿 v2",
+        "note": "用户指出头部大小比例不正确；保留历史对照，不作为15岁头身比例基准。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-10T20:06:41.726Z",
+        "sha256": "e0b8bc2de11b02d125339203fe08400f91e291599fbbcfb3c4b2f2aa7ef03ae4",
+        "bytes": 1612205
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-0510a1ef-de69-4b47-bda7-67f47327481d",
+        "path": "images/08_组件设计/15岁_学院制服立绘草稿_v3.png",
+        "title": "15岁学院制服立绘草稿 v3",
+        "note": "以用户指定的 a_detailed_polished_anime_style_character_desig.png 为15岁形态、头身和脸型基准，并结合最新发瞳色；生成比例和校徽细节待用户核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-10T20:06:40.549Z",
+        "sha256": "e560c44439b47197e3b8cd4dcbc60df215ee8161b365c162b29e688e533c7375",
+        "bytes": 1330917
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-09a45c1d-fcc3-4c28-a40f-5d7989d1e361",
+        "path": "images/08_组件设计/15岁_学院制服立绘草稿_v4.png",
+        "title": "15岁学院制服立绘草稿 v4",
+        "note": "根据用户反馈尝试缩短面部、柔化脸颊及下巴，使15岁脸型长宽比更小；调整幅度较细微，待确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-10T20:09:32.692Z",
+        "sha256": "e05a624a492b740cda697d13fb65fa7ec48163b410b510bee41d794ba8f37e82",
+        "bytes": 1556349
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-69843fe6-2571-4deb-a967-b2ca487695b2",
+        "path": "images/08_组件设计/15岁_学院制服三分之四立绘_v1.png",
+        "title": "15岁学院制服四分之三立绘 v1",
+        "note": "依据已认可的15岁正面脸型与面部、制服参考制作；用于核对侧面年龄感、头饰和服装，校徽仅示意，尚待用户确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-10T20:12:12.848Z",
+        "sha256": "0c3773b71d051d2c6b66b5fa0b5df52310576652b4806c2c4c5bd6231c998196",
+        "bytes": 1677391
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-1f5e05dd-4f91-4571-9f1c-0339ac266108",
+        "path": "images/08_组件设计/15岁_制服正面_头发前后分布探索_v1.png",
+        "title": "15岁_制服正面_头发前后分布探索_v1.png",
+        "note": "内置imagegen编辑正面v4，仅借鉴用户参考图长发主要垂在肩后、前方少量发丝的分布，不借鉴参考发型；草稿待核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T04:15:25.417Z",
+        "sha256": "e8742a7232747dc01ab8d818770e0d1b816590672a9a8cb9c7ab8e3738b09d1c",
+        "bytes": 1604092
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-2c01ef52-c28e-4f41-85f7-6fa9ee7b5f34",
+        "path": "images/08_组件设计/18岁_学院制服正面探索_v1.png",
+        "title": "18岁_学院制服正面探索_v1.png",
+        "note": "内置imagegen：以已获认可的15岁四视图及正面为参考，探索同一人物18岁脸型与成长比例；校徽示意，整体待用户确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T04:23:41.042Z",
+        "sha256": "80972c1529d8f3d2411d4d200199bc1c8fa7375686cb58a2c1b6ec39b4a32002",
+        "bytes": 1601684
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-4d761d89-c362-4c22-aa1b-6207431aff45",
+        "path": "images/08_组件设计/18岁_深蓝常服正面探索_v1.png",
+        "title": "18岁_深蓝常服正面探索_v1.png",
+        "note": "内置imagegen：参照18岁制服正面及15岁常服正面，探索18岁常服，同一服装适配成长身形；细节及整体待确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T04:31:23.537Z",
+        "sha256": "b6a5c8fce300a92a790daf1745042a5f34175924f8cd2a1a98b9742caf452a57",
+        "bytes": 1640625
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-f17c6b6a-d7d6-4b37-b3e5-af698b5cfe9e",
+        "path": "images/08_组件设计/18岁_深蓝常服四视图探索_v1.png",
+        "title": "18岁_深蓝常服四视图探索_v1.png",
+        "note": "内置imagegen：依据18岁常服正面与15岁常服四视图制作；年龄差异较难辨认，待用户核对。背部服装受头发遮挡，细节未单独定稿。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T05:57:26.866Z",
+        "sha256": "2aaa35479d1ff07b8a66eed4c29015c0656649434c01ed79c5e724da89d8105b",
+        "bytes": 1783297
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-a85b195b-046d-40d5-b596-50e9cc081bf6",
+        "path": "images/08_组件设计/18岁_学院制服四视图探索_v1.png",
+        "title": "18岁_学院制服四视图探索_v1.png",
+        "note": "内置imagegen：依据18岁制服正面和15岁制服四视图生成；年龄差异和跨角度细节待核对，校徽为示意，后背受遮挡。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T06:10:39.799Z",
+        "sha256": "64fb0cfc70cc1c1194c77c7c63ba726ba163a70e95cf1b31673dd629108f36c3",
+        "bytes": 1698987
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-c0408e79-b611-4664-b240-d0dc792a0b22",
+        "path": "images/08_组件设计/15岁_面部固定参考候选_v2.png",
+        "title": "15岁_面部固定参考候选_v2.png",
+        "note": "内置imagegen：根据用户新参考探索更圆更有年龄感的15岁面部，正面、三分之四和侧面待核对；误用了参考图白色制服和校徽，仅供看脸，服装不作为设定。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-11T07:36:17.469Z",
+        "sha256": "809268687f162f08cfc8a1166bc9239ade44ed40ceb09cbdd44f55a30b952618",
+        "bytes": 1991428
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-6c9fd519-c853-48a6-9805-b58a1e4420eb",
+        "path": "images/08_组件设计/眼睛与睫毛多视角参考候选_v1.png",
+        "title": "眼睛与睫毛多视角参考候选_v1.png",
+        "note": "内置imagegen：参照15岁脸型候选v2与用户指定万华镜mu原图，分离眼睛绘制正面、三分之四、侧面及局部放大；睫毛偏突出，待用户核对，非定稿。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:30.036Z",
+        "sha256": "73841e89254eff07cbbd37e9187753d28d87fd041a5d41580c1bd7a1fbc64c4d",
+        "bytes": 1732153
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-45e8dc30-4f67-4db2-9770-d21fd7688f18",
+        "path": "images/08_组件设计/眼睛画法_三参考候选_v2.png",
+        "title": "眼睛画法_三参考候选_v2.png",
+        "note": "参考三张用户原图的眼型、上眼睑与睫毛，以已认可15岁脸型为背景；金灰瞳，正面、局部和三分之四角度。候选待核对，正面眼睛偏窄，刘海略有遮挡。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:30.222Z",
+        "sha256": "955daf4cdb5974f304dcb29d0b9df7b96c053b6719c8e69929d9dd71a453bd43",
+        "bytes": 1889838
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-0f6f649d-a05b-441a-8eb8-0e0e845a631d",
+        "path": "images/08_组件设计/15岁_面部正面参考探索_v1.png",
+        "title": "15岁_面部正面参考探索_v1.png",
+        "note": "内置 ImageGen 正面头肩草稿。以面部固定参考候选 v2 最左正面的圆脸为基础，眼型优先参照眼部逐张重绘 v1 的下排。明亮金灰瞳、清冷眼神、灰薄荷绿长直发。待核对脸型、眼神和睫线，衣领仅作画面示意。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-02T18:35:06.248Z",
+        "sha256": "d56e7ae1130579a2dce38aaaf17c5ef0160becf84b8361fb5218b34288cf326f",
+        "bytes": 1849754
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-b6f8621a-ce18-4986-9d3c-743f3785e960",
+        "path": "images/08_组件设计/15岁_面部正面参考探索_v2.png",
+        "title": "15岁_面部正面参考探索_v2.png",
+        "note": "绘图子代理用内置 ImageGen 以 v1 为目标局部修订左右眼。参照逐张重绘 v1 下排的灰蓝上睫线、上睑遮虹膜和长眼裂，并微调下眼缘弧度、增加虹膜和少量眼白露出；正面上睑角度仍比参考偏平。待用户核对，衣领仅示意。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-02T18:40:02.208Z",
+        "sha256": "c44d74fde4e46d1f5e1ac2373f11ff9d8e0a32db204e880558862d769435a91a",
+        "bytes": 1873088
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-b545647e-4de9-4ca8-ad8b-073f8dfc71f7",
+        "path": "images/08_组件设计/15岁_面部正面参考探索_v3.png",
+        "title": "15岁_面部正面参考探索_v3.png",
+        "note": "绘图子代理用内置 ImageGen 以 v2 为底稿，提示词要求仅修改闭合唇线：短、浅、近水平，嘴角自然放松，保留极轻微不悦。眼睛形状和眼神目测接近获确认的 v2，生成有细微重绘差异。表情待核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-02T18:45:02.473Z",
+        "sha256": "ab96e5eb272976bf9179127e4501e1eef0e411ad5271e72069164feb7010eb02",
+        "bytes": 1855575
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-8f244172-cfec-4786-9636-2262e1fcf349",
+        "path": "images/08_组件设计/15岁_平面百合发夹探索_v1.png",
+        "title": "15岁_平面百合发夹探索_v1.png",
+        "note": "方案 2。绘图子代理用内置 ImageGen 以整眼正面稿为底，将花改为贴发的哑光白百合薄片。用淡灰线分瓣、浅金小点作花心，轮廓略收小，蓝白丝带延续。待用户核对。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:30.741Z",
+        "sha256": "3dc424ec52da6e2cae6719f76f7d90449e042f0e4b3cbc15c856dc27466a8f39",
+        "bytes": 1805696
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-897149a0-f5fa-4430-bdcb-bf3789cec87f",
+        "path": "images/08_组件设计/15岁_三瓣百合标志头饰探索_v1.png",
+        "title": "15岁_三瓣百合标志头饰探索_v1.png",
+        "note": "绘图子代理用内置 ImageGen 以窄幅丝带稿为底，画一枚雾枝个人标志。三片冷白色尖瓣、一长两短、瓣间留两条间隙，灰蓝短横带衬底，去掉垂带。轮廓可辨，花形仍略有三叶芽感，待用户核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T01:16:32.256Z",
+        "sha256": "dcc4f26873e2bd15ff9aa7678e54f77a66b16cc71a08317105a9111561fa6f99",
+        "bytes": 1746396
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-f110e13e-a211-47ed-8f22-8ae0dae2ea7f",
+        "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v1.png",
+        "title": "15岁_六瓣百合细丝带探索_v1.png",
+        "note": "绘图子代理用内置 ImageGen 以已选整眼正面稿为底。白色平面标志六瓣可辨，收小约三成，底瓣接结心；深灰蓝细丝带参考单股带宽约 0.8 厘米，保留双结环、细浅边线和两条略有长短的垂带。尺寸为视觉示意，待用户核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T01:23:21.691Z",
+        "sha256": "0d954d2c33b231a77e99f2b9cce53cc65375f5e7d08206cf7df07a3ea918a76d",
+        "bytes": 1767495
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-2b64b283-e62b-456e-be60-c080cd07a8cc",
+        "path": "images/08_组件设计/15岁_六瓣百合细丝带探索_v2.png",
+        "title": "15岁_六瓣百合细丝带探索_v2.png",
+        "note": "绘图子代理用内置 ImageGen 以 v1 为底，将平面六瓣花心移到蝴蝶结结心正前；两侧露出细结环，双垂带从下方垂落。单股约 0.8 厘米为视觉设定，组合位置较 v1 略低，待核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T01:46:16.993Z",
+        "sha256": "c32dec5b02a7572de226b8c539b6570e4809a00ee3b056e47ebeab34c0667980",
+        "bytes": 1735294
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-2c03ae87-21f8-4c3b-bd70-713004109e08",
+        "path": "images/08_组件设计/15岁_面部正面参考探索_v4.png",
+        "title": "15岁_面部正面参考探索_v4.png",
+        "note": "绘图子代理用内置 ImageGen，以已选高位百合佩戴稿作唯一视觉底稿，按 v3 平静闭口的表情描述重画正面。保留金瞳和高位百合，轻调脸颊到下巴的过渡及近水平唇线。候选待确认。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T06:57:13.150Z",
+        "sha256": "d8c10e5b746e5085d2b4f80005a1f6fab1a22498c71ea1b4d3ee60444b9b6fe2",
+        "bytes": 1769341
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-ac8f7d08-a3ad-4296-88ef-968156868888",
+        "path": "images/08_组件设计/15岁_色卡发色应用探索_v1.png",
+        "title": "15岁_色卡发色应用探索_v1.png",
+        "note": "以亮发色探索 v2 为底，参考六瓣百合稿色卡调整头发；生成效果偏灰紫，非精确色值，面部不采用。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:31.498Z",
+        "sha256": "eddfea166709fe3f63dc5b75ba8f6aafe79fb8461a016ce970fb0752d4480aa3",
+        "bytes": 1666656
+      }
+    },
+    {
+      "at": "2026-12-17T08:34:59.596Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-e8b62100-2420-4cf9-a32f-274796fb4c81",
+        "path": "images/10_成品图/壁纸素材/雾枝_静坐透明人物_蓝灰银白渐变_v1.png",
+        "title": "雾枝_静坐透明人物_蓝灰银白渐变_v1.png",
+        "note": "依据渐变色卡尝试发根 #97BCD6 向下过渡至 #E3E1EF；高亮 #DAEAF7，受光 #FBFBFB；透明 PNG、人物色值为生成近似。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-11T07:24:15.895Z",
+        "sha256": "61982bf3cf4d59efd33a1156baa0d2d5e3bcfabf3656de332b4acabfc37d8026",
+        "bytes": 1545119
+      }
     }
   ]
 }

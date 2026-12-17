@@ -183,6 +183,21 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
   return [
     {
       method: "GET",
+      segments: ["api", "services", "environment"],
+      handler: async ({ req, url }) => {
+        assertLocalOrigin(req);
+        if (
+          req.headers["x-ranxin-view"] !== "environment" ||
+          (req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin")
+        )
+          throw new AppError(403, "仅允许工作台读取环境地址");
+        if (url.searchParams.get("id") !== lifecycle.id)
+          throw new AppError(404, "没有对应的环境配置");
+        return jsonResult(lifecycle.environments());
+      },
+    },
+    {
+      method: "GET",
       segments: ["api", "services"],
       handler: async ({ req }) => {
         const projects = registry.mine();

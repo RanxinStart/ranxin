@@ -8,6 +8,8 @@ use std::{
 use tauri::{Emitter, EventTarget, WebviewWindow};
 
 const VK_TAB: u32 = 9;
+const VK_LEFT: u32 = 0x25;
+const VK_RIGHT: u32 = 0x27;
 const VK_ESCAPE: u32 = 0x1b;
 const VK_MENU: u32 = 0x12;
 const VK_LMENU: u32 = 0xa4;
@@ -237,6 +239,9 @@ impl Session {
                 self.tab_down = false;
                 (None, true)
             }
+            (VK_LEFT, true) if self.selecting => (Some(Action::Previous), true),
+            (VK_RIGHT, true) if self.selecting => (Some(Action::Next), true),
+            (VK_LEFT | VK_RIGHT, false) if self.selecting => (None, true),
             (VK_ESCAPE, true) if self.selecting => {
                 self.selecting = false;
                 (Some(Action::Cancel), true)
@@ -283,7 +288,10 @@ unsafe extern "system" fn shortcut(code: i32, msg: usize, data: isize) -> isize 
         return next();
     }
     let key = &*(data as *const KeyEvent);
-    if !matches!(key.key, VK_TAB | VK_ESCAPE | VK_MENU | VK_LMENU | VK_RMENU) {
+    if !matches!(
+        key.key,
+        VK_TAB | VK_ESCAPE | VK_MENU | VK_LMENU | VK_RMENU | VK_LEFT | VK_RIGHT
+    ) {
         return next();
     }
     let down = matches!(msg, 0x100 | 0x104); // WM_KEYDOWN / WM_SYSKEYDOWN
@@ -383,15 +391,7 @@ unsafe fn arm(hwnd: isize) -> bool {
 fn emit(event: &str, value: &'static str) -> bool {
     let window = WINDOW.with(|slot| slot.borrow().clone());
     window.is_some_and(|window| {
-        // 网页和工作台共用顶层 HWND，切换时让可信主 WebView 接收焦点和后续按键。
-        if event == "workbench-switch"
-            && matches!(value, "next" | "previous")
-            && tauri::Manager::webviews(&window)
-                .keys()
-                .any(|label| label == "web-browser" || crate::preview::valid_label(label))
-        {
-            let _ = window.as_ref().set_focus();
-        }
+        // Win32 已验证前台顶层 HWND。不要在消息回调内同步争抢子 WebView2 的焦点。
         window
             .emit_to(EventTarget::webview_window("main"), event, value)
             .is_ok()
@@ -557,6 +557,30 @@ pub fn enable(window: tauri::Window) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arrows_switch_only_while_native_selector_is_open() {
+        let mut s = Session::default();
+        assert_eq!(s.step(VK_RIGHT, true, false, false, false), (None, false));
+        assert_eq!(
+            s.step(VK_TAB, true, true, false, false),
+            (Some(Action::Next), true)
+        );
+        assert_eq!(
+            s.step(VK_LEFT, true, true, false, false),
+            (Some(Action::Previous), true)
+        );
+        assert_eq!(
+            s.step(VK_RIGHT, true, true, false, false),
+            (Some(Action::Next), true)
+        );
+        assert_eq!(s.step(VK_RIGHT, false, true, false, false), (None, true));
+        assert_eq!(
+            s.step(VK_ESCAPE, true, true, false, false),
+            (Some(Action::Cancel), true)
+        );
+        assert_eq!(s.step(VK_LEFT, true, false, false, false), (None, false));
+    }
 
     #[test]
     fn focus_or_worker_change_immediately_returns_keys_to_windows() {

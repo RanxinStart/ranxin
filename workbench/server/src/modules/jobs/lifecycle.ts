@@ -11,10 +11,17 @@ import {
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import type {
+  BatchCheck,
+  ExternalServicePanel,
+} from "../../../../shared/external-service-panel.ts";
 import { AppError } from "../../error.ts";
 import type { catalog } from "./catalog.ts";
+import { readExternalPanel } from "./external-panel.ts";
 import { probe } from "./health.ts";
 import { scriptDiagnosis } from "./script-diagnosis.ts";
+import { inspectSczqBatch, type OwnedProcess } from "./sczq-batch.ts";
+import { sczqEnvironments } from "./sczq-environments.ts";
 
 type Registry = ReturnType<typeof catalog>;
 type Config = { script: string; sha256: string; withBatch: boolean };
@@ -96,7 +103,9 @@ function readConfig(registry: Registry): Config {
     throw new AppError(409, "SCZQ 脚本或本机授权配置不可用");
   }
 }
-async function readInstance(project: string) {
+async function readInstance(
+  project: string,
+): Promise<{ instance: string; processes: OwnedProcess[] } | undefined> {
   const file = join(project, ".local", "runtime", "sczq-dev-processes.json");
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -114,7 +123,7 @@ async function readInstance(project: string) {
             Number.isInteger(p?.id) && p.id > 0 && Number.isInteger(p.created) && p.created > 0,
         )
       )
-        return String(state.instance);
+        return { instance: state.instance, processes: state.processes };
     } catch {
       /* The script rewrites this file in place on each heartbeat. */
     }
@@ -161,6 +170,7 @@ export function sczqController(
   run = launch,
   check = probe,
   now = Date.now,
+  checkBatch = inspectSczqBatch,
 ) {
   let pending:
     | { action: Action; batch: boolean; instance?: string; ready?: boolean; since: number }
@@ -204,6 +214,13 @@ export function sczqController(
       ];
     }
     const path = projectPath(config.script);
+    let panel: ExternalServicePanel | undefined;
+    let panelIssue = "";
+    try {
+      panel = readExternalPanel(path, ports);
+    } catch {
+      panelIssue = "项目的 workbench-service.json 无法读取或不符合要求，已保留原有管理方式。";
+    }
     const logs = ["frontend", "backend", "batch"].flatMap((key) =>
       ["", ".err"].map((suffix) => ({
         label: key + (suffix ? " 错误" : " 输出"),
@@ -215,13 +232,14 @@ export function sczqController(
       Promise.all(endpoints.map((endpoint) => check(endpoint))),
       Promise.all(ports.map(listen)),
     ]);
-    let instance: string | undefined;
+    let runtime: Awaited<ReturnType<typeof readInstance>>;
     let invalid = "";
     try {
-      instance = await readInstance(path);
+      runtime = await readInstance(path);
     } catch (e) {
       invalid = (e as AppError).message;
     }
+    const instance = runtime?.instance;
     const healthy = probes.every((p) => p.ok);
     const busy = listeners.some((p) => p.busy) || probes.some((p) => p.status !== null);
     if (
@@ -263,10 +281,22 @@ export function sczqController(
       !checking &&
       pending?.action !== "stop" &&
       pending?.instance !== instance;
+    let batchCheck: BatchCheck | undefined;
+    if (panel?.batch) {
+      if (invalid) batchCheck = "unknown";
+      else if (transition && pending?.action !== "stop" && pending?.batch) batchCheck = "starting";
+      else if (runtime)
+        batchCheck = await checkBatch(path, runtime.processes).catch<BatchCheck>(() => "unknown");
+      else batchCheck = "stopped";
+    }
     return [
       {
         ...base,
         path,
+        panel,
+        panelIssue,
+
+        batchCheck,
         logs,
         probes,
         instance,
@@ -309,7 +339,7 @@ export function sczqController(
           (await Promise.all(ports.map(listen))).some((s) => s.busy))
       )
         throw new AppError(409, "端口被占用或脚本正在执行");
-      const current = await readInstance(project);
+      const current = (await readInstance(project))?.instance;
       if (
         action === "start"
           ? !!current
@@ -357,5 +387,9 @@ export function sczqController(
       checking = false;
     }
   }
-  return { id, status, execute };
+  function environments() {
+    if (!existsSync(filename(registry))) throw new AppError(404, "没有对应的服务登记");
+    return sczqEnvironments(projectPath(readConfig(registry).script));
+  }
+  return { id, status, execute, environments };
 }

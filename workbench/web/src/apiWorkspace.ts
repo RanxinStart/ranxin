@@ -1,3 +1,4 @@
+import type { FileHistory } from "@shared/git-file-history";
 import { client } from "@/api";
 export interface Delta {
   added: string[];
@@ -56,6 +57,15 @@ export const patchOf = async (params: Selection, file: string) =>
       params: { ...params, file },
     })
   ).data;
+export const fileHistoryOf = async (path: string, ref: string, signal: AbortSignal) =>
+  (await client.get<FileHistory>("/git/file-history", { params: { path, ref }, signal })).data;
+export const fileCommitPatch = async (path: string, ref: string, commit: string) =>
+  (
+    await client.get<{ lines: string[]; truncated: boolean }>("/git/file-history", {
+      params: { path, ref, commit },
+    })
+  ).data;
+
 export const jobs = async () => (await client.get<Queue>("/jobs")).data;
 export const runJob = async (dir: string, action: string) =>
   (await client.post<Job>("/jobs", { dir, action }, { headers: { "x-ranxin-action": "run" } }))

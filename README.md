@@ -13,7 +13,7 @@
 | 识别项目及检查命令 | `bun run project:scan`、`bun run ai:context tools` |
 | 本地启动前端、构建或测试 | `bun run dev tools`、`bun run build control`、`bun run test rcli` |
 | 检查本地改动 | `bun run check:changed`，追加 `--related` 时反向遍历依赖 |
-| 记录任务边界 | `bun run ai:begin task1`，完成后运行 `bun run ai:report task1` |
+| [登记每项 AI 任务](docs/guides/ai-workflows.md#本机-ai-任务登记) | 开始前 `ai:task add`、`claim`，完成后 `done --summary` |
 | [比较 AI 基线](http://127.0.0.1:4320/baselines) | `bun run ai:report task1 task2`，不写第二个名称时比较当前文件 |
 | 从路径或变更定位项目 | `bun run ai:context workbench/web/src/AppRoot.vue`、`bun run ai:context --changed` |
 | 查看和移除本地基线 | `bun run ai:snapshots`、`bun run ai:remove task1` |
@@ -24,15 +24,18 @@
 
 ## AI 任务与检查范围
 
-先记录基线，再按目标路径查阅规则。以下示例用同一个任务名串起改动前后的检查。
+所有任务开始前都要登记并领取。问答或只读检查用 `--read-only` 替代路径，无需基线比较。写入任务使用领取时返回的基线。
 
 ```powershell
-bun run ai:begin view-mcp-01
+bun run ai:task add view-mcp-01 "文档服务" apps/ranxin-view/mcp-doc --display "维护文档服务" --summary "更新文档服务并检查影响范围"
+$task = bun run ai:task claim view-mcp-01 reviewer | ConvertFrom-Json
 bun run ai:context apps/ranxin-view/mcp-doc/src/main.rs
 # 完成改动后，核对变更、预览检查计划，再执行
-bun run ai:report view-mcp-01
-bun run check:changed --since view-mcp-01 --plan --json
-bun run check:changed --since view-mcp-01 --strict
+bun run ai:report $task.entry.baseline
+bun run check:changed --since $task.entry.baseline --plan --json
+bun run check:changed --since $task.entry.baseline --strict
+# 核对实际结果后再完成
+bun run ai:task done view-mcp-01 reviewer --summary "已更新文档服务并核对影响范围"
 ```
 
 - **规则范围**　`ai:context --changed` 按工作区实际变更路径合并祖先规则和领域标准，同目录优先采用 `AGENTS.override.md`。结合命中理由和任务意图补查跨系统设计、新增依赖等要求。局部规则仅适用于对应子树。
@@ -45,7 +48,7 @@ bun run check:changed --since view-mcp-01 --strict
 [工作台 AI 任务](http://127.0.0.1:4320/baselines) 只读展示任务、冲突和基线比较。各代理通过同一检出的 CLI 协调写入范围。建议按任务拆分目录或文件，路径可写多个，单独的 `.` 表示整个仓库。
 
 ```powershell
-bun run ai:task add view-01 "核对文档服务" apps/ranxin-view/mcp-doc
+bun run ai:task add view-01 "核对文档服务" apps/ranxin-view/mcp-doc --display "核对文档服务" --summary "核对并修正文档服务入口"
 bun run ai:task assign view-01 reviewer
 $claim = bun run ai:task claim view-01 reviewer | ConvertFrom-Json
 bun run ai:task list
@@ -54,11 +57,11 @@ bun run ai:report $claim.entry.baseline
 bun run check:changed --since $claim.entry.baseline --strict
 bun run ai:task coverage
 # 确认改动已验收后，再手动标记完成
-bun run ai:task done view-01 reviewer
+bun run ai:task done view-01 reviewer --summary "已核对并修正文档服务入口"
 bun run ai:task history view-01
 ```
 
-- `assign` 可选，允许在排队时改派。用 `next reviewer` 代替指定任务的 `claim`，按入队顺序领取未分配或已分给自己的首个无冲突任务。领取时自动建立独立的 `queue-` 基线，重领时重新建立。路径使用相对仓库根的名称，忽略大小写，目录与后代互斥，拒绝穿越、链接和通配符。排队不占用路径。
+- `assign` 可选，允许在排队时改派。用 `next reviewer` 代替指定任务的 `claim`，按入队顺序领取未分配或已分给自己的首个无冲突任务。写入任务领取时自动建立独立的 `queue-` 基线，重领时重新建立。路径使用相对仓库根的名称，忽略大小写，目录与后代互斥，拒绝穿越、链接和通配符。只读和排队任务不占用路径。
 - 进行中的任务默认租约两小时，`renew view-01 reviewer` 延长，`release view-01 reviewer` 退回队列并解除分配。到期后依旧占用路径，确认原代理停工后由协调者运行 `recover view-01 coordinator` 回收，历史记录保留旧代理、基线和回收人。`cancel view-01 reviewer` 取消任务，`done` 与 `cancel` 均为终态。所有子命令均以 `bun run ai:task` 开头。
 - `ai:report` 会列出同期工作树变化，可能包含其他任务。队列根据领取时登记的路径及其后代判断归属。两个任务同时领取后，如果只改了 B 的文件，A 的基线即使看到了变化，也不会因此计为已检查。
 - `bun run ai:task coverage` 和工作台按全部任务统计，`covered` 表示本次领取基线的最新本地记录中，有归属该任务的文件变更，且至少一项对应检查实际执行并返回退出码。失败也算已执行。其他任务的检查、无归属证据的旧记录及导入结果均不计入。重新领取会使用新基线，后续改动需重跑。任务状态由人员或代理声明，完成标记不会自动执行检查、提交或部署。

@@ -174,7 +174,8 @@ export function useNativeDesktop(
       if (payload === "commit") {
         session.commitSwitch();
       } else if (payload === "next" || payload === "previous") {
-        if (document.hidden || !document.hasFocus()) return;
+        // 原生端已核对前台工作台 HWND。焦点可以在同窗口的子 WebView2 内。
+        if (document.hidden) return;
         reportChord("Alt+Tab：原生已接管，收到切换事件");
         session.step(payload === "previous");
       }

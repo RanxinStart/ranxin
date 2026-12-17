@@ -80,7 +80,9 @@ async function show() {
     extra.value.push(
       ...tasks.value.tasks.map((t) => ({
         name: t.displayName || t.id,
-        description: ["任务", t.displayName ? t.id : "", t.owner].filter(Boolean).join(" · "),
+        description: ["任务", t.summary, t.displayName ? t.id : "", t.owner]
+          .filter(Boolean)
+          .join(" · "),
         url: "/baselines?task=" + encodeURIComponent(t.id),
       })),
     );

@@ -35,6 +35,8 @@ export async function activity(root: string) {
     return {
       id,
       displayName: task.displayName,
+      summary: task.summary,
+      readOnly: task.readOnly,
       updatedAt: task.updatedAt,
       owner,
       status,

@@ -11,6 +11,7 @@ export function previewGroup<T extends { id: string } | { dir: string }>(
     rows: entries.slice(0, limit).map((item) => ({
       id: "id" in item ? item.id : item.dir,
       title: title(item),
+      ...("summary" in item && typeof item.summary === "string" && { summary: item.summary }),
       note: note?.(item),
     })),
   };

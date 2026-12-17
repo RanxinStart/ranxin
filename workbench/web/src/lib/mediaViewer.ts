@@ -10,7 +10,9 @@ export function mediaFor(kind: ViewerKind) {
   return computed(() => current[kind].value);
 }
 
-export function requestMedia(artifact: MediaAsset): string | undefined {
+export function viewerSource(
+  artifact: MediaAsset,
+): { kind: ViewerKind; project: string; fileUrl: string } | undefined {
   if (artifact.storage !== "saved" || artifact.drift === "missing" || artifact.drift === "pending")
     return;
   const { fileUrl, kind } = artifact;
@@ -31,14 +33,21 @@ export function requestMedia(artifact: MediaAsset): string | undefined {
           (kind === "svg" && /\.svg$/i.test(fileUrl))
         ? "image"
         : undefined;
-  if (!viewer) return;
+  const project = fileUrl.split("/")[3];
+  if (viewer && project) return { kind: viewer, project, fileUrl };
+}
+
+export function requestMedia(artifact: MediaAsset): string | undefined {
+  const source = viewerSource(artifact);
+  if (!source) return;
+  const { kind: viewer, fileUrl } = source;
   const previous = current[viewer].value;
   if (
     previous?.fileUrl !== fileUrl ||
     previous.id !== artifact.id ||
     previous.updatedAt !== artifact.updatedAt
   ) {
-    // 源文件只在会话内传递给查看器；不写入路由、收藏或持久化设置。
+    // 完整文件地址仅在本次查看会话使用，最近记录另存注册 ID。
     current[viewer].value = { ...artifact, previewUrl: viewer === "image" ? fileUrl : null };
   }
   return windows[viewer];

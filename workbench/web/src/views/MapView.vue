@@ -18,6 +18,7 @@ import { onKeyStroke } from "@vueuse/core";
 import { computed, inject, type Ref, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import WorkspaceSectionNav from "@/components/desktop/WorkspaceSectionNav.vue";
 import MapBoard from "@/components/map/MapBoard.vue";
 import MapCatalog from "@/components/map/MapCatalog.vue";
 import MapHealth from "@/components/map/MapHealth.vue";
@@ -58,7 +59,11 @@ const tabIcons = {
   table: Database,
   migration: History,
 };
-const tabOptions = Object.entries(tabs).map(([value, label]) => ({ value, label }));
+const tabOptions = (Object.keys(tabs) as (keyof typeof tabs)[]).map((value) => ({
+  value,
+  label: tabs[value],
+  icon: tabIcons[value],
+}));
 const mode = computed(() =>
   Object.hasOwn(tabs, String(route.query.view)) ? String(route.query.view) : "graph",
 );
@@ -193,26 +198,12 @@ onKeyStroke("Escape", () => {
         >
           <MapHealth v-if="health" :project="project" :data="data" @source="source = $event" />
           <template v-else>
-            <nav
-              aria-label="项目详情"
-              class="hidden w-30 shrink-0 overflow-y-auto border-r border-line bg-paper p-2 @min-[760px]/app:block"
-            >
-              <button
-                v-for="(name, value) in tabs"
-                :key="value"
-                type="button"
-                class="mb-0.5 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs whitespace-nowrap hover:text-accent"
-                :class="
-                  mode === value
-                    ? 'bg-accent-soft font-semibold text-accent'
-                    : 'text-ink-soft hover:bg-surface'
-                "
-                :aria-current="mode === value ? 'page' : undefined"
-                @click="navigate(project, value)"
-              >
-                <component :is="tabIcons[value]" :size="15" />{{ name }}
-              </button>
-            </nav>
+            <WorkspaceSectionNav
+              label="项目详情"
+              :active="mode"
+              :items="tabOptions"
+              @change="navigate(project, $event)"
+            />
             <MapBoard
               v-if="mode === 'graph'"
               :data="data"

@@ -1,3 +1,6 @@
+<script setup lang="ts">
+import OrbitSpark from "./OrbitSpark.vue";
+</script>
 <template>
   <svg viewBox="0 0 800 800" fill="none" aria-hidden="true" class="overflow-visible">
     <defs>
@@ -31,6 +34,15 @@
       class="fill-white/20 stroke-white/70 dark:fill-white/4 dark:stroke-white/15"
     />
     <path d="M26 474A381 381 0 0 1 196 78" stroke="url(#orbit-rim)" stroke-dasharray="1 7" />
+    <g class="text-[#8b79b1] dark:text-[#d6dfff]">
+      <OrbitSpark transform="translate(489 45) rotate(8)" style="--delay: -1.2s" />
+      <OrbitSpark transform="translate(505 49) scale(.42)" style="--delay: -0.5s" />
+      <OrbitSpark transform="translate(733 184) scale(.7)" style="--delay: -3.9s" />
+    </g>
+    <g class="text-[#bd945a] dark:text-[#ffe2b5]">
+      <OrbitSpark transform="translate(20 515) rotate(-9) scale(.85)" style="--delay: -5s" />
+      <OrbitSpark transform="translate(760 466) scale(.62)" style="--delay: -2.6s" />
+    </g>
     <g class="comet">
       <path d="M264 27A397 397 0 0 1 400 3" stroke="url(#orbit-trail)" stroke-width="1.6" />
       <circle cx="400" cy="3" r="12" fill="url(#orbit-aura)" />

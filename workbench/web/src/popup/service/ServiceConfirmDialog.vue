@@ -2,6 +2,7 @@
 import { AlertTriangle } from "@lucide/vue";
 import { usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
 import { nextTick, ref, watch } from "vue";
+import AppButton from "@/components/base/AppButton.vue";
 
 defineProps<{
   title: string;
@@ -13,7 +14,7 @@ defineProps<{
 
 const visible = usePopupVisible();
 const { close, confirm } = usePopupMethods();
-const cancel = ref<HTMLButtonElement>();
+const cancel = ref<InstanceType<typeof AppButton>>();
 
 watch(
   visible,
@@ -57,17 +58,10 @@ watch(
             <li v-for="line in lines" :key="line" class="py-1">{{ line }}</li>
           </ul>
           <div class="mt-4 flex justify-end gap-2 border-t border-line px-5 py-3">
-            <button ref="cancel" type="button" class="btn-quiet" @click="close(undefined)">
-              取消
-            </button>
-            <button
-              type="button"
-              class="btn-quiet"
-              :class="tone === 'danger' ? 'text-ochre' : ''"
-              @click="confirm(true)"
-            >
+            <AppButton variant="secondary" ref="cancel" @click="close(undefined)"> 取消 </AppButton>
+            <AppButton :variant="tone === 'danger' ? 'danger' : 'primary'" @click="confirm(true)">
               {{ confirmText }}
-            </button>
+            </AppButton>
           </div>
         </section>
       </Transition>

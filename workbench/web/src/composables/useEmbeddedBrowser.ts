@@ -44,12 +44,12 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     opening = false;
   let frame = 0;
   let last = "";
+  let lastBounds = "";
   let unlisten: (() => void) | undefined;
 
   function area() {
     if (!active.value || !visible.value || document.hidden || !viewport.value) return;
-    if (document.querySelector("[data-app-switcher],[aria-label='快捷键检查状态']") || hasOverlay())
-      return;
+    if (document.querySelector("[aria-label='快捷键检查状态']") || hasOverlay()) return;
     const rect = browserRect(
       viewport.value.getBoundingClientRect(),
       innerWidth,
@@ -58,7 +58,9 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     );
     if (!rect) return;
     const dock = [
-      ...document.querySelectorAll("[data-app-dock],[data-dock-tooltip],[data-workspace-status]"),
+      ...document.querySelectorAll(
+        "[data-app-dock],[data-dock-tooltip],[data-workspace-status],[data-app-switcher]",
+      ),
     ].flatMap((el) => {
       // 提示跟随 CSS 位移；动画结束后停止逐帧测量，不让遮罩停在首帧。
       if (
@@ -78,7 +80,7 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
       void sync();
     });
   }
-  // 原生子窗口不受 DOM z-index 约束。飞入、切换、遮挡时先隐藏，不销毁会话。
+  // 选择器只裁出面板交叠处，不让整张网页闪退。真正隐藏窗口时不销毁会话。
   async function sync() {
     if (stopped || !launched.value || updating || opening) return;
     const moving = viewport.value
@@ -91,7 +93,11 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     if (next === last) return;
     updating = true;
     try {
-      await (rect ? send("layout", rect) : send("hide"));
+      const nextBounds = rect ? JSON.stringify(rect.rect) : "";
+      if (!rect) await send("hide");
+      else if (shown.value && nextBounds === lastBounds) await send("mask", { dock: rect.dock });
+      else await send("layout", rect);
+      lastBounds = nextBounds;
       last = next;
       shown.value = !!rect;
     } catch (reason) {
@@ -116,6 +122,7 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
       home.value = false;
       launched.value = shown.value = true;
       last = JSON.stringify(rect);
+      lastBounds = JSON.stringify(rect.rect);
     } finally {
       opening = false;
       void sync();
@@ -148,7 +155,7 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     useMutationObserver(
       document.body,
       () => {
-        if (launched.value && active.value && visible.value) void sync();
+        if (launched.value && active.value && visible.value) schedule();
       },
       {
         childList: true,

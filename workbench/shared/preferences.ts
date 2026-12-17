@@ -34,7 +34,7 @@ const isProject = (key: string) => /^p:[a-f0-9]{8}$/.test(key);
 function geometryId(id: string) {
   if (appPaths.has(id) && id !== "/studio") return id;
   if (/^\/html\/[a-f0-9]{32}$/.test(id)) return "/html";
-  if (!/^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) return;
+  if (!/^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && !/^\/services\/manage\/[a-z0-9-]{1,64}$/.test(id)) return;
   // 二级应用只保留稳定的布局标识，不把项目路径、资源地址或会话写到用户设置。
   let hash = 2166136261;
   for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

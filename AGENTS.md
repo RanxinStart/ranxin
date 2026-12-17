@@ -4,6 +4,7 @@
 
 ## 1. 规则范围与读取顺序
 
+- **[ALWAYS]** 每项任务开始前按[本机 AI 任务登记](docs/guides/ai-workflows.md#本机-ai-任务登记)执行 `ai:task add → claim`，包括纯问答、只读检查、单步修改和创作。已有任务沿用原 ID。登记时写工作台短标题与简述，完成时用 `done --summary` 写实际处理结果。
 - 到目标路径按层查非空 `AGENTS.override.md` 或 `AGENTS.md`；从根启动不保证自动读到目标子树。`ai:context` 输出的是候选，不是全量阅读清单。
 - 系统、开发者和用户当前明确要求优先。子树规则可细化默认约定，不能放宽适用的架构或安全边界。业务服务规范不外推到仅本机使用的工作台、离线创作或未接入业务运行时的独立工程；接入部署、数据或网络边界时读对应标准。
 - 领域标准维护详细正文，只读本次命中的章节。计划、归档、验收记录和经验按问题查阅；旧的授权、发布或通过结论不代表本次授权、当前状态或待办。
@@ -73,7 +74,7 @@
 
 ## 5. 子系统导航
 
-[projects.json](projects.json) 是项目清单。需要跟踪工作动态的多步写入任务，按[本机 AI 任务登记](docs/guides/ai-workflows.md#本机-ai-任务登记)走 `ai:task add → claim → done`；claim 已建基线，不重复 begin。其余写入任务仍用 `bun run ai:begin <任务ID>` 与 `bun run ai:report <同一任务ID>`；纯问答不登记。
+[projects.json](projects.json) 是项目清单。只读任务用 `--read-only`，不占写入路径。写入任务领取时自动建基线，结束前执行 `bun run ai:report <entry.baseline>`，不重复 begin。
 
 局部入口：[view](apps/ranxin-view/AGENTS.md)、[memory](apps/ranxin-agent-memory/AGENTS.md)、[tools](apps/ranxin-tools/AGENTS.md)、[data](infra/ranxin-data/AGENTS.md)、[control](apps/ranxin-control/AGENTS.md)、[skill](apps/ranxin-skill/AGENTS.md)、[工作台](workbench/AGENTS.md)。
 

@@ -1,23 +1,22 @@
 <script setup lang="ts">
-import { LayoutGrid, Pin, PinOff, Search } from "@lucide/vue";
+import { LayoutGrid, Search } from "@lucide/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, nextTick, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import { desktopApps, groups } from "./desktopApps";
 
-defineProps<{ pinned: string[] }>();
-const emit = defineEmits<{ launch: [path: string]; pin: [path: string]; remove: [path: string] }>();
+const emit = defineEmits<{ launch: [path: string] }>();
 const open = ref(false);
 const search = ref("");
 const category = ref("");
-const active = ref(0);
+const active = ref(-1);
 const field = ref<HTMLInputElement>();
 const results = ref<HTMLElement>();
 const catalog = desktopApps.map((app) => ({
   app,
   group: groups.find((group) => group.paths.includes(app.path))?.name ?? "其他",
 }));
-const groupNames = [...new Set(catalog.map(({ group }) => group))];
+const groupNames = ["", ...new Set(catalog.map(({ group }) => group))];
 const entries = computed(() => {
   const query = search.value.trim().toLowerCase();
   return catalog
@@ -35,7 +34,7 @@ watch(open, (show) => {
   }
 });
 watch([open, search, category], () => {
-  active.value = 0;
+  active.value = -1;
   if (results.value) results.value.scrollTop = 0;
 });
 function launch(path: string) {
@@ -45,11 +44,17 @@ function launch(path: string) {
 function handle(event: KeyboardEvent) {
   if (event.isComposing || !entries.value.length) return;
   if (event.key === "Enter") {
-    const app = entries.value[active.value];
+    const app = entries.value[Math.max(0, active.value)];
     if (app) launch(app.path);
   } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     const count = entries.value.length;
-    active.value = (active.value + (event.key === "ArrowDown" ? 1 : -1) + count) % count;
+    const forward = event.key === "ArrowDown";
+    active.value =
+      active.value < 0
+        ? forward
+          ? 0
+          : count - 1
+        : (active.value + (forward ? 1 : -1) + count) % count;
     void nextTick(() =>
       results.value?.querySelector('[data-current="true"]')?.scrollIntoView({ block: "nearest" }),
     );
@@ -95,12 +100,14 @@ function handle(event: KeyboardEvent) {
             placeholder="搜索 App"
             class="min-w-0 flex-1 bg-transparent text-sm outline-none"
             @keydown="handle"
+            @blur="active = -1"
           >
           <span class="shrink-0 text-xs text-ink-soft">{{ entries.length }} 项</span>
+          <span class="sr-only" role="status">{{ entries[active]?.label }}</span>
         </div>
         <fieldset class="flex min-w-0 shrink-0 gap-1 overflow-x-auto pb-0.5" aria-label="应用分类">
           <button
-            v-for="name in ['', ...groupNames]"
+            v-for="name in groupNames"
             :key="name"
             type="button"
             class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-medium text-ink-soft hover:bg-paper-deep aria-pressed:bg-accent-soft aria-pressed:text-accent"
@@ -114,14 +121,14 @@ function handle(event: KeyboardEvent) {
           ref="results"
           data-app-drawer-scroll
           class="min-h-0 overflow-y-auto overscroll-contain"
+          @pointermove="active = -1"
         >
           <div v-if="entries.length" data-app-drawer-grid class="app-grid grid grid-cols-4 gap-1">
             <div
               v-for="(app, i) in entries"
               :key="app.path"
               :data-current="i === active"
-              class="relative min-w-0 rounded-xl data-[current=true]:bg-accent-soft"
-              @pointermove="active = i"
+              class="relative min-w-0 rounded-xl"
             >
               <button
                 type="button"
@@ -129,34 +136,16 @@ function handle(event: KeyboardEvent) {
                 :aria-label="'打开' + app.label"
                 :title="app.label"
                 class="group flex size-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-0.5 focus-visible:-outline-offset-2"
-                @focus="active = i"
                 @click="launch(app.path)"
               >
                 <AppIcon
                   :app="app"
                   class="[--rx-app-icon-size:clamp(38px,12vw,50px)] motion-safe:transition-transform motion-safe:group-active:scale-95"
+                  :class="{ 'outline-2 outline-offset-2 outline-accent': i === active }"
                 />
                 <span class="max-w-full truncate text-[11px] leading-tight font-medium">{{
                   app.label
                 }}</span>
-              </button>
-              <button
-                type="button"
-                class="absolute top-0.5 right-0.5 grid size-6 place-items-center rounded-full border border-line bg-surface shadow-sm hover:text-accent"
-                :title="pinned.includes(app.path) ? '从桌面取消固定' : '固定到桌面'"
-                :aria-label="(pinned.includes(app.path) ? '取消固定' : '固定') + app.label"
-                :aria-pressed="pinned.includes(app.path)"
-                @focus="active = i"
-                @click="
-                  pinned.includes(app.path) ? emit('remove', app.path) : emit('pin', app.path)
-                "
-              >
-                <Pin
-                  v-if="pinned.includes(app.path)"
-                  class="fill-accent/20 text-accent"
-                  :size="12"
-                />
-                <PinOff v-else class="text-ink-soft" :size="12" />
               </button>
             </div>
           </div>
