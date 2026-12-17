@@ -1,5 +1,5 @@
 import { type Artifact, listProjects, loadProject, readBrief } from "../../lib/manifest.ts";
-import { isHtml, isJson, isPreviewImage, isSvg } from "../../lib/mime.ts";
+import { isHtml, isJson, isMp4, isPreviewImage, isSvg } from "../../lib/mime.ts";
 import {
   artifactVersion,
   groupByVersion,
@@ -30,6 +30,7 @@ function kindOf(path: string): ArtifactKind {
   if (isSvg(path)) return "svg";
   if (isJson(path)) return "json";
   if (isHtml(path)) return "html";
+  if (isMp4(path)) return "video";
   return "file";
 }
 

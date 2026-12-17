@@ -492,6 +492,8 @@ unsafe extern "system" fn window_message(
         }
         WM_ACTIVATE | WM_ACTIVATEAPP | WM_SETFOCUS => refresh_foreground(),
         WM_NCDESTROY => {
+            #[cfg(feature = "custom-protocol")]
+            super::instance::unmark(hwnd);
             ENABLED.store(false, Ordering::Release);
             suspend();
             OWNER.store(0, Ordering::Release);
@@ -525,6 +527,8 @@ pub fn attach(window: &WebviewWindow) {
         WINDOW_MESSAGE.store(msg, Ordering::Release);
         UI_THREAD.store(GetCurrentThreadId(), Ordering::Release);
         OWNER.store(hwnd, Ordering::Release);
+        #[cfg(feature = "custom-protocol")]
+        super::instance::mark(hwnd);
     });
 }
 pub fn disable() {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkCounts, executionIssue, queueSummary } from "../src/lib/aiTasks";
+import { checkCounts, executionIssue, queueSummary, recentTasks } from "../src/lib/aiTasks";
 import type { ActivityDto, CheckResultDto } from "../src/types/aiTasks";
 
 test("execution coverage counts failures but not absent checks, blocked tools or empty runs", () => {
@@ -30,6 +30,7 @@ test("execution coverage counts failures but not absent checks, blocked tools or
     invalid: 0,
     tasks: ["mixed", "empty", null].map((checkId, i) => ({
       id: String(i),
+      updatedAt: result.at,
       owner: "",
       status: i === 0 ? "active" : "queued",
       coverage: i === 0 ? "executed" : "none",
@@ -53,4 +54,27 @@ test("execution coverage counts failures but not absent checks, blocked tools or
     ).toBe(0);
   }
   expect(queueSummary({ tasks: [], results: [], invalid: 0 }).total).toBe(0);
+});
+
+test("任务详情按最近更新排序，同时间保持原顺序，旧数据无有效时间放最后，不改变桌面队列", () => {
+  const tasks: ActivityDto["tasks"] = [
+    "2026-12-16T10:00:00Z",
+    "",
+    "2026-12-17T12:45:00+08:00",
+    "2026-12-17T04:45:00Z",
+    "2026-12-17T05:00:00Z",
+  ].map((updatedAt, index) => ({
+    id: String(index),
+    updatedAt,
+    owner: "",
+    status: index === 4 ? "done" : "active",
+    coverage: "none",
+    checkId: null,
+    pathCount: 1,
+    conflicts: [],
+    baseline: null,
+    leaseUntil: null,
+  }));
+  expect(recentTasks(tasks).map((t) => t.id)).toEqual(["4", "2", "3", "0", "1"]);
+  expect(tasks.map((t) => t.id)).toEqual(["0", "1", "2", "3", "4"]);
 });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, GitBranch, GitCompare, RefreshCw } from "@lucide/vue";
-import { useElementSize, useStorage } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
@@ -16,17 +16,18 @@ import {
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SideBySide from "@/components/git/SideBySide.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { usePreference } from "@/lib/desktopPreferences";
 import type { MapNode } from "@/types/map";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const root = ref<HTMLElement>();
 const { width } = useElementSize(root);
-const split = useStorage("ranxin:v5:git:split", false);
+const split = usePreference("ranxin:v5:git:split", false);
 const historyOpen = ref(false);
 const compareOpen = ref(false);
 const inspecting = ref(false);
 const historyOnly = computed(() => historyOpen.value && width.value < 1100);
-const tree = useStorage("ranxin:v5:git:tree", true);
+const tree = usePreference("ranxin:v5:git:tree", true);
 const loadedAt = ref("");
 const delta = ref<Delta>(),
   deltaError = ref("");

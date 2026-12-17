@@ -1,6 +1,6 @@
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
-import { fileResult, jsonResult, textResult } from "../../http/response.ts";
+import { fileResult, jsonResult, textResult, videoResult } from "../../http/response.ts";
 import { param, type RequestContext, readJsonBody } from "../../router.ts";
 import { type RevealFile, resolveRegisteredFile, revealArtifact } from "./service.ts";
 
@@ -39,7 +39,7 @@ export function revealHandler(config: WorkbenchConfig, reveal: RevealFile) {
 export function fileHandler(config: WorkbenchConfig) {
   return (ctx: RequestContext) => {
     const project = param(ctx, "id");
-    const { file, contentType, headers } = resolveRegisteredFile(
+    const { file, contentType, headers, size } = resolveRegisteredFile(
       config.root,
       project,
       param(ctx, "path"),
@@ -70,6 +70,10 @@ export function fileHandler(config: WorkbenchConfig) {
       ].join("; ");
       headers["referrer-policy"] = "no-referrer";
       headers["cache-control"] = "no-store";
+    }
+    if (contentType === "video/mp4") {
+      const range = ctx.head || ctx.req.headers["if-range"] ? undefined : ctx.req.headers.range;
+      return videoResult(file, size, headers, range, ctx.head);
     }
     return fileResult(file, contentType, headers);
   };

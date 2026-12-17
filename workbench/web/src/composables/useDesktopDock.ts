@@ -1,4 +1,4 @@
-import { StorageSerializers, useStorage } from "@vueuse/core";
+import { StorageSerializers } from "@vueuse/core";
 import { computed, type Ref } from "vue";
 import {
   type DesktopTab,
@@ -11,12 +11,12 @@ import {
   taskbarOrder,
   validPins,
 } from "@/components/desktop/desktopApps";
+import { usePreference } from "@/lib/desktopPreferences";
 
 export function useDesktopDock(tabs: Ref<DesktopTab[]>) {
-  const favorites = useStorage(desktopPinsKey, defaultDesktopPins);
-  const savedPins = useStorage<string[] | null>("ranxin:v5:dock:pins:1", null, undefined, {
+  const favorites = usePreference(desktopPinsKey, defaultDesktopPins);
+  const savedPins = usePreference<string[] | null>("ranxin:v5:dock:pins:1", null, {
     serializer: StorageSerializers.object,
-    writeDefaults: false,
   });
   const pins = computed(() => validPins(savedPins.value ?? favorites.value));
   const running = computed(() => dockApps(tabs.value));

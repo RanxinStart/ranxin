@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { FileText, History, LayoutGrid, List, Search } from "@lucide/vue";
+import { ChevronDown, FileText, History, LayoutGrid, List, Search, X } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import ArtifactDetails from "@/components/artifact/ArtifactDetails.vue";
 import ArtifactGrid from "@/components/artifact/ArtifactGrid.vue";
 import BriefPanel from "@/components/project/BriefPanel.vue";
-import { resourceGroups } from "@/components/project/projectResources";
+import { galleryItems, resourceGroups } from "@/components/project/projectResources";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useArtifactPreview } from "@/composables/useArtifactPreview";
 import { formatDateTime } from "@/lib/format";
@@ -21,9 +21,12 @@ const props = defineProps<{
   project: ProjectDetail;
   version: VersionView | null;
   snapshot: SnapshotDetail | null;
+  historyOpen: boolean;
 }>();
+defineEmits<{ toggleHistory: []; selectVersion: [key: string | null] }>();
+const order = ref<"recent" | "name">("recent");
 const mode = ref<"gallery" | "list" | "brief">(
-  props.version || props.snapshot ? "gallery" : "brief",
+  props.project.artifacts.length || props.snapshot ? "gallery" : "brief",
 );
 const search = ref("");
 const status = ref<"" | ArtifactStatus>("");
@@ -34,13 +37,23 @@ const previewError = ref("");
 const openPreview = useArtifactPreview((message) => {
   previewError.value = message;
 });
-const heading = computed(() => props.snapshot?.title || props.version?.label || "未分版");
-const artifacts = computed(
-  () =>
-    props.snapshot?.artifacts ??
-    props.project.artifacts.filter((a) => a.versionKey === props.version?.key),
+const heading = computed(() => props.snapshot?.title || props.version?.label || "全部作品");
+const versionLabels = computed(() => new Map(props.project.versions.map((v) => [v.key, v.label])));
+const acrossVersions = computed(() => !props.snapshot && !props.version);
+const artifacts = computed(() => {
+  if (props.snapshot) return props.snapshot.artifacts;
+  if (props.version)
+    return props.project.artifacts.filter((a) => a.versionKey === props.version?.key);
+  return galleryItems(props.project.artifacts, order.value === "name");
+});
+const groups = computed(() =>
+  resourceGroups(
+    artifacts.value,
+    search.value,
+    status.value,
+    props.snapshot ? undefined : versionLabels.value,
+  ),
 );
-const groups = computed(() => resourceGroups(artifacts.value, search.value, status.value));
 const filtered = computed(() => groups.value.flatMap((group) => group.items));
 const selected = computed(
   () => filtered.value.find((a) => a.id === selectedId.value) ?? filtered.value[0],
@@ -48,6 +61,7 @@ const selected = computed(
 watch(
   () => [props.project.id, props.version?.key, props.snapshot?.id],
   () => {
+    if (mode.value === "brief" && artifacts.value.length) mode.value = "gallery";
     selectedId.value = null;
     search.value = "";
     status.value = "";
@@ -69,10 +83,30 @@ async function inspect(artifact: ArtifactView): Promise<void> {
       class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-paper/45 px-3 py-1.5"
     >
       <h2
-        class="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold @min-[560px]/detail:max-w-[40%]"
+        class="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold @min-[680px]/detail:max-w-[40%]"
       >
-        <History v-if="snapshot" :size="15" class="shrink-0 text-ochre" aria-label="历史快照" />
-        <span class="truncate" :title="heading">{{ heading }}</span>
+        <button
+          type="button"
+          aria-label="版本与快照"
+          :aria-expanded="historyOpen"
+          class="flex min-w-0 items-center gap-1 rounded-md py-1 text-accent hover:bg-accent-soft"
+          :title="heading + ' · 查看版本与快照'"
+          @click="$emit('toggleHistory')"
+        >
+          <History v-if="snapshot" :size="15" class="shrink-0 text-ochre" aria-label="历史快照" />
+          <span class="truncate">{{ heading }}</span>
+          <ChevronDown :size="13" class="shrink-0" aria-hidden="true" />
+        </button>
+        <button
+          v-if="!acrossVersions"
+          type="button"
+          aria-label="返回全部作品"
+          title="返回全部作品"
+          class="shrink-0 rounded-full p-0.5 hover:bg-accent-soft"
+          @click="$emit('selectVersion', null)"
+        >
+          <X :size="13" />
+        </button>
         <span class="shrink-0 text-xs font-normal tabular-nums text-ink-soft">
           {{
             filtered.length === artifacts.length
@@ -116,10 +150,10 @@ async function inspect(artifact: ArtifactView): Promise<void> {
       </fieldset>
       <div
         v-if="artifacts.length && mode !== 'brief'"
-        class="ml-auto flex w-full min-w-0 items-center gap-2 @min-[560px]/detail:w-auto @min-[560px]/detail:flex-1 @min-[560px]/detail:justify-end"
+        class="ml-auto flex w-full min-w-0 items-center gap-2 @min-[680px]/detail:w-auto @min-[680px]/detail:flex-1 @min-[680px]/detail:justify-end"
       >
         <label
-          class="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-paper-deep/75 px-2 text-ink-soft focus-within:ring-1 focus-within:ring-accent @min-[560px]/detail:max-w-60"
+          class="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-paper-deep/75 px-2 text-ink-soft focus-within:ring-1 focus-within:ring-accent @min-[680px]/detail:max-w-60"
         >
           <Search :size="14" aria-hidden="true" class="shrink-0" />
           <input
@@ -127,9 +161,20 @@ async function inspect(artifact: ArtifactView): Promise<void> {
             class="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none"
             type="search"
             aria-label="搜索当前资源"
-            placeholder="搜索资源"
+            placeholder="搜索作品、版本"
           >
         </label>
+        <SearchSelect
+          v-if="acrossVersions"
+          v-model="order"
+          size="compact"
+          aria-label="作品排序"
+          class="shrink-0"
+          :options="[
+            { value: 'recent' as const, label: '最近更新' },
+            { value: 'name' as const, label: '按文件名' },
+          ]"
+        />
         <SearchSelect
           v-model="status"
           size="compact"
@@ -194,7 +239,13 @@ async function inspect(artifact: ArtifactView): Promise<void> {
               {{ group.label
               }}<span class="text-[11px] font-normal tabular-nums">{{ group.items.length }}</span>
             </h3>
-            <ArtifactGrid :artifacts="group.items" @open="openPreview" @inspect="inspect" />
+            <ArtifactGrid
+              :artifacts="group.items"
+              :versions="acrossVersions ? versionLabels : undefined"
+              @open="openPreview"
+              @inspect="inspect"
+              @select-version="$emit('selectVersion', $event)"
+            />
           </section>
         </div>
         <div
@@ -218,7 +269,12 @@ async function inspect(artifact: ArtifactView): Promise<void> {
                 :title="artifact.title"
                 @click="selectedId = artifact.id"
               >
-                <span class="block truncate">{{ artifact.title }}</span>
+                <span class="block truncate">
+                  <span v-if="acrossVersions" class="mr-1 text-[11px] text-ink-soft">{{
+                    versionLabels.get(artifact.versionKey)
+                  }}</span>
+                  {{ artifact.title }}
+                </span>
                 <span class="block truncate text-[11px] text-ink-soft">{{ artifact.path }}</span>
               </button>
             </section>

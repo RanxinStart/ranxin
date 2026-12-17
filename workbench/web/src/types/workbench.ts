@@ -1,6 +1,6 @@
 export type ArtifactStatus = "draft" | "selected" | "archived" | "discarded";
 export type Storage = "pending" | "saved";
-export type ArtifactKind = "image" | "svg" | "json" | "html" | "file";
+export type ArtifactKind = "image" | "svg" | "json" | "html" | "video" | "file";
 export type DriftState = "ok" | "missing" | "changed" | "pending";
 
 export interface ArtifactView {

@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { Download, Film, Image, Maximize, Minus, Plus } from "@lucide/vue";
+import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
+import { computed, inject, onBeforeUnmount, type Ref, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { errorMessage, fetchArtifactSource } from "@/api";
+import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
+import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import { useWindowCommands } from "@/composables/useWindowCommands";
+import { mediaFor } from "@/lib/mediaViewer";
+
+const isVideo = useRoute().path === "/video";
+const label = isVideo ? "视频播放器" : "图片查看器";
+const artifact = mediaFor(isVideo ? "video" : "image");
+const mediaUrl = computed(() => (isVideo ? artifact.value?.fileUrl : artifact.value?.previewUrl));
+const requestWindow = useWindowCommands();
+const video = ref<HTMLVideoElement>();
+const visible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
+const page = useDocumentVisibility();
+const ready = ref(false);
+const failed = ref(false);
+const attempt = ref(0);
+
+function pause() {
+  video.value?.pause();
+}
+watch([visible, page], ([shown, state]) => {
+  if (!shown || state === "hidden") pause();
+});
+onBeforeUnmount(pause);
+
+function openStudio() {
+  requestWindow({ type: "open", target: "/studio" });
+}
+
+const stage = ref<HTMLElement>();
+const { width, height } = useElementSize(stage);
+const natural = ref({ width: 0, height: 0 });
+const zoom = ref<number | null>(null);
+const scale = computed(
+  () =>
+    zoom.value ??
+    Math.min(1, width.value / natural.value.width, height.value / natural.value.height),
+);
+const imageStyle = computed(() =>
+  zoom.value === null ? undefined : { width: `${natural.value.width * zoom.value}px` },
+);
+
+function loaded(event: Event) {
+  const image = event.currentTarget;
+  if (!(image instanceof HTMLImageElement)) return;
+  natural.value = { width: image.naturalWidth, height: image.naturalHeight };
+  ready.value = true;
+}
+
+function adjust(factor: number) {
+  zoom.value = Math.min(8, Math.max(0.01, scale.value * factor));
+}
+
+const showSource = ref(false);
+const source = ref<string | null>(null);
+const sourceError = ref("");
+const copyError = ref(false);
+const { copy, copied, text, isSupported } = useClipboard();
+const didCopy = computed(() => copied.value && text.value === source.value);
+async function copySource() {
+  if (source.value === null) return;
+  copyError.value = false;
+  try {
+    await copy(source.value);
+  } catch {
+    copyError.value = true;
+  }
+}
+
+function retry() {
+  ready.value = false;
+  failed.value = false;
+  attempt.value++;
+}
+
+watch(artifact, () => {
+  pause();
+  showSource.value = false;
+  copyError.value = false;
+  source.value = null;
+  zoom.value = null;
+  retry();
+});
+
+watch([showSource, artifact, attempt], async ([show, item], _, cleanup) => {
+  sourceError.value = "";
+  if (!show || item?.kind !== "svg" || source.value !== null) return;
+  if (!item.fileUrl) {
+    sourceError.value = "源码不可用。";
+    return;
+  }
+  const request = new AbortController();
+  cleanup(() => request.abort());
+  try {
+    const data = await fetchArtifactSource(item.fileUrl, request.signal);
+    if (!request.signal.aborted) source.value = data;
+  } catch (error) {
+    if (!request.signal.aborted) sourceError.value = errorMessage(error);
+  }
+});
+
+const failure = computed(() => {
+  if (showSource.value) return sourceError.value;
+  if (!mediaUrl.value) return "文件尚未保存或已不可用。";
+  if (!failed.value) return "";
+  if (isVideo) return "无法播放此视频，文件可能已失效或编码不受支持。";
+  return artifact.value?.kind === "svg"
+    ? "图片无法显示，可切换到源码查看。"
+    : "图片无法显示，请检查文件是否完整。";
+});
+const status = computed(() => {
+  if (failure.value) return "加载失败";
+  if (showSource.value) return source.value === null ? "正在读取源码…" : "SVG 源码";
+  if (!ready.value) return "正在加载…";
+  return isVideo ? "MP4" : `${natural.value.width} × ${natural.value.height}`;
+});
+</script>
+
+<template>
+  <AppWorkspace :label="label" :scroll="false">
+    <template #toolbar>
+      <component :is="isVideo ? Film : Image" :size="16" aria-hidden="true" />
+      <span class="min-w-12 flex-1 truncate text-sm font-medium" :title="artifact?.title">
+        {{ artifact?.title || label }}
+      </span>
+      <fieldset v-if="artifact?.kind === 'svg'" class="segmented">
+        <legend class="sr-only">SVG 查看方式</legend>
+        <button
+          type="button"
+          class="segment"
+          :aria-pressed="!showSource"
+          @click="showSource = false"
+        >
+          图像
+        </button>
+        <button type="button" class="segment" :aria-pressed="showSource" @click="showSource = true">
+          源码
+        </button>
+      </fieldset>
+      <button
+        v-if="showSource && source !== null && isSupported"
+        type="button"
+        class="btn-quiet"
+        @click="copySource"
+      >
+        {{ didCopy ? "已复制" : "复制源码" }}
+      </button>
+      <div v-if="!isVideo && !showSource && ready && !failure" class="flex items-center gap-1">
+        <button
+          type="button"
+          class="shell-control"
+          aria-label="缩小"
+          :disabled="scale <= 0.01"
+          @click="adjust(0.8)"
+        >
+          <Minus :size="15" />
+        </button>
+        <button
+          type="button"
+          class="min-w-12 text-xs tabular-nums"
+          title="原始大小"
+          @click="zoom = 1"
+        >
+          {{ Math.round(scale * 100) }}%
+        </button>
+        <button
+          type="button"
+          class="shell-control"
+          aria-label="放大"
+          :disabled="scale >= 8"
+          @click="adjust(1.25)"
+        >
+          <Plus :size="15" />
+        </button>
+        <button
+          type="button"
+          class="shell-control"
+          aria-label="适应窗口"
+          title="适应窗口"
+          :aria-pressed="zoom === null"
+          @click="zoom = null"
+        >
+          <Maximize :size="15" />
+        </button>
+      </div>
+      <a
+        v-if="artifact?.fileUrl"
+        :href="artifact.fileUrl"
+        download
+        class="shell-control"
+        aria-label="下载原文件"
+        title="下载原文件"
+      >
+        <Download :size="15" />
+      </a>
+    </template>
+
+    <div
+      v-if="!artifact"
+      class="flex h-full flex-col items-center justify-center gap-3 p-4 text-sm text-ink-soft"
+    >
+      <p>在创作空间的项目中选择{{ isVideo ? "视频" : "图片" }}，即可在这里打开。</p>
+      <button type="button" class="btn-quiet" @click="openStudio">打开创作空间</button>
+    </div>
+    <div
+      v-else-if="failure"
+      class="flex h-full flex-col items-center justify-center gap-3 p-4 text-sm text-ink-soft"
+    >
+      <p role="alert">{{ failure }}</p>
+      <button type="button" class="btn-quiet" @click="retry">重新加载</button>
+    </div>
+    <div v-else-if="showSource" class="flex h-full flex-col">
+      <ArtifactSource v-if="source !== null" :source="source" language="svg" />
+      <p v-else class="m-auto text-sm text-ink-soft">正在读取源码…</p>
+    </div>
+    <!-- biome-ignore lint/a11y/useMediaCaption: 用户原始视频没有单独登记的字幕，不伪造字幕。 -->
+    <video
+      v-else-if="isVideo && mediaUrl"
+      :key="`${mediaUrl}:${attempt}`"
+      ref="video"
+      :src="mediaUrl"
+      :aria-label="artifact.title"
+      class="block h-full w-full bg-black object-contain"
+      controls
+      playsinline
+      preload="metadata"
+      @loadedmetadata="ready = true"
+      @error="failed = true"
+    >
+      此浏览器不支持视频播放。
+    </video>
+    <div
+      v-else-if="mediaUrl"
+      :key="`${mediaUrl}:${attempt}`"
+      ref="stage"
+      class="flex h-full overflow-auto overscroll-contain bg-paper-deep/55"
+    >
+      <img
+        :src="mediaUrl"
+        :alt="artifact.title"
+        class="m-auto h-auto shrink-0 object-contain"
+        :class="zoom === null ? 'max-h-full max-w-full' : 'max-w-none'"
+        :style="imageStyle"
+        @load="loaded"
+        @error="failed = true"
+      >
+    </div>
+    <template v-if="artifact" #status>
+      <span class="min-w-0 flex-1 truncate" :title="artifact.path">{{ artifact.path }}</span>
+      <span role="status">{{ showSource && copyError ? "复制失败，请手动选择源码" : status }}</span>
+    </template>
+  </AppWorkspace>
+</template>

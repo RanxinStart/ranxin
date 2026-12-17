@@ -30,6 +30,14 @@ export function checkCounts(result: CheckResultDto) {
 
 type Task = ActivityDto["tasks"][number];
 
+export function recentTasks(tasks: readonly Task[]) {
+  const updated = (task: Task) => {
+    const time = Date.parse(task.updatedAt);
+    return Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY;
+  };
+  return [...tasks].sort((a, b) => updated(b) - updated(a));
+}
+
 export function leaseExpired(task: Task, now: number) {
   return task.status === "active" && !!task.leaseUntil && Date.parse(task.leaseUntil) <= now;
 }

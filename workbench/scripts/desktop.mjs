@@ -11,6 +11,7 @@ import {
 import { createConnection } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { DESKTOP_PORT } from "../shared/ports.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const target = join(root, "src-tauri", "target");
@@ -64,7 +65,7 @@ export function buildNative(profile) {
 
 async function publish() {
   if (process.argv.length > 2) throw new Error("desktop:build 仅构建正式版；调试请用 desktop:dev");
-  await checkDesktopPorts(4321);
+  await checkDesktopPorts(DESKTOP_PORT);
   run(process.execPath, ["run", "build"]);
   const source = buildNative("release");
   const destination = join(root, "workbench.exe");

@@ -79,6 +79,24 @@ test('missing, changed and unregistered resources are surfaced before selection'
   fs.writeFileSync(file, 'v3'); assert.throws(() => cli('add', 'home', a.path), /保存为新版本/);
   fs.unlinkSync(file); assert.throws(() => check(wb), /文件缺失/);
 });
+test('removing confirmed missing records is atomic and retains metadata in history', t => {
+  const { wb, cli } = fixture(t); cli('new', 'home');
+  const dir = path.join(wb, 'projects/home');
+  for (const name of ['gone.png', 'keep.png']) {
+    fs.writeFileSync(path.join(dir, 'images', name), name);
+    cli('add', 'home', 'images/' + name);
+  }
+  const [gone, keep] = load(wb, 'home').manifest.artifacts;
+  fs.unlinkSync(path.join(dir, gone.path));
+  assert.throws(() => cli('remove-missing', 'home', gone.id, keep.id), /仅可移除/);
+  assert.equal(load(wb, 'home').manifest.artifacts.length, 2);
+  cli('remove-missing', 'home', gone.id);
+  const manifest = load(wb, 'home').manifest;
+  assert.deepEqual(manifest.artifacts.map(a => a.id), [keep.id]);
+  assert.deepEqual(manifest.events.at(-1).artifact, gone);
+  assert.equal(manifest.events.at(-1).action, 'artifact-removed-missing');
+  check(wb);
+});
 test('blind discovery and verification do not expose other artifacts or history', t => {
   const { root, wb, cli } = fixture(t);
   const readCli = (...args) => execFileSync(process.execPath, [

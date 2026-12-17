@@ -6,6 +6,7 @@ import {
   BookOpen,
   Brush,
   Code2,
+  Film,
   Flower2,
   FolderKanban,
   FolderOpen,
@@ -13,6 +14,7 @@ import {
   Gem,
   GitBranch,
   Globe2,
+  Image,
   LayoutGrid,
   Network,
   Palette,
@@ -40,6 +42,8 @@ export const desktopApps = [
   { path: "/map", label: "项目地图", icon: Network, colors: "from-[#66beb0] to-[#39786b]" },
   { path: "/health", label: "架构诊断", icon: Activity, colors: "from-[#e4828c] to-[#af4168]" },
   { path: "/browser", label: "浏览器", icon: Globe2, colors: "from-[#62b3ff] to-[#3757bd]" },
+  { path: "/images", label: "图片查看器", icon: Image, colors: "from-[#6fc5bb] to-[#38758d]" },
+  { path: "/video", label: "视频播放器", icon: Film, colors: "from-[#d991e7] to-[#7250a7]" },
 ];
 
 export const desktopPinsKey = "ranxin:v5:desktop:pins:1";
@@ -56,7 +60,7 @@ export type DesktopTab = {
 export const groups = [
   { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
   { name: "开发与协作", paths: ["/services", "/git", "/baselines", "/jobs"] },
-  { name: "创作与知识", paths: ["/studio", "/rules", "/browser"] },
+  { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
 ];
 
 export function findApp(path: string) {

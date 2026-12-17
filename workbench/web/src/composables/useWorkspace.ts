@@ -1,9 +1,18 @@
 import { House } from "@lucide/vue";
-import { useStorage, useWindowSize } from "@vueuse/core";
+import {
+  isPreferenceValue,
+  rememberWindowBox,
+  savedWindowBox,
+  type WindowGeometry,
+  windowGeometryKey,
+} from "@shared/preferences";
+import { useDebounceFn, useEventListener, useStorage, useWindowSize } from "@vueuse/core";
 import { computed, onMounted, onScopeDispose, provide, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
 import { desktopApps, findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
+import { usePreference } from "@/lib/desktopPreferences";
+import { forgetMediaWindow } from "@/lib/mediaViewer";
 import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
 import { desktopWindows, layoutMode, WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
@@ -64,7 +73,7 @@ const safePath = (path: string) => {
     (/^#[\w-]+$/.test(url.hash) ? url.hash : "")
   );
 };
-function recover(input: string) {
+function recover(input: string, geometry: WindowGeometry) {
   const clean: Frame[] = [];
   try {
     for (const item of JSON.parse(input)) {
@@ -88,10 +97,7 @@ function recover(input: string) {
               ? item.beforeMaximize
               : "free"
             : undefined,
-        x: item.x,
-        y: item.y,
-        w: item.w,
-        h: item.h,
+        ...(savedWindowBox(geometry, app.path) ?? { x: item.x, y: item.y, w: item.w, h: item.h }),
         minimized: !!item.minimized,
       });
     }
@@ -108,9 +114,20 @@ export function useWorkspace() {
   const focus = ref(false);
   const map = ref<ProjectMap>(),
     error = ref("");
+  const geometry = usePreference<WindowGeometry>(
+    windowGeometryKey,
+    {},
+    {
+      flush: "sync",
+      serializer: {
+        read: (value) => (isPreferenceValue(windowGeometryKey, value) ? JSON.parse(value) : {}),
+        write: (value) => JSON.stringify(value),
+      },
+    },
+  );
   const frames = useStorage<Frame[]>("ranxin:v5:windows:1", [], undefined, {
     serializer: {
-      read: recover,
+      read: (input) => recover(input, geometry.value),
       write: (arr) =>
         JSON.stringify(
           arr
@@ -120,6 +137,23 @@ export function useWorkspace() {
     },
     listenToStorageChanges: false,
   });
+  // 只记录用户调整的自由窗口框。全屏、平铺和窄屏下的显示框由窗口组件临时计算。
+  const pending = new Map<string, Frame>();
+  const saveGeometry = useDebounceFn(() => {
+    const next = { ...geometry.value };
+    for (const frame of pending.values()) rememberWindowBox(next, frame);
+    pending.clear();
+    geometry.value = next;
+  }, 200);
+  useEventListener(window, ["pointerup", "pointercancel", "blur", "pagehide"], saveGeometry.flush);
+  onScopeDispose(saveGeometry.flush);
+  function changeWindow(frame: Frame, patch: Partial<Frame>) {
+    Object.assign(frame, patch);
+    if (phone.value || focus.value || frame.mode !== "free") return;
+    if (patch.x == null && patch.y == null && patch.w == null && patch.h == null) return;
+    pending.set(frame.id, frame);
+    void saveGeometry();
+  }
   trackLaunchers();
   const closing = ref(new Set<string>());
   const desktopProject = ref("");
@@ -219,6 +253,7 @@ export function useWorkspace() {
         y: Math.min(h - fh, Math.max(0, Math.round((h - fh) / 2) + offset - 18)),
         w: fw,
         h: fh,
+        ...savedWindowBox(geometry.value, app.path),
       });
     }
   }
@@ -247,7 +282,14 @@ export function useWorkspace() {
     closing.value.delete(id);
     const item = frames.value.find((w) => w.id === id || w.path === id);
     if (!item) return;
+    saveGeometry.flush();
+    if (!phone.value && !focus.value && !savedWindowBox(geometry.value, item.id)) {
+      const next = { ...geometry.value };
+      rememberWindowBox(next, item);
+      geometry.value = next;
+    }
     frames.value = frames.value.filter((w) => w !== item);
+    forgetMediaWindow(id);
     forgetPreview(id);
     leave();
   }
@@ -350,6 +392,7 @@ export function useWorkspace() {
     active,
     closing,
     finishClose,
+    changeWindow,
     phone,
     focus,
     screen,

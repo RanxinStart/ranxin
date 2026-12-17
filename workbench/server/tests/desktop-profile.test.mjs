@@ -42,7 +42,7 @@ test("拒绝无效配置、远程位置和自定义命令，不回退至默认�
     "null",
     "[]",
     '{"mode":"dev"}',
-    '{"url":"http://localhost:4321"}',
+    '{"url":"http://localhost:23600"}',
     '{"command":"start"}',
     '{"root":"//remote/app"}',
     '{"root":"http://other"}',

@@ -146,7 +146,7 @@ onMounted(refresh);
     <div v-show="panel === 'queue'" class="h-full min-w-0 overflow-auto">
       <p v-if="activityError" role="alert" class="p-4 text-ochre">{{ activityError }}</p>
       <TaskActivity v-else-if="activity" :data="activity" :busy="busy" @compare="compareTask" />
-      <p v-else role="status" class="p-4 text-ink-soft">正在读取任务与检查历史…</p>
+      <p v-else role="status" class="p-4 text-ink-soft">正在读取任务…</p>
     </div>
     <div v-show="panel === 'manual'" class="h-full min-w-0 overflow-auto">
       <CoordinationBoard ref="board" :comparing="busy" @compare="compareTask" />

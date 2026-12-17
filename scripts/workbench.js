@@ -194,10 +194,10 @@ function run(argv, root = path.resolve(__dirname, '..')) {
   const wb = path.join(root, 'workbench');
   if (!fs.existsSync(wb)) throw new Error('缺少 workbench 目录');
   const { args, opts } = parse(argv), [cmd, id, value, state] = args;
-  const arity = { new: 2, add: 3, status: 4, list: 1, check: 1, backup: 1, help: 1 };
-  if (!cmd || cmd === 'help') { console.log('workbench new <任务ID> --title <名称>\nworkbench add <任务ID> <相对路径> [--source <本地源文件>] [--title <名称>] [--note <说明>] [--pending] [--discarded]\nworkbench status <任务ID> <产物ID|project> <draft|selected|archived|discarded>\nworkbench list [--details] | check [<任务ID> <产物ID>]\nworkbench backup --to <工作区之外的新目录绝对路径>'); return; }
-  if (!Object.hasOwn(arity, cmd) || (args.length !== arity[cmd] && !(cmd === 'check' && args.length === 3))) throw new Error('命令或参数数量错误，运行 help 查看用法');
-  const allowed = { new: ['title'], add: ['source', 'title', 'note', 'pending', 'discarded'], status: [], list: ['details'], check: [], backup: ['to'] };
+  const arity = { new: 2, add: 3, status: 4, 'remove-missing': 3, list: 1, check: 1, backup: 1, help: 1 };
+  if (!cmd || cmd === 'help') { console.log('workbench new <任务ID> --title <名称>\nworkbench add <任务ID> <相对路径> [--source <本地源文件>] [--title <名称>] [--note <说明>] [--pending] [--discarded]\nworkbench status <任务ID> <产物ID|project> <draft|selected|archived|discarded>\nworkbench remove-missing <任务ID> <产物ID...>\nworkbench list [--details] | check [<任务ID> <产物ID>]\nworkbench backup --to <工作区之外的新目录绝对路径>'); return; }
+  if (!Object.hasOwn(arity, cmd) || (args.length !== arity[cmd] && !(cmd === 'check' && args.length === 3) && !(cmd === 'remove-missing' && args.length > 3))) throw new Error('命令或参数数量错误，运行 help 查看用法');
+  const allowed = { new: ['title'], add: ['source', 'title', 'note', 'pending', 'discarded'], status: [], 'remove-missing': [], list: ['details'], check: [], backup: ['to'] };
   if (Object.keys(opts).some(k => !allowed[cmd].includes(k))) throw new Error('该命令不支持所给选项');
   if (cmd === 'new') {
     validId(id);
@@ -237,6 +237,19 @@ function run(argv, root = path.resolve(__dirname, '..')) {
     if (state === 'selected') check(wb, id);
     event(manifest, 'status-changed', { target: value, from: target.status, to: state });
     target.status = state; target.updatedAt = now(); writeManifest(dir, manifest);
+  } else if (cmd === 'remove-missing') {
+    const { dir, manifest } = load(wb, id);
+    const ids = args.slice(2);
+    if (new Set(ids).size !== ids.length) throw new Error('产物 ID 不能重复');
+    const removed = ids.map(artifactId => {
+      const artifact = manifest.artifacts.find(a => a.id === artifactId);
+      if (!artifact || artifact.storage !== 'saved' || fs.existsSync(artifactPath(dir, artifact.path))) throw new Error('仅可移除已登记且文件缺失的产物: ' + artifactId);
+      return artifact;
+    });
+    manifest.artifacts = manifest.artifacts.filter(a => !ids.includes(a.id));
+    for (const artifact of removed) event(manifest, 'artifact-removed-missing', { artifact });
+    writeManifest(dir, manifest);
+    console.log(id + ' · 已移除缺失产物登记 ' + removed.length + ' 项，历史事件已保留');
   } else if (cmd === 'check') {
     if (id) {
       const a = checkArtifact(wb, id, value);

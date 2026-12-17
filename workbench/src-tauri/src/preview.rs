@@ -190,7 +190,7 @@ mod tests {
 
     #[cfg(feature = "custom-protocol")]
     const LINK: &str =
-        "http://127.0.0.1:4321/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
+        "http://127.0.0.1:23600/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
     #[cfg(not(feature = "custom-protocol"))]
     const LINK: &str =
         "http://127.0.0.1:4311/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
@@ -259,8 +259,8 @@ mod tests {
             ("127.0.0.1", "other.test"),
             ("127.0.0.1", "admin@127.0.0.1"),
             (
-                if FRONTEND_PORT == 4321 {
-                    "4321"
+                if FRONTEND_PORT == 23600 {
+                    "23600"
                 } else {
                     "4311"
                 },
@@ -301,7 +301,7 @@ mod tests {
             "/files/projects/task-1/html/other.html",
             "/files/projects/task-1/html/sub%2fapp.js",
             "http://other.test/files/projects/task-1/html/other.js",
-            "http://127.0.0.1:4321/files/projects/task-1/html/app.js",
+            "http://127.0.0.1:23600/files/projects/task-1/html/app.js",
         ] {
             let denied = expected.join(name).unwrap();
             assert!(!allowed_request(&expected, &denied, true), "{name}");

@@ -2,22 +2,19 @@
 import { Check, Copy, ExternalLink, X } from "@lucide/vue";
 import { usePopupAll } from "@stardev/fn-component-gen";
 import { useClipboard, useEventListener } from "@vueuse/core";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { errorMessage, fetchArtifactSource } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
 import type { ArtifactView } from "@/types/workbench";
 
 const props = defineProps<{ artifact: ArtifactView; signal: AbortSignal }>();
 
-const { usePopupVisible, usePopupMethods } = usePopupAll();
-const visible = usePopupVisible();
-const { close } = usePopupMethods();
-const mode = ref<"image" | "source">(props.artifact.kind === "json" ? "source" : "image");
-const language = props.artifact.kind === "svg" ? "svg" : "json";
+const { visible, close } = usePopupAll();
+
 const source = ref<string | null>(null);
 const loading = ref(false);
 const error = ref("");
-const imageError = ref(false);
+
 const copyError = ref(false);
 const { copy, copied } = useClipboard();
 const request = new AbortController();
@@ -64,16 +61,15 @@ onMounted(() => {
 });
 onBeforeUnmount(() => request.abort());
 watch(
-  [visible, mode],
-  async ([open, value]) => {
+  visible,
+  async (open) => {
     if (!open) return;
     await nextTick();
     panel.value?.focus({ preventScroll: true });
-    if (value === "source" && !error.value) void loadSource();
+    if (!error.value) void loadSource();
   },
   { immediate: true },
 );
-const title = computed(() => props.artifact.title);
 </script>
 <template>
   <Transition name="rx-preview">
@@ -86,7 +82,7 @@ const title = computed(() => props.artifact.title);
           ref="panel"
           role="dialog"
           aria-modal="true"
-          :aria-label="title"
+          :aria-label="artifact.title"
           tabindex="-1"
           @keydown="onKeydown"
           class="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-2xl focus:outline-none"
@@ -104,33 +100,11 @@ const title = computed(() => props.artifact.title);
           </header>
           <div class="min-h-0 flex-1 overflow-auto px-5 py-4">
             <div class="space-y-3">
-              <div
-                v-if="artifact.kind !== 'image'"
-                class="flex flex-wrap items-center justify-between gap-2"
-              >
-                <fieldset v-if="artifact.kind === 'svg'" class="segmented shrink-0">
-                  <legend class="sr-only">SVG 查看方式</legend>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold text-accent">JSON</span>
+                <div class="flex items-center gap-2">
                   <button
-                    type="button"
-                    class="segment"
-                    :aria-pressed="mode === 'image'"
-                    @click="mode = 'image'"
-                  >
-                    图像
-                  </button>
-                  <button
-                    type="button"
-                    class="segment"
-                    :aria-pressed="mode === 'source'"
-                    @click="mode = 'source'"
-                  >
-                    源码
-                  </button>
-                </fieldset>
-                <span v-else class="font-mono text-xs font-semibold text-accent">JSON</span>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button
-                    v-if="mode === 'source' && source !== null"
+                    v-if="source !== null"
                     type="button"
                     class="btn-quiet"
                     @click="copySource"
@@ -138,37 +112,13 @@ const title = computed(() => props.artifact.title);
                     <component :is="copied ? Check : Copy" :size="14" aria-hidden="true" />
                     {{ copied ? "已复制" : "复制源码" }}
                   </button>
-                  <a
-                    v-if="artifact.kind !== 'html' && artifact.fileUrl"
-                    :href="artifact.fileUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn-quiet"
-                  >
-                    {{ artifact.kind === "json" ? "下载原文件" : "打开原文件" }}
+                  <a v-if="artifact.fileUrl" :href="artifact.fileUrl" download class="btn-quiet">
+                    下载原文件
                     <ExternalLink :size="14" aria-hidden="true" />
                   </a>
                 </div>
               </div>
-              <div
-                v-if="mode === 'image'"
-                class="flex min-h-40 items-center justify-center overflow-auto rounded-lg bg-paper-deep/55 p-4 sm:min-h-60"
-              >
-                <p v-if="imageError" class="text-sm text-ink-soft" role="status">
-                  图像无法显示{{ artifact.kind === "svg" ? "，可切换到源码。" : "。" }}
-                </p>
-                <img
-                  v-else-if="artifact.previewUrl"
-                  :src="artifact.previewUrl"
-                  :alt="artifact.title"
-                  class="h-auto max-h-[52vh] max-w-full object-contain"
-                  @error="imageError = true"
-                >
-              </div>
-              <div
-                v-else
-                class="flex min-h-40 flex-col overflow-hidden rounded-lg border border-line"
-              >
+              <div class="flex min-h-40 flex-col overflow-hidden rounded-lg border border-line">
                 <p
                   v-if="copyError"
                   class="border-b border-line px-4 py-2 text-xs text-ochre"
@@ -183,7 +133,7 @@ const title = computed(() => props.artifact.title);
                 <p v-else-if="source === null" class="p-4 text-sm text-ink-soft" role="status">
                   正在读取源码…
                 </p>
-                <ArtifactSource v-else :source="source" :language="language" />
+                <ArtifactSource v-else :source="source" language="json" />
               </div>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { connect } from "node:net";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { commandEnv, commands, type Step, validCwd } from "../../../../../scripts/engineering.mts";
+import { DESKTOP_PORT } from "../../../../shared/ports.ts";
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
@@ -328,7 +329,9 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
           options: choices,
           services: await dev.status(eligible(choices), true),
           ports: await Promise.all(
-            [...new Set([4311, 4320, config.port, 5173, 1420])].filter(Boolean).map(listening),
+            [...new Set([4311, 4320, DESKTOP_PORT, config.port, 5173, 1420])]
+              .filter(Boolean)
+              .map(listening),
           ),
         });
       },

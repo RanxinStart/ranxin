@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import EmptyState from "@/components/base/EmptyState.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { checkCounts, executionIssue } from "@/lib/aiTasks";
 import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
 
-const props = defineProps<{ data: ActivityDto; result: CheckResultDto | undefined }>();
-const emit = defineEmits<{ select: [id: string] }>();
-const counts = computed(() => props.result && checkCounts(props.result));
+const props = defineProps<{ data: ActivityDto; result: CheckResultDto }>();
+const emit = defineEmits<{ select: [id: string]; close: [] }>();
+const counts = computed(() => checkCounts(props.result));
 const origins = { local: "本机", cnb: "CNB", imported: "手动导入，来源未认证" };
 const labels = {
   failed: "失败",
@@ -33,9 +32,8 @@ function source(key: string) {
   <header
     class="sticky top-0 flex items-center justify-between gap-2 border-b border-line bg-surface py-2"
   >
-    <h2 class="shrink-0 text-sm font-semibold">检查历史</h2>
+    <h2 class="shrink-0 text-sm font-semibold">验证记录</h2>
     <SearchSelect
-      v-if="result"
       :model-value="result.id"
       :options="
         data.results.map((r) => ({
@@ -45,14 +43,23 @@ function source(key: string) {
         }))
       "
       aria-label="选择执行记录"
-      class="min-w-0 max-w-[72%]"
+      class="min-w-0 flex-1"
       @update:model-value="emit('select', String($event))"
     />
+    <button
+      type="button"
+      class="shrink-0 text-xs text-accent hover:underline"
+      aria-label="收起验证记录"
+      @click="emit('close')"
+    >
+      收起
+    </button>
   </header>
+  <p class="mt-2 text-xs text-ink-soft">这里记录代码检查的范围和结果，不代表任务是否完成。</p>
   <p v-if="data.invalid" role="alert" class="mt-2 text-ochre">
     已跳过 {{ data.invalid }} 条无效检查记录，统计仅包含有效记录。
   </p>
-  <template v-if="result && counts">
+  <div>
     <p class="mt-3 break-all">
       <span v-if="result.source === 'baseline'">整份基线 · </span>
       <strong :class="result.status === 'passed' ? 'text-accent' : 'text-ochre'">{{
@@ -107,11 +114,5 @@ function source(key: string) {
       </ul>
     </template>
     <p v-else class="mt-3 text-ink-soft">此记录没有检查项，无法计算执行比例。</p>
-  </template>
-  <EmptyState
-    v-else
-    class="mt-4"
-    title="暂无执行记录"
-    description="运行 bun run check:changed 后刷新。仅预览计划不会产生执行记录。"
-  />
+  </div>
 </template>

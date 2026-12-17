@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Check, Grip, Minus, Plus, RotateCcw, Settings2 } from "@lucide/vue";
-import { useEventListener, useStorage } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import { computed, inject, type Ref, ref } from "vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { reorderApp } from "@/lib/appOrder";
+import { usePreference } from "@/lib/desktopPreferences";
 import AllApps from "./AllApps.vue";
 import AppIcon from "./AppIcon.vue";
 import { defaultDesktopPins, desktopApps, desktopPinsKey, validPins } from "./desktopApps";
@@ -20,7 +21,7 @@ function target(path: string) {
     : path;
 }
 const defaults = defaultDesktopPins;
-const order = useStorage(desktopPinsKey, defaults);
+const order = usePreference(desktopPinsKey, defaults);
 const editing = ref(false);
 const pins = computed(() =>
   validPins(order.value).flatMap((path) => {

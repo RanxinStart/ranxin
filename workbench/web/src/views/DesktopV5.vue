@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ArrowRight, Image, ImageOff, LayoutGrid } from "@lucide/vue";
-import { useNow, useStorage } from "@vueuse/core";
+import { useNow } from "@vueuse/core";
 import { type ComputedRef, computed, inject, type Ref, ref } from "vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
 import portrait from "@/components/desktop/desktop-character.webp";
 import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps";
+import NightSky from "@/components/desktop/NightSky.vue";
+import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import type { DesktopPosition } from "@/lib/desktopPosition";
+import { usePreference } from "@/lib/desktopPreferences";
 import type { ProjectMap } from "@/types/map";
 
 const requestWindow = useWindowCommands();
@@ -15,7 +18,7 @@ const { position = "center" } = defineProps<{ position?: DesktopPosition }>();
 const lastTab = inject<ComputedRef<DesktopTab | undefined>>("v5LastTab");
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
-const art = useStorage("ranxin:v5:desktop:illustration", true);
+const art = usePreference("ranxin:v5:desktop:illustration", true);
 const failed = ref(false);
 const now = useNow({ interval: 30000 });
 const greeting = computed(() => {
@@ -58,6 +61,7 @@ const resume = computed(() => {
       class="scene pointer-events-none absolute inset-0 -z-10 select-none"
       aria-hidden="true"
     >
+      <NightSky />
       <svg
         aria-hidden="true"
         class="absolute inset-0 h-full w-full"
@@ -82,19 +86,9 @@ const resume = computed(() => {
         />
       </svg>
       <div class="portrait absolute inset-y-0 right-0 hidden w-[51%] @min-[940px]:block">
-        <div
-          class="absolute top-[42%] left-[60%] aspect-square w-4/5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 dark:border-white/20"
-        >
-          <div
-            class="absolute inset-[4%] rounded-full border border-white/50 bg-white/20 dark:border-white/10 dark:bg-white/4"
-          />
-          <span class="absolute top-[16%] left-[10%] text-[2cqw] text-[#b19267] dark:text-[#f5d8a7]"
-            >✦</span
-          >
-          <span class="absolute top-[26%] left-[4%] text-[1cqw] text-[#9980b5] dark:text-[#d5b5fa]"
-            >✦</span
-          >
-        </div>
+        <PortraitOrbit
+          class="absolute top-[42%] left-[60%] aspect-square w-4/5 -translate-x-1/2 -translate-y-1/2"
+        />
         <img
           :src="portrait"
           alt=""

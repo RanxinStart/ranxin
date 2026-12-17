@@ -7,6 +7,7 @@ type Task = ActivityDto["tasks"][number];
 function task(id: string, status: Task["status"]): Task {
   return {
     id,
+    updatedAt: "2026-01-01T00:00:00Z",
     owner: "",
     status,
     coverage: "none",

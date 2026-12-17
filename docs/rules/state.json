@@ -56,10 +56,10 @@
       "visualHash": "e57b3630e8b81082fcf153696d29d64fe213293423897214743b0cbf3d5e51c7"
     },
     "workbench-local": {
-      "currentVersion": "1.31",
+      "currentVersion": "1.36",
       "source": "workbench/AGENTS.md",
-      "sourceHash": "bd0237c6fa0a9e216f37b3e526822125c4008e2d1d9008bbaf3f3ac0647b9911",
-      "visualHash": "2842be2247791a0c39dd1e1087b44a1df02c00642b6de82fc73f87c18a55222e"
+      "sourceHash": "b158bc86d9c3827edb900ad8db21396aab09d74d7247df93031339cce9e905c5",
+      "visualHash": "568be922a7cfd6193a11dfd9d05ba5ff96a60db66bdae54376d45da7860f82fe"
     },
     "view-local": {
       "currentVersion": "1.2",
@@ -272,7 +272,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "12647701ac753b2a0e03ddb6a0c96910e1df8f9eab8d04656f8dcde886ca976a",
+  "catalogHash": "1f88a774292d50574e5ba89e8c0b0ff8ac0e78edebbd2dfe7b6b97842b79bb20",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
