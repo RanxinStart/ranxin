@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { Braces, Eye } from "@lucide/vue";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { errorMessage, revealArtifact } from "@/api";
 import StatusTag from "@/components/base/StatusTag.vue";
+import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
+import { availableFile, type ProjectResource } from "@/components/project/projectResources";
 import { canPreviewArtifact } from "@/lib/artifact-preview";
-import type { ArtifactView, DriftState } from "@/types/workbench";
+import type { ArtifactView } from "@/types/workbench";
 
-const props = defineProps<{ artifact: ArtifactView; projectId: string; drift?: DriftState }>();
+const props = defineProps<{ artifact: ProjectResource; projectId: string }>();
 defineEmits<{ open: [artifact: ArtifactView, trigger: EventTarget | null] }>();
 
+const available = computed(() => availableFile(props.artifact));
 const title = ref<HTMLElement | null>(null);
 const revealing = ref(false);
 const revealMessage = ref("");
@@ -37,20 +40,26 @@ defineExpose({ focusTitle: () => title.value?.focus() });
 </script>
 
 <template>
-  <article class="panel min-w-0 p-4 sm:p-5">
+  <article class="min-w-0 rounded-xl bg-paper/65 p-3">
     <div class="flex flex-wrap items-center gap-2">
-      <h3 ref="title" tabindex="-1" class="break-words text-lg font-semibold">
+      <h3 ref="title" tabindex="-1" class="min-w-0 break-all text-sm font-semibold">
         {{ artifact.title }}
       </h3>
-      <StatusTag :status="artifact.status" :pending="artifact.storage === 'pending'" small />
+      <StatusTag
+        :status="artifact.status"
+        :pending="artifact.storage === 'pending' || artifact.drift === 'pending'"
+        small
+      />
     </div>
     <p class="mt-1 break-all text-xs text-ink-soft">{{ artifact.path }}</p>
-    <p v-if="artifact.note" class="mt-3 whitespace-pre-wrap text-sm">{{ artifact.note }}</p>
-    <p v-if="drift === 'missing'" class="mt-2 text-xs text-ochre">当前文件缺失</p>
-    <p v-else-if="drift === 'changed'" class="mt-2 text-xs text-ochre">当前文件内容已变</p>
+    <p v-if="artifact.note" class="mt-3 whitespace-pre-wrap break-all text-[13px]">
+      {{ artifact.note }}
+    </p>
+    <p v-if="artifact.drift === 'missing'" class="mt-2 text-xs text-ochre">当前文件缺失</p>
+    <p v-else-if="artifact.drift === 'changed'" class="mt-2 text-xs text-ochre">当前文件内容已变</p>
     <p v-if="artifact.versionConflict" class="mt-2 text-xs text-ochre">版本标记冲突</p>
     <button
-      v-if="artifact.previewUrl && drift !== 'missing'"
+      v-if="artifact.previewUrl && available"
       type="button"
       class="mt-3 block max-h-64 w-full cursor-zoom-in overflow-hidden rounded-lg bg-paper-deep/60"
       :aria-label="`预览 ${artifact.title}`"
@@ -63,7 +72,7 @@ defineExpose({ focusTitle: () => title.value?.focus() });
         loading="lazy"
       >
     </button>
-    <div v-if="artifact.fileUrl && drift !== 'missing'" class="mt-3">
+    <div v-if="artifact.fileUrl && available" class="mt-3">
       <button
         v-if="canPreviewArtifact(artifact)"
         type="button"
@@ -75,16 +84,15 @@ defineExpose({ focusTitle: () => title.value?.focus() });
           artifact.kind === "json" ? "预览 JSON" : artifact.kind === "svg" ? "预览 SVG" : "预览图片"
         }}
       </button>
-      <a
+      <WorkbenchLink
         v-if="artifact.kind === 'html' || artifact.kind === 'image'"
         :href="artifact.fileUrl"
-        target="_blank"
-        rel="noopener noreferrer"
+        external
         class="btn-quiet"
         :class="artifact.kind === 'image' ? 'ml-2' : ''"
       >
         {{ artifact.kind === "html" ? "打开页面" : "打开原图" }}
-      </a>
+      </WorkbenchLink>
       <template
         v-if="artifact.kind === 'file' || artifact.kind === 'json' || artifact.kind === 'svg'"
       >
@@ -102,7 +110,10 @@ defineExpose({ focusTitle: () => title.value?.focus() });
         </p>
       </template>
     </div>
-    <p v-else-if="artifact.storage === 'pending'" class="mt-3 text-xs text-ink-soft">
+    <p
+      v-else-if="artifact.storage === 'pending' || artifact.drift === 'pending'"
+      class="mt-3 text-xs text-ink-soft"
+    >
       待落盘，暂无文件
     </p>
   </article>

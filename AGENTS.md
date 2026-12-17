@@ -73,7 +73,7 @@
 
 ## 5. 子系统导航
 
-[projects.json](projects.json) 是项目清单。写入类工程任务先用 `bun run ai:begin <任务ID>` 记录基线，结束用 `bun run ai:report <同一任务ID>`；多任务各用唯一 ID。纯问答不建基线。
+[projects.json](projects.json) 是项目清单。需要跟踪工作动态的多步写入任务，按[本机 AI 任务登记](docs/guides/ai-workflows.md#本机-ai-任务登记)走 `ai:task add → claim → done`；claim 已建基线，不重复 begin。其余写入任务仍用 `bun run ai:begin <任务ID>` 与 `bun run ai:report <同一任务ID>`；纯问答不登记。
 
 局部入口：[view](apps/ranxin-view/AGENTS.md)、[memory](apps/ranxin-agent-memory/AGENTS.md)、[tools](apps/ranxin-tools/AGENTS.md)、[data](infra/ranxin-data/AGENTS.md)、[control](apps/ranxin-control/AGENTS.md)、[skill](apps/ranxin-skill/AGENTS.md)、[工作台](workbench/AGENTS.md)。
 

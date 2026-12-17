@@ -3,6 +3,51 @@
   "project": "Ranxin Dimension",
   "documents": [
     {
+      "id": "dependency-allowlist",
+      "source": "docs/standards/dependency-allowlist.md",
+      "title": "直接依赖白名单",
+      "category": "依赖决策",
+      "purpose": "新增直接依赖按准确包名核对功能和适用范围，名单外先请用户决定。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "dependency-decisions",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "autonomy-clarification",
+          "external-tools",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18"
+      }
+    },
+    {
+      "id": "frontend-preferences",
+      "source": "docs/preferences/frontend.md",
+      "title": "前端技术规范：技术栈、分项入口与分层自检",
+      "category": "前端工程规范",
+      "purpose": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "dependency-decisions",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice",
+          "cross-platform-tooling",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f"
+      }
+    },
+    {
       "id": "architecture",
       "source": "docs/standards/architecture.md",
       "title": "架构边界：复杂度在哪里停住",
@@ -24,63 +69,6 @@
           "visual-philosophy"
         ],
         "reviewedSourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137"
-      }
-    },
-    {
-      "id": "database-migrations",
-      "source": "docs/standards/database-migrations.md",
-      "title": "迁移：安全重放，而非只执行一次",
-      "category": "工程约束",
-      "purpose": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "data-secrets",
-      "associations": {
-        "topics": [
-          "data-lifecycle"
-        ],
-        "reviewedSourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46"
-      }
-    },
-    {
-      "id": "docker-standard",
-      "source": "docs/standards/docker架构标准.md",
-      "title": "容器：独立构建与明确就绪",
-      "category": "工程约束",
-      "purpose": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "build-protocols",
-      "associations": {
-        "topics": [
-          "cross-platform-tooling",
-          "delivery-rollback",
-          "dependencies-upgrades",
-          "testing-evidence",
-          "privacy-retention",
-          "product-constraints",
-          "external-tools"
-        ],
-        "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4"
-      }
-    },
-    {
-      "id": "secrets",
-      "source": "docs/standards/secrets-management.md",
-      "title": "凭证：定义、消费与加密各归其位",
-      "category": "工程约束",
-      "purpose": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "data-secrets",
-      "associations": {
-        "topics": [
-          "credentials-access",
-          "privacy-retention",
-          "external-tools",
-          "cross-platform-tooling"
-        ],
-        "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377"
       }
     },
     {
@@ -127,21 +115,22 @@
       }
     },
     {
-      "id": "mcp",
-      "source": "docs/standards/mcp-service.md",
-      "title": "MCP：调用者身份与服务身份分开",
+      "id": "secrets",
+      "source": "docs/standards/secrets-management.md",
+      "title": "凭证：定义、消费与加密各归其位",
       "category": "工程约束",
-      "purpose": "先核对远程 MCP 是否启用，区分签名 HTTP Agent 与本机 stdio；再验证 Host、Origin、身份和工具结果。",
+      "purpose": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "build-protocols",
+      "categoryId": "identity-access",
       "associations": {
         "topics": [
-          "api-compatibility",
           "credentials-access",
-          "external-tools"
+          "privacy-retention",
+          "external-tools",
+          "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c"
+        "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377"
       }
     },
     {
@@ -152,7 +141,7 @@
       "purpose": "Agent 能力统一挂在 /api/agent；OpenAPI 描述能力，SSH 签名确认身份，与业务 REST 分开。",
       "enabled": true,
       "status": "启用，按适用任务读取",
-      "categoryId": "build-protocols",
+      "categoryId": "service-protocols",
       "associations": {
         "topics": [
           "api-compatibility",
@@ -160,6 +149,24 @@
           "external-tools"
         ],
         "reviewedSourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db"
+      }
+    },
+    {
+      "id": "mcp",
+      "source": "docs/standards/mcp-service.md",
+      "title": "MCP：调用者身份与服务身份分开",
+      "category": "工程约束",
+      "purpose": "先核对远程 MCP 是否启用，区分签名 HTTP Agent 与本机 stdio；再验证 Host、Origin、身份和工具结果。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "service-protocols",
+      "associations": {
+        "topics": [
+          "api-compatibility",
+          "credentials-access",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c"
       }
     },
     {
@@ -189,262 +196,31 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "ac5aa040e74094fd59c220cb48d1a435338a522ad8e2afadcde434debb1e8a14"
+        "reviewedSourceHash": "e6f40edbde41459cf0996cb67ea6d9e19086f97663e8846d9b3d627f0bca70ff"
       }
     },
     {
-      "id": "rule-writing",
-      "source": "docs/guides/how-to-write-ai-rules.md",
-      "title": "规则维护：内容应该放在哪里",
-      "category": "AI 规则维护",
-      "purpose": "按范围放规则，按触发条件写行动，用客户端加载和真实行为两层检查验收。",
+      "id": "workbench-local",
+      "source": "workbench/AGENTS.md",
+      "title": "本地工作台：项目入口与创作管理",
+      "category": "局部工作约定",
+      "categoryId": "subsystem-contexts",
+      "purpose": "约定工作台宿主、本机服务、桌面创作文件夹、项目 App 与预览边界，以及创作规则和备份。",
       "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "rule-maintenance",
+      "status": "启用，接手工作台项目或管理创作时读取",
       "associations": {
         "topics": [
-          "conversation-style",
-          "context-memory",
-          "review-refactoring",
-          "debug-observability",
-          "document-roles",
-          "rule-conflicts",
-          "rule-experiments",
-          "testing-evidence",
-          "visual-philosophy"
-        ],
-        "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
-      }
-    },
-    {
-      "id": "rule-visualization",
-      "source": "docs/guides/rule-visualization.md",
-      "title": "规则写入，即更新它的可视化",
-      "category": "AI 规则维护",
-      "purpose": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "rule-maintenance",
-      "associations": {
-        "topics": [
-          "visual-philosophy",
-          "document-roles",
-          "rule-conflicts",
-          "rule-experiments",
-          "interaction-states",
-          "motion-performance"
-        ],
-        "reviewedSourceHash": "dcc45899c926e13065b7603d29a101f280d1f7d04ff16e4641fcaf79eab8657d"
-      }
-    },
-    {
-      "id": "rule-exploration",
-      "source": "docs/guides/rule-exploration.md",
-      "title": "规则拓展：还能和 AI 约定什么",
-      "category": "AI 规则维护",
-      "categoryId": "rule-maintenance",
-      "purpose": "从六个领域、三十个候选方向出发，复制带项目上下文的提示词，调研比较后再决定新增或修订。",
-      "enabled": true,
-      "status": "启用，作为探索入口；候选不自动执行",
-      "associations": {
-        "topics": [],
-        "reviewedSourceHash": "0008488d8de9c4bab259d0f4fa9d8c26be0c823f51c14a29dc052f82aefc6a25",
-        "notApplicableReason": "这是探索方向的导航与调研方法，不是某一候选主题的具体约定；通过头部入口和规则目录进入。"
-      }
-    },
-    {
-      "id": "workflows",
-      "source": "docs/guides/ai-workflows.md",
-      "title": "任务流程：先完成什么，再发布什么",
-      "category": "AI 规则维护",
-      "purpose": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "task-workflows",
-      "associations": {
-        "topics": [
-          "autonomy-clarification",
-          "progress-delivery",
-          "collaboration-roles",
-          "cross-platform-tooling",
-          "testing-evidence",
-          "git-releases",
-          "delivery-rollback",
           "data-lifecycle",
-          "technology-priorities",
-          "code-conventions",
-          "dependencies-upgrades"
-        ],
-        "reviewedSourceHash": "5be9bd301239ebeeda6c292d79def50e681d95c8cb95c3084560f05c5e27ccd6"
-      }
-    },
-    {
-      "id": "build-release",
-      "source": "docs/guides/build-release.md",
-      "title": "构建与发布：加密、权限与可验证上线",
-      "category": "工程流程",
-      "categoryId": "task-workflows",
-      "purpose": "按风险确定检查与发布范围，用可信证据、单一清单和增量观察减少 token；短部署与长部署保留适用安全门槛。",
-      "enabled": true,
-      "status": "启用，构建或发布时读取",
-      "associations": {
-        "topics": [
-          "cross-platform-tooling",
-          "testing-evidence",
-          "git-releases",
-          "delivery-rollback",
-          "credentials-access",
-          "privacy-retention",
           "external-tools",
-          "data-lifecycle",
-          "architecture-boundaries",
-          "dependencies-upgrades",
-          "api-compatibility",
-          "debug-observability",
+          "privacy-retention",
+          "testing-evidence",
           "progress-delivery",
           "autonomy-clarification",
-          "product-constraints"
-        ],
-        "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
-      }
-    },
-    {
-      "id": "frontend-preferences",
-      "source": "docs/preferences/frontend.md",
-      "title": "前端技术规范：技术栈、分项入口与分层自检",
-      "category": "前端工程规范",
-      "purpose": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
-          "dependencies-upgrades",
-          "code-conventions",
-          "visual-philosophy",
+          "conversation-style",
           "interaction-states",
-          "accessibility-localization",
-          "motion-performance",
-          "product-voice",
-          "cross-platform-tooling",
-          "testing-evidence"
+          "rule-conflicts"
         ],
-        "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f"
-      }
-    },
-    {
-      "id": "frontend-config",
-      "source": "docs/standards/frontend-config.md",
-      "title": "前端配置基线与核对",
-      "category": "前端工程规范",
-      "purpose": "集中维护前端工具版本和配置参考，核对一致项、可调整项与例外。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
-          "dependencies-upgrades",
-          "code-conventions",
-          "cross-platform-tooling",
-          "testing-evidence",
-          "git-releases",
-          "review-refactoring"
-        ],
-        "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
-      }
-    },
-    {
-      "id": "vueuse",
-      "source": "docs/standards/vueuse.md",
-      "title": "VueUse 使用规范：按场景选择组合式 API",
-      "category": "前端工程规范",
-      "purpose": "按场景查找 VueUse API，明确原生 Vue、通用 composable 与业务边界。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
-          "dependencies-upgrades",
-          "code-conventions",
-          "api-compatibility",
-          "interaction-states",
-          "motion-performance"
-        ],
-        "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
-      }
-    },
-    {
-      "id": "galgame-design",
-      "source": "docs/preferences/galgame-style.md",
-      "title": "Galgame：视觉设计参考",
-      "category": "设计理念",
-      "purpose": "以配色、排版、构图、组件外观和按需动效表达叙事气质，技术选型与实现遵循项目自身约定。",
-      "enabled": true,
-      "status": "可选设计参考，选定后按需采用",
-      "initialVersion": "2.0",
-      "selectionGroup": "visual-design",
-      "imports": [
-        {
-          "source": "docs/preferences/galgame-style-v1.md",
-          "visual": "galgame-design-legacy",
-          "version": "1.0"
-        }
-      ],
-      "relation": "1.0 为早期参考，2.x 保留历史实现示例，3.0 收敛为视觉设计参考；历史不自动执行。",
-      "categoryId": "visual-design",
-      "associations": {
-        "topics": [
-          "visual-philosophy",
-          "accessibility-localization",
-          "motion-performance",
-          "product-voice"
-        ],
-        "reviewedSourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f"
-      }
-    },
-    {
-      "id": "visual-workbench",
-      "source": "docs/preferences/high-visualization-style.md",
-      "title": "高可视化极简：清晰的层次与关系",
-      "category": "设计理念",
-      "categoryId": "visual-design",
-      "purpose": "可跨业务复用的视觉语言：低饱和配色、清晰排版、空间分组与关系表达；功能和业务含义由实际需求确定。",
-      "enabled": true,
-      "status": "可选设计参考，选定后按需采用",
-      "selectionGroup": "visual-design",
-      "associations": {
-        "topics": [
-          "visual-philosophy",
-          "interaction-states",
-          "accessibility-localization",
-          "motion-performance"
-        ],
-        "reviewedSourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185"
-      }
-    },
-    {
-      "id": "cyberpunk-design",
-      "source": "docs/preferences/cyberpunk-style.md",
-      "title": "赛博朋克：霓虹与磨损的视觉设计参考",
-      "category": "设计理念",
-      "categoryId": "visual-design",
-      "purpose": "深色、少量霓虹、斜切与 HUD 表达高科技与低生活的张力；保留博客原稿及 CSS，实现按需采用的五场景样张。",
-      "enabled": true,
-      "status": "可选设计参考，选定后按需采用",
-      "selectionGroup": "visual-design",
-      "relation": "来源为 RanxinBlogDocs《Cyberpunk Web Design》版本 1；与 Galgame、高可视化极简并列选用。",
-      "associations": {
-        "topics": [
-          "visual-philosophy",
-          "interaction-states",
-          "accessibility-localization",
-          "motion-performance",
-          "product-voice"
-        ],
-        "reviewedSourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1"
+        "reviewedSourceHash": "bd0237c6fa0a9e216f37b3e526822125c4008e2d1d9008bbaf3f3ac0647b9911"
       }
     },
     {
@@ -571,96 +347,321 @@
       }
     },
     {
-      "id": "tools-plan",
-      "source": "docs/plans/ranxin-tools.md",
-      "title": "tools 产品计划：历史定位与工具生态",
-      "category": "历史背景",
-      "purpose": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
+      "id": "workflows",
+      "source": "docs/guides/ai-workflows.md",
+      "title": "任务流程：先完成什么，再发布什么",
+      "category": "工程流程",
+      "purpose": "按任务读取标准，在局部完成可验证改动，发布动作遵循已有授权。",
       "enabled": true,
-      "status": "参考，不直接执行",
-      "categoryId": "product-plans",
+      "status": "启用，按适用任务读取",
+      "categoryId": "task-workflows",
       "associations": {
         "topics": [
-          "document-roles",
-          "product-constraints"
-        ],
-        "reviewedSourceHash": "eb2d155590b69a596febde6558b90356a8c94fe5808e9fbe473038828600470e"
-      }
-    },
-    {
-      "id": "config-hub-plan",
-      "source": "docs/plans/config-hub.md",
-      "title": "ConfigHub：完整配置、版本与字段输出",
-      "category": "产品计划",
-      "purpose": "记录 ConfigHub v0.2 的数据模型、保存校验、字段级输出与 Token 生命周期，作为重构后的实施说明。",
-      "enabled": true,
-      "status": "v0.2 实施记录，细节以当前实现为准",
-      "categoryId": "product-plans",
-      "associations": {
-        "topics": [
-          "product-constraints",
-          "data-lifecycle",
-          "api-compatibility",
-          "credentials-access"
-        ],
-        "reviewedSourceHash": "5a280bdeddb1b45b24937db3eaff66fe863f54571eafb6e6b95ad934232c457c"
-      }
-    },
-    {
-      "id": "control-plan",
-      "source": "docs/plans/todo-control-app.md",
-      "title": "Control 蓝图：注册到流量生效",
-      "category": "历史背景",
-      "purpose": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
-      "enabled": true,
-      "status": "参考，不直接执行",
-      "categoryId": "product-plans",
-      "associations": {
-        "topics": [
-          "document-roles",
-          "product-constraints"
-        ],
-        "reviewedSourceHash": "a03d774d2a18030a923042aaa7cbfe1ce65a4d51342d031caf64eb2b1359eb35"
-      }
-    },
-    {
-      "id": "control-review",
-      "source": "docs/spac/control-review-fix-spec.md",
-      "title": "control 历史审查：问题如何影响链路",
-      "category": "历史背景",
-      "purpose": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
-      "enabled": true,
-      "status": "历史修复清单，验证状态须复核",
-      "categoryId": "reviews-lessons",
-      "associations": {
-        "topics": [
+          "autonomy-clarification",
+          "progress-delivery",
+          "collaboration-roles",
+          "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
           "delivery-rollback",
-          "debug-observability",
-          "review-refactoring"
+          "data-lifecycle",
+          "technology-priorities",
+          "code-conventions",
+          "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "10ff48e264d9b5ffa8502ded7eade875ceba2b4a5af3b71bd2a749dad909259d"
+        "reviewedSourceHash": "913441d0614e67574f630d13f0be735c9961f539c4a34b0d78f91954cf4753a8"
       }
     },
     {
-      "id": "lessons",
-      "source": "docs/troubleshooting/lessons-learned.md",
-      "title": "经验归档：按根因回到证据",
-      "category": "历史背景",
-      "purpose": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
+      "id": "build-release",
+      "source": "docs/guides/build-release.md",
+      "title": "构建与发布：加密、权限与可验证上线",
+      "category": "工程流程",
+      "categoryId": "task-workflows",
+      "purpose": "按风险确定检查与发布范围，用可信证据、单一清单和增量观察减少 token；短部署与长部署保留适用安全门槛。",
       "enabled": true,
-      "status": "参考，不直接执行",
-      "categoryId": "reviews-lessons",
+      "status": "启用，构建或发布时读取",
       "associations": {
         "topics": [
           "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
+          "delivery-rollback",
+          "credentials-access",
+          "privacy-retention",
+          "external-tools",
+          "data-lifecycle",
+          "architecture-boundaries",
+          "dependencies-upgrades",
+          "api-compatibility",
+          "debug-observability",
+          "progress-delivery",
+          "autonomy-clarification",
+          "product-constraints"
+        ],
+        "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
+      }
+    },
+    {
+      "id": "rule-writing",
+      "source": "docs/guides/how-to-write-ai-rules.md",
+      "title": "规则维护：内容应该放在哪里",
+      "category": "AI 规则维护",
+      "purpose": "按范围放规则，按触发条件写行动，用客户端加载和真实行为两层检查验收。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "rule-maintenance",
+      "associations": {
+        "topics": [
+          "conversation-style",
+          "context-memory",
           "review-refactoring",
           "debug-observability",
-          "privacy-retention",
+          "document-roles",
+          "rule-conflicts",
           "rule-experiments",
-          "dependencies-upgrades",
-          "testing-evidence"
+          "testing-evidence",
+          "visual-philosophy"
         ],
-        "reviewedSourceHash": "5d094f1cde23bc8aed73f679b2d8320fec8aad7a9ac414da9ac1dfcb2b19a971"
+        "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
+      }
+    },
+    {
+      "id": "rule-visualization",
+      "source": "docs/guides/rule-visualization.md",
+      "title": "规则写入，即更新它的可视化",
+      "category": "AI 规则维护",
+      "purpose": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "rule-maintenance",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "document-roles",
+          "rule-conflicts",
+          "rule-experiments",
+          "interaction-states",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "ff53868b7e99625ec64ef91d281747b0ecb4ceb37cb9c8620f29e166905520e6"
+      }
+    },
+    {
+      "id": "vue-typescript",
+      "source": "docs/standards/vue-typescript.md",
+      "title": "Vue 与 TypeScript 编码规范",
+      "category": "前端工程规范",
+      "purpose": "统一 Vue SFC、TypeScript 严格选项、路径别名和可实测的增量检查。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "frontend-implementation",
+      "associations": {
+        "topics": [
+          "code-conventions",
+          "testing-evidence",
+          "cross-platform-tooling",
+          "review-refactoring",
+          "api-compatibility"
+        ],
+        "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
+      }
+    },
+    {
+      "id": "frontend-styles",
+      "source": "docs/standards/frontend-styles.md",
+      "title": "前端样式与 UI 组件规范",
+      "category": "前端工程规范",
+      "purpose": "Tailwind v4 样式按组件、模板和 CSS 分层复用，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "frontend-implementation",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514"
+      }
+    },
+    {
+      "id": "frontend-config",
+      "source": "docs/standards/frontend-config.md",
+      "title": "前端配置基线与核对",
+      "category": "前端工程规范",
+      "purpose": "集中维护前端工具版本和配置参考，核对一致项、可调整项与例外。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "frontend-implementation",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "cross-platform-tooling",
+          "testing-evidence",
+          "git-releases",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
+      }
+    },
+    {
+      "id": "vueuse",
+      "source": "docs/standards/vueuse.md",
+      "title": "VueUse 使用规范：按场景选择组合式 API",
+      "category": "前端工程规范",
+      "purpose": "按场景查找 VueUse API，明确原生 Vue、通用 composable 与业务边界。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "frontend-implementation",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "code-conventions",
+          "api-compatibility",
+          "interaction-states",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
+      }
+    },
+    {
+      "id": "fn-component-gen",
+      "source": "docs/standards/fn-component-gen.md",
+      "title": "函数式弹窗使用规范与源码审查",
+      "category": "前端工程规范",
+      "purpose": "业务弹窗只允许 FunctionGenView 单宿主模式，并按复现记录判断 0.2.4 的接入风险。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "frontend-implementation",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "interaction-states",
+          "accessibility-localization",
+          "api-compatibility",
+          "testing-evidence",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
+      }
+    },
+    {
+      "id": "docker-standard",
+      "source": "docs/standards/docker架构标准.md",
+      "title": "容器：独立构建与明确就绪",
+      "category": "工程约束",
+      "purpose": "构建依赖显式、共享网络唯一寻址，服务就绪与端口规则按协议和项目范围区分。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "runtime-data",
+      "associations": {
+        "topics": [
+          "cross-platform-tooling",
+          "delivery-rollback",
+          "dependencies-upgrades",
+          "testing-evidence",
+          "privacy-retention",
+          "product-constraints",
+          "external-tools"
+        ],
+        "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4"
+      }
+    },
+    {
+      "id": "database-migrations",
+      "source": "docs/standards/database-migrations.md",
+      "title": "迁移：安全重放，而非只执行一次",
+      "category": "工程约束",
+      "purpose": "版本号组织脚本；当前执行器在每次 DB-Admin 启动时重放已注册业务迁移。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "runtime-data",
+      "associations": {
+        "topics": [
+          "data-lifecycle"
+        ],
+        "reviewedSourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46"
+      }
+    },
+    {
+      "id": "visual-workbench",
+      "source": "docs/preferences/high-visualization-style.md",
+      "title": "高可视化极简：清晰的层次与关系",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "可跨业务复用的视觉语言：低饱和配色、清晰排版、空间分组与关系表达；功能和业务含义由实际需求确定。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185"
+      }
+    },
+    {
+      "id": "galgame-design",
+      "source": "docs/preferences/galgame-style.md",
+      "title": "Galgame：视觉设计参考",
+      "category": "设计理念",
+      "purpose": "以配色、排版、构图、组件外观和按需动效表达叙事气质，技术选型与实现遵循项目自身约定。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "initialVersion": "2.0",
+      "selectionGroup": "visual-design",
+      "imports": [
+        {
+          "source": "docs/preferences/galgame-style-v1.md",
+          "visual": "galgame-design-legacy",
+          "version": "1.0"
+        }
+      ],
+      "relation": "1.0 为早期参考，2.x 保留历史实现示例，3.0 收敛为视觉设计参考；历史不自动执行。",
+      "categoryId": "visual-design",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f"
+      }
+    },
+    {
+      "id": "cyberpunk-design",
+      "source": "docs/preferences/cyberpunk-style.md",
+      "title": "赛博朋克：霓虹与磨损的视觉设计参考",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "深色、少量霓虹、斜切与 HUD 表达高科技与低生活的张力；保留博客原稿及 CSS，实现按需采用的五场景样张。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "relation": "来源为 RanxinBlogDocs《Cyberpunk Web Design》版本 1；与 Galgame、高可视化极简并列选用。",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice"
+        ],
+        "reviewedSourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1"
       }
     },
     {
@@ -774,34 +775,78 @@
       }
     },
     {
-      "id": "workbench-local",
-      "source": "workbench/AGENTS.md",
-      "title": "本地工作台：项目入口与创作管理",
-      "category": "局部工作约定",
-      "categoryId": "task-workflows",
-      "purpose": "约定工作台宿主、本机服务、创作 App 文件夹、原生网页与 HTML 预览边界，以及创作规则和备份。",
+      "id": "rule-exploration",
+      "source": "docs/guides/rule-exploration.md",
+      "title": "规则拓展：还能和 AI 约定什么",
+      "category": "探索指南",
+      "categoryId": "rule-research",
+      "purpose": "从六个领域、三十个候选方向出发，复制带项目上下文的提示词，调研比较后再决定新增或修订。",
       "enabled": true,
-      "status": "启用，接手工作台项目或管理创作时读取",
+      "status": "启用，作为探索入口；候选不自动执行",
+      "associations": {
+        "topics": [],
+        "reviewedSourceHash": "0008488d8de9c4bab259d0f4fa9d8c26be0c823f51c14a29dc052f82aefc6a25",
+        "notApplicableReason": "这是探索方向的导航与调研方法，不是某一候选主题的具体约定；通过头部入口和规则目录进入。"
+      }
+    },
+    {
+      "id": "tools-plan",
+      "source": "docs/plans/ranxin-tools.md",
+      "title": "tools 产品计划：历史定位与工具生态",
+      "category": "历史背景",
+      "purpose": "以完整产品计划保留工具平台的定位和演进方向；它不直接改变现行代码与规则。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "product-plans",
       "associations": {
         "topics": [
-          "data-lifecycle",
-          "external-tools",
-          "privacy-retention",
-          "testing-evidence",
-          "progress-delivery",
-          "autonomy-clarification",
-          "conversation-style",
-          "interaction-states",
-          "rule-conflicts"
+          "document-roles",
+          "product-constraints"
         ],
-        "reviewedSourceHash": "fa69b28d66c0ea7ebec1c0e929740b20e8e6c98b3055b82c275bec1820d5e33f"
+        "reviewedSourceHash": "eb2d155590b69a596febde6558b90356a8c94fe5808e9fbe473038828600470e"
+      }
+    },
+    {
+      "id": "config-hub-plan",
+      "source": "docs/plans/config-hub.md",
+      "title": "ConfigHub：完整配置、版本与字段输出",
+      "category": "实施记录",
+      "purpose": "记录 ConfigHub v0.2 的数据模型、保存校验、字段级输出与 Token 生命周期，作为重构后的实施说明。",
+      "enabled": true,
+      "status": "v0.2 实施记录，细节以当前实现为准",
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "product-constraints",
+          "data-lifecycle",
+          "api-compatibility",
+          "credentials-access"
+        ],
+        "reviewedSourceHash": "5a280bdeddb1b45b24937db3eaff66fe863f54571eafb6e6b95ad934232c457c"
+      }
+    },
+    {
+      "id": "control-plan",
+      "source": "docs/plans/todo-control-app.md",
+      "title": "Control 蓝图：注册到流量生效",
+      "category": "历史背景",
+      "purpose": "保留注册表、配置生成和生命周期管理的完整工程思考；状态与能力须以现行实现核实。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "product-plans",
+      "associations": {
+        "topics": [
+          "document-roles",
+          "product-constraints"
+        ],
+        "reviewedSourceHash": "a03d774d2a18030a923042aaa7cbfe1ce65a4d51342d031caf64eb2b1359eb35"
       }
     },
     {
       "id": "mcp-center-plan",
       "source": "docs/plans/mcp-center.md",
       "title": "MCP 中心：完整实现与发布边界",
-      "category": "实施计划",
+      "category": "实施记录",
       "purpose": "说明注册、同步、限定 Key、工具组、独立 Runtime 与逐请求委托的实现、验证和发布顺序。",
       "enabled": true,
       "status": "2026-11-02 实施与验收记录，不授予新操作权限",
@@ -821,88 +866,43 @@
       }
     },
     {
-      "id": "vue-typescript",
-      "source": "docs/standards/vue-typescript.md",
-      "title": "Vue 与 TypeScript 编码规范",
-      "category": "前端工程规范",
-      "purpose": "统一 Vue SFC、TypeScript 严格选项、路径别名和可实测的增量检查。",
+      "id": "control-review",
+      "source": "docs/spac/control-review-fix-spec.md",
+      "title": "control 历史审查：问题如何影响链路",
+      "category": "历史背景",
+      "purpose": "原文保留 18 项修复问题与执行记录；这里展示影响关系，不重新宣称运行时已验证。",
       "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
+      "status": "历史修复清单，验证状态须复核",
+      "categoryId": "reviews-lessons",
       "associations": {
         "topics": [
-          "code-conventions",
-          "testing-evidence",
+          "delivery-rollback",
+          "debug-observability",
+          "review-refactoring"
+        ],
+        "reviewedSourceHash": "10ff48e264d9b5ffa8502ded7eade875ceba2b4a5af3b71bd2a749dad909259d"
+      }
+    },
+    {
+      "id": "lessons",
+      "source": "docs/troubleshooting/lessons-learned.md",
+      "title": "经验归档：按根因回到证据",
+      "category": "历史背景",
+      "purpose": "保留 33 条历史经验与已复核的新记录；当前规范优先，旧结论须按模块和版本复核。",
+      "enabled": true,
+      "status": "参考，不直接执行",
+      "categoryId": "reviews-lessons",
+      "associations": {
+        "topics": [
           "cross-platform-tooling",
           "review-refactoring",
-          "api-compatibility"
-        ],
-        "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
-      }
-    },
-    {
-      "id": "frontend-styles",
-      "source": "docs/standards/frontend-styles.md",
-      "title": "前端样式与 UI 组件规范",
-      "category": "前端工程规范",
-      "purpose": "Tailwind v4 样式按组件、模板和 CSS 分层复用，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
+          "debug-observability",
+          "privacy-retention",
+          "rule-experiments",
           "dependencies-upgrades",
-          "code-conventions",
-          "visual-philosophy",
-          "interaction-states",
-          "accessibility-localization",
-          "motion-performance",
-          "review-refactoring"
+          "testing-evidence"
         ],
-        "reviewedSourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514"
-      }
-    },
-    {
-      "id": "dependency-allowlist",
-      "source": "docs/standards/dependency-allowlist.md",
-      "title": "直接依赖白名单",
-      "category": "前端工程规范",
-      "purpose": "新增直接依赖按准确包名核对功能和适用范围，名单外先请用户决定。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
-          "dependencies-upgrades",
-          "autonomy-clarification",
-          "external-tools",
-          "review-refactoring"
-        ],
-        "reviewedSourceHash": "a64389d4cad4dddedb5c405611c82169c9ce1f5883031eef67177b5dcceb9df7"
-      }
-    },
-    {
-      "id": "fn-component-gen",
-      "source": "docs/standards/fn-component-gen.md",
-      "title": "函数式弹窗使用规范与源码审查",
-      "category": "前端工程规范",
-      "purpose": "业务弹窗只允许 FunctionGenView 单宿主模式，并按复现记录判断 0.2.4 的接入风险。",
-      "enabled": true,
-      "status": "启用，按适用任务读取",
-      "categoryId": "technology",
-      "associations": {
-        "topics": [
-          "technology-priorities",
-          "dependencies-upgrades",
-          "interaction-states",
-          "accessibility-localization",
-          "api-compatibility",
-          "testing-evidence",
-          "review-refactoring"
-        ],
-        "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
+        "reviewedSourceHash": "5d094f1cde23bc8aed73f679b2d8320fec8aad7a9ac414da9ac1dfcb2b19a971"
       }
     },
     {
@@ -960,109 +960,105 @@
   ],
   "categories": [
     {
-      "id": "ai-collaboration",
-      "title": "AI 协作",
-      "description": "AI 从哪里读规则，以及如何共同维护规则。",
+      "id": "decisions-boundaries",
+      "title": "决策与边界",
+      "description": "先看哪些选择已有定论，哪些例外要请你决定。",
+      "children": [
+        {
+          "id": "dependency-decisions",
+          "title": "依赖与技术选型",
+          "description": "先核对能否引入依赖，再看技术栈和适用范围。"
+        },
+        {
+          "id": "architecture-modules",
+          "title": "架构与模块",
+          "description": "确定服务分层、路由归属和各模块的职责。"
+        },
+        {
+          "id": "identity-access",
+          "title": "身份、权限与凭证",
+          "description": "确认身份归属、访问权限和凭证的存放与使用边界。"
+        },
+        {
+          "id": "service-protocols",
+          "title": "对外接口与协议",
+          "description": "按调用者和接入范围区分业务 API、HTTP Agent 与 MCP。"
+        }
+      ]
+    },
+    {
+      "id": "projects-delivery",
+      "title": "项目与交付",
+      "description": "接手项目、执行任务或发布时，找对应规则与验收要求。",
       "children": [
         {
           "id": "global-entry",
           "title": "全局入口",
-          "description": "每次工作需要知道的范围、边界和完成要求。"
+          "description": "核对规则适用范围、操作边界和完成要求。"
+        },
+        {
+          "id": "subsystem-contexts",
+          "title": "项目规则",
+          "description": "按工作台或业务子系统查找局部约定。"
+        },
+        {
+          "id": "task-workflows",
+          "title": "任务与发布",
+          "description": "查看开发、构建、发布和回退的流程与证据要求。"
         },
         {
           "id": "rule-maintenance",
           "title": "规则维护",
-          "description": "完整规则的编写、版本与可视化约定。"
+          "description": "修改规则时如何组织正文、验证行为并更新规则库。"
         }
       ]
     },
     {
-      "id": "engineering",
-      "title": "工程规范",
-      "description": "系统边界、数据、安全与交付的工程契约。",
+      "id": "coding-implementation",
+      "title": "编码与实现",
+      "description": "在选型和范围确定后，按改动内容查实现标准。",
       "children": [
         {
-          "id": "architecture-modules",
-          "title": "架构与模块",
-          "description": "分层职责、服务结构与模块组织。"
+          "id": "frontend-implementation",
+          "title": "前端编码",
+          "description": "核对 Vue 与 TypeScript、样式、构建配置、通用逻辑和弹窗。"
         },
         {
-          "id": "data-secrets",
-          "title": "数据与凭证",
-          "description": "迁移、权限、配置与凭证的事实来源。"
-        },
-        {
-          "id": "identity-access",
-          "title": "身份与权限",
-          "description": "统一身份、访问策略和资源权限。"
-        },
-        {
-          "id": "build-protocols",
-          "title": "构建与协议",
-          "description": "容器就绪、服务交互与 MCP 接入。"
+          "id": "runtime-data",
+          "title": "容器与数据库",
+          "description": "核对容器构建、就绪检查和数据库迁移的实现。"
         }
       ]
     },
     {
-      "id": "design-preferences",
-      "title": "设计与偏好",
-      "description": "可选设计理念与技术选型的依据。",
+      "id": "references-history",
+      "title": "参考与历史",
+      "description": "按需查看可选方向与历史证据。这些资料不授予操作权限。",
       "children": [
         {
           "id": "visual-design",
-          "title": "视觉理念",
-          "description": "可观看的设计样张、Token 与选择依据。"
+          "title": "视觉设计参考",
+          "description": "查看样张和适用场景，选定后再用于对应任务。"
         },
         {
-          "id": "technology",
-          "title": "技术选型",
-          "description": "技术栈、依赖、代码检查与实现约定。"
-        }
-      ]
-    },
-    {
-      "id": "development-workflows",
-      "title": "开发流程",
-      "description": "把任务从触发条件推进到完成证据。",
-      "children": [
-        {
-          "id": "task-workflows",
-          "title": "任务执行",
-          "description": "新增、变更、验证与交付的执行路径。"
-        }
-      ]
-    },
-    {
-      "id": "project-contexts",
-      "title": "项目上下文",
-      "description": "进入具体项目时需要读取的局部规则。",
-      "children": [
-        {
-          "id": "subsystem-contexts",
-          "title": "子系统约定",
-          "description": "各子系统的目录、技术栈与验证入口。"
-        }
-      ]
-    },
-    {
-      "id": "plans-experience",
-      "title": "计划与经验",
-      "description": "保留演进背景、问题根因和历史决策。",
-      "children": [
+          "id": "rule-research",
+          "title": "规则探索",
+          "description": "发现可调研的候选方向，不会自动成为现用规则。"
+        },
         {
           "id": "product-plans",
-          "title": "产品与演进",
-          "description": "产品定位、工程蓝图和历史计划。"
+          "title": "产品计划与实施记录",
+          "description": "回看产品定位、实施和验收；现状以当前代码或配置为准。"
         },
         {
           "id": "reviews-lessons",
           "title": "复盘与排障",
-          "description": "复核历史问题、可验证根因与规避方式。"
+          "description": "按现象和根因查旧问题，并复核适用版本。"
         },
         {
           "id": "engineering-archive",
           "title": "工程归档",
-          "description": "查阅阶段验收、对应提交和当时的验证范围。"
+          "description": "追溯阶段验收、历史提交与当时的验证范围。"
         }
       ]
     }

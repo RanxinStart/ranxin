@@ -34,6 +34,7 @@ export async function activity(root: string) {
     const { id, owner, status, conflicts, leaseUntil, paths, baseline, check } = task;
     return {
       id,
+      displayName: task.displayName,
       owner,
       status,
       conflicts,

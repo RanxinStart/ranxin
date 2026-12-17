@@ -28,12 +28,27 @@ export function checkCounts(result: CheckResultDto) {
   };
 }
 
-export function queueSummary(data: ActivityDto) {
+type Task = ActivityDto["tasks"][number];
+
+export function leaseExpired(task: Task, now: number) {
+  return task.status === "active" && !!task.leaseUntil && Date.parse(task.leaseUntil) <= now;
+}
+
+export function taskPreview(tasks: Task[], now: number) {
+  const active = tasks.filter((task) => task.status === "active" && !leaseExpired(task, now));
+  const queued = tasks.filter((task) => task.status === "queued");
+  const expired = tasks.filter((task) => leaseExpired(task, now)).length;
+  const conflicting = tasks.filter((task) => task.conflicts.length > 0).length;
+  return { active, queued, expired, conflicting };
+}
+
+export function queueSummary(data: ActivityDto, now = Date.now()) {
   const tasks = data.tasks;
+  const { active, conflicting } = taskPreview(tasks, now);
   return {
     total: tasks.length,
-    active: tasks.filter((task) => task.status === "active").length,
-    conflicting: tasks.filter((task) => task.conflicts.length > 0).length,
+    active: active.length,
+    conflicting,
     checked: tasks.filter((task) => task.coverage === "executed").length,
   };
 }

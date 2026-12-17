@@ -1,9 +1,10 @@
 import { House } from "@lucide/vue";
 import { useStorage, useWindowSize } from "@vueuse/core";
-import { computed, onMounted, provide, ref, watch } from "vue";
+import { computed, onMounted, onScopeDispose, provide, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
 import { desktopApps, findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
+import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
 import { desktopWindows, layoutMode, WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
 import type { ProjectMap } from "@/types/map";
@@ -110,7 +111,12 @@ export function useWorkspace() {
   const frames = useStorage<Frame[]>("ranxin:v5:windows:1", [], undefined, {
     serializer: {
       read: recover,
-      write: (arr) => JSON.stringify(arr.map((item) => ({ ...item, path: safePath(item.path) }))),
+      write: (arr) =>
+        JSON.stringify(
+          arr
+            .filter((item) => !previewByPath(item.id))
+            .map((item) => ({ ...item, path: safePath(item.path) })),
+        ),
     },
     listenToStorageChanges: false,
   });
@@ -221,6 +227,9 @@ export function useWorkspace() {
     if (path === route.fullPath) navigate(path);
     else sync(path);
   }
+  function dismissStudio() {
+    if (route.name === "workbench") sync(active.value?.path ?? "/", true);
+  }
   function leave() {
     if (!active.value) focus.value = false;
     sync(active.value?.path ?? "/", true);
@@ -239,6 +248,7 @@ export function useWorkspace() {
     const item = frames.value.find((w) => w.id === id || w.path === id);
     if (!item) return;
     frames.value = frames.value.filter((w) => w !== item);
+    forgetPreview(id);
     leave();
   }
   function minimize(id: string) {
@@ -277,7 +287,7 @@ export function useWorkspace() {
     const item = frames.value.find((w) => w.id === id);
     if (!item || item.path === path) return;
     item.path = path;
-    if (active.value?.id === id) sync(path);
+    if (active.value?.id === id && route.name !== "workbench") sync(path);
   }
   function pick(dir: string) {
     if (active.value && scoped.has(active.value.id)) {
@@ -292,6 +302,14 @@ export function useWorkspace() {
       error.value = errorMessage(e);
     }
   }
+  // 从文件夹再次点击已打开的项目，恢复原窗口里的版本/快照；显式深链仍优先。
+  onScopeDispose(
+    router.beforeEach((to, from) => {
+      if (from.name !== "workbench" || to.name !== "project" || to.fullPath !== to.path) return;
+      const existing = frames.value.find((item) => item.id === to.path);
+      if (existing && existing.path !== to.fullPath) return existing.path;
+    }),
+  );
   // 从桌面启动仅在任务栏保留窗口，不主动打开其内容。
   watch(
     () => route.fullPath,
@@ -306,6 +324,7 @@ export function useWorkspace() {
   onMounted(refresh);
   provide("v5RefreshMap", refresh);
   provide("v5Map", map);
+  provide("v5MapError", error);
   provide("v5Project", desktopProject);
   provide("v5LastTab", last);
   const requestWindow = createWindowDispatcher({
@@ -339,6 +358,7 @@ export function useWorkspace() {
     error,
     link,
     projectTitle,
+    dismissStudio,
     activeProject,
     pick,
     update,

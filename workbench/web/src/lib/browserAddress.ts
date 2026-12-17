@@ -36,17 +36,31 @@ export function browserSites(saved: readonly unknown[], limit = 10) {
   ].slice(0, limit);
 }
 
-// WebView2 使用客户区物理像素；向内取整，避免覆盖边缘缩放手柄。
+type Edges = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+type BrowserRect = [number, number, number, number];
+
+// 子视图保持内窗内容的完整尺寸；移出客户区的部分由 Windows 隐藏，不改变网页排版。
 export function browserRect(
-  box: Pick<DOMRect, "left" | "top" | "right" | "bottom">,
+  box: Edges,
   width: number,
   height: number,
   scale: number,
   top = 0,
-) {
-  const x = Math.ceil(Math.max(0, box.left) * scale);
-  const y = Math.ceil(Math.max(0, top, box.top) * scale);
-  const w = Math.floor(Math.min(width, box.right) * scale) - x;
-  const h = Math.floor(Math.min(height, box.bottom) * scale) - y;
+): BrowserRect | undefined {
+  if (box.right <= 0 || box.left >= width || box.bottom <= top || box.top >= height) return;
+  const x = Math.ceil(box.left * scale);
+  const y = Math.ceil(box.top * scale);
+  const w = Math.floor((box.right - box.left) * scale);
+  const h = Math.floor((box.bottom - box.top) * scale);
   if (w > 0 && h > 0) return [x, y, w, h];
+}
+
+// 只在实际交叠的浮层处让出绘制和命中区域，不能拿整个底部条带去截短网页。
+export function browserMask([x, y, w, h]: BrowserRect, box: Edges, scale: number, radius: number) {
+  const left = Math.floor(box.left * scale) - x;
+  const top = Math.floor(box.top * scale) - y;
+  const right = Math.ceil(box.right * scale) - x;
+  const bottom = Math.ceil(box.bottom * scale) - y;
+  if (left >= w || top >= h || right <= 0 || bottom <= 0) return [];
+  return [[left, top, right, bottom, Math.max(0, Math.round(radius * scale))]];
 }

@@ -122,7 +122,7 @@ function orderKey(event: KeyboardEvent, path: string) {
     </div>
     <p v-if="editing" class="mb-3 text-xs text-ink-soft">按住图标拖动排序</p>
     <p class="sr-only" role="status">{{ announcement }}</p>
-    <div ref="grid" class="grid grid-cols-4 gap-y-5 @min-[580px]:grid-cols-7">
+    <div ref="grid" class="grid grid-cols-4 gap-y-5 @min-[480px]:grid-cols-7">
       <div
         v-for="app in pins"
         :key="app.path"

@@ -11,9 +11,9 @@ defineProps<{
 </script>
 
 <template>
-  <section class="panel overflow-hidden">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
-      <p class="font-mono text-[10px] tracking-[0.24em] text-ink-soft">BRIEF / 任务说明</p>
+  <section class="min-w-0 overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-1 py-2">
+      <p class="text-xs font-medium text-ink-soft">任务说明</p>
       <span class="font-mono text-[10px]" :class="historical ? 'text-ochre' : 'text-accent'">
         <template v-if="historical"
           >快照原文 · {{ recordedAt ? formatDateTime(recordedAt) : "" }}</template
@@ -21,7 +21,7 @@ defineProps<{
         <template v-else>当前说明 · 非历史快照</template>
       </span>
     </div>
-    <div class="px-4 py-4">
+    <div class="px-1 py-3">
       <MarkdownBody v-if="content.trim()" :source="content" :project-id="projectId" />
       <p v-else class="text-xs text-ink-soft">
         {{ historical ? "这份快照没有记录任务说明。" : "任务说明为空。" }}

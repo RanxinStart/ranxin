@@ -1,8 +1,16 @@
 //! 只有主窗发起的已登记 HTML 链接走这里。文件归属、落盘及 CSP 由 Bun 文件路由核验。
-use std::sync::atomic::{AtomicU64, Ordering};
-use tauri::{webview::NewWindowResponse, AppHandle, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    webview::{NewWindowResponse, WebviewBuilder},
+    Manager, Url, Webview, WebviewUrl,
+};
 
-static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+pub struct Backend(pub u16);
+
+pub fn valid_label(label: &str) -> bool {
+    label
+        .strip_prefix("preview-")
+        .is_some_and(|suffix| suffix.len() == 32 && suffix.bytes().all(|ch| ch.is_ascii_hexdigit()))
+}
 
 pub fn is_html(url: &Url) -> bool {
     let path = url.path().to_ascii_lowercase();
@@ -37,14 +45,10 @@ pub fn target(url: &Url, backend: u16) -> Option<Url> {
     {
         return None;
     }
-    // 不经 Vite，独立预览窗口没有主窗权限；不接受页面指定的服务器或查询参数。
+    // 直接加载 Bun 的严格 CSP 文档，绝不在主视图内嵌或采用可由页面指定的服务器。
     let mut preview = url.clone();
     preview.set_port(Some(backend)).ok()?;
-    // 只打开无脚本桌面外壳，不直接装载作品。旧后端缺少此路由时返回 404，不降级。
-    preview.set_path(
-        &url.path()
-            .replacen("/files/projects/", "/files/desktop/", 1),
-    );
+    preview.set_query(Some("preview=desktop"));
     Some(preview)
 }
 
@@ -54,23 +58,128 @@ fn same_page(expected: &Url, candidate: &Url) -> bool {
     candidate == *expected
 }
 
-pub fn open(app: AppHandle, target: Url) {
-    // WebView2 事件回调中同步创建新窗口可能死锁；拒绝原弹窗，异步独立创建，不复用 opener。
-    tauri::async_runtime::spawn_blocking(move || {
-        let label = format!("preview-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed));
-        let result = WebviewWindowBuilder::new(&app, label, WebviewUrl::External(target.clone()))
-            .title("HTML 预览 · 燃芯工作台")
-            .inner_size(1120.0, 760.0)
-            .incognito(true)
-            .devtools(false)
-            .on_navigation(move |url| same_page(&target, url))
-            .on_new_window(|_, _| NewWindowResponse::Deny)
-            .on_download(|_, _| false)
-            .build();
-        if let Err(error) = result {
-            eprintln!("无法打开 HTML 预览：{error}");
-        }
-    });
+fn allowed_request(expected: &Url, candidate: &Url, document: bool) -> bool {
+    if document {
+        return same_page(expected, candidate);
+    }
+    let Some(project) = expected.path().split('/').nth(3) else {
+        return false;
+    };
+    candidate.origin() == expected.origin()
+        && candidate.username().is_empty()
+        && candidate.password().is_none()
+        && candidate
+            .path()
+            .starts_with(&format!("/files/projects/{project}/"))
+        && !is_html(candidate)
+        && !["%2f", "%5c", "%00", "%3a"]
+            .iter()
+            .any(|s| candidate.path().to_ascii_lowercase().contains(s))
+}
+
+fn install_filter(
+    platform: tauri::webview::PlatformWebview,
+    expected: Url,
+) -> webview2_com::Result<()> {
+    use webview2_com::{
+        take_pwstr, CoTaskMemPWSTR, Microsoft::Web::WebView2::Win32::*,
+        WebResourceRequestedEventHandler,
+    };
+    // SAFETY: 在 WebView2 所属 UI 线程设置权限及请求过滤器；COM 分配的字符串由 take_pwstr 释放。
+    unsafe {
+        let web = platform.controller().CoreWebView2()?;
+        let settings = web.Settings()?;
+        settings.SetIsWebMessageEnabled(false)?;
+        settings.SetAreHostObjectsAllowed(false)?;
+        settings.SetAreDefaultContextMenusEnabled(false)?;
+        let env = platform.environment();
+        let mut token = 0;
+        web.AddWebResourceRequestedFilter(
+            *CoTaskMemPWSTR::from("*").as_ref().as_pcwstr(),
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        )?;
+        web.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else {
+                    return Ok(());
+                };
+                let allowed = || -> Option<bool> {
+                    let request = args.Request().ok()?;
+                    let mut raw = Default::default();
+                    request.Method(&mut raw).ok()?;
+                    if take_pwstr(raw) != "GET" {
+                        return None;
+                    }
+                    let mut uri = Default::default();
+                    request.Uri(&mut uri).ok()?;
+                    let url = Url::parse(&take_pwstr(uri)).ok()?;
+                    let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
+                    args.ResourceContext(&mut context).ok()?;
+                    Some(allowed_request(
+                        &expected,
+                        &url,
+                        context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
+                    ))
+                };
+                if allowed() != Some(true) {
+                    let denied = env.CreateWebResourceResponse(
+                        None,
+                        403,
+                        *CoTaskMemPWSTR::from("Forbidden").as_ref().as_pcwstr(),
+                        *CoTaskMemPWSTR::from("Cache-Control: no-store")
+                            .as_ref()
+                            .as_pcwstr(),
+                    )?;
+                    args.SetResponse(&denied)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    Ok(())
+}
+
+// 先创建空白子视图，确认过滤器就绪再第一次访问 HTML；NavigationStarting 单独使用不能阻止预发请求。
+fn protect(view: &Webview, target: Url) -> Result<(), String> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let expected = target.clone();
+    view.with_webview(move |platform| {
+        let _ = tx.send(install_filter(platform, expected).map_err(|e| e.to_string()));
+    })
+    .map_err(|e| e.to_string())?;
+    rx.recv_timeout(std::time::Duration::from_secs(5))
+        .map_err(|_| "预览隔离初始化超时")??;
+    view.navigate(target).map_err(|e| e.to_string())
+}
+
+pub fn open(main: &Webview, label: &str, url: Url, area: tauri::Rect) -> Result<Webview, String> {
+    let target =
+        target(&url, main.state::<Backend>().0).ok_or("仅允许工作台已登记的 HTML 页面。")?;
+    if main.get_webview(label).is_some() {
+        return Err("预览窗口已存在，请先关闭该窗口。".into());
+    }
+    let expected = target.clone();
+    let child = WebviewBuilder::new(
+        label,
+        WebviewUrl::External(Url::parse("about:blank").unwrap()),
+    )
+    .incognito(true)
+    .focused(false)
+    .disable_drag_drop_handler()
+    .devtools(false)
+    .on_navigation(move |url| same_page(&expected, url))
+    .on_new_window(|_, _| NewWindowResponse::Deny)
+    .on_download(|_, _| false);
+    let view = main
+        .window()
+        .add_child(child, area.position, area.size)
+        .map_err(|e| e.to_string())?;
+    if let Err(error) = protect(&view, target) {
+        let _ = view.close();
+        return Err(error);
+    }
+    Ok(view)
 }
 
 #[cfg(test)]
@@ -87,6 +196,20 @@ mod tests {
         "http://127.0.0.1:4311/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
 
     #[test]
+    fn preview_id_cannot_target_main_or_browser() {
+        assert!(valid_label("preview-12345678123456781234567812345678"));
+        for label in [
+            "main",
+            "web-browser",
+            "preview-",
+            "preview-main",
+            "preview-0000000000000000000000000000000/",
+        ] {
+            assert!(!valid_label(label));
+        }
+    }
+
+    #[test]
     fn preview_preserves_encoded_path_and_locks_navigation_to_one_document() {
         let url = Url::parse(LINK).unwrap();
         let preview = target(&url, 4320).unwrap();
@@ -99,7 +222,7 @@ mod tests {
         }
         assert_eq!(
             preview.as_str(),
-            "http://127.0.0.1:4320/files/desktop/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML"
+            "http://127.0.0.1:4320/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML?preview=desktop"
         );
         assert_eq!(target(&url, 54321).unwrap().port(), Some(54321));
         assert!(target(&Url::parse(&LINK.replace("HTML", "htm")).unwrap(), 4320).is_some());
@@ -158,6 +281,35 @@ mod tests {
     }
 
     #[test]
+    fn filter_limits_requests_to_the_document_and_registered_project_route() {
+        let expected = target(&Url::parse(LINK).unwrap(), 4320).unwrap();
+        assert!(allowed_request(&expected, &expected, true));
+        assert!(!allowed_request(&expected, &expected, false));
+        for name in [
+            "style.css",
+            "app.js?v=3",
+            "/files/projects/task-1/images/图.png",
+        ] {
+            let asset = expected.join(name).unwrap();
+            assert!(allowed_request(&expected, &asset, false));
+            assert!(!allowed_request(&expected, &asset, true));
+        }
+        for name in [
+            "?preview=other",
+            "/api/health",
+            "/files/projects/task-12/html/app.js",
+            "/files/projects/task-1/html/other.html",
+            "/files/projects/task-1/html/sub%2fapp.js",
+            "http://other.test/files/projects/task-1/html/other.js",
+            "http://127.0.0.1:4321/files/projects/task-1/html/app.js",
+        ] {
+            let denied = expected.join(name).unwrap();
+            assert!(!allowed_request(&expected, &denied, true), "{name}");
+            assert!(!allowed_request(&expected, &denied, false), "{name}");
+        }
+    }
+
+    #[test]
     fn compiled_acl_only_grants_window_and_switch_commands_to_local_main() {
         let mut context: tauri::Context<tauri::Wry> = tauri::generate_context!();
         let acl = context.runtime_authority_mut();
@@ -165,6 +317,7 @@ mod tests {
             url: target(&Url::parse(LINK).unwrap(), 4320).unwrap(),
         };
         for cmd in [
+            "browser_action",
             "set_switch_enabled",
             "switch_probe",
             "plugin:window|close",
@@ -186,8 +339,13 @@ mod tests {
             );
             for origin in [&Origin::Local, &remote] {
                 assert!(
-                    acl.resolve_access(cmd, "preview-1", "preview-1", origin)
-                        .is_none(),
+                    acl.resolve_access(
+                        cmd,
+                        "main",
+                        "preview-12345678123456781234567812345678",
+                        origin
+                    )
+                    .is_none(),
                     "{cmd}"
                 );
             }

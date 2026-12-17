@@ -1,6 +1,6 @@
 import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
 import { inject, onBeforeUnmount, onMounted, type Ref, ref, useTemplateRef, watch } from "vue";
-import { browserAddress, browserRect } from "@/lib/browserAddress";
+import { browserAddress, browserMask, browserRect } from "@/lib/browserAddress";
 import { hasOverlay } from "./useNativeDesktop";
 
 type Bridge = {
@@ -15,22 +15,22 @@ type Bridge = {
 const onWorkbenchOrigin =
   location.origin === "http://127.0.0.1:4321" ||
   (import.meta.env.DEV && location.origin === "http://127.0.0.1:4311");
-const bridge =
+export const embeddedBridge =
   onWorkbenchOrigin && window.top === window
     ? (window as Window & { __TAURI__?: Bridge }).__TAURI__
     : undefined;
 
-// 工作台只有一个浏览器实例。串行派发，避免前一次关闭与下一次打开交错。
+// 所有子视图共用队列；先关闭/隐藏旧视图，再挂载当前视图。
 let pending = Promise.resolve();
-function send(action: string, args: Record<string, unknown> = {}) {
-  const task = pending.then(async () => {
-    await bridge?.core.invoke("browser_action", { action, ...args });
-  });
-  pending = task.catch(() => {});
-  return task;
-}
-
-export function useEmbeddedBrowser(address: Ref<string>) {
+export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
+  const bridge = embeddedBridge;
+  function send(action: string, args: Record<string, unknown> = {}) {
+    const task = pending.then(async () => {
+      await bridge?.core.invoke("browser_action", { action, preview, ...args });
+    });
+    pending = task.catch(() => {});
+    return task;
+  }
   const viewport = useTemplateRef<HTMLElement>("viewport");
   const active = inject<Ref<boolean>>("v5WindowActive", ref(true));
   const visible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
@@ -49,16 +49,26 @@ export function useEmbeddedBrowser(address: Ref<string>) {
     if (!active.value || !visible.value || document.hidden || !viewport.value) return;
     if (document.querySelector("[data-app-switcher],[aria-label='快捷键检查状态']") || hasOverlay())
       return;
-    // 自由窗口可能局部拖出桌面，原生区域不能遮住状态栏和 Dock。
-    const workspace = viewport.value.closest("main")?.getBoundingClientRect();
-    const dock = document.querySelector("[data-app-dock]")?.parentElement?.getBoundingClientRect();
-    return browserRect(
+    const rect = browserRect(
       viewport.value.getBoundingClientRect(),
       innerWidth,
-      Math.min(innerHeight, workspace?.bottom ?? innerHeight, dock?.top ?? innerHeight),
+      innerHeight,
       devicePixelRatio,
-      workspace?.top,
     );
+    if (!rect) return;
+    const dock = [
+      ...document.querySelectorAll("[data-app-dock],[data-dock-tooltip],[data-workspace-status]"),
+    ].flatMap((el) => {
+      // 提示跟随 CSS 位移；动画结束后停止逐帧测量，不让遮罩停在首帧。
+      if (
+        el.hasAttribute("data-dock-tooltip") &&
+        el.getAnimations().some((a) => a.playState === "running")
+      )
+        schedule();
+      const radius = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      return browserMask(rect, el.getBoundingClientRect(), devicePixelRatio, radius);
+    });
+    return { rect, dock };
   }
   function schedule() {
     if (stopped || !launched.value || frame || updating || opening) return;
@@ -76,11 +86,11 @@ export function useEmbeddedBrowser(address: Ref<string>) {
       .some((a) => a.playState === "running");
     if (moving) schedule();
     const rect = !home.value && !moving ? area() : undefined;
-    const next = rect?.join(",") ?? "";
+    const next = rect ? JSON.stringify(rect) : "";
     if (next === last) return;
     updating = true;
     try {
-      await (rect ? send("layout", { rect }) : send("hide"));
+      await (rect ? send("layout", rect) : send("hide"));
       last = next;
       shown.value = !!rect;
     } catch (reason) {
@@ -100,11 +110,11 @@ export function useEmbeddedBrowser(address: Ref<string>) {
     if (!rect) throw new Error("请先切换到浏览器窗口。");
     opening = true;
     try {
-      await send("open_embedded", { address: url.href, rect });
+      await send(preview ? "open_preview" : "open_embedded", { address: url.href, ...rect });
       if (stopped) return;
       home.value = false;
       launched.value = shown.value = true;
-      last = rect.join(",");
+      last = JSON.stringify(rect);
     } finally {
       opening = false;
       void sync();
@@ -113,6 +123,7 @@ export function useEmbeddedBrowser(address: Ref<string>) {
 
   if (bridge) {
     onMounted(async () => {
+      if (preview) return;
       const stop = await bridge.event
         .listen("browser-location", ({ payload }) => {
           const url = typeof payload === "string" && browserAddress(payload);
@@ -125,8 +136,14 @@ export function useEmbeddedBrowser(address: Ref<string>) {
     });
     watch([active, visible, home], sync, { flush: "post" });
     useResizeObserver(viewport, schedule);
+    useResizeObserver(() => document.querySelector("[data-app-dock]"), schedule);
     useEventListener(window, "resize", schedule);
     useEventListener(document, "visibilitychange", sync);
+    useEventListener(document, "transitionrun", (event) => {
+      if (!launched.value || !active.value || !visible.value) return;
+      if (event.target instanceof Element && event.target.hasAttribute("data-dock-tooltip"))
+        schedule();
+    });
     useMutationObserver(
       document.body,
       () => {
@@ -150,5 +167,23 @@ export function useEmbeddedBrowser(address: Ref<string>) {
     home.value = false;
     await send(action);
   }
-  return { bridge, error, shown, home, launched, navigate, control };
+  // 从其他 App 打开时先等窗口入场与遮挡结束，避免让原生区域在飞入动画中闪现。
+  function whenVisible(callback: () => void) {
+    let check = 0;
+    const run = () => {
+      if (stopped) return;
+      if (
+        !area() ||
+        viewport.value
+          ?.closest("[data-window]")
+          ?.getAnimations()
+          .some((a) => a.playState === "running")
+      ) {
+        check = requestAnimationFrame(run);
+      } else callback();
+    };
+    check = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(check);
+  }
+  return { bridge, error, shown, home, launched, navigate, control, whenVisible };
 }

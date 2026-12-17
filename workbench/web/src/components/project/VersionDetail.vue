@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { FileText, History, LayoutGrid, List, Search } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import ArtifactDetails from "@/components/artifact/ArtifactDetails.vue";
 import ArtifactGrid from "@/components/artifact/ArtifactGrid.vue";
 import BriefPanel from "@/components/project/BriefPanel.vue";
+import { resourceGroups } from "@/components/project/projectResources";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useArtifactPreview } from "@/composables/useArtifactPreview";
 import { formatDateTime } from "@/lib/format";
@@ -10,7 +12,6 @@ import { STATUS_OPTIONS } from "@/lib/status";
 import type {
   ArtifactStatus,
   ArtifactView,
-  DriftState,
   ProjectDetail,
   SnapshotDetail,
   VersionView,
@@ -21,59 +22,29 @@ const props = defineProps<{
   version: VersionView | null;
   snapshot: SnapshotDetail | null;
 }>();
-const tab = ref<"artifacts" | "brief">(props.version || props.snapshot ? "artifacts" : "brief");
-const mode = ref<"gallery" | "list">("gallery");
+const mode = ref<"gallery" | "list" | "brief">(
+  props.version || props.snapshot ? "gallery" : "brief",
+);
 const search = ref("");
 const status = ref<"" | ArtifactStatus>("");
 const selectedId = ref<string | null>(null);
 const detail = ref<{ focusTitle: () => void } | null>(null);
+const viewport = ref<HTMLElement>();
 const previewError = ref("");
 const openPreview = useArtifactPreview((message) => {
   previewError.value = message;
 });
-type DisplayArtifact = ArtifactView & { drift?: DriftState };
-
-const artifacts = computed<DisplayArtifact[]>(
+const heading = computed(() => props.snapshot?.title || props.version?.label || "未分版");
+const artifacts = computed(
   () =>
     props.snapshot?.artifacts ??
     props.project.artifacts.filter((a) => a.versionKey === props.version?.key),
 );
-const filtered = computed(() => {
-  const keyword = search.value.trim().toLowerCase();
-  return artifacts.value.filter(
-    (a) =>
-      (!status.value || a.status === status.value) &&
-      (!keyword || `${a.title} ${a.path} ${a.note}`.toLowerCase().includes(keyword)),
-  );
-});
-const groups = computed(() => {
-  const images: DisplayArtifact[] = [];
-  const pages: DisplayArtifact[] = [];
-  const support: DisplayArtifact[] = [];
-  const attachments: DisplayArtifact[] = [];
-  for (const artifact of filtered.value) {
-    if (artifact.path.startsWith("html/")) {
-      (artifact.kind === "html" ? pages : support).push(artifact);
-    } else if (
-      artifact.path.startsWith("images/") &&
-      (artifact.kind === "image" || artifact.kind === "svg")
-    ) {
-      images.push(artifact);
-    } else {
-      attachments.push(artifact);
-    }
-  }
-  return [
-    { label: "图片", items: images },
-    { label: "HTML 页面", items: pages },
-    { label: "页面配套文件", items: support },
-    { label: "附件", items: attachments },
-  ].filter((group) => group.items.length);
-});
+const groups = computed(() => resourceGroups(artifacts.value, search.value, status.value));
+const filtered = computed(() => groups.value.flatMap((group) => group.items));
 const selected = computed(
-  () => filtered.value.find((a) => a.id === selectedId.value) ?? groups.value[0]?.items[0] ?? null,
+  () => filtered.value.find((a) => a.id === selectedId.value) ?? filtered.value[0],
 );
-const selectedDrift = computed(() => selected.value?.drift);
 watch(
   () => [props.project.id, props.version?.key, props.snapshot?.id],
   () => {
@@ -83,6 +54,7 @@ watch(
     previewError.value = "";
   },
 );
+watch([mode, groups], () => viewport.value?.scrollTo(0, 0));
 async function inspect(artifact: ArtifactView): Promise<void> {
   selectedId.value = artifact.id;
   mode.value = "list";
@@ -92,137 +64,175 @@ async function inspect(artifact: ArtifactView): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <header class="border-b border-line pb-3">
-      <p class="text-xs" :class="snapshot ? 'text-ochre' : 'text-accent'">
-        <template v-if="snapshot"
-          >历史快照 ·
-          <time :datetime="snapshot.createdAt">{{
-            formatDateTime(snapshot.createdAt)
-          }}</time></template
-        >
-        <template v-else>命名版本</template>
-      </p>
-      <div class="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="min-w-0 break-words text-2xl font-semibold tracking-tight">
-          {{ snapshot ? snapshot.title : (version?.label ?? "暂无版本") }}
-        </h2>
-        <span class="text-xs text-ink-soft">{{ artifacts.length }} 件资源</span>
-      </div>
-      <p v-if="snapshot?.note" class="mt-1 text-sm text-ink-soft">{{ snapshot.note }}</p>
-      <p v-if="version?.conflict" class="mt-1 text-xs text-ochre">
-        资源包含不同版本标记，可在资源详情核对路径。
-      </p>
-      <p
-        v-if="snapshot && (snapshot.drift.changed || snapshot.drift.missing)"
-        class="mt-1 text-xs text-ochre"
+  <div class="@container/detail flex min-h-0 flex-1 flex-col">
+    <header
+      class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-paper/45 px-3 py-1.5"
+    >
+      <h2
+        class="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold @min-[560px]/detail:max-w-[40%]"
       >
-        当前文件 {{ snapshot.drift.changed }} 件已变，{{
-          snapshot.drift.missing
-        }} 件缺失。可打开的链接指向当前文件。
-      </p>
-      <p v-else-if="!snapshot" class="mt-1 text-xs text-ink-soft">
-        版本按项目的归组规则展示，说明为当前内容；快照才固定当时内容。
-      </p>
-    </header>
-    <fieldset class="segmented">
-      <legend class="sr-only">内容类型</legend>
-      <button
-        type="button"
-        :aria-pressed="tab === 'artifacts'"
-        class="segment"
-        @click="tab = 'artifacts'"
-      >
-        资源 {{ artifacts.length }}
-      </button>
-      <button type="button" :aria-pressed="tab === 'brief'" class="segment" @click="tab = 'brief'">
-        {{ snapshot ? "快照说明" : "任务说明" }}
-      </button>
-    </fieldset>
-    <BriefPanel
-      v-if="tab === 'brief'"
-      :content="snapshot ? snapshot.brief.content : project.brief.content"
-      :project-id="project.id"
-      :historical="!!snapshot"
-      :recorded-at="snapshot?.createdAt"
-    />
-    <template v-else>
-      <div v-if="artifacts.length" class="flex flex-wrap gap-2">
-        <label class="min-w-32 flex-1"
-          ><span class="sr-only">搜索当前资源</span>
-          <input v-model="search" class="field" type="search" placeholder="搜索资源"></label
+        <History v-if="snapshot" :size="15" class="shrink-0 text-ochre" aria-label="历史快照" />
+        <span class="truncate" :title="heading">{{ heading }}</span>
+        <span class="shrink-0 text-xs font-normal tabular-nums text-ink-soft">
+          {{
+            filtered.length === artifacts.length
+              ? artifacts.length
+              : filtered.length + "/" + artifacts.length
+          }}
+          件
+        </span>
+      </h2>
+      <fieldset class="segmented shrink-0">
+        <legend class="sr-only">项目查看方式</legend>
+        <button
+          type="button"
+          class="segment px-2 py-1"
+          :aria-pressed="mode === 'gallery'"
+          title="图览"
+          aria-label="图览"
+          @click="mode = 'gallery'"
         >
-        <div>
-          <SearchSelect
-            v-model="status"
-            aria-label="按资源状态筛选"
-            :options="[{ value: '' as const, label: '全部状态' }, ...STATUS_OPTIONS]"
-          />
-        </div>
-        <fieldset class="segmented">
-          <legend class="sr-only">资源展示方式</legend>
-          <button
-            type="button"
-            class="segment"
-            :aria-pressed="mode === 'gallery'"
-            @click="mode = 'gallery'"
+          <LayoutGrid :size="15" />
+        </button>
+        <button
+          type="button"
+          class="segment px-2 py-1"
+          :aria-pressed="mode === 'list'"
+          title="列表与详情"
+          aria-label="列表"
+          @click="mode = 'list'"
+        >
+          <List :size="16" />
+        </button>
+        <button
+          type="button"
+          class="segment flex items-center gap-1 px-2 py-1 text-xs"
+          :aria-pressed="mode === 'brief'"
+          :title="snapshot ? '快照说明' : '当前任务说明'"
+          @click="mode = 'brief'"
+        >
+          <FileText :size="14" aria-hidden="true" />说明
+        </button>
+      </fieldset>
+      <div
+        v-if="artifacts.length && mode !== 'brief'"
+        class="ml-auto flex w-full min-w-0 items-center gap-2 @min-[560px]/detail:w-auto @min-[560px]/detail:flex-1 @min-[560px]/detail:justify-end"
+      >
+        <label
+          class="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-paper-deep/75 px-2 text-ink-soft focus-within:ring-1 focus-within:ring-accent @min-[560px]/detail:max-w-60"
+        >
+          <Search :size="14" aria-hidden="true" class="shrink-0" />
+          <input
+            v-model="search"
+            class="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none"
+            type="search"
+            aria-label="搜索当前资源"
+            placeholder="搜索资源"
           >
-            图览
-          </button>
-          <button
-            type="button"
-            class="segment"
-            :aria-pressed="mode === 'list'"
-            @click="mode = 'list'"
-          >
-            列表
-          </button>
-        </fieldset>
-      </div>
-      <p v-if="previewError" class="text-sm text-ochre" role="status">{{ previewError }}</p>
-      <p v-if="!filtered.length" class="panel p-5 text-sm text-ink-soft" role="status">
-        {{ artifacts.length ? "没有符合条件的资源" : "这里还没有已登记资源" }}
-      </p>
-      <div v-else-if="mode === 'gallery'" class="space-y-6">
-        <section v-for="group in groups" :key="group.label">
-          <div class="mb-2 flex items-baseline gap-2">
-            <h3 class="text-base font-semibold">{{ group.label }}</h3>
-            <span class="text-xs text-ink-soft">{{ group.items.length }} 件</span>
-          </div>
-          <ArtifactGrid :artifacts="group.items" @open="openPreview" @inspect="inspect" />
-        </section>
-      </div>
-      <div v-else class="grid items-start gap-4 lg:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)]">
-        <nav class="panel max-h-[40vh] overflow-y-auto" aria-label="资源列表">
-          <section v-for="group in groups" :key="group.label">
-            <h3
-              class="sticky top-0 border-b border-line bg-paper-deep px-3 py-1.5 text-xs font-medium"
-            >
-              {{ group.label }} · {{ group.items.length }}
-            </h3>
-            <button
-              v-for="artifact in group.items"
-              :key="artifact.id"
-              type="button"
-              class="block w-full border-b border-line px-3 py-2 text-left text-sm hover:bg-accent-soft"
-              :class="selected?.id === artifact.id ? 'bg-accent-soft text-accent' : ''"
-              :aria-pressed="selected?.id === artifact.id"
-              @click="selectedId = artifact.id"
-            >
-              <span class="block truncate">{{ artifact.title }}</span>
-              <span class="block truncate text-xs text-ink-soft">{{ artifact.path }}</span>
-            </button>
-          </section>
-        </nav>
-        <ArtifactDetails
-          v-if="selected"
-          ref="detail"
-          :artifact="selected"
-          :project-id="project.id"
-          :drift="selectedDrift"
-          @open="openPreview"
+        </label>
+        <SearchSelect
+          v-model="status"
+          size="compact"
+          aria-label="按资源状态筛选"
+          class="shrink-0"
+          :options="[{ value: '' as const, label: '全部状态' }, ...STATUS_OPTIONS]"
         />
       </div>
-    </template>
+    </header>
+    <div
+      ref="viewport"
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 @min-[580px]/detail:p-4"
+    >
+      <div v-if="snapshot" class="mb-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-ink-soft">
+        <time :datetime="snapshot.createdAt" class="text-ochre"
+          >历史快照 · {{ formatDateTime(snapshot.createdAt) }}</time
+        >
+        <span v-if="snapshot.note" class="break-all">{{ snapshot.note }}</span>
+        <span v-if="snapshot.drift.changed || snapshot.drift.missing" class="text-ochre">
+          当前文件 {{ snapshot.drift.changed }} 件已变，{{ snapshot.drift.missing }}
+          件缺失。可打开的链接指向当前文件。
+        </span>
+      </div>
+      <p v-if="version?.conflict" class="mb-2 text-xs text-ochre">
+        资源包含不同版本标记，可在资源详情核对路径。
+      </p>
+      <BriefPanel
+        v-if="mode === 'brief'"
+        :content="snapshot ? snapshot.brief.content : project.brief.content"
+        :project-id="project.id"
+        :historical="!!snapshot"
+        :recorded-at="snapshot?.createdAt"
+      />
+      <template v-else>
+        <p v-if="previewError" class="text-sm text-ochre" role="status">{{ previewError }}</p>
+        <p
+          v-if="!filtered.length"
+          class="grid h-full place-items-center text-sm text-ink-soft"
+          role="status"
+        >
+          {{ artifacts.length ? "没有符合条件的资源" : "这里还没有已登记资源" }}
+        </p>
+        <div
+          v-else-if="mode === 'gallery'"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] items-start gap-x-1.5 gap-y-5"
+        >
+          <section
+            v-for="group in groups"
+            :key="group.label"
+            class="grid min-w-0 grid-cols-subgrid"
+            :class="
+              group.items.length === 1
+                ? 'col-span-1'
+                : group.items.length === 2
+                  ? 'col-span-full @min-[380px]/detail:col-span-2'
+                  : 'col-span-full'
+            "
+          >
+            <h3
+              class="col-span-full mb-1.5 flex items-baseline gap-2 px-1 text-xs font-semibold text-ink-soft"
+            >
+              {{ group.label
+              }}<span class="text-[11px] font-normal tabular-nums">{{ group.items.length }}</span>
+            </h3>
+            <ArtifactGrid :artifacts="group.items" @open="openPreview" @inspect="inspect" />
+          </section>
+        </div>
+        <div
+          v-else
+          class="grid items-start gap-3 @min-[540px]/detail:grid-cols-[minmax(10rem,30%)_minmax(0,1fr)]"
+        >
+          <nav
+            class="min-w-0 max-h-44 overflow-y-auto @min-[540px]/detail:max-h-none"
+            aria-label="资源列表"
+          >
+            <section v-for="group in groups" :key="group.label" class="mb-2">
+              <h3 class="sticky top-0 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
+                {{ group.label }} · {{ group.items.length }}
+              </h3>
+              <button
+                v-for="artifact in group.items"
+                :key="artifact.id"
+                type="button"
+                class="block w-full rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-paper aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                :aria-pressed="selected?.id === artifact.id"
+                :title="artifact.title"
+                @click="selectedId = artifact.id"
+              >
+                <span class="block truncate">{{ artifact.title }}</span>
+                <span class="block truncate text-[11px] text-ink-soft">{{ artifact.path }}</span>
+              </button>
+            </section>
+          </nav>
+          <ArtifactDetails
+            v-if="selected"
+            ref="detail"
+            class="@min-[540px]/detail:sticky @min-[540px]/detail:top-0"
+            :artifact="selected"
+            :project-id="project.id"
+            @open="openPreview"
+          />
+        </div>
+      </template>
+    </div>
   </div>
 </template>

@@ -12,6 +12,7 @@ import {
 } from "@lucide/vue";
 import { useClipboard } from "@vueuse/core";
 import { ref } from "vue";
+import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
 import { probeSummary, probeUrl, type Service } from "./api";
 
 const props = defineProps<{ row: Service; disabled: boolean }>();
@@ -40,13 +41,12 @@ const { copy, copied, text } = useClipboard({ legacy: true });
             {{ p.status && !p.ok ? " · 未通过" : "" }}</span
           >
         </div>
-        <a
+        <WorkbenchLink
           v-if="probeUrl(p) && p.ok"
           :href="probeUrl(p)"
-          target="_blank"
-          rel="noreferrer"
+          external
           class="inline break-all font-mono text-xs text-accent"
-          >{{ p.url }} <ArrowUpRight :size="12" class="inline" /></a
+          >{{ p.url }} <ArrowUpRight :size="12" class="inline" /></WorkbenchLink
         >
         <span v-else class="block break-all font-mono text-xs text-ink-soft">{{ p.url }}</span>
         <p v-if="row.kind === 'lifecycle' && p.id === 'backend'" class="text-[11px] text-ink-soft">

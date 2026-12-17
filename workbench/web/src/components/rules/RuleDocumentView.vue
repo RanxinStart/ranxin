@@ -48,7 +48,7 @@ function scrollToHash(): void {
 </script>
 
 <template>
-  <article ref="article" class="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-9">
+  <article ref="article" class="mx-auto max-w-6xl space-y-5 p-3 @min-[650px]:p-5">
     <header class="max-w-4xl">
       <div class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <RouterLink to="/rules" class="hover:text-accent">规则目录</RouterLink>
@@ -59,10 +59,10 @@ function scrollToHash(): void {
         </span>
         <span>{{ detail.document.status }}</span>
       </div>
-      <h1 class="mt-4 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+      <h1 class="mt-2 text-lg leading-tight font-semibold @min-[650px]:text-xl">
         {{ detail.document.title }}
       </h1>
-      <p class="mt-3 text-base leading-7 text-ink-soft">{{ detail.visual.intro }}</p>
+      <p class="mt-2 text-sm leading-6 text-ink-soft">{{ detail.visual.intro }}</p>
       <p class="mt-3 break-all font-mono text-[10px] text-ink-soft">{{ detail.document.source }}</p>
       <RouterLink
         v-if="detail.document.source.endsWith('/AGENTS.md')"

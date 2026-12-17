@@ -11,6 +11,8 @@ mod switcher;
 #[cfg(windows)]
 mod browser;
 #[cfg(windows)]
+mod browser_layout;
+#[cfg(windows)]
 mod preview;
 
 #[cfg(all(windows, feature = "custom-protocol"))]
@@ -55,20 +57,21 @@ fn is_workbench(url: &Url) -> bool {
     })
 }
 
-// 图片等其他产物和本地服务仍交给系统浏览器；工作台 HTML 不回退到此路径。
+// 仅允许工作台原图、下载等非 HTML 资源走系统处理；HTML 和服务页由工作台窗口分派。
 #[cfg(windows)]
-fn browser_target(url: &Url, backend: u16) -> bool {
-    url.scheme() == "http"
-        && matches!(url.host_str(), Some("127.0.0.1" | "localhost"))
-        && url.username().is_empty()
-        && url.password().is_none()
-        && matches!(url.port(), Some(1024..=65535))
-        && (!(matches!(url.port(), Some(4311 | 4320 | 4321)) || url.port() == Some(backend))
-            || (url.path().starts_with("/files/") && !preview::is_html(url)))
+fn browser_target(url: &Url) -> bool {
+    let path = url.path().to_ascii_lowercase();
+    is_app_origin(url)
+        && path.starts_with("/files/projects/")
+        && [
+            ".png", ".webp", ".jpg", ".jpeg", ".gif", ".avif", ".bmp", ".svg", ".json",
+        ]
+        .iter()
+        .any(|ext| path.ends_with(ext))
 }
 
 #[cfg(windows)]
-fn open_browser(url: &Url, backend: u16) {
+fn open_browser(url: &Url) {
     use std::ptr::null;
     #[link(name = "shell32")]
     extern "system" {
@@ -81,7 +84,7 @@ fn open_browser(url: &Url, backend: u16) {
             show: i32,
         ) -> isize;
     }
-    if browser_target(url, backend) {
+    if browser_target(url) {
         let link: Vec<u16> = url.as_str().encode_utf16().chain([0]).collect();
         // SAFETY: 仅传递上方允许的 HTTP URL，无可执行命令、参数或文件路径。
         unsafe {
@@ -134,16 +137,18 @@ fn switch_probe(webview: Webview, active: Option<bool>, details: Option<bool>) -
 #[tauri::command]
 async fn browser_action(
     webview: Webview,
-    rect: Option<[u32; 4]>,
+    rect: Option<[i32; 4]>,
+    dock: Option<Vec<[i32; 5]>>,
+    preview: Option<String>,
     action: String,
     address: Option<String>,
 ) -> Result<(), String> {
     #[cfg(windows)]
     if trusted(&webview) {
-        return browser::act(&webview, &action, address, rect);
+        return browser::act(&webview, &action, address, rect, dock, preview.as_deref());
     }
     #[cfg(not(windows))]
-    let _ = (webview, rect, action, address);
+    let _ = (webview, rect, dock, preview, action, address);
     Err("仅工作台主窗口可以控制浏览器。".into())
 }
 
@@ -188,7 +193,7 @@ fn run() -> Result<(), String> {
                 .unwrap_or_else(|_| "4320".into())
                 .parse::<u16>()?;
             #[cfg(windows)]
-            let preview_app = app.handle().clone();
+            app.manage(preview::Backend(backend));
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
                 .title("燃芯工作台")
                 .inner_size(1280.0, 800.0)
@@ -200,17 +205,13 @@ fn run() -> Result<(), String> {
                 .on_navigation(is_workbench)
                 .on_new_window(move |url, _| {
                     #[cfg(windows)]
-                    if let Some(target) = preview::target(&url, backend) {
-                        preview::open(preview_app.clone(), target);
-                    } else {
-                        open_browser(&url, backend);
-                    }
+                    open_browser(&url);
                     NewWindowResponse::Deny
                 })
                 .on_page_load(|main, payload| {
                     #[cfg(windows)]
                     if matches!(payload.event(), PageLoadEvent::Started) {
-                        let _ = browser::close(main.app_handle());
+                        browser::close_all(main.app_handle());
                         switcher::probe(Some(false));
                         switcher::disable();
                     }
@@ -291,18 +292,19 @@ mod tests {
 
     #[test]
     #[cfg(windows)]
-    fn system_browser_keeps_local_service_and_image_links_only() {
-        let ok = |s| browser_target(&Url::parse(s).unwrap(), 5320);
+    fn system_browser_keeps_workbench_non_html_resources_only() {
+        let ok = |s: &str| browser_target(&Url::parse(s).unwrap());
         assert!(!ok(
             "http://127.0.0.1:4311/files/projects/task/html/preview.html"
         ));
         assert!(!ok(
             "http://127.0.0.1:5320/files/projects/task/html/preview.htm"
         ));
-        assert!(ok(
-            "http://127.0.0.1:4311/files/projects/task/images/cover.png"
-        ));
-        assert!(ok("http://localhost:3258/bizhub/"));
+        assert!(ok(&format!(
+            "http://127.0.0.1:{FRONTEND_PORT}/files/projects/task/images/cover.png"
+        )));
+        assert!(!ok("http://localhost:3258/bizhub/"));
+        assert!(!ok("http://127.0.0.1:3258/app.html"));
         assert!(!ok("http://localhost:4311/api/services"));
         assert!(!ok("https://example.org/"));
         assert!(!ok("http://user:pass@localhost:3258/"));

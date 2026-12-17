@@ -107,6 +107,46 @@ test("allocation, case-independent path boundaries, next, handoff and terminal s
     await expect(task("next", "bob")).rejects.toThrow("没有可领取");
   }));
 
+test("workbench labels are opt-in, validated and preserved across claims and renewal", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    for (const invalid of [
+      "",
+      " ",
+      "x".repeat(49),
+      "apps/hidden",
+      "C:\\Users\\private",
+      "token=secret",
+      "sk-abcdefghijklmn",
+      "Bearer sensitive",
+      "task\nnext",
+      "内容\u202E反转",
+    ])
+      await expect(task("add", "a", "private", "src", "--display", invalid)).rejects.toThrow();
+    await expect(task("add", "a", "private", "src", "--display")).rejects.toThrow();
+    await expect(task("add", "a", "private", "--display", "无范围")).rejects.toThrow();
+    await expect(task("add", "a", "private", "src", "--display", "新任务", "lib")).rejects.toThrow();
+    expect(await listTasks(root)).toEqual([]);
+    await task("add", "a", "private", "src", "lib", "--display", " 检查工作动态 ");
+    await task("claim", "a", "alice");
+    const [active] = await listTasks(root);
+    expect(active).toMatchObject({
+      paths: ["src", "lib"],
+      title: "private",
+      displayName: "检查工作动态",
+      status: "active",
+    });
+    await expect(task("renew", "a", "bob", "--display", "接管")).rejects.toThrow("其他代理");
+    await task("renew", "a", "alice", "--display", "验证工作动态");
+    await task("done", "a", "alice");
+    expect((await listTasks(root))[0]).toMatchObject({
+      status: "done",
+      baseline: active.baseline,
+      displayName: "验证工作动态",
+      title: "private",
+    });
+  }));
+
 test("claim attribution includes only the assigned path and its descendants", () => {
   const paths = ["apps/ranxin-view/web", "README.md"];
   expect(inScope("ranxin-view\\WEB\\index.ts", paths)).toBe(true);

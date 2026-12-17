@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ArrowLeft, ArrowRight, Globe2, House, RotateCw, X } from "@lucide/vue";
 import { useStorage } from "@vueuse/core";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useEmbeddedBrowser } from "@/composables/useEmbeddedBrowser";
 import { browserAddress, browserSites } from "@/lib/browserAddress";
+import { browserRequest } from "@/lib/webTargets";
 
 const address = ref("");
 const busy = ref(false);
-const { bridge, error, shown, home, launched, navigate, control } = useEmbeddedBrowser(address);
+const { bridge, error, shown, home, launched, navigate, control, whenVisible } =
+  useEmbeddedBrowser(address);
 const saved = useStorage<string[]>("ranxin:v5:browser:recent-origins:1", []);
 const recent = computed(() => browserSites(saved.value));
 async function act(action: "navigate" | "back" | "forward" | "reload", raw = address.value) {
@@ -39,6 +41,20 @@ async function act(action: "navigate" | "back" | "forward" | "reload", raw = add
     busy.value = false;
   }
 }
+watch(
+  [browserRequest, busy],
+  ([url, working], _, cleanup) => {
+    if (!url || working || !bridge) return;
+    cleanup(
+      whenVisible(() => {
+        if (browserRequest.value !== url) return;
+        browserRequest.value = undefined;
+        void act("navigate", url.href);
+      }),
+    );
+  },
+  { immediate: true, flush: "post" },
+);
 </script>
 
 <template>

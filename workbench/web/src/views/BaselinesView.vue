@@ -1,24 +1,43 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import { compareBaselines, errorMessage, fetchActivity, fetchBaselines } from "@/api";
+import { RefreshCw } from "@lucide/vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { compareBaselines, errorMessage, fetchBaselines } from "@/api";
 import CoordinationBoard from "@/components/baselines/CoordinationBoard.vue";
 import TaskActivity from "@/components/baselines/TaskActivity.vue";
+import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
-import type { ActivityDto, BaselineReportDto } from "@/types/aiTasks";
+import { useTaskActivity } from "@/composables/useTaskActivity";
+import type { BaselineReportDto } from "@/types/aiTasks";
 
 interface Baseline {
   name: string;
   time: number;
 }
-const board = ref<InstanceType<typeof CoordinationBoard>>(),
-  comparisonTitle = ref<HTMLElement>();
-function compareManual(name: string) {
-  if (busy.value) return;
-  void load(true, name);
-  comparisonTitle.value?.scrollIntoView({ block: "start" });
+const route = useRoute();
+const panels = { queue: "任务队列", manual: "协作记录", compare: "基线比较" };
+const panel = ref<keyof typeof panels>(route.query.manual ? "manual" : "queue");
+const board = ref<InstanceType<typeof CoordinationBoard>>();
+const comparison = ref<HTMLElement>();
+watch(
+  () => route.query.manual,
+  (manual) => {
+    panel.value = manual ? "manual" : "queue";
+  },
+);
+function switchPanel(key: keyof typeof panels) {
+  panel.value = key;
+  if (key === "compare" && !report.value && !busy.value) void load(true);
 }
-const activity = ref<ActivityDto>();
-const activityError = ref("");
+async function compareTask(name: string) {
+  if (busy.value) return;
+  panel.value = "compare";
+  void load(true, name);
+  await nextTick();
+  comparison.value?.scrollTo({ top: 0 });
+  comparison.value?.focus({ preventScroll: true });
+}
+const { activity, activityError, refreshActivity } = useTaskActivity();
 const refreshing = ref(false);
 const items = ref<Baseline[]>([]),
   base = ref(""),
@@ -81,44 +100,67 @@ async function load(initial = false, selected?: string) {
 async function refresh() {
   if (refreshing.value || busy.value) return;
   refreshing.value = true;
-  void board.value?.refresh();
-  activityError.value = "";
-  const comparison = load(true);
+  const coordination = board.value?.refresh();
+  const reload = panel.value === "compare" || report.value ? load(true) : undefined;
   try {
-    activity.value = await fetchActivity();
-  } catch (e) {
-    activity.value = undefined;
-    activityError.value = errorMessage(e);
+    await Promise.all([refreshActivity(), coordination, reload]);
   } finally {
-    await comparison;
     refreshing.value = false;
   }
 }
 onMounted(refresh);
 </script>
 <template>
-  <div class="@container h-full overflow-auto">
-    <main class="space-y-6 p-4 @min-[880px]:p-7">
-      <header class="flex flex-wrap gap-3 items-center justify-between">
-        <div>
-          <h1 class="mb-1 text-3xl font-semibold">AI 任务</h1>
-          <p class="text-ink-soft">查看任务、检查结果与基线差异。复制请求后交给 AI 执行。</p>
-        </div>
-        <button type="button" class="btn-quiet" :disabled="refreshing || busy" @click="refresh">
-          {{ refreshing ? "刷新中…" : "刷新全部" }}
+  <AppWorkspace label="AI 任务" :scroll="false">
+    <template #toolbar>
+      <fieldset
+        aria-label="任务视图"
+        class="flex rounded-lg border border-line bg-paper-deep/60 p-0.5 text-xs"
+      >
+        <button
+          v-for="(title, key) in panels"
+          :key="key"
+          type="button"
+          class="rounded-md px-2 py-1 text-ink-soft hover:text-ink aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:text-accent aria-pressed:shadow-sm @min-[500px]/app:px-3"
+          :aria-pressed="panel === key"
+          @click="switchPanel(key)"
+        >
+          {{ title }}
         </button>
-      </header>
-      <CoordinationBoard ref="board" @compare="compareManual" />
-      <p v-if="activityError" role="alert" class="text-ochre">{{ activityError }}</p>
-      <TaskActivity
-        v-else-if="activity"
-        :data="activity"
-        :busy="busy"
-        @compare="load(true, $event)"
-      />
-      <p v-else role="status">正在读取任务与检查历史…</p>
-      <h2 ref="comparisonTitle" class="text-xl font-semibold">基线比较</h2>
-      <div class="flex flex-wrap items-center gap-4">
+      </fieldset>
+      <button
+        type="button"
+        aria-label="刷新任务与已加载的记录"
+        class="btn-quiet ml-auto"
+        :disabled="refreshing || busy"
+        @click="refresh"
+      >
+        <RefreshCw
+          :size="14"
+          :class="{ 'motion-safe:animate-spin': refreshing }"
+          aria-hidden="true"
+        />
+        <span class="hidden @min-[390px]/app:inline">{{ refreshing ? "刷新中…" : "刷新" }}</span>
+      </button>
+    </template>
+    <div v-show="panel === 'queue'" class="h-full min-w-0 overflow-auto">
+      <p v-if="activityError" role="alert" class="p-4 text-ochre">{{ activityError }}</p>
+      <TaskActivity v-else-if="activity" :data="activity" :busy="busy" @compare="compareTask" />
+      <p v-else role="status" class="p-4 text-ink-soft">正在读取任务与检查历史…</p>
+    </div>
+    <div v-show="panel === 'manual'" class="h-full min-w-0 overflow-auto">
+      <CoordinationBoard ref="board" :comparing="busy" @compare="compareTask" />
+    </div>
+    <section
+      ref="comparison"
+      v-show="panel === 'compare'"
+      tabindex="-1"
+      aria-label="基线比较"
+      class="h-full overflow-auto outline-none"
+    >
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2 border-b border-line bg-paper/40 p-3 @min-[560px]/app:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]"
+      >
         <div class="grid min-w-0 gap-1">
           <span class="text-xs text-ink-soft">起点</span>
           <SearchSelect
@@ -127,11 +169,11 @@ onMounted(refresh);
             :options="options"
             aria-label="起点基线"
             placeholder="选择基线"
-            class="max-w-[min(68vw,320px)]"
+            class="w-full"
             @change="load()"
           />
         </div>
-        <span>→</span>
+        <span class="pb-2 text-ink-soft">→</span>
         <div class="grid min-w-0 gap-1">
           <span class="text-xs text-ink-soft">终点</span>
           <SearchSelect
@@ -139,31 +181,28 @@ onMounted(refresh);
             :disabled="busy"
             :options="[{ value: '', label: '当前工作区' }, ...options]"
             aria-label="终点基线"
-            class="max-w-[min(68vw,320px)]"
+            class="w-full"
             @change="load()"
           />
         </div>
         <button
           type="button"
-          class="rounded-lg bg-accent px-4 py-2 text-surface"
+          class="btn col-span-full justify-self-end @min-[560px]/app:col-span-1"
           :disabled="busy"
           @click="load(!base)"
         >
           重新比较
         </button>
       </div>
-      <p v-if="error" role="alert" class="text-ochre">{{ error }}</p>
-      <p v-else-if="busy" role="status">正在核对文件指纹…</p>
-      <p v-else-if="!items.length">
+      <p v-if="error" role="alert" class="p-4 text-ochre">{{ error }}</p>
+      <p v-else-if="busy" role="status" class="p-4 text-ink-soft">正在核对文件指纹…</p>
+      <p v-else-if="!items.length" class="p-4 text-ink-soft">
         还没有基线。在仓库根目录运行 bun run ai:begin 任务名 后重新比较。
       </p>
-      <div
-        v-else-if="report"
-        class="grid @min-[880px]:grid-cols-[minmax(0,1fr)_280px] items-start gap-7"
-      >
-        <section class="panel min-w-0 p-5">
+      <div v-else-if="report" class="grid @min-[780px]/app:grid-cols-[minmax(0,1fr)_17rem]">
+        <section class="min-w-0 p-3">
           <div class="mb-4 flex flex-wrap gap-3 items-center justify-between">
-            <div class="flex gap-4">
+            <div class="flex flex-wrap gap-3 text-xs">
               <strong>{{ rows.length }} 个文件</strong
               ><span v-for="(label, k) in labels" :key="k" class="text-ink-soft"
                 >{{ label }} {{ rows.filter((r) => r.status === k).length }}</span
@@ -192,7 +231,9 @@ onMounted(refresh);
             >
           </div>
         </section>
-        <aside class="sticky top-6 space-y-4">
+        <aside
+          class="min-w-0 space-y-3 break-all border-t border-line bg-paper/40 p-3 text-xs @min-[780px]/app:border-t-0 @min-[780px]/app:border-l"
+        >
           <h2 class="font-semibold">基线覆盖</h2>
           <div v-for="point in points" :key="point.key" class="text-sm text-ink-soft">
             <strong class="text-ink">{{ point.label }} · {{ point.id.slice(0, 7) }}</strong>
@@ -226,6 +267,6 @@ onMounted(refresh);
           </details>
         </aside>
       </div>
-    </main>
-  </div>
+    </section>
+  </AppWorkspace>
 </template>

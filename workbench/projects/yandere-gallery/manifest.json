@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "yandere-gallery",
+  "title": "Yande 图集浏览器",
+  "status": "draft",
+  "createdAt": "2026-12-16T05:29:52.489Z",
+  "updatedAt": "2026-12-16T05:31:26.102Z",
+  "artifacts": [
+    {
+      "id": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
+      "path": "html/v1/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-16T05:30:54.541Z",
+      "sha256": "f1e920c6bb3d714ddc95db9dd8393668e3c9a5123c235a58dcca6780f03dffe9",
+      "bytes": 7728
+    },
+    {
+      "id": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+      "path": "html/v1/server.js",
+      "title": "server.js",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-16T05:31:10.051Z",
+      "sha256": "ee7c6769c9894dbdd7ccb435a6944918deb6b8cb4ac0e26cb376a27473563fff",
+      "bytes": 1229
+    },
+    {
+      "id": "a-37596e9d-f37c-434e-baba-0225adb72870",
+      "path": "html/v1/启动图集.bat",
+      "title": "启动图集.bat",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-16T05:31:26.102Z",
+      "sha256": "a94f6c1c6b38e88f7b406af449653b4a653bca99c6c69e30c105ab5a53357c66",
+      "bytes": 75
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-16T05:29:52.489Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-16T05:30:54.541Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "f1e920c6bb3d714ddc95db9dd8393668e3c9a5123c235a58dcca6780f03dffe9"
+    },
+    {
+      "at": "2026-12-16T05:31:10.052Z",
+      "action": "artifact-registered",
+      "artifactId": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+      "path": "html/v1/server.js",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ee7c6769c9894dbdd7ccb435a6944918deb6b8cb4ac0e26cb376a27473563fff"
+    },
+    {
+      "at": "2026-12-16T05:31:26.102Z",
+      "action": "artifact-registered",
+      "artifactId": "a-37596e9d-f37c-434e-baba-0225adb72870",
+      "path": "html/v1/启动图集.bat",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a94f6c1c6b38e88f7b406af449653b4a653bca99c6c69e30c105ab5a53357c66"
+    }
+  ]
+}

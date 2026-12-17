@@ -819,7 +819,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "用 projects.json 定位仓内工程；工作台创作和登记工程先看工作台项目规则，再进目标局部。规则改动同步正文、语义展示和版本。",
-    "reviewedSourceHash": "ac5aa040e74094fd59c220cb48d1a435338a522ad8e2afadcde434debb1e8a14",
+    "reviewedSourceHash": "e6f40edbde41459cf0996cb67ea6d9e19086f97663e8846d9b3d627f0bca70ff",
     "sections": [
       {
         "id": "read",
@@ -832,7 +832,7 @@
           },
           {
             "title": "核对任务边界",
-            "body": "用 projects.json 定位项目；写入类工程任务以唯一任务 ID 记录与对照基线，纯问答不建快照。"
+            "body": "用 projects.json 定位；需跟踪的多步写入进真实 AI 队列，领取即建基线；其他写入按唯一任务 ID 建基线，纯问答不登记。"
           },
           {
             "title": "识别任务",
@@ -1162,7 +1162,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "dcc45899c926e13065b7603d29a101f280d1f7d04ff16e4641fcaf79eab8657d",
+    "reviewedSourceHash": "ff53868b7e99625ec64ef91d281747b0ecb4ceb37cb9c8620f29e166905520e6",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1291,12 +1291,12 @@
         "items": [
           {
             "title": "分类大纲",
-            "body": "六个大类可继续细分；每一类都保留用途说明。",
+            "body": "首页依次展示决策与边界、项目与交付、编码与实现、参考与历史。依赖白名单首列；决策用用途卡片，细则用紧凑列表。",
             "boundary": "分类不改变规则优先级"
           },
           {
             "title": "完整文档",
-            "body": "每份文档一个位置，可搜索分类、用途、状态和路径。",
+            "body": "每份文档一处归类；侧栏可按大类或细分类搜索，窄屏用可收起目录。",
             "boundary": "启停与修改通过 AI 对话"
           },
           {
@@ -1306,7 +1306,7 @@
           },
           {
             "title": "稳定定位",
-            "body": "#directory 打开全部；#catalog-分类ID 直达相应集合。",
+            "body": "规则库入口为 /rules；/rules/<文档ID>#<章节> 直达文档和语义区。",
             "boundary": "不依赖列表序号"
           }
         ]
@@ -1444,7 +1444,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "5be9bd301239ebeeda6c292d79def50e681d95c8cb95c3084560f05c5e27ccd6",
+    "reviewedSourceHash": "913441d0614e67574f630d13f0be735c9961f539c4a34b0d78f91954cf4753a8",
     "sections": [
       {
         "id": "common",
@@ -1454,6 +1454,11 @@
           {
             "title": "确认范围",
             "body": "检查工作区，读取局部规则与标准"
+          },
+          {
+            "title": "登记真实在途任务",
+            "body": "ai:task add 登记并给可展示短标题；开始才 claim，核验后报告基线并 done。ai:begin 本身不显示为任务。",
+            "boundary": "不导入或编造外部会话与旧任务，不把私有内容当桌面标题。"
           },
           {
             "title": "最小必要实现",
@@ -5791,8 +5796,8 @@
   },
   "workbench-local": {
     "kind": "local",
-    "intro": "工程从已登记入口进入；创作空间按文件夹组织二级 App，内容以任务清单为准。",
-    "reviewedSourceHash": "fa69b28d66c0ea7ebec1c0e929740b20e8e6c98b3055b82c275bec1820d5e33f",
+    "intro": "工程从已登记入口进入；桌面创作文件夹展示已登记项目，项目按工作台 App 规范开窗。",
+    "reviewedSourceHash": "bd0237c6fa0a9e216f37b3e526822125c4008e2d1d9008bbaf3f3ac0647b9911",
     "sections": [
       {
         "id": "workspace",
@@ -5869,14 +5874,19 @@
         "type": "layers",
         "items": [
           {
-            "title": "创作 App 文件夹",
-            "body": "默认图标网格，可切换封面图览和列表，保留状态、版本、关键词和待落盘筛选。",
-            "boundary": "只显示已登记创作项目，不自动上架到正式 App。"
+            "title": "桌面创作文件夹",
+            "body": "通用 App 文件夹只展示调用方已排序的条目，不扫描目录。创作项目默认按登记的修改时间倒序，可切换最近创建；图标、封面和列表共用顺序。",
+            "boundary": "当前是虚拟分组，不移动文件；文件夹不进入任务栏或 Alt+Tab。"
           },
           {
-            "title": "每个项目有独立窗口",
-            "body": "以项目 ID 打开二级 App；打开时可在任务栏和 Alt+Tab 切换，关闭后消失。版本和快照保持各自状态。",
-            "boundary": "不改变项目及作品状态，不授予运行或发布权限。"
+            "title": "文件夹尺寸、动效与状态",
+            "body": "外框宽高固定，只在小视口缩小；切换视图、筛选和加载时不跳尺寸，长内容内部滚动。展开与收起有短动效，并遵循减少动态效果偏好。",
+            "boundary": "请求中显示加载；成功以后区分未登记与无搜索结果；请求失败可重试。检查窄屏和各状态切换。"
+          },
+          {
+            "title": "项目按 App 规范开窗",
+            "body": "以项目 ID 打开二级 App；用应用工具区、版本/快照导航和资源区，不套站点详情页。仅已开的项目进入任务栏与 Alt+Tab。",
+            "boundary": "原始 HTML 仍用沙箱预览；保存、预览不等于运行、上架或发布。"
           },
           {
             "title": "浏览和核对资源",
@@ -5920,7 +5930,7 @@
           },
           {
             "title": "Bun 与 Vue",
-            "body": "工作台管理 App、路由和业务 API；开发 4311/4320，正式宿主的 built 或 live 均用 4321。",
+            "body": "工作台管理 App、路由和业务 API；桌面版默认验收，前端改动先构建，再在无未保存编辑时刷新已运行的桌面版并检查。",
             "boundary": "只绑定 127.0.0.1，无账号鉴权，不部署、不接 Gateway 和业务数据库。"
           },
           {
@@ -5935,13 +5945,18 @@
           },
           {
             "title": "HTML 沙箱",
-            "body": "已登记 HTML 继续用 CSP 沙箱预览；后端原型走项目自己的服务。",
-            "boundary": "预览不继承系统权限或工作台写操作。依赖 fetch、localStorage 或后端的原型使用独立开发服务器。"
+            "body": "Windows 中显式打开已登记 HTML，以独立 WebView2 在工作台内显示；不打开系统窗口或 iframe。",
+            "boundary": "保留 CSP 沙箱，无工作台 IPC 或 API；重启不自动执行。需要后端、网络请求或存储的原型走项目服务。"
           },
           {
             "title": "外部浏览器",
-            "body": "外部网页在同一宿主窗口内的独立 WebView2 顶层文档加载，而不是 iframe 或默认额外窗口。",
-            "boundary": "原生命令只授予可信主视图；远端无 IPC 权限。验收顶层加载、遮挡恢复、网页聚焦时的 Alt+Tab 和主窗失焦交还系统。"
+            "body": "外部网页用同一宿主的 WebView2 顶层加载，保持内窗内容区的尺寸。窗口跨 Dock 时，仅避让实际浮岛，不把网页裁成 Dock 上方的一段。",
+            "boundary": "远端和 HTML 视图均无工作台 IPC。验收不同尺寸、Dock 交叠、弹层、还原及应用切换。"
+          },
+          {
+            "title": "内置 App 的窗口布局",
+            "body": "紧凑工具栏和主要工作区复用 AppWorkspace；列表检视、画布和规则阅读按任务组织。窗口缩窄保留核心操作。",
+            "boundary": "不复制网页页头，不删除已有功能或扩大权限；外部网页和 HTML 沿用隔离预览。"
           }
         ]
       },
@@ -6535,6 +6550,11 @@
             "title": "Rust 记忆后端",
             "body": "Axum / Tokio / SQLx / reqwest / JWT 与序列化日志依赖；fastembed 7.7.0 CPU ONNX，crate 固定 Rust 1.92.0。",
             "boundary": "仅批准 memory 迁移用途；原模型缓存与数值兼容须独立验证，不静默替换向量空间。"
+          },
+          {
+            "title": "工作台 Windows 预览隔离",
+            "body": "webview2-com 0.38.0，沿用 Tauri 已锁定版本。在预览 WebView2 导航前注册请求隔离。",
+            "boundary": "只允许工作台的 Windows 原生宿主使用；不扩大任何项目或预览权限。"
           }
         ]
       },
@@ -6575,7 +6595,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "a64389d4cad4dddedb5c405611c82169c9ce1f5883031eef67177b5dcceb9df7"
+    "reviewedSourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18"
   },
   "fn-component-gen": {
     "kind": "rule",

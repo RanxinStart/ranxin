@@ -8,6 +8,7 @@ import { errorMessage } from "@/api";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { manualTasks } from "@/composables/useCoordination";
 
+defineProps<{ comparing: boolean }>();
 const emit = defineEmits<{ compare: [baseline: string] }>();
 const project = inject<Ref<string>>("v5Project", ref(""));
 const route = useRoute();
@@ -96,10 +97,10 @@ onMounted(refresh);
 defineExpose({ refresh });
 </script>
 <template>
-  <section class="panel overflow-hidden">
-    <header class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+  <section class="flex min-h-full min-w-0 flex-col @min-[760px]/app:h-full">
+    <header class="flex flex-wrap items-center shrink-0 gap-2 border-b border-line px-3 py-2">
       <Users :size="18" class="text-accent" />
-      <h2 class="font-semibold">
+      <h2 class="text-sm font-semibold">
         协作记录 <span class="font-mono text-xs text-ink-soft">{{ visible.length }}</span>
       </h2>
       <span class="text-xs text-ink-soft">本机只读 · 未连接外部执行器</span>
@@ -107,7 +108,7 @@ defineExpose({ refresh });
         v-if="rows.length"
         v-model="text"
         aria-label="筛选任务"
-        class="min-w-0 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs md:ml-auto"
+        class="min-w-0 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs @min-[700px]/app:ml-auto"
         placeholder="目标、执行方、状态"
       >
       <button
@@ -123,14 +124,20 @@ defineExpose({ refresh });
       </button>
     </header>
     <p v-if="error" role="alert" class="px-5 pt-4 text-ochre">{{ error }}</p>
-    <div v-if="current" class="grid min-w-0 @min-[880px]:grid-cols-[minmax(260px,32%)_1fr]">
-      <div class="max-h-96 divide-y divide-line overflow-auto border-line lg:border-r">
+    <div
+      v-if="current"
+      class="grid min-h-0 min-w-0 flex-1 grid-cols-1 @min-[760px]/app:grid-cols-[minmax(260px,32%)_minmax(0,1fr)] @min-[760px]/app:grid-rows-1"
+    >
+      <div
+        class="max-h-64 divide-y divide-line overflow-auto border-line bg-paper/50 @min-[760px]/app:max-h-none @min-[760px]/app:border-r"
+      >
         <button
           v-for="row in visible"
           type="button"
           :key="row.id"
           @click="selected = row.id"
-          class="grid w-full gap-1 px-5 py-3 text-left hover:bg-paper"
+          :aria-pressed="row.id === current.id"
+          class="grid w-full grid-cols-1 gap-1 px-3 py-2 text-left hover:bg-paper"
           :class="{ 'bg-accent-soft': row.id === current.id }"
         >
           <span class="truncate font-medium">{{ row.goal }}</span>
@@ -140,7 +147,9 @@ defineExpose({ refresh });
           >
         </button>
       </div>
-      <article class="min-w-0 space-y-3 break-words p-5 text-[13px]">
+      <article
+        class="min-w-0 space-y-3 [overflow-wrap:anywhere] p-4 text-[13px] @min-[760px]/app:overflow-auto"
+      >
         <h3 class="font-semibold">{{ current.goal }}</h3>
         <p class="text-xs text-ink-soft">
           {{ current.project }} · {{ current.owner }} · {{ states[current.state] }} · v{{
@@ -166,6 +175,7 @@ defineExpose({ refresh });
         <button
           type="button"
           v-if="current.baseline"
+          :disabled="comparing"
           class="inline-flex items-center gap-2 text-accent"
           @click="emit('compare', current.baseline)"
         >
@@ -184,7 +194,10 @@ defineExpose({ refresh });
             : "暂无本地协作记录。可复制 AI 请求，交给执行工具检查任务与变更。"
       }}
     </p>
-    <div v-if="preview" class="border-t border-line bg-paper p-5">
+    <div
+      v-if="preview"
+      class="border-t border-line bg-paper p-3 @min-[760px]/app:max-h-[40%] @min-[760px]/app:overflow-auto"
+    >
       <pre class="whitespace-pre-wrap break-all text-[13px]">{{request}}</pre>
       <p class="mt-2 text-xs text-ink-soft">请在发送前核对内容，工作台不会自动发送。</p>
     </div>

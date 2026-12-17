@@ -28,8 +28,8 @@ export async function fetchMap(): Promise<ProjectMap> {
   return (await client.get<ProjectMap>("/project-map")).data;
 }
 
-export async function fetchProjects(): Promise<ProjectSummary[]> {
-  const { data } = await client.get<{ projects: ProjectSummary[] }>("/projects");
+export async function fetchProjects(signal?: AbortSignal): Promise<ProjectSummary[]> {
+  const { data } = await client.get<{ projects: ProjectSummary[] }>("/projects", { signal });
   return data.projects;
 }
 

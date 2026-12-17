@@ -9,6 +9,14 @@
 3. 在对应目录执行相关构建与行为验证，记录命令、结果及未能执行的原因。
 4. 检查 diff 和文档一致性，交付可审阅结果；发布只在已授权时执行。
 
+### 本机 AI 任务登记
+
+工作台桌面「AI 任务」读取本仓库的实际 `ai:task` 队列；`ai:begin` 只是 Git 基线，不会生成任务条目。已受领、用户要看进度或需要协调的多步写入任务，在首次改码前登记；不自动导入外部对话、浏览记录或未核实的旧任务。登记和领取都不启动服务或通知外部代理。
+
+1. 用 `bun run ai:task add <ID> <内部标题> <仓内相对路径...> --display <桌面短标题>` 登记真实任务。标题只写必要的工作内容；桌面标题需适合本机展示，不写凭证、私人对话、路径或日志。旧记录无展示名时只显示 ID。
+2. 实际开始才执行 `bun run ai:task claim <ID> <代理标识>`，记录返回的 `entry.baseline`；不把尚未开始的任务标成执行中。
+3. 结束前按任务执行检查，用 `bun run ai:report <entry.baseline>` 对照变更，实际完成才执行 `bun run ai:task done <ID> <代理标识>`；暂时交回用 release，取消用 cancel。查状态用 `bun run ai:task list`，不用截图或口述代替读回。
+
 ## 2. 新增子系统
 
 1. 读取 [架构](../standards/architecture.md)、[Docker](../standards/docker架构标准.md)、[项目结构](../standards/backend-frontend-structure.md)；涉及数据库、鉴权或凭证时再读对应标准。

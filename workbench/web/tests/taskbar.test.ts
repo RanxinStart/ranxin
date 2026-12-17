@@ -6,6 +6,7 @@ import {
   dockTarget,
   findApp,
   findWindowApp,
+  studioIconFor,
   taskbarOrder,
   validPins,
 } from "../src/components/desktop/desktopApps";
@@ -13,12 +14,12 @@ import {
 const windows = (...ids: string[]) => ids;
 
 test("任务栏在激活、恢复时保持位置，新窗口追加到尾部", () => {
-  const initial = taskbarOrder([], windows("/git", "/studio", "/services"));
-  const raised = taskbarOrder(initial, windows("/studio", "/services", "/git"));
-  expect(raised).toEqual(["/git", "/studio", "/services"]);
-  expect(taskbarOrder(raised, windows("/services", "/git", "/studio", "/rules"))).toEqual([
+  const initial = taskbarOrder([], windows("/git", "/browser", "/services"));
+  const raised = taskbarOrder(initial, windows("/browser", "/services", "/git"));
+  expect(raised).toEqual(["/git", "/browser", "/services"]);
+  expect(taskbarOrder(raised, windows("/services", "/git", "/browser", "/rules"))).toEqual([
     "/git",
-    "/studio",
+    "/browser",
     "/services",
     "/rules",
   ]);
@@ -106,4 +107,23 @@ test("Dock and Alt+Tab exclude closed pins but retain minimized windows", () => 
   expect(items[1]?.target?.id).toBe("/rules");
   expect(items[1]?.target?.minimized).toBe(true);
   expect(dockItems(["/services"], [], new Map())).toEqual([]);
+});
+
+test("创作空间只做文件夹，不恢复旧窗口或进入 Dock / Alt+Tab", () => {
+  expect(findApp("/studio")?.label).toBe("创作空间");
+  expect(validPins(["/studio"])).toEqual(["/studio"]);
+  expect(findWindowApp("/studio")).toBeUndefined();
+  expect(findWindowApp("/studio?view=list#recent")).toBeUndefined();
+  const stale = {
+    id: "/studio",
+    path: "/studio",
+    label: "创作空间",
+    active: true,
+    minimized: false,
+  };
+  expect(dockApps([stale]).size).toBe(0);
+  expect(dockItems(["/studio"], ["/studio"], new Map([["/studio", [stale]]]))).toEqual([]);
+  const icon = studioIconFor("demo");
+  expect(findWindowApp("/projects/demo?snapshot=s1", "重命名")).toMatchObject(icon);
+  expect(findWindowApp("/projects/demo?version=v2")).toMatchObject(icon);
 });

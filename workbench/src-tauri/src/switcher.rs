@@ -386,7 +386,9 @@ fn emit(event: &str, value: &'static str) -> bool {
         // 网页和工作台共用顶层 HWND，切换时让可信主 WebView 接收焦点和后续按键。
         if event == "workbench-switch"
             && matches!(value, "next" | "previous")
-            && tauri::Manager::get_webview(&window, "web-browser").is_some()
+            && tauri::Manager::webviews(&window)
+                .keys()
+                .any(|label| label == "web-browser" || crate::preview::valid_label(label))
         {
             let _ = window.as_ref().set_focus();
         }

@@ -2,15 +2,14 @@
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Circle,
   CircleDot,
   Copy,
   Folder,
-  Info,
   LoaderCircle,
   RefreshCw,
   RotateCw,
@@ -24,6 +23,8 @@ import { useClipboard, useElementSize, useStorage } from "@vueuse/core";
 import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
+import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
+import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import {
   active,
   fault,
@@ -49,7 +50,8 @@ const project = inject<Ref<string>>("v5Project", ref(""));
 const route = useRoute();
 const root = ref<HTMLElement>(),
   inspector = ref<HTMLElement>();
-const { width, height } = useElementSize(root);
+const { width } = useElementSize(root);
+const split = computed(() => width.value >= 810);
 const { copy } = useClipboard();
 const search = ref(""),
   filter = ref("all"),
@@ -150,6 +152,12 @@ const empty = computed(() => {
   );
 });
 const current = computed(() => rows.value.find((s) => s.dir === selected.value) ?? rows.value[0]);
+const inspecting = computed(() => detail.value && !split.value && !!current.value);
+watch(
+  () => current.value?.dir,
+  () => inspector.value?.scrollTo({ top: 0 }),
+  { flush: "post" },
+);
 const events = computed(() =>
   data.value.events.filter((e) => current.value && e.id === current.value.dir),
 );
@@ -222,7 +230,7 @@ function show(s: Service) {
   selected.value = s.dir;
   detail.value = true;
   focusSource = document.activeElement as HTMLElement;
-  if (width.value < 1120) nextTick(() => inspector.value?.focus());
+  if (!split.value) nextTick(() => inspector.value?.focus());
 }
 function dismiss() {
   detail.value = false;
@@ -264,7 +272,6 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
   } catch {
     note.value = "复制失败，请手动复制下方请求。尚未发送。";
   }
-  root.value?.scrollTo({ top: 0 });
 }
 async function ask(action: string, items: Service[], withBatch?: boolean) {
   if (asking.value || sending.value || offline.value || !items.length) return;
@@ -337,35 +344,44 @@ function changeTab(value: boolean) {
   reset();
   external.value = value;
 }
+function serviceAddress(port: number | undefined) {
+  return port ? "http://127.0.0.1:" + port : undefined;
+}
 </script>
 <template>
-  <div ref="root" class="@container h-full w-full min-w-0 overflow-auto bg-paper">
-    <div class="space-y-3 p-3 @3xl:p-4 @6xl:p-5">
-      <header class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-[22px] font-semibold tracking-tight">本地服务</h1>
+  <div ref="root" class="h-full w-full min-w-0 bg-paper">
+    <AppWorkspace label="本地服务" :scroll="false">
+      <template #toolbar>
+        <div class="segmented shrink-0">
           <button
-            v-if="project && !external"
+            v-for="tab in [false, true]"
+            :key="String(tab)"
             type="button"
-            class="flex max-w-60 items-center gap-2 rounded-md bg-accent-soft px-2 py-1 text-xs text-accent"
-            title="清除项目范围"
-            @click="project = ''"
+            :aria-pressed="external === tab"
+            class="segment flex items-center gap-1.5 px-2 py-1"
+            @click="changeTab(tab)"
           >
-            <span class="truncate">{{ mine?.name ?? project }}</span><X :size="14" />
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 text-xs text-ink-soft"
-            title="立即刷新，每 4 秒自动同步"
-            @click="refresh()"
-          >
-            <RefreshCw :size="13" />{{ offline ? "刷新失败" : last || "同步中" }}
+            {{ tab ? "其他项目" : "我的项目"
+            }}<span class="text-xs tabular-nums text-ink-soft">{{
+              tab ? others : data.projects.length
+            }}</span>
           </button>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+
+        <button
+          v-if="project && !external"
+          type="button"
+          class="flex max-w-60 items-center gap-2 rounded-md bg-accent-soft px-2 py-1 text-xs text-accent"
+          title="清除项目范围"
+          @click="project = ''"
+        >
+          <span class="truncate">{{ mine?.name ?? project }}</span><X :size="14" />
+        </button>
+
+        <div class="ml-auto flex flex-wrap items-center gap-1">
           <button
             type="button"
-            class="btn-quiet"
+            class="btn-quiet px-2 py-1.5 text-xs"
             :disabled="!managed.length || sending || !!offline"
             title="仅停止工作台托管的进程，跳过独立监测与项目脚本"
             @click="ask('stopAll', managed)"
@@ -374,139 +390,141 @@ function changeTab(value: boolean) {
           </button>
           <button
             type="button"
-            class="btn"
+            class="btn px-2 py-1.5 text-xs"
+            title="复制 AI 登记请求"
             :disabled="sending || !!offline || asking"
             @click="requestAI('add', external ? '' : project)"
           >
-            <Copy :size="16" />复制 AI 登记请求
+            <Copy :size="16" /><span class="hidden @min-[420px]/app:inline">复制 AI 登记请求</span
+            ><span class="@min-[420px]/app:hidden">复制登记</span>
           </button>
         </div>
-      </header>
-      <div class="flex items-center gap-6 border-b border-line">
-        <button
-          v-for="tab in [false, true]"
-          :key="String(tab)"
-          type="button"
-          :aria-pressed="external === tab"
-          class="-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm font-medium"
-          :class="
-            external === tab ? 'border-accent text-accent' : 'border-transparent text-ink-soft'
-          "
-          @click="changeTab(tab)"
-        >
-          {{ tab ? "其他项目" : "我的项目"
-          }}<span class="rounded-md bg-paper-deep px-1.5 text-xs tabular-nums">{{
-            tab ? others : data.projects.length
-          }}</span>
-        </button>
-      </div>
-      <div
-        v-if="error || offline"
-        class="flex items-center gap-2 rounded-lg border border-ochre/30 p-3 text-sm text-ochre"
-        role="alert"
-      >
-        <AlertTriangle :size="16" />{{ offline ? offline + " · 当前显示上次状态 " + last : error
-        }}<button
-          type="button"
-          class="ml-auto"
-          @click="
-            error = '';
-            refresh();
-          "
-        >
-          刷新
-        </button>
-      </div>
-      <section v-if="note" role="status" class="rounded-lg bg-accent-soft p-3 text-sm text-accent">
-        <div class="flex items-center justify-between gap-3">
-          <strong>{{ note }}</strong
-          ><button type="button" aria-label="关闭提示" @click="note = ''"><X :size="16" /></button>
-        </div>
-        <p class="mt-1 select-all break-all text-xs leading-5 text-ink">{{ draft }}</p>
-      </section>
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex flex-wrap items-center gap-1">
-          <button
-            v-for="item in totals"
-            type="button"
-            :key="item.id"
-            :aria-pressed="filter === item.id"
-            class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px]"
-            :class="
-              filter === item.id
-                ? 'bg-accent-soft font-semibold text-accent'
-                : 'text-ink-soft hover:bg-paper-deep'
-            "
-            @click="
-              filter = item.id;
-              detail = false;
-            "
-          >
-            <span
-              v-if="item.id === 'issues' || item.id === 'running'"
-              class="size-1.5 rounded-full"
-              :class="item.id === 'issues' ? 'bg-amber-500' : 'bg-emerald-500'"
-            />{{ item.label }}<span class="font-mono text-xs tabular-nums">{{ item.count }}</span>
-          </button>
-        </div>
-        <div class="flex w-full min-w-0 items-center gap-2 @4xl:ml-auto @4xl:w-auto">
-          <label class="relative min-w-0 flex-1"
-            ><Search :size="15" class="absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft" />
-            <input
-              v-model="search"
-              class="field pl-9 @4xl:w-60"
-              type="search"
-              placeholder="搜索名称、目录、端口"
-              aria-label="搜索服务"
-            ></label
-          >
-          <SearchSelect
-            v-model="density"
-            aria-label="显示密度"
-            class="w-24 shrink-0"
-            :options="[
-              { value: '36', label: '紧凑' },
-              { value: '44', label: '标准' },
-              { value: '56', label: '舒适' },
-            ]"
-          />
-        </div>
-      </div>
-      <div class="flex items-start gap-4">
+      </template>
+      <div class="flex h-full min-h-0 flex-col">
         <div
-          class="min-w-0 flex-1 space-y-3"
-          :class="{ hidden: detail && width < 1120 && current }"
+          v-if="error || offline || note"
+          class="max-h-[35%] shrink-0 overflow-y-auto border-b border-line"
         >
-          <div class="overflow-hidden rounded-xl border border-line bg-surface">
-            <div class="overflow-auto" :style="{ maxHeight: Math.max(310, height - 288) + 'px' }">
+          <div
+            v-if="error || offline"
+            class="flex items-center gap-2 break-all px-3 py-2 text-xs text-ochre"
+            role="alert"
+          >
+            <AlertTriangle :size="16" />{{ offline ? offline + " · 当前显示上次状态 " + last : error
+            }}<button
+              type="button"
+              class="ml-auto"
+              @click="
+                error = '';
+                refresh();
+              "
+            >
+              刷新
+            </button>
+          </div>
+          <section v-if="note" role="status" class="bg-accent-soft px-3 py-2 text-xs text-accent">
+            <div class="flex items-center justify-between gap-3">
+              <strong>{{ note }}</strong
+              ><button type="button" aria-label="关闭提示" @click="note = ''">
+                <X :size="16" />
+              </button>
+            </div>
+            <p class="mt-1 select-all break-all text-xs leading-5 text-ink">{{ draft }}</p>
+          </section>
+        </div>
+        <div class="flex min-h-0 flex-1">
+          <section
+            v-show="!inspecting"
+            class="@container flex min-w-0 flex-1 flex-col bg-surface"
+            aria-label="服务列表"
+          >
+            <div
+              class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-2 py-1.5"
+            >
+              <div class="flex min-w-0 grow basis-60 items-center gap-2 @4xl:order-last">
+                <label class="relative min-w-0 flex-1"
+                  ><Search
+                    :size="15"
+                    class="absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft"
+                  />
+                  <input
+                    v-model="search"
+                    class="field py-1.5 pl-9"
+                    type="search"
+                    placeholder="搜索名称、目录、端口"
+                    aria-label="搜索服务"
+                  ></label
+                >
+                <SearchSelect
+                  v-model="density"
+                  size="compact"
+                  aria-label="显示密度"
+                  class="w-24 shrink-0"
+                  :options="[
+                    { value: '36', label: '紧凑' },
+                    { value: '44', label: '标准' },
+                    { value: '56', label: '舒适' },
+                  ]"
+                />
+              </div>
+              <div class="flex max-w-full items-center gap-0.5 overflow-x-auto">
+                <button
+                  v-for="item in totals"
+                  type="button"
+                  :key="item.id"
+                  :aria-pressed="filter === item.id"
+                  class="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1.5 text-xs"
+                  :class="
+                    filter === item.id
+                      ? 'bg-accent-soft font-semibold text-accent'
+                      : 'text-ink-soft hover:bg-paper-deep'
+                  "
+                  @click="
+                    filter = item.id;
+                    detail = false;
+                  "
+                >
+                  <span
+                    v-if="item.id === 'issues' || item.id === 'running'"
+                    class="size-1.5 rounded-full"
+                    :class="item.id === 'issues' ? 'bg-amber-500' : 'bg-emerald-500'"
+                  />{{ item.label
+                  }}<span class="font-mono text-xs tabular-nums">{{ item.count }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="min-h-0 flex-1 overflow-auto overscroll-contain">
               <table
                 class="w-full table-fixed text-left text-[13px]"
                 :style="{ '--row': density + 'px' }"
               >
-                <thead class="sticky top-0 z-10 bg-paper-deep text-xs text-ink-soft">
+                <thead class="sticky top-0 z-10 bg-paper text-xs text-ink-soft">
                   <tr>
                     <th class="px-3 py-2.5 @2xl:px-5">项目 / 服务</th>
                     <th class="hidden w-[15%] @2xl:table-cell">运行方式</th>
                     <th class="hidden w-[13%] @xl:table-cell">端口</th>
-                    <th class="w-24 @2xl:w-[20%]">状态</th>
-                    <th class="w-[70px] pr-3 text-right @2xl:w-[150px] @2xl:pr-5">操作</th>
+                    <th class="w-[84px] @2xl:w-[20%]">状态</th>
+                    <th class="w-[70px] pr-3 text-right @2xl:w-[124px] @2xl:pr-5">操作</th>
                   </tr>
                 </thead>
                 <tbody v-for="g in groups" :key="g.key">
-                  <tr v-if="g.items.length > 1" class="border-t border-line bg-paper/70">
-                    <td colspan="5">
+                  <tr v-if="g.items.length > 1" class="relative border-t border-line bg-paper/70">
+                    <th colspan="3" scope="rowgroup">
                       <button
                         type="button"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium @2xl:px-5"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium after:absolute after:inset-0 @2xl:px-5"
                         :aria-expanded="!closed.has(g.key)"
                         @click="toggle(g.key)"
                       >
                         <component
                           :is="closed.has(g.key) ? ChevronRight : ChevronDown"
                           :size="15"
-                        />{{ g.name }} · {{ g.items.length }}
+                        /><span class="truncate">{{ g.name }}</span>
+                        · {{ g.items.length }}
                       </button>
-                    </td>
+                    </th>
+                    <td class="hidden @xl:table-cell" />
+                    <td class="hidden @2xl:table-cell" />
                   </tr>
                   <template v-if="g.items.length === 1 || !closed.has(g.key)">
                     <tr
@@ -532,32 +550,32 @@ function changeTab(value: boolean) {
                               {{ g.items.length === 1 && g.name !== s.name ? g.name + " / " : "" }}
                               {{ s.name }}
                             </div>
-                            <div class="font-mono text-[11px] text-ink-soft @xl:hidden">
+                            <div class="truncate font-mono text-[11px] text-ink-soft @xl:hidden">
                               {{ kinds[s.kind] }} · {{ ports(s) }}
                             </div>
                           </div>
                         </button>
                       </td>
                       <td class="hidden text-ink-soft @2xl:table-cell">{{ kinds[s.kind] }}</td>
-                      <td class="hidden font-mono text-xs @xl:table-cell">
-                        <a
+                      <td class="hidden break-all font-mono text-xs @xl:table-cell">
+                        <WorkbenchLink
                           v-if="
                             !s.managedExternally &&
                             !s.probes?.length &&
                             s.state === 'running' &&
                             s.busy
                           "
-                          :href="'http://127.0.0.1:' + s.port"
-                          target="_blank"
-                          rel="noreferrer"
+                          :href="serviceAddress(s.port)"
+                          external
                           class="inline-flex items-center gap-1 text-accent"
-                          >{{ s.port }}<ArrowUpRight :size="13" /></a
-                        ><span v-else class="break-words">{{ ports(s) }}</span>
+                          :label="s.port + ' ↗'"
+                        />
+                        <span v-else class="break-words">{{ ports(s) }}</span>
                       </td>
                       <td>
                         <button
                           type="button"
-                          class="inline-flex items-center gap-1.5 text-xs"
+                          class="inline-flex items-center gap-1 text-xs"
                           :class="'tone-' + status(s)"
                           :title="message(s)"
                           @click="show(s)"
@@ -653,174 +671,203 @@ function changeTab(value: boolean) {
                   复制 AI 登记请求
                 </button>
               </div>
-            </div>
-            <footer
-              class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-xs text-ink-soft"
-            >
-              <span>{{ groups.length }} 个项目 · {{ rows.length }} 项服务</span
-              ><span>{{ external ? "外部服务由 AI 按请求登记" : "自动同步 Ranxin 项目" }}</span>
-            </footer>
-          </div>
-
-          <section
-            v-if="!external && empty.length && filter === 'all'"
-            class="rounded-xl border border-line bg-surface px-4 py-3"
-          >
-            <button
-              type="button"
-              class="flex w-full items-center gap-2 text-sm text-ink-soft"
-              :aria-expanded="openEmpty"
-              @click="openEmpty = !openEmpty"
-            >
-              <component :is="openEmpty ? ChevronDown : ChevronRight" :size="15" />未配置服务的项目
-              · {{ empty.length }}
-            </button>
-            <div v-if="openEmpty" class="mt-3 grid gap-2 @2xl:grid-cols-2 @6xl:grid-cols-3">
-              <button
-                v-for="p in empty"
-                :key="p.dir"
-                type="button"
-                class="flex items-center justify-between gap-2 rounded-md bg-paper p-2.5 text-left text-xs"
-                :title="p.dir"
-                @click="requestAI('add', p.dir)"
-                :aria-label="'复制 AI 登记请求 ' + p.name"
+              <section
+                v-if="!external && empty.length && filter === 'all'"
+                class="border-t border-line px-3 py-2"
               >
-                <span class="truncate">{{ p.name }}</span>
-                <Copy class="shrink-0 text-accent" :size="14" />
-              </button>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2 text-sm text-ink-soft"
+                  :aria-expanded="openEmpty"
+                  @click="openEmpty = !openEmpty"
+                >
+                  <component
+                    :is="openEmpty ? ChevronDown : ChevronRight"
+                    :size="15"
+                  />未配置服务的项目 · {{ empty.length }}
+                </button>
+                <div v-if="openEmpty" class="mt-3 grid gap-2 @2xl:grid-cols-2 @6xl:grid-cols-3">
+                  <button
+                    v-for="p in empty"
+                    :key="p.dir"
+                    type="button"
+                    class="flex items-center justify-between gap-2 rounded-md bg-paper p-2.5 text-left text-xs"
+                    :title="p.dir"
+                    @click="requestAI('add', p.dir)"
+                    :aria-label="'复制 AI 登记请求 ' + p.name"
+                  >
+                    <span class="truncate">{{ p.name }}</span>
+                    <Copy class="shrink-0 text-accent" :size="14" />
+                  </button>
+                </div>
+              </section>
             </div>
           </section>
-        </div>
-        <aside
-          v-if="current && (width >= 1120 || detail)"
-          ref="inspector"
-          class="min-w-0 flex-1 rounded-xl border border-line bg-surface p-5"
-          :style="width >= 1120 ? { flex: '0 0 clamp(300px,23%,410px)' } : {}"
-          tabindex="-1"
-          aria-label="服务详情"
-          @keydown.esc="dismiss"
-        >
-          <div class="mb-4 flex items-center justify-between text-xs text-ink-soft">
-            <span class="inline-flex items-center gap-2"><Info :size="15" />服务详情</span
-            ><button v-if="width < 1120" type="button" class="btn-quiet" @click="dismiss">
-              <X :size="14" />返回列表
-            </button>
-          </div>
-          <h2 class="break-words text-lg font-semibold">{{ current.name }}</h2>
-          <span
-            class="mt-1 inline-flex items-center gap-1.5 text-xs"
-            :class="'tone-' + status(current)"
-            ><component :is="icon[status(current)]" :size="14" />{{ labels[status(current)] }}</span
+          <aside
+            v-if="current && (split || detail)"
+            ref="inspector"
+            class="min-w-0 overflow-y-auto overscroll-contain bg-paper outline-none"
+            :class="split ? 'w-[clamp(286px,32%,420px)] shrink-0 border-l border-line' : 'flex-1'"
+            tabindex="-1"
+            aria-label="服务详情"
+            @keydown.esc="dismiss"
           >
-          <p class="my-3 rounded-lg bg-paper px-3 py-2.5 text-xs leading-5 text-ink-soft">
-            {{ message(current) }}
-          </p>
-          <ServiceEndpoints
-            v-if="current.kind === 'lifecycle' || current.kind === 'health'"
-            :key="current.dir"
-            :row="current"
-            :disabled="sending || !!offline || asking"
-            @execute="(action, batch) => current && ask(action, [current], batch)"
-          />
-          <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-[13px]">
-            <dt>项目</dt>
-            <dd class="break-all">{{ groupName(current) }}</dd>
-            <dt>来源</dt>
-            <dd>
-              {{ current.project ? "Ranxin" : "其他项目" }} ·
-              {{
-                current.managedExternally ? "独立管理" : current.manual ? "按需登记" : "自动配置"
-              }}
-            </dd>
-            <dt>方式</dt>
-            <dd>{{ kinds[current.kind] }}</dd>
-            <template v-if="!current.probes?.length"
-              ><dt>地址</dt>
-              <dd class="break-all font-mono text-xs">
-                <a
-                  v-if="current.state === 'running' && current.busy"
-                  class="text-accent"
-                  :href="'http://127.0.0.1:' + current.port"
-                  target="_blank"
-                  rel="noreferrer"
-                  >127.0.0.1:{{ current.port }}
-                  ↗</a
-                ><span v-else>127.0.0.1:{{ current.port }}</span>
-              </dd>
-            </template>
-            <dt>目录</dt>
-            <dd class="break-all font-mono text-xs leading-5">{{ current.path }}</dd>
-          </dl>
-          <div class="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-            <button
-              v-if="managedHere(current) && current.state === 'running'"
-              type="button"
-              class="btn-quiet"
-              :disabled="sending || !!offline || asking"
-              @click="run('restart', current)"
+            <div
+              class="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-paper px-3 py-2"
             >
-              重启
-            </button>
-            <button
-              v-if="
-                current.kind !== 'lifecycle' &&
-                (!current.project || projectNames.has(current.project))
-              "
-              type="button"
-              class="btn-quiet"
-              @click="requestAI('add', current.project, current)"
+              <button
+                v-if="!split"
+                type="button"
+                class="inline-flex shrink-0 items-center gap-0.5 text-xs text-accent"
+                @click="dismiss"
+              >
+                <ChevronLeft :size="15" />返回列表
+              </button>
+              <h2 class="min-w-0 flex-1 truncate text-sm font-semibold" :title="current.name">
+                {{ current.name }}
+              </h2>
+              <span
+                class="inline-flex shrink-0 items-center gap-1.5 text-xs"
+                :class="'tone-' + status(current)"
+              >
+                <component :is="icon[status(current)]" :size="14" />{{ labels[status(current)] }}
+              </span>
+            </div>
+            <div class="p-3">
+              <p class="mb-3 break-words text-xs leading-5 text-ink-soft">{{ message(current) }}</p>
+              <ServiceEndpoints
+                v-if="current.kind === 'lifecycle' || current.kind === 'health'"
+                :key="current.dir"
+                :row="current"
+                :disabled="sending || !!offline || asking"
+                @execute="(action, batch) => current && ask(action, [current], batch)"
+              />
+              <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
+                <dt>项目</dt>
+                <dd class="break-all">{{ groupName(current) }}</dd>
+                <dt>来源</dt>
+                <dd>
+                  {{ current.project ? "Ranxin" : "其他项目" }} ·
+                  {{
+                    current.managedExternally
+                      ? "独立管理"
+                      : current.manual
+                        ? "按需登记"
+                        : "自动配置"
+                  }}
+                </dd>
+                <dt>方式</dt>
+                <dd>{{ kinds[current.kind] }}</dd>
+                <template v-if="!current.probes?.length"
+                  ><dt>地址</dt>
+                  <dd class="break-all font-mono text-xs">
+                    <WorkbenchLink
+                      v-if="current.state === 'running' && current.busy"
+                      class="text-accent"
+                      :href="serviceAddress(current.port)"
+                      external
+                      :label="'127.0.0.1:' + current.port + ' ↗'"
+                    />
+                    <span v-else>127.0.0.1:{{ current.port }}</span>
+                  </dd>
+                </template>
+                <dt>目录</dt>
+                <dd class="break-all font-mono text-xs leading-5">{{ current.path }}</dd>
+              </dl>
+              <div class="mt-3 flex flex-wrap gap-2 empty:hidden">
+                <button
+                  v-if="managedHere(current) && current.state === 'running'"
+                  type="button"
+                  class="btn-quiet"
+                  :disabled="sending || !!offline || asking"
+                  @click="run('restart', current)"
+                >
+                  重启
+                </button>
+                <button
+                  v-if="
+                    current.kind !== 'lifecycle' &&
+                    (!current.project || projectNames.has(current.project))
+                  "
+                  type="button"
+                  class="btn-quiet"
+                  @click="requestAI('add', current.project, current)"
+                >
+                  <Copy :size="14" />复制同项目登记请求
+                </button>
+                <button
+                  v-if="current.kind !== 'lifecycle' && current.manual && !active(current)"
+                  type="button"
+                  class="btn-quiet text-ochre"
+                  :disabled="sending || !!offline || asking"
+                  @click="requestAI('remove', current.project, current)"
+                >
+                  复制 AI 移除请求
+                </button>
+              </div>
+              <div class="mt-4 border-t border-line pt-3 text-xs text-ink-soft">最近事件</div>
+              <p class="mt-2 break-words text-xs">
+                {{
+                  events[0]
+                    ? new Date(events[0].at).toLocaleTimeString() + " · " + events[0].message
+                    : "本次工作台暂无操作"
+                }}
+              </p>
+            </div>
+          </aside>
+        </div>
+        <section
+          v-if="eventsOpen"
+          class="max-h-[32%] shrink-0 overflow-auto border-t border-line bg-surface"
+        >
+          <h3 class="sticky top-0 bg-surface px-3 py-1.5 text-xs font-medium">
+            本次工作台 · 全部分组
+          </h3>
+          <div class="break-all border-t border-line px-3 py-1.5 text-xs">
+            <p v-if="!data.events.length" class="text-ink-soft">
+              暂无事件。服务登记、启动、停止和异常退出会出现在这里。
+            </p>
+            <div
+              v-for="(evt, index) in data.events"
+              :key="evt.at + evt.id + index"
+              class="flex flex-wrap gap-3 py-1.5"
             >
-              <Copy :size="14" />复制同项目登记请求
-            </button>
-            <button
-              v-if="current.kind !== 'lifecycle' && current.manual && !active(current)"
-              type="button"
-              class="btn-quiet text-ochre"
-              :disabled="sending || !!offline || asking"
-              @click="requestAI('remove', current.project, current)"
-            >
-              复制 AI 移除请求
-            </button>
+              <time class="font-mono text-ink-soft">{{
+                new Date(evt.at).toLocaleTimeString()
+              }}</time><strong>{{
+                data.services.find((s) => s.dir === evt.id)?.name ?? "已移除服务"
+              }}</strong>{{ evt.message }}
+            </div>
           </div>
-          <div class="mt-5 text-xs text-ink-soft">最近事件</div>
-          <p class="mt-2 text-xs">
-            {{
-              events[0]
-                ? new Date(events[0].at).toLocaleTimeString() + " · " + events[0].message
-                : "本次工作台暂无操作"
-            }}
-          </p>
-        </aside>
+        </section>
       </div>
-      <section class="rounded-xl border border-line bg-surface">
-        <button
-          type="button"
-          class="flex w-full items-center gap-2 px-4 py-3 text-[13px]"
-          :aria-expanded="eventsOpen"
-          @click="eventsOpen = !eventsOpen"
-        >
-          <Terminal :size="16" />服务事件<span class="text-xs text-ink-soft">{{
-            data.events.length
-          }}</span><span class="ml-auto text-xs text-ink-soft">本次工作台 · 全部分组</span>
-          <component :is="eventsOpen ? ChevronDown : ChevronRight" :size="15" />
-        </button>
-        <div v-if="eventsOpen" class="max-h-52 overflow-auto border-t border-line p-4 text-xs">
-          <p v-if="!data.events.length" class="text-ink-soft">
-            暂无事件。服务登记、启动、停止和异常退出会出现在这里。
-          </p>
-          <div
-            v-for="(evt, index) in data.events"
-            :key="evt.at + evt.id + index"
-            class="flex flex-wrap gap-3 py-1.5"
+      <template #status>
+        <span>{{ groups.length }} 个项目 · {{ rows.length }} 项服务</span>
+        <span class="hidden @4xl/app:inline">{{
+          external ? "外部服务由 AI 按请求登记" : "自动同步 Ranxin 项目"
+        }}</span>
+        <div class="ml-auto flex items-center gap-3">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs text-ink-soft"
+            title="立即刷新，每 4 秒自动同步"
+            @click="refresh()"
           >
-            <time class="font-mono text-ink-soft">{{ new Date(evt.at).toLocaleTimeString() }}</time
-            ><strong>{{
-              data.services.find((s) => s.dir === evt.id)?.name ?? "已移除服务"
-            }}</strong>{{ evt.message }}
-          </div>
+            <RefreshCw :size="13" />{{ offline ? "刷新失败" : last || "同步中" }}
+          </button>
+
+          <button
+            type="button"
+            class="flex items-center gap-1 text-xs hover:text-accent"
+            :aria-expanded="eventsOpen"
+            @click="eventsOpen = !eventsOpen"
+          >
+            <Terminal :size="14" />服务事件 {{ data.events.length }}
+            <component :is="eventsOpen ? ChevronDown : ChevronRight" :size="14" />
+          </button>
         </div>
-      </section>
-    </div>
+      </template>
+    </AppWorkspace>
   </div>
 </template>
 <style scoped>

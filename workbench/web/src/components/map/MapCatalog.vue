@@ -107,18 +107,20 @@ const count = computed(() =>
 );
 </script>
 <template>
-  <section class="flex min-h-0 flex-1 flex-col bg-surface">
-    <div class="flex items-center gap-3 border-b border-line px-5 py-3">
+  <section class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+    <div class="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
       <Search :size="16" class="text-ink-soft" />
       <input
         v-model="query"
         type="search"
+        aria-label="搜索项目条目"
         placeholder="搜索名称、文件路径或字段"
-        class="min-w-0 flex-1 bg-transparent px-1 py-1.5"
+        class="min-w-0 flex-1 rounded-md bg-paper px-2 py-1 text-[13px]"
       >
       <SearchSelect
         v-if="mode === 'files'"
         v-model="fileFilter"
+        size="compact"
         aria-label="文件范围"
         :options="
           [
@@ -130,7 +132,7 @@ const count = computed(() =>
       />
       <span class="text-xs text-ink-soft">{{ count }} 项</span>
     </div>
-    <div class="min-h-0 flex-1 overflow-auto px-4 py-3">
+    <div class="min-h-0 flex-1 overflow-auto overscroll-contain p-2">
       <p v-if="!count" class="p-8 text-center text-ink-soft">扫描范围内暂无匹配结果</p>
       <template v-else-if="mode === 'files'">
         <button
@@ -153,7 +155,7 @@ const count = computed(() =>
             :size="15"
             :class="row.folder ? 'text-accent' : 'ml-5 text-ink-soft'"
           />
-          <span class="font-mono text-[13px]">{{ row.label }}</span
+          <span class="truncate font-mono text-[13px]" :title="row.path">{{ row.label }}</span
           ><span v-if="changed.has(row.path)" class="ml-auto text-xs text-ochre">变更</span>
         </button>
       </template>
@@ -174,12 +176,12 @@ const count = computed(() =>
         <div
           v-for="n in symbols"
           :key="n.id"
-          class="flex items-start gap-4 border-b border-line px-3 py-3 hover:bg-paper"
+          class="flex flex-wrap items-start gap-2 border-b border-line px-2 py-2 hover:bg-paper"
         >
           <span class="shrink-0 rounded bg-accent-soft px-2 py-1 text-xs text-accent">{{
             kindNames[n.kind]
           }}</span>
-          <div class="min-w-0 flex-1 break-all">
+          <div class="min-w-28 flex-1 break-all">
             <strong class="font-mono text-[13px]">{{ n.label }}</strong>
             <p class="text-xs text-ink-soft">{{ n.detail }}</p>
             <p v-if="n.fields?.length" class="mt-2 font-mono text-xs leading-6">
