@@ -343,6 +343,53 @@ describe("file api", () => {
     expect((await fetch(`${base}/files/projects/home/attachments/wait.json`)).status).toBe(404);
   });
 
+  test("desktop HTML preview scopes resources to its project and disables other capabilities", async () => {
+    const { root, dir } = workspace();
+    writeManifest(dir, [
+      saved(dir, "html/preview.htm", "<!doctype html><link rel=stylesheet href=style.css>"),
+      saved(dir, "html/style.css", "body { color: red }"),
+      pending("html/pending.html"),
+    ]);
+    const base = await serve(root);
+    const html = await fetch(`${base}/files/projects/home/html/preview.htm?preview=desktop`, {
+      headers: { host: "untrusted.invalid" },
+    });
+    expect(html.status).toBe(200);
+    const csp = html.headers.get("content-security-policy") ?? "";
+    for (const directive of [
+      "sandbox allow-scripts;",
+      "default-src 'none';",
+      "connect-src 'none';",
+      "form-action 'none';",
+      `script-src 'unsafe-inline' ${base}/files/projects/home/;`,
+    ])
+      expect(csp).toContain(directive);
+    expect(csp).not.toMatch(/allow-same-origin|allow-downloads|allow-popups|untrusted.invalid/);
+    expect(csp).toContain(`frame-ancestors ${base}`);
+    expect(html.headers.get("referrer-policy")).toBe("no-referrer");
+    const wrapper = await fetch(`${base}/files/desktop/home/html/preview.htm`);
+    expect(wrapper.status).toBe(200);
+    expect(wrapper.headers.get("content-security-policy")).toContain(
+      `frame-src ${base}/files/projects/home/html/preview.htm;`,
+    );
+    const wrapperBody = await wrapper.text();
+    expect(wrapperBody).toContain('sandbox="allow-scripts"');
+    expect(wrapperBody).toContain("?preview=desktop");
+    const reloaded = await fetch(`${base}/files/projects/home/html/preview.htm`, {
+      headers: { "sec-fetch-dest": "iframe" },
+    });
+    expect(reloaded.headers.get("content-security-policy")).toContain("connect-src 'none'");
+    const normal = await fetch(`${base}/files/projects/home/html/preview.htm`);
+    expect(normal.headers.get("content-security-policy")).toContain("allow-downloads");
+    const pendingWrapper = await fetch(`${base}/files/desktop/home/html/pending.html`);
+    expect(pendingWrapper.status).toBe(404);
+    expect((await fetch(`${base}/files/desktop/home/html/style.css`)).status).toBe(404);
+    expect((await fetch(new URL("style.css", html.url))).status).toBe(200);
+    expect(
+      (await fetch(`${base}/files/projects/home/html/pending.html?preview=desktop`)).status,
+    ).toBe(404);
+  });
+
   test("serves only registered saved files with safe headers", async () => {
     const { root, dir } = workspace();
     writeManifest(dir, [

@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { Copy, Minus, PanelLeft, PanelRight, Square, X } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
+import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, ref, watch } from "vue";
-import { findApp } from "@/components/desktop/desktopApps";
+import AppIcon from "@/components/desktop/AppIcon.vue";
+import { findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
 import type { Frame, Mode } from "@/composables/useWorkspace";
 import { useWindowMotion } from "@/composables/windowMotion";
 import { provideWindowView } from "@/composables/windowView";
+import {
+  type ResizeDirection,
+  resizeWindowBox,
+  visibleWindowBox,
+  windowModePatch,
+} from "@/lib/windowLayout";
 import WindowContent from "./WindowContent.vue";
+import WindowResizeHandles from "./WindowResizeHandles.vue";
 
 const props = defineProps<{
   item: Frame;
@@ -17,6 +26,7 @@ const props = defineProps<{
   focus: boolean;
   phone: boolean;
   project: string;
+  label?: string;
 }>();
 const emit = defineEmits<{
   activate: [];
@@ -55,7 +65,8 @@ watch(
   },
   { immediate: true },
 );
-const app = computed(() => findApp(props.item.path));
+const app = computed(() => findWindowApp(props.item.path, props.label));
+const studio = computed(() => studioProjectId(props.item.id));
 const visible = computed(
   () => !props.closing && !props.item.minimized && (!(props.phone || props.focus) || props.active),
 );
@@ -79,14 +90,7 @@ const box = computed(() => {
       w: mode.value === "left" ? Math.floor(w / 2) : Math.ceil(w / 2),
       h,
     };
-  const width = Math.max(win.w, 460),
-    height = Math.max(win.h, 320);
-  return {
-    x: win.x,
-    y: win.y,
-    w: width,
-    h: height,
-  };
+  return visibleWindowBox(win, props.screen);
 });
 const style = computed(() => ({
   left: box.value.x + "px",
@@ -96,14 +100,14 @@ const style = computed(() => ({
   zIndex: props.index + 1,
 }));
 function snap(next: Mode) {
-  if (!props.phone && !props.focus)
-    emit("change", { mode: props.item.mode === next ? "free" : next });
+  if (!props.phone && !props.focus) emit("change", windowModePatch(props.item, next));
 }
 const gesture = ref<{
   x: number;
   y: number;
   start: typeof box.value;
-  resize: boolean;
+  resize?: ResizeDirection;
+  moved?: boolean;
   pointer: number;
 }>();
 watch([mode, () => props.item.x, () => props.item.y], async () => {
@@ -113,7 +117,7 @@ watch([mode, () => props.item.x, () => props.item.y], async () => {
   await nextTick();
   if (host.value === el && visible.value && !gesture.value) motion.reposition(el, from);
 });
-function begin(event: PointerEvent, resize = false) {
+function begin(event: PointerEvent, resize?: ResizeDirection) {
   if (
     gesture.value ||
     event.button !== 0 ||
@@ -138,12 +142,12 @@ function move(event: PointerEvent) {
   const dx = event.clientX - g.x,
     dy = event.clientY - g.y;
   const { w, h } = g.start;
-  if (Math.abs(dx) + Math.abs(dy) < 3) return;
+  if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+  g.moved = true;
   if (g.resize)
     emit("change", {
       mode: "free",
-      w: Math.max(460, w + dx),
-      h: Math.max(320, h + dy),
+      ...resizeWindowBox(g.start, g.resize, { x: dx, y: dy }, props.screen),
     });
   else {
     const fw = props.item.mode === "free" ? w : Math.min(props.screen.w, props.item.w);
@@ -161,14 +165,19 @@ function move(event: PointerEvent) {
 function end(event: PointerEvent) {
   if (gesture.value?.pointer === event.pointerId) gesture.value = undefined;
 }
+// 后台窗口置前时 DOM 可能重新挂到最上层；仍持续处理同一指针。
+useEventListener(window, "pointermove", move);
+useEventListener(window, "pointerup", end);
+useEventListener(window, "pointercancel", end);
+useEventListener(window, "blur", () => {
+  gesture.value = undefined;
+});
 function resizeKey(event: KeyboardEvent) {
   if (!event.key.startsWith("Arrow")) return;
   event.preventDefault();
-  const { w, h } = box.value;
-  emit("change", {
-    w: Math.max(460, w + (event.key === "ArrowLeft" ? -24 : event.key === "ArrowRight" ? 24 : 0)),
-    h: Math.max(320, h + (event.key === "ArrowUp" ? -24 : event.key === "ArrowDown" ? 24 : 0)),
-  });
+  const x = event.key === "ArrowLeft" ? -24 : event.key === "ArrowRight" ? 24 : 0;
+  const y = event.key === "ArrowUp" ? -24 : event.key === "ArrowDown" ? 24 : 0;
+  emit("change", resizeWindowBox(box.value, "se", { x, y }, props.screen));
 }
 </script>
 <template>
@@ -214,16 +223,14 @@ function resizeKey(event: KeyboardEvent) {
           data-drag
           @dblclick="snap('full')"
           @pointerdown="begin($event)"
-          @pointermove="move"
-          @pointerup="end"
-          @lostpointercapture="gesture = undefined"
         >
+          <AppIcon :app="app" class="[--rx-app-icon-size:24px]" />
+          <strong class="min-w-0 truncate font-semibold">{{ app.label }}</strong>
           <span
-            class="grid size-6 shrink-0 place-items-center rounded-lg bg-linear-to-br text-white"
-            :class="app.colors"
-            ><component :is="app.icon" :size="14" /></span
+            v-if="studio"
+            class="shrink-0 rounded-md bg-accent-soft px-1.5 text-[11px] text-accent"
+            >二级 App</span
           >
-          <strong class="shrink-0 font-semibold">{{ app.label }}</strong>
           <span v-if="project" class="truncate text-xs text-ink-soft">{{ project }}</span>
         </button>
         <template v-if="!phone">
@@ -281,22 +288,7 @@ function resizeKey(event: KeyboardEvent) {
           <FunctionGenView :view-id="item.id" />
         </div>
       </div>
-      <button
-        v-if="mode === 'free'"
-        type="button"
-        title="拖动或方向键调整大小"
-        class="absolute right-0 bottom-0 z-10 grid size-5 touch-none place-items-center text-ink-soft/60 hover:text-accent"
-        style="cursor:nwse-resize"
-        @pointerdown.prevent="begin($event, true)"
-        @pointermove="move"
-        @pointerup="end"
-        @lostpointercapture="gesture = undefined"
-        @keydown="resizeKey"
-      >
-        <svg width="12" height="12" aria-hidden="true">
-          <path d="M2 10L10 2M6 10L10 6" stroke="currentColor" />
-        </svg>
-      </button>
+      <WindowResizeHandles v-if="mode === 'free'" @begin="begin" @keyboard="resizeKey" />
     </section>
   </Transition>
 </template>

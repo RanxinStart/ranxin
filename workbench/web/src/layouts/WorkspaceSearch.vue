@@ -3,6 +3,8 @@ import { ArrowUpRight, Search } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { client, fetchActivity } from "@/api";
+import AppIcon from "@/components/desktop/AppIcon.vue";
+import { type DesktopApp, findApp } from "@/components/desktop/desktopApps";
 import { manualTasks } from "@/composables/useCoordination";
 import { apps } from "@/composables/useWorkspace";
 import type { MapNode } from "@/types/map";
@@ -14,12 +16,17 @@ const menu = ref<HTMLDialogElement>(),
   field = ref<HTMLInputElement>(),
   text = ref(""),
   index = ref(0);
-type Result = { name: string; description: string; url: string };
+type Result = { name: string; description: string; url: string; app?: DesktopApp };
 const extra = ref<Result[]>([]),
   warning = ref("");
-const matches = computed(() =>
+const matches = computed<Result[]>(() =>
   [
-    ...apps.map((a) => ({ name: a.label, description: "应用", url: props.link(a.path) })),
+    ...apps.map((a) => ({
+      name: a.label,
+      description: "应用",
+      url: props.link(a.path),
+      app: findApp(a.path),
+    })),
     ...props.projects.map((n) => ({
       name: n.name,
       description: n.dir,
@@ -125,6 +132,7 @@ defineExpose({ show });
         :class="{ 'bg-accent-soft text-accent': i === index }"
         @click="go(item)"
       >
+        <AppIcon v-if="item.app" :app="item.app" class="[--rx-app-icon-size:28px]" />
         <span class="truncate font-medium">{{ item.name }}</span
         ><span class="ml-auto max-w-[50%] truncate text-xs text-ink-soft">{{
           item.description

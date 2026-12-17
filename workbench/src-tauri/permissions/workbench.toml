@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-set-switch-enabled"
+description = "只允许工作台主窗口在获得焦点时接管应用切换。"
+commands.allow = ["set_switch_enabled"]
+
+[[permission]]
+identifier = "allow-switch-probe"
+description = "仅本机工作台主窗口可按需读取快捷键诊断阶段。不记录按键、时间或历史。"
+commands.allow = ["switch_probe"]

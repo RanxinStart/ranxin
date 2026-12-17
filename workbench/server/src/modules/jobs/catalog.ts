@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -21,7 +22,7 @@ export type Entry = {
   name: string;
   path: string;
   port: number;
-  kind: "vite" | "watch" | "python" | "health";
+  kind: "vite" | "watch" | "python" | "bun" | "health";
   url?: string;
   entry: string;
   project: string;
@@ -110,6 +111,21 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
         !inside(path, realpathSync.native(join(path, row.entry))))
     )
       throw new AppError(400, "请填写该目录内的 Python 入口文件名");
+    if (row.kind === "bun") {
+      try {
+        if (!owner || !/^index\.(ts|js)$/.test(row.entry)) throw Error();
+        const dir = relative(owner.path, path).split(sep).join("/");
+        const permitted =
+          row.project === "workbench"
+            ? /^projects\/[a-z0-9-]+\/service$/.test(dir)
+            : dir === "service";
+        if (!permitted || validCwd(owner.path, dir) !== path) throw Error();
+        const entry = lstatSync(join(path, row.entry));
+        if (!entry.isFile() || entry.nlink !== 1) throw Error();
+      } catch {
+        throw new AppError(400, "Bun 仅允许仓内项目 service 目录下非链接的 index.ts 或 index.js");
+      }
+    }
     return path;
   }
   function add(input: Record<string, unknown>) {
@@ -148,8 +164,8 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       !Number.isInteger(port) ||
       port < 1024 ||
       port > 65535 ||
-      [4311, 4320, 4531, 4532, 4533, 4534, 4535, 4536].includes(port) ||
-      !["vite", "python", "watch", "health"].includes(String(kind)) ||
+      [4311, 4320, 4321, 4531, 4532, 4533, 4534, 4535, 4536].includes(port) ||
+      !["vite", "python", "bun", "watch", "health"].includes(String(kind)) ||
       typeof kind !== "string"
     )
       throw new AppError(400, "请检查名称、类型和端口（1024–65535，避开工作台保留端口）");
@@ -173,7 +189,7 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       path: directory(path.trim()),
       port,
       kind: kind as Entry["kind"],
-      entry: kind === "python" ? entry : "",
+      entry: kind === "python" || kind === "bun" ? entry : "",
       ...(url ? { url: url.href } : {}),
       project,
     };
@@ -181,6 +197,8 @@ export function catalog(root: string, base = join(homedir(), ".ranxin", "service
       row.externalId = parent?.externalId ?? parent?.id ?? row.id;
       row.externalName = parent?.externalName ?? parent?.name ?? (externalName.trim() || row.name);
     }
+    if (kind === "bun" && (relative(path.trim(), row.path) || input.url !== undefined))
+      throw new AppError(400, "Bun 服务须指定实际目录，不接受别名或额外网址");
     check(row);
     save([...rows, row]);
     audit("add", row.id);

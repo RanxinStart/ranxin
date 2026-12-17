@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "燃芯工作台",
+  "version": "0.1.0",
+  "identifier": "cc.ranxin.workbench",
+  "build": {
+    "devUrl": "http://127.0.0.1:4311",
+    "frontendDist": "http://127.0.0.1:4321"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "capabilities": [
+        "workbench"
+      ]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

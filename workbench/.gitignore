@@ -4,3 +4,5 @@ web/dist/
 .cache/
 web/.cache/
 /.local/
+/workbench.exe
+/workbench.exe.*.tmp

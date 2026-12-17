@@ -1,6 +1,6 @@
 # Ranxin 本地工作台
 
-首页是个人桌面。“更多”列出全部应用，图钉控制常用应用，桌面可调整顺序。Ctrl + K 搜索项目与功能。窗口可移动、调整大小、最大化、最小化或关闭，底部 Dock 可恢复窗口。打开本地服务和 Git 变更后，点击顶栏平铺按钮，在两边分别选择项目。窄屏单次显示一个窗口。
+首页是个人桌面。“更多 App”以最多三行的图标网格显示全部应用，可按类别筛选、搜索或滚动；图钉控制常用应用，点「自定义」可拖动图标排序。Ctrl + K 搜索项目与功能。浮动窗口可从四条边和四个角拖动调整大小，也可移动、最大化、最小化或关闭，Dock 固定居中在底部，只显示已打开的 App，含最小化窗口。点击未聚焦的窗口会置前，点击当前窗口会最小化，点击已最小化的窗口会恢复。右键可直接选窗口或设置任务栏优先排列。打开本地服务和 Git 变更后，点击顶栏平铺按钮，在两边分别选择项目。窄屏单次显示一个窗口。
 
 项目总览位于 `/overview`，项目管理位于 `/registry`，本地服务位于 `/services`。项目地图、架构诊断、Git、工程任务和 AI 任务依次位于 `/map`、`/health`、`/git`、`/jobs`、`/baselines`。创作空间位于 `/studio`，规则库位于 `/rules`。
 
@@ -10,24 +10,37 @@
 
 用于日常创作：生成图片、做独立 HTML、保存附件，再通过任务与版本工作流找到它们。工作台由 Bun 应用（`workbench/`）与 Bun CLI（`scripts/workbench.js`）组成：应用负责浏览、版本归组与快照查看，CLI 负责新建任务、登记资源和修改状态。旧的静态 `index.html` 浏览页已移除，数据实时读取，不再需要 render。
 
-## 启动应用
+## 启动工作台
 
-Bun 需要先安装并加入 PATH（Windows 默认位于 `%USERPROFILE%\.bun\bin`）。
+**双击 `workbench/workbench.exe`。** 它是正式版 Windows 宿主，不用开终端。Tauri 负责 WebView2、窗口操作、前台切换和服务生命周期；桌面、App、路由与业务 API 由所选 Bun 工作台提供。保留本机仓库和 Bun，不要只复制 EXE。
 
-```powershell
-cd d:\MY-Project\ranxin\workbench
-bun install
-bun run dev      # 前端 http://127.0.0.1:4311，后端 http://127.0.0.1:4320
-```
+默认启动同目录工作台（`built`）：Bun 在 `127.0.0.1:4321` 提供 `web/dist`。改 Vue 只构建网页，再点桌面「工作台设置 → 刷新界面」；无需退出 EXE，现有窗口列表保留，未保存的页面编辑不保留。改 Bun 后端重开窗口，两者都不用编译 Tauri。若要改完 Vue 就看到变化，让 AI 把 EXE 旁的 `.local/desktop.json` 设为 `{"mode":"live"}`，重开同一 EXE。此时 Bun 在同一端口加载 Vite 和热更新，不用启动 Debug；后端改动仍需重开。
 
-生产式本地预览：
+**创作空间二级 App：** 创作空间默认打开 App 文件夹，可切换封面图览或项目列表。点项目图标后，按其自身 ID 在独立窗口打开，可并排浏览，各自保留版本和快照。只有打开后才出现在任务栏与 Alt+Tab；未进入正式 App 清单，不会执行或部署创作产物。
 
-```powershell
-bun run build    # 产出 web/dist
-bun run start    # http://127.0.0.1:4320
-```
+**浏览器：** 桌面「更多 App → 浏览器」在工作台同一个窗口内显示网页。网页在独立的 WebView2 顶层加载，不是 iframe；它不共享可信主视图的原生命令权限或浏览数据目录。切到其他 App 或打开工作台弹层时暂时隐藏网页，返回保留原来的页面。仅打开 HTTP(S)；不支持下载或依赖弹窗 opener 的登录流程。最近记录只保存站点来源，不保存路径和查询参数。
 
-也可以从仓库根目录运行 `bun run workbench:dev`、`workbench:build`、`workbench:start`。应用只绑定回环地址，不提供鉴权、不部署、不进 Docker、不接 Gateway。
+**换工作台：** 只选本人确认可信的兼容目录。例如 `{"root":"D:/other/ranxin/workbench","mode":"live"}`。省略 `root` 指向 EXE 所在目录，相对路径也从这里计算；省略 `mode` 使用 `built`。改配置后重开，移走配置恢复默认。切换的是整个本地工作台（包括其服务、工作区和规则来源），不是把数据复制到新目录。所选工作台会以当前用户运行代码，并非安全沙箱。
+
+宿主只启动所选目录的 `server/src/index.ts`，需要兼容桌面启动协议、已安装依赖和对应的网页入口。Ranxin 工作台还依赖所属仓库的 `scripts/`、`docs/rules/` 等，选择另一份完整检出中的 `workbench/`，不要只拷贝 `server/`。服务自检通过后通过子进程管道报告就绪，关闭窗口只回收自己启动的服务。无效配置会报错，不自动回退，不接管已运行的端口，也不接受任意 URL 或自定义命令。
+
+| 想做的事 | 从仓库根目录执行 |
+| --- | --- |
+| 首次生成入口或更新原生宿主（含构建本目录网页） | `bun run --cwd workbench desktop:build` |
+| 调试原生壳（Debug），Vue 热更新、Bun 后端改动自动重启 | `bun run --cwd workbench desktop:dev` |
+| 只在浏览器里开发 | `bun run workbench:dev` |
+| 只更新默认工作台的 built 网页 | `bun run workbench:build`（其它目录在所选工作台内运行 `bun run build`） |
+| 仅浏览器预览 built 网页 | `bun run workbench:start` |
+
+首次构建前安装工作台依赖（在 `workbench` 目录执行 `bun install`）。原生构建需要 Windows WebView2 与 Rust/MSVC 环境。桌面开发版只监听 Vite 4311 和 Bun 4320；日常版只监听本机 4321。端口被占用时不要查杀其他进程，先确认是不是已有同种会话。两种模式使用同一工作区与服务登记，不用两边同时管理同一个小服务。正在运行的工作台任务在后端重启后不能保证续跑。
+
+Windows 桌面版的主窗口有焦点且切换器有可选目标时，按 Alt+Tab 选择内部窗口；加 Shift 反向，松开 Alt 确认，Esc 取消。工作台失焦、切换器没有可选目标或有对话框时，保留系统 Alt+Tab。普通浏览器不接管系统切换。选择器只列任务栏中的 App（包括已最小化的），按最近使用排列；即使仅打开一个 App 也显示。按住 Alt 可用方向键或鼠标预选，松开 Alt 或点击确认，Esc 或失焦取消。预选不启动 App。顶栏的「快捷键检查」仅显示当前会话中的最近一次检测，不保存或上传。
+
+桌面、搜索、Dock 和 Alt+Tab 通过同一个 `requestWindow` 入口调度普通 App 窗口；`fn-component-gen` 继续用于工作台内的业务弹窗，不负责原生窗口或工作台 App 窗口的生命周期。
+
+最小化保留窗口内容。再次点击「显示桌面」可恢复刚隐藏的窗口，不会恢复此前已经最小化的窗口；从最大化还原会回到先前的自由或贴边布局。
+
+**文档从这里找：** [AI 管理入口](AI-MANAGEMENT.md) · [项目通用规则](PROJECT-RULES.md) · [工作台规则](AGENTS.md) · [V5 历史计划](docs/history/V5-PLAN.md)与[验收记录](docs/history/V5-CHECKLIST.md)。
 
 ## 开始使用
 
@@ -73,7 +86,7 @@ projects/<任务ID>/ 下有 brief.md、manifest.json、images/、html/、attachm
 
 版本按数字升序；默认选中最近有资源更新的版本。同一任务不同组件的 `v1` 只是命名轮次，不保证是单件作品的完整版本。版本页展示该组资源与**当前** brief；需要固定“当时”的内容时记录快照。
 
-HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套图片一起放在 v1/；使用相对路径，逐个 add 登记。应用内点击 HTML 会在新窗口打开，响应头带 CSP `sandbox`，脚本可运行但处于独立源：不能读取工作台数据、localStorage 或调用工作台 API。需要 fetch/后端/本地存储的原型仍用其独立开发服务器预览。
+HTML 建议保存为 html/v1/index.html，并把该版 CSS、JS 和小型配套图片一起放在 v1/；使用相对路径，逐个 add 登记。应用内点击已登记的 HTML 时，桌面版用独立 WebView2 窗口打开，普通浏览器版仍打开浏览器预览。预览不继承桌面主窗口或本机服务管理权限。响应头带 CSP `sandbox`，脚本可运行但处于独立源：不能读取工作台数据、localStorage 或调用工作台 API。需要 fetch/后端/本地存储的原型仍用其独立开发服务器预览。
 
 附件详情中点击文件名，可在运行工作台服务的 Windows 电脑上请求资源管理器定位该文件。仅已登记、已落盘的文件可定位；其他操作系统暂不支持此功能。服务启动成功不代表资源管理器窗口一定已显示。
 
@@ -119,7 +132,10 @@ bun run workbench -- backup --to "E:\RanxinBackups\workbench-2026-10-29"
 ```
 workbench/
   package.json          # Bun 单包项目：依赖与脚本集中在此
-  scripts/dev.mjs       # 同时启动后端与 Vite
+  scripts/              # dev.mjs 开发，desktop.mjs 构建，manage.ts 本机 AI 管理
+  src-tauri/            # Windows 原生壳源码
+  workbench.exe         # 正式宿主，不入 Git
+  .local/desktop.json   # 可选的本机内容选择，不入 Git
   server/               # node:http + TypeScript，API 与静态托管
   web/                  # Vue 3 + Vite + Tailwind
   projects/ inbox/ library/

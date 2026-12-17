@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandEnv, validCwd } from "../../../../../scripts/engineering.mts";
 import { AppError } from "../../error.ts";
@@ -16,6 +16,7 @@ const ports = new Map([
   ["apps/ranxin-skill", 4535],
   ["infra/ranxin-data", 4536],
 ]);
+const bunRunner = fileURLToPath(new URL("./bun-runner.mjs", import.meta.url));
 const runner = fileURLToPath(new URL("./dev-runner.mjs", import.meta.url));
 function previewDir(root: string, dir: string) {
   if (!ports.has(dir)) return;
@@ -106,13 +107,21 @@ export function devServices(
         ),
       ),
     );
-    const child = spawn("node", [runner, String(port), row?.kind ?? "vite", row?.entry ?? ""], {
+    const bun = row?.kind === "bun";
+    if (bun && !process.versions.bun) throw new AppError(409, "工作台须由 Bun 运行");
+    const ready = bun ? "RANXIN_READY_" + randomUUID() : "RANXIN_READY";
+    const args = bun
+      ? ["--no-install", "--no-env-file", bunRunner, String(port), cwd, row.entry, ready]
+      : [runner, String(port), row?.kind ?? "vite", row?.entry ?? ""];
+    const child = spawn(bun ? process.execPath : "node", args, {
       env,
-      cwd,
+      // Load the managed runner first, not a service directory's bunfig preloads.
+      cwd: bun ? dirname(bunRunner) : cwd,
       shell: false,
       windowsHide: true,
       stdio: ["pipe", "pipe", "ignore"],
     });
+    let forceStop: ReturnType<typeof setTimeout> | undefined;
     const item: Active = {
       state: "starting",
       instance: randomUUID(),
@@ -122,6 +131,7 @@ export function devServices(
         item.state = "stopping";
         record(dir, "正在停止");
         child.stdin.end("stop\n");
+        if (bun) forceStop = setTimeout(() => child.kill("SIGKILL"), 3000);
       },
     };
     failed.delete(dir);
@@ -138,7 +148,7 @@ export function devServices(
     child.stdout.on("data", (chunk: Buffer) => {
       const lines = (tail + chunk.toString()).split(/\r?\n/);
       tail = (lines.pop() ?? "").slice(-128);
-      if (item.state === "starting" && lines.includes("RANXIN_READY")) {
+      if (item.state === "starting" && lines.includes(ready)) {
         clearTimeout(timeout);
         item.state = "running";
         record(dir, "服务已就绪");
@@ -146,6 +156,7 @@ export function devServices(
     });
     function done() {
       clearTimeout(timeout);
+      clearTimeout(forceStop);
       if (owned.get(dir) !== item) return;
       owned.delete(dir);
       if (item.state !== "stopping")

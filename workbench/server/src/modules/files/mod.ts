@@ -1,6 +1,6 @@
 import type { WorkbenchConfig } from "../../config.ts";
 import type { Route } from "../../router.ts";
-import { fileHandler, revealHandler } from "./handler.ts";
+import { desktopPreviewHandler, fileHandler, revealHandler } from "./handler.ts";
 import { type RevealFile, revealInExplorer } from "./service.ts";
 
 export function fileRoutes(
@@ -17,6 +17,11 @@ export function fileRoutes(
       method: "GET",
       segments: ["files", "projects", ":id", "*path"],
       handler: fileHandler(config),
+    },
+    {
+      method: "GET",
+      segments: ["files", "desktop", ":id", "*path"],
+      handler: desktopPreviewHandler(config),
     },
   ];
 }

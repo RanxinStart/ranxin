@@ -8,7 +8,7 @@ import {
   routerViewLocationKey,
   START_LOCATION,
 } from "vue-router";
-import { findApp } from "@/components/desktop/desktopApps";
+import { findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
 import { validDir } from "@/composables/useWorkspace";
 import { paneRouter } from "@/router";
 
@@ -52,7 +52,7 @@ provide(
   }),
 );
 router.beforeEach((to) => {
-  if (findApp(to.path)?.path !== props.id) {
+  if (findWindowApp(to.path)?.path !== props.id) {
     emit("open", to.fullPath);
     return false;
   }
@@ -83,7 +83,10 @@ onUnmounted(() => {
 <template>
   <div v-if="error" role="alert" class="p-6 text-ochre">{{ error }}</div>
   <div v-else-if="loading" class="p-6 text-ink-soft">正在打开…</div>
-  <div v-else-if="props.id === '/studio'" class="@container flex h-full min-w-0 overflow-hidden">
+  <div
+    v-else-if="props.id === '/studio' || studioProjectId(props.id)"
+    class="@container flex h-full min-w-0 overflow-hidden"
+  >
     <div
       class="min-h-0 min-w-0"
       :class="

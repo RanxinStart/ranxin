@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Check, Copy } from "@lucide/vue";
 import { useTimeoutFn } from "@vueuse/core";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { withDesktopEndpoint } from "@/components/services/api";
 
 const props = defineProps<{ label: string; instruction: string }>();
 const result = ref<"idle" | "ok" | "error">("idle");
+const request = computed(() => withDesktopEndpoint(props.instruction));
 const { start } = useTimeoutFn(
   () => {
     result.value = "idle";
@@ -13,20 +15,20 @@ const { start } = useTimeoutFn(
   { immediate: false },
 );
 watch(
-  () => props.instruction,
+  () => request.value,
   () => {
     result.value = "idle";
   },
 );
 async function copy() {
-  const text = props.instruction;
+  const text = request.value;
   try {
     await navigator.clipboard.writeText(text);
-    if (text !== props.instruction) return;
+    if (text !== request.value) return;
     result.value = "ok";
     start();
   } catch {
-    if (text === props.instruction) result.value = "error";
+    if (text === request.value) result.value = "error";
   }
 }
 </script>
@@ -35,7 +37,7 @@ async function copy() {
     <button
       type="button"
       class="btn-quiet"
-      :title="instruction"
+      :title="request"
       :aria-label="'复制 AI 指令 · ' + label"
       @click="copy"
     >
@@ -46,7 +48,7 @@ async function copy() {
       复制失败，请手动复制下方指令。<span
         class="mt-1 block select-all break-all rounded-lg bg-paper p-2 text-ink"
         >{{
-          instruction
+          request
         }}</span
       >
     </p>

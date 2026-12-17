@@ -133,7 +133,7 @@ function execute(root: string, step: Step, job: Job) {
 export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route[] {
   const root = config.repositoryRoot;
   let stopEpoch = 0;
-  const registry = catalog(root);
+  const registry = catalog(root, config.servicesBase);
   const dev = devServices(root, listening, signal, registry);
   const lifecycle = sczqController(registry, listening, dev.record);
   const jobs: Job[] = [];

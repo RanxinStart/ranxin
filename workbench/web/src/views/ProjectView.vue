@@ -8,11 +8,13 @@ import CopyInstruction from "@/components/project/CopyInstruction.vue";
 import VersionDetail from "@/components/project/VersionDetail.vue";
 import VersionRail from "@/components/project/VersionRail.vue";
 
+import { useStudioTitles } from "@/composables/useStudioTitles";
 import { formatDateTime } from "@/lib/format";
 import type { ProjectDetail, SnapshotDetail, VersionView } from "@/types/workbench";
 
 const route = useRoute();
 const router = useRouter();
+const titles = useStudioTitles();
 
 const id = computed(() => String(route.params.id ?? ""));
 const project = ref<ProjectDetail | null>(null);
@@ -129,6 +131,7 @@ async function load(): Promise<void> {
     const data = await fetchProject(projectId);
     if (token !== projectRequestToken) return;
     project.value = data;
+    titles?.remember(projectId, data.title);
     applyRouteQuery(data);
   } catch (caught) {
     if (token === projectRequestToken) error.value = errorMessage(caught);

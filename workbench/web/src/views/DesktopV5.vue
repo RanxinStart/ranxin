@@ -2,15 +2,14 @@
 import { ArrowRight, Image, ImageOff, LayoutGrid } from "@lucide/vue";
 import { useNow, useStorage } from "@vueuse/core";
 import { type ComputedRef, computed, inject, type Ref, ref } from "vue";
-import type { RouteLocationRaw } from "vue-router";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
-import DesktopDock from "@/components/desktop/DesktopDock.vue";
 import portrait from "@/components/desktop/desktop-character.webp";
-import { type DesktopTab, findApp } from "@/components/desktop/desktopApps";
+import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import type { ProjectMap } from "@/types/map";
 
-const open = inject<(target: RouteLocationRaw) => void>("openV5Tab");
+const requestWindow = useWindowCommands();
 const lastTab = inject<ComputedRef<DesktopTab | undefined>>("v5LastTab");
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
@@ -37,7 +36,7 @@ const current = computed(() =>
 );
 const resume = computed(() => {
   const tab = lastTab?.value;
-  if (tab && findApp(tab.path)) return { label: "继续 · " + tab.label, to: tab.path };
+  if (tab && findWindowApp(tab.path)) return { label: "继续 · " + tab.label, to: tab.path };
   const node = current.value;
   if (node)
     return {
@@ -104,7 +103,7 @@ const resume = computed(() => {
         >
       </div>
     </div>
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[76px] max-[819px]:pb-16">
       <main
         class="desk-body @container my-auto flex flex-col gap-[clamp(2rem,5vh,5.5rem)] py-[clamp(2rem,6vh,6rem)]"
       >
@@ -112,19 +111,22 @@ const resume = computed(() => {
           <div class="flex items-center gap-3 text-[13px] font-medium tracking-wide text-ink-soft">
             <span class="h-px w-8 bg-current" />
             <time>{{ date }}</time>
-            <button
-              type="button"
-              :title="art ? '关闭桌面插画' : '开启桌面插画'"
-              :aria-label="art ? '关闭桌面插画' : '开启桌面插画'"
-              :aria-pressed="art"
-              class="ml-auto grid size-10 place-items-center rounded-xl hover:bg-surface/65"
-              @click="
-                art = !art;
-                failed = false;
-              "
-            >
-              <component :is="art ? ImageOff : Image" :size="17" />
-            </button>
+            <div class="ml-auto flex min-w-0 shrink-0 items-center gap-1">
+              <slot name="controls" />
+              <button
+                type="button"
+                :title="art ? '关闭桌面插画' : '开启桌面插画'"
+                :aria-label="art ? '关闭桌面插画' : '开启桌面插画'"
+                :aria-pressed="art"
+                class="grid size-9 place-items-center rounded-xl hover:bg-surface/65"
+                @click="
+                  art = !art;
+                  failed = false;
+                "
+              >
+                <component :is="art ? ImageOff : Image" :size="16" />
+              </button>
+            </div>
           </div>
           <h1
             class="mt-2 mb-7 text-[clamp(2rem,7.8cqw,4.6rem)] font-semibold leading-tight tracking-[-.045em]"
@@ -134,7 +136,7 @@ const resume = computed(() => {
           <div class="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              @click="open?.(resume.to)"
+              @click="requestWindow({ type: 'open', target: resume.to })"
               class="group inline-flex min-h-12 max-w-full items-center gap-5 rounded-xl bg-[#2c355c] px-5 py-3 font-medium text-white shadow-lg shadow-[#3a3867]/15 hover:bg-[#404a79] dark:bg-[#d7dbfb] dark:text-[#1b2544] dark:hover:bg-white"
             >
               <span class="truncate">{{ resume.label }}</span>
@@ -146,7 +148,7 @@ const resume = computed(() => {
             <button
               type="button"
               v-if="resume.to !== '/overview'"
-              @click="open?.('/overview')"
+              @click="requestWindow({ type: 'open', target: '/overview' })"
               class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65"
             >
               <LayoutGrid :size="16" />项目总览
@@ -154,7 +156,7 @@ const resume = computed(() => {
             <button
               type="button"
               v-else
-              @click="open?.('/registry')"
+              @click="requestWindow({ type: 'open', target: '/registry' })"
               class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65"
             >
               管理项目 <ArrowRight :size="15" />
@@ -165,7 +167,6 @@ const resume = computed(() => {
         <DeskActivity />
       </main>
     </div>
-    <div class="flex shrink-0 justify-center pb-5 empty:hidden"><DesktopDock /></div>
   </div>
 </template>
 <style scoped>

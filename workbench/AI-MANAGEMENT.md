@@ -22,7 +22,7 @@
 
 ## 本地命令
 
-从「对接方式」确认的工作台仓库根目录运行，依赖 Bun 和当前工作台 API。默认连接 http://127.0.0.1:4320，仅支持用 WORKBENCH_PORT 修改本机端口，拒绝重定向。先核对工作台进程属于当前目录这个仓库。用户要求停机时保留停机状态，不要为了检查而自动启动。没有运行中的工作台时报告连接受阻。
+从「对接方式」确认的工作台仓库根目录运行，依赖 Bun 和当前工作台 API。网页开发或预览默认连接 http://127.0.0.1:4320；日常 Windows 版是 http://127.0.0.1:4321，从该界面复制的请求会带端口提醒。AI 用 `$env:WORKBENCH_PORT = '4321'` 选定日常版；若用户在开发会话里请求则用对应端口，不猜、也不换一个实例操作。仅支持本机端口，拒绝重定向。先核对工作台进程属于当前目录这个仓库。用户要求停机时保留停机状态，不要为了检查而自动启动。没有运行中的工作台时报告连接受阻。
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -63,6 +63,30 @@ $registry = bun $tool projects | ConvertFrom-Json
 
 对仅需 HTTP 监测的项目，使用 `service-add` 指定 kind 为 `health`、目录、名称和 url，例如 `http://127.0.0.1:5101/health`。端口默认从 URL 提取，不跟随重定向，只有 HTTP 200 算通过。不启动或停止进程。
 
+#### 仓内 Bun 小服务
+
+用同一个 Bun 可执行文件，以独立进程运行项目的服务。创作任务用 `workbench/projects/<id>/service/`，仓内工程用已登记项目下的 `service/`，入口为 `index.ts` 或 `index.js`。入口默认导出含 `fetch(request)` 的对象，不自行监听；工作台负责绑定登记的本机端口。只登记可信源码，不接收外部源码、任意命令、链接或额外运行参数。项目端的 GET/HEAD 保持只读；写操作由该服务在处理时校验，不把本机地址当成授权。
+
+```typescript
+export default {
+  fetch(request: Request) {
+    return new URL(request.url).pathname === "/health"
+      ? Response.json({ ok: true })
+      : new Response("Not found", { status: 404 });
+  },
+};
+```
+
+```powershell
+# 从仓库根目录执行，仅示意：用实际任务和已核实端口替换
+$directory = (Resolve-Path -LiteralPath 'workbench/projects/demo/service').Path
+@{project='workbench';name='演示服务';path=$directory;kind='bun';entry='index.ts';port=5102} |
+  ConvertTo-Json -Compress | bun $tool service-add
+bun $tool services
+```
+
+登记不启动。经授权后从本地服务面板启动，检查真实健康路由或预期响应；源码修改后用该项的「重启」，不必重编桌面壳。没有自动安装依赖，不向服务发送工作台凭证。子进程继承本机用户的 Windows 权限，不是安全沙箱。已登记服务不通过创作 HTML 预览窗口调用。
+
 #### 普通服务
 
 读取 /api/services，只输出项目、服务 ID、分组、运行类型、端口和状态等摘要。仓内项目按真实目录自动发现；未识别的入口由 AI 按授权登记。外部项目不自动加入仓库项目清单。服务登记需要明确的本机绝对目录，仅登记服务所需目录，不扫描父目录。监测类型 watch 只检查端口，不代表监听器属于这个项目。
@@ -76,8 +100,8 @@ $directory = (Resolve-Path -LiteralPath 'projects/demo').Path
 
 - `name`：用目录名，用户另有说法时用他的说法。
 - `kind`：目录内有 `vite.config.ts` 且 `package.json` 的 `dev` 脚本为 vite → `vite`；有能读取 `HOST` 与 `PORT` 的 `.py` 入口 → `python`；其余 → `watch`（只监测端口，不代表监听器属于该项目）。
-- `port`：从 `services` 已登记端口中挑一个未占用的，范围 1024–65535，避开保留端口 4311、4320、4531–4536，并确认本机没有其它进程监听。
-- `entry`：仅 `python` 需要，取目录内该 `.py` 文件名。
+- `port`：从 `services` 已登记端口中挑一个未占用的，范围 1024–65535，避开保留端口 4311、4320、4321、4531–4536，并确认本机没有其它进程监听。
+- `entry`：外部服务只有 `python` 需要，取目录内该 `.py` 文件名。仓内 Bun 入口见上节。
 - 分组：`externalName` 可省略，省略后工作台用服务名作分组名；只有用户明确要挂到某个已有外部项目时，才传 `services` 输出里的 `externalId`，禁止按同名猜测。
 
 推断只读用户给出的目标目录，不扫描父目录、不读取无关文件。写入前把推断结果一句话报给用户确认；确认后才登记。启动前应确认代码可信，登记本身不会执行程序。

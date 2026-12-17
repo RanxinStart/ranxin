@@ -37,6 +37,7 @@ import {
   type Service,
   status,
   useServices,
+  withDesktopEndpoint,
 } from "@/components/services/api";
 import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
@@ -248,12 +249,13 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
         scope +
         "登记一项服务。先核对目录、入口、端口及归属，缺少信息时询问我；不要自动启动。";
   const home = data.value.repositoryRoot;
-  draft.value =
+  draft.value = withDesktopEndpoint(
     (home
       ? "请按 " + home + " 目录下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再"
       : "先读取当前工作目录（pwd）下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再") +
-    task +
-    "完成后复查并告知结果。找不到该文档时先停下并说明路径，不要猜测其它仓库。";
+      task +
+      "完成后复查并告知结果。找不到该文档时先停下并说明路径，不要猜测其它仓库。",
+  );
   note.value = "未发送，请复制给 AI。";
   try {
     if (!navigator.clipboard?.writeText) throw new Error("clipboard");

@@ -1,5 +1,5 @@
 import { existsSync, lstatSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer, type RequestListener, type Server } from "node:http";
 import { join, resolve, sep } from "node:path";
 import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { AppError } from "./error.ts";
@@ -26,7 +26,10 @@ function isInside(base: string, target: string): boolean {
   return target === base || target.startsWith(base + sep);
 }
 
-function staticResult(webDist: string, pathname: string) {
+function staticResult(webDist: string, pathname: string, desktop: boolean) {
+  const csp = desktop
+    ? APP_CSP.replace("connect-src 'self';", "connect-src 'self' http://ipc.localhost;")
+    : APP_CSP;
   const indexFile = join(webDist, "index.html");
   if (!existsSync(indexFile)) {
     return textResult(
@@ -53,7 +56,7 @@ function staticResult(webDist: string, pathname: string) {
     if (isInside(resolve(webDist), target) && existsSync(target)) {
       const stat = lstatSync(target);
       if (stat.isFile() && !stat.isSymbolicLink()) {
-        return fileResult(target, contentTypeOf(target), { "content-security-policy": APP_CSP });
+        return fileResult(target, contentTypeOf(target), { "content-security-policy": csp });
       }
     }
     if (pathname.startsWith("/assets/")) {
@@ -61,7 +64,7 @@ function staticResult(webDist: string, pathname: string) {
     }
   }
   return fileResult(indexFile, "text/html; charset=utf-8", {
-    "content-security-policy": APP_CSP,
+    "content-security-policy": csp,
   });
 }
 
@@ -88,6 +91,7 @@ function routesOf(config: WorkbenchConfig, signal: AbortSignal, reveal?: RevealF
 export function createWorkbenchServer(
   config: WorkbenchConfig = loadConfig(),
   reveal?: RevealFile,
+  livePage?: RequestListener,
 ): Server {
   const lifetime = new AbortController();
   const router = createRouter(routesOf(config, lifetime.signal, reveal));
@@ -119,7 +123,16 @@ export function createWorkbenchServer(
         !url.pathname.startsWith("/api/") &&
         !url.pathname.startsWith("/files/")
       ) {
-        sendResult(req, res, staticResult(config.webDist, url.pathname));
+        // 仅网页开发请求交给 Vite；API 和已登记文件仍由上面的工作台路由处理。
+        if (livePage) {
+          livePage(req, res);
+          return;
+        }
+        sendResult(
+          req,
+          res,
+          staticResult(config.webDist, url.pathname, req.socket.localPort === 4321),
+        );
         return;
       }
       throw new AppError(404, "接口不存在");

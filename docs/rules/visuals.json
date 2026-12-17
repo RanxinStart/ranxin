@@ -5791,8 +5791,8 @@
   },
   "workbench-local": {
     "kind": "local",
-    "intro": "工程项目从首页进入，创作资源以任务清单为准。",
-    "reviewedSourceHash": "e563f55f5fe457e81530557a29e66f1163d0de322e0afe85e4f2e543bc65e310",
+    "intro": "工程从已登记入口进入；创作空间按文件夹组织二级 App，内容以任务清单为准。",
+    "reviewedSourceHash": "fa69b28d66c0ea7ebec1c0e929740b20e8e6c98b3055b82c275bec1820d5e33f",
     "sections": [
       {
         "id": "workspace",
@@ -5865,18 +5865,18 @@
       },
       {
         "id": "browse-hierarchy",
-        "title": "从任务分布找到具体作品",
+        "title": "在创作 App 文件夹里打开作品",
         "type": "layers",
         "items": [
           {
-            "title": "任务总览",
-            "body": "任务状态分布、封面、资源与快照计数可直接查看。状态、版本和关键词可以组合筛选。",
-            "boundary": "待落盘计入已登记资源，并可单独筛出相关任务。"
+            "title": "创作 App 文件夹",
+            "body": "默认图标网格，可切换封面图览和列表，保留状态、版本、关键词和待落盘筛选。",
+            "boundary": "只显示已登记创作项目，不自动上架到正式 App。"
           },
           {
-            "title": "进入任务",
-            "body": "命名版本和历史快照分开排列，分别进入对应资源与说明。",
-            "boundary": "版本读取当前说明；快照读取记录时的说明与资源指纹。"
+            "title": "每个项目有独立窗口",
+            "body": "以项目 ID 打开二级 App；打开时可在任务栏和 Alt+Tab 切换，关闭后消失。版本和快照保持各自状态。",
+            "boundary": "不改变项目及作品状态，不授予运行或发布权限。"
           },
           {
             "title": "浏览和核对资源",
@@ -5914,9 +5914,19 @@
         "type": "layers",
         "items": [
           {
+            "title": "Windows 宿主",
+            "body": "workbench.exe 负责原生窗口、前台切换和本机服务生命周期。",
+            "boundary": "负责原生能力；日常业务或页面迭代无需重编 EXE。只启动确认可信的工作台，不接管已有服务。"
+          },
+          {
             "title": "Bun 与 Vue",
-            "body": "本地 Bun 应用，开发端口 4311，API 与生产预览端口 4320。",
-            "boundary": "只绑定 127.0.0.1，无鉴权，不部署、不接 Gateway 和业务数据库。"
+            "body": "工作台管理 App、路由和业务 API；开发 4311/4320，正式宿主的 built 或 live 均用 4321。",
+            "boundary": "只绑定 127.0.0.1，无账号鉴权，不部署、不接 Gateway 和业务数据库。"
+          },
+          {
+            "title": "项目 Bun 服务",
+            "body": "已确认的小服务复用工作台 Bun，以项目为单位单独起停。",
+            "boundary": "可信 App 只调用已实现的动作；登记不等于启动授权，不提供任意命令或文件入口。"
           },
           {
             "title": "CLI 管理",
@@ -5925,8 +5935,13 @@
           },
           {
             "title": "HTML 沙箱",
-            "body": "产物以 CSP sandbox 打开。",
-            "boundary": "依赖 fetch、localStorage 或后端的原型使用独立开发服务器。"
+            "body": "已登记 HTML 继续用 CSP 沙箱预览；后端原型走项目自己的服务。",
+            "boundary": "预览不继承系统权限或工作台写操作。依赖 fetch、localStorage 或后端的原型使用独立开发服务器。"
+          },
+          {
+            "title": "外部浏览器",
+            "body": "外部网页在同一宿主窗口内的独立 WebView2 顶层文档加载，而不是 iframe 或默认额外窗口。",
+            "boundary": "原生命令只授予可信主视图；远端无 IPC 权限。验收顶层加载、遮挡恢复、网页聚焦时的 Alt+Tab 和主窗失焦交还系统。"
           }
         ]
       },

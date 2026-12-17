@@ -1,0 +1,74 @@
+import type { Frame, Mode } from "@/composables/useWorkspace";
+
+export const WORKSPACE_STATUS_HEIGHT = 32;
+
+export function layoutMode(mode: unknown): Mode {
+  return mode === "full" || mode === "left" || mode === "right" ? mode : "free";
+}
+
+export function windowModePatch(
+  frame: Pick<Frame, "mode" | "beforeMaximize">,
+  next: Mode,
+): Pick<Frame, "mode" | "beforeMaximize"> {
+  if (next === "full") {
+    return frame.mode === "full"
+      ? { mode: frame.beforeMaximize ?? "free", beforeMaximize: undefined }
+      : { mode: "full", beforeMaximize: frame.mode };
+  }
+  return { mode: frame.mode === next ? "free" : next, beforeMaximize: undefined };
+}
+
+type Box = Pick<Frame, "x" | "y" | "w" | "h">;
+type Area = Pick<Box, "w" | "h">;
+export type ResizeDirection = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+const MIN_WINDOW_WIDTH = 460;
+const MIN_WINDOW_HEIGHT = 320;
+
+export function resizeWindowBox(
+  start: Box,
+  direction: ResizeDirection,
+  delta: { x: number; y: number },
+  screen: Area,
+): Box {
+  const west = direction.includes("w");
+  const north = direction.includes("n");
+  const right = start.x + start.w;
+  const bottom = start.y + start.h;
+  const w =
+    west || direction.includes("e")
+      ? clamp(start.w + (west ? -delta.x : delta.x), Math.min(MIN_WINDOW_WIDTH, screen.w), screen.w)
+      : start.w;
+  const h =
+    north || direction.includes("s")
+      ? clamp(
+          start.h + (north ? -delta.y : delta.y),
+          Math.min(MIN_WINDOW_HEIGHT, screen.h),
+          north ? Math.min(screen.h, bottom) : screen.h,
+        )
+      : start.h;
+  // 从左或上缩放时以原来的右边或下边为锚；最小尺寸处也不移动锚点。
+  return { x: west ? right - w : start.x, y: north ? bottom - h : start.y, w, h };
+}
+
+// 允许窗口部分出屏，但保留可拖动的标题栏。不覆盖保存的原始尺寸和位置。
+export function visibleWindowBox(frame: Box, screen: Pick<Box, "w" | "h">): Box {
+  const w = Math.min(screen.w, Math.max(MIN_WINDOW_WIDTH, frame.w));
+  const h = Math.min(screen.h, Math.max(MIN_WINDOW_HEIGHT, frame.h));
+  const grip = Math.min(112, Math.floor(w / 2));
+  return {
+    x: clamp(frame.x, -w + grip, screen.w - grip),
+    y: clamp(frame.y, 0, Math.max(0, screen.h - 48)),
+    w,
+    h,
+  };
+}
+
+export function desktopWindows(
+  frames: readonly Pick<Frame, "id" | "minimized">[],
+  closing: ReadonlySet<string>,
+) {
+  return frames
+    .filter((frame) => !frame.minimized && !closing.has(frame.id))
+    .map((frame) => frame.id);
+}

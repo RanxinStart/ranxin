@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, RotateCcw, Settings2 } from "@lucide/vue";
-import { useStorage } from "@vueuse/core";
+import { Check, Grip, Minus, Plus, RotateCcw, Settings2 } from "@lucide/vue";
+import { useEventListener, useStorage } from "@vueuse/core";
 import { computed, inject, type Ref, ref } from "vue";
-import type { RouteLocationRaw } from "vue-router";
+import { useWindowCommands } from "@/composables/useWindowCommands";
+import { reorderApp } from "@/lib/appOrder";
 import AllApps from "./AllApps.vue";
-import { desktopApps } from "./desktopApps";
+import AppIcon from "./AppIcon.vue";
+import { defaultDesktopPins, desktopApps, desktopPinsKey, validPins } from "./desktopApps";
 
-const open = inject<(target: RouteLocationRaw) => void>("openV5Tab");
+const requestWindow = useWindowCommands();
 function launch(path: string) {
-  open?.(target(path));
+  requestWindow({ type: "open", target: target(path) });
 }
 const project = inject<Ref<string>>("v5Project", ref(""));
 function target(path: string) {
@@ -17,11 +19,11 @@ function target(path: string) {
     ? { path, query: { project: project.value } }
     : path;
 }
-const defaults = desktopApps.slice(0, 6).map((app) => app.path);
-const order = useStorage<string[]>("ranxin:v5:desktop:pins:1", defaults);
+const defaults = defaultDesktopPins;
+const order = useStorage(desktopPinsKey, defaults);
 const editing = ref(false);
 const pins = computed(() =>
-  [...new Set(Array.isArray(order.value) ? order.value : defaults)].flatMap((path) => {
+  validPins(order.value).flatMap((path) => {
     const app = desktopApps.find((item) => item.path === path);
     return app ? [app] : [];
   }),
@@ -33,12 +35,68 @@ function pin(path: string) {
 function remove(path: string) {
   order.value = pins.value.filter((app) => app.path !== path).map((app) => app.path);
 }
-function move(index: number, offset: number) {
-  const paths = pins.value.map((item) => item.path);
-  const [path] = paths.splice(index, 1);
-  if (!path) return;
-  paths.splice(index + offset, 0, path);
-  order.value = paths;
+const grid = ref<HTMLElement>();
+const drag = ref<{ path: string; pointer: number; x: number; y: number; hover?: string }>();
+const announcement = ref("");
+function toggleEditing() {
+  editing.value = !editing.value;
+  drag.value = undefined;
+  announcement.value = "";
+}
+function move(source: string, target: string) {
+  const next = reorderApp(
+    pins.value.map((app) => app.path),
+    source,
+    target,
+  );
+  if (!next) return;
+  order.value = next;
+  const app = desktopApps.find((item) => item.path === source);
+  announcement.value = app ? `${app.label}移到第 ${next.indexOf(source) + 1} 位` : "";
+}
+function beginDrag(event: PointerEvent, path: string) {
+  if (!editing.value || event.button !== 0 || !event.isPrimary) return;
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
+  button.setPointerCapture(event.pointerId);
+  drag.value = { path, pointer: event.pointerId, x: event.clientX, y: event.clientY };
+}
+function updateDrag(event: PointerEvent) {
+  const state = drag.value;
+  if (!state || state.pointer !== event.pointerId) return;
+  if (!state.hover && Math.hypot(event.clientX - state.x, event.clientY - state.y) < 5) return;
+  const target = document
+    .elementFromPoint(event.clientX, event.clientY)
+    ?.closest<HTMLElement>("[data-customize-tile]");
+  state.hover = target && grid.value?.contains(target) ? target.dataset.customizeTile : undefined;
+}
+function endDrag(event: PointerEvent, commit: boolean) {
+  const state = drag.value;
+  if (!state || state.pointer !== event.pointerId) return;
+  if (commit) updateDrag(event);
+  if (commit && state.hover) move(state.path, state.hover);
+  drag.value = undefined;
+}
+useEventListener(window, "pointermove", updateDrag);
+useEventListener(window, "pointerup", (event) => endDrag(event, true));
+useEventListener(window, "pointercancel", (event) => endDrag(event, false));
+useEventListener(window, "blur", () => {
+  drag.value = undefined;
+});
+function orderKey(event: KeyboardEvent, path: string) {
+  if (!editing.value || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "Escape" && drag.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    drag.value = undefined;
+    return;
+  }
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const index = pins.value.findIndex((app) => app.path === path);
+  const target = pins.value[index + (event.key === "ArrowLeft" ? -1 : 1)];
+  if (!target) return;
+  event.preventDefault();
+  move(path, target.path);
 }
 </script>
 <template>
@@ -57,48 +115,52 @@ function move(index: number, offset: number) {
         type="button"
         class="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-ink-soft hover:bg-surface/70"
         :aria-expanded="editing"
-        @click="editing = !editing"
+        @click="toggleEditing"
       >
         <component :is="editing ? Check : Settings2" :size="15" />{{ editing ? "完成" : "自定义" }}
       </button>
     </div>
-    <div
-      class="grid gap-y-5"
-      :class="
-        editing
-          ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,122px),1fr))]'
-          : 'grid-cols-4 @min-[580px]:grid-cols-7'
-      "
-    >
-      <div v-for="(app, i) in pins" :key="app.path" class="flex min-w-0 flex-col items-center">
+    <p v-if="editing" class="mb-3 text-xs text-ink-soft">按住图标拖动排序</p>
+    <p class="sr-only" role="status">{{ announcement }}</p>
+    <div ref="grid" class="grid grid-cols-4 gap-y-5 @min-[580px]:grid-cols-7">
+      <div
+        v-for="app in pins"
+        :key="app.path"
+        :data-customize-tile="app.path"
+        :data-drop-target="drag?.hover === app.path && drag.path !== app.path ? '' : undefined"
+        class="flex min-w-0 flex-col items-center rounded-xl data-[drop-target]:bg-accent-soft data-[drop-target]:ring-1 data-[drop-target]:ring-accent"
+      >
         <button
           type="button"
-          @click="launch(app.path)"
-          class="group flex flex-col items-center gap-2.5 rounded-xl"
+          data-desktop-sort
+          :aria-label="editing ? `拖动排序：${app.label}` : app.label"
+          :aria-description="editing ? '也可用左右方向键调整顺序' : undefined"
+          :data-order-drag="drag?.path === app.path && drag.hover ? '' : undefined"
+          class="group relative flex min-w-0 max-w-full flex-col items-center gap-2 rounded-xl px-1 data-[order-drag]:opacity-45"
+          :class="{
+            'touch-none select-none enabled:cursor-grab enabled:active:cursor-grabbing': editing,
+          }"
+          @click="!editing && launch(app.path)"
+          @pointerdown="beginDrag($event, app.path)"
+          @lostpointercapture="endDrag($event, false)"
+          @keydown="orderKey($event, app.path)"
         >
-          <span
-            :class="app.colors"
+          <AppIcon
+            :app="app"
             :data-desktop-app="app.path"
-            class="relative grid size-[clamp(48px,8.5cqw,72px)] place-items-center overflow-hidden rounded-[27%] bg-linear-to-br text-white shadow-[0_5px_9px_-5px_#3d406a87,inset_0_1px_2px_#ffffffa0] ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
-          >
-            <span
-              aria-hidden="true"
-              class="absolute -top-1/3 -left-1/3 h-full w-[145%] -rotate-25 rounded-[42%] bg-white/12"
-            />
-            <component :is="app.icon" class="relative size-[51%]" :stroke-width="1.75" />
-          </span>
-          <span class="text-[13px] font-medium group-hover:text-accent">{{ app.label }}</span>
+            class="[--rx-app-icon-size:clamp(46px,8.5cqw,64px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-95"
+          />
+          <Grip
+            v-if="editing"
+            :size="13"
+            class="absolute -top-1 -right-1 rounded bg-surface text-ink-soft"
+            aria-hidden="true"
+          />
+          <span class="max-w-full truncate text-xs font-medium group-hover:text-accent">{{
+            app.label
+          }}</span>
         </button>
         <div v-if="editing" class="mt-1 flex rounded-lg bg-surface/60">
-          <button
-            type="button"
-            :aria-label="'前移' + app.label"
-            class="grid size-9 place-items-center rounded-lg hover:bg-surface disabled:opacity-30"
-            :disabled="i === 0"
-            @click="move(i, -1)"
-          >
-            <ArrowLeft :size="14" />
-          </button>
           <button
             type="button"
             :aria-label="'取消固定' + app.label"
@@ -106,15 +168,6 @@ function move(index: number, offset: number) {
             @click="remove(app.path)"
           >
             <Minus :size="14" />
-          </button>
-          <button
-            type="button"
-            :aria-label="'后移' + app.label"
-            class="grid size-9 place-items-center rounded-lg hover:bg-surface disabled:opacity-30"
-            :disabled="i === pins.length - 1"
-            @click="move(i, 1)"
-          >
-            <ArrowRight :size="14" />
           </button>
         </div>
       </div>
