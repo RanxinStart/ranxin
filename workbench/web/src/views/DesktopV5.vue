@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { ArrowRight, Image, ImageOff, LayoutGrid } from "@lucide/vue";
+import { ArrowRight, ArrowUpRight, Globe2, Image, ImageOff, LayoutGrid } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
-import { type ComputedRef, computed, inject, type Ref, ref } from "vue";
+import {
+  type ComputedRef,
+  computed,
+  defineAsyncComponent,
+  inject,
+  type Ref,
+  ref,
+  watch,
+} from "vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
 import portrait from "@/components/desktop/desktop-character.webp";
@@ -9,11 +17,16 @@ import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps
 import NightSky from "@/components/desktop/NightSky.vue";
 import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
+import { embeddedBridge } from "@/composables/useEmbeddedBrowser";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import type { DesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
+import { projectSites } from "@/lib/projectSites";
 import type { ProjectMap } from "@/types/map";
 
+const CopyInstruction = defineAsyncComponent(
+  () => import("@/components/project/CopyInstruction.vue"),
+);
 const requestWindow = useWindowCommands();
 const { position = "center" } = defineProps<{ position?: DesktopPosition }>();
 const lastTab = inject<ComputedRef<DesktopTab | undefined>>("v5LastTab");
@@ -40,6 +53,41 @@ const date = computed(() =>
 const current = computed(() =>
   map.value?.nodes.find((n) => n.dir === project.value && n.state !== "archived"),
 );
+const startInstruction = computed(() => {
+  const node = current.value;
+  if (!node) return "";
+  return [
+    `本次工作项目：${node.name}`,
+    `工作目录：Ranxin 仓库下的 ${node.dir === "." ? "仓库根目录（.）" : node.dir}`,
+    "开工前先确认当前会话能访问所选项目目录和规则；找不到就说明情况，不要改别的仓库。",
+    "先读取仓库根目录 AGENTS.md，再按层读取项目适用的 AGENTS.override.md 或 AGENTS.md，并按仓库规则登记任务。",
+    "只在这个项目范围内处理我接下来给出的需求；如需修改其他项目，先说明原因。",
+  ].join("\n");
+});
+const sites = computed(() => projectSites(current.value));
+const browserError = ref("");
+watch(project, () => {
+  browserError.value = "";
+});
+async function openSite(event: MouseEvent, url: string) {
+  if (!embeddedBridge) return;
+  event.preventDefault();
+  browserError.value = "";
+  try {
+    await embeddedBridge.core.invoke("browser_action", {
+      action: "open_deployed_site",
+      address: url,
+    });
+  } catch (error) {
+    const latest = sites.value.some((site) => site.url === url);
+    if (!latest) return;
+    browserError.value = String(error).includes("Windows 未能")
+      ? "Windows 没能打开默认浏览器。"
+      : "请先更新并重开工作台，再从默认浏览器打开。";
+  }
+}
+const primaryAction =
+  "group inline-flex min-h-12 max-w-full items-center gap-5 rounded-xl bg-[#2c355c] px-5 py-3 font-medium text-white shadow-lg shadow-[#3a3867]/15 hover:bg-[#404a79] dark:bg-[#d7dbfb] dark:text-[#1b2544] dark:hover:bg-white";
 const resume = computed(() => {
   const tab = lastTab?.value;
   if (tab && findWindowApp(tab.path)) return { label: "继续 · " + tab.label, to: tab.path };
@@ -114,10 +162,21 @@ const resume = computed(() => {
             {{ greeting }}，燃芯<span class="text-[#8373bb] dark:text-[#b3a6ea]">。</span>
           </h1>
           <div class="flex flex-wrap items-center gap-3">
+            <CopyInstruction
+              v-if="startInstruction"
+              label="在此项目开始工作"
+              :instruction="startInstruction"
+              :include-desktop-endpoint="false"
+              :button-class="primaryAction"
+            />
             <button
               type="button"
               @click="requestWindow({ type: 'open', target: resume.to })"
-              class="group inline-flex min-h-12 max-w-full items-center gap-5 rounded-xl bg-[#2c355c] px-5 py-3 font-medium text-white shadow-lg shadow-[#3a3867]/15 hover:bg-[#404a79] dark:bg-[#d7dbfb] dark:text-[#1b2544] dark:hover:bg-white"
+              :class="
+                startInstruction
+                  ? 'flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65'
+                  : primaryAction
+              "
             >
               <span class="truncate">{{ resume.label }}</span>
               <ArrowRight
@@ -142,6 +201,32 @@ const resume = computed(() => {
               管理项目 <ArrowRight :size="15" />
             </button>
           </div>
+          <div v-if="sites.length" class="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span class="mr-1 inline-flex items-center gap-1 text-xs text-ink-soft"
+              ><Globe2 :size="13" />部署地址</span
+            >
+            <a
+              v-for="site in sites"
+              :key="site.url"
+              :href="site.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :title="'用默认浏览器打开 ' + site.host"
+              class="inline-flex min-h-7 max-w-full items-center gap-1 rounded-md border border-line/80 bg-surface/45 px-2 text-xs text-ink hover:bg-surface"
+              @click="openSite($event, site.url)"
+            >
+              <span class="truncate">{{ site.host }}</span>
+              <ArrowUpRight :size="12" class="shrink-0 text-accent" />
+            </a>
+          </div>
+          <p
+            v-if="browserError && sites.length"
+            :key="current?.dir"
+            role="alert"
+            class="mt-1 text-xs text-ochre"
+          >
+            {{ browserError }}
+          </p>
         </header>
         <QuickLaunch />
         <DeskActivity />

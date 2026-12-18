@@ -24,32 +24,108 @@ import {
   Terminal,
 } from "@lucide/vue";
 import { previewByPath } from "../../lib/webTargets";
+import type { WindowSize } from "../../lib/windowLayout";
+
+export type DesktopApp = {
+  path: string;
+  label: string;
+  icon: typeof Activity;
+  colors: string;
+  compactSize?: WindowSize;
+};
+type RegisteredApp = DesktopApp & ({ path: "/studio" } | { compactSize: WindowSize });
 
 export const desktopApps = [
-  { path: "/overview", label: "项目总览", icon: LayoutGrid, colors: "from-[#6695ed] to-[#3751ad]" },
-  { path: "/services", label: "本地服务", icon: Server, colors: "from-[#58b6c2] to-[#236f87]" },
-  { path: "/baselines", label: "AI 任务", icon: Sparkles, colors: "from-[#b095ef] to-[#6453bd]" },
-  { path: "/git", label: "Git 变更", icon: GitBranch, colors: "from-[#eea878] to-[#bf5b4c]" },
-  { path: "/jobs", label: "工程任务", icon: Terminal, colors: "from-[#788aa6] to-[#34415e]" },
+  {
+    path: "/overview",
+    label: "项目总览",
+    icon: LayoutGrid,
+    colors: "from-[#6695ed] to-[#3751ad]",
+    compactSize: { w: 760, h: 510 },
+  },
+  {
+    path: "/services",
+    label: "本地服务",
+    icon: Server,
+    colors: "from-[#58b6c2] to-[#236f87]",
+    compactSize: { w: 720, h: 520 },
+  },
+  {
+    path: "/baselines",
+    label: "AI 任务",
+    icon: Sparkles,
+    colors: "from-[#b095ef] to-[#6453bd]",
+    compactSize: { w: 660, h: 480 },
+  },
+  {
+    path: "/git",
+    label: "Git 变更",
+    icon: GitBranch,
+    colors: "from-[#eea878] to-[#bf5b4c]",
+    compactSize: { w: 760, h: 520 },
+  },
+  {
+    path: "/jobs",
+    label: "工程任务",
+    icon: Terminal,
+    colors: "from-[#788aa6] to-[#34415e]",
+    compactSize: { w: 700, h: 500 },
+  },
   { path: "/studio", label: "创作空间", icon: FolderOpen, colors: "from-[#de93be] to-[#a45282]" },
-  { path: "/rules", label: "规则库", icon: BookOpen, colors: "from-[#a5967a] to-[#826435]" },
+  {
+    path: "/rules",
+    label: "规则库",
+    icon: BookOpen,
+    colors: "from-[#a5967a] to-[#826435]",
+    compactSize: { w: 680, h: 500 },
+  },
   {
     path: "/registry",
     label: "项目管理",
     icon: FolderKanban,
     colors: "from-[#80a8df] to-[#4264a3]",
+    compactSize: { w: 660, h: 500 },
   },
-  { path: "/map", label: "项目地图", icon: Network, colors: "from-[#66beb0] to-[#39786b]" },
-  { path: "/health", label: "架构诊断", icon: Activity, colors: "from-[#e4828c] to-[#af4168]" },
-  { path: "/browser", label: "浏览器", icon: Globe2, colors: "from-[#62b3ff] to-[#3757bd]" },
-  { path: "/images", label: "图片查看器", icon: Image, colors: "from-[#6fc5bb] to-[#38758d]" },
-  { path: "/video", label: "视频播放器", icon: Film, colors: "from-[#d991e7] to-[#7250a7]" },
-];
+  {
+    path: "/map",
+    label: "项目地图",
+    icon: Network,
+    colors: "from-[#66beb0] to-[#39786b]",
+    compactSize: { w: 760, h: 520 },
+  },
+  {
+    path: "/health",
+    label: "架构诊断",
+    icon: Activity,
+    colors: "from-[#e4828c] to-[#af4168]",
+    compactSize: { w: 720, h: 480 },
+  },
+  {
+    path: "/browser",
+    label: "浏览器",
+    icon: Globe2,
+    colors: "from-[#62b3ff] to-[#3757bd]",
+    compactSize: { w: 740, h: 500 },
+  },
+  {
+    path: "/images",
+    label: "图片查看器",
+    icon: Image,
+    colors: "from-[#6fc5bb] to-[#38758d]",
+    compactSize: { w: 580, h: 460 },
+  },
+  {
+    path: "/video",
+    label: "视频播放器",
+    icon: Film,
+    colors: "from-[#d991e7] to-[#7250a7]",
+    compactSize: { w: 640, h: 460 },
+  },
+] satisfies RegisteredApp[];
 
 export const desktopPinsKey = "ranxin:v5:desktop:pins:1";
 export const defaultDesktopPins = ["/overview", "/registry", "/map", "/jobs", "/studio", "/rules"];
 
-export type DesktopApp = (typeof desktopApps)[number];
 export type DesktopTab = {
   path: string;
   label: string;

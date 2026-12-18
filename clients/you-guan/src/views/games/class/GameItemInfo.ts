@@ -1,5 +1,5 @@
 import { join } from "@tauri-apps/api/path";
-import { GameItem } from "./GameItem";
+import type { GameItem } from "./GameItem";
 export default class GameItemInfo {
   private gameItem: GameItem;
 

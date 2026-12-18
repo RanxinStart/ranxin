@@ -27,6 +27,31 @@ fn allowed(url: &Url) -> bool {
     !loopback || !matches!(url.port_or_known_default(), Some(4311 | 4320 | 23600))
 }
 
+fn deployed_origin(url: &Url) -> bool {
+    if url.scheme() != "https"
+        || url.port().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let Some((_, suffix)) = host.rsplit_once('.') else {
+        return false;
+    };
+    suffix.len() >= 2
+        && suffix.bytes().all(|c| c.is_ascii_alphabetic())
+        && !matches!(
+            suffix,
+            "localhost" | "local" | "internal" | "test" | "invalid" | "example"
+        )
+}
+
 fn open(main: &Webview, url: Url, area: tauri::Rect) -> Result<Webview, String> {
     if let Some(existing) = main.get_webview(LABEL) {
         return existing
@@ -90,6 +115,17 @@ pub fn act(
     dock: Option<Vec<[i32; 5]>>,
     preview: Option<&str>,
 ) -> Result<(), String> {
+    if action == "open_deployed_site" && preview.is_none() {
+        let raw = address
+            .as_deref()
+            .filter(|s| s.len() <= 260)
+            .ok_or("网址无效。")?;
+        let url = Url::parse(raw).map_err(|_| "网址无效。")?;
+        if !deployed_origin(&url) {
+            return Err("仅支持已登记的 HTTPS 部署域名。".into());
+        }
+        return crate::launch_system_browser(&url);
+    }
     let area = || {
         crate::browser_layout::bounds(rect, main.window().inner_size().map_err(|e| e.to_string())?)
     };
@@ -185,6 +221,29 @@ mod tests {
             "http://[::ffff:127.0.0.1]:23600",
         ] {
             assert!(!allowed(&Url::parse(raw).unwrap()), "{raw}");
+        }
+    }
+
+    #[test]
+    fn deployed_links_only_open_https_dns_origins() {
+        for raw in ["https://ranxin.cc", "https://tools.ranxin.cc/"] {
+            assert!(deployed_origin(&Url::parse(raw).unwrap()), "{raw}");
+        }
+        for raw in [
+            "http://ranxin.cc",
+            "https://ranxin.cc:8443",
+            "https://ranxin.cc/api",
+            "https://ranxin.cc/?token=x",
+            "https://ranxin.cc/#x",
+            "https://user@ranxin.cc",
+            "https://localhost",
+            "https://app.localhost",
+            "https://127.0.0.1",
+            "https://[::1]",
+            "file:///C:/index.html",
+            "javascript:alert(1)",
+        ] {
+            assert!(!deployed_origin(&Url::parse(raw).unwrap()), "{raw}");
         }
     }
 

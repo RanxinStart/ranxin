@@ -5,7 +5,7 @@ import {
   prepareGame,
   detachGame,
 } from "@/rust/gameSession";
-import { GameItem } from "./GameItem";
+import type { GameItem } from "./GameItem";
 import { fileExists } from "@/utils/fs";
 import { dirname } from "@tauri-apps/api/path";
 import { message } from "@tauri-apps/plugin-dialog";

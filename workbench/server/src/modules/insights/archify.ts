@@ -5,12 +5,12 @@ import { type Graph, object } from "./graph.ts";
 
 // Only consume schema v1, never run an imported command,
 // return arbitrary report text, or follow a diagnostic path outside the source catalogue.
-export function importReport(graph: Graph, scope: string, report: unknown) {
+export function importReport(graph: Graph, scope: string, report: unknown, historical = false) {
   const data = object(report);
   if (data.schema_version !== 1 || !Array.isArray(data.diagnostics)) return false;
   let ignored = 0;
   const meta = object(data.ranxin);
-  if (Array.isArray(data.edges)) {
+  if (!historical && Array.isArray(data.edges)) {
     for (const raw of data.edges.slice(0, 5000)) {
       const evidence = object(raw).evidence;
       if (!Array.isArray(evidence)) continue;
@@ -82,6 +82,9 @@ export function importReport(graph: Graph, scope: string, report: unknown) {
       typeof meta.at === "string" && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(meta.at)
         ? " · " + meta.at.slice(0, 16) + " UTC"
         : "";
+    const severity =
+      d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info";
+    const reported = { error: "原报错", warning: "原警告", info: "原提示" }[severity];
     graph.issue(
       file.project,
       {
@@ -89,16 +92,19 @@ export function importReport(graph: Graph, scope: string, report: unknown) {
         line: Number.isSafeInteger(line) && line > 0 && line <= file.lines.length ? line : 1,
       },
       "project-structure",
-      `Archify · ${d.code}`,
+      historical ? `Archify 历史快照 · ${d.code}` : `Archify · ${d.code}`,
       (candidate ? relative : "模块 " + module + " · 无单行依据，链接指向工程清单") +
         fn +
         metrics +
-        at,
-      metrics
-        ? "先核对分支覆盖测试，再按职责拆分条件。以报告生成时的代码为准。"
-        : "核对模块引用方向与边界，确认报告与当前代码版本一致。",
-      d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info",
-      "inferred",
+        at +
+        (historical ? " · " + reported : ""),
+      historical
+        ? "先在工程任务里重新分析；旧报告行号不保证对应现在的源码。"
+        : metrics
+          ? "先核对分支覆盖测试，再按职责拆分条件。以报告生成时的代码为准。"
+          : "核对模块引用方向与边界，确认报告与当前代码版本一致。",
+      historical ? "info" : severity,
+      historical ? "unknown" : "inferred",
     );
   }
   if (ignored || data.diagnostics.length > 500)
@@ -130,20 +136,23 @@ export async function archify(root: string, graph: Graph) {
       `workbench/.local/archify/${scope}/findings.json`,
       4 * 1024 * 1024,
     );
+    let legacyReport = false;
     if (!report && legacy !== scope) {
       report = await readBounded(
         root,
         `workbench/.local/archify/${legacy}/findings.json`,
         4 * 1024 * 1024,
       );
-      if (report) graph.limits.push(`${scope} · 暂用迁移前的 Archify 快照，建议重新分析。`);
+      legacyReport = !!report;
+      if (legacyReport) graph.limits.push(`${scope} · 暂用迁移前的 Archify 快照，建议重新分析。`);
     }
     if (!report) continue;
     try {
       const data = JSON.parse(report.text);
-      if (importReport(graph, scope, data)) {
-        const at = Date.parse(String(object(data.ranxin).at));
-        if (!Number.isFinite(at) || (latest.get(scope) ?? 0) > at) outdated.push(scope);
+      const at = Date.parse(String(object(data.ranxin).at));
+      const historical = legacyReport || !Number.isFinite(at) || (latest.get(scope) ?? 0) > at;
+      if (importReport(graph, scope, data, historical)) {
+        if (historical) outdated.push(scope);
         imported++;
         continue;
       }
@@ -157,7 +166,7 @@ export async function archify(root: string, graph: Graph) {
   );
   if (outdated.length)
     graph.limits.push(
-      `报告时间未知或有更新文件 · ${outdated.join("、")}。文件时间只提示可能过期，无法检出所有文件删除。`,
+      `报告时间未知或有更新文件 · ${outdated.join("、")}。旧报告只保留为历史提示，不参与当前告警和依赖图；文件时间无法检出所有删除。`,
     );
   return imported;
 }

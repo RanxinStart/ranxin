@@ -1,6 +1,6 @@
 import { getImageURL, saveImage } from "@/utils/fs";
 import { isPrivacyMode, privacyEpoch } from "@/utils/privacy";
-import { GameItem } from "./GameItem";
+import type { GameItem } from "./GameItem";
 import { removeDir, seekGameExeList, addPermission, clearDir } from "@/rust/fs";
 import { GameOrigin } from "@/model/GameOrigin";
 import { mergeWith } from "lodash-es";
