@@ -1,0 +1,13 @@
+# Rust build cache
+/target/
+
+# Skill package produced by build.mjs
+/dist/
+
+# Reference data (ships with dist/, not tracked in source)
+/data/unified_bank.json
+/data/shared_detector.bin
+/data/*.download-*
+
+# Local analysis output
+/runs/
