@@ -214,5 +214,17 @@
       "deployable": false,
       "todos": []
     }
+  ],
+  "projects/dubias-local": [
+    1,
+    "Dubias 本地匹配",
+    "独立项目",
+    "active",
+    {
+      "description": "基于 Rust exe 的本地整数指纹模型相似度匹配 skill，构建产物输出到 dist",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
   ]
 }
