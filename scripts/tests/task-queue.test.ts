@@ -1,5 +1,5 @@
 import { expect, setSystemTime, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   linkSync,
   mkdirSync,
@@ -105,6 +105,59 @@ test("allocation, case-independent path boundaries, next, handoff and terminal s
     await task("cancel", "a", "bob");
     await expect(task("claim", "a", "bob")).rejects.toThrow("排队");
     await expect(task("next", "bob")).rejects.toThrow("没有可领取");
+  }));
+
+test("a separate waiting process wakes on completion and claims the requested task", () =>
+  repo(async (root) => {
+    await runTask(root, ["add", "blocker", "先执行", "src"]);
+    await runTask(root, ["add", "next-task", "等待执行", "src/sub"]);
+    await runTask(root, ["claim", "blocker", "alice"]);
+    const module = pathToFileURL(join(import.meta.dir, "../task-queue.mts")).href;
+    const child = spawn(process.execPath, ["-e", `
+      import { runTask } from ${JSON.stringify(module)};
+      const waiting = runTask(
+        process.argv[1], ["claim", "next-task", "bob", "--wait", "--timeout-seconds", "7"],
+        () => console.error("waiting"),
+      );
+      console.log(JSON.stringify(await waiting));
+    `, root], { windowsHide: true });
+    const exit = new Promise<number | null>((resolve, reject) => {
+      child.on("error", reject);
+      child.on("close", resolve);
+    });
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    const first = new Promise<void>((resolve, reject) => {
+      child.stderr.once("data", (line) => String(line).trim() === "waiting" ? resolve() : reject(new Error(String(line))));
+      child.once("error", reject);
+      child.once("exit", () => reject(new Error("waiter exited before starting")));
+    });
+    try {
+      await first;
+      // The subprocess reports waiting only after the watcher is installed and a conflict is seen.
+      expect(child.exitCode).toBeNull();
+      expect((await listTasks(root)).find((row) => row.id === "next-task")?.status).toBe("queued");
+      await runTask(root, ["done", "blocker", "alice"]);
+      expect(await exit).toBe(0);
+      expect(JSON.parse(output)).toMatchObject({ action: "claim", entry: { id: "next-task", owner: "bob", status: "active" } });
+    } finally {
+      if (child.exitCode === null) child.kill();
+      await exit.catch(() => {});
+    }
+  }), 10000);
+
+test("wait timeouts and invalid or terminal tasks do not change the queue", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    await task("add", "main", "正在执行", "src");
+    await task("add", "blocked", "排队", "src");
+    await task("claim", "main", "alice");
+    await expect(task("claim", "blocked", "bob", "--wait", "--timeout-seconds", "0")).rejects.toThrow("用法");
+    await expect(task("claim", "missing", "bob", "--wait")).rejects.toThrow("未找到任务");
+    await expect(task("claim", "blocked", "bob", "--wait", "--timeout-seconds", "1")).rejects.toThrow("等待领取超时");
+    expect((await listTasks(root)).find((row) => row.id === "blocked")?.status).toBe("queued");
+    await task("cancel", "blocked", "bob");
+    await expect(task("claim", "blocked", "bob", "--wait")).rejects.toThrow("仅排队");
   }));
 
 test("workbench labels are opt-in, validated and preserved across claims and renewal", () =>

@@ -1444,7 +1444,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "57af6e14ff6f68f8421eb27020852b7b7f6623f8e6fe4c46f3ad897a50e9af03",
+    "reviewedSourceHash": "6be0c92a253984bb9264f384abee554b38c274f9862ed0bf439a244c5a0ce0cf",
     "sections": [
       {
         "id": "common",
@@ -1454,6 +1454,11 @@
           {
             "title": "先登记再开始",
             "body": "所有任务都用 ai:task add 登记短标题与简述，再 claim。已有任务沿用原 ID。问答或只读检查用 --read-only，不建基线。写入任务按实际路径领取并保留基线。"
+          },
+          {
+            "title": "有冲突时等待队列",
+            "body": "用 ai:task claim … --wait 监听队列变更，收到领取结果后才开工，不用模型轮询。",
+            "boundary": "默认等两小时，可用 --timeout-seconds 调整。等待超时或断线不算领取，不自动回收别人的任务，也不直接发聊天通知。"
           },
           {
             "title": "核对范围与进度",

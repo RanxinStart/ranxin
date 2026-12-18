@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { runTask } from "./task-queue.mts";
+import { runTask, TaskPathConflict } from "./task-queue.mts";
 
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
@@ -8,6 +8,8 @@ if (args[0] === "--help") {
     [
       "bun run ai:task add <ID> <本地标题> <路径...|--read-only> --display <工作台短标题> --summary <任务简述>",
       "bun run ai:task assign|claim|release|recover|cancel <ID> <代理>",
+      "bun run ai:task claim <ID> <代理> --wait [--timeout-seconds <1至86400>]",
+      "等待模式只在路径冲突时监听队列变更，释放后重新尝试领取；默认等待 7200 秒，不自动回收其它任务。",
       "bun run ai:task renew <ID> <代理> [--display <工作台短标题>] [--summary <进展>]",
       "bun run ai:task done <ID> <代理> --summary <实际处理结果>",
       "只读任务不占写入路径、不建基线。短标题和简述可见，不含路径、凭证或私密内容。",
@@ -18,9 +20,14 @@ if (args[0] === "--help") {
   );
 } else {
   try {
-    console.log(JSON.stringify(await runTask(resolve(import.meta.dir, ".."), args), null, 2));
+    const result = await runTask(resolve(import.meta.dir, ".."), args, () => {
+      console.error("路径暂被占用，已监听队列变更。领取成功或超时后命令会退出。");
+    });
+    console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : "任务操作失败");
+    if (error instanceof TaskPathConflict && args[0] === "claim")
+      console.error("可在领取命令末尾加 --wait，由队列变更唤醒，无需反复调用。");
     process.exitCode = 1;
   }
 }
