@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { migrateWorkbenchRecords } from "../../../scripts/migrate-workbench-records.ts";
 import { overlaps, protectedText, type RecordDto } from "../../shared/coordination.ts";
 import { createWorkbenchServer } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
@@ -70,6 +71,10 @@ test("local collaboration enforces origin, versions, state and file boundaries",
     expect(row.baseline.startsWith("task-")).toBe(true);
     expect(protectedText(row.baseline)).toBe(row.baseline);
     expect(row.head.length).toBe(40);
+    expect(await migrateWorkbenchRecords(root, false)).toEqual({
+      migrated: true,
+      counts: { baseline: 1, check: 0, coordination: 1 },
+    });
     const edits = await Promise.all([
       post({ ...row, state: "review" }),
       post({ ...row, state: "review" }),
@@ -87,10 +92,15 @@ test("local collaboration enforces origin, versions, state and file boundaries",
       "/api/insights/source?path=" + encodeURIComponent(path),
       "/files/projects/demo/" + path,
       "/api/git?file=" + encodeURIComponent(path),
+      "/api/insights/source?path=workbench%2F.local%2Frecords-v1.sqlite",
     ]) {
       const response = await fetch(origin + endpoint);
       expect(await response.text()).not.toContain(body.goal);
     }
+    expect(await migrateWorkbenchRecords(root, false)).toEqual({
+      migrated: false,
+      counts: { baseline: 1, check: 0, coordination: 3 },
+    });
     expect(
       overlaps(row, [
         row,

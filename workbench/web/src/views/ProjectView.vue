@@ -195,10 +195,11 @@ watch(
             <CopyInstruction
               class="[&_button]:w-full [&_button]:justify-center [&_button]:border-transparent [&_button]:bg-transparent [&_button]:py-1.5 [&_button]:text-xs [&_button:hover]:bg-accent-soft"
               label="复制快照指令"
+              :include-desktop-endpoint="false"
               :instruction="
                 '请为 Ranxin 创作任务 ' +
                 JSON.stringify(project.id) +
-                ' 记录当前快照。先核对实际已落盘资源、待落盘项和任务说明，保留现有版本与历史快照，记录后核验可读性并汇报快照 ID。'
+                ' 记录当前快照。规则：workbench/AGENTS.md。'
               "
             />
           </div>

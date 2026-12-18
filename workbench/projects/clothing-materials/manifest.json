@@ -4,7 +4,7 @@
   "title": "服饰素材库",
   "status": "draft",
   "createdAt": "2026-12-11T02:21:16.024Z",
-  "updatedAt": "2026-12-15T04:53:57.870Z",
+  "updatedAt": "2026-12-18T10:18:10.496Z",
   "artifacts": [
     {
       "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
@@ -367,6 +367,30 @@
       "target": "a-691fee05-a111-475d-b013-620f91e6bbf8",
       "from": "discarded",
       "to": "selected"
+    },
+    {
+      "at": "2026-12-18T10:15:59.763Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dbc7d3fd-5149-46d4-a350-3496897c5786",
+      "path": "images/asymmetric-racing-dress/斜肩赛车短裙套装_独立提取废稿_v1.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e4ef2e153ab8bfe39edfc9fd8b8bbe6c239c1080e52e27496d92408e1e9f45e8"
+    },
+    {
+      "at": "2026-12-18T10:18:10.496Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-dbc7d3fd-5149-46d4-a350-3496897c5786",
+        "path": "images/asymmetric-racing-dress/斜肩赛车短裙套装_独立提取废稿_v1.png",
+        "title": "斜肩赛车短裙套装_独立提取废稿_v1.png",
+        "note": "原独立任务「阿慈谷日富美赛车服提取」的早期提取图，按用户要求归入服饰素材库同款目录；保留为待评议废稿，当前选稿仍是「斜肩赛车短裙套装_正面与部件拆解_v1.png」。原说明：根据用户提供的赛车角色图，以内置 imagegen 还原深灰红色赛车裙、手套、项圈、左右不同的长袜与鞋；独立服装平铺，保留原图关键配色与标识。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-18T10:15:59.761Z",
+        "sha256": "e4ef2e153ab8bfe39edfc9fd8b8bbe6c239c1080e52e27496d92408e1e9f45e8",
+        "bytes": 1313850
+      }
     }
   ]
 }

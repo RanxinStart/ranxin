@@ -4,7 +4,7 @@ import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, markRaw, onBeforeUnmount, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
-import { useServices } from "@/components/services/api";
+import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useWindowView } from "@/composables/windowView";
 import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 
@@ -25,15 +25,9 @@ let lifetime: AbortController | undefined;
 const instruction = computed(() => {
   const root = data.value.repositoryRoot;
   if (!root) return "";
-  return [
-    "请领取并完成燃芯工作台里待分配的用户任务。",
-    "工作台仓库：" + root,
-    "先确认能访问该目录，读取根 AGENTS.md 和 docs/guides/ai-workflows.md 的「用户任务收件箱」。不能访问就告知，不要换仓库。",
-    "执行 bun run ai:task user-inbox 查询，按最早登记优先，逐项用 bun run ai:task user-input <ID> 读取当前输入，不拼接历史对话。",
-    "先定位项目和适用规则，再用 bun run ai:task claim-user <ID> <代理> <仓内路径...> 原子领取；纯只读改用 --read-only。没有领取成功就不要执行，不抢占别人的任务。",
-    "只做输入中明确授权的事。涉及凭证、外发、推送、部署、删除或权限不清的，按规则取得授权再处理；遇到范围冲突先跳过并报告，不强制占用。",
-    "完成后验证；写入任务先 ai:report <基线>，再 ai:task done <ID> <代理> --summary <结果>。最后汇报完成与仍待处理的项。不要新建重复任务。",
-  ].join("\n");
+  return withDesktopEndpoint(
+    `请领取并完成工作台中待分配的用户任务。规则：docs/guides/ai-workflows.md「用户任务收件箱」。\n仓库：${root}`,
+  );
 });
 onBeforeUnmount(() => lifetime?.abort());
 

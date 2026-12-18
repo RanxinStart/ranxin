@@ -1444,7 +1444,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "54c52f92f0e5108f6fdf665210dcddf8cbfac9d52f3064d95a77021e2e052664",
+    "reviewedSourceHash": "e5030adb6f2b0a2f8e35fef8ce8b6cb3334da9b206bce07b8c583ca96b1fefd6",
     "sections": [
       {
         "id": "common",
@@ -1487,6 +1487,10 @@
           {
             "title": "局部验证",
             "body": "记录检查与未验证项。写入任务先 ai:report 对照领取基线。实际完成后用 done --summary 说明处理结果，交回用 release，取消用 cancel，最后用 list 核实。"
+          },
+          {
+            "title": "本机 SQLite 队列",
+            "body": "迁移时保留旧记录并冻结旧写入，导入后核对状态、任务输入和基线。工作台与 CLI 通过同一个本机 Bun 服务；提交后推送，服务退出不回退为写旧日志。"
           },
           {
             "title": "交付 / 授权发布",
@@ -6113,7 +6117,7 @@
   "mcp-center-plan": {
     "kind": "reference",
     "intro": "统一目录与授权、独立 Runtime、项目后端执行已完成生产部署；区分真实只读验收与尚未验证的客户端 OAuth / 写入。",
-    "reviewedSourceHash": "c8237e61877a9d3812aaf1f691cfd8a9aad3db6ee144fbab241eaf1fd57a3df8",
+    "reviewedSourceHash": "519ef324d502b0b39c0a2b3f0928fd87e0e571de1cf44fb7201863d47f481d86",
     "sections": [
       {
         "id": "scope",
@@ -6256,6 +6260,23 @@
             "when": "新服务首次采集",
             "action": "验证 Root 元数据委托后允许目录引导",
             "evidence": "仅用于目录，不授予 tools/call 或客户端额外权限"
+          }
+        ]
+      },
+      {
+        "id": "direction",
+        "title": "后续方向调整",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "2026-12-18 起项目转向 HTTP API",
+            "action": "MCP 相关计划与能力不再新增、改造或发布",
+            "evidence": "用户明确方向调整；docs/plans/mcp-center.md 顶部说明为权威记录"
+          },
+          {
+            "when": "已有 MCP 实现与运行中服务",
+            "action": "保留现状，不删除源码、不影响在服务",
+            "evidence": "仅冻结新增投入，既有生产能力维持，不回退历史交付"
           }
         ]
       }

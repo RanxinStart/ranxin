@@ -98,10 +98,10 @@
       "visualHash": "fd85c3440276786246898150079d69d0aa3173b578bc7d93a69bfe99f2d101b1"
     },
     "workflows": {
-      "currentVersion": "1.21",
+      "currentVersion": "1.22",
       "source": "docs/guides/ai-workflows.md",
-      "sourceHash": "54c52f92f0e5108f6fdf665210dcddf8cbfac9d52f3064d95a77021e2e052664",
-      "visualHash": "c276b816b6776702f52b7cfd2fc3b2f905bf7076f1c44570520e792866bc7c3b"
+      "sourceHash": "e5030adb6f2b0a2f8e35fef8ce8b6cb3334da9b206bce07b8c583ca96b1fefd6",
+      "visualHash": "9072eb9865d4bf8e4c7ea4dcba40267df20149eec3fe01f8b241986e8b77bb27"
     },
     "build-release": {
       "currentVersion": "1.8",
@@ -236,10 +236,10 @@
       "visualHash": "bfab2ab45541b81767443897c5c4805983cd016448308e4f8e264a8495797f88"
     },
     "mcp-center-plan": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.5",
       "source": "docs/plans/mcp-center.md",
-      "sourceHash": "c8237e61877a9d3812aaf1f691cfd8a9aad3db6ee144fbab241eaf1fd57a3df8",
-      "visualHash": "20e4070294196181db1d9910064056e69945445e9cf30d2abda662ae0c4a65d2"
+      "sourceHash": "519ef324d502b0b39c0a2b3f0928fd87e0e571de1cf44fb7201863d47f481d86",
+      "visualHash": "429f1d25e5ef4e0c542067a1b570abec6fb6ff5758ddc56d9e935b33ead78316"
     },
     "control-review": {
       "currentVersion": "1.1",
@@ -272,7 +272,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "3fdb38577ca87a381074750fcc72b8b0cbdb037a07886d347939a0efc79107a3",
+  "catalogHash": "01f94ca2e9faacb375ee1913a54bf7678a26159ea160388be57abc6480acd7a9",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

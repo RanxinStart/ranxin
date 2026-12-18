@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
-import { runTask, TaskPathConflict } from "./task-queue.mts";
+import { migrateTaskStore, runTask, TaskPathConflict } from "./task-queue.mts";
+import { remoteQueue, RemoteQueueError } from "./task-queue-client.mts";
+import { hasTaskSqlite } from "./task-store.mts";
 
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
@@ -18,18 +20,30 @@ if (args[0] === "--help") {
       "bun run ai:task cancel-queued <ID>   只在没有执行中任务时取消排队项，保留历史",
       "bun run ai:task next <代理>",
       "bun run ai:task list|coverage",
+      "bun run ai:task migrate-sqlite   维护操作：先备份，暂停旧执行器，再迁移",
       "bun run ai:task history [ID]",
     ].join("\n"),
   );
 } else {
   try {
-    const result = await runTask(resolve(import.meta.dir, ".."), args, () => {
-      console.error("路径暂被占用，已监听队列变更。领取成功或超时后命令会退出。");
-    });
+    const root = resolve(import.meta.dir, "..");
+    let result: unknown;
+    if (args[0] === "migrate-sqlite") {
+      if (args.length !== 1) throw new Error("用法：migrate-sqlite");
+      result = await migrateTaskStore(root);
+    } else if (hasTaskSqlite(root)) {
+      if (args[0] === "claim" && args[3] === "--wait")
+        console.error("已请求工作台领取；路径冲突时由工作台等待变更。");
+      result = await remoteQueue(root, args);
+    } else {
+      result = await runTask(root, args, () => {
+        console.error("路径暂被占用，已监听队列变更。领取成功或超时后命令会退出。");
+      });
+    }
     console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : "任务操作失败");
-    if (error instanceof TaskPathConflict && args[0] === "claim")
+    if ((error instanceof TaskPathConflict || (error instanceof RemoteQueueError && error.conflict)) && args[0] === "claim")
       console.error("可在领取命令末尾加 --wait，由队列变更唤醒，无需反复调用。");
     process.exitCode = 1;
   }

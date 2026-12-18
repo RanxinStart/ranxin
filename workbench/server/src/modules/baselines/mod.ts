@@ -5,6 +5,7 @@ import type { Route } from "../../router.ts";
 import { activity } from "./activity.ts";
 import { coordinationRoutes } from "./coordination.ts";
 import { compare, list } from "./service.ts";
+import { sqliteQueueRoutes } from "./sqlite-queue.ts";
 import { userTaskRoutes } from "./user-tasks.ts";
 
 export function baselineRoutes({ repositoryRoot: root }: WorkbenchConfig): Route[] {
@@ -12,6 +13,7 @@ export function baselineRoutes({ repositoryRoot: root }: WorkbenchConfig): Route
   return [
     ...coordinationRoutes(root),
     ...userTaskRoutes(root),
+    ...sqliteQueueRoutes(root),
     {
       method: "GET",
       segments: ["api", "baselines", "activity"],

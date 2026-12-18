@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import {
+  Archive,
   ArrowDownWideNarrow,
   GalleryHorizontalEnd,
   Grid2X2,
   List,
+  RotateCcw,
   Search,
   SlidersHorizontal,
+  Trash2,
 } from "@lucide/vue";
 import { refDebounced } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { errorMessage, fetchProjects } from "@/api";
+import { deleteArchivedProjects, errorMessage, fetchProjects, setProjectStatus } from "@/api";
 import AppFolderSurface from "@/components/desktop/AppFolderSurface.vue";
 import { studioProjectId } from "@/components/desktop/desktopApps";
+import { deletableSelection } from "@/components/project/archiveFolder";
 import ProjectCard from "@/components/project/ProjectCard.vue";
 import StudioAppFolder from "@/components/project/StudioAppFolder.vue";
 import StudioFolderFilters from "@/components/project/StudioFolderFilters.vue";
@@ -20,16 +24,17 @@ import StudioFolderState from "@/components/project/StudioFolderState.vue";
 import { orderStudioProjects } from "@/components/project/studioSort";
 import { useStudioTitles } from "@/composables/useStudioTitles";
 import { usePreference } from "@/lib/desktopPreferences";
-
 import { STATUS_CLASSES, STATUS_OPTIONS } from "@/lib/status";
+import ArchiveDeleteDialog from "@/popup/archive/ArchiveDeleteDialog.vue";
 import type { ArtifactStatus, ProjectSummary } from "@/types/workbench";
 
-type StudioView = "folder" | "gallery" | "list";
+type StudioView = "folder" | "gallery" | "list" | "archive";
 const view = ref<StudioView>("folder");
 const viewModes = [
   { value: "folder" as const, label: "App 文件夹", icon: Grid2X2 },
   { value: "gallery" as const, label: "封面图览", icon: GalleryHorizontalEnd },
   { value: "list" as const, label: "项目列表", icon: List },
+  { value: "archive" as const, label: "归档文件夹", icon: Archive },
 ];
 const titles = useStudioTitles();
 const emit = defineEmits<{ dismiss: [] }>();
@@ -82,12 +87,98 @@ async function load(): Promise<void> {
   try {
     projects.value = await fetchProjects(controller.signal);
     for (const project of projects.value) titles?.remember(project.id, project.title);
+    // Drop selections that no longer point at an archived project.
+    const archivedIds = new Set(
+      projects.value.filter((p) => p.status === "archived").map((p) => p.id),
+    );
+    selection.value = new Set([...selection.value].filter((id) => archivedIds.has(id)));
   } catch (caught) {
     error.value = errorMessage(caught);
   } finally {
     loading.value = false;
   }
 }
+
+const selection = ref<Set<string>>(new Set());
+const confirmOpen = ref(false);
+const archiveBusy = ref(false);
+const archiveError = ref("");
+const archivedVisible = computed(() =>
+  orderStudioProjects(
+    filtered.value.filter((p) => p.status === "archived"),
+    sortBy.value,
+  ),
+);
+const activeVisible = computed(() =>
+  orderStudioProjects(
+    filtered.value.filter((p) => p.status !== "archived"),
+    sortBy.value,
+  ),
+);
+const deletableIds = computed(() => deletableSelection(projects.value, selection.value));
+const deletableProjects = computed(() =>
+  projects.value.filter((p) => deletableIds.value.includes(p.id)),
+);
+const allSelected = computed(
+  () =>
+    archivedVisible.value.length > 0 &&
+    archivedVisible.value.every((p) => selection.value.has(p.id)),
+);
+
+function toggleSelection(id: string): void {
+  const next = new Set(selection.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  selection.value = next;
+}
+function toggleAll(): void {
+  const next = new Set(selection.value);
+  if (allSelected.value) {
+    for (const project of archivedVisible.value) next.delete(project.id);
+  } else {
+    for (const project of archivedVisible.value) next.add(project.id);
+  }
+  selection.value = next;
+}
+async function changeStatus(id: string, target: ArtifactStatus): Promise<void> {
+  if (archiveBusy.value) return;
+  archiveBusy.value = true;
+  archiveError.value = "";
+  try {
+    await setProjectStatus(id, target);
+    await load();
+  } catch (caught) {
+    archiveError.value = errorMessage(caught);
+  } finally {
+    archiveBusy.value = false;
+  }
+}
+function askDelete(): void {
+  if (archiveBusy.value || deletableIds.value.length === 0) return;
+  archiveError.value = "";
+  confirmOpen.value = true;
+}
+async function confirmDelete(): Promise<void> {
+  if (archiveBusy.value) return;
+  const ids = [...deletableIds.value];
+  if (!ids.length) {
+    confirmOpen.value = false;
+    return;
+  }
+  archiveBusy.value = true;
+  archiveError.value = "";
+  try {
+    await deleteArchivedProjects(ids);
+    confirmOpen.value = false;
+    await load();
+  } catch (caught) {
+    confirmOpen.value = false;
+    archiveError.value = errorMessage(caught);
+  } finally {
+    archiveBusy.value = false;
+  }
+}
+
 onMounted(load);
 onBeforeUnmount(() => controller.abort());
 </script>
@@ -175,8 +266,107 @@ onBeforeUnmount(() => controller.abort());
           清除筛选
         </button>
       </div>
+      <template v-if="view === 'archive' && !loading && !error">
+        <div class="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-surface/45 p-3 text-xs">
+          <p class="w-full text-ink-soft">
+            归档的项目不会显示在项目入口之外。可取消归档恢复为草稿，或勾选后永久删除目录与登记。
+          </p>
+          <button
+            v-if="archivedVisible.length"
+            type="button"
+            class="rounded-full border border-line px-2.5 py-1 hover:bg-paper"
+            :aria-pressed="allSelected"
+            @click="toggleAll"
+          >
+            {{ allSelected ? "取消全选" : "全选" }}
+          </button>
+          <button
+            type="button"
+            data-studio-archive-delete
+            class="flex items-center gap-1 rounded-full bg-ochre/12 px-2.5 py-1 text-ochre hover:bg-ochre/20 disabled:cursor-not-allowed disabled:opacity-40"
+            :disabled="!deletableIds.length || archiveBusy"
+            @click="askDelete"
+          >
+            <Trash2 :size="13" aria-hidden="true" />批量删除 {{ deletableIds.length || "" }}
+          </button>
+          <span v-if="archiveError" role="alert" class="w-full text-ochre">{{ archiveError }}</span>
+        </div>
+        <p
+          v-if="!archivedVisible.length"
+          class="grid flex-1 place-items-center text-sm text-ink-soft"
+          role="status"
+        >
+          {{
+            search || status || version || pendingOnly
+              ? "没有符合条件的归档项目"
+              : "还没有归档的项目"
+          }}
+        </p>
+        <ul v-else class="flex flex-col gap-1.5" aria-label="归档项目">
+          <li
+            v-for="project in archivedVisible"
+            :key="project.id"
+            class="flex items-center gap-2 rounded-xl bg-surface/60 px-3 py-2"
+            :data-studio-archive-row="project.id"
+          >
+            <input
+              type="checkbox"
+              class="size-4 shrink-0 accent-ochre"
+              :checked="selection.has(project.id)"
+              :aria-label="`选择归档项目 ${project.title}`"
+              @change="toggleSelection(project.id)"
+            >
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium">{{ project.title }}</p>
+              <p class="truncate font-mono text-[10px] text-ink-soft">
+                {{ project.artifactCount }} 件资源 · {{ project.snapshotCount }} 快照 ·
+                {{ project.id }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-accent hover:bg-accent-soft disabled:opacity-40"
+              :disabled="archiveBusy"
+              :aria-label="`取消归档 ${project.title}`"
+              @click="changeStatus(project.id, 'draft')"
+            >
+              <RotateCcw :size="13" aria-hidden="true" />取消归档
+            </button>
+          </li>
+        </ul>
+        <div v-if="activeVisible.length" class="mt-5">
+          <h3 class="mb-2 px-1 text-xs font-semibold text-ink-soft">
+            未归档项目 · {{ activeVisible.length }}
+          </h3>
+          <ul class="flex flex-col gap-1.5" aria-label="未归档项目">
+            <li
+              v-for="project in activeVisible"
+              :key="project.id"
+              class="flex items-center gap-2 rounded-xl bg-surface/40 px-3 py-2"
+              :data-studio-archive-candidate="project.id"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm">{{ project.title }}</p>
+                <p class="truncate font-mono text-[10px] text-ink-soft">
+                  {{ STATUS_OPTIONS.find((s) => s.value === project.status)?.label }} ·
+                  {{ project.artifactCount }} 件资源 · {{ project.id }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-soft hover:bg-accent-soft hover:text-accent disabled:opacity-40"
+                :disabled="archiveBusy"
+                :aria-label="`归档 ${project.title}`"
+                @click="changeStatus(project.id, 'archived')"
+              >
+                <Archive :size="13" aria-hidden="true" />归档
+              </button>
+            </li>
+          </ul>
+        </div>
+      </template>
       <StudioFolderState
-        v-if="loading || error || !filtered.length"
+        v-else-if="loading || error || !filtered.length"
         :loading="loading"
         :error="error"
         :filtered-out="projects.length > 0"
@@ -216,6 +406,13 @@ onBeforeUnmount(() => controller.abort());
       </nav>
     </div>
   </AppFolderSurface>
+  <ArchiveDeleteDialog
+    :open="confirmOpen"
+    :projects="deletableProjects"
+    :busy="archiveBusy"
+    @cancel="confirmOpen = false"
+    @confirm="confirmDelete"
+  />
 </template>
 <style scoped>
 .studio-icon-body {

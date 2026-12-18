@@ -9,6 +9,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import {
+  insertLocalRecord,
+  type LocalRecord,
+  withLocalRecords,
+} from "./workbench-record-store.mts";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const sha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -237,9 +242,31 @@ function read(dir: string, id: string) {
   return validate(JSON.parse(readFileSync(path, "utf8")), id);
 }
 
+function recordOf(result: CheckResult): LocalRecord {
+  return {
+    id: result.id,
+    revision: 1,
+    at: Date.parse(result.at),
+    scope: result.baseline ?? "",
+    body: JSON.stringify(result),
+  };
+}
+
+export function* legacyChecks(root: string) {
+  const dir = directory(root, "check-results", false);
+  if (!dir) return;
+  for (const file of readdirSync(dir))
+    if (file.endsWith(".json")) yield recordOf(read(dir, file.slice(0, -5)));
+}
+
 function publish(root: string, result: CheckResult) {
   const text = JSON.stringify(validate(result, result.id)) + "\n";
   requireValid(Buffer.byteLength(text) <= maxBytes);
+  const stored = withLocalRecords(root, (db) => insertLocalRecord(db, "check", recordOf(result)));
+  if (stored !== undefined) {
+    if (!stored) throw new Error("检查记录已存在");
+    return result;
+  }
   const dir = directory(root, "check-results", true)!;
   const tmp = join(dir, randomUUID() + ".tmp");
   writeFileSync(tmp, text, { mode: 0o600, flag: "wx" });
@@ -282,6 +309,29 @@ export function listCheckResults(
   baseline?: string,
   onInvalid?: () => void,
 ): CheckResult[] {
+  const stored = withLocalRecords(root, (db) => {
+    const query =
+      baseline === undefined
+        ? db
+            .query<{ id: string; body: string }, []>(
+              "SELECT id,body FROM records WHERE kind='check' ORDER BY at DESC,id",
+            )
+            .all()
+        : db
+            .query<{ id: string; body: string }, [string]>(
+              "SELECT id,body FROM records WHERE kind='check' AND scope=? ORDER BY at DESC,id",
+            )
+            .all(baseline);
+    return query.flatMap(({ id, body }) => {
+      try {
+        return [validate(JSON.parse(body), id)];
+      } catch {
+        onInvalid?.();
+        return [];
+      }
+    });
+  });
+  if (stored) return stored;
   const dir = directory(root, "check-results", false);
   if (!dir) return [];
   const results: CheckResult[] = [];
