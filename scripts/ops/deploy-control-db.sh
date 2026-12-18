@@ -11,8 +11,27 @@ if [ -f "${CONTROL_ENV}" ]; then
     CONTROL_DB_PASSWORD=$(sed -n 's/^CONTROL_DB_PASSWORD=//p' "${CONTROL_ENV}")
     echo "[setup] reusing existing CONTROL_DB_PASSWORD from ${CONTROL_ENV}"
 else
-    CONTROL_DB_PASSWORD="${CONTROL_DB_PASSWORD:?CONTROL_DB_PASSWORD is required}"
+
+    echo "[setup] CONTROL_ENV is required; configure the existing credentials first" >&2
+    exit 1
 fi
+
+[ -n "${CONTROL_DB_PASSWORD}" ] || { echo "[setup] CONTROL_DB_PASSWORD is required" >&2; exit 1; }
+
+# 复用或生成管理员凭据与 JWT 密钥
+CONTROL_ADMIN_USER="ranxin"
+if [ -f "${CONTROL_ENV}" ]; then
+    CONTROL_ADMIN_PASSWORD=$(sed -n 's/^CONTROL_ADMIN_PASSWORD=//p' "${CONTROL_ENV}")
+
+    CONTROL_JWT_SECRET=$(sed -n 's/^CONTROL_JWT_SECRET=//p' "${CONTROL_ENV}")
+else
+
+    echo "[setup] CONTROL_ENV is required; configure the existing credentials first" >&2
+    exit 1
+fi
+[ -n "${CONTROL_ADMIN_PASSWORD}" ] || { echo "[setup] CONTROL_ADMIN_PASSWORD is required" >&2; exit 1; }
+[ -z "${CONTROL_JWT_SECRET}" ] && CONTROL_JWT_SECRET="$(openssl rand -base64 32)"
+
 
 MIGRATION_DIR="${PROJECT_DIR}/infra/ranxin-data/migrations/control"
 
@@ -43,17 +62,6 @@ cat <<'SQL_TEMPLATE' | sed "s|__CONTROL_DB_PASSWORD__|${CONTROL_DB_PASSWORD}|g" 
     ALTER DEFAULT PRIVILEGES IN SCHEMA public
       GRANT USAGE, SELECT ON SEQUENCES TO "ranxin_control_user";
 SQL_TEMPLATE
-
-# 复用或生成管理员凭据与 JWT 密钥
-CONTROL_ADMIN_USER="ranxin"
-if [ -f "${CONTROL_ENV}" ]; then
-    CONTROL_ADMIN_PASSWORD=$(sed -n 's/^CONTROL_ADMIN_PASSWORD=//p' "${CONTROL_ENV}")
-    [ -z "${CONTROL_ADMIN_PASSWORD}" ] && CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
-    CONTROL_JWT_SECRET=$(sed -n 's/^CONTROL_JWT_SECRET=//p' "${CONTROL_ENV}")
-else
-    CONTROL_ADMIN_PASSWORD="${CONTROL_ADMIN_PASSWORD:?CONTROL_ADMIN_PASSWORD is required}"
-fi
-[ -z "${CONTROL_JWT_SECRET}" ] && CONTROL_JWT_SECRET="$(openssl rand -base64 32)"
 
 # URL 编码密码，防止 !/@ 破坏 DATABASE_URL 解析
 ENCODED_DB_PASSWORD=$(printf '%s' "${CONTROL_DB_PASSWORD}" | bun --no-env-file -e 'let value=""; for await (const chunk of process.stdin) value += chunk; process.stdout.write(encodeURIComponent(value).replace(/[!\x27()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()));')

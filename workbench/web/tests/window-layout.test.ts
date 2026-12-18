@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  compactWindowPatch,
   defaultWindowBox,
   desktopWindows,
   type ResizeDirection,
@@ -14,6 +15,31 @@ test("maximizing a tiled window and restoring returns to its original tile", () 
   expect(windowModePatch(full, "full").mode).toBe("left");
   expect(windowModePatch({ mode: "full" }, "full").mode).toBe("free");
   expect(windowModePatch(full, "right").mode).toBe("right");
+});
+
+test("compact action exits maximized or tiled state and clears the previous mode", () => {
+  const screen = { w: 1200, h: 760 };
+  const requested = { w: 720, h: 480 };
+  for (const mode of ["free", "full", "left", "right"] as const) {
+    const frame = { x: 80, y: 60, mode, beforeMaximize: "left" as const };
+    expect(compactWindowPatch(frame, requested, screen)).toEqual({
+      w: 720,
+      h: 480,
+      x: 80,
+      y: 60,
+      mode: "free",
+      beforeMaximize: undefined,
+    });
+  }
+});
+
+test("compact dimensions fit the current desktop without leaving the title bar off screen", () => {
+  expect(
+    compactWindowPatch({ x: 280, y: 510 }, { w: 720, h: 480 }, { w: 860, h: 610 }),
+  ).toMatchObject({ x: 140, y: 130, w: 720, h: 480 });
+  expect(
+    compactWindowPatch({ x: -60, y: 700 }, { w: 720, h: 480 }, { w: 420, h: 300 }),
+  ).toMatchObject({ x: 0, y: 0, w: 420, h: 300 });
 });
 
 test("a changed viewport keeps title bars reachable without overwriting saved geometry", () => {

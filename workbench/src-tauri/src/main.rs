@@ -74,6 +74,13 @@ fn browser_target(url: &Url) -> bool {
 
 #[cfg(windows)]
 fn open_browser(url: &Url) {
+    if browser_target(url) {
+        let _ = launch_system_browser(url);
+    }
+}
+
+#[cfg(windows)]
+fn launch_system_browser(url: &Url) -> Result<(), String> {
     use std::ptr::null;
     #[link(name = "shell32")]
     extern "system" {
@@ -86,12 +93,13 @@ fn open_browser(url: &Url) {
             show: i32,
         ) -> isize;
     }
-    if browser_target(url) {
-        let link: Vec<u16> = url.as_str().encode_utf16().chain([0]).collect();
-        // SAFETY: 仅传递上方允许的 HTTP URL，无可执行命令、参数或文件路径。
-        unsafe {
-            ShellExecuteW(0, null(), link.as_ptr(), null(), null(), 1);
-        }
+    let link: Vec<u16> = url.as_str().encode_utf16().chain([0]).collect();
+    // SAFETY: 调用者验证 URL，只传递网址，不使用命令行或程序路径。
+    let result = unsafe { ShellExecuteW(0, null(), link.as_ptr(), null(), null(), 1) };
+    if result > 32 {
+        Ok(())
+    } else {
+        Err("Windows 未能打开默认浏览器。".into())
     }
 }
 

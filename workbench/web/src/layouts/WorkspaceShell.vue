@@ -63,12 +63,34 @@ function focusApp() {
 }
 const palette = ref<InstanceType<typeof WorkspaceSearch>>();
 const options = computed(() => {
-  const items = [
-    { label: "全部项目", value: "" },
-    ...nodes.value.map((n) => ({ label: n.name, value: n.dir, keywords: n.dir })),
+  type Option = {
+    label: string;
+    value: string;
+    group: string;
+    description?: string;
+    keywords?: string;
+  };
+  const groups = new Map<string, Option[]>();
+  for (const node of nodes.value) {
+    const group = node.category || "其他项目";
+    const entry = {
+      label: node.name,
+      value: node.dir,
+      group,
+      description: node.dir === "." ? "Ranxin 仓库根目录" : node.dir,
+      keywords: node.metadata?.domain,
+    };
+    const items = groups.get(group);
+    if (items) items.push(entry);
+    else groups.set(group, [entry]);
+  }
+  const items: Option[] = [
+    { label: "全部项目", value: "", group: "工作范围" },
+    ...Array.from(groups.values()).flat(),
   ];
-  if (activeProject.value && !items.some((item) => item.value === activeProject.value))
-    items.push({ label: activeProject.value, value: activeProject.value });
+  if (activeProject.value && !items.some((item) => item.value === activeProject.value)) {
+    items.push({ label: activeProject.value, value: activeProject.value, group: "当前范围" });
+  }
   return items;
 });
 const {
@@ -116,29 +138,36 @@ onKeyStroke("Escape", (e) => {
       <button
         type="button"
         aria-label="Ranxin 桌面"
-        class="flex h-6 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold tracking-tight hover:bg-accent-soft"
+        class="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-1.5 font-semibold tracking-tight hover:bg-accent-soft"
         @click="requestWindow({ type: 'toggleDesktop' })"
       >
         <span
-          class="grid size-5 place-items-center rounded-md bg-linear-to-br from-[#516ac0] to-[#302d67] text-white"
+          class="grid size-[19px] place-items-center rounded-md bg-accent-soft text-accent ring-1 ring-inset ring-accent/20"
           ><Layers :size="12" /></span
         >
         <span>Ranxin</span>
       </button>
-      <span class="hidden shrink-0 font-medium text-ink-soft md:inline">{{ currentApp }}</span>
+      <span aria-hidden="true" class="mx-0.5 h-3 w-px shrink-0 bg-line" />
+      <span
+        class="hidden max-w-28 shrink-0 truncate font-medium text-ink-soft lg:inline"
+        :title="currentApp"
+        >{{
+          currentApp
+        }}</span
+      >
       <SearchSelect
         v-if="canScope"
         :model-value="activeProject"
         :options="options"
         aria-label="当前项目"
-        size="compact"
-        class="min-w-0 max-w-24 md:max-w-44"
+        appearance="project"
+        class="min-w-0 max-w-36 md:max-w-52"
         @update:model-value="pick(String($event))"
       />
       <span v-if="error" class="truncate text-xs text-ochre" :title="error">项目信息不可用</span>
       <span
         v-else-if="map?.branch"
-        class="hidden truncate font-mono text-xs text-ink-soft lg:block"
+        class="hidden max-w-28 truncate rounded-md bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-soft xl:block"
         >{{
           map.branch
         }}</span

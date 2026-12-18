@@ -49,6 +49,7 @@ const {
         v-model="project"
         aria-label="按项目筛选"
         size="compact"
+        split
         class="max-w-[min(38cqw,19rem)]"
         :options="[
           { value: '', label: '全仓库' },
@@ -70,6 +71,7 @@ const {
         v-model="area"
         aria-label="本地变更范围"
         size="compact"
+        split
         class="max-w-[min(46cqw,15rem)]"
         :options="[
           { value: 'all', label: '全部本地改动' },

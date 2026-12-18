@@ -182,6 +182,54 @@ describe("project intelligence", () => {
     expect(g.edges.some((e) => e.layer === "page" && e.to.endsWith("Home.vue"))).toBe(true);
     expect(g.findings.some((f) => f.title === "可能的循环依赖" && f.line === 2)).toBe(true);
   });
+  test("keeps TS type links and Rust module declarations without reporting runtime cycles", () => {
+    const g = fixture({
+      "workbench/web/src/main.ts": 'import "./Component.vue"; export type Item = number;',
+      "workbench/web/src/Component.vue":
+        "<script setup lang='ts'>\nconst identity = <T>(value: T) => value;\nimport { type Item } from './main';\n</script>",
+      "workbench/web/src/model.ts": 'import "./types"; export type Model = string;',
+      "workbench/web/src/types.ts": 'export type { Model } from "./model";',
+      "workbench/web/src/entry.ts":
+        'import "./mixed"; export const run = () => true; export type Input = number;',
+      "workbench/web/src/mixed.ts": 'import { type Input, run } from "./entry"; run();',
+      "ranxin-a/server/src/auth/mod.rs": "mod handler;\npub struct RateLimiter;",
+      "ranxin-a/server/src/auth/handler.rs": "use super::RateLimiter;",
+      "ranxin-a/server/src/one.rs": "use crate::two::handler;",
+      "ranxin-a/server/src/two.rs": "use crate::one::handler;",
+    });
+    modules(g);
+    expect(g.edges.filter((e) => e.label === "类型引用")).toHaveLength(2);
+    expect(g.edges.some((e) => e.label === "module" && e.to.endsWith("auth/handler.rs"))).toBe(
+      true,
+    );
+    const cycles = g.findings.filter((f) => f.title === "可能的循环依赖");
+    expect(cycles).toHaveLength(2);
+    expect(cycles.map((f) => f.path)).toEqual(
+      expect.arrayContaining(["workbench/web/src/mixed.ts", "ranxin-a/server/src/two.rs"]),
+    );
+  });
+  test("keeps historical Archify severity as text without merging stale graph edges", () => {
+    const g = fixture({ "packages/cli/main.ts": "import './other';", "packages/cli/other.ts": "" });
+    const report = {
+      schema_version: 1,
+      edges: [{ evidence: [{ file: "main.ts", line: 1, to: "other.ts" }] }],
+      diagnostics: [
+        { code: "coupling/import-cycle", severity: "error", subject: { file: "main.ts" } },
+      ],
+      ranxin: { at: "2026-12-13T00:10:00Z" },
+    };
+    expect(importReport(g, "packages/cli", report, true)).toBe(true);
+    expect(g.edges).toHaveLength(0);
+    expect(g.findings[0]).toMatchObject({
+      title: "Archify 历史快照 · coupling/import-cycle",
+      severity: "info",
+      confidence: "unknown",
+    });
+    expect(g.findings[0]?.detail).toContain("原报错");
+    expect(importReport(g, "packages/cli", report)).toBe(true);
+    expect(g.findings[1]?.severity).toBe("error");
+    expect(g.edges).toHaveLength(1);
+  });
   test("separates databases, follows foreign keys and flags unregistered business migrations", () => {
     const g = fixture({
       "ranxin-data/migrations/a/v1.sql":

@@ -5,21 +5,75 @@ import type { Source } from "./files.ts";
 import type { Graph } from "./graph.ts";
 
 export const script = /\.(?:[mc]?[jt]sx?|vue)$/;
-type Link = { at: number; request: string; type: "use" | "module" | "import" | "java" | "python" };
+type Link = {
+  at: number;
+  request: string;
+  type: "use" | "module" | "import" | "java" | "python";
+  typeOnly?: boolean;
+};
+
+function typeOnlyImports(text: string, path: string, kind?: ts.ScriptKind) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kind);
+  const offsets = new Set<number>();
+  for (const node of file.statements) {
+    let typeOnly = false;
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause;
+      const bindings = clause?.namedBindings;
+      typeOnly =
+        !!clause &&
+        (clause.isTypeOnly ||
+          (!clause.name &&
+            !!bindings &&
+            ts.isNamedImports(bindings) &&
+            bindings.elements.length > 0 &&
+            bindings.elements.every((item) => item.isTypeOnly)));
+    } else if (ts.isExportDeclaration(node)) {
+      const clause = node.exportClause;
+      typeOnly =
+        node.isTypeOnly ||
+        (!!clause &&
+          ts.isNamedExports(clause) &&
+          clause.elements.length > 0 &&
+          clause.elements.every((item) => item.isTypeOnly));
+    } else if (
+      ts.isImportEqualsDeclaration(node) &&
+      node.isTypeOnly &&
+      ts.isExternalModuleReference(node.moduleReference)
+    ) {
+      const target = node.moduleReference.expression;
+      if (target) offsets.add(target.getStart(file));
+    }
+    if (
+      typeOnly &&
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier
+    )
+      offsets.add(node.moduleSpecifier.getStart(file));
+  }
+  return offsets;
+}
 function scriptLinks(file: Source): Link[] {
   const code = file.path.endsWith(".vue")
-    ? [...file.text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => ({
-        text: m[1] ?? "",
+    ? [...file.text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map((m) => ({
+        text: m[2] ?? "",
         start: m.index + m[0].indexOf(">") + 1,
+        kind: /\blang\s*=\s*["'](?:tsx|jsx)["']/i.test(m[1] ?? "")
+          ? ts.ScriptKind.TSX
+          : ts.ScriptKind.TS,
       }))
-    : [{ text: file.text, start: 0 }];
-  return code.flatMap(({ text, start }) =>
-    ts.preProcessFile(text, true, true).importedFiles.map((m) => ({
+    : [{ text: file.text, start: 0, kind: undefined }];
+  return code.flatMap(({ text, start, kind }) => {
+    const typeOnly = /\btype\b/.test(text)
+      ? typeOnlyImports(text, file.path, kind)
+      : new Set<number>();
+    return ts.preProcessFile(text, true, true).importedFiles.map((m) => ({
       at: m.pos + start,
       request: m.fileName.split("?")[0] ?? "",
       type: "import" as const,
-    })),
-  );
+      typeOnly: typeOnly.has(m.pos),
+    }));
+  });
 }
 function rustLinks(file: Source): Link[] {
   const links: Link[] = [];
@@ -174,10 +228,12 @@ export function modules(graph: Graph) {
         file.path,
         target,
         "import",
-        l.type,
+        l.typeOnly ? "类型引用" : l.type,
         loc,
-        l.type === "module" ? "declared" : "inferred",
+        l.type === "module" || l.typeOnly ? "declared" : "inferred",
       );
+      // Rust 的 mod 声明只描述归属，TS 的纯类型边在运行时被擦除。
+      if (l.type === "module" || l.typeOnly) continue;
       if (!dependents.has(target)) dependents.set(target, new Set());
       dependents.get(target)?.add(file.path);
       deps.add(target);
@@ -231,7 +287,7 @@ export function modules(graph: Graph) {
           "project-structure",
           "可能的循环依赖",
           chain.slice(0, 12).join(" → "),
-          "核对类型导入和 Rust 模块声明，拆分共享契约",
+          "核对引用是否在运行时生效，再决定是否拆分共享契约",
         );
       } else if (!done.has(next.value)) {
         stack.push({

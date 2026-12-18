@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Minus, PanelLeft, PanelRight, Square, X } from "@lucide/vue";
+import { Copy, Minimize2, Minus, PanelLeft, PanelRight, Square, X } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
 import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, ref, watch } from "vue";
@@ -9,6 +9,7 @@ import type { Frame, Mode } from "@/composables/useWorkspace";
 import { useWindowMotion } from "@/composables/windowMotion";
 import { provideWindowView } from "@/composables/windowView";
 import {
+  compactWindowPatch,
   type ResizeDirection,
   resizeWindowBox,
   visibleWindowBox,
@@ -101,6 +102,11 @@ const style = computed(() => ({
 }));
 function snap(next: Mode) {
   if (!props.phone && !props.focus) emit("change", windowModePatch(props.item, next));
+}
+function compact() {
+  const size = app.value?.compactSize;
+  if (!size || props.phone || props.focus) return;
+  emit("change", compactWindowPatch(props.item, size, props.screen));
 }
 const gesture = ref<{
   x: number;
@@ -234,6 +240,16 @@ function resizeKey(event: KeyboardEvent) {
           <span v-if="project" class="truncate text-xs text-ink-soft">{{ project }}</span>
         </button>
         <template v-if="!phone">
+          <button
+            v-if="app.compactSize"
+            type="button"
+            class="shell-control"
+            aria-label="切换为小窗"
+            :title="`小窗 · ${app.compactSize.w} × ${app.compactSize.h}`"
+            @click="compact"
+          >
+            <Minimize2 :size="14" />
+          </button>
           <button
             type="button"
             class="shell-control"

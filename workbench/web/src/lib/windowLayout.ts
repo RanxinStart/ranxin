@@ -19,11 +19,30 @@ export function windowModePatch(
 }
 
 type Box = Pick<Frame, "x" | "y" | "w" | "h">;
-type Area = Pick<Box, "w" | "h">;
+export type WindowSize = Readonly<Pick<Box, "w" | "h">>;
+type Area = WindowSize;
 export type ResizeDirection = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const MIN_WINDOW_WIDTH = 460;
 const MIN_WINDOW_HEIGHT = 320;
+
+// 小窗快捷键回到自由窗口，保留原来的锚点，并把整窗挪进可用空间。
+export function compactWindowPatch(
+  frame: Pick<Frame, "x" | "y">,
+  compact: WindowSize,
+  screen: Area,
+): Pick<Frame, "x" | "y" | "w" | "h" | "mode" | "beforeMaximize"> {
+  const w = clamp(Math.round(compact.w), Math.min(MIN_WINDOW_WIDTH, screen.w), screen.w);
+  const h = clamp(Math.round(compact.h), Math.min(MIN_WINDOW_HEIGHT, screen.h), screen.h);
+  return {
+    w,
+    h,
+    x: clamp(frame.x, 0, screen.w - w),
+    y: clamp(frame.y, 0, screen.h - h),
+    mode: "free",
+    beforeMaximize: undefined,
+  };
+}
 
 // 首次开窗使用当前的有效像素；有已保存位置时由调用方恢复，不覆盖它。
 export function defaultWindowBox(screen: Area, count: number): Box {
