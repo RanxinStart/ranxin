@@ -39,6 +39,11 @@ const DEV_SAMPLE_PHOTO: CyberpunkPhoto = {
 
 const NODES_PER_BATCH = 10;
 
+// 固定的条形码高度，避免 render 中调用 Math.random() 导致每次重渲染闪烁。
+const BARCODE_HEIGHTS = Array.from({ length: 40 }, (_, i) =>
+  ((i * 37) % 9) + 4,
+);
+
 interface TimelineNode {
   date: string;
   side: 'left' | 'right';
@@ -374,7 +379,11 @@ export default function CyberpunkGallery() {
         </div>
         <div className={styles.footerBarcode}>
           {Array.from({ length: 40 }, (_, i) => (
-            <span key={i} className={styles.footerBar} style={{ height: `${Math.random() * 8 + 4}px` }} />
+            <span
+              key={i}
+              className={styles.footerBar}
+              style={{ height: `${BARCODE_HEIGHTS[i]}px` }}
+            />
           ))}
         </div>
       </footer>

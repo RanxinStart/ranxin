@@ -1,9 +1,14 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { canonicalPath } from "../../../../../scripts/layout.mjs";
+import {
+  insertLocalRecord,
+  withLocalRecords,
+} from "../../../../../scripts/workbench-record-store.mts";
 import { AppError } from "../../error.ts";
 
 const exec = promisify(execFile);
@@ -69,22 +74,34 @@ async function folder(root: string, create = false) {
 }
 export async function begin(root: string, name = `task-${randomUUID()}`) {
   if (!valid.test(name)) throw new AppError(400, "无效基线名称");
-  const dir = await folder(root, true);
-  if (!dir) throw new AppError(404, "找不到基线目录");
   const data = await snapshot(root);
   const text = `${JSON.stringify(data, null, 2)}\n`;
   if (Buffer.byteLength(text) > maxBytes) throw new AppError(413, "基线超出大小限制");
-  const temp = join(dir, `${randomUUID()}.tmp`);
-  await writeFile(temp, text, { flag: "wx", mode: 0o600 });
-  try {
-    // A hard link publishes a complete snapshot without replacing a concurrent writer.
-    await link(temp, join(dir, name + suffix));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST")
-      throw new AppError(409, "同名基线已存在，请使用新名称或省略名称");
-    throw error;
-  } finally {
-    await unlink(temp);
+  const stored = withLocalRecords(root, (db) =>
+    insertLocalRecord(db, "baseline", {
+      id: name,
+      revision: 1,
+      at: Date.parse(data.at),
+      scope: "",
+      body: text,
+    }),
+  );
+  if (stored === false) throw new AppError(409, "同名基线已存在，请使用新名称或省略名称");
+  if (stored === undefined) {
+    const dir = await folder(root, true);
+    if (!dir) throw new AppError(404, "找不到基线目录");
+    const temp = join(dir, `${randomUUID()}.tmp`);
+    await writeFile(temp, text, { flag: "wx", mode: 0o600 });
+    try {
+      // A hard link publishes a complete snapshot without replacing a concurrent writer.
+      await link(temp, join(dir, name + suffix));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST")
+        throw new AppError(409, "同名基线已存在，请使用新名称或省略名称");
+      throw error;
+    } finally {
+      await unlink(temp);
+    }
   }
   return {
     name,
@@ -96,11 +113,27 @@ export async function begin(root: string, name = `task-${randomUUID()}`) {
 }
 export async function remove(root: string, name: string) {
   if (!valid.test(name)) throw new AppError(400, "请指定要移除的基线名称");
+  const deleted = withLocalRecords(
+    root,
+    (db) => db.query("DELETE FROM records WHERE kind='baseline' AND id=?").run(name).changes,
+  );
+  if (deleted !== undefined) {
+    if (!deleted) throw new AppError(404, "未找到基线");
+    return;
+  }
   const dir = await folder(root);
   if (!dir) throw new AppError(404, "未找到基线");
   await unlink(join(dir, name + suffix));
 }
 export async function list(root: string) {
+  const stored = withLocalRecords(root, (db) =>
+    db
+      .query<{ name: string; time: number }, []>(
+        "SELECT id AS name,at AS time FROM records WHERE kind='baseline' ORDER BY at DESC,id",
+      )
+      .all(),
+  );
+  if (stored) return stored;
   const dir = await folder(root);
   if (!dir) return [];
   const items = [];
@@ -111,17 +144,46 @@ export async function list(root: string) {
   }
   return items.sort((a, b) => b.time - a.time);
 }
+export function* baselineRecords(dir: string) {
+  for (const file of readdirSync(dir)) {
+    const id = file.slice(0, -suffix.length);
+    if (!file.endsWith(suffix) || !valid.test(id)) continue;
+    const path = join(dir, file);
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > maxBytes)
+      throw new AppError(409, "旧基线不安全，未迁移");
+    const body = readFileSync(path, "utf8");
+    const data = parseSnapshot(body);
+    yield { id, revision: 1, at: Date.parse(data.at), scope: "", body };
+  }
+}
+export async function legacyBaselineDirectory(root: string) {
+  return folder(root);
+}
 async function load(root: string, name: string): Promise<Snapshot> {
   if (!valid.test(name)) throw new AppError(400, "无效基线名称");
+  const stored = withLocalRecords(root, (db) =>
+    db
+      .query<{ body: string }, [string]>("SELECT body FROM records WHERE kind='baseline' AND id=?")
+      .get(name),
+  );
+  if (stored !== undefined) {
+    if (!stored) throw new AppError(404, "未找到基线");
+    return parseSnapshot(stored.body);
+  }
   const dir = await folder(root);
   if (!dir) throw new AppError(404, "未找到基线");
   const path = join(dir, name + suffix);
   const stat = await lstat(path).catch(() => null);
   if (!stat?.isFile() || stat.nlink !== 1 || stat.size > maxBytes)
     throw new AppError(404, "基线不存在或超出限制");
+  return parseSnapshot(await readFile(path, "utf8"));
+}
+function parseSnapshot(body: string): Snapshot {
+  if (Buffer.byteLength(body) > maxBytes) throw new AppError(413, "基线超出大小限制");
   let data: Snapshot;
   try {
-    data = JSON.parse(await readFile(path, "utf8"));
+    data = JSON.parse(body);
   } catch {
     throw new AppError(422, "基线无法解析");
   }

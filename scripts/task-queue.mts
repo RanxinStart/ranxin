@@ -6,6 +6,7 @@ import { begin, remove } from "../workbench/server/src/modules/baselines/service
 import { protectedText } from "../workbench/shared/coordination.ts";
 import { coversTask, listCheckResults } from "./check-results.mts";
 import { canonicalPath } from "./layout.mjs";
+import { appendTaskStore, hasTaskSqlite, initTaskStore, readTaskStore, subscribeTaskEvents } from "./task-store.mts";
 
 type Entry = {
   id: string;
@@ -194,7 +195,7 @@ function decode(data: string): Event {
   };
 }
 
-async function journal(root: string, create = false) {
+async function legacyJournal(root: string, create = false, allowFence = false) {
   let dir = root;
   const events: Event[] = [];
   for (const part of ["workbench", ".local", "task-queue"]) {
@@ -214,6 +215,9 @@ async function journal(root: string, create = false) {
     // A writer can crash between linking and removing its temporary name. Only accept
     // that second link when both names refer to the same file inside this journal.
     let publishing = false;
+    if (allowFence && name === sequence(events.length) && name === files.at(-1) &&
+        info?.isDirectory() && (await readdir(path)).length === 0)
+      return { dir, events, fence: name };
     if (info?.isFile() && info.nlink === 2) {
       for (const candidate of await readdir(dir)) {
         if (!/^[0-9a-f-]{36}\.tmp$/.test(candidate)) continue;
@@ -238,13 +242,42 @@ async function journal(root: string, create = false) {
       throw new Error("无法解析本地任务记录，请核查 " + name);
     }
   }
-  return { dir, events };
+  return { dir, events, fence: undefined };
+}
+async function journal(root: string, create = false) {
+  if (hasTaskSqlite(root)) return { dir: "", events: readTaskStore(root).map(decode) };
+  return legacyJournal(root, create);
+}
+
+export async function migrateTaskStore(root: string) {
+  if (hasTaskSqlite(root)) {
+    // 进程若在创建数据库后、提交前退出，明确的迁移命令可从冻结日志安全恢复。
+    try { return { migrated: false, events: readTaskStore(root).length }; }
+    catch { /* 只有验证过且已冻结的旧日志可用于恢复。 */ }
+  }
+  let snapshot = await legacyJournal(root, true, true);
+  if (!snapshot.fence) {
+    try { await mkdir(join(snapshot.dir, sequence(snapshot.events.length))); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      throw new Error("旧任务队列有并发写入，请重新运行迁移");
+    }
+    snapshot = await legacyJournal(root, false, true);
+  }
+  if (!snapshot.fence) throw new Error("无法冻结旧任务队列，未迁移");
+  const original = snapshot.events.map((event) => JSON.stringify(event));
+  const migrated = initTaskStore(root, original);
+  const imported = readTaskStore(root);
+  if (migrated && (imported.length !== original.length || imported.some((event, i) => event !== original[i])))
+    throw new Error("迁移读回校验失败，已保留并冻结原日志");
+  return { migrated, events: imported.length };
 }
 function sequence(previous: number) {
   return String(previous + 1).padStart(12, "0") + ".json";
 }
 // Publishing the immutable next event is the compare-and-swap. No process lock survives a crash.
-async function publish(dir: string, previous: number, event: Event) {
+async function publish(root: string, dir: string, previous: number, event: Event) {
+  if (!dir) return appendTaskStore(root, previous, JSON.stringify(event));
   const temp = join(dir, randomUUID() + ".tmp");
   await writeFile(temp, JSON.stringify(event), { flag: "wx", mode: 0o600 });
   try {
@@ -287,7 +320,7 @@ export async function addUserTask(root: string, id: unknown, title: unknown, inp
         status: "queued", baseline: null, leaseUntil: null, createdAt: now, updatedAt: now,
       },
     };
-    if (await publish(dir, events.length, event)) return { id };
+    if (await publish(root, dir, events.length, event)) return { id };
   }
   throw new UserTaskError(409, "队列正在变更，请重试");
 }
@@ -460,7 +493,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
   return { action, actor: action === "assign" ? "local" : who, entry };
 }
 
-async function waitForClaim(root: string, args: string[], seconds: number, onWaiting?: () => void) {
+async function waitForClaim(root: string, args: string[], seconds: number, onWaiting?: () => void, signal?: AbortSignal) {
   // 先挂监听再尝试领取，避免在第一次冲突和监听之间错过释放事件。
   const { dir, events } = await journal(root);
   if (!events.some(({ entry }) => entry.id === args[1])) throw new Error("未找到任务");
@@ -468,23 +501,25 @@ async function waitForClaim(root: string, args: string[], seconds: number, onWai
   let announced = false;
   let wake: (() => void) | undefined;
   let failure: Error | undefined;
-  const watcher = watch(dir, (_, filename) => {
-    if (filename && !/^\d{12}\.json$/.test(filename)) return;
-    generation++;
-    wake?.();
-  });
-  watcher.on("error", (error) => {
+  const notify = () => { generation++; wake?.(); };
+  const unsubscribe = !dir ? subscribeTaskEvents(root, notify) : undefined;
+  const watcher = dir ? watch(dir, (_, filename) => {
+    if (!filename || /^\d{12}\.json$/.test(filename)) notify();
+  }) : undefined;
+  watcher?.on("error", (error) => {
     failure = error;
     wake?.();
   });
+  signal?.addEventListener("abort", notify);
   const deadline = performance.now() + seconds * 1000;
   try {
     for (;;) {
+      signal?.throwIfAborted();
       if (failure) throw new Error("无法继续监听本地任务队列", { cause: failure });
       if (performance.now() >= deadline) throw new Error("等待领取超时；未更改任务状态");
       const seen = generation;
       try {
-        return await runTaskOnce(root, args);
+        return await runTaskOnce(root, args, signal);
       } catch (error) {
         if (!(error instanceof TaskPathConflict)) throw error;
         if (!announced) {
@@ -493,7 +528,7 @@ async function waitForClaim(root: string, args: string[], seconds: number, onWai
         }
       }
       // 变更若在读取日志的过程中到达，立即重新读取，而不是等下一条事件。
-      if (seen !== generation || failure) continue;
+      if (seen !== generation || failure || signal?.aborted) continue;
       await new Promise<void>((resolve) => {
         const timer = setTimeout(() => wake?.(), Math.max(0, deadline - performance.now()));
         wake = () => {
@@ -504,11 +539,13 @@ async function waitForClaim(root: string, args: string[], seconds: number, onWai
       });
     }
   } finally {
-    watcher.close();
+    signal?.removeEventListener("abort", notify);
+    unsubscribe?.();
+    watcher?.close();
   }
 }
 
-export async function runTask(root: string, args: string[], onWaiting?: () => void) {
+export async function runTask(root: string, args: string[], onWaiting?: () => void, signal?: AbortSignal) {
   if (args[0] === "claim" && args[3] === "--wait") {
     const raw = args.length === 4 ? "7200" : args[5];
     if (
@@ -516,12 +553,13 @@ export async function runTask(root: string, args: string[], onWaiting?: () => vo
       !raw || !/^[1-9]\d{0,4}$/.test(raw) || Number(raw) > 86400
     )
       throw new Error("用法：claim <任务ID> <代理> --wait [--timeout-seconds 1至86400]");
-    return waitForClaim(root, args.slice(0, 3), Number(raw), onWaiting);
+    return waitForClaim(root, args.slice(0, 3), Number(raw), onWaiting, signal);
   }
-  return runTaskOnce(root, args);
+  return runTaskOnce(root, args, signal);
 }
 
-async function runTaskOnce(root: string, args: string[]) {
+async function runTaskOnce(root: string, args: string[], signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const [action = "list", id] = args;
   if (action === "list") return listTasks(root);
   if (action === "user-inbox") {
@@ -554,7 +592,8 @@ async function runTaskOnce(root: string, args: string[]) {
     if (baseline) await begin(root, baseline);
     let saved = false;
     try {
-      saved = await publish(dir, events.length, event);
+      signal?.throwIfAborted();
+      saved = await publish(root, dir, events.length, event);
       if (saved) return event;
     } finally {
       if (!saved && baseline) await remove(root, baseline);

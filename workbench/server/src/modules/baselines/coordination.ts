@@ -1,8 +1,14 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import {
+  insertLocalRecord,
+  type LocalRecord,
+  withLocalRecords,
+} from "../../../../../scripts/workbench-record-store.mts";
 import {
   type Draft,
   moves,
@@ -15,7 +21,7 @@ import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 import { begin } from "./service.ts";
 
-async function storage(root: string, create = false) {
+export async function coordinationDirectory(root: string, create = false) {
   let dir = root;
   for (const leaf of ["workbench", ".local", "workspace", "coordination"]) {
     dir = join(dir, leaf);
@@ -31,6 +37,65 @@ async function storage(root: string, create = false) {
   }
   return dir;
 }
+const legacyName = /^([a-f0-9-]{36})\.(\d+)\.task$/;
+function unpack(text: string, id: string, rev: number): RecordDto {
+  const row = JSON.parse(text) as RecordDto;
+  if (
+    !row ||
+    row.id !== id ||
+    row.revision !== rev ||
+    !Object.hasOwn(states, row.state) ||
+    !Number.isFinite(Date.parse(row.at))
+  )
+    throw new AppError(409, "任务记录版本无效");
+  return row;
+}
+function recordOf(row: RecordDto): LocalRecord {
+  return {
+    id: row.id,
+    revision: row.revision,
+    at: Date.parse(row.at),
+    scope: "",
+    body: JSON.stringify(row),
+  };
+}
+export function* legacyCoordination(dir: string) {
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".task")) continue;
+    const match = legacyName.exec(name);
+    const revision = Number(match?.[2]);
+    const id = match?.[1];
+    const path = join(dir, name);
+    const stat = lstatSync(path);
+    if (
+      !id ||
+      !Number.isSafeInteger(revision) ||
+      revision <= 0 ||
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.size > 65536
+    )
+      throw new AppError(409, "旧任务记录异常，未迁移");
+    yield recordOf(unpack(readFileSync(path, "utf8"), id, revision));
+  }
+}
+function rowsFromSqlite(root: string, id?: string) {
+  return withLocalRecords(root, (db) => {
+    const rows =
+      id === undefined
+        ? db
+            .query<{ id: string; revision: number; body: string }, []>(
+              "SELECT r.id,r.revision,r.body FROM records r WHERE r.kind='coordination' AND r.revision=(SELECT MAX(revision) FROM records WHERE kind=r.kind AND id=r.id) ORDER BY r.at DESC,r.id",
+            )
+            .all()
+        : db
+            .query<{ id: string; revision: number; body: string }, [string]>(
+              "SELECT id,revision,body FROM records WHERE kind='coordination' AND id=? ORDER BY revision DESC LIMIT 1",
+            )
+            .all(id);
+    return rows.map((row) => unpack(row.body, row.id, row.revision));
+  });
+}
 async function list(dir: string) {
   const index = new Map<string, number>();
   for (const name of await readdir(dir)) {
@@ -43,10 +108,7 @@ async function list(dir: string) {
     const stat = await lstat(file);
     if (!stat.isFile() || stat.nlink !== 1 || stat.size > 65536)
       throw new AppError(409, "任务记录异常，刷新后重试");
-    const row = JSON.parse(await readFile(file, "utf8")) as RecordDto;
-    if (row.id !== id || row.revision !== rev || !Object.hasOwn(states, row.state))
-      throw new AppError(409, "任务记录版本无效");
-    rows.push(row);
+    rows.push(unpack(await readFile(file, "utf8"), id, rev));
   }
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -95,9 +157,13 @@ async function save(root: string, body: Record<string, unknown>) {
   )
     throw new AppError(400, "请每行填写一个项目内相对文件路径，不接受隐藏文件或通配符");
   draft.paths = [...new Set(paths)].join("\n");
-  const dir = await storage(root, true);
-  if (!dir) throw new AppError(500, "本地记录目录不可用");
-  const old = body.id ? (await list(dir)).find((row) => row.id === body.id) : undefined;
+  if (body.id !== undefined && (typeof body.id !== "string" || !/^[a-f0-9-]{36}$/.test(body.id)))
+    throw new AppError(400, "无效记录标识");
+  const stored = rowsFromSqlite(root, body.id as string | undefined);
+  const dir = stored === undefined ? await coordinationDirectory(root, true) : undefined;
+  const old = body.id
+    ? (stored?.[0] ?? (dir ? (await list(dir)).find((row) => row.id === body.id) : undefined))
+    : undefined;
   if ((body.id && !old) || body.revision !== (old?.revision ?? 0))
     throw new AppError(409, "记录已更新，请刷新并核对后再保存");
   if (old && old.project !== draft.project) throw new AppError(400, "项目不可修改");
@@ -134,6 +200,13 @@ async function save(root: string, body: Record<string, unknown>) {
     revision: (old?.revision ?? 0) + 1,
     at: new Date().toISOString(),
   };
+  if (!dir) {
+    if (
+      withLocalRecords(root, (db) => insertLocalRecord(db, "coordination", recordOf(row))) !== true
+    )
+      throw new AppError(409, "有并发写入，请刷新后核对");
+    return row;
+  }
   const tmp = join(dir, randomUUID() + ".tmp");
   await writeFile(tmp, JSON.stringify(row), { flag: "wx", mode: 0o600 });
   try {
@@ -154,7 +227,9 @@ export function coordinationRoutes(root: string): Route[] {
       method: "GET",
       segments,
       handler: async () => {
-        const dir = await storage(root);
+        const stored = rowsFromSqlite(root);
+        if (stored) return jsonResult(stored);
+        const dir = await coordinationDirectory(root);
         return jsonResult(dir ? await list(dir) : []);
       },
     },

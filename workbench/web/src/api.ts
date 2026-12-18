@@ -3,7 +3,12 @@ import type { ActivityDto, BaselineReportDto } from "@/types/aiTasks";
 import type { ProjectMap } from "@/types/map";
 
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
-import type { ProjectDetail, ProjectSummary, SnapshotDetail } from "@/types/workbench";
+import type {
+  ArtifactStatus,
+  ProjectDetail,
+  ProjectSummary,
+  SnapshotDetail,
+} from "@/types/workbench";
 
 export const client = axios.create({ baseURL: "/api", timeout: 30000 });
 
@@ -61,6 +66,36 @@ export async function fetchSnapshot(id: string, snapshotId: string): Promise<Sna
     `/projects/${encodeURIComponent(id)}/snapshots/${encodeURIComponent(snapshotId)}`,
   );
   return data.snapshot;
+}
+
+export interface StatusChangeDto {
+  id: string;
+  from: ArtifactStatus;
+  to: ArtifactStatus;
+}
+
+export async function setProjectStatus(
+  id: string,
+  status: ArtifactStatus,
+): Promise<StatusChangeDto> {
+  const { data } = await client.post<{ change: StatusChangeDto }>(
+    `/projects/${encodeURIComponent(id)}/status`,
+    { status },
+  );
+  return data.change;
+}
+
+export interface DeletedProjectDto {
+  id: string;
+  title: string;
+}
+
+export async function deleteArchivedProjects(ids: readonly string[]): Promise<DeletedProjectDto[]> {
+  const { data } = await client.post<{ result: { deleted: DeletedProjectDto[] } }>(
+    "/projects/archive/delete",
+    { ids },
+  );
+  return data.result.deleted;
 }
 
 export async function fetchRuleCatalog(): Promise<RuleCatalog> {

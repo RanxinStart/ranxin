@@ -7,7 +7,7 @@ import { errorMessage } from "@/api";
 import { loadRegistry } from "@/apiRegistry";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
-import { useServices } from "@/components/services/api";
+import { managementRequest, useServices } from "@/components/services/api";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 
 const route = useRoute(),
@@ -85,29 +85,19 @@ const attributes = computed(() => {
     : {};
 });
 const { data: servicesData } = useServices();
+const request = (action: string) => managementRequest(action, servicesData.value.repositoryRoot);
 const prompt = computed(() => {
-  const e = current.value;
-  const id = JSON.stringify(e?.dir);
-  const home = servicesData.value.repositoryRoot;
-  const at = home ? "请在 " + home + " 目录" : "请先读取当前工作目录（pwd）下的工作台目录";
+  const item = current.value;
+  if (!item) return { edit: "", state: "", todo: "" };
+  const id = JSON.stringify(item.dir);
   return {
-    edit:
-      at +
-      "核对项目 " +
-      id +
-      " 的登记资料，先询问我要调整的字段和新值，确认后仅更新该项目并核验，保留其余项目及待办。",
-    state:
-      at +
-      (e?.state === "archived" ? "恢复" : "逻辑归档") +
-      "项目 " +
-      id +
-      "，仅变更登记状态，不删除或移动任何源文件。核验并报告变更。",
-    todo:
-      "请先询问我希望添加或完成的待办，" +
-      at +
-      "核对项目 " +
-      id +
-      " 当前待办后按我的说明更新，保留其余记录。",
+    edit: request(`更新项目 ${id} 的登记资料，修改内容：`),
+    state: request(
+      item.state === "archived"
+        ? `恢复项目 ${id} 的登记状态。`
+        : `仅逻辑归档项目 ${id}，保留文件。`,
+    ),
+    todo: request(`更新项目 ${id} 的待办，修改内容：`),
   };
 });
 function pick(dir: string) {
@@ -166,15 +156,7 @@ onMounted(refresh);
       >
         <RefreshCw :size="15" :class="{ 'motion-safe:animate-spin': loading }" />
       </button>
-      <CopyInstruction
-        label="复制新建指令"
-        :instruction="
-          (servicesData.repositoryRoot
-            ? '请在 ' + servicesData.repositoryRoot + ' 目录'
-            : '请先读取当前工作目录（pwd）下的工作台目录') +
-          '新建并登记一个项目。先向我确认名称、用途和所在分组，检查目录是否重复，仅建立约定的基础目录与说明文件，登记后核验结果。'
-        "
-      />
+      <CopyInstruction label="复制新建指令" :instruction="request('新建并登记项目，项目要求：')" />
     </template>
     <div class="flex h-full min-h-0 flex-col">
       <div
@@ -276,13 +258,7 @@ onMounted(refresh);
               <code class="break-all text-xs">{{ dir }}</code>
               <CopyInstruction
                 label="复制登记指令"
-                :instruction="
-                  (servicesData.repositoryRoot
-                    ? '请检查 ' + servicesData.repositoryRoot + ' 目录已有目录 '
-                    : '请先读取当前工作目录（pwd）下的工作台目录，检查已有目录 ') +
-                  JSON.stringify(dir) +
-                  '，确认资料后将其登记到项目清单，不移动文件或执行启动脚本。'
-                "
+                :instruction="request('登记已有项目目录 ' + JSON.stringify(dir) + '，保留目录。')"
               />
             </div>
           </section>

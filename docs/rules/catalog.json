@@ -369,7 +369,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "54c52f92f0e5108f6fdf665210dcddf8cbfac9d52f3064d95a77021e2e052664"
+        "reviewedSourceHash": "e5030adb6f2b0a2f8e35fef8ce8b6cb3334da9b206bce07b8c583ca96b1fefd6"
       }
     },
     {
@@ -849,7 +849,7 @@
       "category": "实施记录",
       "purpose": "说明注册、同步、限定 Key、工具组、独立 Runtime 与逐请求委托的实现、验证和发布顺序。",
       "enabled": true,
-      "status": "2026-11-02 实施与验收记录，不授予新操作权限",
+      "status": "2026-11-02 实施与验收记录；2026-12-18 起 MCP 方向停止新增投入，转向 HTTP API，不授予新操作权限",
       "categoryId": "product-plans",
       "associations": {
         "topics": [
@@ -862,7 +862,7 @@
           "api-compatibility",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "c8237e61877a9d3812aaf1f691cfd8a9aad3db6ee144fbab241eaf1fd57a3df8"
+        "reviewedSourceHash": "519ef324d502b0b39c0a2b3f0928fd87e0e571de1cf44fb7201863d47f481d86"
       }
     },
     {

@@ -32,6 +32,7 @@ import {
   kinds,
   labels,
   managedHere,
+  managementRequest,
   message,
   monitoring,
   ports,
@@ -251,28 +252,15 @@ function toggle(id: string) {
 }
 async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
   const scope = external.value
-    ? "外部项目" + (s?.externalId ? "分组 " + s.externalId : "（仅限我在对话中指定的目录）")
+    ? "指定的外部目录"
     : id
-      ? "当前工作目录内项目 " + id
-      : "我在对话中指定的项目（限当前工作目录内）";
+      ? `项目 ${JSON.stringify(id)}`
+      : "指定的仓内项目";
   const task =
     mode === "remove" && s
-      ? "仅移除服务登记 ID " +
-        s.dir +
-        "（端口 " +
-        s.port +
-        "），保留项目和文件。如仍在运行，请先告知我。"
-      : "为" +
-        scope +
-        "登记一项服务。先核对目录、入口、端口及归属，缺少信息时询问我；不要自动启动。";
-  const home = data.value.repositoryRoot;
-  draft.value = withDesktopEndpoint(
-    (home
-      ? "请按 " + home + " 目录下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再"
-      : "先读取当前工作目录（pwd）下的 workbench/AI-MANAGEMENT.md，先查询现有项目和服务，再") +
-      task +
-      "完成后复查并告知结果。找不到该文档时先停下并说明路径，不要猜测其它仓库。",
-  );
+      ? `仅移除服务登记 ${s.dir}（端口 ${s.port}），保留文件。`
+      : `为${scope}登记服务，不启动。服务要求：`;
+  draft.value = withDesktopEndpoint(managementRequest(task, data.value.repositoryRoot));
   note.value = "未发送，请复制给 AI。";
   try {
     if (!navigator.clipboard?.writeText) throw new Error("clipboard");

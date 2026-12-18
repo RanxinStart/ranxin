@@ -45,17 +45,9 @@ const date = computed(() =>
 const current = computed(() =>
   map.value?.nodes.find((n) => n.dir === project.value && n.state !== "archived"),
 );
-const startInstruction = computed(() => {
-  const node = current.value;
-  if (!node) return "";
-  return [
-    `本次工作项目：${node.name}`,
-    `工作目录：Ranxin 仓库下的 ${node.dir === "." ? "仓库根目录（.）" : node.dir}`,
-    "开工前先确认当前会话能访问所选项目目录和规则；找不到就说明情况，不要改别的仓库。",
-    "先读取仓库根目录 AGENTS.md，再按层读取项目适用的 AGENTS.override.md 或 AGENTS.md，并按仓库规则登记任务。",
-    "只在这个项目范围内处理我接下来给出的需求；如需修改其他项目，先说明原因。",
-  ].join("\n");
-});
+const startInstruction = computed(() =>
+  current.value ? `在${current.value.name}项目下完成需求，需求内容：` : "",
+);
 const sites = computed(() => projectSites(current.value));
 const browserError = ref("");
 watch(project, () => {
