@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Copy } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import type { RuleDocumentSummary, RuleExploration } from "@/types/rules";
@@ -109,7 +110,10 @@ async function copyPrompt(topic: RuleExploration["topics"][number]): Promise<voi
           <p class="mt-3 text-xs leading-5 text-ink-soft">{{ topic.research }}</p>
         </details>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" class="btn-quiet" @click="copyPrompt(topic)">复制调研提示词</button>
+          <button type="button" class="btn-quiet" @click="copyPrompt(topic)">
+            <Copy :size="14" aria-hidden="true" />
+            复制调研提示词
+          </button>
           <div class="flex flex-wrap gap-2">
             <RouterLink
               v-for="document in relatedDocuments(topic.id)"

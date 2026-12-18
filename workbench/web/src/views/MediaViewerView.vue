@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Film, History, Image, Maximize, Minus, Plus } from "@lucide/vue";
+import { Copy, Download, Film, History, Image, Maximize, Minus, Plus } from "@lucide/vue";
 import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
 import { computed, inject, onBeforeUnmount, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -176,6 +176,7 @@ const status = computed(() => {
         class="btn-quiet"
         @click="copySource"
       >
+        <Copy :size="14" aria-hidden="true" />
         {{ didCopy ? "已复制" : "复制源码" }}
       </button>
       <div v-if="!isVideo && !showSource && ready && !failure" class="flex items-center gap-1">

@@ -211,3 +211,63 @@ test("two simultaneous claims in one project count only the changed task, even w
     rmSync(root, { recursive: true, force: true });
   }
 }, 15000);
+
+test("user inbox only accepts local intake, preserves latest input and does not publish it in activity", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-inbox-api-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const url = origin + "/api/baselines/user-tasks";
+    const id = "user-" + crypto.randomUUID();
+    const input = "保留最新输入\n第二行 <b>纯文本</b>";
+    const item = { id, title: "测试用户登记", input };
+    const headers = {
+      Origin: origin,
+      "content-type": "application/json",
+      "x-ranxin-action": "user-task",
+    };
+    const post = (body: unknown, overrides: Record<string, string> = {}) =>
+      fetch(url, {
+        method: "POST",
+        headers: { ...headers, ...overrides },
+        body: JSON.stringify(body),
+      });
+    expect((await post(item, { Origin: "http://localhost:4311" })).status).toBe(403);
+    expect((await post(item, { "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect((await post(item, { "x-ranxin-action": "" })).status).toBe(403);
+    expect((await post({ ...item, owner: "worker1" })).status).toBe(400);
+    expect((await post({ ...item, input: " " })).status).toBe(400);
+    expect((await post({ ...item, input: "长".repeat(4001) })).status).toBe(400);
+    expect((await post(item)).status).toBe(201);
+    const retry = await post(item);
+    expect(retry.status).toBe(201);
+    expect(await retry.json()).toEqual({ id });
+    expect((await post({ ...item, input: "不覆盖既有输入" })).status).toBe(409);
+    const list = await (await fetch(origin + "/api/baselines/activity")).json();
+    expect(list.tasks).toHaveLength(1);
+    expect(list.tasks[0]).toMatchObject({
+      id,
+      source: "user",
+      owner: "",
+      status: "queued",
+      pathCount: 0,
+      baseline: null,
+    });
+    expect(list.tasks[0]).not.toHaveProperty("input");
+    expect((await fetch(url + "/" + id)).status).toBe(403);
+    expect(
+      (await fetch(url + "/" + id, { headers: { ...headers, "sec-fetch-site": "cross-site" } }))
+        .status,
+    ).toBe(403);
+    const read = await fetch(url + "/" + id, { headers });
+    expect(read.headers.get("cache-control")).toBe("no-store");
+    expect(await read.json()).toEqual({ id, input });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});

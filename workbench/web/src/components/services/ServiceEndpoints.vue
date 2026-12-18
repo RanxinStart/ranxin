@@ -3,7 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   CheckCircle2,
-  ClipboardCopy,
+  Copy,
   ExternalLink,
   FileText,
   Play,
@@ -178,11 +178,16 @@ const { copy, copied, text } = useClipboard({ legacy: true });
           <AppButton
             variant="ghost"
             size="sm"
-            :icon-label="'复制 ' + log.label + ' 日志路径'"
+            :icon-label="
+              (copied && text === log.path ? '已复制 ' : '复制 ') + log.label + ' 日志路径'
+            "
             @click="copy(log.path)"
           >
-            <CheckCircle2 v-if="copied && text === log.path" :size="15" />
-            <ClipboardCopy v-else :size="15" />
+            <Copy
+              :size="15"
+              :class="{ 'text-accent': copied && text === log.path }"
+              aria-hidden="true"
+            />
           </AppButton>
         </div>
       </details>

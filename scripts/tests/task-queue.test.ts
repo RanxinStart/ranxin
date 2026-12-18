@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { saveCheckResult } from "../check-results.mts";
-import { claimForBaseline, inScope, listTasks, runTask } from "../task-queue.mts";
+import { addUserTask, claimForBaseline, inScope, listTasks, runTask } from "../task-queue.mts";
 
 async function repo(check: (root: string) => Promise<void>) {
   const root = mkdtempSync(join(tmpdir(), "rx-queue-"));
@@ -40,6 +40,25 @@ async function repo(check: (root: string) => Promise<void>) {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+test("manual queue cancellation rejects active work and keeps the journal", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    await task("add", "target", "目标", "--read-only");
+    await task("add", "other", "另一个", "--read-only");
+    await task("claim", "other", "agent");
+    await expect(task("cancel-queued", "target")).rejects.toThrow("还有任务在执行");
+    await expect(task("cancel-queued", "other")).rejects.toThrow("仍在排队");
+    expect(await task("history", "target")).toHaveLength(1);
+    await task("done", "other", "agent");
+    expect(await task("cancel-queued", "target")).toMatchObject({
+      action: "cancel",
+      actor: "local",
+      entry: { status: "cancelled" },
+    });
+    await expect(task("cancel-queued", "target")).rejects.toThrow("仍在排队");
+    expect(await task("history", "target")).toHaveLength(2);
+  }));
 
 test("allocation, case-independent path boundaries, next, handoff and terminal states", () =>
   repo(async (root) => {
@@ -320,4 +339,41 @@ test("traversal, NTFS aliases, symlinks, hard links and damaged journals fail cl
     await expect(runTask(root, ["claim", "a", "one"])).rejects.toThrow("链接");
     writeFileSync(join(root, "workbench/.local/task-queue/000000000003.json"), "{}");
     await expect(listTasks(root)).rejects.toThrow("不连续");
+  }));
+
+test("unassigned user tasks require explicit scope and only one worker can claim", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    const id = "user-" + crypto.randomUUID();
+    const privateText = "原始输入\n不会出现在普通清单";
+    await addUserTask(root, id, "用户待办", privateText);
+    expect(await task("user-inbox")).toMatchObject([{ id, displayName: "用户待办" }]);
+    expect(await task("user-input", id)).toEqual({ id, input: privateText });
+    expect(JSON.stringify(await task("list"))).not.toContain(privateText);
+    expect(JSON.stringify(await task("history", id))).not.toContain(privateText);
+    await expect(task("next", "agent")).rejects.toThrow("没有可领取");
+    await expect(task("assign", id, "agent")).rejects.toThrow("claim-user");
+    await expect(task("claim", id, "agent")).rejects.toThrow("claim-user");
+    await expect(task("claim-user", id, "agent")).rejects.toThrow("请提供");
+    await task("add", "blocker", "占用", "scripts");
+    await task("claim", "blocker", "agent");
+    await expect(task("claim-user", id, "agent", "scripts/example.ts")).rejects.toThrow("路径冲突");
+    expect(await task("user-inbox")).toMatchObject([{ id }]);
+    await task("done", "blocker", "agent");
+    const accepted = await Promise.allSettled([
+      task("claim-user", id, "agent", "scripts/example.ts"),
+      task("claim-user", id, "another", "scripts/example.ts"),
+    ]);
+    expect(accepted.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const entry = (await listTasks(root)).find((item) => item.id === id);
+    expect(entry?.baseline).toStartWith("queue-");
+    expect(await claimForBaseline(root, entry!.baseline!)).toEqual({ id, paths: ["scripts/example.ts"] });
+    await task("done", id, entry!.owner);
+    expect(await task("user-inbox")).toEqual([]);
+    expect(await task("user-input", id)).toEqual({ id, input: privateText });
+    const readonly = "user-" + crypto.randomUUID();
+    await addUserTask(root, readonly, "只读", "核对已有结果");
+    expect(await task("claim-user", readonly, "agent", "--read-only")).toMatchObject({
+      entry: { readOnly: true, paths: [], baseline: null, status: "active" },
+    });
   }));

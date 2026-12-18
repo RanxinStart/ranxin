@@ -330,10 +330,14 @@ export function useWorkspace() {
     item.path = path;
     if (active.value?.id === id && route.name !== "workbench") sync(path);
   }
+  function pickDesktop(dir: string) {
+    desktopProject.value = validDir(dir);
+  }
   function pick(dir: string) {
+    pickDesktop(dir);
     if (active.value && scoped.has(active.value.id)) {
-      open(link(active.value.id, dir));
-    } else desktopProject.value = dir;
+      open(link(active.value.id, desktopProject.value));
+    }
   }
   async function refresh() {
     try {
@@ -402,6 +406,8 @@ export function useWorkspace() {
     projectTitle,
     dismissStudio,
     activeProject,
+    desktopProject,
+    pickDesktop,
     pick,
     update,
     canScope: computed(() => !active.value || scoped.has(active.value.id)),
