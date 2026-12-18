@@ -5,7 +5,7 @@ import { onKeyStroke, useDark, useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
 import DesktopControls from "@/components/desktop/DesktopControls.vue";
 import DesktopDock from "@/components/desktop/DesktopDock.vue";
-import SearchSelect from "@/components/ui/SearchSelect.vue";
+import WorkspaceProjectPicker from "@/components/desktop/WorkspaceProjectPicker.vue";
 import { useDesktopDock } from "@/composables/useDesktopDock";
 import { hasOverlay, useNativeDesktop } from "@/composables/useNativeDesktop";
 import { useWorkspace } from "@/composables/useWorkspace";
@@ -37,6 +37,8 @@ const {
   projectTitle,
   dismissStudio,
   activeProject,
+  desktopProject,
+  pickDesktop,
   pick,
   update,
   canScope,
@@ -62,6 +64,7 @@ function focusApp() {
   focus.value = true;
 }
 const palette = ref<InstanceType<typeof WorkspaceSearch>>();
+const projectPicker = ref<InstanceType<typeof WorkspaceProjectPicker>>();
 const options = computed(() => {
   type Option = {
     label: string;
@@ -155,14 +158,14 @@ onKeyStroke("Escape", (e) => {
           currentApp
         }}</span
       >
-      <SearchSelect
+      <WorkspaceProjectPicker
+        ref="projectPicker"
         v-if="canScope"
         :model-value="activeProject"
+        :desktop-value="desktopProject"
         :options="options"
-        aria-label="当前项目"
-        appearance="project"
-        class="min-w-0 max-w-36 md:max-w-52"
-        @update:model-value="pick(String($event))"
+        @update:model-value="pick"
+        @choose-desktop="pickDesktop"
       />
       <span v-if="error" class="truncate text-xs text-ochre" :title="error">项目信息不可用</span>
       <span
@@ -253,7 +256,11 @@ onKeyStroke("Escape", (e) => {
     </header>
     <main class="relative min-h-0 flex-1">
       <div v-show="!focus" class="h-full" :inert="!!active && (phone || focus)">
-        <DesktopV5 :position="desktopPosition">
+        <DesktopV5
+          :position="desktopPosition"
+          :can-choose-project="canScope"
+          @choose-project="projectPicker?.showForDesktop()"
+        >
           <template #controls>
             <DesktopControls
               v-model:position="desktopPosition"

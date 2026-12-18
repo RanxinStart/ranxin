@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, ClipboardCopy, Users } from "@lucide/vue";
+import { ArrowUpRight, Copy, Users } from "@lucide/vue";
 import { overlaps, protectedText, type RecordDto, states } from "@shared/coordination";
 import { useClipboard } from "@vueuse/core";
 import { computed, inject, onMounted, type Ref, ref, watch } from "vue";
@@ -120,7 +120,7 @@ defineExpose({ refresh });
         {{ preview ? "收起请求" : "查看 AI 请求" }}
       </button>
       <button type="button" class="btn" :disabled="busy" @click="copy(request)">
-        <ClipboardCopy :size="14" />{{ copied ? "已复制" : "复制 AI 请求" }}
+        <Copy :size="14" aria-hidden="true" />{{ copied ? "已复制" : "复制 AI 请求" }}
       </button>
     </header>
     <p v-if="error" role="alert" class="px-5 pt-4 text-ochre">{{ error }}</p>

@@ -26,6 +26,7 @@ export interface ActivityDto {
     id: string;
     displayName?: string;
     summary?: string;
+    source?: "user";
     readOnly?: boolean;
     updatedAt: string;
     owner: string;

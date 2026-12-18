@@ -5,6 +5,7 @@ import { useRoute } from "vue-router";
 import { compareBaselines, errorMessage, fetchBaselines } from "@/api";
 import CoordinationBoard from "@/components/baselines/CoordinationBoard.vue";
 import TaskActivity from "@/components/baselines/TaskActivity.vue";
+import TaskInboxActions from "@/components/baselines/TaskInboxActions.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useTaskActivity } from "@/composables/useTaskActivity";
@@ -128,6 +129,10 @@ onMounted(refresh);
           {{ title }}
         </button>
       </fieldset>
+      <TaskInboxActions
+        v-if="panel === 'queue'"
+        class="order-3 basis-full @min-[540px]/app:order-0 @min-[540px]/app:ml-1.5 @min-[540px]/app:basis-auto"
+      />
       <button
         type="button"
         aria-label="刷新任务与已加载的记录"
@@ -143,9 +148,11 @@ onMounted(refresh);
         <span class="hidden @min-[390px]/app:inline">{{ refreshing ? "刷新中…" : "刷新" }}</span>
       </button>
     </template>
-    <div v-show="panel === 'queue'" class="h-full min-w-0 overflow-auto">
+    <div v-show="panel === 'queue'" class="flex h-full min-h-0 min-w-0 flex-col">
       <p v-if="activityError" role="alert" class="p-4 text-ochre">{{ activityError }}</p>
-      <TaskActivity v-else-if="activity" :data="activity" :busy="busy" @compare="compareTask" />
+      <div v-else-if="activity" class="min-h-0 flex-1">
+        <TaskActivity :data="activity" :busy="busy" @compare="compareTask" />
+      </div>
       <p v-else role="status" class="p-4 text-ink-soft">正在读取任务…</p>
     </div>
     <div v-show="panel === 'manual'" class="h-full min-w-0 overflow-auto">

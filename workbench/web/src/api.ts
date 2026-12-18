@@ -11,6 +11,22 @@ export async function fetchActivity() {
   return (await client.get<ActivityDto>("/baselines/activity")).data;
 }
 
+const userTaskHeaders = { "x-ranxin-action": "user-task" };
+export async function addUserQueueTask(task: { id: string; title: string; input: string }) {
+  return (
+    await client.post<{ id: string }>("/baselines/user-tasks", task, { headers: userTaskHeaders })
+  ).data;
+}
+
+export async function fetchUserTaskInput(id: string, signal: AbortSignal) {
+  return (
+    await client.get<{ id: string; input: string }>(
+      "/baselines/user-tasks/" + encodeURIComponent(id),
+      { signal, headers: userTaskHeaders },
+    )
+  ).data;
+}
+
 export async function fetchBaselines() {
   return (await client.get<{ name: string; time: number }[]>("/baselines")).data;
 }

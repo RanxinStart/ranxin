@@ -12,6 +12,7 @@ type Entry = {
   title: string;
   displayName?: string;
   summary?: string;
+  source?: "user";
   readOnly?: true;
   owner: string;
   status: "queued" | "active" | "done" | "cancelled";
@@ -26,7 +27,7 @@ export type Task = Entry & {
   covered: boolean;
   check: { id: string; status: string; at: string } | null;
 };
-type Event = { action: string; actor: string; entry: Entry };
+type Event = { action: string; actor: string; entry: Entry; input?: string };
 const leaseMs = 2 * 60 * 60 * 1000;
 const actions = ["add", "assign", "claim", "next", "renew", "release", "recover", "done", "cancel"];
 
@@ -61,6 +62,24 @@ function summaryLabel(value: string) {
     throw new Error("任务简述限 1 至 120 字，请使用单行文字，不含路径或凭证");
   return value.trim();
 }
+export class UserTaskError extends Error {
+  constructor(readonly status: 400 | 404 | 409, message: string) {
+    super(message);
+  }
+}
+
+function inputText(value: unknown): string {
+  if (typeof value !== "string") throw new UserTaskError(400, "请填写任务输入");
+  const normalized = value.replaceAll("\r\n", "\n");
+  if (!normalized.trim() || normalized.length > 4000 || /\p{Cc}/u.test(normalized.replace(/[\n\t]/g, "")))
+    throw new UserTaskError(400, "输入须为 1 至 4000 字，可换行，不含控制字符");
+  return normalized;
+}
+
+function scopePending(entry: Entry): boolean {
+  return entry.source === "user" && !entry.readOnly && entry.paths.length === 0;
+}
+
 function scope(value: string) {
   if (value === ".") return value;
   if (typeof value !== "string" || value.length > 512 || /[\p{Cc}<>:"|?*~]/u.test(value))
@@ -132,13 +151,20 @@ function timestamp(value: string) {
 }
 // Local journals can be edited outside the CLI. Return only validated, known fields to HTTP clients.
 function decode(data: string): Event {
-  const { action, actor, entry } = JSON.parse(data);
+  const { action, actor, entry, input } = JSON.parse(data);
   if (
     !actions.includes(action) ||
     !["queued", "active", "done", "cancelled"].includes(entry.status) ||
     !Array.isArray(entry.paths) ||
     (entry.readOnly !== undefined && entry.readOnly !== true) ||
-    (entry.readOnly ? entry.paths.length !== 0 || entry.baseline !== null : !entry.paths.length) ||
+    (entry.source !== undefined && entry.source !== "user") ||
+    (entry.source === "user" && action === "add" && typeof input !== "string") ||
+    (input !== undefined && (entry.source !== "user" || action !== "add")) ||
+    (entry.readOnly
+      ? entry.paths.length !== 0 || entry.baseline !== null
+      : !entry.paths.length &&
+        (entry.source !== "user" || !["queued", "cancelled"].includes(entry.status) ||
+          entry.owner !== "" || entry.baseline !== null)) ||
     entry.paths.length > 32 ||
     (entry.baseline !== null &&
       (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
@@ -149,12 +175,14 @@ function decode(data: string): Event {
   return {
     action,
     actor: identifier(actor),
+    ...(input !== undefined && { input: inputText(input) }),
     entry: {
       id: identifier(entry.id),
       title: label(entry.title),
       ...(entry.displayName !== undefined && { displayName: displayLabel(entry.displayName) }),
       ...(entry.summary !== undefined && { summary: summaryLabel(entry.summary) }),
       ...(entry.readOnly && { readOnly: true as const }),
+      ...(entry.source === "user" && { source: "user" as const }),
       status: entry.status,
       owner: entry.owner === "" ? "" : identifier(entry.owner),
       paths: entry.paths.map(scope),
@@ -232,6 +260,46 @@ async function publish(dir: string, previous: number, event: Event) {
 function current(events: Event[]): Entry[] {
   return [...new Map(events.map((e) => [e.entry.id, e.entry])).values()];
 }
+export async function addUserTask(root: string, id: unknown, title: unknown, input: unknown) {
+  if (typeof id !== "string" || !/^user-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))
+    throw new UserTaskError(400, "任务登记标识无效");
+  let displayName: string;
+  try {
+    if (typeof title !== "string") throw new Error();
+    displayName = displayLabel(title);
+  } catch {
+    throw new UserTaskError(400, "标题限 1 至 48 字，请使用简短描述，不含路径或凭证");
+  }
+  const text = inputText(input);
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const previous = events.find((event) => event.entry.id === id);
+    if (previous) {
+      if (previous.entry.source === "user" && previous.entry.displayName === displayName && previous.input === text)
+        return { id };
+      throw new UserTaskError(409, "该任务登记标识已存在，请新建任务后再提交");
+    }
+    const now = new Date().toISOString();
+    const event: Event = {
+      action: "add", actor: "local", input: text,
+      entry: {
+        id, title: displayName, displayName, source: "user", paths: [], owner: "",
+        status: "queued", baseline: null, leaseUntil: null, createdAt: now, updatedAt: now,
+      },
+    };
+    if (await publish(dir, events.length, event)) return { id };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
+}
+
+export async function readUserTaskInput(root: string, id: string) {
+  const event = (await journal(root)).events.find(
+    (event) => event.action === "add" && event.entry.source === "user" && event.entry.id === id,
+  );
+  if (!event || event.input === undefined) throw new UserTaskError(404, "该任务没有已登记的用户输入");
+  return { id, input: event.input };
+}
+
 export async function claimForBaseline(root: string, baseline: string) {
   if (!/^queue-[0-9a-f-]{36}$/.test(baseline)) return undefined;
   const claims = (await journal(root)).events.filter(
@@ -266,6 +334,40 @@ export class TaskPathConflict extends Error {
 
 function transition(entries: Entry[], args: string[], now: string): Event {
   const [action = "", id = "", actor = "", ...parts] = args;
+  if (action === "cancel-queued") {
+    if (args.length !== 2) throw new Error("用法：cancel-queued <任务ID>");
+    const task = entries.find((entry) => entry.id === identifier(id));
+    if (task?.status !== "queued") throw new Error("只能手动取消仍在排队的任务");
+    if (entries.some((entry) => entry.status === "active"))
+      throw new Error("还有任务在执行，不能手动取消排队任务");
+    return {
+      action: "cancel",
+      actor: "local",
+      entry: { ...task, status: "cancelled", leaseUntil: null, updatedAt: now },
+    };
+  }
+  if (action === "claim-user") {
+    const task = entries.find((entry) => entry.id === identifier(id));
+    const who = identifier(actor);
+    if (task?.source !== "user" || task.status !== "queued" || task.owner)
+      throw new Error("只能领取未分配且排队中的用户任务");
+    const readOnly = parts.length === 1 && parts[0] === "--read-only";
+    if (!readOnly && (!parts.length || parts.length > 32 || parts.some((part) => part.startsWith("--"))))
+      throw new Error("请提供 1 至 32 个仓内路径，或只读任务使用 --read-only");
+    const entry: Entry = {
+      ...task,
+      paths: readOnly ? [] : [...new Set(parts.map(scope))],
+      readOnly: readOnly ? true : undefined,
+      status: "active",
+      owner: who,
+      updatedAt: now,
+      leaseUntil: new Date(Date.parse(now) + leaseMs).toISOString(),
+      baseline: readOnly ? null : "queue-" + randomUUID(),
+    };
+    const blocked = conflicts(entry, entries);
+    if (blocked.length) throw new TaskPathConflict(blocked);
+    return { action: "claim", actor: who, entry };
+  }
   if (!actions.includes(action)) throw new Error("未知任务操作");
   const fields: Pick<Entry, "displayName" | "summary" | "readOnly"> = {};
   const start = parts.findIndex((part) => part.startsWith("--"));
@@ -316,12 +418,14 @@ function transition(entries: Entry[], args: string[], now: string): Event {
     action === "next"
       ? entries.find(
           (e) =>
-            e.status === "queued" && (!e.owner || e.owner === who) && !conflicts(e, entries).length,
+            e.status === "queued" && !scopePending(e) && (!e.owner || e.owner === who) && !conflicts(e, entries).length,
         )
       : entries.find((e) => e.id === id);
   if (!task) throw new Error(action === "next" ? "没有可领取的任务" : "未找到任务");
   const entry = { ...task, ...fields, updatedAt: now };
   const lease = new Date(Date.parse(now) + leaseMs).toISOString();
+  if ((action === "assign" || action === "claim") && scopePending(task))
+    throw new Error("用户任务尚未核对范围，请使用 claim-user 领取");
   if (action === "assign") {
     if (task.status !== "queued") throw new Error("只能分配排队中的任务");
     entry.owner = who;
@@ -420,6 +524,17 @@ export async function runTask(root: string, args: string[], onWaiting?: () => vo
 async function runTaskOnce(root: string, args: string[]) {
   const [action = "list", id] = args;
   if (action === "list") return listTasks(root);
+  if (action === "user-inbox") {
+    if (args.length !== 1) throw new Error("用法：user-inbox");
+    return current((await journal(root)).events)
+      .filter((entry) => entry.source === "user" && entry.status === "queued" && !entry.owner)
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+      .map(({ id, displayName, createdAt }) => ({ id, displayName, createdAt }));
+  }
+  if (action === "user-input") {
+    if (args.length !== 2) throw new Error("用法：user-input <任务ID>");
+    return readUserTaskInput(root, identifier(id!));
+  }
   if (action === "coverage") {
     const tasks = await listTasks(root);
     return {
@@ -429,11 +544,11 @@ async function runTaskOnce(root: string, args: string[]) {
     };
   }
   if (action === "history")
-    return (await journal(root)).events.filter((e) => !id || e.entry.id === id);
+    return (await journal(root)).events.filter((e) => !id || e.entry.id === id).map(({ action, actor, entry }) => ({ action, actor, entry }));
   for (let attempt = 0; attempt < 16; attempt++) {
     const { dir, events } = await journal(root, true);
     const event = transition(current(events), args, new Date().toISOString());
-    const claim = action === "claim" || action === "next";
+    const claim = action === "claim" || action === "next" || action === "claim-user";
     if (claim || action === "add") await validatePaths(root, event.entry.paths);
     const baseline = claim ? event.entry.baseline : null;
     if (baseline) await begin(root, baseline);

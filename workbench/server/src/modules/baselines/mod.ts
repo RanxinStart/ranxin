@@ -5,11 +5,13 @@ import type { Route } from "../../router.ts";
 import { activity } from "./activity.ts";
 import { coordinationRoutes } from "./coordination.ts";
 import { compare, list } from "./service.ts";
+import { userTaskRoutes } from "./user-tasks.ts";
 
 export function baselineRoutes({ repositoryRoot: root }: WorkbenchConfig): Route[] {
   let pending: Promise<unknown> | undefined;
   return [
     ...coordinationRoutes(root),
+    ...userTaskRoutes(root),
     {
       method: "GET",
       segments: ["api", "baselines", "activity"],

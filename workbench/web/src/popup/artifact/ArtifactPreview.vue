@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, ExternalLink, X } from "@lucide/vue";
+import { Copy, ExternalLink, X } from "@lucide/vue";
 import { usePopupAll } from "@stardev/fn-component-gen";
 import { useClipboard, useEventListener } from "@vueuse/core";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -109,7 +109,7 @@ watch(
                     class="btn-quiet"
                     @click="copySource"
                   >
-                    <component :is="copied ? Check : Copy" :size="14" aria-hidden="true" />
+                    <Copy :size="14" aria-hidden="true" />
                     {{ copied ? "已复制" : "复制源码" }}
                   </button>
                   <a v-if="artifact.fileUrl" :href="artifact.fileUrl" download class="btn-quiet">

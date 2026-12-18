@@ -1,24 +1,14 @@
 <script setup lang="ts">
-import { ArrowRight, ArrowUpRight, Globe2, Image, ImageOff, LayoutGrid } from "@lucide/vue";
+import { ArrowUpRight, FolderKanban, Globe2, Image, ImageOff } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
-import {
-  type ComputedRef,
-  computed,
-  defineAsyncComponent,
-  inject,
-  type Ref,
-  ref,
-  watch,
-} from "vue";
+import { computed, defineAsyncComponent, inject, type Ref, ref, watch } from "vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
 import portrait from "@/components/desktop/desktop-character.webp";
-import { type DesktopTab, findWindowApp } from "@/components/desktop/desktopApps";
 import NightSky from "@/components/desktop/NightSky.vue";
 import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
 import { embeddedBridge } from "@/composables/useEmbeddedBrowser";
-import { useWindowCommands } from "@/composables/useWindowCommands";
 import type { DesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
 import { projectSites } from "@/lib/projectSites";
@@ -27,9 +17,11 @@ import type { ProjectMap } from "@/types/map";
 const CopyInstruction = defineAsyncComponent(
   () => import("@/components/project/CopyInstruction.vue"),
 );
-const requestWindow = useWindowCommands();
-const { position = "center" } = defineProps<{ position?: DesktopPosition }>();
-const lastTab = inject<ComputedRef<DesktopTab | undefined>>("v5LastTab");
+const { position = "center", canChooseProject = false } = defineProps<{
+  position?: DesktopPosition;
+  canChooseProject?: boolean;
+}>();
+const emit = defineEmits<{ chooseProject: [] }>();
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 const art = usePreference("ranxin:v5:desktop:illustration", true);
@@ -88,17 +80,6 @@ async function openSite(event: MouseEvent, url: string) {
 }
 const primaryAction =
   "group inline-flex min-h-12 max-w-full items-center gap-5 rounded-xl bg-[#2c355c] px-5 py-3 font-medium text-white shadow-lg shadow-[#3a3867]/15 hover:bg-[#404a79] dark:bg-[#d7dbfb] dark:text-[#1b2544] dark:hover:bg-white";
-const resume = computed(() => {
-  const tab = lastTab?.value;
-  if (tab && findWindowApp(tab.path)) return { label: "继续 · " + tab.label, to: tab.path };
-  const node = current.value;
-  if (node)
-    return {
-      label: "继续 · " + node.name,
-      to: { path: "/registry", query: { project: node.dir } },
-    };
-  return { label: "进入工作空间", to: "/overview" };
-});
 </script>
 <template>
   <div
@@ -161,7 +142,10 @@ const resume = computed(() => {
           >
             {{ greeting }}，燃芯<span class="text-[#8373bb] dark:text-[#b3a6ea]">。</span>
           </h1>
-          <div class="flex flex-wrap items-center gap-3">
+          <div
+            v-if="startInstruction || canChooseProject"
+            class="flex flex-wrap items-center gap-3"
+          >
             <CopyInstruction
               v-if="startInstruction"
               label="在此项目开始工作"
@@ -170,35 +154,14 @@ const resume = computed(() => {
               :button-class="primaryAction"
             />
             <button
-              type="button"
-              @click="requestWindow({ type: 'open', target: resume.to })"
-              :class="
-                startInstruction
-                  ? 'flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65'
-                  : primaryAction
-              "
-            >
-              <span class="truncate">{{ resume.label }}</span>
-              <ArrowRight
-                :size="18"
-                class="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
-              />
-            </button>
-            <button
-              type="button"
-              v-if="resume.to !== '/overview'"
-              @click="requestWindow({ type: 'open', target: '/overview' })"
-              class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65"
-            >
-              <LayoutGrid :size="16" />项目总览
-            </button>
-            <button
-              type="button"
               v-else
-              @click="requestWindow({ type: 'open', target: '/registry' })"
-              class="flex min-h-11 items-center gap-2 rounded-xl px-3 text-ink-soft hover:bg-surface/65"
+              type="button"
+              :class="primaryAction"
+              title="先选择项目，再复制该项目的开工说明"
+              @click="emit('chooseProject')"
             >
-              管理项目 <ArrowRight :size="15" />
+              <FolderKanban :size="16" class="shrink-0" aria-hidden="true" />
+              <span>选择工作项目</span>
             </button>
           </div>
           <div v-if="sites.length" class="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
