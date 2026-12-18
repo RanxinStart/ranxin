@@ -17,6 +17,8 @@
 2. **领取**。实际开始前执行 `bun run ai:task claim <ID> <代理标识>`。写入任务记录返回的 `entry.baseline`，无需单独运行 `ai:begin`。只读任务不创建基线，转为写入前另行登记并领取真实写入范围。进行中可用 `bun run ai:task renew <ID> <代理标识> --summary <当前进展>` 更新简述。
 3. **完成**。按任务核验结果，写入任务还要用 `bun run ai:report <entry.baseline>` 对照变更。实际完成才执行 `bun run ai:task done <ID> <代理标识> --summary <实际处理结果>`，写清改了什么或查明了什么，不把计划当作结果。暂时交回用 release，取消用 cancel。用 `bun run ai:task list` 读回状态和简述。
 
+路径冲突且确定要继续等时，同一会话只运行一次 `bun run ai:task claim <ID> <代理标识> --wait`，由命令监听队列写入，释放后尝试领取。只有拿到领取结果才能动手；不要让模型反复查队列。默认最长等两小时，可用 `--timeout-seconds <秒>` 调整。等待超时、命令中断或电脑下线都不代表已领取；不会自动回收别人的任务，也不会直接发送聊天通知。
+
 ## 2. 新增子系统
 
 1. 读取 [架构](../standards/architecture.md)、[Docker](../standards/docker架构标准.md)、[项目结构](../standards/backend-frontend-structure.md)；涉及数据库、鉴权或凭证时再读对应标准。

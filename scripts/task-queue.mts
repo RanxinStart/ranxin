@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { watch } from "node:fs";
 import { link, lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { begin, remove } from "../workbench/server/src/modules/baselines/service.ts";
@@ -257,6 +258,12 @@ export async function listTasks(root: string, results = listCheckResults(root)):
   });
 }
 
+export class TaskPathConflict extends Error {
+  constructor(blocked: string[]) {
+    super("路径冲突，进行中的任务 " + blocked.join(", "));
+  }
+}
+
 function transition(entries: Entry[], args: string[], now: string): Event {
   const [action = "", id = "", actor = "", ...parts] = args;
   if (!actions.includes(action)) throw new Error("未知任务操作");
@@ -327,7 +334,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
     if (action === "claim" || action === "next") {
       if (task.status !== "queued") throw new Error("仅排队中的任务可领取");
       const blocked = conflicts(task, entries);
-      if (blocked.length) throw new Error("路径冲突，进行中的任务 " + blocked.join(", "));
+      if (blocked.length) throw new TaskPathConflict(blocked);
       Object.assign(entry, {
         status: "active",
         owner: who,
@@ -349,7 +356,68 @@ function transition(entries: Entry[], args: string[], now: string): Event {
   return { action, actor: action === "assign" ? "local" : who, entry };
 }
 
-export async function runTask(root: string, args: string[]) {
+async function waitForClaim(root: string, args: string[], seconds: number, onWaiting?: () => void) {
+  // 先挂监听再尝试领取，避免在第一次冲突和监听之间错过释放事件。
+  const { dir, events } = await journal(root);
+  if (!events.some(({ entry }) => entry.id === args[1])) throw new Error("未找到任务");
+  let generation = 0;
+  let announced = false;
+  let wake: (() => void) | undefined;
+  let failure: Error | undefined;
+  const watcher = watch(dir, (_, filename) => {
+    if (filename && !/^\d{12}\.json$/.test(filename)) return;
+    generation++;
+    wake?.();
+  });
+  watcher.on("error", (error) => {
+    failure = error;
+    wake?.();
+  });
+  const deadline = performance.now() + seconds * 1000;
+  try {
+    for (;;) {
+      if (failure) throw new Error("无法继续监听本地任务队列", { cause: failure });
+      if (performance.now() >= deadline) throw new Error("等待领取超时；未更改任务状态");
+      const seen = generation;
+      try {
+        return await runTaskOnce(root, args);
+      } catch (error) {
+        if (!(error instanceof TaskPathConflict)) throw error;
+        if (!announced) {
+          announced = true;
+          onWaiting?.();
+        }
+      }
+      // 变更若在读取日志的过程中到达，立即重新读取，而不是等下一条事件。
+      if (seen !== generation || failure) continue;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(() => wake?.(), Math.max(0, deadline - performance.now()));
+        wake = () => {
+          clearTimeout(timer);
+          wake = undefined;
+          resolve();
+        };
+      });
+    }
+  } finally {
+    watcher.close();
+  }
+}
+
+export async function runTask(root: string, args: string[], onWaiting?: () => void) {
+  if (args[0] === "claim" && args[3] === "--wait") {
+    const raw = args.length === 4 ? "7200" : args[5];
+    if (
+      (args.length !== 4 && (args.length !== 6 || args[4] !== "--timeout-seconds")) ||
+      !raw || !/^[1-9]\d{0,4}$/.test(raw) || Number(raw) > 86400
+    )
+      throw new Error("用法：claim <任务ID> <代理> --wait [--timeout-seconds 1至86400]");
+    return waitForClaim(root, args.slice(0, 3), Number(raw), onWaiting);
+  }
+  return runTaskOnce(root, args);
+}
+
+async function runTaskOnce(root: string, args: string[]) {
   const [action = "list", id] = args;
   if (action === "list") return listTasks(root);
   if (action === "coverage") {

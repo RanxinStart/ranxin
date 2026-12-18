@@ -1,5 +1,7 @@
 # Ranxin Universe (关于我的一切)
 
+![燃芯工作台桌面](workbench/docs/desktop-screenshot.png)
+
 这里统一管理业务子系统、开发包、桌面客户端与本地工作台。使用同一份 Git 历史，各项目保留自己的锁文件和构建边界。
 
 ## 开发工作区
