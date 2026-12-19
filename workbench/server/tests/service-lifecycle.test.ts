@@ -58,6 +58,23 @@ test("lifecycle is local-only, bound to the script fingerprint and current state
       state: "idle",
       withBatch: true,
     });
+    const panel = join(project, "workbench-service.json");
+    const serviceChecks = [
+      { id: "backend", label: "后端服务" },
+      { id: "frontend", label: "页面入口" },
+    ];
+    const panelBase = { version: 1, entries: [], serviceTitle: "服务检查" };
+    writeFileSync(panel, JSON.stringify({ ...panelBase, serviceChecks: serviceChecks.slice(1) }));
+    expect(await row()).toMatchObject({ panelIssue: expect.stringContaining("原有管理方式") });
+    writeFileSync(panel, JSON.stringify({ ...panelBase, serviceChecks }));
+    expect(await row()).toMatchObject({
+      panelIssue: "",
+      probes: [
+        { ...serviceChecks[0], requireOk: true, url: "http://127.0.0.1:8058/health" },
+        { ...serviceChecks[1], url: "http://127.0.0.1:3258/bizhub/" },
+      ],
+    });
+    expect(calls).toHaveLength(0);
     expect(() =>
       registry.add({ name: "duplicate", path: project, kind: "watch", port: 8058 }),
     ).toThrow();

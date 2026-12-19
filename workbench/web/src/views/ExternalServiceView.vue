@@ -34,22 +34,34 @@ const pending = ref(false);
 const issue = ref("");
 const environments = ref<ServiceEnvironment[]>([]);
 const envIssue = ref("");
+const envLoaded = ref(false);
 const envLoading = ref(false);
 const refreshKey = ref(0);
 watch(
   [() => row.value?.dir, refreshKey],
-  async ([id], _, onCleanup) => {
+  async ([id], prev, onCleanup) => {
+    if (id !== prev?.[0]) {
+      environments.value = [];
+      envLoaded.value = false;
+    }
+    envIssue.value = "";
+    envLoading.value = false;
     if (!id) return;
     const abort = new AbortController();
     onCleanup(() => abort.abort());
-    envIssue.value = "";
     envLoading.value = true;
     try {
       const list = await fetchEnvironments(id, abort.signal);
-      if (!abort.signal.aborted) environments.value = list;
+      if (!abort.signal.aborted) {
+        environments.value = list;
+        envLoaded.value = true;
+      }
     } catch {
       if (!abort.signal.aborted)
-        envIssue.value = "环境地址暂不可用。请确认工作台已重开并加载新版服务。";
+        envIssue.value =
+          envLoaded.value && environments.value.length
+            ? "刷新失败，以下为上次成功读取的配置。"
+            : "环境地址暂不可用，请刷新重试。";
     } finally {
       if (!abort.signal.aborted) envLoading.value = false;
     }
@@ -179,6 +191,7 @@ async function execute(action: Action, withBatch: boolean) {
           <p v-else-if="envLoading" role="status" class="text-xs text-ink-soft">
             正在读取环境地址…
           </p>
+          <p v-else-if="envLoaded && !envIssue" class="text-xs text-ink-soft">暂无环境地址配置。</p>
           <p v-if="envIssue" role="alert" class="text-xs text-ochre">{{ envIssue }}</p>
         </section>
         <section

@@ -40,6 +40,7 @@ const endpoints = [
   { id: "frontend", label: "业务前端", url: "http://127.0.0.1:3258/bizhub/" },
   { id: "backend", label: "后端健康检查", url: "http://127.0.0.1:8058/health", requireOk: true },
 ];
+const approvedChecks = endpoints.map(({ id }) => id);
 const projectPath = (script: string) => join(dirname(dirname(script)), "sczq-business-platform");
 const filename = (registry: Registry) => join(registry.home, "sczq.json");
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -217,7 +218,7 @@ export function sczqController(
     let panel: ExternalServicePanel | undefined;
     let panelIssue = "";
     try {
-      panel = readExternalPanel(path, ports);
+      panel = readExternalPanel(path, ports, approvedChecks);
     } catch {
       panelIssue = "项目的 workbench-service.json 无法读取或不符合要求，已保留原有管理方式。";
     }
@@ -228,10 +229,17 @@ export function sczqController(
       })),
     );
     const observed = pending;
-    const [probes, listeners] = await Promise.all([
+    const [observations, listeners] = await Promise.all([
       Promise.all(endpoints.map((endpoint) => check(endpoint))),
       Promise.all(ports.map(listen)),
     ]);
+    const probes =
+      panel?.serviceChecks?.map(({ id, label }) => {
+        // The declaration only controls labels/order; readiness still runs the two trusted checks.
+        const observation = observations.find((item) => item.id === id);
+        if (!observation) throw Error("missing approved check observation");
+        return { ...observation, label };
+      }) ?? observations;
     let runtime: Awaited<ReturnType<typeof readInstance>>;
     let invalid = "";
     try {
@@ -240,7 +248,7 @@ export function sczqController(
       invalid = (e as AppError).message;
     }
     const instance = runtime?.instance;
-    const healthy = probes.every((p) => p.ok);
+    const healthy = observations.every((p) => p.ok);
     const busy = listeners.some((p) => p.busy) || probes.some((p) => p.status !== null);
     if (
       pending &&
@@ -295,7 +303,6 @@ export function sczqController(
         path,
         panel,
         panelIssue,
-
         batchCheck,
         logs,
         probes,

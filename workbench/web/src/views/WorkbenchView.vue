@@ -11,9 +11,10 @@ import {
   Trash2,
 } from "@lucide/vue";
 import { refDebounced } from "@vueuse/core";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { deleteArchivedProjects, errorMessage, fetchProjects, setProjectStatus } from "@/api";
+import AppFolderItemMenu from "@/components/desktop/AppFolderItemMenu.vue";
 import AppFolderSurface from "@/components/desktop/AppFolderSurface.vue";
 import { studioProjectId } from "@/components/desktop/desktopApps";
 import { deletableSelection } from "@/components/project/archiveFolder";
@@ -115,6 +116,18 @@ const activeVisible = computed(() =>
     sortBy.value,
   ),
 );
+const visible = computed(() =>
+  view.value === "archive" ? archivedVisible.value : activeVisible.value,
+);
+function selectView(next: StudioView) {
+  if (next === "archive" ? status.value !== "archived" : status.value === "archived")
+    status.value = "";
+  view.value = next;
+}
+watch(status, (value) => {
+  if (value === "archived") view.value = "archive";
+  else if (value && view.value === "archive") view.value = "folder";
+});
 const deletableIds = computed(() => deletableSelection(projects.value, selection.value));
 const deletableProjects = computed(() =>
   projects.value.filter((p) => deletableIds.value.includes(p.id)),
@@ -186,7 +199,7 @@ onBeforeUnmount(() => controller.abort());
 <template>
   <AppFolderSurface
     title="创作空间"
-    description="选择项目在独立窗口打开；按 Esc 收起文件夹。"
+    description="点击项目打开，右键或 Shift+F10 可归档。按 Esc 收起文件夹。"
     data-studio-surface
     :is-entry="isProjectEntry"
     @dismiss="emit('dismiss')"
@@ -213,7 +226,7 @@ onBeforeUnmount(() => controller.abort());
           :title="mode.label"
           type="button"
           class="grid size-8 place-items-center rounded-full text-ink-soft hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm max-[360px]:w-7 sm:w-10"
-          @click="view = mode.value"
+          @click="selectView(mode.value)"
         >
           <component :is="mode.icon" :size="16" />
         </button>
@@ -261,11 +274,23 @@ onBeforeUnmount(() => controller.abort());
         v-if="!loading && !error && (search || status || version || pendingOnly)"
         class="mb-3 flex items-center justify-between px-2 text-xs text-ink-soft"
       >
-        <span role="status">{{ filtered.length }} / {{ projects.length }} 项</span>
+        <span role="status"
+          >{{ visible.length }}
+          /
+          {{
+            projects.filter((p) =>
+              view === "archive" ? p.status === "archived" : p.status !== "archived",
+            ).length
+          }}
+          项</span
+        >
         <button type="button" class="p-1 text-accent hover:underline" @click="resetFilters">
           清除筛选
         </button>
       </div>
+      <p v-if="archiveError" class="mb-2 px-2 text-xs text-ochre" role="alert">
+        {{ archiveError }}
+      </p>
       <template v-if="view === 'archive' && !loading && !error">
         <div class="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-surface/45 p-3 text-xs">
           <p class="w-full text-ink-soft">
@@ -289,7 +314,6 @@ onBeforeUnmount(() => controller.abort());
           >
             <Trash2 :size="13" aria-hidden="true" />批量删除 {{ deletableIds.length || "" }}
           </button>
-          <span v-if="archiveError" role="alert" class="w-full text-ochre">{{ archiveError }}</span>
         </div>
         <p
           v-if="!archivedVisible.length"
@@ -334,75 +358,64 @@ onBeforeUnmount(() => controller.abort());
             </button>
           </li>
         </ul>
-        <div v-if="activeVisible.length" class="mt-5">
-          <h3 class="mb-2 px-1 text-xs font-semibold text-ink-soft">
-            未归档项目 · {{ activeVisible.length }}
-          </h3>
-          <ul class="flex flex-col gap-1.5" aria-label="未归档项目">
-            <li
-              v-for="project in activeVisible"
-              :key="project.id"
-              class="flex items-center gap-2 rounded-xl bg-surface/40 px-3 py-2"
-              :data-studio-archive-candidate="project.id"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm">{{ project.title }}</p>
-                <p class="truncate font-mono text-[10px] text-ink-soft">
-                  {{ STATUS_OPTIONS.find((s) => s.value === project.status)?.label }} ·
-                  {{ project.artifactCount }} 件资源 · {{ project.id }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-soft hover:bg-accent-soft hover:text-accent disabled:opacity-40"
-                :disabled="archiveBusy"
-                :aria-label="`归档 ${project.title}`"
-                @click="changeStatus(project.id, 'archived')"
-              >
-                <Archive :size="13" aria-hidden="true" />归档
-              </button>
-            </li>
-          </ul>
-        </div>
       </template>
       <StudioFolderState
-        v-else-if="loading || error || !filtered.length"
+        v-else-if="loading || error || !activeVisible.length"
         :loading="loading"
         :error="error"
         :filtered-out="projects.length > 0"
         @retry="load"
       />
-      <StudioAppFolder v-else-if="view === 'folder'" :projects="filtered" />
+      <StudioAppFolder
+        v-else-if="view === 'folder'"
+        :projects="activeVisible"
+        :archive-busy="archiveBusy"
+        @archive="changeStatus($event, 'archived')"
+      />
       <div
         v-else-if="view === 'gallery'"
         class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3"
       >
-        <ProjectCard v-for="project in filtered" :key="project.id" :project="project" />
+        <AppFolderItemMenu
+          v-for="project in activeVisible"
+          :key="project.id"
+          action-label="归档"
+          :disabled="archiveBusy"
+          @select="changeStatus(project.id, 'archived')"
+        >
+          <ProjectCard :project="project" />
+        </AppFolderItemMenu>
       </div>
       <nav
         v-else
         aria-label="创作列表"
         class="shrink-0 divide-y divide-line/70 overflow-hidden rounded-2xl bg-surface/60"
       >
-        <RouterLink
-          v-for="p in filtered"
+        <AppFolderItemMenu
+          v-for="p in activeVisible"
           :key="p.id"
-          :to="`/projects/${p.id}`"
-          class="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-accent-soft/60"
+          action-label="归档"
+          :disabled="archiveBusy"
+          @select="changeStatus(p.id, 'archived')"
         >
-          <strong class="min-w-0 flex-1 basis-36 truncate">{{ p.title }}</strong>
-          <span class="text-xs text-ink-soft">
-            {{ p.versionCount }}
-            组版本 · {{ p.artifactCount }} 件资源 · {{ p.snapshotCount }} 快照
-          </span>
-          <span v-if="p.pendingCount" class="text-xs text-ochre"
-            >{{ p.pendingCount }}
-            待落盘</span
+          <RouterLink
+            :to="`/projects/${p.id}`"
+            class="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-accent-soft/60"
           >
-          <span class="text-xs" :class="STATUS_CLASSES[p.status]">{{
-            STATUS_OPTIONS.find((s) => s.value === p.status)?.label
-          }}</span>
-        </RouterLink>
+            <strong class="min-w-0 flex-1 basis-36 truncate">{{ p.title }}</strong>
+            <span class="text-xs text-ink-soft">
+              {{ p.versionCount }}
+              组版本 · {{ p.artifactCount }} 件资源 · {{ p.snapshotCount }} 快照
+            </span>
+            <span v-if="p.pendingCount" class="text-xs text-ochre"
+              >{{ p.pendingCount }}
+              待落盘</span
+            >
+            <span class="text-xs" :class="STATUS_CLASSES[p.status]">{{
+              STATUS_OPTIONS.find((s) => s.value === p.status)?.label
+            }}</span>
+          </RouterLink>
+        </AppFolderItemMenu>
       </nav>
     </div>
   </AppFolderSurface>

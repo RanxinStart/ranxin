@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "ranxin-mcp-center-prototype",
   "title": "Ranxin MCP 中心交互原型",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-11-02T02:50:14.693Z",
-  "updatedAt": "2026-12-07T09:56:05.523Z",
+  "updatedAt": "2026-12-18T16:01:09.914Z",
   "artifacts": [
     {
       "id": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
@@ -279,6 +279,13 @@
       "path": "html/v3/index.html",
       "storage": "saved",
       "sha256": "b5329454242a20be3c2be153f6d1951d6411ba42c94cf7ca111586255db1eb12"
+    },
+    {
+      "at": "2026-12-18T16:01:09.914Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

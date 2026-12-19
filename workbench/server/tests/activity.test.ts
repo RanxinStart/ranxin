@@ -34,7 +34,12 @@ test("activity is local, read-only and shows conflicts, coverage gaps and stale 
     if (!addr || typeof addr === "string") throw new Error("listen failed");
     const baseUrl = "http://127.0.0.1:" + addr.port + "/api/baselines";
     const url = baseUrl + "/activity";
-    expect(await (await fetch(url)).json()).toEqual({ tasks: [], results: [], invalid: 0 });
+    expect(await (await fetch(url)).json()).toEqual({
+      tasks: [],
+      results: [],
+      invalid: 0,
+      userOrder: [],
+    });
     expect((await fetch(url, { method: "POST" })).status).toBe(404);
     await runTask(root, ["add", "first", "private-text", "apps/private-text"]);
     await runTask(root, ["claim", "first", "worker1"]);
@@ -265,6 +270,70 @@ test("user inbox only accepts local intake, preserves latest input and does not 
     const read = await fetch(url + "/" + id, { headers });
     expect(read.headers.get("cache-control")).toBe("no-store");
     expect(await read.json()).toEqual({ id, input });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("user task order route validates local origin and persists priority without changing assignment", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-order-api-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const url = origin + "/api/baselines/user-tasks/order";
+    const headers = {
+      Origin: origin,
+      "content-type": "application/json",
+      "x-ranxin-action": "user-task",
+    };
+    const ids = ["a", "b", "c"].map(() => "user-" + crypto.randomUUID());
+    for (const [index, id] of ids.entries()) {
+      const created = await fetch(origin + "/api/baselines/user-tasks", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ id, title: `待办 ${index}`, input: `输入 ${index}` }),
+      });
+      expect(created.status).toBe(201);
+    }
+    const put = (body: unknown, overrides: Record<string, string> = {}) =>
+      fetch(url, {
+        method: "PUT",
+        headers: { ...headers, ...overrides },
+        body: JSON.stringify(body),
+      });
+    expect(
+      (await put({ order: [ids[2], ids[0], ids[1]] }, { Origin: "http://localhost:4311" })).status,
+    ).toBe(403);
+    expect((await put({ order: [ids[2], ids[0], ids[1]] }, { "x-ranxin-action": "" })).status).toBe(
+      403,
+    );
+    expect(
+      (await put({ order: [ids[2], ids[0], ids[1]] }, { "sec-fetch-site": "cross-site" })).status,
+    ).toBe(403);
+    expect((await put({ order: [ids[2], ids[0], ids[1]], extra: true })).status).toBe(400);
+    expect((await put({ order: [ids[0], ids[0], ids[1]] })).status).toBe(400);
+    expect((await put({ order: [ids[0], ids[1]] })).status).toBe(409);
+    expect((await put({ order: [ids[2], ids[0], ids[1]] })).status).toBe(200);
+    const activity = (await (
+      await fetch(origin + "/api/baselines/activity")
+    ).json()) as ActivityDto;
+    expect(activity.userOrder).toEqual([ids[2], ids[0], ids[1]]);
+    expect(activity.tasks.every((task) => task.status === "queued" && task.owner === "")).toBe(
+      true,
+    );
+    const inbox = (await runTask(root, ["user-inbox"])) as { id: string }[];
+    expect(inbox.map((item) => item.id)).toEqual(ids);
+    const missingOrigin = await fetch(url, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-ranxin-action": "user-task" },
+      body: JSON.stringify({ order: ids }),
+    });
+    expect(missingOrigin.status).toBe(403);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

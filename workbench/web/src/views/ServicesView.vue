@@ -199,12 +199,27 @@ watch(
   { flush: "sync" },
 );
 let deepLink = "";
+let missingDeepLink = "";
 watch(
-  [() => route.query.service, () => route.query.filter, last],
-  ([id, category, loaded]) => {
-    if (!loaded || route.path !== "/services") return;
+  [() => route.path, () => route.query.service, () => route.query.filter, data, last],
+  ([path, id, category, snapshot, loaded]) => {
+    if (path !== "/services") {
+      deepLink = "";
+      missingDeepLink = "";
+      return;
+    }
+    if (!loaded) return;
     const key = JSON.stringify([id, category]);
     if (key === deepLink) return;
+    deepLink = "";
+    const row =
+      typeof id === "string" ? snapshot.services.find((item) => item.dir === id) : undefined;
+    if (typeof id === "string" && !row) {
+      if (missingDeepLink !== key) error.value = "尚未找到对应服务，刷新后会重试。";
+      missingDeepLink = key;
+      return;
+    }
+    missingDeepLink = "";
     deepLink = key;
     if (category === "issues") {
       project.value = "";
@@ -213,16 +228,11 @@ watch(
         !data.value.services.some((s) => s.project && fault(s)) &&
         data.value.services.some((s) => !s.project && fault(s));
     }
-    if (typeof id !== "string") return;
-    const row = data.value.services.find((s) => s.dir === id);
-    if (!row) {
-      error.value = "找不到对应服务，请检查登记";
-      return;
-    }
+    if (!row) return;
     if (project.value && project.value !== row.project) project.value = "";
     reset();
     external.value = !row.project;
-    selected.value = id;
+    selected.value = row.dir;
     detail.value = row.kind !== "lifecycle";
     if (row.kind === "lifecycle") show(row);
     closed.value.delete(owner(row));

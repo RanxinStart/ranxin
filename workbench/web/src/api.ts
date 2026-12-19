@@ -32,6 +32,16 @@ export async function fetchUserTaskInput(id: string, signal: AbortSignal) {
   ).data;
 }
 
+export async function setUserTaskOrder(order: string[]) {
+  return (
+    await client.put<{ order: string[] }>(
+      "/baselines/user-tasks/order",
+      { order },
+      { headers: userTaskHeaders },
+    )
+  ).data;
+}
+
 export async function fetchBaselines() {
   return (await client.get<{ name: string; time: number }[]>("/baselines")).data;
 }

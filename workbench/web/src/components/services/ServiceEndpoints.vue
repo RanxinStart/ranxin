@@ -68,9 +68,13 @@ const { copy, copied, text } = useClipboard({ legacy: true });
       <h3 class="flex items-center gap-1.5 font-semibold">
         <Activity :size="15" class="text-accent" />{{ row.panel?.serviceTitle ?? "健康检查" }}
       </h3>
-      <span class="text-xs text-ink-soft">{{ probeSummary(row) }} 通过</span>
+      <span v-if="row.probes?.length" class="text-xs text-ink-soft"
+        >{{ probeSummary(row) }}
+        通过</span
+      >
     </div>
-    <div class="divide-y divide-line rounded-lg border border-line">
+    <p v-if="!row.probes?.length" class="text-xs text-ink-soft">暂无可用的服务检查结果。</p>
+    <div v-else class="divide-y divide-line rounded-lg border border-line">
       <div v-for="p in row.probes" :key="p.id" class="space-y-1 px-3 py-2">
         <div class="flex flex-wrap items-center justify-between gap-1">
           <strong class="font-medium">{{ p.label }}</strong>

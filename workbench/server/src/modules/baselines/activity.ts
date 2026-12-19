@@ -1,7 +1,11 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { type CheckResult, listCheckResults } from "../../../../../scripts/check-results.mts";
-import { listTasks, type Task } from "../../../../../scripts/task-queue.mts";
+import {
+  listPendingUserTaskOrder,
+  listTasks,
+  type Task,
+} from "../../../../../scripts/task-queue.mts";
 
 const git = promisify(execFile);
 
@@ -75,5 +79,6 @@ export async function activity(root: string) {
       })),
     }),
   );
-  return { tasks, results, invalid };
+  const userOrder = await listPendingUserTaskOrder(root);
+  return { tasks, results, invalid, userOrder };
 }

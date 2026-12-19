@@ -2,6 +2,7 @@ export interface ExternalServicePanel {
   version: 1;
   entries: { id: string; label: string; url: string }[];
   serviceTitle: string;
+  serviceChecks?: { id: string; label: string }[];
   entriesTitle?: string;
   batch?: {
     title: string;

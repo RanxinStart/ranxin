@@ -13,7 +13,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { saveCheckResult } from "../check-results.mts";
-import { addUserTask, claimForBaseline, inScope, listTasks, runTask } from "../task-queue.mts";
+import {
+  addUserTask,
+  claimForBaseline,
+  inScope,
+  listPendingUserTaskOrder,
+  listTasks,
+  runTask,
+  setUserTaskOrder,
+} from "../task-queue.mts";
 
 async function repo(check: (root: string) => Promise<void>) {
   const root = mkdtempSync(join(tmpdir(), "rx-queue-"));
@@ -376,4 +384,46 @@ test("unassigned user tasks require explicit scope and only one worker can claim
     expect(await task("claim-user", readonly, "agent", "--read-only")).toMatchObject({
       entry: { readOnly: true, paths: [], baseline: null, status: "active" },
     });
+  }));
+
+test("pending user task order is adjustable while registration-order inbox stays unchanged", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    const first = "user-" + crypto.randomUUID();
+    const second = "user-" + crypto.randomUUID();
+    const third = "user-" + crypto.randomUUID();
+    await addUserTask(root, first, "第一项", "先登记");
+    await addUserTask(root, second, "第二项", "第二个");
+    await addUserTask(root, third, "第三项", "第三个");
+    expect(await task("user-inbox")).toMatchObject([{ id: first }, { id: second }, { id: third }]);
+    expect(await listPendingUserTaskOrder(root)).toEqual([first, second, third]);
+    expect(await setUserTaskOrder(root, [third, first, second])).toEqual({
+      order: [third, first, second],
+    });
+    expect(await listPendingUserTaskOrder(root)).toEqual([third, first, second]);
+    expect(await task("user-inbox")).toMatchObject([{ id: first }, { id: second }, { id: third }]);
+    expect((await listTasks(root)).find((item) => item.id === third)).toMatchObject({
+      status: "queued",
+      owner: "",
+    });
+    const before = (await task("history")).length;
+    await setUserTaskOrder(root, [third, first, second]);
+    expect((await task("history")).length).toBe(before);
+    const fourth = "user-" + crypto.randomUUID();
+    await addUserTask(root, fourth, "第四项", "第四个");
+    expect(await listPendingUserTaskOrder(root)).toEqual([third, first, second, fourth]);
+    await expect(setUserTaskOrder(root, [third, first])).rejects.toThrow("已变化");
+    await expect(
+      setUserTaskOrder(root, [third, "user-" + crypto.randomUUID(), first, second, fourth]),
+    ).rejects.toThrow("已变化");
+    await expect(setUserTaskOrder(root, [third, third, first, second, fourth])).rejects.toThrow(
+      "重复",
+    );
+    await expect(setUserTaskOrder(root, "bad")).rejects.toThrow("无效");
+    expect(JSON.stringify(await task("history"))).not.toContain("先登记");
+    await task("claim-user", third, "agent", "--read-only");
+    expect(await listPendingUserTaskOrder(root)).toEqual([first, second, fourth]);
+    await task("done", third, "agent", "--summary", "完成第三项");
+    await task("cancel-queued", fourth);
+    expect(await listPendingUserTaskOrder(root)).toEqual([first, second]);
   }));

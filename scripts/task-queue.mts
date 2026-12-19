@@ -28,7 +28,7 @@ export type Task = Entry & {
   covered: boolean;
   check: { id: string; status: string; at: string } | null;
 };
-type Event = { action: string; actor: string; entry: Entry; input?: string };
+type Event = { action: string; actor: string; entry?: Entry; input?: string; order?: string[] };
 const leaseMs = 2 * 60 * 60 * 1000;
 const actions = ["add", "assign", "claim", "next", "renew", "release", "recover", "done", "cancel"];
 
@@ -152,9 +152,24 @@ function timestamp(value: string) {
 }
 // Local journals can be edited outside the CLI. Return only validated, known fields to HTTP clients.
 function decode(data: string): Event {
-  const { action, actor, entry, input } = JSON.parse(data);
+  const { action, actor, entry, input, order } = JSON.parse(data);
+  if (action === "user-order") {
+    if (
+      entry !== undefined ||
+      input !== undefined ||
+      !Array.isArray(order) ||
+      order.length > 500 ||
+      order.some((id) => typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,50}$/.test(id)) ||
+      new Set(order).size !== order.length
+    ) {
+      throw new Error("任务记录异常");
+    }
+    return { action, actor: identifier(actor), order: [...order] };
+  }
   if (
     !actions.includes(action) ||
+    order !== undefined ||
+    !entry ||
     !["queued", "active", "done", "cancelled"].includes(entry.status) ||
     !Array.isArray(entry.paths) ||
     (entry.readOnly !== undefined && entry.readOnly !== true) ||
@@ -291,7 +306,51 @@ async function publish(root: string, dir: string, previous: number, event: Event
   }
 }
 function current(events: Event[]): Entry[] {
-  return [...new Map(events.map((e) => [e.entry.id, e.entry])).values()];
+  const entries = new Map<string, Entry>();
+  for (const event of events) if (event.entry) entries.set(event.entry.id, event.entry);
+  return [...entries.values()];
+}
+function pendingUserEntries(entries: Entry[]) {
+  return entries.filter((entry) => entry.source === "user" && entry.status === "queued" && !entry.owner);
+}
+// 待分配用户任务优先按工作台调整的顺序排列，未登记或新增的项沿用登记顺序。
+function orderedPendingUsers(events: Event[]) {
+  const pending = pendingUserEntries(current(events));
+  const order = [...events].reverse().find((event) => event.action === "user-order")?.order;
+  if (!order?.length) return pending;
+  const byId = new Map(pending.map((entry) => [entry.id, entry]));
+  const ordered: Entry[] = [];
+  for (const id of order) {
+    const entry = byId.get(id);
+    if (!entry) continue;
+    ordered.push(entry);
+    byId.delete(id);
+  }
+  for (const entry of pending) if (byId.has(entry.id)) ordered.push(entry);
+  return ordered;
+}
+export async function listPendingUserTaskOrder(root: string) {
+  return orderedPendingUsers((await journal(root)).events).map((entry) => entry.id);
+}
+export async function setUserTaskOrder(root: string, input: unknown) {
+  if (!Array.isArray(input) || input.length > 500) throw new UserTaskError(400, "任务顺序无效");
+  let order: string[];
+  try {
+    order = input.map((id) => identifier(id));
+  } catch {
+    throw new UserTaskError(400, "任务顺序无效");
+  }
+  if (new Set(order).size !== order.length) throw new UserTaskError(400, "任务顺序包含重复项");
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const pendingIds = new Set(pendingUserEntries(current(events)).map((entry) => entry.id));
+    if (order.length !== pendingIds.size || order.some((id) => !pendingIds.has(id)))
+      throw new UserTaskError(409, "待分配的用户任务已变化，请刷新后重试");
+    if (orderedPendingUsers(events).every((entry, index) => entry.id === order[index])) return { order };
+    const event: Event = { action: "user-order", actor: "local", order };
+    if (await publish(root, dir, events.length, event)) return { order };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
 }
 export async function addUserTask(root: string, id: unknown, title: unknown, input: unknown) {
   if (typeof id !== "string" || !/^user-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))
@@ -306,8 +365,8 @@ export async function addUserTask(root: string, id: unknown, title: unknown, inp
   const text = inputText(input);
   for (let attempt = 0; attempt < 16; attempt++) {
     const { dir, events } = await journal(root, true);
-    const previous = events.find((event) => event.entry.id === id);
-    if (previous) {
+    const previous = events.find((event) => event.entry?.id === id);
+    if (previous?.entry) {
       if (previous.entry.source === "user" && previous.entry.displayName === displayName && previous.input === text)
         return { id };
       throw new UserTaskError(409, "该任务登记标识已存在，请新建任务后再提交");
@@ -327,7 +386,7 @@ export async function addUserTask(root: string, id: unknown, title: unknown, inp
 
 export async function readUserTaskInput(root: string, id: string) {
   const event = (await journal(root)).events.find(
-    (event) => event.action === "add" && event.entry.source === "user" && event.entry.id === id,
+    (event) => event.action === "add" && event.entry?.source === "user" && event.entry.id === id,
   );
   if (!event || event.input === undefined) throw new UserTaskError(404, "该任务没有已登记的用户输入");
   return { id, input: event.input };
@@ -338,7 +397,7 @@ export async function claimForBaseline(root: string, baseline: string) {
   const claims = (await journal(root)).events.filter(
     ({ action, entry }) =>
       (action === "claim" || action === "next") &&
-      entry.status === "active" &&
+      entry?.status === "active" &&
       entry.baseline === baseline,
   );
   if (claims.length > 1) throw new Error("基线关联了多个领取事件，无法确定任务归属");
@@ -496,7 +555,7 @@ function transition(entries: Entry[], args: string[], now: string): Event {
 async function waitForClaim(root: string, args: string[], seconds: number, onWaiting?: () => void, signal?: AbortSignal) {
   // 先挂监听再尝试领取，避免在第一次冲突和监听之间错过释放事件。
   const { dir, events } = await journal(root);
-  if (!events.some(({ entry }) => entry.id === args[1])) throw new Error("未找到任务");
+  if (!events.some(({ entry }) => entry?.id === args[1])) throw new Error("未找到任务");
   let generation = 0;
   let announced = false;
   let wake: (() => void) | undefined;
@@ -582,13 +641,13 @@ async function runTaskOnce(root: string, args: string[], signal?: AbortSignal) {
     };
   }
   if (action === "history")
-    return (await journal(root)).events.filter((e) => !id || e.entry.id === id).map(({ action, actor, entry }) => ({ action, actor, entry }));
+    return (await journal(root)).events.filter((e) => !id || e.entry?.id === id).map(({ action, actor, entry, order }) => ({ action, actor, entry, ...(order && { order }) }));
   for (let attempt = 0; attempt < 16; attempt++) {
     const { dir, events } = await journal(root, true);
     const event = transition(current(events), args, new Date().toISOString());
     const claim = action === "claim" || action === "next" || action === "claim-user";
-    if (claim || action === "add") await validatePaths(root, event.entry.paths);
-    const baseline = claim ? event.entry.baseline : null;
+    if (claim || action === "add") await validatePaths(root, event.entry?.paths ?? []);
+    const baseline = claim ? event.entry?.baseline ?? null : null;
     if (baseline) await begin(root, baseline);
     let saved = false;
     try {

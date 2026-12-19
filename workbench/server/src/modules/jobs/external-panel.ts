@@ -20,9 +20,10 @@ function label(value: unknown, maximum: number) {
 export function parseExternalPanel(
   input: unknown,
   allowedPorts: readonly number[],
+  approvedChecks: readonly string[] = [],
 ): ExternalServicePanel {
   const body = object(input);
-  fields(body, ["version", "entries", "entriesTitle", "serviceTitle", "batch"]);
+  fields(body, ["version", "entries", "entriesTitle", "serviceTitle", "serviceChecks", "batch"]);
   if (body.version !== 1 || !Array.isArray(body.entries) || body.entries.length > 8)
     throw Error("invalid panel version or entries");
   const ids = new Set<string>();
@@ -36,6 +37,24 @@ export function parseExternalPanel(
     ids.add(id);
     return { id, label: label(entry.label, 48), url: url.href };
   });
+  let serviceChecks: ExternalServicePanel["serviceChecks"];
+  if (body.serviceChecks !== undefined) {
+    if (
+      !approvedChecks.length ||
+      !Array.isArray(body.serviceChecks) ||
+      body.serviceChecks.length !== approvedChecks.length
+    )
+      throw Error("invalid service checks");
+    const seen = new Set<string>();
+    serviceChecks = body.serviceChecks.map((value: unknown) => {
+      const item = object(value);
+      fields(item, ["id", "label"]);
+      const id = label(item.id, 32);
+      if (!approvedChecks.includes(id) || seen.has(id)) throw Error("invalid service check");
+      seen.add(id);
+      return { id, label: label(item.label, 48) };
+    });
+  }
   let batch: ExternalServicePanel["batch"];
   if (body.batch !== undefined) {
     const option = object(body.batch);
@@ -55,11 +74,16 @@ export function parseExternalPanel(
     entries,
     entriesTitle: body.entriesTitle === undefined ? undefined : label(body.entriesTitle, 48),
     serviceTitle: label(body.serviceTitle, 48),
+    serviceChecks,
     batch,
   };
 }
 
-export function readExternalPanel(project: string, allowedPorts: readonly number[]) {
+export function readExternalPanel(
+  project: string,
+  allowedPorts: readonly number[],
+  approvedChecks: readonly string[] = [],
+) {
   const file = join(project, "workbench-service.json");
   const stat = lstatSync(file, { throwIfNoEntry: false });
   if (!stat) return undefined;
@@ -68,5 +92,6 @@ export function readExternalPanel(project: string, allowedPorts: readonly number
   return parseExternalPanel(
     JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")),
     allowedPorts,
+    approvedChecks,
   );
 }

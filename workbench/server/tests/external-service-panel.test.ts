@@ -45,6 +45,27 @@ describe("外部项目试点声明", () => {
     expect(parseExternalPanel({ ...manifest, batch: undefined }, [3258]).batch).toBeUndefined();
   });
 
+  test("服务检查可由项目排序和命名，但不能换地址、跳过或重复检查", () => {
+    const serviceChecks = [
+      { id: "backend", label: "后端服务" },
+      { id: "frontend", label: "页面入口" },
+    ];
+    const approved = ["frontend", "backend"];
+    expect(
+      parseExternalPanel({ ...manifest, serviceChecks }, [3258], approved).serviceChecks,
+    ).toEqual(serviceChecks);
+    for (const invalid of [
+      [],
+      [serviceChecks[0], serviceChecks[0]],
+      [serviceChecks[0], { id: "elsewhere", label: "其他" }],
+      [serviceChecks[0], { ...serviceChecks[1], url: "http://127.0.0.1:3258/other" }],
+    ]) {
+      expect(() =>
+        parseExternalPanel({ ...manifest, serviceChecks: invalid }, [3258], approved),
+      ).toThrow();
+    }
+  });
+
   test("不接受命令、远程地址、未登记端口、含凭证参数或未知入口", () => {
     expect(() => parseExternalPanel({ ...manifest, command: "powershell" }, [3258])).toThrow();
     for (const url of [

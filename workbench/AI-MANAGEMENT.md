@@ -65,6 +65,8 @@ $registry = bun $tool projects | ConvertFrom-Json
 
 工作台直接调用 `07-脚本/sczq-dev.ps1 -Action Start|Restart|Stop`，仅在启动或重启并选择跑批时追加 `-WithBatch`。停止、重启请求携带当前实例 ID。批量停止和退出工作台不向项目脚本发出停止请求。检查前端 3258 的 /bizhub/ 返回 HTTP 200，后端 8058 的 /health 还需 JSON status 为 ok。两个端点通过不能证明跑批在线，数据库心跳以业务管理台为准。工作台不连接业务数据库。启动失败时只输出预定义错误类别，详细信息在项目 .local 下各角色的 .err.log。
 
+项目根的 `workbench-service.json` 是管理窗口入口、检查布局与跑批说明的定义源。可选 `serviceChecks` 使用 `{ "id": "frontend" | "backend", "label": "显示名称" }`，各写一次，按文件顺序展示；省略则沿用现行检查名称和顺序。它不增删检查、不指定探测 URL 或命令，不改变 HTTP 200 与后端 JSON 的就绪判定。跑批仍独立显示本机进程结果及监控入口，不用服务在线状态替代；含跑批与不含跑批分别点击，打开窗口不执行脚本。旧工作台不认识新字段，须先更新工作台再启用。
+
 #### 独立 HTTP 监测
 
 对仅需 HTTP 监测的项目，使用 `service-add` 指定 kind 为 `health`、目录、名称和 url，例如 `http://127.0.0.1:5101/health`。端口默认从 URL 提取，不跟随重定向，只有 HTTP 200 算通过。不启动或停止进程。

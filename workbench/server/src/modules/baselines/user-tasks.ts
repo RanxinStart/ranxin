@@ -1,6 +1,7 @@
 import {
   addUserTask,
   readUserTaskInput,
+  setUserTaskOrder,
   UserTaskError,
 } from "../../../../../scripts/task-queue.mts";
 import { AppError } from "../../error.ts";
@@ -23,7 +24,7 @@ function sameWorkbench(ctx: RequestContext) {
     ctx.req.headers["x-ranxin-action"] !== "user-task" ||
     (site !== undefined && site !== "same-origin") ||
     (origin !== undefined && origin !== "http://" + host) ||
-    (ctx.method === "POST" && !origin)
+    ((ctx.method === "POST" || ctx.method === "PUT") && !origin)
   )
     throw new AppError(403, "仅允许工作台本机页面访问用户任务");
 }
@@ -56,6 +57,24 @@ export function userTaskRoutes(root: string): Route[] {
         }
         const { id, title, input } = body as Record<string, unknown>;
         return jsonResult(await queue(() => addUserTask(root, id, title, input)), 201);
+      },
+    },
+    {
+      method: "PUT",
+      segments: [...segments, "order"],
+      async handler(ctx) {
+        sameWorkbench(ctx);
+        const body = await readJsonBody(ctx.req, 24 * 1024);
+        if (
+          !body ||
+          typeof body !== "object" ||
+          Array.isArray(body) ||
+          Object.keys(body).some((key) => key !== "order")
+        ) {
+          throw new AppError(400, "只接受待分配任务的顺序");
+        }
+        const { order } = body as Record<string, unknown>;
+        return jsonResult(await queue(() => setUserTaskOrder(root, order)));
       },
     },
     {

@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { checkCounts, executionIssue, queueSummary, recentTasks } from "../src/lib/aiTasks";
+import {
+  checkCounts,
+  executionIssue,
+  pendingUserTasks,
+  queueSummary,
+  recentTasks,
+  userTaskClaimInstruction,
+} from "../src/lib/aiTasks";
 import type { ActivityDto, CheckResultDto } from "../src/types/aiTasks";
 
 test("execution coverage counts failures but not absent checks, blocked tools or empty runs", () => {
@@ -77,4 +84,44 @@ test("任务详情按最近更新排序，同时间保持原顺序，旧数据�
   }));
   expect(recentTasks(tasks).map((t) => t.id)).toEqual(["4", "2", "3", "0", "1"]);
   expect(tasks.map((t) => t.id)).toEqual(["0", "1", "2", "3", "4"]);
+});
+
+test("待分配用户任务按调整顺序排列，领取指令只按序号列出指定 ID", () => {
+  const task = (
+    id: string,
+    overrides: Partial<ActivityDto["tasks"][number]> = {},
+  ): ActivityDto["tasks"][number] => ({
+    id,
+    updatedAt: "2026-12-19T08:00:00.000Z",
+    owner: "",
+    status: "queued",
+    coverage: "none",
+    checkId: null,
+    pathCount: 0,
+    conflicts: [],
+    baseline: null,
+    leaseUntil: null,
+    source: "user",
+    displayName: id,
+    ...overrides,
+  });
+  const tasks = [
+    task("c"),
+    task("a"),
+    task("claimed", { owner: "agent" }),
+    task("active", { status: "active" }),
+    task("cancelled", { status: "cancelled" }),
+    task("done", { status: "done" }),
+    task("b"),
+    task("normal", { source: undefined }),
+  ];
+  expect(pendingUserTasks(tasks, ["b", "missing"]).map((item) => item.id)).toEqual(["b", "c", "a"]);
+  expect(pendingUserTasks(tasks).map((item) => item.id)).toEqual(["c", "a", "b"]);
+  const text = userTaskClaimInstruction("/repo", ["b", "a"]);
+  expect(text).toContain("仓库：/repo");
+  expect(text).toContain("1. b\n2. a");
+  expect(text).toContain("只处理这些任务 ID");
+  expect(text.indexOf("1. b")).toBeLessThan(text.indexOf("2. a"));
+  expect(text).not.toContain("1. a");
+  expect(userTaskClaimInstruction("/repo", ["a"])).not.toContain("2.");
 });

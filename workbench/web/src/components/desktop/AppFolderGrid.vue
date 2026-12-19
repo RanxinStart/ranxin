@@ -3,12 +3,22 @@ import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { useElementSize, usePreferredReducedMotion } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import AppFolderItemMenu from "./AppFolderItemMenu.vue";
 import AppIcon from "./AppIcon.vue";
 import type { DesktopApp } from "./desktopApps";
 
 // 只按调用方给出的顺序分页，条目身份和启动目标均使用 App 路径。
-type FolderItem = DesktopApp & { hint?: string; data?: Record<`data-${string}`, string> };
-const props = defineProps<{ items: readonly FolderItem[]; label: string }>();
+type FolderItem = DesktopApp & {
+  hint?: string;
+  data?: Record<`data-${string}`, string>;
+  actionLabel?: string;
+};
+const props = defineProps<{
+  items: readonly FolderItem[];
+  label: string;
+  actionDisabled?: boolean;
+}>();
+defineEmits<{ selectAction: [path: string] }>();
 const folder = ref<HTMLElement>();
 const strip = ref<HTMLElement>();
 const { width } = useElementSize(strip);
@@ -81,30 +91,36 @@ function keys(event: KeyboardEvent) {
         class="grid w-full shrink-0 snap-center content-start gap-y-2"
         :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))` }"
       >
-        <RouterLink
+        <AppFolderItemMenu
           v-for="app in entries"
           :key="app.path"
-          v-bind="app.data"
-          @keydown="keys"
-          :to="app.path"
-          :data-app-folder-item="app.path"
-          :title="app.label"
-          :aria-label="`打开 ${app.label}`"
-          :aria-description="app.hint"
-          class="group flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-1 hover:bg-surface/35 focus-visible:-outline-offset-2"
+          :action-label="app.actionLabel"
+          :disabled="actionDisabled"
+          @select="$emit('selectAction', app.path)"
         >
-          <AppIcon
-            :app="app"
-            :data-desktop-app="app.path"
-            class="[--rx-app-icon-size:clamp(48px,13vw,58px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
-          />
-          <span
-            class="line-clamp-2 h-8 max-w-full text-center text-xs leading-4 font-medium wrap-anywhere"
-            >{{
-              app.label
-            }}</span
+          <RouterLink
+            v-bind="app.data"
+            @keydown="keys"
+            :to="app.path"
+            :data-app-folder-item="app.path"
+            :title="app.label"
+            :aria-label="`打开 ${app.label}`"
+            :aria-description="app.hint"
+            class="group flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-1 hover:bg-surface/35 focus-visible:-outline-offset-2"
           >
-        </RouterLink>
+            <AppIcon
+              :app="app"
+              :data-desktop-app="app.path"
+              class="[--rx-app-icon-size:clamp(48px,13vw,58px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
+            />
+            <span
+              class="line-clamp-2 h-8 max-w-full text-center text-xs leading-4 font-medium wrap-anywhere"
+              >{{
+                app.label
+              }}</span
+            >
+          </RouterLink>
+        </AppFolderItemMenu>
       </div>
     </div>
     <div v-if="pages.length > 1" class="mt-2 flex items-center justify-center gap-1">

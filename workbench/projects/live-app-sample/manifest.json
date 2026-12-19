@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "live-app-sample",
+  "title": "实时构建 App 样板",
+  "status": "draft",
+  "createdAt": "2026-12-19T06:03:57.189Z",
+  "updatedAt": "2026-12-19T06:05:34.575Z",
+  "artifacts": [
+    {
+      "id": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
+      "path": "html/checklist.html",
+      "title": "checklist.html",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-19T06:05:34.573Z",
+      "sha256": "1ce1a16beecf2c744ba488df4570b8a3a50313d3f9cf54d94ee5b6cc8e9c5b74",
+      "bytes": 1286
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-19T06:03:57.189Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-19T06:04:49.459Z",
+      "action": "artifact-registered",
+      "artifactId": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
+      "path": "html/checklist.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1ce1a16beecf2c744ba488df4570b8a3a50313d3f9cf54d94ee5b6cc8e9c5b74"
+    },
+    {
+      "at": "2026-12-19T06:05:34.039Z",
+      "action": "artifact-registered",
+      "artifactId": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
+      "path": "html/checklist.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f7435164002fde3e559da10401108a66e949b493497c663563a6d217acd93fcb"
+    },
+    {
+      "at": "2026-12-19T06:05:34.575Z",
+      "action": "artifact-registered",
+      "artifactId": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
+      "path": "html/checklist.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1ce1a16beecf2c744ba488df4570b8a3a50313d3f9cf54d94ee5b6cc8e9c5b74"
+    }
+  ]
+}

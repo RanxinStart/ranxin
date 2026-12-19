@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "tools-home-directions",
   "title": "Ranxin Tools 首页视觉方向样张",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-11-05T13:53:32.257Z",
-  "updatedAt": "2026-11-05T13:57:01.485Z",
+  "updatedAt": "2026-12-18T16:01:26.984Z",
   "artifacts": [
     {
       "id": "a-109cf07e-0853-4886-9da7-4e98005bb401",
@@ -75,6 +75,13 @@
       "target": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
       "from": "draft",
       "to": "selected"
+    },
+    {
+      "at": "2026-12-18T16:01:26.984Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

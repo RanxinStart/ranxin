@@ -39,6 +39,8 @@ export interface ActivityDto {
     coverage: "none" | "unknown" | "executed" | "outside" | "unchecked";
   }[];
   results: CheckResultDto[];
+  /** 待分配用户任务的优先顺序（仅包含仍待分配的任务 ID）。 */
+  userOrder?: string[];
 }
 
 export interface CoverageDto {

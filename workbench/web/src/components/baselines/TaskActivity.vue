@@ -1,19 +1,39 @@
 <script setup lang="ts">
 import {
+  Check,
   ChevronLeft,
   CircleCheck,
   CircleMinus,
   Clock3,
+  Copy,
   FileCheck2,
+  GripVertical,
   ListTodo,
   Search,
   Workflow,
 } from "@lucide/vue";
 import { useNow } from "@vueuse/core";
-import { computed, nextTick, ref, watch } from "vue";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  ContextMenuRoot,
+  ContextMenuTrigger,
+} from "reka-ui";
+import type { CSSProperties } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { errorMessage, setUserTaskOrder } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import TaskCheckHistory from "@/components/baselines/TaskCheckHistory.vue";
-import { leaseExpired, queueSummary, recentTasks } from "@/lib/aiTasks";
+import { useServices, withDesktopEndpoint } from "@/components/services/api";
+import { useTaskActivity } from "@/composables/useTaskActivity";
+import {
+  leaseExpired,
+  pendingUserTasks,
+  queueSummary,
+  recentTasks,
+  userTaskClaimInstruction,
+} from "@/lib/aiTasks";
 import { formatDateTime } from "@/lib/format";
 import type { ActivityDto } from "@/types/aiTasks";
 import TaskInspector from "./TaskInspector.vue";
@@ -21,6 +41,8 @@ import TaskInspector from "./TaskInspector.vue";
 const props = defineProps<{ data: ActivityDto; busy: boolean }>();
 const emit = defineEmits<{ compare: [baseline: string] }>();
 const now = useNow({ interval: 10000 });
+const { data: services } = useServices();
+const { refreshActivity } = useTaskActivity();
 const states = {
   active: { label: "执行中", icon: Workflow, color: "text-accent" },
   queued: { label: "排队中", icon: Clock3, color: "text-ochre" },
@@ -40,6 +62,214 @@ const historyTrigger = ref<HTMLElement>();
 const taskTrigger = ref<HTMLElement>();
 
 const summary = computed(() => queueSummary(props.data, now.value.getTime()));
+const repositoryRoot = computed(() => services.value.repositoryRoot);
+const pendingOrder = ref<string[]>([]);
+const orderKey = (ids: readonly string[]) => ids.join("\n");
+// 已被本地新顺序取代的旧快照；延迟返回时忽略，避免排序结果回弹。
+const staleOrders = new Set<string>();
+function rememberStale(key: string) {
+  staleOrders.add(key);
+  if (staleOrders.size > 16) {
+    const oldest = staleOrders.values().next().value;
+    if (oldest !== undefined) staleOrders.delete(oldest);
+  }
+}
+watch(
+  () => props.data.userOrder,
+  (order) => {
+    const incoming = [...(order ?? [])];
+    const key = orderKey(incoming);
+    if (staleOrders.has(key)) {
+      staleOrders.delete(key);
+      return;
+    }
+    if (orderKey(pendingOrder.value) === key) return;
+    pendingOrder.value = incoming;
+  },
+  { immediate: true },
+);
+const pendingUsers = computed(() => pendingUserTasks(props.data.tasks, pendingOrder.value));
+const selected = ref<string[]>([]);
+watch(
+  () => pendingUsers.value.map((item) => item.id).join("\n"),
+  () => {
+    const available = new Set(pendingUsers.value.map((item) => item.id));
+    selected.value = selected.value.filter((id) => available.has(id));
+  },
+);
+function selectionIndex(id: string) {
+  return selected.value.indexOf(id) + 1;
+}
+function toggleSelect(id: string) {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id];
+}
+const copyMessage = ref("");
+const manualInstruction = ref("");
+let copyReset: ReturnType<typeof setTimeout> | undefined;
+function resetCopy() {
+  if (copyReset) clearTimeout(copyReset);
+  copyReset = undefined;
+  copyMessage.value = "";
+  manualInstruction.value = "";
+}
+async function copyInstruction(ids: readonly string[], message: string) {
+  if (!repositoryRoot.value || !ids.length) return;
+  resetCopy();
+  const text = withDesktopEndpoint(userTaskClaimInstruction(repositoryRoot.value, ids));
+  try {
+    await navigator.clipboard.writeText(text);
+    copyMessage.value = message;
+    copyReset = setTimeout(() => {
+      copyReset = undefined;
+      copyMessage.value = "";
+    }, 2200);
+  } catch {
+    manualInstruction.value = text;
+  }
+}
+onBeforeUnmount(resetCopy);
+const reorderBusy = ref(false);
+const reorderError = ref("");
+const pendingList = ref<HTMLElement | null>(null);
+const draggingId = ref("");
+const dragTargetIndex = ref(-1);
+const dragShift = ref(0);
+let dragStartIndex = -1;
+let dragStartY = 0;
+let dragFootprint = 0;
+let dragRects: DOMRect[] = [];
+function rowClass(id: string) {
+  if (draggingId.value === id) return "border-accent/50 bg-surface shadow-md";
+  if (selectionIndex(id)) return "border-accent/25 bg-accent-soft";
+  return "border-transparent hover:bg-paper-deep";
+}
+// 拖动中让跟手项随指针位移，其余项按目标位置实时让位，避免松手时整列跳动。
+function rowStyle(index: number): CSSProperties | undefined {
+  if (!draggingId.value) return undefined;
+  if (index === dragStartIndex) {
+    return {
+      transform: `translateY(${dragShift.value}px)`,
+      transition: "none",
+      position: "relative",
+      zIndex: 10,
+    };
+  }
+  const target = dragTargetIndex.value;
+  let offset = 0;
+  if (target > dragStartIndex && index > dragStartIndex && index <= target) {
+    offset = -dragFootprint;
+  } else if (target < dragStartIndex && index >= target && index < dragStartIndex) {
+    offset = dragFootprint;
+  }
+  return { transform: `translateY(${offset}px)`, transition: "transform 160ms ease" };
+}
+function startDrag(event: PointerEvent, id: string) {
+  if (reorderBusy.value || draggingId.value || event.button !== 0) return;
+  const list = pendingList.value;
+  const items = list ? [...list.querySelectorAll<HTMLElement>("li[data-task-id]")] : [];
+  const index = items.findIndex((item) => item.dataset.taskId === id);
+  const rects = items.map((item) => item.getBoundingClientRect());
+  const rect = rects[index];
+  if (index < 0 || !rect) return;
+  event.preventDefault();
+  const handle = event.currentTarget;
+  if (handle instanceof HTMLElement) {
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // 指针捕获失败时仍使用窗口监听
+    }
+  }
+  const nextRect = rects[index + 1];
+  const previousRect = rects[index - 1];
+  const gap = nextRect
+    ? nextRect.top - rect.bottom
+    : previousRect
+      ? rect.top - previousRect.bottom
+      : 0;
+  dragStartIndex = index;
+  dragStartY = event.clientY;
+  dragRects = rects;
+  dragFootprint = rect.height + Math.max(0, gap);
+  dragShift.value = 0;
+  dragTargetIndex.value = index;
+  draggingId.value = id;
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", finishDrag);
+  window.addEventListener("pointercancel", cancelDrag);
+}
+function onDragMove(event: PointerEvent) {
+  if (!draggingId.value) return;
+  dragShift.value = event.clientY - dragStartY;
+  const origin = dragRects[dragStartIndex];
+  if (!origin) return;
+  const center = origin.top + origin.height / 2 + dragShift.value;
+  let target = dragStartIndex;
+  if (dragShift.value > 0) {
+    for (let i = dragStartIndex + 1; i < dragRects.length; i++) {
+      const rect = dragRects[i];
+      if (rect && center > rect.top + rect.height / 2) target = i;
+    }
+  } else if (dragShift.value < 0) {
+    for (let i = dragStartIndex - 1; i >= 0; i--) {
+      const rect = dragRects[i];
+      if (rect && center < rect.top + rect.height / 2) target = i;
+    }
+  }
+  dragTargetIndex.value = target;
+}
+function stopDragListeners() {
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", finishDrag);
+  window.removeEventListener("pointercancel", cancelDrag);
+}
+function clearDrag() {
+  stopDragListeners();
+  draggingId.value = "";
+  dragTargetIndex.value = -1;
+  dragShift.value = 0;
+  dragStartIndex = -1;
+  dragRects = [];
+}
+function cancelDrag() {
+  clearDrag();
+}
+function finishDrag() {
+  if (!draggingId.value) return;
+  const from = dragStartIndex;
+  const target = dragTargetIndex.value;
+  clearDrag();
+  if (from < 0 || target < 0 || target === from) return;
+  const ids = pendingUsers.value.map((item) => item.id);
+  const moved = ids[from];
+  if (!moved) return;
+  const next = ids.filter((_, position) => position !== from);
+  next.splice(target, 0, moved);
+  void saveOrder(next);
+}
+async function saveOrder(next: string[]) {
+  if (reorderBusy.value) return;
+  const previous = pendingOrder.value;
+  if (orderKey(previous) === orderKey(next)) return;
+  reorderBusy.value = true;
+  reorderError.value = "";
+  rememberStale(orderKey(previous));
+  pendingOrder.value = next;
+  try {
+    const result = await setUserTaskOrder(next);
+    pendingOrder.value = [...result.order];
+    void refreshActivity();
+  } catch (caught) {
+    pendingOrder.value = previous;
+    staleOrders.delete(orderKey(previous));
+    reorderError.value = `保存顺序失败：${errorMessage(caught)}`;
+  } finally {
+    reorderBusy.value = false;
+  }
+}
+onBeforeUnmount(clearDrag);
 const counts = computed(() => {
   const result = { all: props.data.tasks.length, active: 0, queued: 0, done: 0, cancelled: 0 };
   for (const task of props.data.tasks) result[task.status]++;
@@ -75,7 +305,7 @@ watch(
 function statusText(status: Status, expired: boolean) {
   return expired ? "租约到期，待回收" : states[status].label;
 }
-async function openTask(event: MouseEvent, id: string) {
+async function openTask(event: Event, id: string) {
   taskTrigger.value = event.currentTarget as HTMLElement;
   taskId.value = id;
   checkId.value = "";
@@ -214,6 +444,148 @@ async function closeHistory() {
       class="min-h-0 min-w-0 overflow-auto bg-surface/60 outline-none"
       :class="task || result ? '' : 'hidden @min-[740px]/app:block'"
     >
+      <section
+        v-if="pendingUsers.length"
+        aria-label="待分配的用户任务"
+        class="space-y-1.5 border-b border-line bg-paper/45 px-3 py-2.5"
+      >
+        <div class="flex items-center gap-2 text-xs">
+          <h2 class="min-w-0 font-semibold">
+            待分配
+            <span class="font-normal tabular-nums text-ink-soft">{{ pendingUsers.length }}</span>
+            <span class="ml-1 text-[11px] font-normal text-ink-soft">拖动调整顺序 · 右键复制</span>
+          </h2>
+          <button
+            v-if="selected.length"
+            type="button"
+            class="ml-auto shrink-0 text-[11px] text-ink-soft hover:text-ink"
+            @click="selected = []"
+          >
+            清除选择
+          </button>
+        </div>
+        <ul
+          ref="pendingList"
+          class="max-h-56 space-y-0.5 overflow-auto"
+          :class="draggingId ? 'select-none' : ''"
+          aria-label="待分配任务列表"
+        >
+          <li
+            v-for="(item, index) in pendingUsers"
+            :key="item.id"
+            :data-task-id="item.id"
+            :style="rowStyle(index)"
+          >
+            <ContextMenuRoot>
+              <ContextMenuTrigger as-child>
+                <div
+                  class="flex min-w-0 items-center gap-1 rounded-lg border px-1 py-1"
+                  :class="rowClass(item.id)"
+                >
+                  <button
+                    type="button"
+                    class="flex size-5 shrink-0 items-center justify-center rounded border text-[11px] tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
+                    :class="
+                      selectionIndex(item.id)
+                        ? 'border-accent bg-accent text-surface'
+                        : 'border-line text-ink-soft hover:border-accent'
+                    "
+                    :aria-pressed="selectionIndex(item.id) > 0"
+                    :aria-label="
+                      selectionIndex(item.id)
+                        ? `取消选择 ${item.displayName || item.id}（第 ${selectionIndex(item.id)} 位）`
+                        : `选择 ${item.displayName || item.id}`
+                    "
+                    :title="
+                      selectionIndex(item.id)
+                        ? `已选第 ${selectionIndex(item.id)} 位`
+                        : '按点击顺序选择'
+                    "
+                    @click="toggleSelect(item.id)"
+                  >
+                    <template v-if="selectionIndex(item.id)">{{
+                      selectionIndex(item.id)
+                    }}</template>
+                    <Check v-else :size="12" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    class="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-accent"
+                    :title="item.summary || item.displayName || item.id"
+                    @click="openTask($event, item.id)"
+                  >
+                    <strong class="block truncate text-[13px] font-medium">{{
+                      item.displayName || item.id
+                    }}</strong>
+                    <span v-if="item.summary" class="block truncate text-[11px] text-ink-soft">{{
+                      item.summary
+                    }}</span>
+                  </button>
+                  <span
+                    class="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink active:cursor-grabbing"
+                    title="拖动调整优先顺序"
+                    aria-hidden="true"
+                    @pointerdown="startDrag($event, item.id)"
+                  >
+                    <GripVertical :size="15" />
+                  </span>
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuPortal>
+                <ContextMenuContent
+                  class="z-[900] min-w-36 rounded-xl border border-line bg-surface p-1 text-sm text-ink shadow-lg"
+                  :collision-padding="12"
+                >
+                  <ContextMenuItem
+                    :disabled="!repositoryRoot"
+                    class="flex min-h-8 items-center gap-2 rounded-lg px-2 outline-none data-disabled:opacity-40 data-highlighted:bg-accent-soft data-highlighted:text-accent"
+                    @select="copyInstruction([item.id], '已复制，未发送')"
+                  >
+                    <Copy :size="14" aria-hidden="true" />
+                    复制领取指令
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenuPortal>
+            </ContextMenuRoot>
+          </li>
+        </ul>
+        <div class="flex flex-wrap items-center gap-1">
+          <AppButton
+            size="sm"
+            variant="secondary"
+            :disabled="!selected.length || !repositoryRoot"
+            title="按选择顺序只复制领取指令，不启动 AI"
+            @click="copyInstruction(selected, `已复制所选 ${selected.length} 项，未发送`)"
+          >
+            <Copy :size="14" aria-hidden="true" />
+            复制所选<template v-if="selected.length">（{{ selected.length }}）</template>
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            :disabled="!pendingUsers.length || !repositoryRoot || reorderBusy"
+            title="按调整后的优先顺序复制全部待分配任务的领取指令"
+            @click="
+              copyInstruction(
+                pendingUsers.map((item) => item.id),
+                `已按优先顺序复制 ${pendingUsers.length} 项，未发送`,
+              )
+            "
+          >
+            按优先顺序领取
+          </AppButton>
+        </div>
+        <p v-if="copyMessage" role="status" class="text-[11px] text-accent">{{ copyMessage }}</p>
+        <p v-if="reorderError" role="alert" class="text-[11px] text-ochre">{{ reorderError }}</p>
+        <textarea
+          v-if="manualInstruction"
+          aria-label="手动复制领取指令"
+          class="field w-full text-xs"
+          :value="manualInstruction"
+          readonly
+          rows="5"
+        />
+      </section>
       <div v-if="result" class="px-3 pb-3">
         <TaskCheckHistory
           :data="data"
@@ -250,12 +622,13 @@ async function closeHistory() {
         />
       </template>
       <div
-        v-else
+        v-else-if="!pendingUsers.length"
         class="grid h-full content-center justify-items-center gap-2 p-4 text-center text-ink-soft"
       >
         <ListTodo :size="26" aria-hidden="true" />
         <p>选择一项任务查看详情</p>
       </div>
+      <p v-else class="px-3 py-5 text-center text-xs text-ink-soft">选择左侧任务查看详情</p>
     </section>
   </div>
 </template>

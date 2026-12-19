@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "youguan-app-icons",
   "title": "柚罐应用图标",
-  "status": "archived",
+  "status": "draft",
   "createdAt": "2026-12-02T15:56:50.580Z",
-  "updatedAt": "2026-12-02T16:04:59.220Z",
+  "updatedAt": "2026-12-18T15:17:30.846Z",
   "artifacts": [
     {
       "id": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
@@ -148,6 +148,13 @@
       "target": "a-b75b6092-fe31-4c25-a462-2699e8164074",
       "from": "draft",
       "to": "archived"
+    },
+    {
+      "at": "2026-12-18T15:17:30.846Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "archived",
+      "to": "draft"
     }
   ]
 }
