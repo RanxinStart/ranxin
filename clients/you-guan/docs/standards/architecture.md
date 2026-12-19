@@ -224,13 +224,13 @@ merge(this.gameItem.origin, origin);
 
 ```bash
 # 开发（同时启动 Vite + Tauri）
-pnpm tauri dev
+bun run tauri dev
 
 # 生产构建
-pnpm tauri build
+bun run tauri build
 
 # 仅前端构建检查
-pnpm build
+bun run build
 ```
 
 - 开发端口：`http://localhost:1420`

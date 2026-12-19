@@ -145,7 +145,7 @@ mod tests {
             .into_iter()
             .find(|p| p.id() == "cirno-js")
             .unwrap_or_else(|| {
-                panic!("未发现 cirno-js 插件（是否已 npm run plugins:build？）rejected = {rejected:?}")
+                panic!("未发现 cirno-js 插件（是否已 bun run plugins:build？）rejected = {rejected:?}")
             })
     }
 

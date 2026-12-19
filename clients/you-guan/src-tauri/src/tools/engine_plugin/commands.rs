@@ -94,7 +94,7 @@ pub(crate) async fn resolve_game(
         return Ok(json!({
             "matched": false,
             "gameDir": game_dir,
-            "reason": "没有加载到任何插件。先在仓库根目录执行 npm run plugins:build（插件是独立进程，必须构建后才能被识别）",
+            "reason": "没有加载到任何插件。先在仓库根目录执行 bun run plugins:build（插件是独立进程，必须构建后才能被识别）",
             "reports": [],
         }));
     }

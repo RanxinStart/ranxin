@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // 一次构建 plugins/ 下的所有插件（每个都是独立 cargo 包）。
 //
-//   npm run plugins:build              # release（宿主优先用这个）
-//   npm run plugins:build -- --debug   # 只出 debug，开发期够用
-//   npm run plugins:build -- krkr wolf # 只编指定插件
+//   bun run plugins:build              # release（宿主优先用这个）
+//   bun run plugins:build -- --debug   # 只出 debug，开发期够用
+//   bun run plugins:build -- krkr wolf # 只编指定插件
 //
 // 插件是独立进程：没构建就等于这个引擎不存在，engine_resolve 会明确说明。
 import { spawnSync } from "node:child_process";

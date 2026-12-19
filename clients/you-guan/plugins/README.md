@@ -10,8 +10,8 @@
 插件是独立的 cargo 包（不属于 `src-tauri` 的工作区），需要单独编译：
 
 ```bash
-npm run plugins:build            # 一次构建全部插件（release）
-npm run plugins:build -- --debug # 只出 debug，开发期够用
+bun run plugins:build            # 一次构建全部插件（release）
+bun run plugins:build -- --debug # 只出 debug，开发期够用
 
 # 或只编一个
 cd plugins/vxace
@@ -20,7 +20,7 @@ cargo build --release  # 发布
 ```
 
 **插件没构建 = 引擎认不出来**。`engine_resolve` 在没有任何插件时会明确提示
-先跑 `npm run plugins:build`，应用架构页的「插件清单」也会把缺 exe 的插件列进「被拒绝」。
+先跑 `bun run plugins:build`，应用架构页的「插件清单」也会把缺 exe 的插件列进「被拒绝」。
 
 ## 为什么主程序不需要知道引擎细节
 

@@ -188,10 +188,10 @@ You are the **Chief Architect** of the "YouGuan" desktop game manager. Your miss
 **唯一正确的构建命令**（在项目根目录执行）：
 
 ```bash
-npx tauri build
+bun run tauri build
 ```
 
-**NEVER** 用 `cargo build --release` 代替。它只编 Rust 侧，跳过 `beforeBuildCommand`（`npm run build`），
+**NEVER** 用 `cargo build --release` 代替。它只编 Rust 侧，跳过 `beforeBuildCommand`（`bun run build`），
 前端产物 `dist/you-guan-web` 不会刷新，打出来的界面是旧的。
 
 #### net_guard 是编译期嵌入的，改它必须走完三步
@@ -201,7 +201,7 @@ npx tauri build
 
 1. 编辅助进程：`cd src-tauri/net_guard && cargo build --release`
 2. 覆盖资源：把 `target/release/net_guard.exe` 复制到 `src-tauri/resources/net_guard/net_guard.exe`
-3. **必须**回项目根目录执行 `npx tauri build` —— 只换 resources 文件而不重编主程序**完全不生效**
+3. **必须**回项目根目录执行 `bun run tauri build` —— 只换 resources 文件而不重编主程序**完全不生效**
 4. 运行时主程序会把内嵌的 exe 释放到自身所在目录（安装目录下会看到 `net_guard.exe`）
 
 **一致性判据**：`src-tauri/resources/net_guard/net_guard.exe`、`target/release/net_guard.exe`、
@@ -210,7 +210,7 @@ npx tauri build
 
 #### 部署
 
-`tauri.conf.json` 里 `bundle.active = false`，所以 `npx tauri build` 只产出
+`tauri.conf.json` 里 `bundle.active = false`，所以 `bun run tauri build` 只产出
 `src-tauri/target/release/YouGuan.exe`，不生成安装包。替换安装目录的 `YouGuan.exe` 前**必须**先完全退出管理器，
 否则文件被占用无法覆盖（`The process cannot access the file ... used by another process`）。
 
@@ -279,7 +279,7 @@ npx tauri build
 | 45 | 游戏详情抽屉通过 `close(null)` 退出时会 reject，调用方只用 `.finally()` 清理封面缓存，仍会留下未处理的拒绝 | 调用方捕获 `null` 作为正常关闭，处理其他错误，再在 `finally` 清理缓存 |
 | 46 | Tauri 构建脚本读取 ICO 写入 EXE 资源，但默认没有登记 ICO 的 Cargo 构建依赖，单独更换图标可能复用旧资源 | 在 `build.rs` 登记 ICO 的 `rerun-if-changed`，并检查实际启动的 EXE 是否嵌有新图标 |
 | 47 | Windows 的 `Stdio::null()` 只重定向标准流，`ShellExecuteExW` 提权时还会单独应用 `nShow`，两次启动都可能打开控制台 | 柚罐启动 `net_guard.exe` 时传 `CREATE_NO_WINDOW`，守卫用 `runas` 重新启动时将 `nShow` 设为 `SW_HIDE` |
-| 48 | 改完 `src-tauri/net_guard/` 后误用 `cargo build --release` 构建主程序，只编了 Rust 侧、跳过 `beforeBuildCommand` 的前端刷新；且 net_guard 是 `include_bytes!` 编译期嵌入，只替换 `resources/net_guard/net_guard.exe` 而不重编主程序**完全不生效**（实测三处 exe 互相不一致：安装目录 02:34 版、resources 02:49 版、主程序 02:30 版） | 唯一构建入口是项目根目录的 `npx tauri build`。改 net_guard 固定三步：①`cd src-tauri/net_guard && cargo build --release` ②复制到 `src-tauri/resources/net_guard/net_guard.exe` ③回根目录 `npx tauri build`。验证：三处 exe 的 sha256 必须一致 |
+| 48 | 改完 `src-tauri/net_guard/` 后误用 `cargo build --release` 构建主程序，只编了 Rust 侧、跳过 `beforeBuildCommand` 的前端刷新；且 net_guard 是 `include_bytes!` 编译期嵌入，只替换 `resources/net_guard/net_guard.exe` 而不重编主程序**完全不生效**（实测三处 exe 互相不一致：安装目录 02:34 版、resources 02:49 版、主程序 02:30 版） | 唯一构建入口是项目根目录的 `bun run tauri build`。改 net_guard 固定三步：①`cd src-tauri/net_guard && cargo build --release` ②复制到 `src-tauri/resources/net_guard/net_guard.exe` ③回根目录 `bun run tauri build`。验证：三处 exe 的 sha256 必须一致 |
 | 49 | `guard.rs` 用 `u32::to_ne_bytes()` 解析 WFP 的 `remoteAddrV4` / `localAddrV4`，WFP 给的是主机序 u32（数值本身即网络序地址），小端机器上按低字节优先拆开会得到**完全逆序**的地址：`198.18.0.1` 打成 `1.0.18.198`、fake-ip `198.18.4.111` 打成 `111.4.18.198`，导致误判为"连到公网某地" | IPv4 字段统一用 `to_be_bytes()`；`diag.rs` 的 `addr_text()` 也不能"按字节读指针"，那等价于逆序。校验办法：本机网卡地址（`Get-NetIPAddress`）与日志 local 字段必须逐字节一致 |
 | 50 | `matched` 的语义被误解成"是否放行"，实际是 `Counts::is_expected(filterId)` = "这条 drop 是不是**本会话自己建的规则**产生的"。第三方过滤器（系统默认规则、其他防火墙）抢先丢弃时 filterId 对不上，`matched` 恒为 false，`if matched { push }` 会把整批事件丢光，表现为**拦住了但界面零记录**（`end` 回执 `records=0`） | 归属判定改用 appId（`Session::is_target_app`）而非 filterId；落盘条件放宽为 `matched || owned`。排查时对比 `.ctl/*.log` 里的 `rules N/2 ids=[...]` 与事件的 `filter=` 是否一致，即可区分"没拦住"和"别人拦的" |
 

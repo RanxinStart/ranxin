@@ -4,7 +4,7 @@
 
 2026-12-12 核对远端默认分支 `develop`，导入提交 `1f019147adf226f9f823a410f1c010c0810a8e57` 的 Git 对象。未合入旧目录的本地修改、未跟踪文件、stash 或 Git 元数据。排除了编辑器设置和外部工具技能，原开发约定移至 [上游指南](UPSTREAM-GUIDE.md) 供历史参考。保留程序依赖的 LocaleEmulator DLL 和 LGPL 文本。
 
-在本目录运行 `npm ci`、`npm run build` 检查 Web 前端。Vite 插件会重新生成 `src/types/auto-imports*.d.ts`，提交前需核对差异。此命令不打包原生客户端。创建其他客户端请使用 [桌面模板](../desktop-template/README.md)，无需复制本项目的游戏功能和系统权限。
+在本目录运行 `bun install --frozen-lockfile`、`bun run build` 检查 Web 前端。Vite 插件会重新生成 `src/types/auto-imports*.d.ts`，提交前需核对差异。此命令不打包原生客户端。创建其他客户端请使用 [桌面模板](../desktop-template/README.md)，无需复制本项目的游戏功能和系统权限。
 
 ## 初始化项目
 
@@ -13,7 +13,7 @@
 在运行项目之前，请确保已安装以下工具：
 
 1. **Node.js** - 建议使用 LTS 版本
-2. **pnpm** - 推荐使用的包管理器
+2. **Bun 1.4.x** - 前端包管理器
 3. **Rust 和 Cargo** - Tauri 的必需依赖
 
 ### 安装 Rust 和 Cargo
@@ -51,20 +51,20 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 # 安装 Node.js 依赖
-pnpm install
+bun install --frozen-lockfile
 
 # 安装 Rust 依赖（首次运行时会自动安装）
-pnpm tauri dev
+bun run tauri dev
 ```
 
 ### 开发运行
 
 ```bash
 # 启动开发服务器
-pnpm tauri dev
+bun run tauri dev
 
 # 构建生产版本
-pnpm tauri build
+bun run tauri build
 ```
 
 ### 推荐 IDE 配置
