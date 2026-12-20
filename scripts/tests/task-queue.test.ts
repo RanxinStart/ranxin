@@ -14,11 +14,15 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { saveCheckResult } from "../check-results.mts";
 import {
+  addFollowUpTask,
   addUserTask,
   claimForBaseline,
+  confirmUserTasks,
+  editUserTask,
   inScope,
   listPendingUserTaskOrder,
   listTasks,
+  readUserTaskInput,
   runTask,
   setUserTaskOrder,
 } from "../task-queue.mts";
@@ -426,4 +430,115 @@ test("pending user task order is adjustable while registration-order inbox stays
     await task("done", third, "agent", "--summary", "完成第三项");
     await task("cancel-queued", fourth);
     expect(await listPendingUserTaskOrder(root)).toEqual([first, second]);
+  }));
+
+test("drafts and pending items stay unclaimable, edits are versioned and follow-ups stay independent", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    const draftId = "user-" + crypto.randomUUID();
+    const pendingId = "user-" + crypto.randomUUID();
+    const queuedId = "user-" + crypto.randomUUID();
+    await addUserTask(root, draftId, "灵感草稿", "先记一个灵感", { status: "draft" });
+    await addUserTask(root, pendingId, "待确认需求", "补充后再排队", { status: "pending" });
+    await addUserTask(root, queuedId, "直接排队", "立即进入收件箱");
+    expect((await task("user-inbox") as { id: string }[]).map((item) => item.id)).toEqual([queuedId]);
+    expect((await listTasks(root)).map((item) => [item.id, item.status])).toEqual([
+      [draftId, "draft"],
+      [pendingId, "pending"],
+      [queuedId, "queued"],
+    ]);
+    expect(JSON.stringify(await task("list"))).not.toContain("先记一个灵感");
+    for (const id of [draftId, pendingId]) {
+      await expect(task("claim-user", id, "agent", "--read-only")).rejects.toThrow("排队中的用户任务");
+      await expect(task("claim", id, "agent")).rejects.toThrow();
+      await expect(task("assign", id, "agent")).rejects.toThrow();
+    }
+    await expect(task("next", "agent")).rejects.toThrow("没有可领取");
+    expect(await readUserTaskInput(root, draftId)).toEqual({ id: draftId, input: "先记一个灵感" });
+    const draft = (await listTasks(root)).find((item) => item.id === draftId)!;
+    const edited = await editUserTask(root, draftId, {
+      title: "灵感草稿",
+      input: "补充后的完整需求",
+      expectedUpdatedAt: draft.updatedAt,
+      status: "pending",
+    });
+    expect(edited).toMatchObject({ id: draftId, status: "pending" });
+    expect(edited.updatedAt > draft.updatedAt).toBe(true);
+    expect(await readUserTaskInput(root, draftId)).toEqual({ id: draftId, input: "补充后的完整需求" });
+    await expect(
+      editUserTask(root, draftId, {
+        title: "旧窗口",
+        input: "覆盖",
+        expectedUpdatedAt: draft.updatedAt,
+      }),
+    ).rejects.toThrow("已被更新");
+    await expect(
+      editUserTask(root, draftId, { title: "", input: "x", expectedUpdatedAt: edited.updatedAt }),
+    ).rejects.toThrow("标题");
+    expect(await confirmUserTasks(root, [draftId, pendingId])).toEqual({ ids: [draftId, pendingId] });
+    const historyAfterConfirm = (await task("history")).length;
+    expect(await confirmUserTasks(root, [draftId, pendingId])).toEqual({ ids: [draftId, pendingId] });
+    expect((await task("history")).length).toBe(historyAfterConfirm);
+    const inbox = (await task("user-inbox") as { id: string }[]).map((item) => item.id);
+    expect(inbox).toEqual([draftId, pendingId, queuedId]);
+    await task("claim-user", draftId, "agent", "--read-only");
+    const claimed = (await listTasks(root)).find((item) => item.id === draftId)!;
+    await expect(
+      editUserTask(root, draftId, {
+        title: "旧编辑",
+        input: "覆盖已领取",
+        expectedUpdatedAt: claimed.updatedAt,
+      }),
+    ).rejects.toThrow("已被领取");
+    await expect(confirmUserTasks(root, [draftId])).rejects.toThrow("已被领取");
+    const followId = "user-" + crypto.randomUUID();
+    await expect(
+      addFollowUpTask(root, queuedId, followId, "后续草稿", "基于原任务继续"),
+    ).rejects.toThrow("只能从已完成任务");
+    await task("claim-user", queuedId, "agent", "--read-only");
+    await task("done", queuedId, "agent");
+    const originalAfter = (await listTasks(root)).find((item) => item.id === queuedId)!;
+    expect(originalAfter.status).toBe("done");
+    expect(await addFollowUpTask(root, queuedId, followId, "后续草稿", "基于原任务继续")).toEqual({
+      id: followId,
+    });
+    expect(await addFollowUpTask(root, queuedId, followId, "后续草稿", "基于原任务继续")).toEqual({
+      id: followId,
+    });
+    expect((await task("history", followId)).length).toBe(1);
+    expect(await readUserTaskInput(root, followId)).toEqual({ id: followId, input: "基于原任务继续" });
+    expect((await listTasks(root)).find((item) => item.id === followId)).toMatchObject({
+      source: "user",
+      status: "draft",
+      owner: "",
+      paths: [],
+    });
+    expect((await task("user-inbox") as { id: string }[]).map((item) => item.id)).not.toContain(followId);
+    expect((await listTasks(root)).find((item) => item.id === queuedId)).toMatchObject({
+      status: "done",
+      owner: "agent",
+      updatedAt: originalAfter.updatedAt,
+    });
+  }));
+
+test("user-add records confirmed discovery candidates as queued user tasks without claiming", () =>
+  repo(async (root) => {
+    const task = (...args: string[]) => runTask(root, args);
+    const id = "user-" + crypto.randomUUID();
+    const input = "依据：近期提交与未提交改动\n验收：可直接使用";
+    expect(await task("user-add", id, "发现的新创意", input)).toEqual({ id });
+    expect(await task("user-add", id, "发现的新创意", input)).toEqual({ id });
+    expect((await task("history", id)).length).toBe(1);
+    expect((await listTasks(root)).find((item) => item.id === id)).toMatchObject({
+      source: "user",
+      status: "queued",
+      owner: "",
+      displayName: "发现的新创意",
+      baseline: null,
+    });
+    expect((await task("user-inbox") as { id: string }[]).map((item) => item.id)).toEqual([id]);
+    expect(await task("user-input", id)).toEqual({ id, input });
+    await expect(task("user-add", "bad-id", "标题", "输入")).rejects.toThrow("标识无效");
+    await expect(task("user-add", "user-" + crypto.randomUUID(), "", "输入")).rejects.toThrow("标题");
+    await expect(task("user-add", id)).rejects.toThrow("用法");
   }));

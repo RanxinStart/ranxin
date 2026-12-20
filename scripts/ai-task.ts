@@ -16,6 +16,7 @@ if (args[0] === "--help") {
       "bun run ai:task done <ID> <代理> --summary <实际处理结果>",
       "只读任务不占写入路径、不建基线。短标题和简述可见，不含路径、凭证或私密内容。",
       "bun run ai:task user-inbox | user-input <ID>",
+      "bun run ai:task user-add <ID> <短标题> <输入>   以用户来源录入排队，待分配",
       "bun run ai:task claim-user <ID> <代理> <路径...|--read-only>",
       "bun run ai:task cancel-queued <ID>   只在没有执行中任务时取消排队项，保留历史",
       "bun run ai:task next <代理>",

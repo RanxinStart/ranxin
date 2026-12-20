@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { ActivityDto, BaselineReportDto } from "@/types/aiTasks";
+import type { ActivityDto, BaselineReportDto, UserTaskStatus } from "@/types/aiTasks";
 import type { ProjectMap } from "@/types/map";
 
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
@@ -17,9 +17,43 @@ export async function fetchActivity() {
 }
 
 const userTaskHeaders = { "x-ranxin-action": "user-task" };
-export async function addUserQueueTask(task: { id: string; title: string; input: string }) {
+export async function addUserQueueTask(task: {
+  id: string;
+  title: string;
+  input: string;
+  status?: UserTaskStatus;
+  fromTaskId?: string;
+}) {
   return (
     await client.post<{ id: string }>("/baselines/user-tasks", task, { headers: userTaskHeaders })
+  ).data;
+}
+
+export async function updateUserQueueTask(
+  id: string,
+  patch: {
+    title: string;
+    input: string;
+    expectedUpdatedAt: string;
+    status?: UserTaskStatus;
+  },
+) {
+  return (
+    await client.put<{ id: string; status: UserTaskStatus; updatedAt: string }>(
+      "/baselines/user-tasks/" + encodeURIComponent(id),
+      patch,
+      { headers: userTaskHeaders },
+    )
+  ).data;
+}
+
+export async function confirmUserQueueTasks(ids: string[]) {
+  return (
+    await client.post<{ ids: string[] }>(
+      "/baselines/user-tasks/confirm",
+      { ids },
+      { headers: userTaskHeaders },
+    )
   ).data;
 }
 

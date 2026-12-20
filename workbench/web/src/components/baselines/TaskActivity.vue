@@ -8,10 +8,14 @@ import {
   Copy,
   FileCheck2,
   GripVertical,
+  Lightbulb,
+  ListPlus,
   ListTodo,
+  PencilLine,
   Search,
   Workflow,
 } from "@lucide/vue";
+import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useNow } from "@vueuse/core";
 import {
   ContextMenuContent,
@@ -21,13 +25,16 @@ import {
   ContextMenuTrigger,
 } from "reka-ui";
 import type { CSSProperties } from "vue";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { errorMessage, setUserTaskOrder } from "@/api";
+import { computed, markRaw, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { confirmUserQueueTasks, errorMessage, setUserTaskOrder } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import TaskCheckHistory from "@/components/baselines/TaskCheckHistory.vue";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useTaskActivity } from "@/composables/useTaskActivity";
+import { useWindowView } from "@/composables/windowView";
 import {
+  confirmableUserTasks,
+  draftUserTasks,
   leaseExpired,
   pendingUserTasks,
   queueSummary,
@@ -35,6 +42,8 @@ import {
   userTaskClaimInstruction,
 } from "@/lib/aiTasks";
 import { formatDateTime } from "@/lib/format";
+import EditQueueTask from "@/popup/task/EditQueueTask.vue";
+import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 import type { ActivityDto } from "@/types/aiTasks";
 import TaskInspector from "./TaskInspector.vue";
 
@@ -43,14 +52,17 @@ const emit = defineEmits<{ compare: [baseline: string] }>();
 const now = useNow({ interval: 10000 });
 const { data: services } = useServices();
 const { refreshActivity } = useTaskActivity();
+const viewId = useWindowView();
 const states = {
-  active: { label: "执行中", icon: Workflow, color: "text-accent" },
+  draft: { label: "草稿", icon: Lightbulb, color: "text-ink-soft" },
+  pending: { label: "待确认", icon: ListPlus, color: "text-ochre" },
   queued: { label: "排队中", icon: Clock3, color: "text-ochre" },
+  active: { label: "执行中", icon: Workflow, color: "text-accent" },
   done: { label: "已完成", icon: CircleCheck, color: "text-ink-soft" },
   cancelled: { label: "已取消", icon: CircleMinus, color: "text-ink-soft" },
 } as const;
 type Status = keyof typeof states;
-const filters = ["all", "active", "queued", "done", "cancelled"] as const;
+const filters = ["all", "active", "queued", "pending", "draft", "done", "cancelled"] as const;
 const query = ref("");
 const filter = ref<(typeof filters)[number]>("all");
 const taskId = ref("");
@@ -89,6 +101,103 @@ watch(
   { immediate: true },
 );
 const pendingUsers = computed(() => pendingUserTasks(props.data.tasks, pendingOrder.value));
+const draftTasks = computed(() => draftUserTasks(props.data.tasks));
+const confirmTasks = computed(() => confirmableUserTasks(props.data.tasks));
+const confirmSelected = ref<string[]>([]);
+const confirmBusy = ref(false);
+const confirmError = ref("");
+watch(
+  () => confirmTasks.value.map((item) => item.id).join("\n"),
+  () => {
+    const available = new Set(confirmTasks.value.map((item) => item.id));
+    confirmSelected.value = confirmSelected.value.filter((id) => available.has(id));
+  },
+);
+function toggleConfirmSelect(id: string) {
+  confirmSelected.value = confirmSelected.value.includes(id)
+    ? confirmSelected.value.filter((item) => item !== id)
+    : [...confirmSelected.value, id];
+}
+function confirmIndex(id: string) {
+  return confirmSelected.value.indexOf(id) + 1;
+}
+async function confirmTasksToQueue(ids: readonly string[]) {
+  if (!ids.length || confirmBusy.value) return;
+  confirmBusy.value = true;
+  confirmError.value = "";
+  try {
+    await confirmUserQueueTasks([...ids]);
+    confirmSelected.value = confirmSelected.value.filter((id) => !ids.includes(id));
+    await refreshActivity();
+  } catch (caught) {
+    confirmError.value = `加入排队失败：${errorMessage(caught)}`;
+    void refreshActivity();
+  } finally {
+    confirmBusy.value = false;
+  }
+}
+const editBusy = ref(false);
+const editError = ref("");
+async function openEdit(id: string) {
+  if (editBusy.value) return;
+  const item = props.data.tasks.find((entry) => entry.id === id);
+  if (!item || (item.status !== "draft" && item.status !== "pending" && item.status !== "queued"))
+    return;
+  editBusy.value = true;
+  editError.value = "";
+  const request = new AbortController();
+  try {
+    await useFunctionComponent({
+      viewId: viewId ?? "default",
+      component: markRaw(EditQueueTask),
+      props: {
+        signal: request.signal,
+        task: {
+          id: item.id,
+          displayName: item.displayName,
+          status: item.status,
+          updatedAt: item.updatedAt,
+        },
+      },
+    });
+  } catch (reason) {
+    if (reason !== "cancel" && !request.signal.aborted)
+      editError.value = "无法打开编辑窗口，请重试。";
+  } finally {
+    editBusy.value = false;
+    void refreshActivity();
+  }
+}
+const followupBusy = ref(false);
+const followupError = ref("");
+async function openFollowUp(id: string) {
+  if (followupBusy.value) return;
+  const item = props.data.tasks.find((entry) => entry.id === id);
+  if (!item || item.status !== "done" || !item.displayName) return;
+  followupBusy.value = true;
+  followupError.value = "";
+  const suffix = " 后续";
+  const initialTitle = item.displayName.slice(0, 48 - suffix.length) + suffix;
+  const request = new AbortController();
+  try {
+    await useFunctionComponent({
+      viewId: viewId ?? "default",
+      component: markRaw(NewQueueTask),
+      props: {
+        signal: request.signal,
+        mode: "followup",
+        fromTaskId: item.id,
+        initialTitle,
+      },
+    });
+  } catch (reason) {
+    if (reason !== "cancel" && !request.signal.aborted)
+      followupError.value = "无法打开后续草稿窗口，请重试。";
+  } finally {
+    followupBusy.value = false;
+    void refreshActivity();
+  }
+}
 const selected = ref<string[]>([]);
 watch(
   () => pendingUsers.value.map((item) => item.id).join("\n"),
@@ -271,7 +380,15 @@ async function saveOrder(next: string[]) {
 }
 onBeforeUnmount(clearDrag);
 const counts = computed(() => {
-  const result = { all: props.data.tasks.length, active: 0, queued: 0, done: 0, cancelled: 0 };
+  const result: Record<Status | "all", number> = {
+    all: props.data.tasks.length,
+    draft: 0,
+    pending: 0,
+    queued: 0,
+    active: 0,
+    done: 0,
+    cancelled: 0,
+  };
   for (const task of props.data.tasks) result[task.status]++;
   return result;
 });
@@ -444,6 +561,152 @@ async function closeHistory() {
       class="min-h-0 min-w-0 overflow-auto bg-surface/60 outline-none"
       :class="task || result ? '' : 'hidden @min-[740px]/app:block'"
     >
+      <p
+        v-if="editError || followupError"
+        role="alert"
+        class="border-b border-line px-3 py-2 text-xs text-ochre"
+      >
+        {{ editError || followupError }}
+      </p>
+      <section
+        v-if="confirmTasks.length"
+        aria-label="待确认的用户任务"
+        class="space-y-1.5 border-b border-line bg-paper/45 px-3 py-2.5"
+      >
+        <div class="flex items-center gap-2 text-xs">
+          <h2 class="min-w-0 font-semibold">
+            待确认
+            <span class="font-normal tabular-nums text-ink-soft">{{ confirmTasks.length }}</span>
+            <span class="ml-1 text-[11px] font-normal text-ink-soft">确认前不进入收件箱</span>
+          </h2>
+          <button
+            v-if="confirmSelected.length"
+            type="button"
+            class="ml-auto shrink-0 text-[11px] text-ink-soft hover:text-ink"
+            @click="confirmSelected = []"
+          >
+            清除选择
+          </button>
+        </div>
+        <ul class="max-h-48 space-y-0.5 overflow-auto" aria-label="待确认任务列表">
+          <li
+            v-for="item in confirmTasks"
+            :key="item.id"
+            class="flex min-w-0 items-center gap-1 rounded-lg border px-1 py-1"
+            :class="
+              confirmIndex(item.id)
+                ? 'border-accent/25 bg-accent-soft'
+                : 'border-transparent hover:bg-paper-deep'
+            "
+          >
+            <button
+              type="button"
+              class="flex size-5 shrink-0 items-center justify-center rounded border text-[11px] tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
+              :class="
+                confirmIndex(item.id)
+                  ? 'border-accent bg-accent text-surface'
+                  : 'border-line text-ink-soft hover:border-accent'
+              "
+              :aria-pressed="confirmIndex(item.id) > 0"
+              :aria-label="
+                confirmIndex(item.id)
+                  ? `取消选择 ${item.displayName || item.id}（第 ${confirmIndex(item.id)} 位）`
+                  : `选择 ${item.displayName || item.id}`
+              "
+              @click="toggleConfirmSelect(item.id)"
+            >
+              <template v-if="confirmIndex(item.id)">{{ confirmIndex(item.id) }}</template>
+              <Check v-else :size="12" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-accent"
+              :title="item.summary || item.displayName || item.id"
+              @click="openTask($event, item.id)"
+            >
+              <strong class="block truncate text-[13px] font-medium">{{
+                item.displayName || item.id
+              }}</strong>
+            </button>
+            <button
+              type="button"
+              class="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-ink-soft hover:bg-paper-deep hover:text-ink disabled:opacity-40"
+              :disabled="editBusy"
+              @click="openEdit(item.id)"
+            >
+              编辑
+            </button>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              :disabled="confirmBusy"
+              @click="confirmTasksToQueue([item.id])"
+              >加入排队</AppButton
+            >
+          </li>
+        </ul>
+        <div class="flex flex-wrap items-center gap-1">
+          <AppButton
+            size="sm"
+            variant="primary"
+            :disabled="!confirmSelected.length || confirmBusy"
+            title="按点击顺序批量加入排队，不重复入队，也不自动领取"
+            @click="confirmTasksToQueue(confirmSelected)"
+          >
+            批量加入排队<template v-if="confirmSelected.length"
+              >（{{ confirmSelected.length }}）</template
+            >
+          </AppButton>
+          <span class="text-[11px] text-ink-soft">确认后进入待分配队列，不会自动领取。</span>
+        </div>
+        <p v-if="confirmError" role="alert" class="text-[11px] text-ochre">{{ confirmError }}</p>
+      </section>
+      <section
+        v-if="draftTasks.length"
+        aria-label="草稿用户任务"
+        class="space-y-1.5 border-b border-line bg-paper/45 px-3 py-2.5"
+      >
+        <div class="flex items-center gap-2 text-xs">
+          <h2 class="min-w-0 font-semibold">
+            草稿
+            <span class="font-normal tabular-nums text-ink-soft">{{ draftTasks.length }}</span>
+            <span class="ml-1 text-[11px] font-normal text-ink-soft">补充需求后再确认</span>
+          </h2>
+        </div>
+        <ul class="max-h-40 space-y-0.5 overflow-auto" aria-label="草稿任务列表">
+          <li
+            v-for="item in draftTasks"
+            :key="item.id"
+            class="flex min-w-0 items-center gap-1 rounded-lg border border-transparent px-1 py-1 hover:bg-paper-deep"
+          >
+            <button
+              type="button"
+              class="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-accent"
+              :title="item.summary || item.displayName || item.id"
+              @click="openTask($event, item.id)"
+            >
+              <strong class="block truncate text-[13px] font-medium">{{
+                item.displayName || item.id
+              }}</strong>
+            </button>
+            <button
+              type="button"
+              class="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-ink-soft hover:bg-paper-deep hover:text-ink disabled:opacity-40"
+              :disabled="editBusy"
+              @click="openEdit(item.id)"
+            >
+              编辑
+            </button>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              :disabled="confirmBusy"
+              @click="confirmTasksToQueue([item.id])"
+              >加入排队</AppButton
+            >
+          </li>
+        </ul>
+      </section>
       <section
         v-if="pendingUsers.length"
         aria-label="待分配的用户任务"
@@ -619,10 +882,12 @@ async function closeHistory() {
           :status-icon="states[task.status].icon"
           @compare="emit('compare', $event)"
           @history="openHistory"
+          @edit="openEdit"
+          @followup="openFollowUp"
         />
       </template>
       <div
-        v-else-if="!pendingUsers.length"
+        v-else-if="!pendingUsers.length && !confirmTasks.length && !draftTasks.length"
         class="grid h-full content-center justify-items-center gap-2 p-4 text-center text-ink-soft"
       >
         <ListTodo :size="26" aria-hidden="true" />

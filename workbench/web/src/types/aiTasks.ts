@@ -20,6 +20,8 @@ export interface CheckResultDto {
   }[];
 }
 
+export type UserTaskStatus = "draft" | "pending" | "queued";
+
 export interface ActivityDto {
   invalid: number;
   tasks: {
@@ -30,7 +32,7 @@ export interface ActivityDto {
     readOnly?: boolean;
     updatedAt: string;
     owner: string;
-    status: "queued" | "active" | "done" | "cancelled";
+    status: "draft" | "pending" | "queued" | "active" | "done" | "cancelled";
     baseline: string | null;
     conflicts: string[];
     leaseUntil: string | null;

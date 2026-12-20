@@ -1,5 +1,8 @@
 import {
+  addFollowUpTask,
   addUserTask,
+  confirmUserTasks,
+  editUserTask,
   readUserTaskInput,
   setUserTaskOrder,
   UserTaskError,
@@ -51,12 +54,31 @@ export function userTaskRoutes(root: string): Route[] {
           !body ||
           typeof body !== "object" ||
           Array.isArray(body) ||
-          Object.keys(body).some((key) => !["id", "title", "input"].includes(key))
+          Object.keys(body).some(
+            (key) => !["id", "title", "input", "status", "fromTaskId"].includes(key),
+          )
         ) {
-          throw new AppError(400, "只接受任务标识、标题和输入");
+          throw new AppError(400, "只接受任务标识、标题、输入和状态");
         }
-        const { id, title, input } = body as Record<string, unknown>;
-        return jsonResult(await queue(() => addUserTask(root, id, title, input)), 201);
+        const { id, title, input, status, fromTaskId } = body as Record<string, unknown>;
+        if (fromTaskId !== undefined) {
+          if (status !== undefined && status !== "draft")
+            throw new AppError(400, "后续任务只能先保存为草稿");
+          return jsonResult(
+            await queue(() => addFollowUpTask(root, fromTaskId, id, title, input)),
+            201,
+          );
+        }
+        if (status !== undefined && !["draft", "pending", "queued"].includes(status as string))
+          throw new AppError(400, "任务状态无效");
+        return jsonResult(
+          await queue(() =>
+            addUserTask(root, id, title, input, {
+              status: status as "draft" | "pending" | "queued" | undefined,
+            }),
+          ),
+          201,
+        );
       },
     },
     {
@@ -75,6 +97,48 @@ export function userTaskRoutes(root: string): Route[] {
         }
         const { order } = body as Record<string, unknown>;
         return jsonResult(await queue(() => setUserTaskOrder(root, order)));
+      },
+    },
+    {
+      method: "POST",
+      segments: [...segments, "confirm"],
+      async handler(ctx) {
+        sameWorkbench(ctx);
+        const body = await readJsonBody(ctx.req, 24 * 1024);
+        if (
+          !body ||
+          typeof body !== "object" ||
+          Array.isArray(body) ||
+          Object.keys(body).some((key) => key !== "ids")
+        ) {
+          throw new AppError(400, "只接受待确认的任务列表");
+        }
+        const { ids } = body as Record<string, unknown>;
+        return jsonResult(await queue(() => confirmUserTasks(root, ids)));
+      },
+    },
+    {
+      method: "PUT",
+      segments: [...segments, ":id"],
+      async handler(ctx) {
+        sameWorkbench(ctx);
+        const body = await readJsonBody(ctx.req, 24 * 1024);
+        if (
+          !body ||
+          typeof body !== "object" ||
+          Array.isArray(body) ||
+          Object.keys(body).some(
+            (key) => !["title", "input", "expectedUpdatedAt", "status"].includes(key),
+          )
+        ) {
+          throw new AppError(400, "只接受标题、输入、任务状态和版本信息");
+        }
+        const { title, input, expectedUpdatedAt, status } = body as Record<string, unknown>;
+        return jsonResult(
+          await queue(() =>
+            editUserTask(root, param(ctx, "id"), { title, input, expectedUpdatedAt, status }),
+          ),
+        );
       },
     },
     {

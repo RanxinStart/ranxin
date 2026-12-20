@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ChevronRight, Copy, FileCheck2 } from "@lucide/vue";
+import { ChevronRight, Copy, FileCheck2, ListPlus, PencilLine } from "@lucide/vue";
 import type { Component } from "vue";
 import { computed, ref, watch } from "vue";
 import { errorMessage, fetchUserTaskInput } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
+import { editableUserTask } from "@/lib/aiTasks";
 import { formatDateTime } from "@/lib/format";
 import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
 
@@ -16,12 +17,17 @@ const props = defineProps<{
   statusColor: string;
   statusIcon: Component;
 }>();
-const emit = defineEmits<{ compare: [baseline: string]; history: [id: string] }>();
+const emit = defineEmits<{
+  compare: [baseline: string];
+  history: [id: string];
+  edit: [id: string];
+  followup: [id: string];
+}>();
 const userInput = ref<string>();
 const inputError = ref("");
 const retryInput = ref(0);
 watch(
-  [() => props.task.id, () => props.task.source, retryInput],
+  [() => props.task.id, () => props.task.source, () => props.task.updatedAt, retryInput],
   async ([id, source], _, onCleanup) => {
     userInput.value = undefined;
     inputError.value = "";
@@ -37,6 +43,8 @@ watch(
   },
   { immediate: true },
 );
+const canEdit = computed(() => editableUserTask(props.task));
+const canFollowup = computed(() => props.task.status === "done" && !!props.task.displayName);
 
 const copyState = ref<"idle" | "ok" | "error">("idle");
 const cancelCommand = computed(() => {
@@ -84,6 +92,21 @@ async function copyCancel() {
       <p v-if="task.conflicts.length" class="mt-2 break-all text-ochre">
         正在等待 · {{ task.conflicts.join("、") }}
       </p>
+      <div v-if="canEdit || canFollowup" class="mt-2 flex flex-wrap gap-2">
+        <AppButton v-if="canEdit" size="sm" variant="secondary" @click="emit('edit', task.id)">
+          <PencilLine :size="14" aria-hidden="true" />
+          编辑需求
+        </AppButton>
+        <AppButton
+          v-if="canFollowup"
+          size="sm"
+          variant="secondary"
+          @click="emit('followup', task.id)"
+        >
+          <ListPlus :size="14" aria-hidden="true" />
+          创建后续草稿
+        </AppButton>
+      </div>
     </div>
     <section v-if="task.source === 'user'" class="space-y-1.5">
       <h3 class="text-xs font-semibold text-ink-soft">输入</h3>
@@ -123,11 +146,15 @@ async function copyCancel() {
         <dt class="text-ink-soft">任务范围</dt>
         <dd>
           {{
-            task.readOnly
-              ? "只读任务"
-              : task.source === "user" && !task.pathCount
-                ? "待 AI 核对"
-                : task.pathCount + " 个路径范围"
+            task.status === "draft"
+              ? "草稿，尚未确认"
+              : task.status === "pending"
+                ? "待确认，尚未加入排队"
+                : task.readOnly
+                  ? "只读任务"
+                  : task.source === "user" && !task.pathCount
+                    ? "待 AI 核对"
+                    : task.pathCount + " 个路径范围"
           }}
         </dd>
       </div>

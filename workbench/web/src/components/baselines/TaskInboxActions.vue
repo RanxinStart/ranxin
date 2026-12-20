@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Copy, Plus } from "@lucide/vue";
+import { Copy, Plus, Sparkles } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, markRaw, onBeforeUnmount, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useWindowView } from "@/composables/windowView";
+import { discoverTasksInstruction } from "@/lib/aiTasks";
 import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 
 const viewId = useWindowView();
@@ -14,9 +15,18 @@ const opening = ref(false);
 const error = ref("");
 const manual = ref(false);
 const copied = ref(false);
+const discoverManual = ref(false);
+const discoverCopied = ref(false);
 const resetCopied = useTimeoutFn(
   () => {
     copied.value = false;
+  },
+  2200,
+  { immediate: false },
+);
+const resetDiscover = useTimeoutFn(
+  () => {
+    discoverCopied.value = false;
   },
   2200,
   { immediate: false },
@@ -28,6 +38,10 @@ const instruction = computed(() => {
   return withDesktopEndpoint(
     `请领取并完成工作台中待分配的用户任务。规则：docs/guides/ai-workflows.md「用户任务收件箱」。\n仓库：${root}`,
   );
+});
+const discoverInstruction = computed(() => {
+  const root = data.value.repositoryRoot;
+  return root ? withDesktopEndpoint(discoverTasksInstruction(root)) : "";
 });
 onBeforeUnmount(() => lifetime?.abort());
 
@@ -65,6 +79,19 @@ async function copyInstruction() {
     manual.value = true;
   }
 }
+async function copyDiscover() {
+  if (!discoverInstruction.value) return;
+  discoverManual.value = false;
+  discoverCopied.value = false;
+  resetDiscover.stop();
+  try {
+    await navigator.clipboard.writeText(discoverInstruction.value);
+    discoverCopied.value = true;
+    resetDiscover.start();
+  } catch {
+    discoverManual.value = true;
+  }
+}
 </script>
 
 <template>
@@ -72,6 +99,16 @@ async function copyInstruction() {
     <AppButton size="sm" variant="secondary" :disabled="opening" @click="add">
       <Plus :size="14" aria-hidden="true" />
       新增任务
+    </AppButton>
+    <AppButton
+      size="sm"
+      variant="ghost"
+      :disabled="!discoverInstruction"
+      :title="discoverInstruction ? '只复制分析指令，不启动 AI' : '等待工作台读取仓库目录'"
+      @click="copyDiscover"
+    >
+      <Sparkles :size="14" aria-hidden="true" />
+      {{ discoverCopied ? "已复制分析指令，未发送" : "发现任务" }}
     </AppButton>
     <AppButton
       size="sm"
@@ -91,6 +128,14 @@ async function copyInstruction() {
       :value="instruction"
       readonly
       rows="4"
+    />
+    <textarea
+      v-if="discoverManual"
+      aria-label="手动复制发现任务指令"
+      class="field basis-full text-xs"
+      :value="discoverInstruction"
+      readonly
+      rows="9"
     />
   </div>
 </template>

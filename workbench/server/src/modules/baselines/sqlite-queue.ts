@@ -28,7 +28,7 @@ export function sqliteQueueRoutes(root: string): Route[] {
         if (
           !Array.isArray(args) ||
           args.length > 42 ||
-          args.some((arg) => typeof arg !== "string" || arg.length > 512)
+          args.some((arg) => typeof arg !== "string" || arg.length > 5000)
         )
           throw new AppError(400, "任务参数无效");
         const abort = new AbortController();

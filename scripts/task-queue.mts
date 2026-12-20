@@ -16,7 +16,7 @@ type Entry = {
   source?: "user";
   readOnly?: true;
   owner: string;
-  status: "queued" | "active" | "done" | "cancelled";
+  status: "draft" | "pending" | "queued" | "active" | "done" | "cancelled";
   paths: string[];
   createdAt: string;
   updatedAt: string;
@@ -28,9 +28,12 @@ export type Task = Entry & {
   covered: boolean;
   check: { id: string; status: string; at: string } | null;
 };
-type Event = { action: string; actor: string; entry?: Entry; input?: string; order?: string[] };
+type Event = { action: string; actor: string; entry?: Entry; entries?: Entry[]; input?: string; order?: string[] };
 const leaseMs = 2 * 60 * 60 * 1000;
 const actions = ["add", "assign", "claim", "next", "renew", "release", "recover", "done", "cancel"];
+const userStatuses = ["draft", "pending", "queued"] as const;
+export type UserTaskStatus = (typeof userStatuses)[number];
+const userIdPattern = /^user-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function identifier(value: string) {
   if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,50}$/.test(value))
@@ -151,11 +154,60 @@ function timestamp(value: string) {
   return new Date(value).toISOString();
 }
 // Local journals can be edited outside the CLI. Return only validated, known fields to HTTP clients.
+function decodeEntry(entry: any, action: string, input: string | undefined): Entry {
+  const inputActions = ["add", "user-edit", "user-followup"];
+  const statuses = ["draft", "pending", "queued", "active", "done", "cancelled"];
+  if (
+    !entry ||
+    !statuses.includes(entry.status) ||
+    !Array.isArray(entry.paths) ||
+    (entry.readOnly !== undefined && entry.readOnly !== true) ||
+    (entry.source !== undefined && entry.source !== "user") ||
+    (entry.source === "user" && inputActions.includes(action) && input === undefined) ||
+    (["draft", "pending"].includes(entry.status) &&
+      (entry.source !== "user" ||
+        entry.owner !== "" ||
+        entry.paths.length !== 0 ||
+        entry.baseline !== null ||
+        entry.readOnly !== undefined)) ||
+    (entry.readOnly && ["draft", "pending"].includes(entry.status)) ||
+    (entry.readOnly
+      ? entry.paths.length !== 0 || entry.baseline !== null
+      : !entry.paths.length &&
+        (entry.source !== "user" ||
+          !["draft", "pending", "queued", "cancelled"].includes(entry.status) ||
+          entry.owner !== "" ||
+          entry.baseline !== null)) ||
+    entry.paths.length > 32 ||
+    (entry.baseline !== null &&
+      (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
+    (entry.status === "active" && (!entry.owner || (!entry.readOnly && !entry.baseline) || !entry.leaseUntil))
+  ) {
+    throw new Error("任务记录异常");
+  }
+  return {
+    id: identifier(entry.id),
+    title: label(entry.title),
+    ...(entry.displayName !== undefined && { displayName: displayLabel(entry.displayName) }),
+    ...(entry.summary !== undefined && { summary: summaryLabel(entry.summary) }),
+    ...(entry.readOnly && { readOnly: true as const }),
+    ...(entry.source === "user" && { source: "user" as const }),
+    status: entry.status,
+    owner: entry.owner === "" ? "" : identifier(entry.owner),
+    paths: entry.paths.map(scope),
+    baseline: entry.baseline,
+    createdAt: timestamp(entry.createdAt),
+    updatedAt: timestamp(entry.updatedAt),
+    leaseUntil: entry.leaseUntil === null ? null : timestamp(entry.leaseUntil),
+  };
+}
+
 function decode(data: string): Event {
-  const { action, actor, entry, input, order } = JSON.parse(data);
+  const { action, actor, entry, entries, input, order } = JSON.parse(data);
   if (action === "user-order") {
     if (
       entry !== undefined ||
+      entries !== undefined ||
       input !== undefined ||
       !Array.isArray(order) ||
       order.length > 500 ||
@@ -166,47 +218,44 @@ function decode(data: string): Event {
     }
     return { action, actor: identifier(actor), order: [...order] };
   }
+  if (action === "user-confirm") {
+    if (
+      entry !== undefined ||
+      input !== undefined ||
+      order !== undefined ||
+      !Array.isArray(entries) ||
+      !entries.length ||
+      entries.length > 500
+    ) {
+      throw new Error("任务记录异常");
+    }
+    return {
+      action,
+      actor: identifier(actor),
+      entries: entries.map((item) => {
+        const decoded = decodeEntry(item, action, undefined);
+        if (decoded.source !== "user" || decoded.status !== "queued" || decoded.owner)
+          throw new Error("任务记录异常");
+        return decoded;
+      }),
+    };
+  }
   if (
-    !actions.includes(action) ||
+    (!actions.includes(action) && action !== "user-edit" && action !== "user-followup") ||
+    entries !== undefined ||
     order !== undefined ||
-    !entry ||
-    !["queued", "active", "done", "cancelled"].includes(entry.status) ||
-    !Array.isArray(entry.paths) ||
-    (entry.readOnly !== undefined && entry.readOnly !== true) ||
-    (entry.source !== undefined && entry.source !== "user") ||
-    (entry.source === "user" && action === "add" && typeof input !== "string") ||
-    (input !== undefined && (entry.source !== "user" || action !== "add")) ||
-    (entry.readOnly
-      ? entry.paths.length !== 0 || entry.baseline !== null
-      : !entry.paths.length &&
-        (entry.source !== "user" || !["queued", "cancelled"].includes(entry.status) ||
-          entry.owner !== "" || entry.baseline !== null)) ||
-    entry.paths.length > 32 ||
-    (entry.baseline !== null &&
-      (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
-    (entry.status === "active" && (!entry.owner || (!entry.readOnly && !entry.baseline) || !entry.leaseUntil))
+    !entry
   ) {
     throw new Error("任务记录异常");
   }
+  const text = input === undefined ? undefined : inputText(input);
+  if (text !== undefined && (entry.source !== "user" || !["add", "user-edit", "user-followup"].includes(action)))
+    throw new Error("任务记录异常");
   return {
     action,
     actor: identifier(actor),
-    ...(input !== undefined && { input: inputText(input) }),
-    entry: {
-      id: identifier(entry.id),
-      title: label(entry.title),
-      ...(entry.displayName !== undefined && { displayName: displayLabel(entry.displayName) }),
-      ...(entry.summary !== undefined && { summary: summaryLabel(entry.summary) }),
-      ...(entry.readOnly && { readOnly: true as const }),
-      ...(entry.source === "user" && { source: "user" as const }),
-      status: entry.status,
-      owner: entry.owner === "" ? "" : identifier(entry.owner),
-      paths: entry.paths.map(scope),
-      baseline: entry.baseline,
-      createdAt: timestamp(entry.createdAt),
-      updatedAt: timestamp(entry.updatedAt),
-      leaseUntil: entry.leaseUntil === null ? null : timestamp(entry.leaseUntil),
-    },
+    ...(text !== undefined && { input: text }),
+    entry: decodeEntry(entry, action, text),
   };
 }
 
@@ -307,7 +356,10 @@ async function publish(root: string, dir: string, previous: number, event: Event
 }
 function current(events: Event[]): Entry[] {
   const entries = new Map<string, Entry>();
-  for (const event of events) if (event.entry) entries.set(event.entry.id, event.entry);
+  for (const event of events) {
+    if (event.entries) for (const entry of event.entries) entries.set(entry.id, entry);
+    if (event.entry) entries.set(event.entry.id, event.entry);
+  }
   return [...entries.values()];
 }
 function pendingUserEntries(entries: Entry[]) {
@@ -352,8 +404,157 @@ export async function setUserTaskOrder(root: string, input: unknown) {
   }
   throw new UserTaskError(409, "队列正在变更，请重试");
 }
-export async function addUserTask(root: string, id: unknown, title: unknown, input: unknown) {
-  if (typeof id !== "string" || !/^user-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))
+function latestUserInput(events: Event[], id: string): string | undefined {
+  return [...events].reverse().find((event) => event.input !== undefined && event.entry?.id === id)?.input;
+}
+function nextTimestamp(previous: string) {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
+}
+export async function addUserTask(
+  root: string,
+  id: unknown,
+  title: unknown,
+  input: unknown,
+  options: { status?: UserTaskStatus } = {},
+) {
+  if (typeof id !== "string" || !userIdPattern.test(id))
+    throw new UserTaskError(400, "任务登记标识无效");
+  const status = options.status ?? "queued";
+  if (!userStatuses.includes(status)) throw new UserTaskError(400, "任务状态无效");
+  let displayName: string;
+  try {
+    if (typeof title !== "string") throw new Error();
+    displayName = displayLabel(title);
+  } catch {
+    throw new UserTaskError(400, "标题限 1 至 48 字，请使用简短描述，不含路径或凭证");
+  }
+  const text = inputText(input);
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const existing = current(events).find((entry) => entry.id === id);
+    if (existing) {
+      if (
+        existing.source === "user" &&
+        existing.displayName === displayName &&
+        existing.status === status &&
+        !existing.owner &&
+        latestUserInput(events, id) === text
+      )
+        return { id };
+      throw new UserTaskError(409, "该任务登记标识已存在，请新建任务后再提交");
+    }
+    const now = new Date().toISOString();
+    const event: Event = {
+      action: "add", actor: "local", input: text,
+      entry: {
+        id, title: displayName, displayName, source: "user", paths: [], owner: "",
+        status, baseline: null, leaseUntil: null, createdAt: now, updatedAt: now,
+      },
+    };
+    if (await publish(root, dir, events.length, event)) return { id };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
+}
+
+export async function editUserTask(
+  root: string,
+  id: unknown,
+  patch: { title?: unknown; input?: unknown; expectedUpdatedAt?: unknown; status?: unknown },
+) {
+  let taskId: string;
+  try {
+    taskId = identifier(id as string);
+  } catch {
+    throw new UserTaskError(400, "任务标识无效");
+  }
+  let displayName: string;
+  try {
+    if (typeof patch.title !== "string") throw new Error();
+    displayName = displayLabel(patch.title);
+  } catch {
+    throw new UserTaskError(400, "标题限 1 至 48 字，请使用简短描述，不含路径或凭证");
+  }
+  const text = inputText(patch.input);
+  if (
+    typeof patch.expectedUpdatedAt !== "string" ||
+    !Number.isFinite(Date.parse(patch.expectedUpdatedAt))
+  )
+    throw new UserTaskError(400, "缺少任务版本信息，请刷新后重试");
+  const expected = new Date(patch.expectedUpdatedAt).toISOString();
+  if (patch.status !== undefined && !userStatuses.includes(patch.status as UserTaskStatus))
+    throw new UserTaskError(400, "任务状态无效");
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const entry = current(events).find((item) => item.id === taskId);
+    if (!entry) throw new UserTaskError(404, "未找到任务");
+    if (entry.source !== "user") throw new UserTaskError(400, "只能编辑用户任务");
+    if (entry.owner || entry.status === "active")
+      throw new UserTaskError(409, "任务已被领取，无法修改");
+    if (!userStatuses.includes(entry.status as UserTaskStatus))
+      throw new UserTaskError(409, "已完成或已取消的任务不能修改");
+    if (entry.updatedAt !== expected)
+      throw new UserTaskError(409, "任务已被更新，请刷新后再编辑");
+    const status = (patch.status ?? entry.status) as UserTaskStatus;
+    if (
+      entry.title === displayName &&
+      entry.displayName === displayName &&
+      entry.status === status &&
+      latestUserInput(events, taskId) === text
+    )
+      return { id: taskId, status: entry.status, updatedAt: entry.updatedAt };
+    const updatedAt = nextTimestamp(entry.updatedAt);
+    const updated: Entry = { ...entry, title: displayName, displayName, status, updatedAt };
+    const event: Event = { action: "user-edit", actor: "local", input: text, entry: updated };
+    if (await publish(root, dir, events.length, event))
+      return { id: taskId, status, updatedAt };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
+}
+
+export async function confirmUserTasks(root: string, input: unknown) {
+  if (!Array.isArray(input) || !input.length || input.length > 500)
+    throw new UserTaskError(400, "请选择要加入排队的任务");
+  let ids: string[];
+  try {
+    ids = input.map((id) => identifier(id));
+  } catch {
+    throw new UserTaskError(400, "任务标识无效");
+  }
+  if (new Set(ids).size !== ids.length) throw new UserTaskError(400, "任务列表包含重复项");
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const entries = current(events);
+    const changed: Entry[] = [];
+    for (const id of ids) {
+      const entry = entries.find((item) => item.id === id);
+      if (!entry) throw new UserTaskError(404, "未找到任务");
+      if (entry.source !== "user") throw new UserTaskError(400, "只能确认用户提交的需求");
+      if (entry.status === "queued" && !entry.owner) continue;
+      if (!["draft", "pending"].includes(entry.status) || entry.owner)
+        throw new UserTaskError(409, "任务已被领取或状态已变化，请刷新后重试");
+      changed.push({ ...entry, status: "queued", updatedAt: nextTimestamp(entry.updatedAt) });
+    }
+    if (!changed.length) return { ids };
+    const event: Event = { action: "user-confirm", actor: "local", entries: changed };
+    if (await publish(root, dir, events.length, event)) return { ids };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
+}
+
+export async function addFollowUpTask(
+  root: string,
+  fromId: unknown,
+  id: unknown,
+  title: unknown,
+  input: unknown,
+) {
+  let sourceId: string;
+  try {
+    sourceId = identifier(fromId as string);
+  } catch {
+    throw new UserTaskError(400, "原任务标识无效");
+  }
+  if (typeof id !== "string" || !userIdPattern.test(id))
     throw new UserTaskError(400, "任务登记标识无效");
   let displayName: string;
   try {
@@ -365,18 +566,29 @@ export async function addUserTask(root: string, id: unknown, title: unknown, inp
   const text = inputText(input);
   for (let attempt = 0; attempt < 16; attempt++) {
     const { dir, events } = await journal(root, true);
-    const previous = events.find((event) => event.entry?.id === id);
-    if (previous?.entry) {
-      if (previous.entry.source === "user" && previous.entry.displayName === displayName && previous.input === text)
+    const entries = current(events);
+    const source = entries.find((entry) => entry.id === sourceId);
+    if (!source) throw new UserTaskError(404, "未找到原任务");
+    if (source.status !== "done")
+      throw new UserTaskError(409, "只能从已完成任务创建后续草稿");
+    const existing = entries.find((entry) => entry.id === id);
+    if (existing) {
+      if (
+        existing.source === "user" &&
+        existing.displayName === displayName &&
+        existing.status === "draft" &&
+        !existing.owner &&
+        latestUserInput(events, id) === text
+      )
         return { id };
       throw new UserTaskError(409, "该任务登记标识已存在，请新建任务后再提交");
     }
     const now = new Date().toISOString();
     const event: Event = {
-      action: "add", actor: "local", input: text,
+      action: "user-followup", actor: "local", input: text,
       entry: {
         id, title: displayName, displayName, source: "user", paths: [], owner: "",
-        status: "queued", baseline: null, leaseUntil: null, createdAt: now, updatedAt: now,
+        status: "draft", baseline: null, leaseUntil: null, createdAt: now, updatedAt: now,
       },
     };
     if (await publish(root, dir, events.length, event)) return { id };
@@ -385,11 +597,13 @@ export async function addUserTask(root: string, id: unknown, title: unknown, inp
 }
 
 export async function readUserTaskInput(root: string, id: string) {
-  const event = (await journal(root)).events.find(
-    (event) => event.action === "add" && event.entry?.source === "user" && event.entry.id === id,
+  const events = (await journal(root)).events;
+  const input = latestUserInput(
+    events.filter((event) => event.entry?.source === "user" && event.entry.id === id),
+    id,
   );
-  if (!event || event.input === undefined) throw new UserTaskError(404, "该任务没有已登记的用户输入");
-  return { id, input: event.input };
+  if (input === undefined) throw new UserTaskError(404, "该任务没有已登记的用户输入");
+  return { id, input };
 }
 
 export async function claimForBaseline(root: string, baseline: string) {
@@ -632,6 +846,10 @@ async function runTaskOnce(root: string, args: string[], signal?: AbortSignal) {
     if (args.length !== 2) throw new Error("用法：user-input <任务ID>");
     return readUserTaskInput(root, identifier(id!));
   }
+  if (action === "user-add") {
+    if (args.length !== 4) throw new Error("用法：user-add <任务ID> <短标题> <输入>");
+    return addUserTask(root, args[1], args[2], args[3]);
+  }
   if (action === "coverage") {
     const tasks = await listTasks(root);
     return {
@@ -641,7 +859,15 @@ async function runTaskOnce(root: string, args: string[], signal?: AbortSignal) {
     };
   }
   if (action === "history")
-    return (await journal(root)).events.filter((e) => !id || e.entry?.id === id).map(({ action, actor, entry, order }) => ({ action, actor, entry, ...(order && { order }) }));
+    return (await journal(root)).events
+      .filter((e) => !id || e.entry?.id === id || e.entries?.some((entry) => entry.id === id))
+      .map(({ action, actor, entry, entries, order }) => ({
+        action,
+        actor,
+        ...(entry && { entry }),
+        ...(entries && { entries }),
+        ...(order && { order }),
+      }));
   for (let attempt = 0; attempt < 16; attempt++) {
     const { dir, events } = await journal(root, true);
     const event = transition(current(events), args, new Date().toISOString());

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { saveCheckResult } from "../../../scripts/check-results.mts";
 import { listTasks, runTask } from "../../../scripts/task-queue.mts";
-import { queueSummary } from "../../web/src/lib/aiTasks.ts";
+import { discoverTasksInstruction, queueSummary } from "../../web/src/lib/aiTasks.ts";
 import type { ActivityDto } from "../../web/src/types/aiTasks.ts";
 import { createWorkbenchServer } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
@@ -339,4 +339,208 @@ test("user task order route validates local origin and persists priority without
     await new Promise<void>((resolve) => server.close(() => resolve()));
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("user task drafts, edits, batch confirm and follow-ups keep versions and local origin", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-draft-api-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const url = origin + "/api/baselines/user-tasks";
+    const headers = {
+      Origin: origin,
+      "content-type": "application/json",
+      "x-ranxin-action": "user-task",
+    };
+    const post = (target: string, body: unknown, overrides: Record<string, string> = {}) =>
+      fetch(target, {
+        method: "POST",
+        headers: { ...headers, ...overrides },
+        body: JSON.stringify(body),
+      });
+    const put = (target: string, body: unknown, overrides: Record<string, string> = {}) =>
+      fetch(target, {
+        method: "PUT",
+        headers: { ...headers, ...overrides },
+        body: JSON.stringify(body),
+      });
+    const activity = async () =>
+      (await (await fetch(origin + "/api/baselines/activity")).json()) as ActivityDto;
+    const taskById = async (id: string) => (await activity()).tasks.find((task) => task.id === id)!;
+    const draftId = "user-" + crypto.randomUUID();
+    const pendingId = "user-" + crypto.randomUUID();
+    const queuedId = "user-" + crypto.randomUUID();
+    expect(
+      (await post(url, { id: draftId, title: "灵感", input: "原始灵感", status: "draft" })).status,
+    ).toBe(201);
+    expect(
+      (await post(url, { id: pendingId, title: "待确认", input: "待确认需求", status: "pending" }))
+        .status,
+    ).toBe(201);
+    expect((await post(url, { id: queuedId, title: "直接排队", input: "立即领取" })).status).toBe(
+      201,
+    );
+    expect(
+      (
+        await post(url, {
+          id: "user-" + crypto.randomUUID(),
+          title: "坏",
+          input: "x",
+          status: "bad",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await (await fetch(origin + "/api/baselines/activity")).json()).tasks.map(
+        (task: { status: string }) => task.status,
+      ),
+    ).toEqual(["draft", "pending", "queued"]);
+    const inboxBefore = (await runTask(root, ["user-inbox"])) as { id: string }[];
+    expect(inboxBefore.map((item) => item.id)).toEqual([queuedId]);
+    const draft = await taskById(draftId);
+    const editUrl = url + "/" + draftId;
+    expect(
+      (
+        await put(
+          editUrl,
+          { title: "x", input: "y", expectedUpdatedAt: draft.updatedAt },
+          { Origin: "" },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await put(editUrl, {
+          title: "x",
+          input: "y",
+          expectedUpdatedAt: draft.updatedAt,
+          status: "active",
+        })
+      ).status,
+    ).toBe(400);
+    const edited = await put(editUrl, {
+      title: "灵感补充",
+      input: "补充后的需求",
+      expectedUpdatedAt: draft.updatedAt,
+      status: "pending",
+    });
+    expect(edited.status).toBe(200);
+    const editedBody = (await edited.json()) as { id: string; status: string; updatedAt: string };
+    expect(editedBody).toMatchObject({ id: draftId, status: "pending" });
+    expect(
+      (
+        await put(editUrl, {
+          title: "旧窗口",
+          input: "覆盖",
+          expectedUpdatedAt: draft.updatedAt,
+        })
+      ).status,
+    ).toBe(409);
+    const read = await fetch(editUrl, { headers });
+    expect(await read.json()).toEqual({ id: draftId, input: "补充后的需求" });
+    const confirmUrl = url + "/confirm";
+    expect((await post(confirmUrl, { ids: [draftId, pendingId] }, { Origin: "" })).status).toBe(
+      403,
+    );
+    expect((await post(confirmUrl, { ids: [draftId, pendingId], extra: true })).status).toBe(400);
+    expect((await post(confirmUrl, { ids: [draftId, draftId] })).status).toBe(400);
+    expect((await post(confirmUrl, { ids: [draftId, pendingId] })).status).toBe(200);
+    const historyAfterConfirm = ((await runTask(root, ["history"])) as unknown[]).length;
+    expect((await post(confirmUrl, { ids: [draftId, pendingId] })).status).toBe(200);
+    expect(((await runTask(root, ["history"])) as unknown[]).length).toBe(historyAfterConfirm);
+    const inboxAfter = (await runTask(root, ["user-inbox"])) as { id: string }[];
+    expect(inboxAfter.map((item) => item.id)).toEqual([draftId, pendingId, queuedId]);
+    await runTask(root, ["claim-user", draftId, "worker", "--read-only"]);
+    const claimed = await taskById(draftId);
+    expect(claimed.status).toBe("active");
+    expect(
+      (
+        await put(editUrl, {
+          title: "旧编辑",
+          input: "覆盖已领取",
+          expectedUpdatedAt: claimed.updatedAt,
+        })
+      ).status,
+    ).toBe(409);
+    expect((await post(confirmUrl, { ids: [draftId] })).status).toBe(409);
+    await runTask(root, ["claim-user", queuedId, "worker", "--read-only"]);
+    await runTask(root, ["done", queuedId, "worker"]);
+    const followId = "user-" + crypto.randomUUID();
+    expect(
+      (
+        await post(url, {
+          id: followId,
+          title: "后续草稿",
+          input: "继续完善",
+          fromTaskId: pendingId,
+        })
+      ).status,
+    ).toBe(409);
+    const follow = await post(url, {
+      id: followId,
+      title: "后续草稿",
+      input: "继续完善",
+      fromTaskId: queuedId,
+    });
+    expect(follow.status).toBe(201);
+    expect(await follow.json()).toEqual({ id: followId });
+    expect(await taskById(followId)).toMatchObject({
+      source: "user",
+      status: "draft",
+      owner: "",
+      displayName: "后续草稿",
+    });
+    expect(await taskById(queuedId)).toMatchObject({ status: "done", owner: "worker" });
+    expect(await (await fetch(url + "/" + followId, { headers })).json()).toEqual({
+      id: followId,
+      input: "继续完善",
+    });
+    expect(
+      ((await runTask(root, ["user-inbox"])) as { id: string }[]).map((item) => item.id),
+    ).not.toContain(followId);
+    expect(
+      (
+        await post(url, {
+          id: "user-" + crypto.randomUUID(),
+          title: "错误后续",
+          input: "x",
+          fromTaskId: queuedId,
+          status: "queued",
+        })
+      ).status,
+    ).toBe(400);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("discovery instruction is directly reusable, numbered and records only confirmed picks", () => {
+  const root = "D:/MY-Project/ranxin";
+  const instruction = discoverTasksInstruction(root);
+  expect(instruction).toContain(`仓库：${root}`);
+  for (const source of [
+    "近期 Git 提交",
+    "未提交改动",
+    "已完成任务的后续空间",
+    "有效待办",
+    "常用项目",
+    "技术偏好",
+    "明确放弃的方向",
+  ])
+    expect(instruction).toContain(source);
+  expect(instruction).toContain("排除重复、已完成、已放弃和过时事项");
+  for (const field of ["短标题", "依据", "预期收益", "估计工作量"])
+    expect(instruction).toContain(field);
+  expect(instruction).toContain("已有问题");
+  expect(instruction).toContain("新创意");
+  expect(instruction).toContain("按编号");
+  expect(instruction).toContain("bun run ai:task user-add");
+  expect(instruction).toContain("用户来源、排队、待分配");
+  expect(instruction).toContain("不要自行录入、领取或执行");
+  expect(instruction).not.toContain("claim-user");
 });
