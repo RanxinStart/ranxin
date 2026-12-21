@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { ImageIcon, Loader2, RefreshCw, Save, Shuffle, ShuffleIcon, Upload } from "@lucide/vue";
+import {
+  ImageIcon,
+  Loader2,
+  RefreshCw,
+  Save,
+  Search,
+  Shuffle,
+  ShuffleIcon,
+  Upload,
+} from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { nextTick, onMounted, ref } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
@@ -8,9 +17,13 @@ import { useToast } from "@/composables/useToast";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import SavedImagesPanel from "./components/SavedImagesPanel.vue";
 import {
+  buildConnectionMap,
   buildPermutation,
+  connectionSmoothness,
   deobfuscateImageData,
+  type GilbertConnectionMap,
   obfuscateImageData,
+  searchStep,
 } from "./composables/useGilbert";
 import { type GilbertImage, useGilbertImages } from "./composables/useGilbertImages";
 
@@ -26,11 +39,21 @@ const canvasEl = ref<HTMLCanvasElement | null>(null);
 const fileInputEl = ref<HTMLInputElement | null>(null);
 
 /** 置换缓存（按尺寸：同尺寸图像曲线确定，重复操作零重建成本） */
-let permCache: { key: string; perm: Uint32Array } | null = null;
+let permCache: {
+  key: string;
+  perm: Uint32Array;
+  connections: GilbertConnectionMap;
+} | null = null;
 
 /** processing: null 空闲；'obfuscate' | 'deobfuscate' 置换中 */
 const processing = ref<null | "obfuscate" | "deobfuscate">(null);
 const saving = ref(false);
+/** 自动寻找：最多 50 轮，逐轮校验块连接处平滑度 */
+const MAX_AUTO_ROUNDS = 50;
+const autoRunning = ref(false);
+const autoCancel = ref(false);
+const autoRound = ref(0);
+const autoMessage = ref("");
 /** 上次置换耗时（ms） */
 const lastDuration = ref<number | null>(null);
 const dragOver = ref(false);
@@ -41,8 +64,17 @@ function getPerm(w: number, h: number): Uint32Array {
   const key = `${w}x${h}`;
   if (permCache?.key === key) return permCache.perm;
   const perm = buildPermutation(w, h);
-  permCache = { key, perm };
+  permCache = { key, perm, connections: buildConnectionMap(perm) };
   return perm;
+}
+
+function getConnections(w: number, h: number): GilbertConnectionMap {
+  const key = `${w}x${h}`;
+  if (permCache?.key === key) return permCache.connections;
+  const perm = getPerm(w, h);
+  const connections = buildConnectionMap(perm);
+  permCache = { key, perm, connections };
+  return connections;
 }
 
 /** 双 rAF：让 busy 态 spinner 先渲染上屏，再进入同步重计算 */
@@ -116,7 +148,7 @@ function onDragLeave() {
 // ============ 混淆 / 解混淆 ============
 
 async function applyPermutation(inverse: boolean) {
-  if (!imageData.value || processing.value) return;
+  if (!imageData.value || processing.value || autoRunning.value) return;
   processing.value = inverse ? "deobfuscate" : "obfuscate";
   await nextPaint();
 
@@ -129,6 +161,64 @@ async function applyPermutation(inverse: boolean) {
   lastDuration.value = Math.round(performance.now() - t0);
 
   processing.value = null;
+}
+
+/** 自动寻找正常图：双向各跑一轮检测骤降，未命中则沿解混淆方向推进 */
+async function autoFind() {
+  if (!imageData.value || processing.value || autoRunning.value) return;
+  autoRunning.value = true;
+  autoCancel.value = false;
+  autoRound.value = 0;
+  autoMessage.value = "";
+  const t0 = performance.now();
+  try {
+    const initial = imageData.value;
+    const perm = getPerm(initial.width, initial.height);
+    const connections = getConnections(initial.width, initial.height);
+    const initialScore = connectionSmoothness(initial, connections);
+    const probe = obfuscateImageData(initial, perm);
+    const probeScore = connectionSmoothness(probe, connections);
+
+    let current = initial;
+    let applied = 0;
+    let ended = false;
+    if (initialScore < probeScore / 2) {
+      autoMessage.value = "当前已是正常图，无需寻找";
+    } else {
+      while (applied < MAX_AUTO_ROUNDS) {
+        if (autoCancel.value) break;
+        await nextPaint();
+        const baseline = connectionSmoothness(current, connections);
+        const step = searchStep(current, perm, connections, baseline);
+        current = step.next;
+        applied++;
+        autoRound.value = applied;
+        imageData.value = current;
+        renderCanvas();
+        if (!step.found) continue;
+
+        const keepGoing = await useConfirm({
+          title: "检测到疑似正常图片",
+          message: `第 ${applied} 轮检测到块连接处色差骤降，当前结果看起来正常。是否判定为误判并继续寻找？`,
+          confirmText: "误判继续",
+          cancelText: "结束",
+          variant: "info",
+        });
+        if (!keepGoing) {
+          ended = true;
+          break;
+        }
+      }
+      autoMessage.value = autoCancel.value
+        ? `已手动停止（第 ${applied} 轮）`
+        : ended
+          ? `已结束（第 ${applied} 轮）`
+          : `已跑满 ${MAX_AUTO_ROUNDS} 轮，未确认正常`;
+    }
+    lastDuration.value = Math.round(performance.now() - t0);
+  } finally {
+    autoRunning.value = false;
+  }
 }
 
 // ============ 保存到 COS ============
@@ -248,7 +338,7 @@ onMounted(() => {
           <button
             type="button"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
-            :disabled="processing !== null || saving"
+            :disabled="processing !== null || saving || autoRunning"
             @click="fileInputEl?.click()"
           >
             <RefreshCw class="w-4 h-4" />
@@ -258,7 +348,7 @@ onMounted(() => {
           <button
             type="button"
             class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sakura hover:bg-sakura-deep shadow-sakura-glow transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving"
+            :disabled="processing !== null || saving || autoRunning"
             @click="applyPermutation(false)"
           >
             <Loader2 v-if="processing === 'obfuscate'" class="w-4 h-4 animate-spin" />
@@ -269,7 +359,7 @@ onMounted(() => {
           <button
             type="button"
             class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sky hover:bg-sky/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving"
+            :disabled="processing !== null || saving || autoRunning"
             @click="applyPermutation(true)"
           >
             <Loader2 v-if="processing === 'deobfuscate'" class="w-4 h-4 animate-spin" />
@@ -279,8 +369,28 @@ onMounted(() => {
 
           <button
             type="button"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="processing !== null || saving || autoRunning"
+            @click="autoFind"
+          >
+            <Loader2 v-if="autoRunning" class="w-4 h-4 animate-spin" />
+            <Search v-else class="w-4 h-4" />
+            {{ autoRunning ? `寻找中 ${autoRound}/${MAX_AUTO_ROUNDS}` : "自动寻找" }}
+          </button>
+
+          <button
+            v-if="autoRunning"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
+            @click="autoCancel = true"
+          >
+            停止寻找
+          </button>
+
+          <button
+            type="button"
             class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving"
+            :disabled="processing !== null || saving || autoRunning"
             @click="saveCurrent"
           >
             <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
@@ -295,6 +405,7 @@ onMounted(() => {
             <span v-if="lastDuration !== null" class="text-sakura-deep font-medium"
               >上次操作 {{ lastDuration }}ms</span
             >
+            <span v-if="autoMessage" class="text-sakura-deep font-medium">{{ autoMessage }}</span>
           </div>
         </div>
 
@@ -303,6 +414,8 @@ onMounted(() => {
           每点一次，全部像素沿 Gilbert
           曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
           两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
+          「自动寻找」最多跑 50
+          轮，每轮检查块连接处色差是否骤降，检测到停止时可选误判继续或结束，也可随时手动停止；
           保存导出为无损 PNG。对 JPEG 等有损格式来源的图片会有轻微色差。
         </p>
       </div>

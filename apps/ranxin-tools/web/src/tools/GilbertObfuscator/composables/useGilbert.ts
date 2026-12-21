@@ -283,6 +283,105 @@ export function deobfuscateImageData(src: ImageData, perm: Uint32Array): ImageDa
 }
 
 // ============================================================
+// 自动寻找正常图片：块连接处平滑度与双向搜索
+// ============================================================
+
+/** 曲线相邻关系：光栅下标 → 曲线上一步 / 下一步的像素光栅下标 */
+export interface GilbertConnectionMap {
+  prev: Uint32Array;
+  next: Uint32Array;
+}
+
+/** 预计算每个像素在 Gilbert 曲线上的前后邻居，供每轮平滑度校验复用 */
+export function buildConnectionMap(perm: Uint32Array): GilbertConnectionMap {
+  const n = perm.length;
+  const prev = new Uint32Array(n);
+  const next = new Uint32Array(n);
+  for (let d = 0; d < n; d++) {
+    const r = perm[d];
+    next[r] = perm[(d + 1) % n];
+    prev[r] = perm[(d - 1 + n) % n];
+  }
+  return { prev, next };
+}
+
+/**
+ * 块连接处平滑度：只统计「光栅相邻但曲线上不相邻」的像素对。
+ *
+ * 曲线上相邻的两像素在混淆前后都来自原图相邻位置，无法区分是否正常；
+ * 其余相邻对在混淆后会被沿曲线搬到原图远处，只有恢复到正常图时才重新平滑。
+ * 返回每对 RGB 绝对差的平均值，越小越接近正常图。
+ */
+export function connectionSmoothness(src: ImageData, map: GilbertConnectionMap): number {
+  const { width: w, height: h, data } = src;
+  const { prev, next } = map;
+  let sum = 0;
+  let count = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const r = y * w + x;
+      const i = r * 4;
+      if (x + 1 < w) {
+        const r2 = r + 1;
+        if (r2 !== next[r] && r2 !== prev[r]) {
+          const j = r2 * 4;
+          sum +=
+            Math.abs(data[i] - data[j]) +
+            Math.abs(data[i + 1] - data[j + 1]) +
+            Math.abs(data[i + 2] - data[j + 2]);
+          count++;
+        }
+      }
+      if (y + 1 < h) {
+        const r2 = r + w;
+        if (r2 !== next[r] && r2 !== prev[r]) {
+          const j = r2 * 4;
+          sum +=
+            Math.abs(data[i] - data[j]) +
+            Math.abs(data[i + 1] - data[j + 1]) +
+            Math.abs(data[i + 2] - data[j + 2]);
+          count++;
+        }
+      }
+    }
+  }
+  return count === 0 ? 0 : sum / count;
+}
+
+/** 一轮搜索结果：某一方向出现骤降即为正常；否则沿主方向继续 */
+export interface SearchStep {
+  next: ImageData;
+  score: number;
+  found: boolean;
+}
+
+/**
+ * 双向各跑一轮检测骤降，命中时返回该方向结果。
+ *
+ * 块连接处色差在非正常态几乎恒定，只在恢复那一刻大幅下降，因此不能用
+ * 「比上一轮更低」判定；这里用相对当前基线的一半作为骤降阈值，无固定阈值。
+ * 未命中时沿 direction 主方向推进，避免两个方向来回游走。
+ */
+export function searchStep(
+  current: ImageData,
+  perm: Uint32Array,
+  map: GilbertConnectionMap,
+  baselineScore: number,
+  direction: 1 | -1 = -1,
+): SearchStep {
+  const forward = obfuscateImageData(current, perm);
+  const backward = deobfuscateImageData(current, perm);
+  const forwardScore = connectionSmoothness(forward, map);
+  const backwardScore = connectionSmoothness(backward, map);
+  const drop = baselineScore / 2;
+  if (forwardScore < drop) return { next: forward, score: forwardScore, found: true };
+  if (backwardScore < drop) return { next: backward, score: backwardScore, found: true };
+  const next = direction === 1 ? forward : backward;
+  const score = direction === 1 ? forwardScore : backwardScore;
+  return { next, score, found: false };
+}
+
+// ============================================================
 // 保存文件名生成
 // ============================================================
 
