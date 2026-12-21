@@ -43,6 +43,7 @@ export function createEngine(instance: WebAssembly.Instance, width: number, heig
 
 export type Engine = ReturnType<typeof createEngine>;
 export const MAX_AUTO_ROUNDS = 50;
+export const MAX_CANDIDATES = MAX_AUTO_ROUNDS * 2;
 
 // Always score offsets from the original image. Keep both frontiers across pauses.
 export function* search(engine: Engine, skipInitial: boolean) {
@@ -61,11 +62,12 @@ export function* search(engine: Engine, skipInitial: boolean) {
       previous[side] = score;
     }
     if (!candidates.length) return;
+    const checked = visited.size - 1; // 初始图仅作基准，不计入候选。
     candidates.sort((a, b) => a.score - b.score);
     if (round === 1 && !skipInitial && initial < candidates[0].score * NORMAL_DROP_RATIO)
-      yield { position: 0, score: initial, found: true, more: true };
+      yield { checked, position: 0, score: initial, found: true, more: true };
     const [best, other] = candidates;
-    yield { ...best, more: !!other?.found };
-    if (other?.found) yield { ...other, more: false };
+    yield { checked, ...best, more: !!other?.found };
+    if (other?.found) yield { checked, ...other, more: false };
   }
 }

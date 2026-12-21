@@ -17,7 +17,7 @@ import { useToast } from "@/composables/useToast";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import SavedImagesPanel from "./components/SavedImagesPanel.vue";
 import { type GilbertImage, useGilbertImages } from "./composables/useGilbertImages";
-import { createEngine, type Engine, MAX_AUTO_ROUNDS, search } from "./engine";
+import { createEngine, type Engine, MAX_AUTO_ROUNDS, MAX_CANDIDATES, search } from "./engine";
 import initWasm from "./gilbert.wasm?init";
 
 const toast = useToast();
@@ -56,9 +56,10 @@ const saving = ref(false);
 const autoRunning = ref(false);
 const autoPaused = ref(false);
 const autoCancel = ref(false);
-/** 用户点「结束」后再次搜索：跳过当前是否已正常的预检，直接从当前图跑 A-1 / A+1 */
+/** 用户点「还原成功」后再次搜索：跳过当前是否已正常的预检，直接从当前图跑 A-1 / A+1 */
 const autoSkipInitialCheck = ref(false);
 const autoRound = ref(0);
+const checkedCount = ref(0);
 const autoMessage = ref("");
 /** 当前块连接处色差，供纯色图片确认置换是否真的在推进 */
 const autoScore = ref<number | null>(null);
@@ -186,9 +187,10 @@ async function runAutoSearch() {
     while (!autoCancel.value && !disposed && engine) {
       const step = steps.next();
       if (step.done) {
-        autoMessage.value = `已检查 ${autoRound.value} 轮，未确认正常`;
+        autoMessage.value = `已检查 ${checkedCount.value} 个候选，未确认正常`;
         return;
       }
+      checkedCount.value = step.value.checked;
       moreInRound = step.value.more;
       const { position, score, found } = step.value;
       autoRound.value = Math.abs(position);
@@ -203,8 +205,8 @@ async function runAutoSearch() {
         autoPaused.value = true;
         autoMessage.value =
           position === 0
-            ? "当前图片疑似正常，可继续寻找或结束"
-            : `${position < 0 ? "解混淆" : "混淆"} ${autoRound.value} 轮后疑似正常，请选择误判继续或结束`;
+            ? "当前图片疑似正常，请确认还原结果"
+            : `${position < 0 ? "解混淆" : "混淆"} ${autoRound.value} 轮后疑似正常，请确认还原结果`;
         return;
       }
       await nextPaint();
@@ -212,7 +214,7 @@ async function runAutoSearch() {
   } catch (err) {
     toast.error(err instanceof Error ? err.message : "自动寻找失败");
   } finally {
-    if (autoCancel.value) autoMessage.value = `已手动停止（第 ${autoRound.value} 轮）`;
+    if (autoCancel.value) autoMessage.value = `已手动停止（已检查 ${checkedCount.value} 个候选）`;
     if (!autoPaused.value) {
       autoRunning.value = false;
       steps = undefined;
@@ -223,6 +225,7 @@ async function runAutoSearch() {
 
 function autoFind() {
   if (!imageData.value || processing.value || autoRunning.value) return;
+  checkedCount.value = 0;
   autoRound.value = 0;
   autoScore.value = null;
   autoSignature.value = "";
@@ -234,6 +237,7 @@ function continueAutoSearch() {
   if (!moreInRound && autoRound.value >= MAX_AUTO_ROUNDS) {
     steps = undefined;
     autoSkipInitialCheck.value = true;
+    checkedCount.value = 0;
     autoRound.value = 0;
   }
   void runAutoSearch();
@@ -244,7 +248,7 @@ function endAutoSearch() {
   autoPaused.value = false;
   autoRunning.value = false;
   autoSkipInitialCheck.value = true;
-  autoMessage.value = `已结束（第 ${autoRound.value} 轮）`;
+  autoMessage.value = `还原成功（已检查 ${checkedCount.value} 个候选）`;
 }
 
 // ============ 保存到 COS ============
@@ -406,8 +410,8 @@ onMounted(() => {
               {{
                 autoRunning
                   ? autoPaused
-                    ? `已暂停 ${autoRound}/${MAX_AUTO_ROUNDS}`
-                    : `寻找中 ${autoRound}/${MAX_AUTO_ROUNDS}`
+                    ? `已暂停 ${checkedCount}/${MAX_CANDIDATES}`
+                    : `寻找中 ${checkedCount}/${MAX_CANDIDATES}`
                   : "自动寻找"
               }}
             </button>
@@ -434,7 +438,7 @@ onMounted(() => {
                 class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
                 @click="endAutoSearch"
               >
-                结束
+                还原成功
               </button>
             </div>
           </div>
@@ -470,8 +474,9 @@ onMounted(() => {
           每点一次，全部像素沿 Gilbert
           曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
           两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
-          「自动寻找」从当前图向两个方向最多各找 50
-          轮，每轮检查块连接处色差是否骤降，检测到停止时在按钮列原地选误判继续或结束，不弹框遮挡图片，也可随时手动停止；
+          「自动寻找」向前、向后各搜 {{ MAX_AUTO_ROUNDS }} 轮，最多检查
+          {{ MAX_CANDIDATES }}
+          个候选。发现疑似正常的图片时，可选「误判继续」或「还原成功」。搜索中可随时手动停止。
           保存导出为无损 PNG。对 JPEG 等有损格式来源的图片会有轻微色差。
         </p>
       </div>

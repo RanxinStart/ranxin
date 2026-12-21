@@ -61,6 +61,7 @@ test("正反向均可找到多轮移位的原图，继续不会返回已拒绝�
     for (let i = 0; i < Math.abs(rounds); i++) data = permutePixels(data, perm, rounds < 0);
     prepare(data);
     const results = [...search(engine, false)];
+    expect(results.at(-1)?.checked).toBe(100);
     const match = results.find((r) => r.found);
     expect(match?.position).toBe(rounds === 0 ? 0 : -rounds);
     expect(new Uint32Array(engine.render(match?.position ?? 0).data.buffer)).toEqual(src);
@@ -71,7 +72,7 @@ test("短周期不重复，纯色不误报", () => {
   const { engine, src, prepare } = fixture(2, 2);
   prepare(src.fill(0));
   expect([...search(engine, false)]).toEqual([
-    { position: -1, score: 0, found: false, more: false },
+    { checked: 1, position: -1, score: 0, found: false, more: false },
   ]);
 });
 
@@ -90,7 +91,7 @@ test("大图抽样能识别参考实现混淆后的原图", () => {
 test("同轮先展示色差更小的候选，误判继续展示另一方向", () => {
   const { engine } = fixture(123, 87);
   const steps = search({ ...engine, score: (r) => (r === 1 ? 5 : r === -1 ? 10 : 30) }, false);
-  expect(steps.next().value).toMatchObject({ position: 1, found: true, more: true });
-  expect(steps.next().value).toMatchObject({ position: -1, found: true, more: false });
-  expect(steps.next().value).toMatchObject({ position: -2, found: false });
+  expect(steps.next().value).toMatchObject({ checked: 2, position: 1, found: true, more: true });
+  expect(steps.next().value).toMatchObject({ checked: 2, position: -1, found: true, more: false });
+  expect(steps.next().value).toMatchObject({ checked: 4, position: -2, found: false });
 });
