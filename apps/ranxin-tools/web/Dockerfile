@@ -16,4 +16,6 @@ RUN bun --bun run check && bun --bun run build
 FROM nginx:alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
+# 构建机 umask 可能使静态资源为 600，nginx worker 非 root 无法读取，显式放开读权限
+RUN chmod -R a+rX /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
