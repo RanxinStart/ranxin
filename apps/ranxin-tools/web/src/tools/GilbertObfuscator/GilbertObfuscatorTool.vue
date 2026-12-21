@@ -10,23 +10,15 @@ import {
   Upload,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { nextTick, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
 import { useToast } from "@/composables/useToast";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import SavedImagesPanel from "./components/SavedImagesPanel.vue";
-import {
-  buildConnectionMap,
-  buildPermutation,
-  connectionSmoothness,
-  deobfuscateImageData,
-  type GilbertConnectionMap,
-  NORMAL_DROP_RATIO,
-  obfuscateImageData,
-  searchStep,
-} from "./composables/useGilbert";
 import { type GilbertImage, useGilbertImages } from "./composables/useGilbertImages";
+import { createEngine, type Engine, MAX_AUTO_ROUNDS, search } from "./engine";
+import initWasm from "./gilbert.wasm?init";
 
 const toast = useToast();
 const { images, loading: imagesLoading, refresh, savePng, remove } = useGilbertImages();
@@ -39,44 +31,51 @@ const imageInfo = ref<{ name: string; width: number; height: number } | null>(nu
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const fileInputEl = ref<HTMLInputElement | null>(null);
 
-/** 置换缓存（按尺寸：同尺寸图像曲线确定，重复操作零重建成本） */
-let permCache: {
-  key: string;
-  perm: Uint32Array;
-  connections: GilbertConnectionMap;
-} | null = null;
+let engine: Engine | undefined;
+let steps: ReturnType<typeof search> | undefined;
+let disposed = false;
+let moreInRound = false;
+onBeforeUnmount(() => {
+  disposed = true;
+  autoCancel.value = true;
+  steps = undefined;
+  engine = undefined;
+});
+
+async function prepare(data: ImageData) {
+  if (engine?.width !== data.width || engine.height !== data.height) {
+    engine = createEngine(await initWasm(), data.width, data.height);
+  }
+  engine.prepare(data);
+  return engine;
+}
 
 /** processing: null 空闲；'obfuscate' | 'deobfuscate' 置换中 */
 const processing = ref<null | "obfuscate" | "deobfuscate">(null);
 const saving = ref(false);
-/** 自动寻找：最多 50 轮，逐轮校验块连接处平滑度 */
-const MAX_AUTO_ROUNDS = 50;
 const autoRunning = ref(false);
 const autoPaused = ref(false);
 const autoCancel = ref(false);
+/** 用户点「结束」后再次搜索：跳过当前是否已正常的预检，直接从当前图跑 A-1 / A+1 */
+const autoSkipInitialCheck = ref(false);
 const autoRound = ref(0);
 const autoMessage = ref("");
+/** 当前块连接处色差，供纯色图片确认置换是否真的在推进 */
+const autoScore = ref<number | null>(null);
+/** 当前图片前若干字节的签名，用于确认像素是否真的在变 */
+const autoSignature = ref("");
 /** 上次置换耗时（ms） */
 const lastDuration = ref<number | null>(null);
 const dragOver = ref(false);
 
 const pixelCount = ref(0);
 
-function getPerm(w: number, h: number): Uint32Array {
-  const key = `${w}x${h}`;
-  if (permCache?.key === key) return permCache.perm;
-  const perm = buildPermutation(w, h);
-  permCache = { key, perm, connections: buildConnectionMap(perm) };
-  return perm;
-}
-
-function getConnections(w: number, h: number): GilbertConnectionMap {
-  const key = `${w}x${h}`;
-  if (permCache?.key === key) return permCache.connections;
-  const perm = getPerm(w, h);
-  const connections = buildConnectionMap(perm);
-  permCache = { key, perm, connections };
-  return connections;
+function resetSearch() {
+  autoMessage.value = "";
+  autoSignature.value = "";
+  autoScore.value = null;
+  autoSkipInitialCheck.value = false;
+  steps = undefined;
 }
 
 /** 双 rAF：让 busy 态 spinner 先渲染上屏，再进入同步重计算 */
@@ -110,6 +109,9 @@ async function loadImage(file: File) {
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
 
+    if (disposed || processing.value || autoRunning.value) return;
+    resetSearch();
+    if (engine?.width !== canvas.width || engine.height !== canvas.height) engine = undefined;
     imageData.value = ctx.getImageData(0, 0, canvas.width, canvas.height);
     imageInfo.value = { name: file.name, width: canvas.width, height: canvas.height };
     pixelCount.value = canvas.width * canvas.height;
@@ -152,89 +154,96 @@ function onDragLeave() {
 async function applyPermutation(inverse: boolean) {
   if (!imageData.value || processing.value || autoRunning.value) return;
   processing.value = inverse ? "deobfuscate" : "obfuscate";
-  await nextPaint();
-
+  resetSearch();
   const t0 = performance.now();
-  const perm = getPerm(imageData.value.width, imageData.value.height);
-  imageData.value = inverse
-    ? deobfuscateImageData(imageData.value, perm)
-    : obfuscateImageData(imageData.value, perm);
-  renderCanvas();
-  lastDuration.value = Math.round(performance.now() - t0);
-
-  processing.value = null;
-}
-
-/** 逐轮推进搜索；命中骤降时暂停并内联等待用户选择，不弹框遮挡图片 */
-async function runAutoSearch() {
-  autoPaused.value = false;
-  while (autoRound.value < MAX_AUTO_ROUNDS) {
-    if (autoCancel.value) break;
+  try {
     await nextPaint();
-    const data = imageData.value;
-    if (!data) break;
-    const perm = getPerm(data.width, data.height);
-    const connections = getConnections(data.width, data.height);
-    const baseline = connectionSmoothness(data, connections);
-    const step = searchStep(data, perm, connections, baseline);
-    imageData.value = step.next;
-    autoRound.value++;
+    const current = await prepare(imageData.value);
+    imageData.value = current.render(inverse ? -1 : 1);
     renderCanvas();
-    if (step.found) {
-      autoPaused.value = true;
-      autoMessage.value = `第 ${autoRound.value} 轮检测到疑似正常，请选择误判继续或结束`;
-      return;
-    }
-  }
-  if (!autoPaused.value) {
-    autoRunning.value = false;
-    autoMessage.value = autoCancel.value
-      ? `已手动停止（第 ${autoRound.value} 轮）`
-      : `已跑满 ${MAX_AUTO_ROUNDS} 轮，未确认正常`;
+    lastDuration.value = Math.round(performance.now() - t0);
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "图片置换失败");
+  } finally {
+    processing.value = null;
   }
 }
 
-/** 自动寻找正常图：先探测当前是否已正常，再逐轮搜索 */
-async function autoFind() {
-  if (!imageData.value || processing.value || autoRunning.value) return;
+async function runAutoSearch() {
+  const t0 = performance.now();
   autoRunning.value = true;
   autoPaused.value = false;
   autoCancel.value = false;
-  autoRound.value = 0;
   autoMessage.value = "";
-  const t0 = performance.now();
   try {
-    const initial = imageData.value;
-    const perm = getPerm(initial.width, initial.height);
-    const connections = getConnections(initial.width, initial.height);
-    const initialScore = connectionSmoothness(initial, connections);
-    const probe = obfuscateImageData(initial, perm);
-    const probeScore = connectionSmoothness(probe, connections);
-    if (initialScore < probeScore * NORMAL_DROP_RATIO) {
-      autoMessage.value = "当前已是正常图，无需寻找";
-      autoRunning.value = false;
-      return;
+    await nextPaint();
+    if (!imageData.value || autoCancel.value) return;
+    if (!steps) {
+      const current = await prepare(imageData.value);
+      steps = search(current, autoSkipInitialCheck.value);
+      autoSkipInitialCheck.value = false;
     }
-    await runAutoSearch();
+    while (!autoCancel.value && !disposed && engine) {
+      const step = steps.next();
+      if (step.done) {
+        autoMessage.value = `已检查 ${autoRound.value} 轮，未确认正常`;
+        return;
+      }
+      moreInRound = step.value.more;
+      const { position, score, found } = step.value;
+      autoRound.value = Math.abs(position);
+      autoScore.value = score;
+      const data = engine.render(position);
+      imageData.value = data;
+      autoSignature.value = Array.from(data.data.slice(0, 8))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      renderCanvas();
+      if (found) {
+        autoPaused.value = true;
+        autoMessage.value =
+          position === 0
+            ? "当前图片疑似正常，可继续寻找或结束"
+            : `${position < 0 ? "解混淆" : "混淆"} ${autoRound.value} 轮后疑似正常，请选择误判继续或结束`;
+        return;
+      }
+      await nextPaint();
+    }
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "自动寻找失败");
   } finally {
-    if (!autoPaused.value) autoRunning.value = false;
+    if (autoCancel.value) autoMessage.value = `已手动停止（第 ${autoRound.value} 轮）`;
+    if (!autoPaused.value) {
+      autoRunning.value = false;
+      steps = undefined;
+    }
     lastDuration.value = Math.round(performance.now() - t0);
   }
 }
 
-/** 用户判定为误判：从当前图片继续找，仍受 50 轮上限约束 */
-function continueAutoSearch() {
-  if (!autoPaused.value) return;
-  autoPaused.value = false;
-  autoMessage.value = "";
+function autoFind() {
+  if (!imageData.value || processing.value || autoRunning.value) return;
+  autoRound.value = 0;
+  autoScore.value = null;
+  autoSignature.value = "";
   void runAutoSearch();
 }
 
-/** 用户确认结束：保留当前图片并退出自动寻找 */
+function continueAutoSearch() {
+  if (!autoPaused.value) return;
+  if (!moreInRound && autoRound.value >= MAX_AUTO_ROUNDS) {
+    steps = undefined;
+    autoSkipInitialCheck.value = true;
+    autoRound.value = 0;
+  }
+  void runAutoSearch();
+}
+
 function endAutoSearch() {
+  steps = undefined;
   autoPaused.value = false;
-  autoCancel.value = true;
   autoRunning.value = false;
+  autoSkipInitialCheck.value = true;
   autoMessage.value = `已结束（第 ${autoRound.value} 轮）`;
 }
 
@@ -448,6 +457,10 @@ onMounted(() => {
             <span v-if="lastDuration !== null" class="text-sakura-deep font-medium"
               >上次操作 {{ lastDuration }}ms</span
             >
+            <span v-if="autoScore !== null" class="font-mono"
+              >块连接处色差 {{ autoScore.toFixed(1) }}</span
+            >
+            <span v-if="autoSignature" class="font-mono">像素签名 {{ autoSignature }}</span>
             <span v-if="autoMessage" class="text-sakura-deep font-medium">{{ autoMessage }}</span>
           </div>
         </div>
@@ -457,7 +470,7 @@ onMounted(() => {
           每点一次，全部像素沿 Gilbert
           曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
           两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
-          「自动寻找」最多跑 50
+          「自动寻找」从当前图向两个方向最多各找 50
           轮，每轮检查块连接处色差是否骤降，检测到停止时在按钮列原地选误判继续或结束，不弹框遮挡图片，也可随时手动停止；
           保存导出为无损 PNG。对 JPEG 等有损格式来源的图片会有轻微色差。
         </p>
