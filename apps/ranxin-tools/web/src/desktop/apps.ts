@@ -7,6 +7,7 @@ import {
   Gavel,
   Globe,
   Network,
+  NotebookPen,
   PenLine,
   Shuffle,
   SlidersHorizontal,
@@ -125,6 +126,13 @@ export const apps: Record<AppId, AppDefinition> = {
     icon: FileArchive,
     color: "#0ea5e9",
     component: () => import("@/tools/ImageCompressor/ImageCompressorApp.vue"),
+  },
+  memo: {
+    id: "memo",
+    name: "备忘录",
+    icon: NotebookPen,
+    color: "#e0a458",
+    component: () => import("@/tools/Memo/MemoApp.vue"),
   },
 };
 

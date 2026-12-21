@@ -9,6 +9,7 @@ pub mod gilbert_image;
 pub mod config_hub;
 pub mod auth;
 pub mod prompt_composer;
+pub mod memo;
 
 use axum::{
     routing::get,
@@ -116,6 +117,14 @@ use crate::AppState;
 /// | POST   | /api/gilbert-images/upload-url | 签发时间戳命名上传预签名 URL（仅 PNG）      |
 /// | POST   | /api/gilbert-images            | 注册保存记录（HEAD COS 权威校验后幂等写入） |
 /// | DELETE | /api/gilbert-images/{id}       | 删除保存记录（COS 对象保留）               |
+///
+/// ## 备忘录 (/api/memos)
+/// | 方法   | 路径                | 说明         |
+/// |--------|---------------------|--------------|
+/// | GET    | /api/memos          | 备忘录列表（时间倒序）|
+/// | POST   | /api/memos          | 新增备忘录    |
+/// | PUT    | /api/memos/{id}     | 更新备忘录    |
+/// | DELETE | /api/memos/{id}     | 删除备忘录    |
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { "OK" }))
@@ -129,5 +138,6 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/uploads", upload::routes())
         .nest("/reference-images", reference_image::routes())
         .nest("/gilbert-images", gilbert_image::routes())
+        .nest("/memos", memo::routes())
         .nest("/cfg", config_hub::admin_routes())
 }

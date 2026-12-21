@@ -13,7 +13,8 @@ export type AppId =
   | "config-hub"
   | "clipboard-tray"
   | "browser"
-  | "image-compressor";
+  | "image-compressor"
+  | "memo";
 export interface AppDefinition {
   id: AppId;
   name: string;
