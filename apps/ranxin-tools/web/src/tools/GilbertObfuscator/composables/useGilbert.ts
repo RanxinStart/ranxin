@@ -348,6 +348,13 @@ export function connectionSmoothness(src: ImageData, map: GilbertConnectionMap):
   return count === 0 ? 0 : sum / count;
 }
 
+/**
+ * 判定「正常」的相对阈值：候选色差低于当前基线该比例即认为恢复。
+ * 0.5 对大面积白底/黑白块图片过严（正常态与混淆态色差可能只差两三成），
+ * 0.75 在渐变、白底彩块、条纹、棋盘格样例中都能命中，随机噪声图不误判。
+ */
+export const NORMAL_DROP_RATIO = 0.75;
+
 /** 一轮搜索结果：某一方向出现骤降即为正常；否则沿主方向继续 */
 export interface SearchStep {
   next: ImageData;
@@ -359,7 +366,7 @@ export interface SearchStep {
  * 双向各跑一轮检测骤降，命中时返回该方向结果。
  *
  * 块连接处色差在非正常态几乎恒定，只在恢复那一刻大幅下降，因此不能用
- * 「比上一轮更低」判定；这里用相对当前基线的一半作为骤降阈值，无固定阈值。
+ * 「比上一轮更低」判定；这里用相对当前基线的比例阈值，无固定阈值。
  * 未命中时沿 direction 主方向推进，避免两个方向来回游走。
  */
 export function searchStep(
@@ -373,7 +380,7 @@ export function searchStep(
   const backward = deobfuscateImageData(current, perm);
   const forwardScore = connectionSmoothness(forward, map);
   const backwardScore = connectionSmoothness(backward, map);
-  const drop = baselineScore / 2;
+  const drop = baselineScore * NORMAL_DROP_RATIO;
   if (forwardScore < drop) return { next: forward, score: forwardScore, found: true };
   if (backwardScore < drop) return { next: backward, score: backwardScore, found: true };
   const next = direction === 1 ? forward : backward;

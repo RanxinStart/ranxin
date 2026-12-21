@@ -86,3 +86,32 @@ test("块连接处色差：混淆后升高，双向搜索可在 50 轮内还原"
   expect(applied).toBe(3);
   expect(Array.from(current.data)).toEqual(Array.from(clean.data));
 });
+
+test("大面积白底黑白块图片也能在 50 轮内还原", () => {
+  const w = 64;
+  const h = 64;
+  const data = Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => {
+    const p = i / 4;
+    const x = p % w;
+    const y = Math.floor(p / w);
+    const black = ((x >> 4) + (y >> 4)) % 2 === 0;
+    const v = black ? 0 : 255;
+    return i % 4 === 3 ? 255 : v;
+  });
+  const clean = new TestImageData(data, w, h) as unknown as ImageData;
+  const perm = buildPermutation(w, h);
+  const map = buildConnectionMap(perm);
+
+  let current = clean;
+  for (let i = 0; i < 3; i++) current = obfuscateImageData(current, perm);
+  let applied = 0;
+  for (let round = 0; round < 50; round++) {
+    const baseline = connectionSmoothness(current, map);
+    const step = searchStep(current, perm, map, baseline);
+    current = step.next;
+    applied++;
+    if (step.found) break;
+  }
+  expect(applied).toBe(3);
+  expect(Array.from(current.data)).toEqual(Array.from(clean.data));
+});

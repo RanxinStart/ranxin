@@ -22,6 +22,7 @@ import {
   connectionSmoothness,
   deobfuscateImageData,
   type GilbertConnectionMap,
+  NORMAL_DROP_RATIO,
   obfuscateImageData,
   searchStep,
 } from "./composables/useGilbert";
@@ -182,7 +183,7 @@ async function autoFind() {
     let current = initial;
     let applied = 0;
     let ended = false;
-    if (initialScore < probeScore / 2) {
+    if (initialScore < probeScore * NORMAL_DROP_RATIO) {
       autoMessage.value = "当前已是正常图，无需寻找";
     } else {
       while (applied < MAX_AUTO_ROUNDS) {
