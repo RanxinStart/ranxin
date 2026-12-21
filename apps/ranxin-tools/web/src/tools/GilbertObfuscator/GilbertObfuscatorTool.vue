@@ -52,6 +52,7 @@ const saving = ref(false);
 /** 自动寻找：最多 50 轮，逐轮校验块连接处平滑度 */
 const MAX_AUTO_ROUNDS = 50;
 const autoRunning = ref(false);
+const autoPaused = ref(false);
 const autoCancel = ref(false);
 const autoRound = ref(0);
 const autoMessage = ref("");
@@ -164,10 +165,40 @@ async function applyPermutation(inverse: boolean) {
   processing.value = null;
 }
 
-/** 自动寻找正常图：双向各跑一轮检测骤降，未命中则沿解混淆方向推进 */
+/** 逐轮推进搜索；命中骤降时暂停并内联等待用户选择，不弹框遮挡图片 */
+async function runAutoSearch() {
+  autoPaused.value = false;
+  while (autoRound.value < MAX_AUTO_ROUNDS) {
+    if (autoCancel.value) break;
+    await nextPaint();
+    const data = imageData.value;
+    if (!data) break;
+    const perm = getPerm(data.width, data.height);
+    const connections = getConnections(data.width, data.height);
+    const baseline = connectionSmoothness(data, connections);
+    const step = searchStep(data, perm, connections, baseline);
+    imageData.value = step.next;
+    autoRound.value++;
+    renderCanvas();
+    if (step.found) {
+      autoPaused.value = true;
+      autoMessage.value = `第 ${autoRound.value} 轮检测到疑似正常，请选择误判继续或结束`;
+      return;
+    }
+  }
+  if (!autoPaused.value) {
+    autoRunning.value = false;
+    autoMessage.value = autoCancel.value
+      ? `已手动停止（第 ${autoRound.value} 轮）`
+      : `已跑满 ${MAX_AUTO_ROUNDS} 轮，未确认正常`;
+  }
+}
+
+/** 自动寻找正常图：先探测当前是否已正常，再逐轮搜索 */
 async function autoFind() {
   if (!imageData.value || processing.value || autoRunning.value) return;
   autoRunning.value = true;
+  autoPaused.value = false;
   autoCancel.value = false;
   autoRound.value = 0;
   autoMessage.value = "";
@@ -179,47 +210,32 @@ async function autoFind() {
     const initialScore = connectionSmoothness(initial, connections);
     const probe = obfuscateImageData(initial, perm);
     const probeScore = connectionSmoothness(probe, connections);
-
-    let current = initial;
-    let applied = 0;
-    let ended = false;
     if (initialScore < probeScore * NORMAL_DROP_RATIO) {
       autoMessage.value = "当前已是正常图，无需寻找";
-    } else {
-      while (applied < MAX_AUTO_ROUNDS) {
-        if (autoCancel.value) break;
-        await nextPaint();
-        const baseline = connectionSmoothness(current, connections);
-        const step = searchStep(current, perm, connections, baseline);
-        current = step.next;
-        applied++;
-        autoRound.value = applied;
-        imageData.value = current;
-        renderCanvas();
-        if (!step.found) continue;
-
-        const keepGoing = await useConfirm({
-          title: "检测到疑似正常图片",
-          message: `第 ${applied} 轮检测到块连接处色差骤降，当前结果看起来正常。是否判定为误判并继续寻找？`,
-          confirmText: "误判继续",
-          cancelText: "结束",
-          variant: "info",
-        });
-        if (!keepGoing) {
-          ended = true;
-          break;
-        }
-      }
-      autoMessage.value = autoCancel.value
-        ? `已手动停止（第 ${applied} 轮）`
-        : ended
-          ? `已结束（第 ${applied} 轮）`
-          : `已跑满 ${MAX_AUTO_ROUNDS} 轮，未确认正常`;
+      autoRunning.value = false;
+      return;
     }
-    lastDuration.value = Math.round(performance.now() - t0);
+    await runAutoSearch();
   } finally {
-    autoRunning.value = false;
+    if (!autoPaused.value) autoRunning.value = false;
+    lastDuration.value = Math.round(performance.now() - t0);
   }
+}
+
+/** 用户判定为误判：从当前图片继续找，仍受 50 轮上限约束 */
+function continueAutoSearch() {
+  if (!autoPaused.value) return;
+  autoPaused.value = false;
+  autoMessage.value = "";
+  void runAutoSearch();
+}
+
+/** 用户确认结束：保留当前图片并退出自动寻找 */
+function endAutoSearch() {
+  autoPaused.value = false;
+  autoCancel.value = true;
+  autoRunning.value = false;
+  autoMessage.value = `已结束（第 ${autoRound.value} 轮）`;
 }
 
 // ============ 保存到 COS ============
@@ -368,25 +384,51 @@ onMounted(() => {
             {{ processing === "deobfuscate" ? "上一轮中..." : "上一轮" }}
           </button>
 
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving || autoRunning"
-            @click="autoFind"
-          >
-            <Loader2 v-if="autoRunning" class="w-4 h-4 animate-spin" />
-            <Search v-else class="w-4 h-4" />
-            {{ autoRunning ? `寻找中 ${autoRound}/${MAX_AUTO_ROUNDS}` : "自动寻找" }}
-          </button>
+          <!-- 自动寻找独立成列：检测到停止时原地选择，不弹框遮挡图片 -->
+          <div class="flex flex-col gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              :disabled="processing !== null || saving || autoRunning"
+              @click="autoFind"
+            >
+              <Loader2 v-if="autoRunning && !autoPaused" class="w-4 h-4 animate-spin" />
+              <Search v-else class="w-4 h-4" />
+              {{
+                autoRunning
+                  ? autoPaused
+                    ? `已暂停 ${autoRound}/${MAX_AUTO_ROUNDS}`
+                    : `寻找中 ${autoRound}/${MAX_AUTO_ROUNDS}`
+                  : "自动寻找"
+              }}
+            </button>
 
-          <button
-            v-if="autoRunning"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
-            @click="autoCancel = true"
-          >
-            停止寻找
-          </button>
+            <button
+              v-if="autoRunning && !autoPaused"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-[3px] text-xs font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
+              @click="autoCancel = true"
+            >
+              停止寻找
+            </button>
+
+            <div v-if="autoPaused" class="flex gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors"
+                @click="continueAutoSearch"
+              >
+                误判继续
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
+                @click="endAutoSearch"
+              >
+                结束
+              </button>
+            </div>
+          </div>
 
           <button
             type="button"
@@ -416,7 +458,7 @@ onMounted(() => {
           曲线整体移位一轮（黄金比例步长）。「下一轮」＝通用工具的「混淆」，「上一轮」＝「解混淆」，与它们逐像素兼容、可互解；
           两者互为逆操作，可链式执行（点 N 次下一轮需点 N 次上一轮还原）；
           「自动寻找」最多跑 50
-          轮，每轮检查块连接处色差是否骤降，检测到停止时可选误判继续或结束，也可随时手动停止；
+          轮，每轮检查块连接处色差是否骤降，检测到停止时在按钮列原地选误判继续或结束，不弹框遮挡图片，也可随时手动停止；
           保存导出为无损 PNG。对 JPEG 等有损格式来源的图片会有轻微色差。
         </p>
       </div>
