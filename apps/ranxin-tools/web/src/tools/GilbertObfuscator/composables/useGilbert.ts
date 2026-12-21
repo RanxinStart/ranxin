@@ -273,13 +273,13 @@ export function permutePixels(src: Uint32Array, perm: Uint32Array, inverse: bool
 /** 混淆 ImageData（返回新对象，不改入参） */
 export function obfuscateImageData(src: ImageData, perm: Uint32Array): ImageData {
   const out32 = permutePixels(new Uint32Array(src.data.buffer), perm, false);
-  return new ImageData(new Uint8ClampedArray(out32), src.width, src.height);
+  return new ImageData(new Uint8ClampedArray(out32.buffer as ArrayBuffer), src.width, src.height);
 }
 
 /** 解混淆 ImageData（返回新对象，不改入参） */
 export function deobfuscateImageData(src: ImageData, perm: Uint32Array): ImageData {
   const out32 = permutePixels(new Uint32Array(src.data.buffer), perm, true);
-  return new ImageData(new Uint8ClampedArray(out32), src.width, src.height);
+  return new ImageData(new Uint8ClampedArray(out32.buffer as ArrayBuffer), src.width, src.height);
 }
 
 // ============================================================
