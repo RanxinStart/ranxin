@@ -13,6 +13,7 @@ const appPaths = new Set([
   "/browser",
   "/images",
   "/video",
+  "/settings",
 ]);
 
 function pins(value: string): boolean {

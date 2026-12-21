@@ -7,6 +7,7 @@ import AppButton from "@/components/base/AppButton.vue";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useWindowView } from "@/composables/windowView";
 import { discoverTasksInstruction } from "@/lib/aiTasks";
+import { promptState, renderPrompt } from "@/lib/promptTemplates";
 import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 
 const viewId = useWindowView();
@@ -35,13 +36,11 @@ let lifetime: AbortController | undefined;
 const instruction = computed(() => {
   const root = data.value.repositoryRoot;
   if (!root) return "";
-  return withDesktopEndpoint(
-    `请领取并完成工作台中待分配的用户任务。规则：docs/guides/ai-workflows.md「用户任务收件箱」。\n仓库：${root}`,
-  );
+  return withDesktopEndpoint(renderPrompt("queue-claim") + `\n仓库：${root}`);
 });
 const discoverInstruction = computed(() => {
   const root = data.value.repositoryRoot;
-  return root ? withDesktopEndpoint(discoverTasksInstruction(root)) : "";
+  return root ? withDesktopEndpoint(discoverTasksInstruction(root, promptState.value?.store)) : "";
 });
 onBeforeUnmount(() => lifetime?.abort());
 

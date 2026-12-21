@@ -20,6 +20,7 @@ import {
   Palette,
   PanelsTopLeft,
   Server,
+  Settings,
   Sparkles,
   Terminal,
 } from "@lucide/vue";
@@ -121,6 +122,13 @@ export const desktopApps = [
     colors: "from-[#d991e7] to-[#7250a7]",
     compactSize: { w: 640, h: 460 },
   },
+  {
+    path: "/settings",
+    label: "工作台设置",
+    icon: Settings,
+    colors: "from-[#a4adbd] to-[#596780]",
+    compactSize: { w: 720, h: 520 },
+  },
 ] satisfies RegisteredApp[];
 
 export const desktopPinsKey = "ranxin:v5:desktop:pins:1";
@@ -137,6 +145,7 @@ export const groups = [
   { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
   { name: "开发与协作", paths: ["/services", "/git", "/baselines", "/jobs"] },
   { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
+  { name: "系统", paths: ["/settings"] },
 ];
 
 export function findApp(path: string) {

@@ -12,6 +12,7 @@ import { embeddedBridge } from "@/composables/useEmbeddedBrowser";
 import type { DesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
 import { projectSites } from "@/lib/projectSites";
+import { renderPrompt } from "@/lib/promptTemplates";
 import type { ProjectMap } from "@/types/map";
 
 const CopyInstruction = defineAsyncComponent(
@@ -46,7 +47,7 @@ const current = computed(() =>
   map.value?.nodes.find((n) => n.dir === project.value && n.state !== "archived"),
 );
 const startInstruction = computed(() =>
-  current.value ? `在${current.value.name}项目下完成需求，需求内容：` : "",
+  current.value ? renderPrompt("start-project", { 项目名称: current.value.name }) : "",
 );
 const sites = computed(() => projectSites(current.value));
 const browserError = ref("");

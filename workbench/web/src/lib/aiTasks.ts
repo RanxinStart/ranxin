@@ -1,4 +1,5 @@
 import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
+import { emptyPrompts, type PromptStore, renderBuiltin } from "../../../shared/prompt-templates";
 
 const issues = new Map([
   ["invalid-scope", "检查范围无效，请核对参数和基线。"],
@@ -70,14 +71,16 @@ export function pendingUserTasks(tasks: readonly Task[], order: readonly string[
 }
 
 // 指定任务的领取指令只列出这些 ID 和顺序，复制或调整顺序都不改变任务分配状态。
-export function userTaskClaimInstruction(repositoryRoot: string, ids: readonly string[]) {
-  return [
-    "请按以下顺序领取并完成工作台中的用户任务（只处理这些任务 ID，不换领其他任务）：",
-    ...ids.map((id, index) => `${index + 1}. ${id}`),
-    "若某项已被领取、取消或范围冲突，请说明情况，不自行改用其他任务。",
-    "规则：docs/guides/ai-workflows.md「用户任务收件箱」。",
-    `仓库：${repositoryRoot}`,
-  ].join("\n");
+export function userTaskClaimInstruction(
+  repositoryRoot: string,
+  ids: readonly string[],
+  store: PromptStore = emptyPrompts(),
+) {
+  return (
+    renderBuiltin("queue-order", store, {
+      任务列表: ids.map((id, index) => `${index + 1}. ${id}`).join("\n"),
+    }) + `\n仓库：${repositoryRoot}`
+  );
 }
 
 export function recentTasks(tasks: readonly Task[]) {
@@ -112,17 +115,9 @@ export function queueSummary(data: ActivityDto, now = Date.now()) {
 }
 
 // 发现任务只复制分析指令；分析、挑选和录入都不领取或执行任务。
-export function discoverTasksInstruction(repositoryRoot: string) {
-  return [
-    "请分析当前项目的下一步工作建议。先读根 AGENTS.md 与相关项目规则，只读分析，不修改代码、不领取或执行任务。",
-    `仓库：${repositoryRoot}`,
-    "按项目范围综合以下信息：近期 Git 提交、未提交改动（git status / diff）、已完成任务的后续空间、有效待办（工作台 AI 任务与项目待办）、常用项目、技术偏好与既有约定，以及明确放弃的方向。",
-    "排除重复、已完成、已放弃和过时事项；不要重复已有待分配任务。",
-    "给出编号候选清单（1. 2. 3. …），每项列出：短标题、依据（具体提交、文件、待办或记录）、预期收益、估计工作量（小/中/大），并标注属于「已有问题」还是「新创意」。",
-    "列完后请我按编号挑选（例如回复 1,3）。只有我明确确认的编号才录入，不要自行录入、领取或执行。",
-    "录入确认项时保持用户来源、排队、待分配：",
-    "bun run ai:task user-add <任务ID> <短标题> <输入>",
-    "其中任务ID 为 user- 加随机 UUID；输入保留候选的依据与验收要点，不写凭证。",
-    "规则：docs/guides/ai-workflows.md「用户任务收件箱」。",
-  ].join("\n");
+export function discoverTasksInstruction(
+  repositoryRoot: string,
+  store: PromptStore = emptyPrompts(),
+) {
+  return renderBuiltin("queue-discover", store, { 仓库目录: repositoryRoot });
 }

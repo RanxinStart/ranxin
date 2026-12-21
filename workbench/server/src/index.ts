@@ -7,6 +7,15 @@ import { loadConfig } from "./config.ts";
 const config = loadConfig();
 const desktop = process.argv.includes("--desktop");
 const live = desktop && process.env.WORKBENCH_DESKTOP_MODE === "live";
+const launchBase = process.env.WORKBENCH_DESKTOP_LAUNCH_ROOT;
+if (
+  desktop &&
+  config.port === DESKTOP_PORT &&
+  (live || process.env.WORKBENCH_DESKTOP_MODE === "built") &&
+  launchBase
+) {
+  config.desktopLaunch = { base: launchBase, mode: live ? "live" : "built" };
+}
 // 仅正式桌面启动链（含其 live 模式）接入本机偏好，普通开发和独立服务不读取用户目录。
 const local = process.env.LOCALAPPDATA;
 if (

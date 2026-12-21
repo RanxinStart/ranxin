@@ -1,5 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { DesktopMode } from "../../shared/desktop-mode-types.ts";
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const defaultRoot = resolve(sourceDir, "../..");
@@ -13,6 +14,7 @@ export interface WorkbenchConfig {
   webDist: string;
   servicesBase?: string;
   desktopProfileBase?: string;
+  desktopLaunch?: { base: string; mode: DesktopMode };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkbenchConfig {

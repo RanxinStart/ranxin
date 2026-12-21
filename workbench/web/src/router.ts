@@ -12,6 +12,7 @@ import WorkbenchView from "@/views/WorkbenchView.vue";
 
 const routes: RouteRecordRaw[] = [
   { path: "/registry", name: "registry", component: () => import("@/views/RegistryView.vue") },
+  { path: "/settings", name: "settings", component: () => import("@/views/SettingsView.vue") },
   { path: "/map", name: "map", component: () => import("@/views/MapView.vue") },
   {
     path: "/",

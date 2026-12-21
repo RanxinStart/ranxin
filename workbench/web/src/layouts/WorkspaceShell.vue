@@ -268,6 +268,7 @@ onKeyStroke("Escape", (e) => {
               :maximized="maximized"
               :can-focus="tabs.length > 0"
               @focus-app="focusApp"
+              @more-settings="requestWindow({ type: 'open', target: { name: 'settings' } })"
             />
           </template>
         </DesktopV5>

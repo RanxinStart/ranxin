@@ -8,10 +8,10 @@ import StatusTag from "@/components/base/StatusTag.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
 import VersionDetail from "@/components/project/VersionDetail.vue";
 import VersionRail from "@/components/project/VersionRail.vue";
-
 import { useStudioTitles } from "@/composables/useStudioTitles";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { formatDateTime } from "@/lib/format";
+import { renderPrompt } from "@/lib/promptTemplates";
 import type { ProjectDetail, SnapshotDetail, VersionView } from "@/types/workbench";
 
 const requestWindow = useWindowCommands();
@@ -196,11 +196,7 @@ watch(
               class="[&_button]:w-full [&_button]:justify-center [&_button]:border-transparent [&_button]:bg-transparent [&_button]:py-1.5 [&_button]:text-xs [&_button:hover]:bg-accent-soft"
               label="复制快照指令"
               :include-desktop-endpoint="false"
-              :instruction="
-                '请为 Ranxin 创作任务 ' +
-                JSON.stringify(project.id) +
-                ' 记录当前快照。规则：workbench/AGENTS.md。'
-              "
+              :instruction="renderPrompt('studio-snapshot', { 任务ID: JSON.stringify(project.id) })"
             />
           </div>
         </aside>

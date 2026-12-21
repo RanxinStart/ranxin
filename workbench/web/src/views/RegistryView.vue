@@ -9,6 +9,7 @@ import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
 import { managementRequest, useServices } from "@/components/services/api";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { renderPrompt } from "@/lib/promptTemplates";
 
 const route = useRoute(),
   router = useRouter();
@@ -91,13 +92,13 @@ const prompt = computed(() => {
   if (!item) return { edit: "", state: "", todo: "" };
   const id = JSON.stringify(item.dir);
   return {
-    edit: request(`更新项目 ${id} 的登记资料，修改内容：`),
+    edit: request(renderPrompt("project-edit", { 项目目录: id })),
     state: request(
       item.state === "archived"
-        ? `恢复项目 ${id} 的登记状态。`
-        : `仅逻辑归档项目 ${id}，保留文件。`,
+        ? renderPrompt("project-restore", { 项目目录: id })
+        : renderPrompt("project-archive", { 项目目录: id }),
     ),
-    todo: request(`更新项目 ${id} 的待办，修改内容：`),
+    todo: request(renderPrompt("project-todo", { 项目目录: id })),
   };
 });
 function pick(dir: string) {
@@ -156,7 +157,10 @@ onMounted(refresh);
       >
         <RefreshCw :size="15" :class="{ 'motion-safe:animate-spin': loading }" />
       </button>
-      <CopyInstruction label="复制新建指令" :instruction="request('新建并登记项目，项目要求：')" />
+      <CopyInstruction
+        label="复制新建指令"
+        :instruction="request(renderPrompt('project-create'))"
+      />
     </template>
     <div class="flex h-full min-h-0 flex-col">
       <div
@@ -258,7 +262,9 @@ onMounted(refresh);
               <code class="break-all text-xs">{{ dir }}</code>
               <CopyInstruction
                 label="复制登记指令"
-                :instruction="request('登记已有项目目录 ' + JSON.stringify(dir) + '，保留目录。')"
+                :instruction="
+                  request(renderPrompt('project-register', { 项目目录: JSON.stringify(dir) }))
+                "
               />
             </div>
           </section>

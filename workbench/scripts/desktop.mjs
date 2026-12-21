@@ -1,17 +1,13 @@
 import { spawnSync } from "node:child_process";
-import {
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
+import { copyFileSync, renameSync, rmSync } from "node:fs";
 import { createConnection } from "node:net";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { desktopProfile } from "../shared/desktop-profile.ts";
+
 import { DESKTOP_PORT } from "../shared/ports.ts";
+
+export { desktopProfile };
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const target = join(root, "src-tauri", "target");
@@ -80,52 +76,6 @@ async function publish() {
   console.log(`[desktop] 双击启动：${destination}`);
 }
 
-// 只从双击入口旁读取本机选择；配置不能提供 URL、命令、端口或任意脚本。
-export function desktopProfile(base) {
-  const file = join(base, ".local", "desktop.json");
-  const bad = new Error(
-    "请检查 .local/desktop.json：仅允许 mode (built/live) 和 root (可信的工作台目录)。",
-  );
-  let config = {};
-  if (existsSync(file)) {
-    try {
-      if (!lstatSync(file).isFile()) throw bad;
-      config = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
-    } catch {
-      throw bad;
-    }
-  }
-  if (
-    !config ||
-    typeof config !== "object" ||
-    Array.isArray(config) ||
-    Object.keys(config).some((key) => !["root", "mode"].includes(key))
-  )
-    throw bad;
-  const { root: source = ".", mode = "built" } = config;
-  if (
-    typeof source !== "string" ||
-    !source.trim() ||
-    !["built", "live"].includes(mode) ||
-    /^(?:[\\/]|[a-z]:[^\\/]|[a-z]:$)/i.test(source) ||
-    source.replace(/^[a-z]:[\\/]/i, "").includes(":")
-  )
-    throw bad;
-  const candidate = resolve(base, source);
-  if (!existsSync(candidate)) throw new Error("所选工作台目录不存在，请检查 .local/desktop.json。");
-  const directory = realpathSync.native(candidate);
-  if (directory.startsWith("\\\\")) throw bad;
-  const entry = join(directory, "server/src/index.ts");
-  if (!existsSync(entry) || !lstatSync(entry).isFile() || realpathSync.native(entry) !== entry) {
-    throw new Error("请选择具有 server/src/index.ts 的可信本机工作台目录。");
-  }
-  const page = mode === "live" ? "web/index.html" : "web/dist/index.html";
-  if (!existsSync(join(directory, page))) {
-    throw new Error(`缺少 ${page}，请检查所选目录或只构建网页 (bun run build)。`);
-  }
-  return { directory, entry, mode };
-}
-
 async function serve() {
   let profile;
   try {
@@ -141,6 +91,7 @@ async function serve() {
     WORKBENCH_ROOT: directory,
     WORKBENCH_WEB_DIST: join(directory, "web/dist"),
     WORKBENCH_DESKTOP_MODE: mode,
+    WORKBENCH_DESKTOP_LAUNCH_ROOT: root,
     NODE_ENV: mode === "live" ? "development" : "production",
   });
   await import(pathToFileURL(entry).href);

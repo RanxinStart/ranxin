@@ -6,6 +6,7 @@ import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
 import { contentTypeOf } from "./lib/mime.ts";
+import { runtimeVersionRoute } from "./lib/runtime-version.ts";
 import { baselineRoutes } from "./modules/baselines/mod.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
@@ -13,7 +14,9 @@ import { gitRoutes } from "./modules/git/mod.ts";
 import { insightsRoutes } from "./modules/insights/mod.ts";
 import { jobsRoutes } from "./modules/jobs/mod.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
+import { desktopModeRoutes } from "./modules/preferences/desktop-mode.ts";
 import { preferenceRoutes } from "./modules/preferences/mod.ts";
+import { promptTemplateRoutes } from "./modules/preferences/prompt-templates.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
 import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
@@ -70,14 +73,22 @@ function staticResult(webDist: string, pathname: string, desktop: boolean) {
   });
 }
 
-function routesOf(config: WorkbenchConfig, signal: AbortSignal, reveal?: RevealFile): Route[] {
+function routesOf(
+  config: WorkbenchConfig,
+  signal: AbortSignal,
+  reveal?: RevealFile,
+  live = false,
+): Route[] {
   return [
     {
       method: "GET",
       segments: ["api", "health"],
       handler: () => jsonResult({ ok: true }),
     },
+    runtimeVersionRoute(config, live),
     ...preferenceRoutes(config),
+    ...promptTemplateRoutes(config),
+    ...desktopModeRoutes(config),
     ...baselineRoutes(config),
     ...projectRoutes(config),
     ...registryRoutes(config),
@@ -97,7 +108,7 @@ export function createWorkbenchServer(
   livePage?: RequestListener,
 ): Server {
   const lifetime = new AbortController();
-  const router = createRouter(routesOf(config, lifetime.signal, reveal));
+  const router = createRouter(routesOf(config, lifetime.signal, reveal, !!livePage));
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");

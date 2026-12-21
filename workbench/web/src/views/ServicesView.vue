@@ -47,6 +47,7 @@ import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWindowView } from "@/composables/windowView";
 import { usePreference } from "@/lib/desktopPreferences";
+import { renderPrompt } from "@/lib/promptTemplates";
 import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 
 const { data, last, offline, refresh, perform } = useServices();
@@ -268,8 +269,8 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
       : "指定的仓内项目";
   const task =
     mode === "remove" && s
-      ? `仅移除服务登记 ${s.dir}（端口 ${s.port}），保留文件。`
-      : `为${scope}登记服务，不启动。服务要求：`;
+      ? renderPrompt("service-remove", { 服务目录: s.dir, 端口: String(s.port) })
+      : renderPrompt("service-add", { 项目范围: scope });
   draft.value = withDesktopEndpoint(managementRequest(task, data.value.repositoryRoot));
   note.value = "未发送，请复制给 AI。";
   try {

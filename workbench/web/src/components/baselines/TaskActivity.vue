@@ -42,6 +42,7 @@ import {
   userTaskClaimInstruction,
 } from "@/lib/aiTasks";
 import { formatDateTime } from "@/lib/format";
+import { promptState } from "@/lib/promptTemplates";
 import EditQueueTask from "@/popup/task/EditQueueTask.vue";
 import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 import type { ActivityDto } from "@/types/aiTasks";
@@ -226,7 +227,9 @@ function resetCopy() {
 async function copyInstruction(ids: readonly string[], message: string) {
   if (!repositoryRoot.value || !ids.length) return;
   resetCopy();
-  const text = withDesktopEndpoint(userTaskClaimInstruction(repositoryRoot.value, ids));
+  const text = withDesktopEndpoint(
+    userTaskClaimInstruction(repositoryRoot.value, ids, promptState.value?.store),
+  );
   try {
     await navigator.clipboard.writeText(text);
     copyMessage.value = message;

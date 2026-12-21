@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  ChevronRight,
   Focus,
   Maximize2,
   Minimize,
@@ -9,9 +10,12 @@ import {
   SlidersHorizontal,
   X,
 } from "@lucide/vue";
+import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
-import { ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { type DesktopPosition, desktopPositions } from "@/lib/desktopPosition";
+import { useRuntimeVersionState } from "@/lib/runtimeVersionState";
+import { versionStatus } from "@/lib/runtimeVersions";
 
 type NativeAction = "minimize" | "toggleMaximize" | "close";
 const props = defineProps<{
@@ -20,9 +24,27 @@ const props = defineProps<{
   canFocus: boolean;
 }>();
 const position = defineModel<DesktopPosition>("position", { required: true });
-const emit = defineEmits<{ focusApp: [] }>();
+const emit = defineEmits<{ focusApp: []; moreSettings: [] }>();
 const open = ref(false);
 const failure = ref("");
+const { report, loadedBuild, checkVersion } = useRuntimeVersionState();
+const updateAvailable = computed(() => {
+  const state = versionStatus(loadedBuild, report.value);
+  return state.alert || state.rebuild;
+});
+const visible = useDocumentVisibility();
+function moreSettings() {
+  open.value = false;
+  emit("moreSettings");
+}
+onMounted(() => void checkVersion());
+watch(open, (value) => {
+  if (value) void checkVersion();
+});
+watch(visible, (value) => {
+  if (value === "visible") void checkVersion();
+});
+useIntervalFn(checkVersion, 60_000);
 function reloadPage() {
   open.value = false;
   window.location.reload();
@@ -55,6 +77,12 @@ function focusApp() {
       >
         <SlidersHorizontal :size="16" />
         <span class="hidden sm:inline">工作台设置</span>
+        <span
+          v-if="updateAvailable"
+          class="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent"
+          role="status"
+          >有更新</span
+        >
       </button>
     </PopoverTrigger>
     <PopoverPortal>
@@ -64,7 +92,7 @@ function focusApp() {
         :collision-padding="10"
         aria-label="工作台设置"
         data-desktop-controls-panel
-        class="z-[900] flex max-h-[var(--reka-popover-content-available-height)] w-[min(21rem,calc(100vw-20px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface/95 text-ink shadow-xl backdrop-blur-xl"
+        class="z-[900] flex max-h-[var(--reka-popover-content-available-height)] w-[min(19rem,calc(100vw-20px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface/95 text-ink shadow-xl backdrop-blur-xl"
       >
         <header class="flex shrink-0 items-center gap-2.5 border-b border-line px-3.5 py-2.5">
           <span
@@ -73,7 +101,10 @@ function focusApp() {
           >
             <SlidersHorizontal :size="16" />
           </span>
-          <h2 class="flex-1 text-sm font-semibold">工作台设置</h2>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-sm font-semibold">工作台设置</h2>
+            <p class="text-[11px] text-ink-soft">快捷操作</p>
+          </div>
           <PopoverClose as-child>
             <button
               type="button"
@@ -87,11 +118,14 @@ function focusApp() {
 
         <div
           data-desktop-settings-scroll
-          class="min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3"
+          class="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-3 py-3"
         >
-          <fieldset class="min-w-0" data-desktop-position-settings>
-            <legend class="mb-1.5 text-xs font-semibold">操作区位置</legend>
-            <div class="grid grid-cols-3 gap-1 rounded-xl bg-paper/55 p-1">
+          <fieldset
+            class="min-w-0 rounded-xl border border-line bg-paper/35 p-2"
+            data-desktop-position-settings
+          >
+            <legend class="px-1 text-[11px] font-semibold text-ink-soft">操作区位置</legend>
+            <div class="grid grid-cols-3 gap-0.5 rounded-lg bg-paper-deep/60 p-0.5">
               <label
                 v-for="item in desktopPositions"
                 :key="item.value"
@@ -105,7 +139,7 @@ function focusApp() {
                   class="peer sr-only"
                 >
                 <span
-                  class="flex min-h-9 items-center justify-center rounded-lg px-1 text-xs text-ink-soft hover:bg-accent-soft/50 peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+                  class="flex min-h-9 items-center justify-center rounded-lg px-1 text-xs text-ink-soft hover:bg-accent-soft/50 peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-accent peer-checked:shadow-xs peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
                 >
                   {{ item.label }}
                 </span>
@@ -113,8 +147,8 @@ function focusApp() {
             </div>
           </fieldset>
 
-          <section class="mt-3 border-t border-line pt-2.5" aria-label="界面操作">
-            <h3 class="mb-1 px-1 text-[11px] font-semibold text-ink-soft">界面操作</h3>
+          <section class="space-y-0.5" aria-label="界面操作">
+            <h3 class="mb-1 px-2 text-[11px] font-semibold text-ink-soft">界面操作</h3>
             <button
               type="button"
               data-refresh-workspace
@@ -140,8 +174,19 @@ function focusApp() {
             </button>
           </section>
 
-          <section v-if="native" class="mt-2 border-t border-line pt-2.5" aria-label="窗口控制">
-            <h3 class="mb-1 px-1 text-[11px] font-semibold text-ink-soft">窗口控制</h3>
+          <button
+            type="button"
+            data-more-settings
+            class="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent-soft/65 px-3 text-left text-xs font-semibold text-accent hover:bg-accent-soft"
+            @click="moreSettings"
+          >
+            <span class="flex items-center gap-2"
+              ><SlidersHorizontal :size="15" aria-hidden="true" />更多设置</span
+            ><ChevronRight :size="15" aria-hidden="true" />
+          </button>
+
+          <section v-if="native" class="border-t border-line pt-2.5" aria-label="窗口控制">
+            <h3 class="mb-1 px-2 text-[11px] font-semibold text-ink-soft">窗口控制</h3>
             <div class="grid grid-cols-2 gap-1">
               <button
                 type="button"
