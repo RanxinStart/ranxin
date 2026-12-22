@@ -1,5 +1,5 @@
 import axios from "axios";
-import { clearAuthOnUnauthorized, getAuthToken } from "@/auth/useAuth";
+import { clearAuthOnUnauthorized, getAuthToken, requestWriteLogin } from "../../auth/useAuth";
 import type {
   ConfigDetail,
   ConfigSummary,
@@ -23,16 +23,24 @@ export {
   login,
   logout as clearToken,
   logout,
-} from "@/auth/useAuth";
+} from "../../auth/useAuth";
 
 export const cfgApi = axios.create({
   baseURL: "/api/cfg",
   timeout: 30000,
 });
 
+function needsWriteLogin(method: string | undefined, background: boolean | undefined) {
+  return !background && !/^(get|head|options)$/i.test(method ?? "get");
+}
+
 cfgApi.interceptors.request.use((config) => {
   const token = getAuthToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (!token) {
+    if (needsWriteLogin(config.method, config.toolsBackgroundWrite)) requestWriteLogin();
+    throw new Error("请登录后重新操作");
+  }
+  config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -41,8 +49,13 @@ cfgApi.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       const header = error.config?.headers?.get?.("Authorization");
-      if (typeof header === "string" && header.startsWith("Bearer "))
-        clearAuthOnUnauthorized(header.slice(7));
+      if (
+        typeof header === "string" &&
+        header.startsWith("Bearer ") &&
+        clearAuthOnUnauthorized(header.slice(7)) &&
+        needsWriteLogin(error.config?.method, error.config?.toolsBackgroundWrite)
+      )
+        requestWriteLogin();
     }
     const msg = error.response?.data?.error;
     if (msg) error.message = msg;
@@ -93,8 +106,12 @@ export const cfg = {
     id: number,
     payload: { content: string; expected_head_revision_id: number | null; note?: string },
   ) => put<SaveResult>(`/configs/${id}/content`, payload),
-  validateContent: (id: number, content: string) =>
-    post<ValidateResult>(`/configs/${id}/validate`, { content }),
+  validateContent: (id: number, content: string, background = false) =>
+    cfgApi.post(
+      `/configs/${id}/validate`,
+      { content },
+      { toolsBackgroundWrite: background },
+    ) as unknown as Promise<ValidateResult>,
   listRevisions: (id: number) => get<RevisionSummary[]>(`/configs/${id}/revisions`),
   getRevision: (id: number, rid: number) => get<RevisionDetail>(`/configs/${id}/revisions/${rid}`),
   diffRevisions: (id: number, from: number, to: number) =>

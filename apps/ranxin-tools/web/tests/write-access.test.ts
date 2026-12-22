@@ -18,9 +18,11 @@ Object.defineProperty(globalThis, "localStorage", {
 });
 const auth = await import("../src/auth/useAuth");
 const { apiClient } = await import("../src/composables/useApi");
+const { cfg, cfgApi } = await import("../src/tools/ConfigHub/api");
 const workspace = await import("../src/tools/PromptComposer/composables/useComposerWorkspace");
 const oldA = axios.defaults.adapter,
-  oldB = apiClient.defaults.adapter;
+  oldB = apiClient.defaults.adapter,
+  oldCfg = cfgApi.defaults.adapter;
 let calls: string[] = [],
   deny = false,
   id = 0,
@@ -47,11 +49,12 @@ beforeEach(() => {
   auth.dismissWriteLogin();
   calls = [];
   deny = false;
-  axios.defaults.adapter = apiClient.defaults.adapter = adapter;
+  axios.defaults.adapter = apiClient.defaults.adapter = cfgApi.defaults.adapter = adapter;
 });
 afterAll(() => {
   axios.defaults.adapter = oldA;
   apiClient.defaults.adapter = oldB;
+  cfgApi.defaults.adapter = oldCfg;
   for (const [key, desc] of [
     ["window", ow],
     ["localStorage", ol],
@@ -156,6 +159,50 @@ test("取消正在等待的登录不会建立会话", async () => {
   };
   await expect(auth.login("test", "local-fixture", cancel.signal)).rejects.toThrow();
   expect(auth.getAuthToken()).toBe("");
+});
+
+test("ConfigHub 的未登录操作立即拒绝；重复业务操作仅打开一次登录状态", async () => {
+  await expect(cfg.listConfigs()).rejects.toThrow("登录");
+  expect(auth.writeLoginOpen.value).toBe(false);
+  const requests = await Promise.allSettled([
+    cfg.saveContent(1, { content: "本地改动", expected_head_revision_id: null }),
+    apiClient.post("/memos", { title: "本地样例" }),
+  ]);
+  expect(requests.map((item) => item.status)).toEqual(["rejected", "rejected"]);
+  expect(calls).toEqual([]);
+  expect(auth.writeLoginOpen.value).toBe(true);
+  await auth.login("same-user", "local-fixture");
+  expect(calls).toEqual(["post /api/auth/login"]);
+  expect(auth.writeLoginOpen.value).toBe(false);
+});
+
+test("ConfigHub 过期后同账号保留草稿身份，切账号与主动退出清空", async () => {
+  await auth.login("same-user", "local-fixture");
+  const key = auth.privateDraftOwner.value;
+  expect(key).not.toBe("");
+  deny = true;
+  await expect(
+    cfg.saveContent(1, { content: "我的草稿", expected_head_revision_id: null }),
+  ).rejects.toThrow();
+  expect(auth.privateDraftOwner.value).toBe(key);
+  expect(auth.getAuthToken()).toBe("");
+  expect(auth.writeLoginOpen.value).toBe(true);
+  deny = false;
+  await auth.login("same-user", "local-fixture");
+  expect(auth.privateDraftOwner.value).toBe(key);
+  expect(calls.filter((call) => call === "put /configs/1/content")).toHaveLength(1);
+  await auth.login("another-user", "local-fixture");
+  expect(auth.privateDraftOwner.value).not.toBe(key);
+  auth.logout();
+  expect(auth.privateDraftOwner.value).toBe("");
+});
+
+test("ConfigHub 后台校验过期，不强行弹出对话框", async () => {
+  await auth.login("same-user", "local-fixture");
+  deny = true;
+  await expect(cfg.validateContent(1, "草稿", true)).rejects.toThrow();
+  expect(auth.isAuthenticated.value).toBe(false);
+  expect(auth.writeLoginOpen.value).toBe(false);
 });
 
 test("静态预览的 HTML 不作为业务数据，合法纯文本仍可读", async () => {

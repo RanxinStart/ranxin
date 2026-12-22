@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { logout } from "@/auth/useAuth";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from "vue";
+import { isAuthenticated, logout } from "@/auth/useAuth";
 import { cfg, errorMessage, isUnauthorized } from "./api";
 import CodeEditor from "./CodeEditor.vue";
 import StructureTree from "./StructureTree.vue";
@@ -195,15 +204,16 @@ async function reloadDetail() {
 
 function scheduleValidate() {
   window.clearTimeout(validateTimer);
+  if (!isAuthenticated.value) return;
   validateTimer = window.setTimeout(() => {
     void validateContent(true);
   }, 900);
 }
 
 async function validateContent(silent = false) {
-  if (!selectedId.value || busy.value) return;
+  if (!isAuthenticated.value || !selectedId.value || busy.value) return;
   try {
-    const result = await cfg.validateContent(selectedId.value, content.value);
+    const result = await cfg.validateContent(selectedId.value, content.value, silent);
     issues.value = result.issues;
     tree.value = result.tree;
   } catch (err) {
@@ -494,6 +504,8 @@ onMounted(() => {
   workspaceObserver.observe(document.documentElement);
   void refreshList();
 });
+
+onDeactivated(() => window.clearTimeout(validateTimer));
 
 onBeforeUnmount(() => {
   window.removeEventListener("resize", updateWorkspaceHeight);
