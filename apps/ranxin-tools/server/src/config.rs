@@ -13,7 +13,7 @@ struct AuthPolicyFile {
     exempt_paths: Vec<String>,
     #[serde(default = "default_public_apps")]
     public_apps: Vec<String>,
-    #[serde(default)]
+    #[serde(default = "default_secured_paths")]
     secured_paths: Vec<String>,
 }
 
@@ -21,7 +21,10 @@ fn default_app_name() -> String {
     "tools".into()
 }
 fn default_exempt_paths() -> Vec<String> {
-    vec!["/api/health".into(), "/api/auth/".into()]
+    vec!["/api/health".into(), "/api/auth/login".into()]
+}
+fn default_secured_paths() -> Vec<String> {
+    vec!["/api/cfg/".into()]
 }
 fn default_public_apps() -> Vec<String> {
     vec!["tools".into()]
@@ -41,15 +44,15 @@ pub struct Config {
     /// 当前应用名称（用于应用鉴权白名单匹配，默认 tools）
     pub app_name: String,
     /// 鉴权豁免路径：命中的请求完全跳过鉴权与身份注入。
-    /// 规则以 `/` 或 `*` 结尾 → 前缀匹配，否则精确匹配。默认 `/api/health,/api/auth/`
+    /// 规则以 `/` 或 `*` 结尾 → 前缀匹配，否则精确匹配。默认 `/api/health,/api/auth/login`
     /// （健康检查与登录端点必须豁免，否则登录循环鉴权——Prime Directive #29）。
     pub exempt_paths: Vec<String>,
-    /// 应用鉴权白名单：这些应用整体放行（优先级低）。
+    /// 应用鉴权白名单：这些应用允许匿名读取（优先级低），业务写入始终要求登录。
     /// `tools` 默认在列，使工具子系统默认公开、数据归公共用户。
     pub public_apps: Vec<String>,
     /// 单独接口鉴权路径：即使命中应用白名单也强制要求 JWT（优先级最高）。
     pub secured_paths: Vec<String>,
-    /// JWT 鉴权密钥。留空时跳过鉴权（开发模式兼容）。
+    /// JWT 鉴权密钥。留空时不能取得有效身份，写入拒绝。
     pub jwt_secret: String,
     /// ranxin-control 统一鉴权中心 URL（容器内通信）
     pub control_url: String,
@@ -106,7 +109,7 @@ fn load_auth_policy() -> AuthPolicyFile {
                 app_name: default_app_name(),
                 exempt_paths: default_exempt_paths(),
                 public_apps: default_public_apps(),
-                secured_paths: vec![],
+                secured_paths: default_secured_paths(),
             }
         });
     }
@@ -120,7 +123,7 @@ fn load_auth_policy() -> AuthPolicyFile {
                     app_name: default_app_name(),
                     exempt_paths: default_exempt_paths(),
                     public_apps: default_public_apps(),
-                    secured_paths: vec![],
+                    secured_paths: default_secured_paths(),
                 }
             });
         }
@@ -131,7 +134,7 @@ fn load_auth_policy() -> AuthPolicyFile {
         app_name: default_app_name(),
         exempt_paths: default_exempt_paths(),
         public_apps: default_public_apps(),
-        secured_paths: vec![],
+        secured_paths: default_secured_paths(),
     }
 }
 

@@ -7,7 +7,7 @@
 # 鉴权判定优先级（从高到低）：
 #   1. exempt_paths  — 豁免路径（跳过鉴权与身份注入）
 #   2. secured_paths — 单独接口鉴权（强制 JWT，无 token → 401）
-#   3. public_apps   — 应用白名单（整体放行，身份降级为 Public）
+#   3. public_apps   — 应用读取白名单（GET/HEAD/OPTIONS）；其它业务方法须有效 JWT
 #   4. 默认           — 强制 JWT，无 token → 401
 #
 # 路径匹配语义：
@@ -22,10 +22,10 @@ app_name = "tools"
 
 # 鉴权豁免路径。健康检查与登录端点必须豁免，否则登录循环鉴权；
 # /cfg/ 是 ConfigHub 公开订阅输出，由处理器自行校验 token，不依赖应用白名单。
-exempt_paths = ["/api/health", "/api/auth/", "/cfg/"]
+exempt_paths = ["/api/health", "/api/auth/login", "/cfg/"]
 
-# 应用鉴权白名单：在列的应用整体放行（优先级低于单独接口鉴权）
-# tools 在列 ⇒ 工具子系统默认公开，数据归公共用户
+# 应用鉴权白名单：在列的应用允许匿名查看公开数据（优先级低于单独接口鉴权）
+# tools 在列 ⇒ 工具公开读取共享数据；新增、保存、上传签发、编辑和删除需有效登录
 public_apps = ["tools"]
 
 # 单独接口鉴权路径（优先级最高，即使命中应用白名单也强制 JWT）

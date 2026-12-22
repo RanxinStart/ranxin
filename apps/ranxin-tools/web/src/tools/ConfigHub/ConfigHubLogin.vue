@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import { KeyRound, LoaderCircle, LockKeyhole, UserRound } from "@lucide/vue";
-import { reactive, ref } from "vue";
-import { login } from "@/auth/useAuth";
+import { onBeforeUnmount, reactive, ref } from "vue";
+import { isEmbeddedLogin, login } from "@/auth/useAuth";
 import { errorMessage } from "./api";
 
+withDefaults(defineProps<{ title?: string; description?: string; compact?: boolean }>(), {
+  title: "ConfigHub",
+  description: "使用 ranxin-control 账号登录，管理配置、版本与访问 Token",
+});
+const embedded = isEmbeddedLogin();
+const independentPage = window.location.href;
+const cancel = new AbortController();
+onBeforeUnmount(() => cancel.abort());
 const form = reactive({ username: "", password: "" });
 const busy = ref(false);
 const error = ref("");
 
 async function submit() {
+  if (busy.value) return;
   if (!form.username.trim() || !form.password) {
     error.value = "请输入用户名与密码";
     return;
@@ -16,7 +25,7 @@ async function submit() {
   busy.value = true;
   error.value = "";
   try {
-    await login(form.username.trim(), form.password);
+    await login(form.username.trim(), form.password, cancel.signal);
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -27,7 +36,8 @@ async function submit() {
 
 <template>
   <div
-    class="relative flex h-full min-h-[420px] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 px-6 py-10"
+    :class="compact ? 'w-[min(390px,90vw)]' : 'w-full min-h-[420px]'"
+    class="relative flex h-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 px-6 py-10"
   >
     <div
       class="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-indigo-200/50 blur-3xl"
@@ -45,13 +55,26 @@ async function submit() {
         <KeyRound class="h-8 w-8" :stroke-width="1.8" />
       </div>
       <h1 class="mt-5 text-center text-xl font-semibold tracking-tight text-slate-800">
-        ConfigHub
+        {{ title }}
       </h1>
       <p class="mt-1.5 text-center text-xs leading-relaxed text-slate-500">
-        使用 ranxin-control 账号登录<br>管理配置、版本与访问 Token
+        {{ description }}
       </p>
 
-      <form class="mt-7 space-y-4" @submit.prevent="submit">
+      <p
+        v-if="embedded"
+        class="mt-7 rounded-xl bg-slate-50 px-4 py-3 text-center text-sm text-slate-700"
+      >
+        当前为嵌入页面，可继续查看。
+        <a
+          :href="independentPage"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-semibold text-indigo-700 underline"
+          >在独立页面打开</a
+        >后可以登录和修改。
+      </p>
+      <form v-else class="mt-7 space-y-4" @submit.prevent="submit">
         <label class="block">
           <span class="mb-1.5 block text-[11px] font-medium text-slate-500">用户名</span>
           <span
@@ -81,7 +104,6 @@ async function submit() {
               placeholder="密码"
               autocomplete="current-password"
               :disabled="busy"
-              @keyup.enter="submit"
             >
           </span>
         </label>

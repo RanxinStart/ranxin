@@ -1,27 +1,38 @@
 <script setup lang="ts">
 import {
+  ArrowLeft,
+  ArrowRight,
   ImageIcon,
   Loader2,
   RefreshCw,
   Save,
+  ScanSearch,
   Search,
-  Shuffle,
-  ShuffleIcon,
   Upload,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { sessionVersion } from "@/auth/useAuth";
 import { useConfirm } from "@/composables/useConfirm";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
 import { useToast } from "@/composables/useToast";
 import ImagePreview from "@/popup/scene-manager/ImagePreview.vue";
 import SavedImagesPanel from "./components/SavedImagesPanel.vue";
+import ScreenshotRecoveryPanel from "./components/ScreenshotRecoveryPanel.vue";
 import { type GilbertImage, useGilbertImages } from "./composables/useGilbertImages";
 import { createEngine, type Engine, MAX_AUTO_ROUNDS, MAX_CANDIDATES, search } from "./engine";
 import initWasm from "./gilbert.wasm?init";
 
 const toast = useToast();
-const { images, loading: imagesLoading, refresh, savePng, remove } = useGilbertImages();
+const {
+  images,
+  loading: imagesLoading,
+  savedError,
+  canSaveToCos,
+  refresh,
+  savePng,
+  remove,
+} = useGilbertImages();
 
 // ============ 工作区状态 ============
 
@@ -68,6 +79,7 @@ const autoSignature = ref("");
 /** 上次置换耗时（ms） */
 const lastDuration = ref<number | null>(null);
 const dragOver = ref(false);
+const screenshotOpen = ref(false);
 
 const pixelCount = ref(0);
 
@@ -99,21 +111,33 @@ function renderCanvas() {
 
 // ============ 图片载入 ============
 
+let loadRevision = 0;
 async function loadImage(file: File) {
+  if (disposed || processing.value || saving.value || autoRunning.value) return;
+  const request = ++loadRevision;
+  let bitmap: ImageBitmap | undefined;
   try {
-    const bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(file);
+    if (
+      request !== loadRevision ||
+      disposed ||
+      processing.value ||
+      saving.value ||
+      autoRunning.value
+    )
+      return;
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("无法创建 2D 上下文");
     ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-    if (disposed || processing.value || autoRunning.value) return;
+    screenshotOpen.value = false;
     resetSearch();
     if (engine?.width !== canvas.width || engine.height !== canvas.height) engine = undefined;
-    imageData.value = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    imageData.value = data;
     imageInfo.value = { name: file.name, width: canvas.width, height: canvas.height };
     pixelCount.value = canvas.width * canvas.height;
     lastDuration.value = null;
@@ -122,9 +146,12 @@ async function loadImage(file: File) {
     await nextTick();
     renderCanvas();
   } catch (err) {
+    if (request !== loadRevision || disposed) return;
     console.error("图片载入失败:", err);
     const msg = err instanceof Error ? err.message : "";
     toast.error(`图片载入失败: ${msg || "不支持的格式"}`);
+  } finally {
+    bitmap?.close();
   }
 }
 
@@ -251,12 +278,24 @@ function endAutoSearch() {
   autoMessage.value = `还原成功（已检查 ${checkedCount.value} 个候选）`;
 }
 
+function applyScreenshot(data: ImageData) {
+  screenshotOpen.value = false;
+  if (!imageInfo.value) return;
+  resetSearch();
+  engine = undefined;
+  imageData.value = data;
+  imageInfo.value = { ...imageInfo.value, width: data.width, height: data.height };
+  pixelCount.value = data.width * data.height;
+  lastDuration.value = null;
+  renderCanvas();
+}
+
 // ============ 保存到 COS ============
 
 function canvasToPng(): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const canvas = canvasEl.value;
-    if (!canvas) {
+    if (!canvas?.width || !canvas.height) {
       reject(new Error("画布未就绪"));
       return;
     }
@@ -265,12 +304,14 @@ function canvasToPng(): Promise<Blob> {
 }
 
 async function saveCurrent() {
-  if (!imageData.value || !imageInfo.value || saving.value) return;
+  if (!imageData.value || !imageInfo.value || saving.value || !canSaveToCos.value) return;
+  const { width, height } = imageData.value;
+  const session = sessionVersion.value;
   saving.value = true;
   try {
     const blob = await canvasToPng();
-    const rec = await savePng(blob, imageInfo.value.width, imageInfo.value.height);
-    images.value.unshift(rec);
+    if (disposed) return;
+    const rec = await savePng(blob, width, height, session);
     toast.success(`已保存 ${rec.filename}`);
   } catch (err) {
     console.error("保存失败:", err);
@@ -308,7 +349,7 @@ async function handleRemove(img: GilbertImage) {
 }
 
 onMounted(() => {
-  refresh().catch(() => toast.error("已保存列表加载失败"));
+  void refresh();
 });
 </script>
 
@@ -340,6 +381,152 @@ onMounted(() => {
 
       <!-- 画布 + 操作区（有图时） -->
       <div v-else class="space-y-4">
+        <!-- 操作栏：文件、手动、搜寻、保存分组；状态与操作不抢占同一行 -->
+        <div class="glass-card !hover:translate-y-0 p-3 sm:p-4 space-y-3">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-b border-gold-line/50 pb-3"
+          >
+            <div class="min-w-0 flex-1 flex items-center gap-2">
+              <ImageIcon class="w-4 h-4 shrink-0 text-ink-dim" />
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-ink truncate" :title="imageInfo?.name">
+                  {{ imageInfo?.name }}
+                </p>
+                <p class="text-[11px] text-ink-dim font-mono">
+                  {{ imageInfo?.width }}×{{ imageInfo?.height }} ·
+                  {{ pixelCount.toLocaleString() }} 像素
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="toolbar-button"
+              :disabled="processing !== null || saving || autoRunning || screenshotOpen"
+              @click="fileInputEl?.click()"
+            >
+              <RefreshCw class="w-4 h-4" />
+              重新选择
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:flex md:flex-wrap md:items-end gap-3">
+            <div class="toolbar-group md:min-w-[220px]">
+              <span class="toolbar-label">手动置换</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  class="toolbar-button justify-center"
+                  :disabled="processing !== null || saving || autoRunning || screenshotOpen"
+                  @click="applyPermutation(true)"
+                >
+                  <Loader2 v-if="processing === 'deobfuscate'" class="w-4 h-4 animate-spin" />
+                  <ArrowLeft v-else class="w-4 h-4" />
+                  {{ processing === "deobfuscate" ? "上一轮中..." : "上一轮" }}
+                </button>
+                <button
+                  type="button"
+                  class="toolbar-button justify-center"
+                  :disabled="processing !== null || saving || autoRunning || screenshotOpen"
+                  @click="applyPermutation(false)"
+                >
+                  {{ processing === "obfuscate" ? "下一轮中..." : "下一轮" }}
+                  <Loader2 v-if="processing === 'obfuscate'" class="w-4 h-4 animate-spin" />
+                  <ArrowRight v-else class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar-group md:min-w-[260px]">
+              <span class="toolbar-label">恢复搜寻</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  class="toolbar-button toolbar-primary justify-center"
+                  :disabled="processing !== null || saving || autoRunning || screenshotOpen"
+                  @click="autoFind"
+                >
+                  <Loader2 v-if="autoRunning && !autoPaused" class="w-4 h-4 animate-spin" />
+                  <Search v-else class="w-4 h-4" />
+                  {{ autoRunning ? (autoPaused ? "等待确认" : "寻找中…") : "自动寻找" }}
+                </button>
+                <button
+                  type="button"
+                  class="toolbar-button justify-center"
+                  :class="screenshotOpen ? 'toolbar-selected' : ''"
+                  :aria-expanded="screenshotOpen"
+                  :disabled="processing !== null || saving || autoRunning"
+                  @click="screenshotOpen = !screenshotOpen"
+                >
+                  <ScanSearch class="w-4 h-4" /> {{ screenshotOpen ? "收起截图搜寻" : "截图搜寻" }}
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar-group md:ml-auto">
+              <span class="toolbar-label">保存</span>
+              <button
+                type="button"
+                class="toolbar-button justify-center w-full md:w-auto"
+                :disabled="
+                  processing !== null || saving || autoRunning || screenshotOpen || !canSaveToCos
+                "
+                :title="canSaveToCos ? undefined : savedError || '正在检查云端图片服务'"
+                @click="saveCurrent"
+              >
+                <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
+                <Save v-else class="w-4 h-4" />
+                {{ saving ? "保存中..." : "保存到 COS" }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="autoRunning || autoMessage || autoScore !== null || lastDuration !== null"
+            class="flex flex-wrap items-center justify-between gap-2 border-t border-gold-line/50 pt-2"
+          >
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-dim">
+              <span v-if="autoRunning" class="font-mono"
+                >{{ checkedCount }}/{{ MAX_CANDIDATES }}
+                · {{ autoPaused ? "等待确认" : "正在寻找" }}</span
+              >
+              <span v-if="lastDuration !== null">上次操作 {{ lastDuration }}ms</span>
+              <span v-if="autoScore !== null" class="font-mono"
+                >块连接处色差 {{ autoScore.toFixed(1) }}</span
+              >
+              <span v-if="autoSignature" class="font-mono">像素签名 {{ autoSignature }}</span>
+              <span v-if="autoMessage" class="text-sakura-deep font-medium" role="status">{{
+                autoMessage
+              }}</span>
+            </div>
+            <div v-if="autoRunning" class="flex flex-wrap gap-1.5">
+              <button
+                v-if="!autoPaused"
+                type="button"
+                class="toolbar-button toolbar-small"
+                @click="autoCancel = true"
+              >
+                停止寻找
+              </button>
+              <template v-if="autoPaused">
+                <button
+                  type="button"
+                  class="toolbar-button toolbar-small"
+                  @click="continueAutoSearch"
+                >
+                  误判继续
+                </button>
+                <button
+                  type="button"
+                  class="toolbar-button toolbar-primary toolbar-small"
+                  @click="endAutoSearch"
+                >
+                  还原成功
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+
         <!-- 画布：透明区显示棋盘格 -->
         <div
           class="glass-card !hover:translate-y-0 p-3 flex items-center justify-center overflow-auto max-h-[62vh] checkerboard"
@@ -363,111 +550,12 @@ onMounted(() => {
           />
         </div>
 
-        <!-- 操作栏 -->
-        <div class="glass-card !hover:translate-y-0 px-5 py-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-sm font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
-            :disabled="processing !== null || saving || autoRunning"
-            @click="fileInputEl?.click()"
-          >
-            <RefreshCw class="w-4 h-4" />
-            重新选择
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sakura hover:bg-sakura-deep shadow-sakura-glow transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving || autoRunning"
-            @click="applyPermutation(false)"
-          >
-            <Loader2 v-if="processing === 'obfuscate'" class="w-4 h-4 animate-spin" />
-            <Shuffle v-else class="w-4 h-4" />
-            {{ processing === "obfuscate" ? "下一轮中..." : "下一轮" }}
-          </button>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-sky hover:bg-sky/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving || autoRunning"
-            @click="applyPermutation(true)"
-          >
-            <Loader2 v-if="processing === 'deobfuscate'" class="w-4 h-4 animate-spin" />
-            <ShuffleIcon v-else class="w-4 h-4" />
-            {{ processing === "deobfuscate" ? "上一轮中..." : "上一轮" }}
-          </button>
-
-          <!-- 自动寻找独立成列：检测到停止时原地选择，不弹框遮挡图片 -->
-          <div class="flex flex-col gap-2">
-            <button
-              type="button"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              :disabled="processing !== null || saving || autoRunning"
-              @click="autoFind"
-            >
-              <Loader2 v-if="autoRunning && !autoPaused" class="w-4 h-4 animate-spin" />
-              <Search v-else class="w-4 h-4" />
-              {{
-                autoRunning
-                  ? autoPaused
-                    ? `已暂停 ${checkedCount}/${MAX_CANDIDATES}`
-                    : `寻找中 ${checkedCount}/${MAX_CANDIDATES}`
-                  : "自动寻找"
-              }}
-            </button>
-
-            <button
-              v-if="autoRunning && !autoPaused"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-[3px] text-xs font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
-              @click="autoCancel = true"
-            >
-              停止寻找
-            </button>
-
-            <div v-if="autoPaused" class="flex gap-2">
-              <button
-                type="button"
-                class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors"
-                @click="continueAutoSearch"
-              >
-                误判继续
-              </button>
-              <button
-                type="button"
-                class="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-bold text-ink bg-white/60 hover:bg-white/80 border border-gold-line transition-colors"
-                @click="endAutoSearch"
-              >
-                还原成功
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-[3px] text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="processing !== null || saving || autoRunning"
-            @click="saveCurrent"
-          >
-            <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
-            <Save v-else class="w-4 h-4" />
-            {{ saving ? "保存中..." : "保存到 COS" }}
-          </button>
-
-          <!-- 图像信息 -->
-          <div class="ml-auto text-xs text-ink-dim flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span class="font-mono">{{ imageInfo?.width }}×{{ imageInfo?.height }}</span>
-            <span>{{ pixelCount.toLocaleString() }} 像素</span>
-            <span v-if="lastDuration !== null" class="text-sakura-deep font-medium"
-              >上次操作 {{ lastDuration }}ms</span
-            >
-            <span v-if="autoScore !== null" class="font-mono"
-              >块连接处色差 {{ autoScore.toFixed(1) }}</span
-            >
-            <span v-if="autoSignature" class="font-mono">像素签名 {{ autoSignature }}</span>
-            <span v-if="autoMessage" class="text-sakura-deep font-medium">{{ autoMessage }}</span>
-          </div>
-        </div>
+        <ScreenshotRecoveryPanel
+          v-if="screenshotOpen && imageData"
+          :source="imageData"
+          @close="screenshotOpen = false"
+          @apply="applyScreenshot"
+        />
 
         <!-- 说明 -->
         <p class="text-[11px] leading-relaxed text-ink-dim px-1">
@@ -485,7 +573,7 @@ onMounted(() => {
     </section>
 
     <!-- ============ 已保存列表 ============ -->
-    <section>
+    <section v-if="!savedError || images.length > 0">
       <div class="flex items-center gap-4 px-1 mb-4">
         <h3 class="font-sans text-lg font-bold text-ink flex items-center gap-2">
           <ImageIcon class="w-4.5 h-4.5 text-sakura-deep" />
@@ -500,10 +588,84 @@ onMounted(() => {
         @remove="handleRemove"
       />
     </section>
+    <div
+      v-if="savedError"
+      class="flex flex-wrap items-center gap-2 text-xs text-ink-dim px-1"
+      role="status"
+    >
+      <span>{{ savedError }} · 本地处理仍可用。</span>
+      <button
+        type="button"
+        class="font-medium text-violet-600"
+        :disabled="imagesLoading"
+        @click="refresh"
+      >
+        {{ imagesLoading ? "正在重试…" : "重试" }}
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.toolbar-label {
+  color: var(--color-ink-dim);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding-left: 0.1rem;
+}
+.toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--color-gold-line);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.toolbar-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.95);
+}
+.toolbar-button:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+.toolbar-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.toolbar-primary {
+  background: #7862bc;
+  color: white;
+  border-color: #7862bc;
+}
+.toolbar-primary:hover:not(:disabled) {
+  background: #6953a9;
+}
+.toolbar-selected {
+  background: #ede8fb;
+  border-color: #b5a5e2;
+  color: #5d4a9d;
+}
+.toolbar-small {
+  min-height: 1.875rem;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+}
+
 /* 透明像素棋盘格背景（区分透明区与白色） */
 .checkerboard {
   background-image:

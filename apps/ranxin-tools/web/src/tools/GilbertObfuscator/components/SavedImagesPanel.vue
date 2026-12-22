@@ -23,7 +23,10 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleString("zh-CN", { hour12: false });
 }
 
-const isEmpty = computed(() => !props.loading && props.images.length === 0);
+const uniqueImages = computed(() => [
+  ...new Map(props.images.map((image) => [image.id, image])).values(),
+]);
+const isEmpty = computed(() => !props.loading && uniqueImages.value.length === 0);
 </script>
 
 <template>
@@ -43,7 +46,7 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0);
     <!-- 缩略图网格 -->
     <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
       <div
-        v-for="img in images"
+        v-for="img in uniqueImages"
         :key="img.id"
         class="group relative glass-card overflow-hidden !p-0 transition-transform duration-300 hover:-translate-y-1"
       >
@@ -78,7 +81,7 @@ const isEmpty = computed(() => !props.loading && props.images.length === 0);
         <!-- 悬浮删除按钮 -->
         <button
           type="button"
-          class="absolute top-2 right-2 z-10 p-1.5 rounded-[2px] bg-ink/70 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-600"
+          class="absolute top-2 right-2 z-10 p-1.5 rounded-[2px] bg-ink/70 text-white/90 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-rose-600"
           title="删除记录"
           @click.stop="emit('remove', img)"
         >

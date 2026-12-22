@@ -1,6 +1,6 @@
 use axum::{
     extract::{Request, State},
-    http::StatusCode,
+    http::{Method, StatusCode},
     middleware::Next,
     response::Response,
 };
@@ -10,58 +10,28 @@ use crate::AppState;
 
 use super::model::{AuthClaims, CurrentUser};
 
-/// 鉴权策略中间件：按「豁免 → 单独接口 → 应用白名单 → 默认拒绝」判定。
-///
-/// 判定优先级（从高到低）：
-/// 1. **豁免路径**：命中 `config.exempt_paths`（`EXEMPT_PATHS` 配置，默认
-///    `/api/health,/api/auth/`）→ 放行，不注入身份。
-/// 2. **单独接口鉴权**：请求路径命中 `config.secured_paths`（前缀匹配）→ **强制 JWT**，
-///    无有效 token 直接 401。此规则优先级高于应用白名单。
-/// 3. **应用鉴权白名单**：`config.app_name` 命中 `config.public_apps` → 放行，身份降级为
-///    `CurrentUser::Public`（或有效 token 时的 `CurrentUser::User`）。
-/// 4. **默认**：以上均未命中 → 强制 JWT，无有效 token 返回 401。
-///
-/// `tools` 已默认加入 `PUBLIC_APPS` 白名单，使工具子系统默认公开、数据归公共用户；
-/// 如需对某个接口单独收紧，将路径前缀加入 `SECURED_PATHS` 即可。
-///
-/// 本中间件仅作用于 ranxin-tools 自身，不影响 control / ranxin-data 等子系统独立鉴权。
+/// 豁免仅开放读和配置中登记的登录；其余业务写入必须有有效 JWT。
 pub async fn require_auth(
     state: State<AppState>,
     mut req: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
     let path = req.uri().path();
-
-    // 1. 豁免路径（EXEMPT_PATHS 配置）：health / auth 等，不注入身份
-    if path_matches(path, &state.config.exempt_paths) {
+    let read = matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
+    let login = req.method() == Method::POST && path == "/api/auth/login";
+    if (read || login) && path_matches(path, &state.config.exempt_paths) {
         return Ok(next.run(req).await);
     }
 
-    // 解析当前用户身份。
-    // - 有效 token → User(Some)：已登录
-    // - 缺失/无效 token → None：未登录
-    let current_user = resolve_current_user(&state, &req);
-
-    // 2. 单独接口鉴权：命中 secured_paths 必须携带有效 JWT
-    if path_matches(path, &state.config.secured_paths) && current_user.is_none() {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
-
-    // 3. 应用鉴权白名单：当前应用在白名单 → 放行（可带身份或降级为 Public）
-    let app_public = state
-        .config
-        .public_apps
-        .iter()
-        .any(|app| app == &state.config.app_name);
-    if app_public {
-        req.extensions_mut()
-            .insert(current_user.unwrap_or(CurrentUser::Public));
-        return Ok(next.run(req).await);
-    }
-
-    // 4. 默认策略：非白名单应用，必须鉴权
-    req.extensions_mut()
-        .insert(current_user.ok_or(StatusCode::UNAUTHORIZED)?);
+    let public_read = read
+        && !path_matches(path, &state.config.secured_paths)
+        && state.config.public_apps.contains(&state.config.app_name);
+    let identity = match resolve_current_user(&state, &req) {
+        Some(user) => user,
+        None if public_read => CurrentUser::Public,
+        None => return Err(StatusCode::UNAUTHORIZED),
+    };
+    req.extensions_mut().insert(identity);
     Ok(next.run(req).await)
 }
 
@@ -74,7 +44,7 @@ pub async fn require_auth(
 fn path_matches(path: &str, rules: &[String]) -> bool {
     rules.iter().any(|rule| {
         if let Some(prefix) = rule.strip_suffix('/') {
-            path.starts_with(prefix)
+            path == prefix || path.starts_with(rule)
         } else if let Some(prefix) = rule.strip_suffix('*') {
             path.starts_with(prefix)
         } else {
@@ -87,38 +57,39 @@ fn path_matches(path: &str, rules: &[String]) -> bool {
 ///
 /// 返回 `Some(CurrentUser::User)` 携带有效 JWT；缺失或校验失败返回 `None`（未登录）。
 fn resolve_current_user(state: &AppState, req: &Request) -> Option<CurrentUser> {
-    // jwt_secret 为空时跳过校验（开发模式）
+    // 没有密钥就没有登录身份；写入与受保护的读取一律拒绝。
     if state.config.jwt_secret.is_empty() {
         return None;
     }
 
     // 优先从 Authorization: Bearer 提取 token
-    let token = req
-        .headers()
-        .get("authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.strip_prefix("Bearer "))
-        .map(|s| s.to_string())
-        // 回退从 Cookie auth_token 提取
-        .or_else(|| {
-            req.headers()
-                .get("cookie")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|cookie_header| {
-                    cookie_header
-                        .split(';')
-                        .map(|s| s.trim())
-                        .find_map(|part| part.strip_prefix("auth_token=").map(|s| s.to_string()))
-                })
-        });
+    let token =
+        req.headers()
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.strip_prefix("Bearer "))
+            .map(|s| s.to_string())
+            // 回退从 Cookie auth_token 提取
+            .or_else(|| {
+                req.headers()
+                    .get("cookie")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|cookie_header| {
+                        cookie_header.split(';').map(|s| s.trim()).find_map(|part| {
+                            part.strip_prefix("auth_token=").map(|s| s.to_string())
+                        })
+                    })
+            });
 
     let token = token?;
 
     // 验证 JWT，成功返回真实用户身份
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.leeway = 0;
     decode::<AuthClaims>(
         &token,
         &DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
-        &Validation::new(Algorithm::HS256),
+        &validation,
     )
     .ok()
     .map(|data| {
@@ -129,4 +100,198 @@ fn resolve_current_user(state: &AppState, req: &Request) -> Option<CurrentUser> 
             role: claims.role,
         }
     })
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{config::Config, modules::upload::limiter::RateLimiter};
+    use axum::{
+        extract::Extension,
+        middleware,
+        routing::{any, get, post},
+        Router,
+    };
+    use jsonwebtoken::{encode, EncodingKey, Header};
+    use std::{
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        },
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    #[tokio::test]
+    async fn public_reads_authenticated_writes_and_separate_admin() {
+        // Synthetic identities and an in-memory write counter: no production data or control login.
+        let secret = uuid::Uuid::new_v4().to_string();
+        let config = Config {
+            database_url: String::new(),
+            cos_secret_id: String::new(),
+            cos_secret_key: String::new(),
+            cos_bucket: String::new(),
+            cos_region: String::new(),
+            cos_custom_domain: None,
+            app_name: "tools".into(),
+            public_apps: vec!["tools".into()],
+            exempt_paths: vec!["/api/auth/login".into(), "/cfg/".into()],
+            secured_paths: vec!["/api/cfg/".into()],
+            jwt_secret: secret.clone(),
+            control_url: String::new(),
+            cfg_base_url: String::new(),
+        };
+        let state = AppState {
+            db_pool: sqlx::postgres::PgPoolOptions::new()
+                .connect_lazy("postgres://localhost/test")
+                .unwrap(),
+            config,
+            upload_limiter: RateLimiter::new(10, 60),
+        };
+        let writes = Arc::new(AtomicUsize::new(0));
+        let counted = writes.clone();
+        let sample = any(
+            move |method: Method, Extension(user): Extension<CurrentUser>| {
+                let counter = counted.clone();
+                async move {
+                    if !matches!(method, Method::GET | Method::HEAD | Method::OPTIONS) {
+                        assert!(matches!(user, CurrentUser::User { .. }));
+                        counter.fetch_add(1, Ordering::SeqCst);
+                    }
+                    StatusCode::OK
+                }
+            },
+        );
+        let app = Router::new()
+            .route("/api/memos", sample.clone())
+            .route("/api/uploads/image", sample.clone())
+            .route("/api/cfg/configs", sample)
+            .route("/api/auth/login", post(|| async { StatusCode::OK }))
+            .route("/cfg/example", get(|| async { StatusCode::OK }))
+            .layer(middleware::from_fn_with_state(state, require_auth));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as usize;
+        let token = |exp| {
+            encode(
+                &Header::default(),
+                &AuthClaims {
+                    sub: "test".into(),
+                    user_id: 1,
+                    role: "user".into(),
+                    exp,
+                    iss: String::new(),
+                    jti: String::new(),
+                },
+                &EncodingKey::from_secret(secret.as_bytes()),
+            )
+            .unwrap()
+        };
+        let valid = token(now + 300);
+        for method in [Method::GET, Method::HEAD, Method::OPTIONS] {
+            assert_eq!(
+                client
+                    .request(method, format!("{base}/api/memos"))
+                    .send()
+                    .await
+                    .unwrap()
+                    .status(),
+                200
+            );
+        }
+        for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+            assert_eq!(
+                client
+                    .request(method.clone(), format!("{base}/api/memos"))
+                    .send()
+                    .await
+                    .unwrap()
+                    .status(),
+                401
+            );
+            assert_eq!(
+                client
+                    .request(method, format!("{base}/api/memos"))
+                    .bearer_auth(&valid)
+                    .send()
+                    .await
+                    .unwrap()
+                    .status(),
+                200
+            );
+        }
+        assert_eq!(
+            client
+                .post(format!("{base}/api/uploads/image"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            401
+        );
+        assert_eq!(
+            client
+                .post(format!("{base}/api/memos"))
+                .bearer_auth(token(now - 5))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            401
+        );
+        assert_eq!(
+            client
+                .post(format!("{base}/api/memos"))
+                .bearer_auth("invalid")
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            401
+        );
+        assert_eq!(
+            client
+                .get(format!("{base}/api/cfg/configs"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            401
+        );
+        assert_eq!(
+            client
+                .get(format!("{base}/api/cfg/configs"))
+                .header("cookie", format!("auth_token={valid}"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        assert_eq!(
+            client
+                .post(format!("{base}/api/auth/login"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        assert_eq!(
+            client
+                .get(format!("{base}/cfg/example"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        assert_eq!(writes.load(Ordering::SeqCst), 4);
+        server.abort();
+    }
 }

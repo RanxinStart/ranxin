@@ -1,6 +1,7 @@
-import { type Ref, ref, watch } from "vue";
-import { apiClient } from "@/composables/useApi";
-import { useToast } from "@/composables/useToast";
+import { nextTick, type Ref, ref, watch } from "vue";
+import { getAuthToken, requestWriteLogin, sessionVersion } from "../../../auth/useAuth";
+import { apiClient } from "../../../composables/useApi";
+import { useToast } from "../../../composables/useToast";
 import { ALL_ROLE_PARTS, DEFAULT_TEMPLATE } from "../data/roleParts";
 import type {
   ComposerWorkspacePayload,
@@ -156,6 +157,9 @@ let loadPromise: Promise<void> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let pending = false;
 let hydrating = false;
+let ready = false;
+let lastSaved = "";
+export const manualSaveNeeded = ref(false);
 
 export function useComposerWorkspaceStore() {
   return { roleState, sceneState, graphState, templateState, loading, saving, error };
@@ -170,6 +174,7 @@ export async function loadWorkspace(): Promise<void> {
   const toast = useToast();
   loading.value = true;
   error.value = "";
+  ready = false;
   hydrating = true;
   try {
     const payload = (await apiClient.get(WORKSPACE_API)) as ComposerWorkspacePayload;
@@ -177,6 +182,11 @@ export async function loadWorkspace(): Promise<void> {
     sceneState.value = normalizeScene(payload.scene);
     graphState.value = normalizeGraph(payload.graph);
     templateState.value = normalizeTemplates(payload.templates);
+    // 等派生 watch 完成后记录实读快照；挂载、读取失败均不触发保存。
+    await nextTick();
+    lastSaved = JSON.stringify(snapshot());
+    manualSaveNeeded.value = false;
+    ready = true;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "读取构建台数据失败";
     toast.error("读取构建台数据失败，请刷新重试");
@@ -197,38 +207,83 @@ function snapshot(): ComposerWorkspacePayload {
   ) as ComposerWorkspacePayload;
 }
 
-export async function saveWorkspace(): Promise<void> {
+export async function saveWorkspaceExplicitly(): Promise<void> {
+  if (!getAuthToken()) {
+    requestWriteLogin();
+    return;
+  }
+  await saveWorkspace(true);
+}
+
+async function saveWorkspace(explicit = false): Promise<void> {
+  if (!ready || hydrating) return;
+  if (!getAuthToken() || (manualSaveNeeded.value && !explicit)) return;
   if (saving.value) {
     pending = true;
     return;
   }
-  const toast = useToast();
+  const payload = snapshot();
+  const serialized = JSON.stringify(payload);
+  if (serialized === lastSaved) {
+    manualSaveNeeded.value = false;
+    return;
+  }
+  const session = sessionVersion.value;
   saving.value = true;
   error.value = "";
   try {
-    await apiClient.put(WORKSPACE_API, snapshot());
+    await apiClient.put(WORKSPACE_API, payload, {
+      toolsBackgroundWrite: !explicit,
+      toolsSessionVersion: session,
+    });
+    lastSaved = serialized;
+    if (session === sessionVersion.value) manualSaveNeeded.value = false;
   } catch (cause) {
+    manualSaveNeeded.value = true;
     error.value = cause instanceof Error ? cause.message : "保存构建台数据失败";
-    toast.error("保存构建台数据失败，请稍后重试");
+    if (getAuthToken()) useToast().error(error.value);
   } finally {
     saving.value = false;
-    if (pending) {
-      pending = false;
-      void saveWorkspace();
-    }
+    const changedWhileSaving = pending || JSON.stringify(snapshot()) !== lastSaved;
+    if (changedWhileSaving && session === sessionVersion.value && !manualSaveNeeded.value)
+      scheduleSave();
+    pending = false;
   }
 }
 
 function scheduleSave(): void {
-  if (hydrating) return;
+  if (hydrating || !ready) return;
   if (saveTimer) clearTimeout(saveTimer);
+  if (!getAuthToken()) {
+    manualSaveNeeded.value = true;
+    return;
+  }
+  if (manualSaveNeeded.value) return;
+  if (saving.value) {
+    pending = true;
+    return;
+  }
+  const session = sessionVersion.value;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    void saveWorkspace();
+    if (session === sessionVersion.value) void saveWorkspace();
   }, 400);
 }
 
-watch([roleState, sceneState, graphState, templateState], scheduleSave, { deep: true });
+watch(
+  sessionVersion,
+  () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    pending = false;
+    if (ready && JSON.stringify(snapshot()) !== lastSaved) manualSaveNeeded.value = true;
+  },
+  { flush: "sync" },
+);
+watch([roleState, sceneState, graphState, templateState], scheduleSave, {
+  deep: true,
+  flush: "sync",
+});
 
 export function useSharedRoleState(): Ref<RoleComposerState> {
   void ensureWorkspaceLoaded();

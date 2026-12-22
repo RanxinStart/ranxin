@@ -2,6 +2,7 @@
 import { FunctionGenView } from "@stardev/fn-component-gen";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import WriteAccessPanel from "@/auth/WriteAccessPanel.vue";
 import ToastContainer from "@/components/ToastContainer.vue";
 import UtilityDock from "@/components/UtilityDock.vue";
 import { toolsRegistry } from "@/registry/tools";
@@ -22,4 +23,5 @@ const showDock = computed(
   <router-view />
   <UtilityDock v-if="showDock" />
   <ToastContainer />
+  <WriteAccessPanel />
 </template>

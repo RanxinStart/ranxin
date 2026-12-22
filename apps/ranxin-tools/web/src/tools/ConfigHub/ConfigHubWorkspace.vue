@@ -122,7 +122,6 @@ function notify(text: string) {
 
 function fail(err: unknown) {
   if (isUnauthorized(err)) {
-    logout();
     error.value = "登录已失效，请重新登录";
     return;
   }

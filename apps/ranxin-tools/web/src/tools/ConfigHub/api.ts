@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getAuthToken } from "@/auth/useAuth";
+import { clearAuthOnUnauthorized, getAuthToken } from "@/auth/useAuth";
 import type {
   ConfigDetail,
   ConfigSummary,
@@ -39,6 +39,11 @@ cfgApi.interceptors.request.use((config) => {
 cfgApi.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    if (error.response?.status === 401) {
+      const header = error.config?.headers?.get?.("Authorization");
+      if (typeof header === "string" && header.startsWith("Bearer "))
+        clearAuthOnUnauthorized(header.slice(7));
+    }
     const msg = error.response?.data?.error;
     if (msg) error.message = msg;
     return Promise.reject(error);
