@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-15T08:01:59.523Z",
+  "updatedAt": "2026-12-22T11:02:44.164Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -93,6 +93,116 @@
       "updatedAt": "2026-12-15T08:01:59.522Z",
       "sha256": "d849197e11d5ecc49bf69b65e9f8acc19e1a1ae3683f71a9f6f5b8b57c2633a3",
       "bytes": 163158
+    },
+    {
+      "id": "a-4220cdfc-4acb-4b80-bf33-934d82bdb944",
+      "path": "html/雨夜便利店-glm-5.3f-v1.html",
+      "title": "雨夜便利店",
+      "note": "来源 glm-5.3f（用户指定标识 glm-5.3f-雨夜便利店），版本 v1。单文件 HTML 三维微缩场景，Canvas 2D 手写投影、画家算法与背面剔除，无外部依赖、无 UI。正方形木盒底座上的盛夏黄昏海边便利店街角：SUNSET MART 发光招牌与货架橱窗、条纹遮阳篷、24H 竖牌、屋顶设备、串灯与路灯、自动售货机、长椅、自行车、行人、棕榈树、遮阳伞与躺椅、斑马线与车道线、海面碎浪、帆船与浮标；黄昏渐变天空、落日、云与星空，发光面加色辉光。第三人称环绕视角，支持拖拽旋转、滚轮与双指缩放、双击复位，空闲缓慢自转。独立完成声明：仅依据题目提示词从零实现，未打开、截图或分析其他来源样本文件；制作前按 brief 要求读取了本任务 brief 与 manifest 登记条目（含既有样本的说明文字），未接触任何样本文件本体。提示词：请制作一个盛夏黄昏的海边便利店街角微缩场景，以第三人称环绕视角观察整个场景。整体是一个可以自由拖拽、旋转、缩放观看的完整三维微缩模型或小型景观，画面中没有任何 UI 界面元素。所有元素都搭建在一个完整的正方形底座上，构图紧凑、主次清晰、层次丰富，呈现小巧、精致、可收藏的展示级模型质感。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T10:52:40.725Z",
+      "sha256": "5bfb155e8b4ae3f65e560bf31bf3f1501f525687f9530e0b4e3b6078167edd01",
+      "bytes": 27641
+    },
+    {
+      "id": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "path": "html/雨夜便利店-glm-5.3f-v2.html",
+      "title": "雨夜便利店",
+      "note": "来源 glm-5.3f（用户指定标识 glm-5.3f-雨夜便利店），版本 v2，按用户意见将底座由正方形整体重做为扇形（四分之一圆）：两条街沿两条直边交汇于街角广场，SUNSET MART 店铺旋转 45 度面向广场，外弧侧为沙滩与海面（碎浪、帆船、浮标），弧形侧壁与两条直边侧壁围合底座。含斑马线与车道虚线（扇形贴地）、路灯、售货机、长椅、自行车、行人、垃圾桶、棕榈树、遮阳伞躺椅、两条灯串；招牌文字离屏贴图仿射映射，装饰面负 bias 保证绘制于墙面之后。单文件 HTML，Canvas 2D 手写投影、画家算法与背面剔除，无外部依赖、无 UI，支持拖拽旋转、滚轮与双指缩放、双击复位，空闲缓慢自转。独立完成声明：仅依据题目提示词与同来源 v1 迭代，未接触其他来源样本文件。浏览器验收通过：扇形结构、招牌与橱窗显示、文字方向、交互均正常，无控制台错误。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T10:31:51.182Z",
+      "sha256": "d2d3b16259fabe237d35e7464e085e5cf7e2ee8afffe26dd9b7489355fc2f9ba",
+      "bytes": 29779
+    },
+    {
+      "id": "a-526167a4-f583-4230-ba66-58a7fdf28e10",
+      "path": "html/雨夜便利店-qwen3.8f-v1.html",
+      "title": "雨夜便利店",
+      "note": "来源 qwen3.8f，版本 v1。单文件 HTML 三维微缩场景，手写 Canvas 2D 三维引擎（相机基向量透视投影、画家算法逐帧深度排序、方向光+天光着色、发光精灵加色混合、空间线段电线、仿射各向同性文字标牌），无外部依赖、无 UI。正方形双层底座（黄铜描线）上的盛夏黄昏海边便利店街角：发光橱窗带货架剪影与商品色块、红白条纹遮阳篷、屋顶 24H 便利店招牌与侧竖牌、自动售货机、棕榈树、长椅垃圾桶板条箱盆栽、双路灯地面光池、电线杆与悬链电线、屋檐串灯、斑马线与虚线、沙滩遮阳伞躺椅毛巾、海面动态波光与起伏帆船、萤火虫、晚霞渐变天空、落日与云、暗角。第三人称环绕视角，拖拽旋转带惯性、滚轮与双指缩放、双击复位、空闲缓慢自转。接触声明：动手前读取本任务 brief 与 manifest 时看到过其他样本 note 的文字描述（渲染技术类别），未打开任何样本文件；实现与配色、构图均为本次从零编写。提示词：请制作一个盛夏黄昏的海边便利店街角微缩场景，以第三人称环绕视角观察整个场景。整体是一个可以自由拖拽、旋转、缩放观看的完整三维微缩模型或小型景观，画面中没有任何 UI 界面元素。所有元素都搭建在一个完整的正方形底座上，构图紧凑、主次清晰、层次丰富，呈现小巧、精致、可收藏的展示级模型质感。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T09:52:59.775Z",
+      "sha256": "e84d86b27dc34096b4f4cd4bdc539e2681fa5c24709686c5dc515bedd91533b4",
+      "bytes": 30593
+    },
+    {
+      "id": "a-7abcf7ec-8a91-44fd-ba74-801c6c0b60d9",
+      "path": "html/雨夜便利店-mimo-v2.6f-v1.html",
+      "title": "雨夜便利店-mimo-v2.6f-v1.html",
+      "note": "来源 mimo-v2.6f（用户指定标识 mimo-v2.6f-雨夜便利店），版本 v1。单文件 HTML 三维微缩场景，Canvas 2D 手写投影与画家算法（底座/地面/物体三层绘制，无深度缓冲），无外部依赖、无 UI；正方形木底座上的盛夏黄昏海边便利店街角：SEASIDE MART 发光招牌与橱窗货架、红白条纹遮阳篷、24H 霓虹侧牌与侧窗海报、自动售货机、串灯与电线杆、路灯、自行车、长椅、斑马线与车道虚线、沙滩伞与躺椅、棕榈树、动态海面波浪与落日反光、帆船、井盖与盆栽；第三人称环绕视角，支持拖拽旋转、滚轮与双指缩放，空闲缓慢自转。独立性说明：动手前按任务规则读取了 brief.md 与本项目 manifest.json（内含既有样本 note 文字），未打开、查看或截图任何其他样本文件（images/、html/、attachments/ 下），实现依据题目提示词从零编写。提示词：请制作一个盛夏黄昏的海边便利店街角微缩场景，以第三人称环绕视角观察整个场景。整体是一个可以自由拖拽、旋转、缩放观看的完整三维微缩模型或小型景观，画面中没有任何 UI 界面元素。所有元素都搭建在一个完整的正方形底座上，构图紧凑、主次清晰、层次丰富，呈现小巧、精致、可收藏的展示级模型质感。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T10:52:41.343Z",
+      "sha256": "59d84c232bcc27093ddeba56e237359cd7e652042410ce7b40cc3a91e8bc52a3",
+      "bytes": 30157
+    },
+    {
+      "id": "a-82778b20-af69-4a4a-8136-a9fdcb4ecb9a",
+      "path": "html/雨夜便利店-minimax-m3.1f-v1.html",
+      "title": "雨夜便利店",
+      "note": "来源 minimax-m3.1f，版本 v1。单文件 HTML 三维微缩场景，手写原生 WebGL2 渲染（自建线性代数库 V3/m4、程序化 Mesh 构建器 box/cyl/sphere/grid/plane/wall/quad、顶点属性交错打包 15 floats、阴影贴图 2048 PCF 3x3、MSAA FBO + blitFramebuffer 解析、ACES 色调映射 + 色差 + 暗角 + 颗粒、实例化加色光晕精灵层），无外部依赖、无 UI、无任何 DOM 界面元素。正方形木纹展台底座（带外框木沿与黄铜铭牌）上的盛夏黄昏海边便利店街角：便利店主体（米色墙体、红白条纹遮阳篷、发光招牌与发光橱窗货架剪影、24H 竖牌、屋顶设备与水箱、自动售货机）、海滩棕榈树、沙滩遮阳伞与躺椅、冰淇淋车、自行车与长椅、垃圾桶、斑马线与沥青路、路灯与屋檐串灯、海堤与灯塔、帆船与浮标；海面为细分网格正弦波叠加 + 菲涅尔 + 粼光高光 + 太阳金色光路；天空为三段式程序化渐变（地平线暖橙 -> 中段紫红 -> 天顶深蓝）+ 太阳圆盘与多层光晕 + 噪声云带 + 海平面以下冷蓝远海。第三人称环绕视角，支持拖拽旋转（带惯性）、滚轮与双指缩放、双击复位、空闲缓慢自转。独立性说明：动手前按任务规则读取了本项目 brief.md 与 manifest.json（内含既有样本的说明文字），未打开、查看、截图或分析任何其他样本文件本体（images/、html/、attachments/ 下），实现与配色、构图、交互均为本次从零编写。提示词：请制作一个盛夏黄昏的海边便利店街角微缩场景，以第三人称环绕视角观察整个场景。整体是一个可以自由拖拽、旋转、缩放观看的完整三维微缩模型或小型景观，画面中没有任何 UI 界面元素。所有元素都搭建在一个完整的正方形底座上，构图紧凑、主次清晰、层次丰富，呈现小巧、精致、可收藏的展示级模型质感。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T10:52:41.784Z",
+      "sha256": "e9a250e5f362c5c9f7d2aff5489e120755f8ea08d948def80ae4e3d4676b010d",
+      "bytes": 55665
+    },
+    {
+      "id": "a-fe2e085b-7dff-4cb6-a734-ebcbbd9a5227",
+      "path": "html/雨夜便利店-seedcode-v1.html",
+      "title": "雨夜便利店-seedcode-v1.html",
+      "note": "用户指定标识 seedcode-雨夜便利店。提示词同既有样本题目。Canvas 2D 手写投影引擎：面法向量+方向光 dot product 着色、背面剔除、画家算法深度排序、发光面加色辉光 pass、2D 离屏文字投影。场景：正方形木纹底座(黄铜描边)、SEASIDE MART 便利店(红白条纹双方向遮阳篷、24H 霓虹侧牌)、橱窗、屋顶 AC+水箱、自动售货机、冰淇淋车、自行车、长椅、垃圾桶、电线杆+悬链电线、两组路灯、屋檐串灯+跨街道串灯、棕榈树、双色遮阳伞(红白)+两色躺椅、斑马线、沥青路+人行道、沙滩、海面(两只帆船、漂浮灯笼、萤火虫)、星空+落日渐变+太阳光晕+海面波光。交互：pointerdown/pointermove 拖拽旋转、wheel 缩放、dblclick 复位、空闲 4s 后自动缓慢自转。浏览器验收通过，控制台无错误。独立性说明：动手前读取本项目 brief.md 与 manifest.json(含既有样本 note 文字)，未打开/查看/截图/分析任何其他样本文件本体，依据题目提示词从零编写。2026-12-21 登记。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T11:48:38.467Z",
+      "sha256": "29c17c989a8eeac9636aa7d6bbcdb642fec21683f917dad3f0f2929096bcbf41",
+      "bytes": 18037
+    },
+    {
+      "id": "a-a68aa35b-4ba3-49a0-802c-a794c59d23fd",
+      "path": "html/雨夜便利店-seed-2.2t-v1.html",
+      "title": "雨夜便利店-seed-2.2t-v1.html",
+      "note": "来源 seed-2.2t，雨夜便利店 v1。单文件原生 WebGL2 手写三维微缩场景（自建线性代数/场景图/Canvas 程序化纹理/lit·unlit·glow·天空·水面 shader），零外部依赖、画面无 UI。完整正方形木底座（黄铜包边与铭牌）上的盛夏黄昏海边便利店街角：发光招牌与橱窗货架、24H 霓虹竖牌、条纹遮阳篷、自动售货机、棕榈与花箱、长椅、自行车、斑马线、沙滩海浪、灯塔礁石、帆船等；第三人称环绕，拖拽惯性、滚轮/双指缩放、双击复位、闲置自转，竖屏自适应视距/雾距/缩放上限。Chromium 1600×1000 多视角与 390×844 加载及交互验收，node --check 通过；真机触摸/双指与移动端真机未验证。独立性：仅读题目提示词、brief.md（含样本表文字）与工作台/仓库通用规则，未打开、读取、搜索、截图或分析 html/images/attachments 下其他样本本体，从零实现；2026-12-21 登记。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:58:08.978Z",
+      "sha256": "9b54ff142cf0e3ec6bf51bdff545d721339425593227c316e1122133510dd3f3",
+      "bytes": 73947
+    },
+    {
+      "id": "a-19270f4a-5ecb-4a54-8896-5980f8df83ac",
+      "path": "html/雨夜便利店-mimo-v2.6p-v1.html",
+      "title": "雨夜便利店",
+      "note": "来源 mimo-v2.6p（用户指定标识 mimo-v2.6p-雨夜便利店），版本 v1。单文件 HTML 三维微缩场景，Canvas 2D 手写透视投影 + 画家算法（逐面深度排序、背面剔除、方向光+天光+补光着色、发光面加色辉光、离屏仿射文字标牌并做纵横比补偿），无外部依赖、无 UI。正方形木底座（黄铜包边与侧面铭牌）上的盛夏黄昏海边便利店街角：海风便利店 SEA BREEZE MART 发光招牌与货架橱窗、红白条纹遮阳篷、24H 霓虹侧牌、屋顶空调/水箱/天线、自动售货机、路灯与三组串灯、长椅、自行车、垃圾桶、斑马线与车道虚线、沙滩遮阳伞与两张躺椅、毛巾、三棵棕榈树、动态海面波浪与岸边碎浪、海面波光、大小帆船与浮标、晚霞渐变天空、落日光晕、星空与远云、暗角。第三人称环绕视角，拖拽旋转带惯性、滚轮与双指缩放、双击复位、空闲缓慢自转，尊重减少动态效果偏好。Chromium 浏览器验收：加载、拖拽、缩放、空闲自转正常，控制台无错误；内联脚本 node --check 通过；真机触摸与移动端未验证。接触声明：动手前读取本项目 brief.md（含样本表说明）与 manifest.json（含既有样本 note 文字），未打开、查看、截图或分析 html/、images/、attachments/ 下任何样本文件本体，实现依据题目提示词从零编写，不声明独立完成。提示词：请制作一个盛夏黄昏的海边便利店街角微缩场景，以第三人称环绕视角观察整个场景。整体是一个可以自由拖拽、旋转、缩放观看的完整三维微缩模型或小型景观，画面中没有任何 UI 界面元素。所有元素都搭建在一个完整的正方形底座上，构图紧凑、主次清晰、层次丰富，呈现小巧、精致、可收藏的展示级模型质感。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-22T02:35:37.446Z",
+      "sha256": "04a83f170a986c9a0f7afb5614dec1f642d6ddf6ced673a89941b692c2a95de2",
+      "bytes": 33242
+    },
+    {
+      "id": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "path": "html/gpt-6.2-astra-high-雨夜便利店-v1.html",
+      "title": "gpt-6.2-astra-high-雨夜便利店",
+      "note": "gpt-6.2-astra / high：按盛夏黄昏海边便利店题面从零独立制作。独立三维模型，支持环绕、平移与缩放；无外部依赖。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-22T10:49:19.233Z",
+      "sha256": "860dfe7c497defdba4ab47b19c72fd082e1080d3e3466a66d1aacb74ecec1cb5",
+      "bytes": 22158
+    },
+    {
+      "id": "a-5a2560d4-e775-4b99-a0b6-8096c8057bb9",
+      "path": "html/Alice-雨夜便利店-v1.html",
+      "title": "Alice-雨夜便利店",
+      "note": "来源 Alice（主对话直接制作），原生 WebGL2 无依赖，盛夏黄昏海边微缩景观，支持环绕、平移、缩放。接触声明：查规则时误读 brief 中已有样本的文字说明，未打开或读取其作品本体、代码、预览；代码依据题目从零编写，不标记为盲评独立完成。",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-22T11:02:44.164Z",
+      "sha256": "b379828097eb657a3f05b57b477608e92731ea2285521307359113c46bc1d816",
+      "bytes": 29371
     }
   ],
   "events": [
@@ -171,6 +281,156 @@
       "path": "html/雨夜便利店-ds4.1f-1214-v1.html",
       "storage": "saved",
       "sha256": "d849197e11d5ecc49bf69b65e9f8acc19e1a1ae3683f71a9f6f5b8b57c2633a3"
+    },
+    {
+      "at": "2026-12-21T09:26:56.579Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4220cdfc-4acb-4b80-bf33-934d82bdb944",
+      "path": "html/雨夜便利店-glm-5.3f-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "5bfb155e8b4ae3f65e560bf31bf3f1501f525687f9530e0b4e3b6078167edd01"
+    },
+    {
+      "at": "2026-12-21T09:35:56.206Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "path": "html/雨夜便利店-glm-5.3f-v2.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "22f2adb572515f33ae55164fa060172f1d0040061c64e204023ef4215b78b0ab"
+    },
+    {
+      "at": "2026-12-21T09:52:59.777Z",
+      "action": "artifact-registered",
+      "artifactId": "a-526167a4-f583-4230-ba66-58a7fdf28e10",
+      "path": "html/雨夜便利店-qwen3.8f-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e84d86b27dc34096b4f4cd4bdc539e2681fa5c24709686c5dc515bedd91533b4"
+    },
+    {
+      "at": "2026-12-21T10:08:58.144Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7abcf7ec-8a91-44fd-ba74-801c6c0b60d9",
+      "path": "html/雨夜便利店-mimo-v2.6f-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "59d84c232bcc27093ddeba56e237359cd7e652042410ce7b40cc3a91e8bc52a3"
+    },
+    {
+      "at": "2026-12-21T10:31:13.605Z",
+      "action": "artifact-registered",
+      "artifactId": "a-82778b20-af69-4a4a-8136-a9fdcb4ecb9a",
+      "path": "html/雨夜便利店-minimax-m3.1f-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e9a250e5f362c5c9f7d2aff5489e120755f8ea08d948def80ae4e3d4676b010d"
+    },
+    {
+      "at": "2026-12-21T10:31:49.934Z",
+      "action": "status-changed",
+      "target": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T10:31:51.191Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "path": "html/雨夜便利店-glm-5.3f-v2.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "d2d3b16259fabe237d35e7464e085e5cf7e2ee8afffe26dd9b7489355fc2f9ba"
+    },
+    {
+      "at": "2026-12-21T10:52:40.725Z",
+      "action": "status-changed",
+      "target": "a-4220cdfc-4acb-4b80-bf33-934d82bdb944",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T10:52:41.343Z",
+      "action": "status-changed",
+      "target": "a-7abcf7ec-8a91-44fd-ba74-801c6c0b60d9",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T10:52:41.784Z",
+      "action": "status-changed",
+      "target": "a-82778b20-af69-4a4a-8136-a9fdcb4ecb9a",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T11:48:38.469Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fe2e085b-7dff-4cb6-a734-ebcbbd9a5227",
+      "path": "html/雨夜便利店-seedcode-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "29c17c989a8eeac9636aa7d6bbcdb642fec21683f917dad3f0f2929096bcbf41"
+    },
+    {
+      "at": "2026-12-21T14:58:08.981Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68aa35b-4ba3-49a0-802c-a794c59d23fd",
+      "path": "html/雨夜便利店-seed-2.2t-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "9b54ff142cf0e3ec6bf51bdff545d721339425593227c316e1122133510dd3f3"
+    },
+    {
+      "at": "2026-12-22T02:35:37.447Z",
+      "action": "artifact-registered",
+      "artifactId": "a-19270f4a-5ecb-4a54-8896-5980f8df83ac",
+      "path": "html/雨夜便利店-mimo-v2.6p-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "04a83f170a986c9a0f7afb5614dec1f642d6ddf6ced673a89941b692c2a95de2"
+    },
+    {
+      "at": "2026-12-22T10:48:03.993Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "path": "html/gpt-6.2-astra-high-雨夜便利店-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e8b3d96c8e586f9a7b93e1c22c7537490e0dc9a1c26a0021a38115d785d64342"
+    },
+    {
+      "at": "2026-12-22T10:49:18.814Z",
+      "action": "status-changed",
+      "target": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-22T10:49:19.072Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "path": "html/gpt-6.2-astra-high-雨夜便利店-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "860dfe7c497defdba4ab47b19c72fd082e1080d3e3466a66d1aacb74ecec1cb5"
+    },
+    {
+      "at": "2026-12-22T10:49:19.233Z",
+      "action": "status-changed",
+      "target": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-22T11:02:44.164Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5a2560d4-e775-4b99-a0b6-8096c8057bb9",
+      "path": "html/Alice-雨夜便利店-v1.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b379828097eb657a3f05b57b477608e92731ea2285521307359113c46bc1d816"
     }
   ]
 }

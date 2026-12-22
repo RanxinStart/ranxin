@@ -1,5 +1,24 @@
-import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
+import type { ActivityDto, CheckResultDto, UserTaskStatus } from "@/types/aiTasks";
 import { emptyPrompts, type PromptStore, renderBuiltin } from "../../../shared/prompt-templates";
+
+// 服务端只接受任务标识、标题、输入和状态（及可选的后续任务来源）。
+// 本地去重用的 key 等字段不得进入请求体，否则接口会以 400 拒绝整次提交。
+export function userTaskRequestBody(task: {
+  id: string;
+  title: string;
+  input: string;
+  status?: UserTaskStatus;
+  fromTaskId?: string;
+  key?: string;
+}) {
+  return {
+    id: task.id,
+    title: task.title,
+    input: task.input,
+    ...(task.status ? { status: task.status } : {}),
+    ...(task.fromTaskId ? { fromTaskId: task.fromTaskId } : {}),
+  };
+}
 
 const issues = new Map([
   ["invalid-scope", "检查范围无效，请核对参数和基线。"],

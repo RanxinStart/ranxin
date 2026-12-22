@@ -6,6 +6,7 @@ import { nextTick, onMounted, ref } from "vue";
 import { addUserQueueTask, errorMessage } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import { useTaskActivity } from "@/composables/useTaskActivity";
+import { userTaskRequestBody } from "@/lib/aiTasks";
 import type { UserTaskStatus } from "@/types/aiTasks";
 
 const props = defineProps<{
@@ -67,7 +68,7 @@ async function submit(status: UserTaskStatus = "queued") {
   busy.value = true;
   error.value = "";
   try {
-    const { id } = await addUserQueueTask(payload);
+    const { id } = await addUserQueueTask(userTaskRequestBody(payload));
     count.value++;
     title.value = "";
     input.value = "";

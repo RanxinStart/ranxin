@@ -174,6 +174,9 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     home.value = false;
     await send(action);
   }
+  function openSystemBrowser() {
+    return send("open_current_system");
+  }
   // 从其他 App 打开时先等窗口入场与遮挡结束，避免让原生区域在飞入动画中闪现。
   function whenVisible(callback: () => void) {
     let check = 0;
@@ -192,5 +195,15 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     check = requestAnimationFrame(run);
     return () => cancelAnimationFrame(check);
   }
-  return { bridge, error, shown, home, launched, navigate, control, whenVisible };
+  return {
+    bridge,
+    error,
+    shown,
+    home,
+    launched,
+    navigate,
+    control,
+    openSystemBrowser,
+    whenVisible,
+  };
 }

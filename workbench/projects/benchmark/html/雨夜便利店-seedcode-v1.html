@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>雨夜便利店 seedcode v1</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1a1208}
+  canvas{display:block;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+(function(){
+
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){
+  W=canvas.width=innerWidth*DPR;H=canvas.height=innerHeight*DPR;
+  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+}
+addEventListener('resize',resize);resize();
+
+const TAU=Math.PI*2;
+const V3=(x=0,y=0,z=0)=>({x,y,z});
+const vsub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
+const vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const vcross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+const vlen=a=>Math.hypot(a.x,a.y,a.z);
+const vnorm=a=>{const l=vlen(a)||1;return{x:a.x/l,y:a.y/l,z:a.z/l}};
+const rotY=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return{x:c*p.x+s*p.z,y:p.y,z:-s*p.x+c*p.z}};
+const rotX=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return{x:p.x,y:c*p.y-s*p.z,z:s*p.y+c*p.z}};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(a,b,c)=>Math.max(a,Math.min(b,c));
+
+// Camera
+const cam={yaw:0.6,pitch:0.5,dist:40};
+function w2c(p){
+  let q=rotY(p,-cam.yaw);
+  q=rotX(q,-cam.pitch);
+  return q;
+}
+function proj(p){
+  const f=520*DPR,d=p.z+cam.dist;
+  if(d<0.2)return null;
+  const s=f/d;
+  return {x:W/2+p.x*s,y:H/2+p.y*s,s};
+}
+
+// Face builders - each returns flat array of face objects [{pts,col,stroke,emit}]
+const FACES=[];
+function addFaces(arr){for(const f of arr)if(f&&f.pts)FACES.push(f)}
+function makeFace(pts,col,stroke,emit){return{pts,col,stroke:stroke||null,emit:emit||0}}
+
+function buildBox(cx,cy,cz,sx,sy,sz,col,stroke,emit=0){
+  const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2;
+  const A=V3(x0,y0,z0),B=V3(x1,y0,z0),C=V3(x1,y1,z0),D=V3(x0,y1,z0);
+  const E=V3(x0,y0,z1),F=V3(x1,y0,z1),G=V3(x1,y1,z1),H=V3(x0,y1,z1);
+  return [
+    makeFace([A,B,C,D],col,stroke,emit),
+    makeFace([F,E,H,G],col,stroke,emit),
+    makeFace([E,A,D,H],col,stroke,emit),
+    makeFace([B,F,G,C],col,stroke,emit),
+    makeFace([D,C,G,H],col,stroke,emit),
+    makeFace([E,F,B,A],col,stroke,emit)
+  ];
+}
+function buildCyl(cx,cy,cz,r,h,col,stroke,seg=12,emit=0){
+  const b=[],t=[];
+  for(let i=0;i<seg;i++){
+    const a=TAU*i/seg;
+    b.push(V3(cx+Math.cos(a)*r,cy,cz+Math.sin(a)*r));
+    t.push(V3(cx+Math.cos(a)*r,cy+h,cz+Math.sin(a)*r));
+  }
+  const faces=[];
+  faces.push(makeFace(b,col,stroke,emit));
+  faces.push(makeFace([...t].reverse(),col,stroke,emit));
+  for(let i=0;i<seg;i++){
+    const j=(i+1)%seg;
+    faces.push(makeFace([b[i],b[j],t[j],t[i]],col,stroke,emit));
+  }
+  return faces;
+}
+function buildSph(cx,cy,cz,r,col,stroke,rings=6,segs=12,emit=0){
+  const faces=[];
+  for(let ri=0;ri<rings;ri++){
+    const p1=Math.PI*(ri/rings), p2=Math.PI*((ri+1)/rings);
+    const y1=cy-Math.cos(p1)*r, y2=cy-Math.cos(p2)*r;
+    const r1=Math.sin(p1)*r, r2=Math.sin(p2)*r;
+    for(let si=0;si<segs;si++){
+      const a1=TAU*si/segs, a2=TAU*(si+1)/segs;
+      faces.push(makeFace([
+        V3(cx+Math.cos(a1)*r1,y1,cz+Math.sin(a1)*r1),
+        V3(cx+Math.cos(a2)*r1,y1,cz+Math.sin(a2)*r1),
+        V3(cx+Math.cos(a2)*r2,y2,cz+Math.sin(a2)*r2),
+        V3(cx+Math.cos(a1)*r2,y2,cz+Math.sin(a1)*r2)
+      ],col,stroke,emit));
+    }
+  }
+  return faces;
+}
+
+function shadeColor(c,m){
+  const r=c.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+  if(!r)return c;
+  return `rgb(${clamp(parseInt(r[1])*m,0,255)|0},${clamp(parseInt(r[2])*m,0,255)|0},${clamp(parseInt(r[3])*m,0,255)|0})`;
+}
+
+// ====== Build Scene ======
+const DARK='#222', WOOD='#8b6b4a', WOOD_D='#5a4430', WALL='#e8dcc4', WALL_D='#8a7a5c',
+  RED='#c0392b', CREAM='#f8f0e0', ASPH='#3a3a3a', SIDE='#b0a090', SAND='#e8d4a0', SEA='#2a6090';
+
+// Base
+addFaces(buildBox(0,-0.5,0,14.6,1,14.6,WOOD,WOOD_D));
+addFaces([makeFace([V3(-7.2,0,-7.2),V3(7.2,0,-7.2),V3(7.2,0,7.2),V3(-7.2,0,7.2)],'#a68a65',WOOD_D)]);
+// Brass frame
+const BFS='#b89a4e', BFD='#8a7028';
+addFaces([
+  makeFace([V3(-7,0.01,-7),V3(7,0.01,-7),V3(7,0.05,-7),V3(-7,0.05,-7)],BFS,BFD),
+  makeFace([V3(-7,0.01,7),V3(7,0.01,7),V3(7,0.05,7),V3(-7,0.05,7)],BFS,BFD),
+  makeFace([V3(-7,0.01,-7),V3(-7,0.01,7),V3(-7,0.05,7),V3(-7,0.05,-7)],BFS,BFD),
+  makeFace([V3(7,0.01,-7),V3(7,0.01,7),V3(7,0.05,7),V3(7,0.05,-7)],BFS,BFD)
+]);
+
+// Ground
+addFaces(buildBox(-5,0.02,0,3,0.03,12,ASPH,DARK));
+addFaces(buildBox(0,0.02,-5,12,0.03,3,ASPH,DARK));
+addFaces(buildBox(-2.5,0.02,1,4.5,0.03,3,SIDE));
+addFaces(buildBox(1,0.02,-2.5,3,0.03,4.5,SIDE));
+addFaces(buildBox(3.5,0.02,3.5,7,0.03,7,SAND));
+addFaces(buildBox(6,0.015,6,6,0.03,6,SEA,'#1a3a5a'));
+
+// Zebra crossing
+for(let i=0;i<6;i++)addFaces(buildBox(-5,0.04,i*1.4-3.5,0.25,0.02,0.9,'#f5f5f5'));
+
+// Store SCX=-3.5,SCZ=-3.5, 5x3x5
+const SCX=-3.5, SCZ=-3.5;
+addFaces(buildBox(SCX,1.5,SCZ,5,3,5,WALL,WALL_D));
+addFaces(buildBox(SCX,3.05,SCZ,5.4,0.1,5.4,'#c9b99a',WALL_D));
+
+// Windows
+const WIN='#2a3a4a', WIN_S='#1a2a3a';
+addFaces(buildBox(SCX+2.51,1.0,SCZ-1.2,0.06,1.4,1.4,WIN,WIN_S,0.55));
+addFaces(buildBox(SCX+2.51,1.0,SCZ+1.2,0.06,1.4,1.4,WIN,WIN_S,0.55));
+addFaces(buildBox(SCX-1.2,1.0,SCZ-2.51,1.4,1.4,0.06,WIN,WIN_S,0.55));
+addFaces(buildBox(SCX+1.2,1.0,SCZ-2.51,1.4,1.4,0.06,WIN,WIN_S,0.55));
+
+// Signs (single face visible)
+addFaces(buildBox(SCX+2.52,2.2,SCZ,0.05,0.65,3.0,'#ffd966','#c9a940',1.1));
+addFaces(buildBox(SCX,2.05,SCZ-2.52,3.0,0.85,0.05,'#7ec8ff','#4a7099',1.0));
+
+// Awning stripes - front (east side, x=SCX+1.2 to SCX+2.5)
+for(let i=0;i<6;i++){
+  const t1=i/6,t2=(i+1)/6;
+  const col=i%2===0?RED:CREAM;
+  const A=V3(SCX+1.2,3.25,lerp(SCZ-2.5,SCZ+2.5,t1));
+  const B=V3(SCX+1.2,3.25,lerp(SCZ-2.5,SCZ+2.5,t2));
+  const C=V3(SCX+2.5,3.0,lerp(SCZ-2.5,SCZ+2.5,t2));
+  const D=V3(SCX+2.5,3.0,lerp(SCZ-2.5,SCZ+2.5,t1));
+  addFaces([makeFace([A,B,C,D],col,'#7a281e')]);
+}
+// Awning stripes - north side (-z)
+for(let i=0;i<6;i++){
+  const t1=i/6,t2=(i+1)/6;
+  const col=i%2===0?RED:CREAM;
+  const A=V3(lerp(SCX-2.5,SCX+2.5,t1),3.25,SCZ-1.2);
+  const B=V3(lerp(SCX-2.5,SCX+2.5,t2),3.25,SCZ-1.2);
+  const C=V3(lerp(SCX-2.5,SCX+2.5,t2),3.0,SCZ-2.5);
+  const D=V3(lerp(SCX-2.5,SCX+2.5,t1),3.0,SCZ-2.5);
+  addFaces([makeFace([A,B,C,D],col,'#7a281e')]);
+}
+
+// Roof equipment
+addFaces(buildBox(SCX-1.2,2.9,SCZ+1.5,0.6,0.3,0.4,'#777','#444'));
+addFaces(buildCyl(SCX+1.3,2.5,SCZ+1.5,0.3,0.75,'#5a6a7a','#3a4a5a',10));
+
+// Vending machine
+addFaces(buildBox(1.0,0.9,SCZ+3,0.8,1.8,0.6,'#444',DARK));
+addFaces(buildBox(1.0,1.4,SCZ+3.31,0.7,0.6,0.02,'#aaddff','#5580a0',0.5));
+
+// Ice cream cart
+addFaces(buildBox(2.5,0.75,SCZ+3.5,1.2,1.5,0.8,'#f0e0d0','#8a7060'));
+addFaces(buildCyl(1.9,0.25,SCZ+3.5,0.25,0.04,'#333',DARK,8));
+addFaces(buildCyl(3.1,0.25,SCZ+3.5,0.25,0.04,'#333',DARK,8));
+
+// Bicycle
+addFaces(buildBox(3.8,0.65,SCZ+3.5,0.9,0.06,0.06,'#222'));
+addFaces(buildBox(3.8,0.65,SCZ+3.5,0.06,0.18,0.06,'#222'));
+addFaces(buildCyl(4.3,0.25,SCZ+3.5,0.32,0.04,'#111',DARK,10));
+addFaces(buildCyl(3.3,0.25,SCZ+3.5,0.32,0.04,'#111',DARK,10));
+
+// Bench
+addFaces(buildBox(4.8,0.55,1,1.8,0.1,0.55,'#8b4513','#5a2d0c'));
+addFaces(buildBox(4.8,1.0,0.75,1.8,0.6,0.08,'#8b4513','#5a2d0c'));
+addFaces(buildBox(4.0,0.25,1.3,0.1,0.5,0.1,'#333'));
+addFaces(buildBox(5.6,0.25,1.3,0.1,0.5,0.1,'#333'));
+addFaces(buildBox(4.0,0.25,0.7,0.1,0.5,0.1,'#333'));
+addFaces(buildBox(5.6,0.25,0.7,0.1,0.5,0.1,'#333'));
+
+// Trash can
+addFaces(buildCyl(5.6,0.4,3,0.35,0.85,'#555',DARK,12));
+
+// Potted plant
+addFaces(buildCyl(-3.8,0.15,2.2,0.2,0.3,'#8b4513','#5a2d0c',8));
+addFaces(buildSph(-3.8,0.45,2.2,0.28,'#2d7a3d','#1a5a28',5,10));
+
+// Palm tree
+const PX=-3,PZ=4.5;
+addFaces(buildCyl(PX,0.45,PZ,0.16,1.1,'#6b4423','#3d2a14',8));
+for(let i=0;i<6;i++){
+  const a=TAU*i/6+0.3;
+  const cx=PX+Math.cos(a)*0.55, cz=PZ+Math.sin(a)*0.55;
+  const tipX=PX+Math.cos(a)*1.5, tipZ=PZ+Math.sin(a)*1.5;
+  addFaces([makeFace([
+    V3(cx-0.1,1.55,cz-0.1),
+    V3(tipX,1.5,tipZ),
+    V3(tipX+0.05,1.45,tipZ+0.05),
+    V3(cx+0.1,1.5,cz+0.1)
+  ],'#2d7a3d','#1a5a28')]);
+}
+addFaces(buildSph(PX-0.05,1.3,PZ-0.05,0.12,'#3d2a14',null,4,6));
+addFaces(buildSph(PX+0.1,1.25,PZ+0.1,0.1,'#3d2a14',null,4,6));
+
+// Beach umbrella & chairs at UX=3,UZ=-4
+const UX=3,UZ=-4;
+addFaces(buildCyl(UX,0.6,UZ,0.04,1.2,'#777','#444',6));
+for(let i=0;i<10;i++){
+  const a1=TAU*i/10,a2=TAU*(i+1)/10;
+  const col=i%2===0?'#e74c3c':'#ecf0f1';
+  addFaces([makeFace([
+    V3(UX+Math.cos(a1)*1.2,1.2,UZ+Math.sin(a1)*1.2),
+    V3(UX+Math.cos(a2)*1.2,1.2,UZ+Math.sin(a2)*1.2),
+    V3(UX+Math.cos(a2)*0.08,1.15,UZ+Math.sin(a2)*0.08),
+    V3(UX+Math.cos(a1)*0.08,1.15,UZ+Math.sin(a1)*0.08)
+  ],col,'#444')]);
+}
+addFaces(buildBox(UX+1.6,0.25,UZ-0.8,1.4,0.05,0.55,'#f1c40f','#b7950b'));
+addFaces(buildBox(UX+1.6,0.62,UZ-1.08,1.4,0.75,0.05,'#f1c40f','#b7950b'));
+addFaces(buildBox(UX-1.6,0.25,UZ-0.8,1.4,0.05,0.55,'#3498db','#1e6fa8'));
+addFaces(buildBox(UX-1.6,0.62,UZ-1.08,1.4,0.75,0.05,'#3498db','#1e6fa8'));
+
+// Street lamps
+addFaces(buildCyl(-5.0,0.6,-5.0,0.06,1.2,'#333',null,8));
+addFaces(buildSph(-5.0,1.25,-5.0,0.2,'#ffe088',null,5,10,1.1));
+addFaces(buildCyl(5.0,0.6,-2.5,0.06,1.2,'#333',null,8));
+addFaces(buildSph(5.0,1.25,-2.5,0.2,'#ffe088',null,5,10,1.1));
+
+// Power pole + cross arm
+addFaces(buildCyl(-5.0,0.8,-3.0,0.09,1.6,'#5a3f28','#3d2a14',8));
+addFaces(buildBox(-5.0,1.25,-3.0,0.5,0.05,0.05,'#333'));
+addFaces(buildBox(-5.0,1.15,-3.0,0.05,0.05,0.5,'#333'));
+
+// Wires (thin quads)
+for(let i=0;i<3;i++){
+  const y=1.2+i*0.06;
+  for(let j=0;j<20;j++){
+    const t1=j/20,t2=(j+1)/20;
+    const x1=lerp(-5.0,5.0,t1), x2=lerp(-5.0,5.0,t2);
+    const y1=y+Math.sin(t1*Math.PI)*0.08, y2=y+Math.sin(t2*Math.PI)*0.08;
+    addFaces([makeFace([
+      V3(x1-0.01,y1,-3.0),V3(x1+0.01,y1,-3.0),
+      V3(x2+0.01,y2,-3.0),V3(x2-0.01,y2,-3.0)
+    ],'#444','#222')]);
+  }
+}
+
+// String lights helper
+function addString(x1,z1,x2,z2,cy,n=12){
+  for(let i=0;i<n;i++){
+    const t=i/n+0.5/n;
+    const x=lerp(x1,x2,t), z=lerp(z1,z2,t);
+    addFaces(buildSph(x,cy+Math.sin(t*Math.PI)*0.12,z,0.045,'#ffeb88',null,4,6,1.0));
+  }
+}
+addString(SCX-2.5,SCZ+2.5,SCX+2.5,SCZ+2.5,3.3);
+addString(SCX+2.5,SCZ+2.5,SCX+2.5,SCZ-2.5,3.3);
+addString(SCX+2.5,SCZ-2.5,SCX-2.5,SCZ-2.5,3.3);
+addString(-5.0,-3.0,SCX-2.5,SCZ-2.5,1.4,10);
+
+// Sailboat
+addFaces(buildBox(6.5,0.15,7.5,0.3,0.15,0.9,'#8b4513','#5a2d0c'));
+addFaces(buildCyl(6.5,0.65,7.5,0.025,0.9,'#444',null,4));
+addFaces([makeFace([
+  V3(6.53,0.15,7.95),V3(6.53,1.1,7.55),V3(6.53,0.15,7.15)
+],'#f0f0f0','#aaa'),makeFace([
+  V3(6.47,0.15,7.95),V3(6.47,1.1,7.55),V3(6.47,0.15,7.15)
+],'#f0f0f0','#aaa')]);
+
+// Second boat
+addFaces(buildBox(8.0,0.12,8.5,0.2,0.1,0.6,'#a0522d','#5a2d0c'));
+addFaces(buildCyl(8.0,0.5,8.5,0.02,0.6,'#444',null,4));
+addFaces([makeFace([
+  V3(8.02,0.12,8.75),V3(8.02,0.9,8.5),V3(8.02,0.12,8.25)
+],'#fff','#aaa')]);
+
+// Lanterns over sea
+for(let i=0;i<6;i++){
+  const a=TAU*i/6+0.5;
+  addFaces(buildSph(6+Math.cos(a)*1.5,0.65,6+Math.sin(a)*1.5,0.15,'#ff9966',null,5,8,0.7));
+}
+
+// Fireflies
+for(let i=0;i<25;i++){
+  const x=-5+Math.random()*12, y=0.3+Math.random()*3.2, z=-5+Math.random()*12;
+  addFaces(buildSph(x,y,z,0.04,'#d0ff80',null,4,4,0.9));
+}
+
+// Sea foam
+for(let i=0;i<20;i++){
+  const x=4+Math.random()*4, z=4+Math.random()*4;
+  addFaces(buildSph(x,0.035,z,0.12,'#d0e0f0',null,3,6));
+}
+
+// Stars
+const stars=[];
+for(let i=0;i<120;i++)stars.push({x:Math.random(),y:Math.random()*0.5,size:Math.random()*1.5+0.3});
+
+// ====== Interaction ======
+let t=0, autoSpin=true, drag=false, lastX=0, lastY=0, spinAfter=performance.now();
+
+canvas.addEventListener('pointerdown',e=>{
+  drag=true;autoSpin=false;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+  lastX=e.clientX; lastY=e.clientY;
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY;
+  cam.yaw+=dx*0.008;
+  cam.pitch=clamp(cam.pitch-dy*0.006,0.1,1.1);
+  lastX=e.clientX; lastY=e.clientY;
+});
+canvas.addEventListener('pointerup',e=>{
+  drag=false;
+  canvas.classList.remove('dragging');
+  try{canvas.releasePointerCapture(e.pointerId)}catch(err){}
+  spinAfter=performance.now();
+});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  cam.dist=clamp(cam.dist+e.deltaY*0.02,18,70);
+  autoSpin=false; spinAfter=performance.now();
+},{passive:false});
+canvas.addEventListener('dblclick',()=>{cam.yaw=0.6;cam.pitch=0.5;cam.dist=40});
+
+// ====== Face Normal ======
+function faceNormal(pts){
+  const a=vsub(pts[1],pts[0]), b=vsub(pts[2],pts[0]);
+  return vnorm(vcross(a,b));
+}
+
+// ====== Draw Background ======
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0e0620');
+  g.addColorStop(0.4,'#5b1d50');
+  g.addColorStop(0.65,'#d05535');
+  g.addColorStop(0.85,'#ffaa55');
+  g.addColorStop(1,'#1e3a5a');
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,W,H);
+
+  // Stars
+  ctx.fillStyle='#fff';
+  for(const s of stars){
+    const sx=s.x*W, sy=s.y*H;
+    ctx.globalAlpha=0.3+0.6*(0.5+0.5*Math.sin(t*2+s.x*10));
+    ctx.fillRect(sx,sy,s.size*DPR,s.size*DPR);
+  }
+  ctx.globalAlpha=1;
+
+  // Sun
+  const sunX=W*0.5, sunY=H*0.62;
+  const sg=ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,240*DPR);
+  sg.addColorStop(0,'rgba(255,240,180,0.95)');
+  sg.addColorStop(0.2,'rgba(255,190,100,0.5)');
+  sg.addColorStop(0.5,'rgba(255,130,60,0.2)');
+  sg.addColorStop(1,'rgba(255,80,40,0)');
+  ctx.fillStyle=sg;
+  ctx.fillRect(sunX-240*DPR,sunY-240*DPR,480*DPR,480*DPR);
+  ctx.beginPath();
+  ctx.fillStyle='#fff5d5';
+  ctx.arc(sunX,sunY,38*DPR,0,TAU);
+  ctx.fill();
+
+  ctx.fillStyle='rgba(255,180,120,0.3)';
+  ctx.fillRect(0,H*0.75,W,H*0.1);
+
+  ctx.fillStyle='#142844';
+  ctx.fillRect(0,H*0.83,W,H*0.17);
+  ctx.fillStyle='#1a3a5a';
+  ctx.fillRect(0,H*0.86,W,H*0.14);
+}
+
+// ====== Main Draw Loop ======
+function draw(){
+  t+=0.016;
+  if(autoSpin && !drag) cam.yaw+=0.0025;
+  else if(!drag && performance.now()-spinAfter>4000) autoSpin=true;
+
+  drawBackground();
+
+  // Build drawable list
+  const items=[];
+  for(const f of FACES){
+    const camPts=f.pts.map(w2c);
+    let depthSum=0, allValid=true;
+    for(const p of camPts){if(p==null){allValid=false;break}depthSum+=p.z}
+    if(!allValid)continue;
+    const avgZ=depthSum/camPts.length;
+    if(avgZ<-3)continue;
+
+    const scrPts=camPts.map(proj);
+    if(scrPts.some(p=>p==null))continue;
+
+    // Backface cull
+    const camN=faceNormal(camPts);
+    if(camN.z<=0.02)continue;
+
+    items.push({f,camPts,scrPts,depth:avgZ});
+  }
+
+  items.sort((a,b)=>b.depth-a.depth);
+
+  const L=vnorm(V3(-0.3,1,-0.5));
+  for(const it of items){
+    const wn=faceNormal(it.f.pts);
+    const diff=Math.max(0,vdot(wn,L));
+    const bright=0.32+diff*0.75;
+
+    ctx.beginPath();
+    ctx.moveTo(it.scrPts[0].x,it.scrPts[0].y);
+    for(let i=1;i<it.scrPts.length;i++)
+      ctx.lineTo(it.scrPts[i].x,it.scrPts[i].y);
+    ctx.closePath();
+
+    if(it.f.emit>0.3){
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=0.25+it.f.emit*0.25;
+      ctx.fillStyle=shadeColor(it.f.col,1.6);
+      ctx.fill();
+      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle=shadeColor(it.f.col,it.f.emit>0.7?1.3:1.0);
+      ctx.fill();
+    } else {
+      ctx.fillStyle=shadeColor(it.f.col,bright);
+      ctx.fill();
+    }
+
+    if(it.f.stroke){
+      ctx.lineWidth=0.6*DPR;
+      ctx.strokeStyle=shadeColor(it.f.stroke,bright*0.6+0.2);
+      ctx.stroke();
+    }
+  }
+
+  // Sign text overlays
+  drawSigns();
+
+  // Water shimmer
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=0.18;
+  ctx.fillStyle='#ffcc66';
+  for(let i=0;i<40;i++){
+    const y=H*0.83+i*H*0.004+Math.sin(t*1.5+i*0.3)*3;
+    ctx.fillRect(0,y,W,1.5);
+  }
+  ctx.restore();
+
+  requestAnimationFrame(draw);
+}
+
+function drawSigns(){
+  // SEASIDE MART - front
+  const signA=V3(SCX+2.53,2.52,SCZ-1.5);
+  const signB=V3(SCX+2.53,2.52,SCZ+1.5);
+  const signC=V3(SCX+2.53,1.88,SCZ+1.5);
+  const signD=V3(SCX+2.53,1.88,SCZ-1.5);
+  const sCam=[signA,signB,signC,signD].map(w2c);
+  if(sCam.every(p=>p.z>-1) && faceNormal(sCam).z>0){
+    const sScr=sCam.map(proj);
+    if(sScr.every(p=>p)){
+      const cx=(sScr[0].x+sScr[2].x)/2;
+      const cy=(sScr[0].y+sScr[2].y)/2;
+      const w=Math.hypot(sScr[1].x-sScr[0].x,sScr[1].y-sScr[0].y);
+      const h=Math.hypot(sScr[3].x-sScr[0].x,sScr[3].y-sScr[0].y);
+      const fs=Math.min(w/7,h*1.5,56*DPR);
+      ctx.save(); ctx.translate(cx,cy);
+      ctx.rotate(Math.atan2(sScr[1].y-sScr[0].y,sScr[1].x-sScr[0].x));
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font=`bold ${fs}px Arial Black, Arial, sans-serif`;
+      ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle='#fff'; ctx.globalAlpha=0.9;
+      ctx.fillText('SEASIDE',0,-fs*0.28);
+      ctx.fillText('MART',0,fs*0.28);
+      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.restore();
+    }
+  }
+
+  // 24H side sign
+  const A24=V3(SCX-1.4,2.45,SCZ-2.53);
+  const B24=V3(SCX+1.4,2.45,SCZ-2.53);
+  const C24=V3(SCX+1.4,1.65,SCZ-2.53);
+  const D24=V3(SCX-1.4,1.65,SCZ-2.53);
+  const cam24=[A24,B24,C24,D24].map(w2c);
+  if(cam24.every(p=>p.z>-1) && faceNormal(cam24).z>0){
+    const scr24=cam24.map(proj);
+    if(scr24.every(p=>p)){
+      const cx=(scr24[0].x+scr24[2].x)/2;
+      const cy=(scr24[0].y+scr24[2].y)/2;
+      const w=Math.hypot(scr24[1].x-scr24[0].x,scr24[1].y-scr24[0].y);
+      const h=Math.hypot(scr24[3].x-scr24[0].x,scr24[3].y-scr24[0].y);
+      const fs=Math.min(w/4,h*1.25,48*DPR);
+      ctx.save(); ctx.translate(cx,cy);
+      ctx.rotate(Math.atan2(scr24[1].y-scr24[0].y,scr24[1].x-scr24[0].x));
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font=`bold ${fs}px Arial`;
+      ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle='#fff'; ctx.globalAlpha=0.85;
+      ctx.fillText('24H',0,0);
+      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.restore();
+    }
+  }
+}
+
+// Start
+draw();
+})();
+</script>
+</body>
+</html>

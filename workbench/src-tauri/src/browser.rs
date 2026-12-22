@@ -31,6 +31,11 @@ fn allowed(url: &Url) -> bool {
         )
 }
 
+fn system_browser_target(url: &Url) -> bool {
+    // 只接受内嵌浏览器已允许的实际网页；不把地址栏草稿或预览地址交给系统。
+    url.as_str().len() <= 8192 && allowed(url)
+}
+
 fn deployed_origin(url: &Url) -> bool {
     if url.scheme() != "https"
         || url.port().is_some()
@@ -169,6 +174,13 @@ pub fn act(
     }
     let view = main.get_webview(label).ok_or("先打开一个网页。")?;
     match action {
+        "open_current_system" if preview.is_none() => {
+            let current = view.url().map_err(|_| "无法读取当前网页地址。")?;
+            if !system_browser_target(&current) {
+                return Err("当前网页不能使用系统浏览器打开。".into());
+            }
+            return crate::launch_system_browser(&current);
+        }
         "layout" => {
             view.set_bounds(area()?).map_err(|e| e.to_string())?;
             return show(&view, dock);
@@ -226,6 +238,31 @@ mod tests {
         ] {
             assert!(!allowed(&Url::parse(raw).unwrap()), "{raw}");
         }
+    }
+
+    #[test]
+    fn system_browser_handoff_accepts_current_web_urls_only() {
+        for raw in [
+            "https://example.org/login?next=%2Fhome#section",
+            "http://127.0.0.1:3000/demo",
+            "http://localhost:5173/path",
+            "http://127.0.0.1:23611/",
+        ] {
+            assert!(system_browser_target(&Url::parse(raw).unwrap()), "{raw}");
+        }
+        for raw in [
+            "about:blank",
+            "file:///C:/index.html",
+            "javascript:alert(1)",
+            "https://user:pass@example.org",
+            "http://ipc.localhost",
+            "http://127.0.0.1:23600/api/jobs",
+            "http://[::ffff:127.0.0.1]:23602",
+        ] {
+            assert!(!system_browser_target(&Url::parse(raw).unwrap()), "{raw}");
+        }
+        let oversized = format!("https://example.org/{}", "x".repeat(8192));
+        assert!(!system_browser_target(&Url::parse(&oversized).unwrap()));
     }
 
     #[test]

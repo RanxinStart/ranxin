@@ -68,9 +68,13 @@ const error = ref(""),
   note = ref(""),
   draft = ref(""),
   eventsOpen = ref(false);
-watch(search, () => {
-  detail.value = false;
-});
+watch(
+  search,
+  () => {
+    detail.value = false;
+  },
+  { flush: "sync" },
+);
 const density = usePreference("ranxin:v5:services:density", "44");
 const openEmpty = ref(false),
   closed = ref(new Set<string>());
@@ -157,7 +161,12 @@ const empty = computed(() => {
       match(p.name, p.dir, p.path),
   );
 });
-const current = computed(() => rows.value.find((s) => s.dir === selected.value) ?? rows.value[0]);
+const missingDeepLink = ref("");
+const current = computed(() =>
+  missingDeepLink.value
+    ? undefined
+    : (rows.value.find((s) => s.dir === selected.value) ?? rows.value[0]),
+);
 const inspecting = computed(() => detail.value && !split.value && !!current.value);
 watch(
   () => current.value?.dir,
@@ -200,27 +209,37 @@ watch(
   { flush: "sync" },
 );
 let deepLink = "";
-let missingDeepLink = "";
 watch(
-  [() => route.path, () => route.query.service, () => route.query.filter, data, last],
-  ([path, id, category, snapshot, loaded]) => {
+  [
+    () => route.path,
+    () => route.query.service,
+    () => route.query.filter,
+    () => route.query.activity,
+    data,
+    last,
+  ],
+  ([path, id, category, request, snapshot, loaded]) => {
     if (path !== "/services") {
       deepLink = "";
-      missingDeepLink = "";
+      missingDeepLink.value = "";
       return;
     }
     if (!loaded) return;
-    const key = JSON.stringify([id, category]);
+    const key = JSON.stringify([id, category, request]);
     if (key === deepLink) return;
     deepLink = "";
     const row =
       typeof id === "string" ? snapshot.services.find((item) => item.dir === id) : undefined;
     if (typeof id === "string" && !row) {
-      if (missingDeepLink !== key) error.value = "尚未找到对应服务，刷新后会重试。";
-      missingDeepLink = key;
+      if (missingDeepLink.value !== key) {
+        reset();
+        error.value = "尚未找到对应服务，刷新后会重试。";
+      }
+      missingDeepLink.value = key;
       return;
     }
-    missingDeepLink = "";
+    if (missingDeepLink.value) error.value = "";
+    missingDeepLink.value = "";
     deepLink = key;
     if (category === "issues") {
       project.value = "";
@@ -236,6 +255,7 @@ watch(
     selected.value = row.dir;
     detail.value = row.kind !== "lifecycle";
     if (row.kind === "lifecycle") show(row);
+    else if (!split.value) nextTick(() => inspector.value?.focus());
     closed.value.delete(owner(row));
     nextTick(() =>
       root.value?.querySelector("[data-selected=true]")?.scrollIntoView({ block: "nearest" }),
@@ -244,6 +264,11 @@ watch(
   { immediate: true },
 );
 function show(s: Service) {
+  if (missingDeepLink.value) {
+    deepLink = missingDeepLink.value;
+    missingDeepLink.value = "";
+    error.value = "";
+  }
   if (s.kind === "lifecycle" && !s.project) {
     requestWindow({ type: "open", target: { name: "externalService", params: { id: s.dir } } });
     return;

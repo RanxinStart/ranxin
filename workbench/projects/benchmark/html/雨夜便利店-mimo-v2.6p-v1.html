@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>雨夜便利店 · 盛夏黄昏海边街角微缩场景</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #232a52; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+'use strict';
+/*
+ * 雨夜便利店 —— 盛夏黄昏海边便利店街角三维微缩场景
+ * 单文件 HTML，Canvas 2D 手写透视投影 + 画家算法（逐面深度排序、背面剔除、
+ * 方向光 + 天光 + 补光着色、发光面加色辉光、离屏仿射文字标牌），无外部依赖、无 UI。
+ * 交互：拖拽环绕（带惯性）、滚轮/双指缩放、双击复位、空闲缓慢自转。
+ */
+
+// ============================ 基础工具 ============================
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+
+// 确定性伪随机（保证每次打开场景一致）
+let seed = 20261222;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+// ============================ 相机 ============================
+const cam = { yaw: 3.95, pitch: 0.56, dist: 415, target: [0, 20, -4] };
+const camHome = { yaw: 3.95, pitch: 0.56, dist: 415 };
+let velYaw = 0, velPitch = 0;
+
+let Cpos = [0, 0, 0], Fw = [0, 0, -1], Rt = [1, 0, 0], Up = [0, 1, 0];
+let focal = 900, cx = 0, cy = 0;
+
+function updateCamera() {
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  Cpos = [
+    cam.target[0] + cam.dist * cp * Math.sin(cam.yaw),
+    cam.target[1] + cam.dist * sp,
+    cam.target[2] + cam.dist * cp * Math.cos(cam.yaw)
+  ];
+  Fw = norm(sub(cam.target, Cpos));
+  Rt = norm(cross(Fw, [0, 1, 0]));
+  Up = cross(Rt, Fw);
+  focal = Math.min(H * 1.45, W * 1.12);
+  cx = W / 2; cy = H * 0.54;
+}
+
+function project(p) {
+  const dx = p[0] - Cpos[0], dy = p[1] - Cpos[1], dz = p[2] - Cpos[2];
+  const z = dx * Fw[0] + dy * Fw[1] + dz * Fw[2];
+  if (z < 4) return null;
+  const x = dx * Rt[0] + dy * Rt[1] + dz * Rt[2];
+  const y = dx * Up[0] + dy * Up[1] + dz * Up[2];
+  return { x: cx + x * focal / z, y: cy - y * focal / z, z };
+}
+
+// ============================ 光照与着色 ============================
+const LIGHT_KEY = norm([-0.42, 0.16, 0.88]);    // 夕阳方向（指向太阳）
+const LIGHT_FILL = norm([-0.55, 0.42, -0.72]);  // 镜头侧柔和补光
+const SUN_DIR = norm([-0.42, 0.20, 0.90]);
+
+function shade(base, n, emissive) {
+  if (emissive) return [Math.min(255, base[0]), Math.min(255, base[1]), Math.min(255, base[2])];
+  const kd = Math.max(0, dot(n, LIGHT_KEY));
+  const fd = Math.max(0, dot(n, LIGHT_FILL));
+  const up = 0.5 + 0.5 * n[1];
+  return [
+    base[0] * (0.66 * kd + 0.40 * fd + 0.26 * up + 0.20),
+    base[1] * (0.52 * kd + 0.44 * fd + 0.30 * up + 0.21),
+    base[2] * (0.38 * kd + 0.52 * fd + 0.38 * up + 0.25)
+  ].map(v => v > 255 ? 255 : v | 0);
+}
+
+// ============================ 几何构建 ============================
+// 面：{ p:[顶点...], n:法向, c:[r,g,b], a:透明度, e:发光, two:双面 }
+let faces = [];
+let glows = [];
+
+function face(pts, color, opt) {
+  opt = opt || {};
+  let n = [0, 1, 0];
+  if (pts.length >= 3) n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+  if (opt.flip) n = [-n[0], -n[1], -n[2]];
+  else if (opt.two && n[1] < -0.5) n = [-n[0], -n[1], -n[2]]; // 双面水平片按朝上面着色
+  const lit = opt.flat ? color : shade(color, n, opt.e);
+  faces.push({ p: pts, n, c: lit, a: opt.a === undefined ? 1 : opt.a, e: !!opt.e, two: !!opt.two, d: 0 });
+}
+
+function quad(a, b, c, d, color, opt) { face([a, b, c, d], color, opt); }
+
+function box(x0, y0, z0, x1, y1, z1, color, opt) {
+  opt = opt || {};
+  const A = [x0, y0, z0], B = [x1, y0, z0], Cc = [x1, y0, z1], D = [x0, y0, z1];
+  const E = [x0, y1, z0], F = [x1, y1, z0], G = [x1, y1, z1], Hh = [x0, y1, z1];
+  if (!opt.noBottom) quad(A, B, Cc, D, color, opt);
+  if (!opt.noTop) quad(E, Hh, G, F, color, opt);
+  quad(A, E, F, B, color, opt);          // -z
+  quad(Cc, G, Hh, D, color, opt);        // +z
+  quad(A, D, Hh, E, color, opt);         // -x
+  quad(B, F, G, Cc, color, opt);         // +x
+}
+
+function cyl(x, y, z, r0, r1, h, seg, color, opt) {
+  opt = opt || {};
+  const top = [], bot = [];
+  for (let i = 0; i < seg; i++) {
+    const a = i / seg * Math.PI * 2;
+    top.push([x + Math.cos(a) * r1, y + h, z + Math.sin(a) * r1]);
+    bot.push([x + Math.cos(a) * r0, y, z + Math.sin(a) * r0]);
+  }
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg;
+    quad(bot[i], top[i], top[j], bot[j], color, opt);
+  }
+  if (!opt.openTop) face([top[0]].concat(top.slice(1)), color, opt);
+  if (!opt.openBottom) face([bot[0]].concat(bot.slice(1)), color, Object.assign({}, opt, { flip: true }));
+}
+
+function disc(c, r, axis, color, seg, opt) {
+  const u = Math.abs(axis[1]) < 0.9 ? norm(cross(axis, [0, 1, 0])) : [1, 0, 0];
+  const v = norm(cross(axis, u));
+  const pts = [];
+  for (let i = 0; i < seg; i++) {
+    const a = i / seg * Math.PI * 2;
+    pts.push(add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))));
+  }
+  face(pts, color, opt);
+}
+
+// 离屏仿射文字：把文字铺在世界坐标四边形 (p0, p0+pu, p0+pu+pv, p0+pv) 上
+// 内部按屏幕投影长度补偿纵横比，保证文字不被拉伸；size 为框高的百分比
+function textOnQuad(str, p0, pu, pv, opt) {
+  const P0 = project(p0), P1 = project(add(p0, pu)), P3 = project(add(p0, pv));
+  if (!P0 || !P1 || !P3) return;
+  const a = (P1.x - P0.x) / 100, b = (P1.y - P0.y) / 100;
+  const c = (P3.x - P0.x) / 100, d = (P3.y - P0.y) / 100;
+  const lu = Math.hypot(P1.x - P0.x, P1.y - P0.y) || 1;
+  const lv = Math.hypot(P3.x - P0.x, P3.y - P0.y) || 1;
+  ctx.save();
+  ctx.setTransform(DPR * a, DPR * b, DPR * c, DPR * d, DPR * P0.x, DPR * P0.y);
+  ctx.translate(50, 50);
+  ctx.scale(lv / lu, 1);
+  ctx.font = 'bold ' + ((opt && opt.size) || 92) + 'px ' + ((opt && opt.font) || '"Microsoft YaHei","PingFang SC",sans-serif');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = (opt && opt.color) || '#2a2118';
+  ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+
+function glowPt(p, r, color, alpha) { glows.push({ p, r, color, alpha }); }
+
+// ============================ 调色板 ============================
+const COL = {
+  wood: [128, 84, 56], woodDark: [96, 62, 42], brass: [196, 152, 74], brassDark: [150, 112, 56],
+  asphalt: [78, 76, 92], lane: [226, 214, 186], concrete: [156, 148, 142], curb: [118, 112, 108],
+  sand: [240, 214, 168], sandDark: [218, 190, 142],
+  sea: [58, 138, 172], seaHi: [150, 205, 215], foam: [238, 244, 246],
+  wall: [234, 216, 188], wallSide: [212, 192, 164], wallDark: [122, 100, 84],
+  awningRed: [212, 74, 62], awningWhite: [244, 234, 220],
+  glass: [255, 206, 140], shelf: [86, 62, 48],
+  neonPink: [255, 96, 168], neonCyan: [96, 224, 236], signFace: [255, 226, 172],
+  leaf: [56, 132, 88], leafDark: [40, 100, 68], trunk: [150, 114, 84],
+  metal: [128, 132, 142], dark: [42, 40, 52], white: [242, 238, 232],
+  clothRed: [214, 88, 74], clothTeal: [72, 152, 152], clothBlue: [82, 118, 186]
+};
+// ============================ 底座与地面 ============================
+function buildBase() {
+  box(-100, -17, -100, 100, 0, 100, COL.wood);
+  // 黄铜包边
+  box(-101.6, -2, -101.6, 101.6, 0.8, -98.4, COL.brass);
+  box(-101.6, -2, 98.4, 101.6, 0.8, 101.6, COL.brass);
+  box(-101.6, -2, -98.4, -98.4, 0.8, 98.4, COL.brass);
+  box(98.4, -2, -98.4, 101.6, 0.8, 98.4, COL.brass);
+  // 侧面黄铜铭牌（朝向默认镜头一侧）
+  quad([-42, -13, -100.12], [42, -13, -100.12], [42, -5, -100.12], [-42, -5, -100.12], COL.brass, { two: true });
+  textOnQuad('盛夏黄昏 · 海边街角', [22, -11.6, -100.16], [-48, 0, 0], [0, 5.2, 0], { size: 92, color: '#4a3416' });
+}
+
+function buildGround() {
+  // 人行道（店铺门前）
+  box(-100, 0, -30, 100, 2.5, -14, COL.concrete);
+  // 沥青马路
+  quad([-100, 0.3, -70], [100, 0.3, -70], [100, 0.3, -30], [-100, 0.3, -30], COL.asphalt, { two: true });
+  // 近侧步道广场
+  box(-100, 0, -100, 100, 2, -70, COL.concrete);
+  // 车道虚线
+  for (let x = -96; x < 96; x += 24) {
+    quad([x, 0.45, -51.5], [x + 12, 0.45, -51.5], [x + 12, 0.45, -48.5], [x, 0.45, -48.5], COL.lane, { two: true, flat: true, e: 1 });
+  }
+  // 斑马线（横跨马路）
+  for (let x = -58; x <= -18; x += 8) {
+    quad([x, 0.45, -68], [x + 4, 0.45, -68], [x + 4, 0.45, -32], [x, 0.45, -32], COL.lane, { two: true, flat: true, e: 1 });
+  }
+  // 马路边缘线
+  quad([-100, 0.42, -33], [100, 0.42, -33], [100, 0.42, -31.2], [-100, 0.42, -31.2], COL.lane, { two: true, flat: true, e: 1, a: 0.7 });
+  // 沙滩
+  quad([-100, 0.8, 28], [100, 0.8, 28], [100, 0.8, 54], [-100, 0.8, 54], COL.sand, { two: true });
+  quad([-70, 0.85, 34], [-20, 0.85, 32], [-16, 0.85, 46], [-66, 0.85, 48], COL.sandDark, { two: true, a: 0.5 });
+  quad([10, 0.85, 44], [64, 0.85, 42], [70, 0.85, 52], [14, 0.85, 53], COL.sandDark, { two: true, a: 0.4 });
+  // 海堤矮沿
+  box(-100, 0, 54, 100, 1.8, 56, COL.curb);
+}
+
+// ============================ 便利店主体 ============================
+function buildStore() {
+  const X0 = -88, X1 = -8, Z0 = -14, Z1 = 16, Y1 = 42;
+  // 主体墙体
+  box(X0, 0, Z0, X1, Y1, Z1, COL.wall);
+  // 侧墙（+x 侧，朝向默认镜头）
+  quad([X1, 0, Z0], [X1, 0, Z1], [X1, Y1, Z1], [X1, Y1, Z0], COL.wallSide, { two: true });
+  // 屋顶与女儿墙
+  box(X0 - 2, Y1, Z0 - 2, X1 + 2, Y1 + 3, Z1 + 2, COL.woodDark);
+  box(X0 - 2, Y1 + 3, Z0 - 2, X1 + 2, Y1 + 6, Z0 + 1, COL.wallDark);
+  box(X0 - 2, Y1 + 3, Z1 - 1, X1 + 2, Y1 + 6, Z1 + 2, COL.wallDark);
+  // 屋顶设备
+  box(-72, Y1 + 3, -4, -54, Y1 + 12, 12, COL.metal);
+  for (let i = 0; i < 3; i++) quad([-71, Y1 + 6 + i * 2.6, -4.4], [-55, Y1 + 6 + i * 2.6, -4.4], [-55, Y1 + 8 + i * 2.6, -4.4], [-71, Y1 + 8 + i * 2.6, -4.4], COL.dark, { two: true, a: 0.5 });
+  cyl(-30, Y1 + 3, 6, 8, 8, 15, 12, COL.metal);
+  cyl(-30, Y1 + 18, 6, 8.6, 8.6, 1.4, 12, COL.wallDark);
+  quad([-30, Y1 + 19, 6], [-33, Y1 + 36, 8], [-32.6, Y1 + 36, 8], [-29.8, Y1 + 19, 6], COL.metal, { two: true });
+
+  // ---- 正面（-z 面，朝向默认镜头）----
+  const FZ = Z0 - 0.25;
+  // 底部踢脚
+  quad([X0, 0, FZ - 0.2], [X1, 0, FZ - 0.2], [X1, 6, FZ - 0.2], [X0, 6, FZ - 0.2], COL.wallDark, { two: true });
+  // 橱窗玻璃（发光）
+  quad([-80, 8, FZ], [-48, 8, FZ], [-48, 30, FZ], [-80, 30, FZ], COL.glass, { two: true, e: 1, a: 0.96 });
+  quad([-36, 8, FZ], [-18, 8, FZ], [-18, 30, FZ], [-36, 30, FZ], COL.glass, { two: true, e: 1, a: 0.96 });
+  // 橱窗货架与商品剪影
+  for (const wx of [[-80, -48], [-36, -18]]) {
+    for (let s = 0; s < 3; s++) {
+      const y = 11 + s * 6.2;
+      quad([wx[0] + 1, y, FZ - 0.45], [wx[1] - 1, y, FZ - 0.45], [wx[1] - 1, y + 1.1, FZ - 0.45], [wx[0] + 1, y + 1.1, FZ - 0.45], COL.shelf, { two: true, flat: true, a: 0.62 });
+      for (let k = 0; k < 5; k++) {
+        const bx = wx[0] + 2.5 + k * ((wx[1] - wx[0] - 5) / 4);
+        const col = [[230, 120, 90], [120, 190, 200], [240, 200, 110], [180, 130, 200], [140, 200, 140]][(s * 5 + k) % 5];
+        quad([bx, y + 1.1, FZ - 0.5], [bx + 2.6, y + 1.1, FZ - 0.5], [bx + 2.6, y + 3.4, FZ - 0.5], [bx, y + 3.4, FZ - 0.5], col, { two: true, flat: true, e: 1, a: 0.85 });
+      }
+    }
+  }
+  // 玻璃门
+  box(-47.6, 0, FZ - 0.6, -36.4, 30, FZ + 0.4, COL.wallDark);
+  quad([-46.4, 2, FZ - 0.7], [-37.6, 2, FZ - 0.7], [-37.6, 28, FZ - 0.7], [-46.4, 28, FZ - 0.7], [240, 196, 130], { two: true, e: 1, a: 0.9 });
+  quad([-39.4, 12, FZ - 0.9], [-38.6, 12, FZ - 0.9], [-38.6, 20, FZ - 0.9], [-39.4, 20, FZ - 0.9], COL.metal, { two: true, flat: true });
+  // 窗框分格线
+  for (const fx of [-80, -64, -48, -36, -27, -18]) {
+    quad([fx - 0.7, 8, FZ - 0.35], [fx + 0.7, 8, FZ - 0.35], [fx + 0.7, 30, FZ - 0.35], [fx - 0.7, 30, FZ - 0.35], COL.wallDark, { two: true, flat: true, a: 0.8 });
+  }
+
+  // ---- 条纹遮阳篷 ----
+  const AY0 = 34, AY1 = 30, AZ = -24;
+  for (let i = 0; i < 8; i++) {
+    const x0 = -86 + i * 10, x1 = x0 + 10;
+    const c = (i % 2 === 0) ? COL.awningRed : COL.awningWhite;
+    quad([x0, AY0, Z0 - 0.4], [x1, AY0, Z0 - 0.4], [x1, AY1, AZ], [x0, AY1, AZ], c, { two: true });
+    quad([x0, AY1, AZ], [x1, AY1, AZ], [x1, AY1 - 3, AZ - 0.3], [x0, AY1 - 3, AZ - 0.3], c, { two: true });
+    quad([x0, AY1 - 3, AZ - 0.3], [x1, AY1 - 3, AZ - 0.3], [x1, AY1 - 3.6, AZ], [x0, AY1 - 3.6, AZ], c, { two: true, a: 0.9 });
+  }
+  // 遮阳篷侧封板
+  quad([-86, AY0, Z0 - 0.4], [-86, AY1, AZ], [-86, AY1 - 3, AZ - 0.3], [-86, AY0 - 1.6, Z0 - 0.5], COL.awningRed, { two: true, a: 0.95 });
+  quad([-16, AY0, Z0 - 0.4], [-16, AY1, AZ], [-16, AY1 - 3, AZ - 0.3], [-16, AY0 - 1.6, Z0 - 0.5], COL.awningRed, { two: true, a: 0.95 });
+
+  // ---- 发光招牌 ----
+  box(-85, 35.5, Z0 - 2.2, -13, 47, Z0 - 0.2, COL.wallDark);
+  quad([-84, 36.5, Z0 - 2.3], [-14, 36.5, Z0 - 2.3], [-14, 46, Z0 - 2.3], [-84, 46, Z0 - 2.3], COL.signFace, { two: true, e: 1 });
+  textOnQuad('海风便利店', [-35.5, 39.6, Z0 - 2.5], [-27, 0, 0], [0, 5.6, 0], { size: 94, color: '#7a2c1e' });
+  textOnQuad('SEA BREEZE MART', [-39, 36.9, Z0 - 2.5], [-20, 0, 0], [0, 2.9, 0], { size: 90, color: '#a05a2c' });
+
+  // ---- 24H 霓虹侧牌 ----
+  box(-20.5, 11, Z0 - 2.6, -8.5, 33, Z0 - 0.2, COL.dark);
+  quad([-19.6, 12, Z0 - 2.7], [-9.4, 12, Z0 - 2.7], [-9.4, 32, Z0 - 2.7], [-19.6, 32, Z0 - 2.7], COL.neonPink, { two: true, e: 1, a: 0.92 });
+  textOnQuad('2', [-11.5, 25.4, Z0 - 2.9], [-6, 0, 0], [0, 6, 0], { size: 88, color: '#fff0f8' });
+  textOnQuad('4', [-11.5, 19.2, Z0 - 2.9], [-6, 0, 0], [0, 6, 0], { size: 88, color: '#fff0f8' });
+  textOnQuad('H', [-11.5, 13, Z0 - 2.9], [-6, 0, 0], [0, 6, 0], { size: 88, color: '#fff0f8' });
+  glowPt([-14.5, 22, Z0 - 4], 30, '255,110,180', 0.24);
+
+  // ---- 侧墙海报（-x 侧，朝向默认镜头）----
+  quad([X0 - 0.15, 12, 1], [X0 - 0.15, 12, 13], [X0 - 0.15, 28, 13], [X0 - 0.15, 28, 1], [235, 224, 205], { two: true, flat: true, a: 0.92 });
+  quad([X0 - 0.3, 14, 2.5], [X0 - 0.3, 14, 11.5], [X0 - 0.3, 22, 11.5], [X0 - 0.3, 22, 2.5], [222, 120, 92], { two: true, flat: true, a: 0.85 });
+  quad([X0 - 0.3, 23.5, 2.5], [X0 - 0.3, 23.5, 11.5], [X0 - 0.3, 26, 11.5], [X0 - 0.3, 26, 2.5], [110, 150, 190], { two: true, flat: true, a: 0.85 });
+
+  // 橱窗光辉与门口光斑
+  glowPt([-64, 17, FZ - 2], 52, '255,190,110', 0.20);
+  glowPt([-27, 17, FZ - 2], 40, '255,190,110', 0.18);
+  glowPt([-42, 6, FZ - 6], 34, '255,196,120', 0.15);
+  glowPt([-49, 35, Z0 - 5], 58, '255,210,150', 0.11);
+}
+// ============================ 街道小品 ============================
+function buildStreetProps() {
+  // 自动售货机
+  box(4, 2.5, -28, 16, 23, -18, COL.clothRed);
+  quad([5, 5, -27.7], [15, 5, -27.7], [15, 21, -27.7], [5, 21, -27.7], [255, 214, 150], { two: true, e: 1, a: 0.95 });
+  for (let s = 0; s < 3; s++) {
+    const y = 7 + s * 4.6;
+    quad([6, y, -27.9], [14, y, -27.9], [14, y + 3, -27.9], [6, y + 3, -27.9], [120, 90, 70], { two: true, flat: true, a: 0.55 });
+    for (let k = 0; k < 4; k++) {
+      const bx = 6.6 + k * 1.9;
+      const col = [[240, 110, 90], [110, 190, 210], [250, 200, 100], [170, 120, 200]][(s + k) % 4];
+      quad([bx, y + 0.4, -28], [bx + 1.3, y + 0.4, -28], [bx + 1.3, y + 2.6, -28], [bx, y + 2.6, -28], col, { two: true, flat: true, e: 1, a: 0.9 });
+    }
+  }
+  glowPt([10, 13, -30], 34, '255,180,110', 0.16);
+
+  // 路灯 ×2
+  for (const lx of [-62, 48]) {
+    cyl(lx, 2.5, -24, 1.5, 1.1, 26, 8, COL.metal);
+    box(lx - 1.2, 28, -36, lx + 1.2, 29.6, -24, COL.metal);
+    box(lx - 3, 26.2, -38.6, lx + 3, 28, -35.4, COL.dark);
+    quad([lx - 2.6, 26.1, -38.2], [lx + 2.6, 26.1, -38.2], [lx + 2.6, 26.1, -35.8], [lx - 2.6, 26.1, -35.8], [255, 214, 150], { two: true, e: 1 });
+    glowPt([lx, 25, -37], 40, '255,200,130', 0.32);
+    glowPt([lx, 1, -37], 74, '255,196,120', 0.16);
+    glowPt([lx, 3, -22], 30, '255,196,120', 0.10);
+  }
+
+  // 长椅
+  const bx0 = 12, bx1 = 32, bz = -22;
+  for (let i = 0; i < 3; i++) box(bx0, 7.4 + i * 2.4, bz + 3.2, bx1, 8.6 + i * 2.4, bz + 4.4, COL.woodDark);
+  box(bx0, 5.6, bz - 3, bx1, 7.2, bz + 3, COL.wood);
+  box(bx0 + 0.8, 2.5, bz - 2.4, bx0 + 2.4, 5.8, bz + 2.4, COL.dark);
+  box(bx1 - 2.4, 2.5, bz - 2.4, bx1 - 0.8, 5.8, bz + 2.4, COL.dark);
+
+  // 自行车（简化）
+  const wx0 = -36, wz = -19.5;
+  disc([wx0, 8.2, wz], 5.6, [0, 0, 1], COL.dark, 14);
+  disc([wx0, 8.2, wz], 3.4, [0, 0, 1], [140, 138, 150], 12);
+  disc([wx0 + 12, 8.2, wz], 5.6, [0, 0, 1], COL.dark, 14);
+  disc([wx0 + 12, 8.2, wz], 3.4, [0, 0, 1], [140, 138, 150], 12);
+  box(wx0 - 0.5, 8, wz - 0.5, wx0 + 12.5, 9, wz + 0.5, COL.clothTeal);
+  box(wx0 + 4.6, 8.6, wz - 0.45, wx0 + 5.6, 15, wz + 0.45, COL.clothTeal);
+  box(wx0 + 4, 14.2, wz - 1.8, wx0 + 6.8, 15.4, wz + 1.8, COL.dark);
+  box(wx0 + 11.4, 8.6, wz - 0.45, wx0 + 12.4, 15.4, wz + 0.45, COL.clothTeal);
+  box(wx0 + 9.6, 15, wz - 2.6, wx0 + 12.6, 15.9, wz + 2.6, COL.dark);
+
+  // 垃圾桶
+  cyl(38, 2.5, -24, 2.6, 2.2, 7, 10, [88, 110, 92]);
+  cyl(38, 9.5, -24, 2.4, 2.4, 0.8, 10, [70, 90, 74]);
+}
+
+// ============================ 沙滩与棕榈 ============================
+function buildBeach(t) {
+  // 遮阳伞
+  const ux = 30, uz = 40;
+  cyl(ux, 0.8, uz, 1, 0.8, 21, 8, [222, 216, 205]);
+  for (let i = 0; i < 8; i++) {
+    const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2;
+    const c = (i % 2 === 0) ? COL.clothRed : COL.awningWhite;
+    face([[ux, 23.2, uz],
+      [ux + Math.cos(a0) * 13, 16.6, uz + Math.sin(a0) * 13],
+      [ux + Math.cos(a1) * 13, 16.6, uz + Math.sin(a1) * 13]], c, { two: true });
+    face([[ux, 22.6, uz],
+      [ux + Math.cos(a1) * 13, 16.1, uz + Math.sin(a1) * 13],
+      [ux + Math.cos(a0) * 13, 16.1, uz + Math.sin(a0) * 13]], c, { two: true, a: 0.55 });
+  }
+  disc([ux, 23.4, uz], 1.6, [0, 1, 0], COL.clothRed, 8);
+
+  // 躺椅 ×2
+  for (const ch of [[52, 44, 0.22], [66, 38, -0.35]]) {
+    const chx = ch[0], chz = ch[1], rot = ch[2];
+    const ca = Math.cos(rot), sa = Math.sin(rot);
+    const P = (x, y, z) => [chx + x * ca - z * sa, y, chz + x * sa + z * ca];
+    face([P(-8, 5.4, -4), P(8, 5.4, -4), P(8, 5.4, 4), P(-8, 5.4, 4)], COL.clothBlue, { two: true });
+    face([P(-8, 5.6, -3.6), P(-0.5, 5.6, -3.6), P(-0.5, 5.6, 3.6), P(-8, 5.6, 3.6)], COL.awningWhite, { two: true, a: 0.85 });
+    face([P(7, 5.4, -4), P(12.4, 13.2, -3.6), P(12.4, 13.2, 3.6), P(7, 5.4, 4)], COL.clothBlue, { two: true });
+    box(chx - 8 * ca + 3.6 * sa, 0.8, chz - 8 * sa - 3.6 * ca, chx - 6 * ca + 4.4 * sa, 5.6, chz - 6 * sa - 4.4 * ca, COL.metal);
+    box(chx + 5 * ca - 4.4 * sa, 0.8, chz + 5 * sa + 3.6 * ca, chx + 7 * ca - 3.6 * sa, 5.6, chz + 7 * sa + 4.4 * ca, COL.metal);
+  }
+  // 沙滩毛巾
+  quad([-14, 0.95, 36], [-4, 0.95, 34], [-2, 0.95, 42], [-12, 0.95, 44], COL.clothRed, { two: true, a: 0.9 });
+
+  // 棕榈树
+  const palms = [[-74, 42, 0], [86, 36, 1.4], [-18, 50, 2.6]];
+  for (const pl of palms) {
+    const px = pl[0], pz = pl[1], ph = pl[2];
+    for (let s = 0; s < 6; s++) {
+      const lean = s * 1.15;
+      box(px - 2.6 + lean, 0.8 + s * 5.6, pz - 2.2, px + 2.6 + lean, 0.8 + (s + 1) * 5.8, pz + 2.2, COL.trunk);
+    }
+    const topX = px + 6.6, topY = 0.8 + 35, topZ = pz;
+    disc([topX, topY + 0.6, topZ], 3.2, [0, 1, 0], COL.leafDark, 8);
+    for (let f = 0; f < 8; f++) {
+      const a = ph + f / 8 * Math.PI * 2;
+      const sway = 0.05 * Math.sin(t * 0.8 + f * 1.7 + ph);
+      const aa = a + sway;
+      const ca = Math.cos(aa), sa = Math.sin(aa);
+      const spine = [[0, 0], [7, -1.2], [13.5, -5], [18, -11]];
+      const left = [], right = [];
+      for (let k = 0; k < spine.length; k++) {
+        const s = spine[k][0], dy = spine[k][1];
+        const w = [2.4, 2.8, 1.9, 0.3][k];
+        left.push([topX + ca * s - sa * w, topY + dy, topZ + sa * s + ca * w]);
+        right.push([topX + ca * s + sa * w, topY + dy, topZ + sa * s - ca * w]);
+      }
+      face(left.concat(right.reverse()), (f % 2 === 0) ? COL.leaf : COL.leafDark, { two: true });
+    }
+    // 椰子
+    for (let k = 0; k < 3; k++) {
+      const aa = ph + k * 2.1;
+      box(topX + Math.cos(aa) * 3 - 1.2, topY - 3.4, topZ + Math.sin(aa) * 3 - 1.2,
+        topX + Math.cos(aa) * 3 + 1.2, topY - 1, topZ + Math.sin(aa) * 3 + 1.2, [130, 96, 62]);
+    }
+  }
+}
+
+// ============================ 串灯与电线 ============================
+function buildStringLights(t) {
+  const wires = [
+    [[-8, 42, -15], [48, 28.4, -24]],
+    [[-88, 44, -15], [-62, 28.4, -24]],
+    [[-8, 40, -15], [-62, 27.8, -24]]
+  ];
+  for (const wseg of wires) {
+    const A = wseg[0], B = wseg[1];
+    const N = 22;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const sag = Math.sin(Math.PI * u) * (6 + 2 * Math.sin(t * 0.6 + A[0]));
+      pts.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u - sag, A[2] + (B[2] - A[2]) * u]);
+    }
+    for (let i = 0; i < N; i++) {
+      const p0 = pts[i], p1 = pts[i + 1];
+      const d = sub(p1, p0);
+      const side = norm(cross(d, Fw));
+      const w = 0.22;
+      quad(sub(p0, mul(side, w)), add(p0, mul(side, w)), add(p1, mul(side, w)), sub(p1, mul(side, w)), COL.dark, { two: true, flat: true });
+    }
+    for (let i = 1; i < N; i += 2) {
+      const p = pts[i];
+      const flick = REDUCED ? 1 : (0.82 + 0.18 * Math.sin(t * 2.1 + i * 1.9 + A[0]));
+      glowPt([p[0], p[1] - 1.2, p[2]], 8.5, '255,190,110', 0.5 * flick);
+    }
+  }
+}
+// ============================ 海面与帆船 ============================
+function waveY(x, z, t) {
+  return 1.2 + 1.15 * Math.sin(x * 0.055 + t * 1.1) + 0.85 * Math.sin(z * 0.092 - t * 0.85)
+    + 0.5 * Math.sin((x + z) * 0.032 + t * 0.6);
+}
+
+function buildSea(t) {
+  const X0 = -100, X1 = 100, Z0 = 56, Z1 = 100;
+  const NX = 20, NZ = 8;
+  for (let i = 0; i < NX; i++) {
+    for (let j = 0; j < NZ; j++) {
+      const x0 = X0 + (X1 - X0) * i / NX, x1 = X0 + (X1 - X0) * (i + 1) / NX;
+      const z0 = Z0 + (Z1 - Z0) * j / NZ, z1 = Z0 + (Z1 - Z0) * (j + 1) / NZ;
+      const h = (waveY(x0, z0, t) + waveY(x1, z1, t)) * 0.5;
+      const bright = 0.72 + 0.28 * (h - 1.2) / 2 + 0.1 * Math.sin(t * 1.4 + i * 0.9 + j * 0.5);
+      const base = [
+        COL.sea[0] * bright + COL.seaHi[0] * (1 - bright) * 0.35,
+        COL.sea[1] * bright + COL.seaHi[1] * (1 - bright) * 0.35,
+        COL.sea[2] * bright + COL.seaHi[2] * (1 - bright) * 0.35
+      ];
+      quad([x0, waveY(x0, z0, t), z0], [x1, waveY(x1, z0, t), z0], [x1, waveY(x1, z1, t), z1], [x0, waveY(x0, z1, t), z1], base, { two: true });
+    }
+  }
+  // 岸边碎浪
+  for (let k = 0; k < 2; k++) {
+    const z = 56.8 + k * 3.6;
+    const pts0 = [], pts1 = [];
+    for (let i = 0; i <= 20; i++) {
+      const x = -100 + 200 * i / 20;
+      const zz = z + 1.1 * Math.sin(x * 0.07 + t * 1.3 + k * 2);
+      pts0.push([x, waveY(x, zz, t) + 0.5, zz]);
+      pts1.push([x, waveY(x, zz + 2.2, t) + 0.4, zz + 2.2]);
+    }
+    for (let i = 0; i < 20; i++) {
+      quad(pts0[i], pts0[i + 1], pts1[i + 1], pts1[i], COL.foam, { two: true, flat: true, a: 0.22 });
+    }
+  }
+  // 海面波光（朝太阳方向）
+  for (let k = 0; k < 30; k++) {
+    const gx = -92 + rnd() * 120, gz = 58 + rnd() * 38;
+    const tw = REDUCED ? 0.6 : (0.35 + 0.55 * Math.abs(Math.sin(t * 1.6 + k * 2.3)));
+    glowPt([gx, waveY(gx, gz, t) + 1, gz], 5 + rnd() * 7, '255,214,150', 0.32 * tw);
+  }
+}
+
+function buildBoat(t) {
+  const bob = Math.sin(t * 0.9) * 1.1;
+  const bx = 48, bz = 76, by = waveY(bx, bz, t) + bob;
+  box(bx - 8, by - 1.6, bz - 3, bx + 8, by + 1.8, bz + 3, [232, 228, 220]);
+  box(bx - 6.4, by + 1.8, bz - 2.2, bx + 6.4, by + 3, bz + 2.2, [188, 92, 74]);
+  quad([bx - 0.35, by + 2, bz], [bx + 0.35, by + 2, bz], [bx + 0.35, by + 17, bz], [bx - 0.35, by + 17, bz], COL.woodDark, { two: true });
+  const sway = REDUCED ? 0 : Math.sin(t * 0.8) * 0.5;
+  face([[bx, by + 16.4, bz], [bx + 7.6 + sway, by + 4.4, bz - 0.4], [bx + 0.6, by + 4.4, bz - 0.4]], [248, 240, 228], { two: true });
+  face([[bx, by + 15, bz], [bx - 6.4 - sway, by + 5, bz + 0.4], [bx - 0.6, by + 5, bz + 0.4]], [240, 176, 150], { two: true });
+
+  // 小帆船
+  const s2x = -58, s2z = 84, s2y = waveY(s2x, s2z, t * 1.15 + 2) - 0.4;
+  box(s2x - 4.6, s2y - 1, s2z - 1.8, s2x + 4.6, s2y + 1.1, s2z + 1.8, [222, 214, 198]);
+  quad([s2x - 0.25, s2y + 1, s2z], [s2x + 0.25, s2y + 1, s2z], [s2x + 0.25, s2y + 11, s2z], [s2x - 0.25, s2y + 11, s2z], COL.woodDark, { two: true });
+  face([[s2x, s2y + 10.6, s2z], [s2x + 4.4 + sway, s2y + 2, s2z - 0.3], [s2x + 0.5, s2y + 2, s2z - 0.3]], [246, 238, 226], { two: true });
+
+  // 浮标
+  const f1x = -20, f1z = 70, f1y = waveY(f1x, f1z, t) + 0.4;
+  cyl(f1x, f1y - 1.2, f1z, 1.6, 1.1, 2.6, 8, [226, 96, 78]);
+  glowPt([f1x, f1y + 2.4, f1z], 6, '255,120,90', 0.5);
+}
+
+// ============================ 天空背景 ============================
+let stars = null;
+function ensureStars() {
+  if (stars) return stars;
+  stars = [];
+  for (let i = 0; i < 90; i++) {
+    const a = rnd() * Math.PI * 2, y = 0.18 + rnd() * 0.8;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    stars.push({ d: [Math.cos(a) * r, y, Math.sin(a) * r], s: 0.6 + rnd() * 1.5, ph: rnd() * 6.28 });
+  }
+  return stars;
+}
+
+function drawSky(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#20264f'); g.addColorStop(0.26, '#3d3f77');
+  g.addColorStop(0.5, '#8a5a95'); g.addColorStop(0.66, '#e07a6a');
+  g.addColorStop(0.8, '#ffb26b'); g.addColorStop(0.92, '#ffd9a5'); g.addColorStop(1, '#6b5a86');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // 星空（世界方向锚定，随镜头转动）
+  for (const st of ensureStars()) {
+    const p = project(mul(st.d, 2600));
+    if (!p || p.z < 0) continue;
+    const tw = REDUCED ? 0.7 : (0.45 + 0.4 * Math.sin(t * 1.2 + st.ph));
+    if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H * 0.62) continue;
+    ctx.fillStyle = 'rgba(255,244,224,' + (0.34 * tw).toFixed(3) + ')';
+    ctx.fillRect(p.x, p.y, st.s, st.s);
+  }
+
+  // 太阳与光晕
+  const sp = project(mul(SUN_DIR, 2400));
+  if (sp) {
+    const r = Math.min(W, H) * 0.052;
+    const sg = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r * 7);
+    sg.addColorStop(0, 'rgba(255,236,190,0.95)');
+    sg.addColorStop(0.16, 'rgba(255,196,120,0.75)');
+    sg.addColorStop(0.45, 'rgba(255,150,90,0.22)');
+    sg.addColorStop(1, 'rgba(255,140,80,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(sp.x - r * 7, sp.y - r * 7, r * 14, r * 14);
+  }
+
+  // 远云（世界锚定的柔和云团）
+  const clouds = [
+    [-0.62, 0.30, 0.72, 0.85], [0.15, 0.36, 0.92, 1.05],
+    [-0.25, 0.46, 0.85, 0.7], [0.55, 0.24, 0.79, 0.95], [-0.85, 0.20, 0.48, 0.8]
+  ];
+  for (const cl of clouds) {
+    const dir = norm([cl[0], cl[1], cl[2]]);
+    const p = project(mul(dir, 2200));
+    if (!p) continue;
+    const rw = Math.min(W, H) * 0.16 * cl[3], rh = rw * 0.30;
+    const cg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rw);
+    cg.addColorStop(0, 'rgba(255,196,160,0.30)');
+    cg.addColorStop(0.55, 'rgba(214,130,140,0.16)');
+    cg.addColorStop(1, 'rgba(180,110,150,0)');
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, rh / rw);
+    ctx.fillStyle = cg; ctx.fillRect(-rw, -rw, rw * 2, rw * 2);
+    ctx.restore();
+  }
+}
+
+// ============================ 渲染主循环 ============================
+function drawGlow(g) {
+  const p = project(g.p);
+  if (!p) return;
+  const rr = g.r * focal / p.z;
+  if (rr < 0.6) return;
+  const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+  grd.addColorStop(0, 'rgba(' + g.color + ',' + g.alpha + ')');
+  grd.addColorStop(0.45, 'rgba(' + g.color + ',' + (g.alpha * 0.32).toFixed(3) + ')');
+  grd.addColorStop(1, 'rgba(' + g.color + ',0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+}
+
+function render(t) {
+  updateCamera();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSky(t);
+
+  // 重建场景几何（含动态元素）
+  faces.length = 0; glows.length = 0;
+  buildBase();
+  buildGround();
+  buildStore();
+  buildStreetProps();
+  buildBeach(t);
+  buildStringLights(t);
+  buildSea(t);
+  buildBoat(t);
+
+  // 投影 + 背面剔除 + 深度排序
+  const list = [];
+  for (const f of faces) {
+    if (!f.two && dot(f.n, sub(Cpos, f.p[0])) <= 0) continue;
+    let depth = 0, ok = true;
+    const pts = [];
+    for (const v of f.p) {
+      const p = project(v);
+      if (!p) { ok = false; break; }
+      depth += p.z; pts.push(p);
+    }
+    if (!ok) continue;
+    f.d = depth / f.p.length;
+    list.push({ f, pts });
+  }
+  list.sort((a, b) => b.f.d - a.f.d);
+
+  for (const it of list) {
+    const f = it.f, pts = it.pts;
+    ctx.globalAlpha = f.a;
+    const c = f.e ? 'rgb(' + (f.c[0] | 0) + ',' + (f.c[1] | 0) + ',' + (f.c[2] | 0) + ')'
+      : 'rgb(' + (f.c[0] | 0) + ',' + (f.c[1] | 0) + ',' + (f.c[2] | 0) + ')';
+    ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // 发光层（加色混合）
+  ctx.globalCompositeOperation = 'lighter';
+  for (const g of glows) drawGlow(g);
+  ctx.globalCompositeOperation = 'source-over';
+
+  // 暗角
+  const vg = ctx.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.32, W / 2, H * 0.48, Math.max(W, H) * 0.78);
+  vg.addColorStop(0, 'rgba(20,14,40,0)');
+  vg.addColorStop(1, 'rgba(20,14,40,0.30)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+// ============================ 交互 ============================
+let dragging = false, lastX = 0, lastY = 0, lastInput = performance.now();
+const pointers = new Map();
+let pinchBase = 0, distBase = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  dragging = true; canvas.classList.add('dragging');
+  lastX = e.clientX; lastY = e.clientY;
+  velYaw = 0; velPitch = 0; lastInput = performance.now();
+  if (pointers.size === 2) {
+    const pts = Array.from(pointers.values());
+    pinchBase = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+    distBase = cam.dist;
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  lastInput = performance.now();
+  if (pointers.size >= 2) {
+    const pts = Array.from(pointers.values());
+    const d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
+    if (pinchBase > 0) cam.dist = clamp(distBase * pinchBase / Math.max(20, d), 210, 720);
+    return;
+  }
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  cam.yaw += dx * 0.0058;
+  cam.pitch = clamp(cam.pitch + dy * 0.0042, 0.16, 1.32);
+  velYaw = dx * 0.0058; velPitch = dy * 0.0042;
+});
+
+function releasePointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchBase = 0;
+  if (pointers.size === 0) dragging = false, canvas.classList.remove('dragging');
+  lastInput = performance.now();
+}
+canvas.addEventListener('pointerup', releasePointer);
+canvas.addEventListener('pointercancel', releasePointer);
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0011), 210, 720);
+  lastInput = performance.now();
+}, { passive: false });
+
+canvas.addEventListener('dblclick', () => {
+  cam.yaw = camHome.yaw; cam.pitch = camHome.pitch; cam.dist = camHome.dist;
+  velYaw = 0; velPitch = 0; lastInput = performance.now();
+});
+
+// ============================ 启动 ============================
+let lastFrame = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (!dragging) {
+    if (Math.abs(velYaw) > 1e-5 || Math.abs(velPitch) > 1e-5) {
+      cam.yaw += velYaw;
+      cam.pitch = clamp(cam.pitch + velPitch, 0.16, 1.32);
+      velYaw *= 0.90; velPitch *= 0.90;
+    } else if (!REDUCED && now - lastInput > 4000) {
+      cam.yaw += 0.052 * dt;
+    }
+  }
+  render(now / 1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Copy, Download, Film, History, Image, Maximize, Minus, Plus } from "@lucide/vue";
 import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
-import { computed, inject, onBeforeUnmount, type Ref, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage, fetchArtifactSource } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
@@ -79,6 +79,30 @@ function loaded(event: Event) {
 
 function adjust(factor: number) {
   zoom.value = Math.min(8, Math.max(0.01, scale.value * factor));
+}
+
+// 滚轮以指针位置为锚点缩放：缩放后调整滚动位置，让指针下的图像内容保持不动
+async function handleWheel(event: WheelEvent) {
+  if (!ready.value || !natural.value.width || event.deltaY === 0) return;
+  event.preventDefault();
+  const el = stage.value;
+  const oldScale = scale.value;
+  const rect = el?.getBoundingClientRect();
+  const px = rect ? event.clientX - rect.left : 0;
+  const py = rect ? event.clientY - rect.top : 0;
+  const imageX =
+    (el?.scrollLeft ?? 0) + px - Math.max(0, (width.value - natural.value.width * oldScale) / 2);
+  const imageY =
+    (el?.scrollTop ?? 0) + py - Math.max(0, (height.value - natural.value.height * oldScale) / 2);
+  adjust(event.deltaY < 0 ? 1.25 : 0.8);
+  await nextTick();
+  if (!el) return;
+  const newScale = scale.value;
+  const ratio = newScale / oldScale;
+  const offsetX = Math.max(0, (width.value - natural.value.width * newScale) / 2);
+  const offsetY = Math.max(0, (height.value - natural.value.height * newScale) / 2);
+  el.scrollLeft = Math.max(0, offsetX + imageX * ratio - px);
+  el.scrollTop = Math.max(0, offsetY + imageY * ratio - py);
 }
 
 const showSource = ref(false);
@@ -270,6 +294,7 @@ const status = computed(() => {
       :key="`${mediaUrl}:${attempt}`"
       ref="stage"
       class="flex h-full overflow-auto overscroll-contain bg-paper-deep/55"
+      @wheel="handleWheel"
     >
       <img
         :src="mediaUrl"

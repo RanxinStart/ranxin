@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Globe2, House, RotateCw, X } from "@lucide/vue";
+import { ArrowLeft, ArrowRight, ExternalLink, Globe2, House, RotateCw, X } from "@lucide/vue";
 import { useStorage } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useEmbeddedBrowser } from "@/composables/useEmbeddedBrowser";
@@ -8,7 +8,7 @@ import { browserRequest } from "@/lib/webTargets";
 
 const address = ref("");
 const busy = ref(false);
-const { bridge, error, shown, home, launched, navigate, control, whenVisible } =
+const { bridge, error, shown, home, launched, navigate, control, openSystemBrowser, whenVisible } =
   useEmbeddedBrowser(address);
 const saved = useStorage<string[]>("ranxin:v5:browser:recent-origins:1", []);
 const recent = computed(() => browserSites(saved.value));
@@ -41,6 +41,18 @@ async function act(action: "navigate" | "back" | "forward" | "reload", raw = add
     busy.value = false;
   }
 }
+async function openInSystemBrowser() {
+  if (!bridge || !launched.value || home.value || busy.value) return;
+  error.value = "";
+  busy.value = true;
+  try {
+    await openSystemBrowser();
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : String(reason);
+  } finally {
+    busy.value = false;
+  }
+}
 watch(
   [browserRequest, busy],
   ([url, working], _, cleanup) => {
@@ -60,7 +72,7 @@ watch(
 <template>
   <section data-browser-app class="flex h-full min-h-0 flex-col bg-paper">
     <form
-      class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-surface p-2 sm:flex-nowrap"
+      class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-surface p-2"
       @submit.prevent="act('navigate')"
     >
       <button
@@ -124,6 +136,16 @@ watch(
         :disabled="!bridge || busy"
       >
         前往
+      </button>
+      <button
+        type="button"
+        class="shell-control"
+        title="使用系统浏览器打开"
+        aria-label="使用系统浏览器打开"
+        :disabled="!bridge || !launched || home || busy"
+        @click="openInSystemBrowser"
+      >
+        <ExternalLink :size="16" aria-hidden="true" />
       </button>
     </form>
     <p v-if="error" role="alert" class="shrink-0 px-3 py-1 text-sm text-ochre">{{ error }}</p>

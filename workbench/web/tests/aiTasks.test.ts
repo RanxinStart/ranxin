@@ -6,6 +6,7 @@ import {
   queueSummary,
   recentTasks,
   userTaskClaimInstruction,
+  userTaskRequestBody,
 } from "../src/lib/aiTasks";
 import type { ActivityDto, CheckResultDto } from "../src/types/aiTasks";
 
@@ -124,4 +125,30 @@ test("待分配用户任务按调整顺序排列，领取指令只按序号列�
   expect(text.indexOf("1. b")).toBeLessThan(text.indexOf("2. a"));
   expect(text).not.toContain("1. a");
   expect(userTaskClaimInstruction("/repo", ["a"])).not.toContain("2.");
+});
+
+test("新增用户任务请求体只保留服务端允许的字段，本地去重 key 不外泄", () => {
+  const local = {
+    key: JSON.stringify(["标题", "输入", "queued", ""]),
+    id: "user-abc",
+    title: "标题",
+    input: "输入",
+    status: "queued" as const,
+  };
+  expect(userTaskRequestBody(local)).toEqual({
+    id: "user-abc",
+    title: "标题",
+    input: "输入",
+    status: "queued",
+  });
+  expect(userTaskRequestBody(local)).not.toHaveProperty("key");
+  expect(
+    userTaskRequestBody({ id: "user-def", title: "后续", input: "内容", fromTaskId: "user-abc" }),
+  ).toEqual({ id: "user-def", title: "后续", input: "内容", fromTaskId: "user-abc" });
+  expect(Object.keys(userTaskRequestBody({ ...local, status: "draft" })).sort()).toEqual([
+    "id",
+    "input",
+    "status",
+    "title",
+  ]);
 });

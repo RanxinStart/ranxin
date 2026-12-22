@@ -63,6 +63,44 @@ html.dark {
     line-height: 1.6;
   }
 
+  /* 工作台共享滚动条：细圆角滑块、透明轨道，不改变容器滚动行为。 */
+  @media (forced-colors: none) {
+    @supports selector(::-webkit-scrollbar) {
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--color-ink) 32%, transparent);
+      }
+
+      ::-webkit-scrollbar-thumb:hover,
+      ::-webkit-scrollbar-thumb:active {
+        background: color-mix(in srgb, var(--color-ink) 52%, transparent);
+      }
+
+      ::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--color-ink) 32%, transparent) transparent;
+      }
+    }
+  }
+
   ::selection {
     background: var(--color-accent-soft);
   }

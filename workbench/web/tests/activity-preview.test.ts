@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { previewGroup } from "../src/components/desktop/activityPreview";
+import { activityDetailTarget, previewGroup } from "../src/components/desktop/activityPreview";
 import { queueSummary, taskPreview } from "../src/lib/aiTasks";
 import type { ActivityDto } from "../src/types/aiTasks";
 
@@ -42,6 +42,24 @@ test("工作动态只展示未过期的执行任务与排队任务，按登记�
     "q2",
   ]);
   expect(previewGroup("执行中", [], title).rows).toHaveLength(0);
+});
+
+test("工作动态按稳定 ID 打开对应 App 详情，重复点击也是新请求", () => {
+  expect(activityDetailTarget("/baselines", "task-1", "1")).toEqual({
+    path: "/baselines",
+    query: { task: "task-1", activity: "1" },
+  });
+  expect(activityDetailTarget("/services", "svc/a & b", "2")).toEqual({
+    path: "/services",
+    query: { service: "svc/a & b", activity: "2" },
+  });
+  expect(activityDetailTarget("/git", "apps/demo", "3")).toEqual({
+    path: "/git",
+    query: { project: "apps/demo", activity: "3" },
+  });
+  expect(activityDetailTarget("/baselines", "task-1", "4")).not.toEqual(
+    activityDetailTarget("/baselines", "task-1", "1"),
+  );
 });
 
 test("项目变更保留总量和各项数量，桌面最多显示六行", () => {

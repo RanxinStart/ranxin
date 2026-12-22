@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-17T08:34:59.596Z",
+  "updatedAt": "2026-12-21T00:43:06.165Z",
   "artifacts": [
     {
       "id": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
@@ -568,39 +568,6 @@
       "bytes": 1818710
     },
     {
-      "id": "a-b415dff1-d85c-4727-8515-5af021b6613a",
-      "path": "images/08_组件设计/百合头饰专项设计_v1.png",
-      "title": "百合头饰多角度探索 v1",
-      "note": "草稿；以头饰修订板及角色总设定图为参考，单朵白色简化百合、深蓝白边丝带，展示正侧背、拆解与佩戴效果；固定件和左右侧待确认，视图未作工程校准",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-09T17:47:51.690Z",
-      "sha256": "1b8bc3e057058f97ec50e344b7a960c6946ae6d70e69fa58217e4c53cc336d13",
-      "bytes": 1900529
-    },
-    {
-      "id": "a-f9862179-486c-4384-ae5a-096be08c841e",
-      "path": "images/08_组件设计/百合头饰专项设计_v2.png",
-      "title": "百合头饰多角度探索 v2",
-      "note": "根据用户反馈修订 v1：拆解仅保留花、蝴蝶结及夹子，不指定连接结构；其余保留原设计。草稿，透明素材待确认后制作",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-09T17:53:17.336Z",
-      "sha256": "12d0db6066d2621e86fba856eba64a145144bba5d207bee6e4d1cb5996223959",
-      "bytes": 1858547
-    },
-    {
-      "id": "a-36cfafd4-0b28-48fe-a79c-90db42a4ce4c",
-      "path": "images/08_组件设计/百合头饰_正面透明素材_v1.png",
-      "title": "百合头饰正面透明素材 v1",
-      "note": "基于用户认可的头饰设计 v2 生成的完整正面透明 PNG，用于叠加和排版；生成结果存在细微重绘，以设计板为造型参照，连接结构不作规定",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-11-09T18:01:30.167Z",
-      "sha256": "dc49676380ef1ca8164e50ccaa2b5fe22e350a36360591963153387b1d6dd17e",
-      "bytes": 872286
-    },
-    {
       "id": "a-204e693c-abb3-43d6-8bfe-0f77eab92b5a",
       "path": "images/08_组件设计/校徽_透明清晰化草稿_v1.png",
       "title": "校徽透明清晰化草稿 v1",
@@ -887,39 +854,6 @@
       "bytes": 40631
     },
     {
-      "id": "a-8a9b096d-0279-4ac2-8a2c-35c098ece7be",
-      "path": "images/08_组件设计/15岁_薄布百合头饰探索_v1.png",
-      "title": "15岁_薄布百合头饰探索_v1.png",
-      "note": "方案 1。绘图子代理用内置 ImageGen 以整眼正面稿为底，将立体百合改为贴发的哑光薄布花瓣，保留少量弧度、布纹与浅金短花心；蓝白丝带延续。待用户核对。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:30.570Z",
-      "sha256": "b2d8d9d71d3b436f5fffdfebf5b0b52e670f23dfa5ea9a3d5bc640aba53a9d85",
-      "bytes": 1813970
-    },
-    {
-      "id": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
-      "path": "images/08_组件设计/15岁_刺绣百合丝带探索_v1.png",
-      "title": "15岁_刺绣百合丝带探索_v1.png",
-      "note": "方案 3。绘图子代理用内置 ImageGen 以整眼正面稿为底，补出深蓝白边蝴蝶结，在结心直接绣奶白色的简化百合细线轮廓，原立体花位置补回发束。待用户核对。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:30.927Z",
-      "sha256": "c6c22eb4589cd20b5a24361ac8ff045210c67d85b71aae68c7745ee858d5683c",
-      "bytes": 1851964
-    },
-    {
-      "id": "a-ef7dbab3-9947-40f6-96f0-6206ebb7fea3",
-      "path": "images/08_组件设计/15岁_窄幅百合丝带探索_v1.png",
-      "title": "15岁_窄幅百合丝带探索_v1.png",
-      "note": "绘图子代理用内置 ImageGen 以刺绣百合丝带稿为底，缩小蝴蝶结并贴发，改用等宽等长的平行短垂带、低饱和灰蓝布和细浅边线，结心留小百合刺绣。待用户核对。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:31.117Z",
-      "sha256": "1bb11351a928b98b24636b2dfc1b5fb2c0d4da69cae8ebbb3ccf3e79433e6b68",
-      "bytes": 1776479
-    },
-    {
       "id": "a-afd4a12c-faec-4870-bb94-2d9a840d0664",
       "path": "images/03_用户原始参考图/百合高位佩戴与衬托参考_20261203.png",
       "title": "百合高位佩戴与衬托参考_20261203.png",
@@ -931,17 +865,6 @@
       "bytes": 61739
     },
     {
-      "id": "a-fdd39847-b44f-4b12-b743-131289979d5f",
-      "path": "images/08_组件设计/15岁_高位百合镂空头饰探索_v1.png",
-      "title": "15岁_高位百合镂空头饰探索_v1.png",
-      "note": "方案 2。内置 ImageGen 以已选整眼正面稿为底，参考用户上传图的高位佩戴与衬托关系。平面的白六瓣百合下方以炭灰蓝叶形线框作薄镂空底托，可透见发丝。待核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T02:04:06.972Z",
-      "sha256": "c6b3af49fad2375b61fcde62b5b4122d65cb8876e9214ffde78cedea58964d55",
-      "bytes": 1820593
-    },
-    {
       "id": "a-cefda849-fce1-4bcc-8069-a77601f2015e",
       "path": "images/08_组件设计/15岁_高位百合细枝丝带探索_v1.png",
       "title": "15岁_高位百合细枝丝带探索_v1.png",
@@ -951,17 +874,6 @@
       "updatedAt": "2026-12-03T02:14:17.377Z",
       "sha256": "1c089cca83f58527c80029f2c43708f61e952743260b4541a934c3f251268ea0",
       "bytes": 1811770
-    },
-    {
-      "id": "a-d236ba93-314f-4ecc-8f6c-277337ae5f41",
-      "path": "images/08_组件设计/15岁_高位百合细叶头饰探索_v1.png",
-      "title": "15岁_高位百合细叶头饰探索_v1.png",
-      "note": "方案 1。内置 ImageGen 以已选整眼正面稿为底，白六瓣百合靠近右侧高位发沿，由两片深灰蓝狭叶衬托，去掉蝴蝶结与垂带。外侧瓣尖略越过发线，保留此稿以贴合用户参考中的佩戴位置。待核对。",
-      "status": "draft",
-      "storage": "saved",
-      "updatedAt": "2026-12-03T02:05:03.385Z",
-      "sha256": "3b7f48a05f4cf7172e4e7712f79c7dae3afc8b2121eec946d990b471a8a131b1",
-      "bytes": 1851079
     },
     {
       "id": "a-547c3557-1e6b-48a0-9287-1912781115ef",
@@ -1355,9 +1267,9 @@
       "note": "按对话核对废稿后更新一审索引。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-04T07:26:49.567Z",
-      "sha256": "f0d168b9ec4633a54991dc6809e9e09dafcf4eb3b08248784552d4c975ca1ce3",
-      "bytes": 13000
+      "updatedAt": "2026-12-21T00:43:06.165Z",
+      "sha256": "2abbc8a9ec5ff960d34e685442ee8c8efb973a31ea7315780a66bd2570cb0cdc",
+      "bytes": 12648
     },
     {
       "id": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
@@ -2499,9 +2411,9 @@
       "note": "同步已撤下旧图的历史路径，当前设计稿引用不变。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-11T08:31:19.820Z",
-      "sha256": "bb29419ba3d13d152d9aa79e8765f1ddeb88579fb82aef1d510057f89c24018c",
-      "bytes": 70125
+      "updatedAt": "2026-12-21T00:43:05.904Z",
+      "sha256": "1eafba3f199ff2acf57fbec733e2df3f33bce4668f0736c8d61ec57b9225a259",
+      "bytes": 68645
     },
     {
       "id": "a-83c3e268-9f28-43e5-af0a-c778faa8840e",
@@ -6960,6 +6872,144 @@
         "sha256": "61982bf3cf4d59efd33a1156baa0d2d5e3bcfabf3656de332b4acabfc37d8026",
         "bytes": 1545119
       }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-8a9b096d-0279-4ac2-8a2c-35c098ece7be",
+        "path": "images/08_组件设计/15岁_薄布百合头饰探索_v1.png",
+        "title": "15岁_薄布百合头饰探索_v1.png",
+        "note": "方案 1。绘图子代理用内置 ImageGen 以整眼正面稿为底，将立体百合改为贴发的哑光薄布花瓣，保留少量弧度、布纹与浅金短花心；蓝白丝带延续。待用户核对。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:30.570Z",
+        "sha256": "b2d8d9d71d3b436f5fffdfebf5b0b52e670f23dfa5ea9a3d5bc640aba53a9d85",
+        "bytes": 1813970
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-062d5774-2e04-47dc-b2c2-73af3c46c8ff",
+        "path": "images/08_组件设计/15岁_刺绣百合丝带探索_v1.png",
+        "title": "15岁_刺绣百合丝带探索_v1.png",
+        "note": "方案 3。绘图子代理用内置 ImageGen 以整眼正面稿为底，补出深蓝白边蝴蝶结，在结心直接绣奶白色的简化百合细线轮廓，原立体花位置补回发束。待用户核对。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:30.927Z",
+        "sha256": "c6c22eb4589cd20b5a24361ac8ff045210c67d85b71aae68c7745ee858d5683c",
+        "bytes": 1851964
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-ef7dbab3-9947-40f6-96f0-6206ebb7fea3",
+        "path": "images/08_组件设计/15岁_窄幅百合丝带探索_v1.png",
+        "title": "15岁_窄幅百合丝带探索_v1.png",
+        "note": "绘图子代理用内置 ImageGen 以刺绣百合丝带稿为底，缩小蝴蝶结并贴发，改用等宽等长的平行短垂带、低饱和灰蓝布和细浅边线，结心留小百合刺绣。待用户核对。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-04T07:26:31.117Z",
+        "sha256": "1bb11351a928b98b24636b2dfc1b5fb2c0d4da69cae8ebbb3ccf3e79433e6b68",
+        "bytes": 1776479
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-fdd39847-b44f-4b12-b743-131289979d5f",
+        "path": "images/08_组件设计/15岁_高位百合镂空头饰探索_v1.png",
+        "title": "15岁_高位百合镂空头饰探索_v1.png",
+        "note": "方案 2。内置 ImageGen 以已选整眼正面稿为底，参考用户上传图的高位佩戴与衬托关系。平面的白六瓣百合下方以炭灰蓝叶形线框作薄镂空底托，可透见发丝。待核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T02:04:06.972Z",
+        "sha256": "c6b3af49fad2375b61fcde62b5b4122d65cb8876e9214ffde78cedea58964d55",
+        "bytes": 1820593
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-d236ba93-314f-4ecc-8f6c-277337ae5f41",
+        "path": "images/08_组件设计/15岁_高位百合细叶头饰探索_v1.png",
+        "title": "15岁_高位百合细叶头饰探索_v1.png",
+        "note": "方案 1。内置 ImageGen 以已选整眼正面稿为底，白六瓣百合靠近右侧高位发沿，由两片深灰蓝狭叶衬托，去掉蝴蝶结与垂带。外侧瓣尖略越过发线，保留此稿以贴合用户参考中的佩戴位置。待核对。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-03T02:05:03.385Z",
+        "sha256": "3b7f48a05f4cf7172e4e7712f79c7dae3afc8b2121eec946d990b471a8a131b1",
+        "bytes": 1851079
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-b415dff1-d85c-4727-8515-5af021b6613a",
+        "path": "images/08_组件设计/百合头饰专项设计_v1.png",
+        "title": "百合头饰多角度探索 v1",
+        "note": "草稿；以头饰修订板及角色总设定图为参考，单朵白色简化百合、深蓝白边丝带，展示正侧背、拆解与佩戴效果；固定件和左右侧待确认，视图未作工程校准",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-09T17:47:51.690Z",
+        "sha256": "1b8bc3e057058f97ec50e344b7a960c6946ae6d70e69fa58217e4c53cc336d13",
+        "bytes": 1900529
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-f9862179-486c-4384-ae5a-096be08c841e",
+        "path": "images/08_组件设计/百合头饰专项设计_v2.png",
+        "title": "百合头饰多角度探索 v2",
+        "note": "根据用户反馈修订 v1：拆解仅保留花、蝴蝶结及夹子，不指定连接结构；其余保留原设计。草稿，透明素材待确认后制作",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-09T17:53:17.336Z",
+        "sha256": "12d0db6066d2621e86fba856eba64a145144bba5d207bee6e4d1cb5996223959",
+        "bytes": 1858547
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.606Z",
+      "action": "artifact-removed-missing",
+      "artifact": {
+        "id": "a-36cfafd4-0b28-48fe-a79c-90db42a4ce4c",
+        "path": "images/08_组件设计/百合头饰_正面透明素材_v1.png",
+        "title": "百合头饰正面透明素材 v1",
+        "note": "基于用户认可的头饰设计 v2 生成的完整正面透明 PNG，用于叠加和排版；生成结果存在细微重绘，以设计板为造型参照，连接结构不作规定",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-11-09T18:01:30.167Z",
+        "sha256": "dc49676380ef1ca8164e50ccaa2b5fe22e350a36360591963153387b1d6dd17e",
+        "bytes": 872286
+      }
+    },
+    {
+      "at": "2026-12-21T00:43:05.904Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f01d03d6-0622-4fda-baec-1f02cc7a48fb",
+      "path": "attachments/OC_雾枝_完整主设定_v2.28.yaml",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1eafba3f199ff2acf57fbec733e2df3f33bce4668f0736c8d61ec57b9225a259"
+    },
+    {
+      "at": "2026-12-21T00:43:06.165Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
+      "path": "attachments/v1.1/OC_一审清单.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "2abbc8a9ec5ff960d34e685442ee8c8efb973a31ea7315780a66bd2570cb0cdc"
     }
   ]
 }

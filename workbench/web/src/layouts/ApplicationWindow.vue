@@ -10,10 +10,14 @@ import { useWindowMotion } from "@/composables/windowMotion";
 import { provideWindowView } from "@/composables/windowView";
 import {
   compactWindowPatch,
+  freeWindowPatch,
+  isSnapSide,
+  maximizeWindowPatch,
   type ResizeDirection,
   resizeWindowBox,
+  restoreDragBox,
+  snapWindowPatch,
   visibleWindowBox,
-  windowModePatch,
 } from "@/lib/windowLayout";
 import WindowContent from "./WindowContent.vue";
 import WindowResizeHandles from "./WindowResizeHandles.vue";
@@ -84,14 +88,7 @@ const box = computed(() => {
   const { w, h } = props.screen,
     win = props.item;
   if (mode.value === "full") return { x: 0, y: 0, w, h };
-  if (mode.value === "left" || mode.value === "right")
-    return {
-      x: mode.value === "left" ? 0 : Math.floor(w / 2),
-      y: 0,
-      w: mode.value === "left" ? Math.floor(w / 2) : Math.ceil(w / 2),
-      h,
-    };
-  return visibleWindowBox(win, props.screen);
+  return visibleWindowBox(win, props.screen, isSnapSide(mode.value));
 });
 const style = computed(() => ({
   left: box.value.x + "px",
@@ -101,7 +98,13 @@ const style = computed(() => ({
   zIndex: props.index + 1,
 }));
 function snap(next: Mode) {
-  if (!props.phone && !props.focus) emit("change", windowModePatch(props.item, next));
+  if (props.phone || props.focus) return;
+  emit(
+    "change",
+    isSnapSide(next)
+      ? snapWindowPatch(props.item, next, props.screen)
+      : maximizeWindowPatch(props.item),
+  );
 }
 function compact() {
   const size = app.value?.compactSize;
@@ -112,8 +115,10 @@ const gesture = ref<{
   x: number;
   y: number;
   start: typeof box.value;
+  anchor: { x: number; y: number };
   resize?: ResizeDirection;
   moved?: boolean;
+  restored?: boolean;
   pointer: number;
 }>();
 watch([mode, () => props.item.x, () => props.item.y], async () => {
@@ -133,12 +138,18 @@ function begin(event: PointerEvent, resize?: ResizeDirection) {
   )
     return;
   motion.cancel();
+  const rect = host.value?.getBoundingClientRect();
+  if (!rect) return;
   event.currentTarget.setPointerCapture(event.pointerId);
   gesture.value = {
     pointer: event.pointerId,
     x: event.clientX,
     y: event.clientY,
     start: box.value,
+    anchor: {
+      x: box.value.x + event.clientX - rect.left,
+      y: box.value.y + event.clientY - rect.top,
+    },
     resize,
   };
 }
@@ -147,25 +158,27 @@ function move(event: PointerEvent) {
   if (!g || g.pointer !== event.pointerId) return;
   const dx = event.clientX - g.x,
     dy = event.clientY - g.y;
-  const { w, h } = g.start;
   if (!g.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
-  g.moved = true;
-  if (g.resize)
-    emit("change", {
-      mode: "free",
-      ...resizeWindowBox(g.start, g.resize, { x: dx, y: dy }, props.screen),
-    });
-  else {
-    const fw = props.item.mode === "free" ? w : Math.min(props.screen.w, props.item.w);
-    const fh = props.item.mode === "free" ? h : Math.min(props.screen.h, props.item.h);
-    if (props.item.mode !== "free") {
-      g.start = { x: Math.round(g.x - fw / 2), y: 0, w: fw, h: fh };
+  if (g.resize) {
+    const next = resizeWindowBox(g.start, g.resize, { x: dx, y: dy }, props.screen);
+    if (
+      !g.moved &&
+      next.x === g.start.x &&
+      next.y === g.start.y &&
+      next.w === g.start.w &&
+      next.h === g.start.h
+    )
+      return;
+    g.moved = true;
+    emit("change", freeWindowPatch(next));
+  } else {
+    if (!g.moved && props.item.mode !== "free") {
+      g.start = restoreDragBox(props.item, g.start, g.anchor, props.screen);
+      g.restored = true;
     }
-    emit("change", {
-      mode: "free",
-      x: g.start.x + dx,
-      y: g.start.y + dy,
-    });
+    g.moved = true;
+    const position = { x: g.start.x + dx, y: g.start.y + dy };
+    emit("change", g.restored ? freeWindowPatch({ ...g.start, ...position }) : position);
   }
 }
 function end(event: PointerEvent) {
@@ -183,7 +196,9 @@ function resizeKey(event: KeyboardEvent) {
   event.preventDefault();
   const x = event.key === "ArrowLeft" ? -24 : event.key === "ArrowRight" ? 24 : 0;
   const y = event.key === "ArrowUp" ? -24 : event.key === "ArrowDown" ? 24 : 0;
-  emit("change", resizeWindowBox(box.value, "se", { x, y }, props.screen));
+  const start = box.value;
+  const next = resizeWindowBox(start, "se", { x, y }, props.screen);
+  if (next.w !== start.w || next.h !== start.h) emit("change", freeWindowPatch(next));
 }
 </script>
 <template>
@@ -304,7 +319,7 @@ function resizeKey(event: KeyboardEvent) {
           <FunctionGenView :view-id="item.id" />
         </div>
       </div>
-      <WindowResizeHandles v-if="mode === 'free'" @begin="begin" @keyboard="resizeKey" />
+      <WindowResizeHandles v-if="mode !== 'full'" @begin="begin" @keyboard="resizeKey" />
     </section>
   </Transition>
 </template>

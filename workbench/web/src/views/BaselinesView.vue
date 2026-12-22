@@ -21,10 +21,11 @@ const panel = ref<keyof typeof panels>(route.query.manual ? "manual" : "queue");
 const board = ref<InstanceType<typeof CoordinationBoard>>();
 const comparison = ref<HTMLElement>();
 watch(
-  () => route.query.manual,
-  (manual) => {
-    panel.value = manual ? "manual" : "queue";
+  [() => route.query.manual, () => route.query.task, () => route.query.activity],
+  ([manual, task]) => {
+    panel.value = task ? "queue" : manual ? "manual" : "queue";
   },
+  { immediate: true },
 );
 function switchPanel(key: keyof typeof panels) {
   panel.value = key;

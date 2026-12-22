@@ -1,20 +1,25 @@
 import { expect, test } from "bun:test";
 import {
+  type Box,
   compactWindowPatch,
   defaultWindowBox,
   desktopWindows,
+  freeWindowPatch,
+  maximizeWindowPatch,
   type ResizeDirection,
+  recoverWindowLayout,
   resizeWindowBox,
+  restoreDragBox,
+  snapWindowBox,
+  snapWindowPatch,
   visibleWindowBox,
-  windowModePatch,
 } from "../src/lib/windowLayout";
 
 test("maximizing a tiled window and restoring returns to its original tile", () => {
-  const full = windowModePatch({ mode: "left" }, "full");
+  const full = maximizeWindowPatch({ mode: "left" });
   expect(full).toEqual({ mode: "full", beforeMaximize: "left" });
-  expect(windowModePatch(full, "full").mode).toBe("left");
-  expect(windowModePatch({ mode: "full" }, "full").mode).toBe("free");
-  expect(windowModePatch(full, "right").mode).toBe("right");
+  expect(maximizeWindowPatch(full).mode).toBe("left");
+  expect(maximizeWindowPatch({ mode: "full" }).mode).toBe("free");
 });
 
 test("compact action exits maximized or tiled state and clears the previous mode", () => {
@@ -29,6 +34,7 @@ test("compact action exits maximized or tiled state and clears the previous mode
       y: 60,
       mode: "free",
       beforeMaximize: undefined,
+      beforeSnap: undefined,
     });
   }
 });
@@ -111,4 +117,95 @@ test("first open uses available width and height for ultrawide, portrait and com
   expect(portrait.h).toBe(1120);
   expect(portrait.y).toBeGreaterThan(0);
   expect(small).toEqual({ x: 0, y: 0, w: 800, h: 512 });
+});
+
+const display = { w: 1401, h: 900 };
+const original = { x: 120, y: 85, w: 880, h: 640 };
+function frame(box: Box = original) {
+  return { ...box, mode: "free" as const, id: "test", path: "/map", minimized: false };
+}
+
+test("snap changes real geometry; repeat restores the full previous rectangle", () => {
+  const item = frame();
+  Object.assign(item, snapWindowPatch(item, "left", display));
+  expect(item).toMatchObject({ x: 0, y: 0, w: 700, h: 900, mode: "left", beforeSnap: original });
+  Object.assign(item, snapWindowPatch(item, "right", display));
+  expect(item).toMatchObject({ x: 700, y: 0, w: 701, h: 900, mode: "right", beforeSnap: original });
+  Object.assign(item, snapWindowPatch(item, "right", display));
+  expect(item).toMatchObject({ ...original, mode: "free", beforeSnap: undefined });
+});
+
+test("resize snapped geometry from every edge and record it as the new normal rectangle", () => {
+  for (const edge of ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const) {
+    const item = frame();
+    Object.assign(item, snapWindowPatch(item, "right", display));
+    const resized = resizeWindowBox(
+      snapWindowBox("right", display),
+      edge,
+      { x: -80, y: -100 },
+      display,
+    );
+    Object.assign(item, freeWindowPatch(resized));
+    expect(item).toMatchObject({ ...resized, mode: "free", beforeSnap: undefined });
+    Object.assign(item, snapWindowPatch(item, "right", display));
+    Object.assign(item, snapWindowPatch(item, "right", display));
+    expect(item).toMatchObject({ ...resized, mode: "free", beforeSnap: undefined });
+  }
+});
+
+test("dragging a snapped window restores its original size at the pointer, not the old position", () => {
+  const item = frame();
+  Object.assign(item, snapWindowPatch(item, "right", display));
+  const start = restoreDragBox(item, snapWindowBox("right", display), { x: 900, y: 20 }, display);
+  expect(start).toEqual({ x: 649, y: 0, w: 880, h: 640 });
+  Object.assign(item, freeWindowPatch({ ...start, x: start.x + 45, y: 100 }));
+  expect(item).toMatchObject({
+    x: 694,
+    y: 100,
+    w: 880,
+    h: 640,
+    mode: "free",
+    beforeSnap: undefined,
+  });
+});
+
+test("maximize and pair tiling preserve an untouched snap restore point", () => {
+  const item = frame();
+  Object.assign(item, snapWindowPatch(item, "left", display));
+  Object.assign(item, maximizeWindowPatch(item));
+  Object.assign(item, maximizeWindowPatch(item));
+  Object.assign(item, snapWindowPatch(item, "left", display, false));
+  expect(item).toMatchObject({
+    ...snapWindowBox("left", display),
+    mode: "left",
+    beforeSnap: original,
+  });
+  Object.assign(item, snapWindowPatch(item, "left", display));
+  expect(item).toMatchObject({ ...original, mode: "free" });
+});
+
+test("recover supports legacy snap, new persisted geometry and saved free geometry", () => {
+  const left = snapWindowBox("left", display);
+  expect(recoverWindowLayout("left", undefined, undefined, original, original, display)).toEqual({
+    ...left,
+    beforeSnap: original,
+  });
+  expect(recoverWindowLayout("full", "left", original, left, original, display)).toEqual({
+    ...left,
+    beforeSnap: original,
+  });
+  expect(recoverWindowLayout("free", undefined, original, left, original, display)).toEqual({
+    ...original,
+    beforeSnap: undefined,
+  });
+  expect(
+    recoverWindowLayout(
+      "right",
+      undefined,
+      { x: 1, y: 2, w: -50, h: 100 },
+      original,
+      original,
+      display,
+    ),
+  ).toEqual({ ...snapWindowBox("right", display), beforeSnap: original });
 });

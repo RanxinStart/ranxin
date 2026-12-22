@@ -205,7 +205,7 @@ watch(
           role="listbox"
           :aria-label="ariaLabel || placeholder || '选项'"
           class="min-h-0 overflow-y-auto overscroll-contain p-1"
-          :class="{ 'project-options px-1.5': appearance === 'project' }"
+          :class="{ 'px-1.5': appearance === 'project' }"
         >
           <template v-for="(item, i) in filtered" :key="item.value">
             <div
@@ -267,10 +267,3 @@ watch(
     </PopoverPortal>
   </PopoverRoot>
 </template>
-
-<style scoped>
-.project-options {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, currentColor 22%, transparent) transparent;
-}
-</style>

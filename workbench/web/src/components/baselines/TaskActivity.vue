@@ -26,6 +26,7 @@ import {
 } from "reka-ui";
 import type { CSSProperties } from "vue";
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { confirmUserQueueTasks, errorMessage, setUserTaskOrder } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import TaskCheckHistory from "@/components/baselines/TaskCheckHistory.vue";
@@ -54,6 +55,9 @@ const now = useNow({ interval: 10000 });
 const { data: services } = useServices();
 const { refreshActivity } = useTaskActivity();
 const viewId = useWindowView();
+const route = useRoute();
+const deepLinkMissing = ref(false);
+let handledRequest = "";
 const states = {
   draft: { label: "草稿", icon: Lightbulb, color: "text-ink-soft" },
   pending: { label: "待确认", icon: ListPlus, color: "text-ochre" },
@@ -426,13 +430,52 @@ function statusText(status: Status, expired: boolean) {
   return expired ? "租约到期，待回收" : states[status].label;
 }
 async function openTask(event: Event, id: string) {
-  taskTrigger.value = event.currentTarget as HTMLElement;
+  if (route.query.task) handledRequest = JSON.stringify([route.query.task, route.query.activity]);
+  deepLinkMissing.value = false;
+  await showTask(id, event.currentTarget as HTMLElement);
+}
+async function showTask(id: string, trigger?: HTMLElement) {
+  taskTrigger.value = trigger;
   taskId.value = id;
   checkId.value = "";
   await nextTick();
   details.value?.scrollTo({ top: 0 });
   if (back.value?.getClientRects().length) details.value?.focus({ preventScroll: true });
 }
+watch(
+  [() => route.query.task, () => route.query.activity, () => props.data.tasks],
+  async ([id, request, tasks]) => {
+    if (typeof id !== "string" || !id) {
+      if (handledRequest || deepLinkMissing.value) {
+        taskId.value = "";
+        checkId.value = "";
+      }
+      handledRequest = "";
+      deepLinkMissing.value = false;
+      return;
+    }
+    const key = JSON.stringify([id, request]);
+    if (key === handledRequest) return;
+    if (!tasks.some((item) => item.id === id)) {
+      taskId.value = "";
+      checkId.value = "";
+      deepLinkMissing.value = true;
+      return;
+    }
+    handledRequest = key;
+    deepLinkMissing.value = false;
+    resetFilter();
+    await nextTick();
+    if (handledRequest !== key || JSON.stringify([route.query.task, route.query.activity]) !== key)
+      return;
+    const trigger = Array.from(
+      queue.value?.querySelectorAll<HTMLButtonElement>("[data-queue-task-id]") ?? [],
+    ).find((button) => button.dataset.queueTaskId === id);
+    trigger?.scrollIntoView({ block: "nearest" });
+    await showTask(id, trigger);
+  },
+  { immediate: true },
+);
 async function closeTask() {
   taskId.value = "";
   await nextTick();
@@ -489,12 +532,16 @@ async function closeHistory() {
           </button>
         </fieldset>
       </header>
+      <p v-if="deepLinkMissing" role="status" class="shrink-0 px-3 py-2 text-xs text-ink-soft">
+        尚未找到对应任务，刷新后会重试。
+      </p>
       <ul v-if="visible.length" ref="queue" class="min-h-0 flex-1 space-y-0.5 overflow-auto p-1.5">
         <li v-for="item in visible" :key="item.id">
           <button
             type="button"
             class="grid min-h-10 w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left hover:bg-paper-deep focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent/25 aria-pressed:bg-accent-soft"
             :aria-pressed="task?.id === item.id"
+            :data-queue-task-id="item.id"
             @click="openTask($event, item.id)"
           >
             <component

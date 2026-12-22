@@ -7,9 +7,16 @@ import { useTaskActivity } from "@/composables/useTaskActivity";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { taskPreview } from "@/lib/aiTasks";
 import type { ProjectMap } from "@/types/map";
-import { previewGroup } from "./activityPreview";
+import { activityDetailTarget, previewGroup } from "./activityPreview";
 
 const requestWindow = useWindowCommands();
+let requestSequence = 0;
+function openEntry(path: Parameters<typeof activityDetailTarget>[0], id: string) {
+  requestWindow({
+    type: "open",
+    target: activityDetailTarget(path, id, `${Date.now()}-${++requestSequence}`),
+  });
+}
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 const mapError = inject<Ref<string>>("v5MapError", ref(""));
 const refreshMap = inject<() => Promise<void>>("v5RefreshMap");
@@ -38,7 +45,7 @@ const highlights = computed(() => {
       title: "AI 任务",
       empty: "当前没有执行中或排队的任务。",
       icon: Sparkles,
-      to: "/baselines",
+      to: "/baselines" as const,
       message: activityError.value ? "任务读取失败" : !activity.value ? "正在读取…" : "",
       warning: warnings,
       groups: [
@@ -50,7 +57,7 @@ const highlights = computed(() => {
       title: "服务状态",
       empty: "当前没有运行中或待检查的服务。",
       icon: Server,
-      to: "/services",
+      to: "/services" as const,
       message: offline.value ? "服务状态不可用" : !last.value ? "正在读取…" : "",
       groups: [
         previewGroup("运行中", running, (s) => s.name),
@@ -66,7 +73,7 @@ const highlights = computed(() => {
       title: "项目变更",
       empty: "当前没有项目变更。",
       icon: GitBranch,
-      to: "/git",
+      to: "/git" as const,
       message: mapError.value ? "项目读取失败" : !map.value ? "正在读取…" : "",
       groups: [
         previewGroup(
@@ -134,21 +141,24 @@ const highlights = computed(() => {
               {{ group.label }}<span class="tabular-nums">{{ group.total }}</span>
             </h4>
             <ul v-if="group.rows.length">
-              <li
-                v-for="entry in group.rows"
-                :key="entry.id"
-                class="flex h-5 min-w-0 items-center gap-1.5 @min-[740px]:text-[13px]"
-                :title="entry.summary ? `${entry.title} · ${entry.summary}` : entry.title"
-              >
-                <span class="size-1 shrink-0 rounded-full bg-ink-soft/55" aria-hidden="true" />
-                <span class="truncate">{{ entry.title }}</span>
-                <span
-                  v-if="entry.note"
-                  class="ml-auto shrink-0 text-[11px] text-ink-soft tabular-nums"
-                  >{{
-                    entry.note
-                  }}</span
+              <li v-for="entry in group.rows" :key="entry.id" class="min-w-0">
+                <button
+                  type="button"
+                  class="flex h-5 w-full min-w-0 items-center gap-1.5 rounded-sm text-left hover:bg-ink/5 hover:text-accent focus-visible:outline-1 focus-visible:outline-accent @min-[740px]:text-[13px]"
+                  :title="entry.summary ? `${entry.title} · ${entry.summary}` : entry.title"
+                  :aria-label="`查看${item.title}：${entry.title}`"
+                  @click="openEntry(item.to, entry.id)"
                 >
+                  <span class="size-1 shrink-0 rounded-full bg-ink-soft/55" aria-hidden="true" />
+                  <span class="truncate">{{ entry.title }}</span>
+                  <span
+                    v-if="entry.note"
+                    class="ml-auto shrink-0 text-[11px] text-ink-soft tabular-nums"
+                    >{{
+                      entry.note
+                    }}</span
+                  >
+                </button>
               </li>
             </ul>
           </div>

@@ -1,0 +1,2163 @@
+{
+  "schemaVersion": 1,
+  "id": "lilac-live2d",
+  "title": "银发金瞳 · Live2D 全身模型",
+  "status": "draft",
+  "createdAt": "2026-12-20T13:58:16.152Z",
+  "updatedAt": "2026-12-22T01:13:42.844Z",
+  "artifacts": [
+    {
+      "id": "a-60281d36-75c7-480a-a726-112c57fec8c3",
+      "path": "images/reference-v1.png",
+      "title": "用户提供的角色母图",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T17:16:40.854Z",
+      "sha256": "a13f9d504c242f90135f001f974f6fe6767c4160b058e39968da7f41498bba1b",
+      "bytes": 2022383
+    },
+    {
+      "id": "a-6b8b585f-7ca6-4d83-a4bf-332ab01fe9e5",
+      "path": "images/poses-v1.png",
+      "title": "六姿态验收",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:42.388Z",
+      "sha256": "7a8e9b33d90579f7e9b3d0ec59ea5503d7fea0c4f19ec27dad0f85e4445f63d5",
+      "bytes": 1510542
+    },
+    {
+      "id": "a-89da81cf-628e-47f2-a5b3-8734e0902def",
+      "path": "images/Lilac-v1.png",
+      "title": "银发金瞳 · 正面模型渲染",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:42.592Z",
+      "sha256": "99e86a61059d9327282aadbd99520d0735b1d5fc210fda11bb805bad2b8144fb",
+      "bytes": 808783
+    },
+    {
+      "id": "a-b78213fe-bfa7-401c-8fdc-cc42221583e8",
+      "path": "attachments/v1/Lilac.psd",
+      "title": "分层立绘",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:42.856Z",
+      "sha256": "eb5563dbe8a5fdc68f0bd77c3a6d993f6d2a19f01bd26f65a1d347ca293fcf9f",
+      "bytes": 11908570
+    },
+    {
+      "id": "a-b7d30398-a6c2-4eb6-a613-b43de08a8492",
+      "path": "attachments/v1/Lilac.psd2live",
+      "title": "可编辑模型 · PSD2Live 4.0.0",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:43.130Z",
+      "sha256": "eebff2409457e96e5b3593796a68fc2b81be33bd3b99ba108b87d5aa22ceef85",
+      "bytes": 14023832
+    },
+    {
+      "id": "a-4bf3b9e5-e6a6-49d8-adb8-de2308e4fb1e",
+      "path": "attachments/v1/Lilac.cmo3",
+      "title": "Cubism 5 模型工程",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:43.363Z",
+      "sha256": "91c158617c0d486cd44757c260361c059bc0e7582e7e80a6d2816902c05c5d00",
+      "bytes": 5793638
+    },
+    {
+      "id": "a-c852be6e-46a1-41f9-9bda-9dfe2b3cbdeb",
+      "path": "attachments/v1/Lilac.can3",
+      "title": "Cubism 5 动作工程",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:43.571Z",
+      "sha256": "f486eb5fb721282e3e4d87a94bfef8c543122dacdc06cc4587c9d67d93f7eea6",
+      "bytes": 29439
+    },
+    {
+      "id": "a-8589db34-014c-434f-bb89-044548aac001",
+      "path": "attachments/v1/Lilac.mp4",
+      "title": "问候 · 全身和半身动态预览",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:43.808Z",
+      "sha256": "ed36a3860ee49316b57d6b589f8e7908ab0fb5c991776e1d87f33da06eb82bd5",
+      "bytes": 5491636
+    },
+    {
+      "id": "a-6f6bb7ea-d012-40e1-9446-346d58d8fcb3",
+      "path": "html/v1/index.html",
+      "title": "银发金瞳 · 离线交互预览",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:44.058Z",
+      "sha256": "0caddb727bd7cb3a5008d40667dffb75a779ce2035edbd3279bd128cc91ec638",
+      "bytes": 6227587
+    },
+    {
+      "id": "a-eedf7b81-2dd7-4460-b125-24ee277acfd5",
+      "path": "attachments/v1/Lilac-runtime.zip",
+      "title": "Live2D 运行包",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:44.290Z",
+      "sha256": "11b57cbaf2994bbe37d70f1e4fe13d974d40934d1c8b3e4474b15f1e609ff0d4",
+      "bytes": 2755124
+    },
+    {
+      "id": "a-46075328-51ac-4a0e-9610-29ee3cab5951",
+      "path": "attachments/v1/README.md",
+      "title": "建模流程与验证说明",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:44.487Z",
+      "sha256": "800fa88f2d247f784b4a524f880c1d83e273297f5ddf7b6f8079506523ec02ba",
+      "bytes": 4927
+    },
+    {
+      "id": "a-6fa7a2d0-8c36-4025-ad41-39511e796a4c",
+      "path": "attachments/v1/Lilac.zip",
+      "title": "完整工程、运行包、复现脚本和预览",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:44.885Z",
+      "sha256": "32eeaf6d42392357a6f948a7f069b49b11f329f17f48a5d70a741139cc6f90ad",
+      "bytes": 36012223
+    },
+    {
+      "id": "a-8a20972d-8fe3-4690-9e75-c00543640296",
+      "path": "attachments/v2/compare.mp4",
+      "title": "同参对照 · 左右看与前倾",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:41.882Z",
+      "sha256": "79763ba47a86030db113c1338b6a1ee0d5151fffaf4d4891eea38e59b5ed1191",
+      "bytes": 4689230
+    },
+    {
+      "id": "a-95a2e492-181d-4cc5-8f24-c3c576591a20",
+      "path": "attachments/v2/Lilac-Study.psd2live",
+      "title": "大幅动作实验工程",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:42.214Z",
+      "sha256": "0f9e3a09e375d471b0dbc892ec9053b5ad9f1c704f39239577380e6139c2637f",
+      "bytes": 15887612
+    },
+    {
+      "id": "a-399ac46e-de09-4686-9408-ed6c08cc298a",
+      "path": "attachments/v2/Lilac-Study.motion3.json",
+      "title": "8 秒左右看与前倾动作曲线",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:42.568Z",
+      "sha256": "1fd7231832e99c982cdd9be10fcf1261483a03621230b7a68ca1b64481ea317a",
+      "bytes": 60489
+    },
+    {
+      "id": "a-00dc6c01-48f2-4f0e-850c-2ef794bd72c1",
+      "path": "attachments/v2/motion-study.md",
+      "title": "前倾及侧看实验记录与视频索引",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:42.886Z",
+      "sha256": "86c5bbdb5dadda071ff4b5031412d617d7362fcfa8e92ee6e6c3ce13e00e6502",
+      "bytes": 4877
+    },
+    {
+      "id": "a-0e6595b1-f522-4db5-972b-41faa7e3ce29",
+      "path": "images/v2/angles.png",
+      "title": "大动作六姿态",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:43.244Z",
+      "sha256": "3cadf733370908d9cad7792844c6680131d736c4ab729aa7032dc50781ec7a9a",
+      "bytes": 2022837
+    },
+    {
+      "id": "a-4ab851c5-f601-47a3-8f9f-64280a3bcdd3",
+      "path": "images/v2/compare.png",
+      "title": "第一版和实验版三处对照",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:01:43.611Z",
+      "sha256": "b86eee4d1c6c3ff8e1f0006a998da0c5a3e53c71137fc9537e49d1ee53dc7c36",
+      "bytes": 911541
+    },
+    {
+      "id": "a-f280bdca-9944-4dcb-a0b9-1aef6e1ac36e",
+      "path": "html/v2/index.html",
+      "title": "第二版 · 离线换装和动作预览",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:38.837Z",
+      "sha256": "dab1d26f1e75197a22e391be55e9dfda2b0d4a62b8fd8f3642986d81324700ba",
+      "bytes": 7421783
+    },
+    {
+      "id": "a-61bd734e-0bcb-4539-976d-76776c958bc9",
+      "path": "images/v2-release/angles.png",
+      "title": "第二版 · 左右转头与前倾六姿态",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:58.042Z",
+      "sha256": "e4c592e42fc53fab96dc2ebf4669051c1bbc31b6c3080610af378cc7fd360d5d",
+      "bytes": 2083958
+    },
+    {
+      "id": "a-dff70d84-0a23-482e-abac-5fdafd98fd19",
+      "path": "images/v2-release/duo.png",
+      "title": "第二版 · 藏蓝和酒红双衣装",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:58.337Z",
+      "sha256": "83c0ef58adb2edd6a2c38b208c7aee8ae34125def1aea6179d51d46097f58e7d",
+      "bytes": 494338
+    },
+    {
+      "id": "a-e53b04d3-f503-4bf6-a608-a8f193bb2890",
+      "path": "attachments/v2-release/Lilac-v2.mp4",
+      "title": "第二版 · 双衣装同动作对照",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:58.623Z",
+      "sha256": "e04b1098a414564d091656ede1f3fc7eaad3cb388ef0ebad1a4aba92d63a640a",
+      "bytes": 6059424
+    },
+    {
+      "id": "a-02315992-fe10-4c4a-941b-d221840eef64",
+      "path": "attachments/v2-release/Lilac.psd2live",
+      "title": "第二版 · 可编辑双衣装工程",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:58.949Z",
+      "sha256": "e0d01fe655d6d1ba16219f4d3786b6224c70981a6184228ebadd028e51ac82a8",
+      "bytes": 18185287
+    },
+    {
+      "id": "a-6e1bf9fe-ffa9-4b0b-8f75-f10d3e343f5f",
+      "path": "attachments/v2-release/Lilac-v2.zip",
+      "title": "第二版 · 源工程、衣装模板和重建脚本完整包",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:59.321Z",
+      "sha256": "ebb4ffc2c070362c9071554f24d828dc8af7922cb4fb9a36e806ccf1e414e3e1",
+      "bytes": 60516699
+    },
+    {
+      "id": "a-d2112ef7-6347-42a7-a917-721951f0c8a8",
+      "path": "attachments/v2-release/Lilac-runtime-v2.zip",
+      "title": "第二版 · MOC3 双衣装运行包",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:26:59.771Z",
+      "sha256": "ad8fbd6504a1cd93f22eed0b3375fc5dd39aea6ddc255d60c84954d824ef974e",
+      "bytes": 3911439
+    },
+    {
+      "id": "a-ccecb7f0-a186-4884-a633-6ab4c0cd986c",
+      "path": "attachments/v2-release/README.md",
+      "title": "第二版 · 操作说明、换装流程和核验边界",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:27:00.108Z",
+      "sha256": "9fd9045792ba02af8a3c237eb43f35be6d93fd73d0f9a4e8c3b76ce7218d4ce7",
+      "bytes": 5972
+    },
+    {
+      "id": "a-d7c81432-d57f-444c-ad70-8ab3fb9a5e36",
+      "path": "attachments/lean-study/LeanCompare.mp4",
+      "title": "第二版与独立探头动作对照",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:42:33.129Z",
+      "sha256": "9a307b51a34cd1318a5d8b84432300f6c74aae1a880513a4cea44efbb0e9cf15",
+      "bytes": 2926777
+    },
+    {
+      "id": "a-c12ee6a5-47fd-453b-a95a-3517749210d4",
+      "path": "attachments/lean-study/Lilac-LeanStudy.psd2live",
+      "title": "头肩分开控制的前倾研究工程",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:42:33.464Z",
+      "sha256": "e47eec2ceb44c91d8d0a1b25b5f2608cf42c327de752050b95a989cfe785fe96",
+      "bytes": 18377911
+    },
+    {
+      "id": "a-786bc4cb-913b-4b81-b0e3-2a8907cb02c1",
+      "path": "attachments/lean-study/LeanStudy.motion3.json",
+      "title": "前倾研究八秒动作",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:42:33.831Z",
+      "sha256": "b9feafd9d30b70626c1b25686a11864a4ab8ecc05c9ddd41bb84ec6f0cb7bd41",
+      "bytes": 68059
+    },
+    {
+      "id": "a-eee5e947-c0eb-4269-8480-8f2753e90813",
+      "path": "attachments/lean-study/research.md",
+      "title": "前倾参考工程与教程时间点",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T21:42:34.125Z",
+      "sha256": "b00a5c9c222ff5e86dbc7a68d07d8bae07c4b8c1c7c46d4573f3ba7215d86daa",
+      "bytes": 4227
+    },
+    {
+      "id": "a-fe7d678f-0f20-491c-bf5b-f1f93870ea6e",
+      "path": "images/lean-study/qa-grid.png",
+      "title": "头部九宫格与四角检查",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:19:10.506Z",
+      "sha256": "e19ec419240dbd7ba5772913d92eeeecf11cbaf5f0c825605ce8466de9b68cce",
+      "bytes": 2129724
+    },
+    {
+      "id": "a-14622861-4459-43b1-81b3-c81fceca4ee2",
+      "path": "images/lean-study/qa-lean.png",
+      "title": "前倾与探头组合检查",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:19:10.888Z",
+      "sha256": "602e364e48bbe32f670da326bf3576cc22592290adb4ce427d95a801402be7da",
+      "bytes": 1644830
+    },
+    {
+      "id": "a-4a08909e-4509-4108-acd3-d7e0966e3fb4",
+      "path": "images/lean-study/qa-isolate.png",
+      "title": "身体上下与头身比对照",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:19:11.269Z",
+      "sha256": "48c5e929433653edf2906d7002d4b15d68a858c9e395311d4c828669bced1bac",
+      "bytes": 1345483
+    },
+    {
+      "id": "a-b8689cdb-595a-449a-8fde-fef6ff643cbf",
+      "path": "html/v3/index.html",
+      "title": "第三版 · 交互预览与换装",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:21.052Z",
+      "sha256": "1ad5ccfd0cd85c00837ed12ad6245ea181a3a56cf560150c9ee7917b0de724ca",
+      "bytes": 7781357
+    },
+    {
+      "id": "a-8ecbc4b5-229a-49c4-a697-24b8735984da",
+      "path": "attachments/v3/Lilac-v3.mp4",
+      "title": "第三版 · 回眸与前倾 12 秒",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:47.887Z",
+      "sha256": "218ad5c22f1f7ca9f3d357bdef18063587461a7656bff2d6a0618e017fca947a",
+      "bytes": 4935223
+    },
+    {
+      "id": "a-377f8a55-ac82-4787-9ac9-c1b084fa6756",
+      "path": "attachments/v3/Lilac.psd2live",
+      "title": "第三版 · 双衣装源工程",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:48.181Z",
+      "sha256": "a80dd9721e6ea74520c2c76a96cb0638e6f557cab3748457f48bf8e1ef8fe57f",
+      "bytes": 19241185
+    },
+    {
+      "id": "a-b1c543f4-1f8c-4f12-91bc-ffb812c37cfe",
+      "path": "attachments/v3/Lilac-v3.zip",
+      "title": "第三版 · 全部源文件与换装模板",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:48.560Z",
+      "sha256": "35bb9b560be5c06b6868cc8cb9755bd96ba8ebb1c47251f2828e2eb1c23cc7af",
+      "bytes": 77358865
+    },
+    {
+      "id": "a-36cc7f7f-f58e-49b2-a705-6d3162531d1a",
+      "path": "attachments/v3/Lilac-runtime-v3.zip",
+      "title": "第三版 · Cubism 5 运行包",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:49.057Z",
+      "sha256": "09720c62ef8f603686d1fb0c758e11f5fa29569b95c0874b324d4f190844c69a",
+      "bytes": 4102340
+    },
+    {
+      "id": "a-1e46a621-b5e8-4bc4-868c-d20fd7718e99",
+      "path": "attachments/v3/README.md",
+      "title": "第三版 · 参数和换装说明（完整包内链接）",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:49.382Z",
+      "sha256": "b6c37d288f9ee16daf453da5a40db06fb6182b0a6e5a56f8c301d6a475bb5b01",
+      "bytes": 5484
+    },
+    {
+      "id": "a-5e08649d-9308-4faf-a460-1b0342f9b534",
+      "path": "images/v3/grid.png",
+      "title": "第三版 · 头部九宫格",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:49.705Z",
+      "sha256": "ed1b0852b6e50e9e4a50895597750e1bff93cafde01481e2dcaa4922ccdeff82",
+      "bytes": 2558140
+    },
+    {
+      "id": "a-2f351c9d-fdf8-4e60-a11b-15941cd858f6",
+      "path": "images/v3/lean.png",
+      "title": "第三版 · 前倾和探头分解",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:50.047Z",
+      "sha256": "50db72d50cc34af634df9d3d26b132a4be6fd5b7abbcf84b1dc0efbc8da360b9",
+      "bytes": 1929292
+    },
+    {
+      "id": "a-7edfd1b5-33e9-4a38-b6a9-1d36f0f949f6",
+      "path": "images/v3/tilt.png",
+      "title": "第三版 · 歪头与长发",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:50.359Z",
+      "sha256": "a55fa1d436a6bfa0187d21ef652b6ccd9f2dccb94b0ddc6f9754b4bc6d909543",
+      "bytes": 1304496
+    },
+    {
+      "id": "a-17b9d47f-ebc3-4a2b-a050-66de9bf67cf4",
+      "path": "images/v3/look.png",
+      "title": "第三版 · 换装动作",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:50.665Z",
+      "sha256": "7a91d99111ea8a847671b646cbbdc821c2ddb4e63b6f84f88821b026d774add1",
+      "bytes": 1601613
+    },
+    {
+      "id": "a-d94c9edf-c26f-43b3-9590-739c3c6854b4",
+      "path": "images/v3/duo.png",
+      "title": "第三版 · 双衣装全身",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:50.988Z",
+      "sha256": "a04ec4a8e3816205c840643f26583714af11ec0f79bb360a78b8a08f62c1b209",
+      "bytes": 636709
+    },
+    {
+      "id": "a-af840911-7f00-4af2-b4d1-b6604507d19e",
+      "path": "images/v3/extreme.png",
+      "title": "第三版 · 大角度复合姿态",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:51.280Z",
+      "sha256": "61891ee8bad4c39263f8cf0f6b5f57f652417cb4c308f30a939780d45de7c40a",
+      "bytes": 1574058
+    },
+    {
+      "id": "a-2aa7902f-d64e-41af-8e2a-2b9767ae8379",
+      "path": "images/v3/compare-down.png",
+      "title": "二三版对照 · 低头与侧转",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:51.596Z",
+      "sha256": "1d152397eb7c0f24266be74fcfc4ee3d580275ed3370a6d800389900143bd495",
+      "bytes": 1728024
+    },
+    {
+      "id": "a-0af1520e-00b7-4b36-940b-72e96e28451a",
+      "path": "images/v3/compare-lean.png",
+      "title": "二三版对照 · 前倾与侧看",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T22:47:51.909Z",
+      "sha256": "9d527251b9bb93fa38a2c88e3bfb66b2c704e62b686a4562e270fa626a1dd622",
+      "bytes": 1600621
+    },
+    {
+      "id": "a-52ed841a-3690-4d6d-987e-04b644e4a7b4",
+      "path": "html/v4/index.html",
+      "title": "第四版 · 脸部特写与交互预览",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:17.268Z",
+      "sha256": "6a646c3e3cd1cfc830c31629a3ae86be9193c904249c9ab4a6b9acf41b59259f",
+      "bytes": 7953956
+    },
+    {
+      "id": "a-11e0f311-504b-46d2-9e2b-c877f05f5a7b",
+      "path": "attachments/v4/Lilac-v4.mp4",
+      "title": "第四版 · 左右转面 8 秒",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:17.667Z",
+      "sha256": "0f5a964e8e6e4e0524b784f702028cb2bc55b4c0e0037a85fd61e16e5d1b6f69",
+      "bytes": 1852983
+    },
+    {
+      "id": "a-913db249-c4b9-4acf-882c-e624f9794125",
+      "path": "attachments/v4/Lilac.psd2live",
+      "title": "第四版 · 光影与双衣装工程",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:18.088Z",
+      "sha256": "d9948413ab68c539baed4beb0fbf9e3696015eed246c5f5b57268e321257f5ff",
+      "bytes": 20301529
+    },
+    {
+      "id": "a-dc0f660f-298e-4f34-833c-0dc4bd2bdf96",
+      "path": "attachments/v4/Lilac-v4.zip",
+      "title": "第四版 · 完整工程及分层光影素材",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:18.584Z",
+      "sha256": "483a653fc2b675718d596bd4a5215aac97095577b38abe817432a493032ca77f",
+      "bytes": 82038002
+    },
+    {
+      "id": "a-8beb73b7-7194-4891-8193-096be4a14357",
+      "path": "attachments/v4/Lilac-runtime-v4.zip",
+      "title": "第四版 · Cubism 5 运行包",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:19.176Z",
+      "sha256": "0d0cb8aafc564815b41e813a87d7240e492c37cea4d90d6002a9bee6351aa8df",
+      "bytes": 4195734
+    },
+    {
+      "id": "a-2205328a-13ec-4841-84f9-f6f1d405ad5a",
+      "path": "attachments/v4/README.md",
+      "title": "第四版 · 光影图层和游戏模型参考",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:19.580Z",
+      "sha256": "07e0763382908485184b7e8f914acaf9c8a35a418f9b9d8ff802037094b14689",
+      "bytes": 5841
+    },
+    {
+      "id": "a-1dd8620a-5060-43f8-9409-f424ab8b4abf",
+      "path": "images/v4/grid.png",
+      "title": "第四版 · 头部九宫格",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:19.944Z",
+      "sha256": "b9d0fee7cb903f93eb91014fffed308aaffab3814e947cbda7588903f5de229a",
+      "bytes": 2617432
+    },
+    {
+      "id": "a-459e5cc8-03fa-4c6b-82be-7f5a9c8a1a53",
+      "path": "images/v4/lean.png",
+      "title": "第四版 · 前倾分解",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:20.312Z",
+      "sha256": "00ba114df89e0396b80b11afeb129d821280cc860bf7a1dd42728a1ed6eae611",
+      "bytes": 1952808
+    },
+    {
+      "id": "a-690b1786-ecfa-4b54-ba3f-70d74e79ccb4",
+      "path": "images/v4/duo.png",
+      "title": "第四版 · 双衣装全身",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:20.676Z",
+      "sha256": "3a45fa0216b456b1ce470fbec1285579ca21b8c406fb98225def67ab2217bdc0",
+      "bytes": 637699
+    },
+    {
+      "id": "a-702a8d68-2dce-4371-ab2e-ac34f190c21a",
+      "path": "images/v4/detail.png",
+      "title": "第四版 · 半转与低头细节",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:21.083Z",
+      "sha256": "560f16972c27a64b2a1e244918105d3adeb53f957c7c370ee218d7363845dfd1",
+      "bytes": 3892704
+    },
+    {
+      "id": "a-3edad8e7-3072-4f5c-ae27-9d1f3b14d01b",
+      "path": "images/v4/compare.png",
+      "title": "三四版对照 · 轮廓与阴影",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-20T23:10:21.481Z",
+      "sha256": "40e40dffd9b449a8285e54dfa9ff2226a84cb283bf197e506f0c76e781333bea",
+      "bytes": 2541850
+    },
+    {
+      "id": "a-95269549-bd21-4774-855d-fb56811640be",
+      "path": "html/v5/index.html",
+      "title": "轻动作 · 可调参数的原画角色",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:45.138Z",
+      "sha256": "b2ce5e1ec88ec1a82e60eddee5f2affe392dfd7dbfb361a133bda25cc55c3b33",
+      "bytes": 7064147
+    },
+    {
+      "id": "a-cf6a0882-d6e2-416f-9518-65c3f87d9bd6",
+      "path": "html/v5/transparent.html",
+      "title": "轻动作 · 透明半身待机",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:45.364Z",
+      "sha256": "28792e42bcc84de1c234bd9cb3a6c49f884d7622f4e35abfdb6919b59f1e0e13",
+      "bytes": 7064169
+    },
+    {
+      "id": "a-b78c30e1-e8a0-449b-8d3d-6ea7743fc8bd",
+      "path": "attachments/v5/Lilac-motion.mp4",
+      "title": "轻动作 · 10 秒演示",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:45.589Z",
+      "sha256": "6113f4f2c658a2966f8f5ba6266d0eb554108a6b2864ffcf0db3e8a35c062597",
+      "bytes": 3017188
+    },
+    {
+      "id": "a-c51ba64c-294c-4067-ae42-06e473c39eb5",
+      "path": "attachments/v5/Lilac-web-v5.zip",
+      "title": "轻动作 · 网页与全部源码",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:45.958Z",
+      "sha256": "a5618bf7ed61595ebaa7078fd0087142f979d987fc1217f85541cada8320aff6",
+      "bytes": 30751867
+    },
+    {
+      "id": "a-a2004644-63c9-49bb-a674-84de5b4e9832",
+      "path": "attachments/v5/README.md",
+      "title": "轻动作 · 参数接口和使用说明",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:46.154Z",
+      "sha256": "e23f05b0a015e7b68e0fe85ff70a8b3802fc320095a8262fc805e11b4882314b",
+      "bytes": 3328
+    },
+    {
+      "id": "a-12a304a9-8948-4692-9ea0-31bd000f0776",
+      "path": "images/v5/movement.png",
+      "title": "轻动作 · 两套衣装与表情",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:35:46.358Z",
+      "sha256": "3bd1d631a010800b285bf1ddf12d6b8abdab8caed12b50c497f6f18f53b45a2f",
+      "bytes": 965452
+    },
+    {
+      "id": "a-d0cb7d3b-f686-4222-86c7-3ac3527f4a63",
+      "path": "html/v6/index.html",
+      "title": "第六版 · THA4 转头与发丝物理",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:34.553Z",
+      "sha256": "4b6e9230a66fa6f00d6b96fb492f08fd189e82fbae7fa5bdeaff678de04e6243",
+      "bytes": 8187741
+    },
+    {
+      "id": "a-61ab0930-c5f1-4daf-8cc6-70ad66f22e68",
+      "path": "html/v6/transparent.html",
+      "title": "第六版 · 透明半身待机",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:35.121Z",
+      "sha256": "c81ef196c201bf717e87ab3887dd155f148aa00ca23f0f86ec96948d758cac3b",
+      "bytes": 8187761
+    },
+    {
+      "id": "a-b4dc8595-6c85-4fc0-bf29-da95aaa122e5",
+      "path": "attachments/v6/Lilac-v6.zip",
+      "title": "第六版 · 离线网页、源码与动作采样数据",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:35.629Z",
+      "sha256": "6eeec76df033b99fecd898c9748566b4f52d6831840b82207aead2fdbf63b20d",
+      "bytes": 73972214
+    },
+    {
+      "id": "a-baf48e65-ac01-4d8b-85dc-d8ca7d420995",
+      "path": "attachments/v6/Lilac-v6.mp4",
+      "title": "第六版 · 转头、点头与换装演示",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:36.273Z",
+      "sha256": "db2f5ca80afc3e7cbbefe411dc0b406e4526c99d79d109c1966fd6095c1840f5",
+      "bytes": 4438506
+    },
+    {
+      "id": "a-33e3372c-ffa3-4f33-bc82-7903e0f4bd91",
+      "path": "attachments/v6/README.md",
+      "title": "第六版 · 参数、复现与许可说明",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:36.716Z",
+      "sha256": "de13432adaae2c7b260661d151a8306e12dde9bb27403eb6649fbc402ff9cfbe",
+      "bytes": 6201
+    },
+    {
+      "id": "a-4d584fb6-98a6-4bdf-8909-8543a091be08",
+      "path": "images/v6/compare.png",
+      "title": "第五版与第六版 · 同镜头转头对照",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:37.137Z",
+      "sha256": "db4a1dd61630ee9d07f7b52be0e7d62be82d8e4aa0b90bb3082848d258568194",
+      "bytes": 2508788
+    },
+    {
+      "id": "a-3bb5e41f-3d0c-4235-970d-5f47a7763ce0",
+      "path": "images/v6/grid.png",
+      "title": "第六版 · 俯仰与转头九宫格",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T03:53:37.556Z",
+      "sha256": "6650cd85537ad3a743146dec2cb48f14d3aa0cd43a6854a144ddf9ddbf19f986",
+      "bytes": 3908424
+    },
+    {
+      "id": "a-662ab9b4-f89b-456e-abdc-626f4376b0c7",
+      "path": "html/v7/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:46.901Z",
+      "sha256": "0b4541e11d8ff3c50c990f8c2685e750497f71706c5cf2b48bcb5cac81dbc2ec",
+      "bytes": 42526166
+    },
+    {
+      "id": "a-efc83e29-883e-44ba-a5f8-22ef5da7b4fb",
+      "path": "images/v7/compare.png",
+      "title": "compare.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:47.280Z",
+      "sha256": "db31d8ab6e65c5f9c93704ee9c9b69f02e5fa617974bd9b3691a16f8a71d25c8",
+      "bytes": 1433384
+    },
+    {
+      "id": "a-f002ac38-c98b-4037-aea6-108b7c8487c7",
+      "path": "images/v7/actions.png",
+      "title": "actions.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:47.531Z",
+      "sha256": "c1cd812f788b39a93169f668d2307196fcfa33ddb8c9229c832cdc4057e313bd",
+      "bytes": 1050044
+    },
+    {
+      "id": "a-1f629afe-9e64-46bc-be15-430d477db45c",
+      "path": "images/v7/outfits.png",
+      "title": "outfits.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:47.787Z",
+      "sha256": "8477a3379e28e606a85a40bcaa117bbfbf88356636b502aa1704ec028c6622a7",
+      "bytes": 632172
+    },
+    {
+      "id": "a-d106448b-ddff-49ce-9dab-a9be60762795",
+      "path": "attachments/v7/Lilac-source-v7.zip",
+      "title": "Lilac-source-v7.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:48.359Z",
+      "sha256": "578477e87ddf863f32cef39403df5204859554bd7c56670adb467217e3b6d535",
+      "bytes": 88111801
+    },
+    {
+      "id": "a-8386386e-85ce-4feb-a1f8-c27488ec1276",
+      "path": "attachments/v7/Lilac-v7-turn.mp4",
+      "title": "Lilac-v7-turn.mp4",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:54:48.904Z",
+      "sha256": "95caa7aa5df406b64b5bf556b9e2c118c7dbd66064dbbfb025ad970f566ccf43",
+      "bytes": 1202845
+    },
+    {
+      "id": "a-da84db60-cd6c-43ed-ada3-bfa4260a9a4f",
+      "path": "attachments/v7/Lilac-runtime-v7.zip",
+      "title": "Lilac-runtime-v7.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T13:55:20.176Z",
+      "sha256": "dcdea13921105d714003ab8089459dbbe610b02a785ca8169c14e6036ba400ad",
+      "bytes": 30645762
+    },
+    {
+      "id": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "path": "html/v8/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:03.154Z",
+      "sha256": "cec03124b870bbd7bd44235ecac80c09025e76c2316c3a5bac83b33ebede54e8",
+      "bytes": 7984292
+    },
+    {
+      "id": "a-dab14bf3-91ea-4f17-ac13-cb02443f7811",
+      "path": "html/v8/compare.html",
+      "title": "compare.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:10:22.552Z",
+      "sha256": "cb95b1a43b3802875fa5ebb751fcf9f26bd587bdeee9ff1e70180ff742d44ad3",
+      "bytes": 14801543
+    },
+    {
+      "id": "a-cfbcfadc-b8ca-4ca3-804a-4e21fce03da8",
+      "path": "html/v8/transparent.html",
+      "title": "transparent.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:10:23.110Z",
+      "sha256": "2c126b091620597e14a616ea64682548728cc2df59faa5188ee7633aedf2aaeb",
+      "bytes": 7984292
+    },
+    {
+      "id": "a-274a1712-505f-473b-8fa7-9a66e53723f1",
+      "path": "attachments/v8/Lilac-PixiJS-v8.zip",
+      "title": "Lilac-PixiJS-v8.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:10:23.450Z",
+      "sha256": "6109868f9d109a228342a0488455114ef6d6994f14767dbfa226922d4f9565e4",
+      "bytes": 22036911
+    },
+    {
+      "id": "a-4453850b-c29f-436b-8f65-41f6e93bed2f",
+      "path": "attachments/v8/README.md",
+      "title": "README.md",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:10:23.928Z",
+      "sha256": "ba45882d9a4a6f85a26ff2c0e0f6876b4dd342f24b9edf8d809b4a14416447ad",
+      "bytes": 2382
+    },
+    {
+      "id": "a-97022dd1-a176-47f9-b18d-b65087e59520",
+      "path": "attachments/v9/Lilac-SVG-v9.zip",
+      "title": "Lilac-SVG-v9.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:03.441Z",
+      "sha256": "9037195133727206d74196b2f47fc2e15b887f130c91acd0190b76ebb4b70922",
+      "bytes": 16775649
+    },
+    {
+      "id": "a-7fcf7099-bef6-466c-a894-ade595d2cadb",
+      "path": "html/v9/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:03.946Z",
+      "sha256": "9b55d0e894f1880553b51b21b7ee1d165971fe06a045ca146418cd7a6a9b7ab7",
+      "bytes": 8203037
+    },
+    {
+      "id": "a-69c57422-f449-4bb8-8337-9e92a666a66a",
+      "path": "attachments/v10/Lilac-denoise-v10.zip",
+      "title": "Lilac-denoise-v10.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:04.269Z",
+      "sha256": "d303fa0499f0ff814b0688386499a4f773acc1f28f8a1628ac4929561d0a0953",
+      "bytes": 28030489
+    },
+    {
+      "id": "a-83d38494-5e10-42ed-9f70-4dd7a743b12f",
+      "path": "images/v10/gentle.png",
+      "title": "gentle.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:04.683Z",
+      "sha256": "c6c2b7bf44a0e3b4c716a814292f9eec6c53e93fbb1581789c15d14178f1de3a",
+      "bytes": 582738
+    },
+    {
+      "id": "a-5ef6c13c-a875-4a29-b6b5-e3473a87af67",
+      "path": "images/v10/standard.png",
+      "title": "standard.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:05.043Z",
+      "sha256": "627ec6ee7ffdd3a7965ac2e1edc43342d8f41168b67101c2e8b89d75aa991185",
+      "bytes": 532821
+    },
+    {
+      "id": "a-78548566-bf43-43dc-8e04-a7ce3ddb939a",
+      "path": "images/v10/compare.png",
+      "title": "compare.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:05.318Z",
+      "sha256": "5429ea36f0954584322100b29abaca5e62ddae76d42637a517130c7587da5ffa",
+      "bytes": 410760
+    },
+    {
+      "id": "a-d357cd9e-8962-450e-ad9b-a27287240935",
+      "path": "html/v10/transparent.html",
+      "title": "transparent.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:05.594Z",
+      "sha256": "3ffcc452969b4b3a999185f03b4463b34f6436f5f3005ece61ead525509e9180",
+      "bytes": 11602867
+    },
+    {
+      "id": "a-223dd54f-ebea-4257-b2a4-1c5fa6c4aa3f",
+      "path": "html/v10/compare.html",
+      "title": "compare.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:06.029Z",
+      "sha256": "955b3e72215b176b4c9a77316edbb7a58a9ef9b6f462323356d787e9ed2a0e8e",
+      "bytes": 4189212
+    },
+    {
+      "id": "a-b65f4da4-cf88-4959-b8ef-f618de476ade",
+      "path": "html/v10/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:31:06.377Z",
+      "sha256": "48e1be13a16e150a3fd97a321e32d805b8523759b625db7ee290b495e5f32f80",
+      "bytes": 11602867
+    },
+    {
+      "id": "a-b1e2a33b-8668-49a4-968c-703634bbd6b3",
+      "path": "attachments/v11/Lilac-color-v11.zip",
+      "title": "Lilac-color-v11.zip",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:28.703Z",
+      "sha256": "0629093dd49f6efeae00853e6cfd028e8d5d21c82aa5852b89a37cdb4f9e1bad",
+      "bytes": 42474990
+    },
+    {
+      "id": "a-5b100df8-5667-4383-9721-f2a6842031b0",
+      "path": "images/v11/soft90.png",
+      "title": "soft90.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:29.402Z",
+      "sha256": "e100c534efefd053fd163c45fcf41a27f318cbb5bccc9d94906e76ebf916ab7b",
+      "bytes": 623593
+    },
+    {
+      "id": "a-fa4c6269-02b8-420d-9c21-6d6999fa2848",
+      "path": "images/v11/locked.png",
+      "title": "locked.png",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:29.683Z",
+      "sha256": "29d19ac07149faee5803ecfe1166d85aa7dba61ad0c3a24188b7f09aeffc947b",
+      "bytes": 1898201
+    },
+    {
+      "id": "a-8f77d4db-39d8-44c6-93b7-38bf1253b285",
+      "path": "html/v11/transparent.html",
+      "title": "transparent.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:30.092Z",
+      "sha256": "ec7a84fe36ecd8a384a47cc838fa6181c181efd6806a49a791bf0659738b162c",
+      "bytes": 17140881
+    },
+    {
+      "id": "a-007234b7-f58e-4c81-a65b-0abcf322049d",
+      "path": "html/v11/compare.html",
+      "title": "compare.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:30.490Z",
+      "sha256": "a58d2ce48bc90f7ad4423d8de035a1a008a17a789b06ab64f3f2d55250d5a112",
+      "bytes": 6841304
+    },
+    {
+      "id": "a-c372972b-2863-4fde-a31e-7907238bf4ef",
+      "path": "html/v11/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "discarded",
+      "storage": "saved",
+      "updatedAt": "2026-12-21T14:37:30.938Z",
+      "sha256": "bd2f6be53d80835b361181ae996af97193c280e1febb8267012772ad18828a14",
+      "bytes": 17140881
+    },
+    {
+      "id": "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+      "path": "html/v12/index.html",
+      "title": "index.html",
+      "note": "",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-22T01:13:41.068Z",
+      "sha256": "4bfdc4ab50255807a3e3b2766b86430cac6ff1f5ad9147c1917ce5925438d857",
+      "bytes": 17140873
+    },
+    {
+      "id": "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+      "path": "html/v12/transparent.html",
+      "title": "transparent.html",
+      "note": "",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-22T01:13:42.844Z",
+      "sha256": "98c37a0bfba79be6b7e408edf30e075769667fc1eb7b44a38baa5685a6dfc64e",
+      "bytes": 17140873
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-20T13:58:16.152Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-20T17:16:40.862Z",
+      "action": "artifact-registered",
+      "artifactId": "a-60281d36-75c7-480a-a726-112c57fec8c3",
+      "path": "images/reference-v1.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "a13f9d504c242f90135f001f974f6fe6767c4160b058e39968da7f41498bba1b"
+    },
+    {
+      "at": "2026-12-20T17:16:53.730Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6b8b585f-7ca6-4d83-a4bf-332ab01fe9e5",
+      "path": "images/poses-v1.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "7a8e9b33d90579f7e9b3d0ec59ea5503d7fea0c4f19ec27dad0f85e4445f63d5"
+    },
+    {
+      "at": "2026-12-20T17:16:53.875Z",
+      "action": "artifact-registered",
+      "artifactId": "a-89da81cf-628e-47f2-a5b3-8734e0902def",
+      "path": "images/Lilac-v1.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "99e86a61059d9327282aadbd99520d0735b1d5fc210fda11bb805bad2b8144fb"
+    },
+    {
+      "at": "2026-12-20T17:16:54.051Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b78213fe-bfa7-401c-8fdc-cc42221583e8",
+      "path": "attachments/v1/Lilac.psd",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "eb5563dbe8a5fdc68f0bd77c3a6d993f6d2a19f01bd26f65a1d347ca293fcf9f"
+    },
+    {
+      "at": "2026-12-20T17:16:54.230Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b7d30398-a6c2-4eb6-a613-b43de08a8492",
+      "path": "attachments/v1/Lilac.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "eebff2409457e96e5b3593796a68fc2b81be33bd3b99ba108b87d5aa22ceef85"
+    },
+    {
+      "at": "2026-12-20T17:16:54.421Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4bf3b9e5-e6a6-49d8-adb8-de2308e4fb1e",
+      "path": "attachments/v1/Lilac.cmo3",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "91c158617c0d486cd44757c260361c059bc0e7582e7e80a6d2816902c05c5d00"
+    },
+    {
+      "at": "2026-12-20T17:16:54.577Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c852be6e-46a1-41f9-9bda-9dfe2b3cbdeb",
+      "path": "attachments/v1/Lilac.can3",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "f486eb5fb721282e3e4d87a94bfef8c543122dacdc06cc4587c9d67d93f7eea6"
+    },
+    {
+      "at": "2026-12-20T17:16:54.747Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8589db34-014c-434f-bb89-044548aac001",
+      "path": "attachments/v1/Lilac.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ed36a3860ee49316b57d6b589f8e7908ab0fb5c991776e1d87f33da06eb82bd5"
+    },
+    {
+      "at": "2026-12-20T17:16:54.941Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6f6bb7ea-d012-40e1-9446-346d58d8fcb3",
+      "path": "html/v1/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0caddb727bd7cb3a5008d40667dffb75a779ce2035edbd3279bd128cc91ec638"
+    },
+    {
+      "at": "2026-12-20T17:16:55.102Z",
+      "action": "artifact-registered",
+      "artifactId": "a-eedf7b81-2dd7-4460-b125-24ee277acfd5",
+      "path": "attachments/v1/Lilac-runtime.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "11b57cbaf2994bbe37d70f1e4fe13d974d40934d1c8b3e4474b15f1e609ff0d4"
+    },
+    {
+      "at": "2026-12-20T17:16:55.266Z",
+      "action": "artifact-registered",
+      "artifactId": "a-46075328-51ac-4a0e-9610-29ee3cab5951",
+      "path": "attachments/v1/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "800fa88f2d247f784b4a524f880c1d83e273297f5ddf7b6f8079506523ec02ba"
+    },
+    {
+      "at": "2026-12-20T17:16:55.503Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6fa7a2d0-8c36-4025-ad41-39511e796a4c",
+      "path": "attachments/v1/Lilac.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "32eeaf6d42392357a6f948a7f069b49b11f329f17f48a5d70a741139cc6f90ad"
+    },
+    {
+      "at": "2026-12-20T21:01:41.888Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8a20972d-8fe3-4690-9e75-c00543640296",
+      "path": "attachments/v2/compare.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "79763ba47a86030db113c1338b6a1ee0d5151fffaf4d4891eea38e59b5ed1191"
+    },
+    {
+      "at": "2026-12-20T21:01:42.234Z",
+      "action": "artifact-registered",
+      "artifactId": "a-95a2e492-181d-4cc5-8f24-c3c576591a20",
+      "path": "attachments/v2/Lilac-Study.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0f9e3a09e375d471b0dbc892ec9053b5ad9f1c704f39239577380e6139c2637f"
+    },
+    {
+      "at": "2026-12-20T21:01:42.569Z",
+      "action": "artifact-registered",
+      "artifactId": "a-399ac46e-de09-4686-9408-ed6c08cc298a",
+      "path": "attachments/v2/Lilac-Study.motion3.json",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "1fd7231832e99c982cdd9be10fcf1261483a03621230b7a68ca1b64481ea317a"
+    },
+    {
+      "at": "2026-12-20T21:01:42.887Z",
+      "action": "artifact-registered",
+      "artifactId": "a-00dc6c01-48f2-4f0e-850c-2ef794bd72c1",
+      "path": "attachments/v2/motion-study.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "86c5bbdb5dadda071ff4b5031412d617d7362fcfa8e92ee6e6c3ce13e00e6502"
+    },
+    {
+      "at": "2026-12-20T21:01:43.248Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0e6595b1-f522-4db5-972b-41faa7e3ce29",
+      "path": "images/v2/angles.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "3cadf733370908d9cad7792844c6680131d736c4ab729aa7032dc50781ec7a9a"
+    },
+    {
+      "at": "2026-12-20T21:01:43.613Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4ab851c5-f601-47a3-8f9f-64280a3bcdd3",
+      "path": "images/v2/compare.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b86eee4d1c6c3ff8e1f0006a998da0c5a3e53c71137fc9537e49d1ee53dc7c36"
+    },
+    {
+      "at": "2026-12-20T21:26:38.846Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f280bdca-9944-4dcb-a0b9-1aef6e1ac36e",
+      "path": "html/v2/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "dab1d26f1e75197a22e391be55e9dfda2b0d4a62b8fd8f3642986d81324700ba"
+    },
+    {
+      "at": "2026-12-20T21:26:58.044Z",
+      "action": "artifact-registered",
+      "artifactId": "a-61bd734e-0bcb-4539-976d-76776c958bc9",
+      "path": "images/v2-release/angles.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e4c592e42fc53fab96dc2ebf4669051c1bbc31b6c3080610af378cc7fd360d5d"
+    },
+    {
+      "at": "2026-12-20T21:26:58.338Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dff70d84-0a23-482e-abac-5fdafd98fd19",
+      "path": "images/v2-release/duo.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "83c0ef58adb2edd6a2c38b208c7aee8ae34125def1aea6179d51d46097f58e7d"
+    },
+    {
+      "at": "2026-12-20T21:26:58.629Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e53b04d3-f503-4bf6-a608-a8f193bb2890",
+      "path": "attachments/v2-release/Lilac-v2.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e04b1098a414564d091656ede1f3fc7eaad3cb388ef0ebad1a4aba92d63a640a"
+    },
+    {
+      "at": "2026-12-20T21:26:58.971Z",
+      "action": "artifact-registered",
+      "artifactId": "a-02315992-fe10-4c4a-941b-d221840eef64",
+      "path": "attachments/v2-release/Lilac.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e0d01fe655d6d1ba16219f4d3786b6224c70981a6184228ebadd028e51ac82a8"
+    },
+    {
+      "at": "2026-12-20T21:26:59.386Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6e1bf9fe-ffa9-4b0b-8f75-f10d3e343f5f",
+      "path": "attachments/v2-release/Lilac-v2.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ebb4ffc2c070362c9071554f24d828dc8af7922cb4fb9a36e806ccf1e414e3e1"
+    },
+    {
+      "at": "2026-12-20T21:26:59.776Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d2112ef7-6347-42a7-a917-721951f0c8a8",
+      "path": "attachments/v2-release/Lilac-runtime-v2.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ad8fbd6504a1cd93f22eed0b3375fc5dd39aea6ddc255d60c84954d824ef974e"
+    },
+    {
+      "at": "2026-12-20T21:27:00.109Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ccecb7f0-a186-4884-a633-6ab4c0cd986c",
+      "path": "attachments/v2-release/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "9fd9045792ba02af8a3c237eb43f35be6d93fd73d0f9a4e8c3b76ce7218d4ce7"
+    },
+    {
+      "at": "2026-12-20T21:42:33.134Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d7c81432-d57f-444c-ad70-8ab3fb9a5e36",
+      "path": "attachments/lean-study/LeanCompare.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "9a307b51a34cd1318a5d8b84432300f6c74aae1a880513a4cea44efbb0e9cf15"
+    },
+    {
+      "at": "2026-12-20T21:42:33.487Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c12ee6a5-47fd-453b-a95a-3517749210d4",
+      "path": "attachments/lean-study/Lilac-LeanStudy.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e47eec2ceb44c91d8d0a1b25b5f2608cf42c327de752050b95a989cfe785fe96"
+    },
+    {
+      "at": "2026-12-20T21:42:33.832Z",
+      "action": "artifact-registered",
+      "artifactId": "a-786bc4cb-913b-4b81-b0e3-2a8907cb02c1",
+      "path": "attachments/lean-study/LeanStudy.motion3.json",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b9feafd9d30b70626c1b25686a11864a4ab8ecc05c9ddd41bb84ec6f0cb7bd41"
+    },
+    {
+      "at": "2026-12-20T21:42:34.125Z",
+      "action": "artifact-registered",
+      "artifactId": "a-eee5e947-c0eb-4269-8480-8f2753e90813",
+      "path": "attachments/lean-study/research.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b00a5c9c222ff5e86dbc7a68d07d8bae07c4b8c1c7c46d4573f3ba7215d86daa"
+    },
+    {
+      "at": "2026-12-20T22:19:10.510Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fe7d678f-0f20-491c-bf5b-f1f93870ea6e",
+      "path": "images/lean-study/qa-grid.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e19ec419240dbd7ba5772913d92eeeecf11cbaf5f0c825605ce8466de9b68cce"
+    },
+    {
+      "at": "2026-12-20T22:19:10.890Z",
+      "action": "artifact-registered",
+      "artifactId": "a-14622861-4459-43b1-81b3-c81fceca4ee2",
+      "path": "images/lean-study/qa-lean.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "602e364e48bbe32f670da326bf3576cc22592290adb4ce427d95a801402be7da"
+    },
+    {
+      "at": "2026-12-20T22:19:11.271Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4a08909e-4509-4108-acd3-d7e0966e3fb4",
+      "path": "images/lean-study/qa-isolate.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "48c5e929433653edf2906d7002d4b15d68a858c9e395311d4c828669bced1bac"
+    },
+    {
+      "at": "2026-12-20T22:47:21.062Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b8689cdb-595a-449a-8fde-fef6ff643cbf",
+      "path": "html/v3/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "1ad5ccfd0cd85c00837ed12ad6245ea181a3a56cf560150c9ee7917b0de724ca"
+    },
+    {
+      "at": "2026-12-20T22:47:47.892Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8ecbc4b5-229a-49c4-a697-24b8735984da",
+      "path": "attachments/v3/Lilac-v3.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "218ad5c22f1f7ca9f3d357bdef18063587461a7656bff2d6a0618e017fca947a"
+    },
+    {
+      "at": "2026-12-20T22:47:48.202Z",
+      "action": "artifact-registered",
+      "artifactId": "a-377f8a55-ac82-4787-9ac9-c1b084fa6756",
+      "path": "attachments/v3/Lilac.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a80dd9721e6ea74520c2c76a96cb0638e6f557cab3748457f48bf8e1ef8fe57f"
+    },
+    {
+      "at": "2026-12-20T22:47:48.639Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b1c543f4-1f8c-4f12-91bc-ffb812c37cfe",
+      "path": "attachments/v3/Lilac-v3.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "35bb9b560be5c06b6868cc8cb9755bd96ba8ebb1c47251f2828e2eb1c23cc7af"
+    },
+    {
+      "at": "2026-12-20T22:47:49.063Z",
+      "action": "artifact-registered",
+      "artifactId": "a-36cc7f7f-f58e-49b2-a705-6d3162531d1a",
+      "path": "attachments/v3/Lilac-runtime-v3.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "09720c62ef8f603686d1fb0c758e11f5fa29569b95c0874b324d4f190844c69a"
+    },
+    {
+      "at": "2026-12-20T22:47:49.383Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1e46a621-b5e8-4bc4-868c-d20fd7718e99",
+      "path": "attachments/v3/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b6c37d288f9ee16daf453da5a40db06fb6182b0a6e5a56f8c301d6a475bb5b01"
+    },
+    {
+      "at": "2026-12-20T22:47:49.709Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5e08649d-9308-4faf-a460-1b0342f9b534",
+      "path": "images/v3/grid.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ed1b0852b6e50e9e4a50895597750e1bff93cafde01481e2dcaa4922ccdeff82"
+    },
+    {
+      "at": "2026-12-20T22:47:50.050Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2f351c9d-fdf8-4e60-a11b-15941cd858f6",
+      "path": "images/v3/lean.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "50db72d50cc34af634df9d3d26b132a4be6fd5b7abbcf84b1dc0efbc8da360b9"
+    },
+    {
+      "at": "2026-12-20T22:47:50.361Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7edfd1b5-33e9-4a38-b6a9-1d36f0f949f6",
+      "path": "images/v3/tilt.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a55fa1d436a6bfa0187d21ef652b6ccd9f2dccb94b0ddc6f9754b4bc6d909543"
+    },
+    {
+      "at": "2026-12-20T22:47:50.668Z",
+      "action": "artifact-registered",
+      "artifactId": "a-17b9d47f-ebc3-4a2b-a050-66de9bf67cf4",
+      "path": "images/v3/look.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "7a91d99111ea8a847671b646cbbdc821c2ddb4e63b6f84f88821b026d774add1"
+    },
+    {
+      "at": "2026-12-20T22:47:50.989Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d94c9edf-c26f-43b3-9590-739c3c6854b4",
+      "path": "images/v3/duo.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a04ec4a8e3816205c840643f26583714af11ec0f79bb360a78b8a08f62c1b209"
+    },
+    {
+      "at": "2026-12-20T22:47:51.283Z",
+      "action": "artifact-registered",
+      "artifactId": "a-af840911-7f00-4af2-b4d1-b6604507d19e",
+      "path": "images/v3/extreme.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "61891ee8bad4c39263f8cf0f6b5f57f652417cb4c308f30a939780d45de7c40a"
+    },
+    {
+      "at": "2026-12-20T22:47:51.600Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2aa7902f-d64e-41af-8e2a-2b9767ae8379",
+      "path": "images/v3/compare-down.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "1d152397eb7c0f24266be74fcfc4ee3d580275ed3370a6d800389900143bd495"
+    },
+    {
+      "at": "2026-12-20T22:47:51.912Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0af1520e-00b7-4b36-940b-72e96e28451a",
+      "path": "images/v3/compare-lean.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "9d527251b9bb93fa38a2c88e3bfb66b2c704e62b686a4562e270fa626a1dd622"
+    },
+    {
+      "at": "2026-12-20T23:10:17.282Z",
+      "action": "artifact-registered",
+      "artifactId": "a-52ed841a-3690-4d6d-987e-04b644e4a7b4",
+      "path": "html/v4/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "6a646c3e3cd1cfc830c31629a3ae86be9193c904249c9ab4a6b9acf41b59259f"
+    },
+    {
+      "at": "2026-12-20T23:10:17.669Z",
+      "action": "artifact-registered",
+      "artifactId": "a-11e0f311-504b-46d2-9e2b-c877f05f5a7b",
+      "path": "attachments/v4/Lilac-v4.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0f5a964e8e6e4e0524b784f702028cb2bc55b4c0e0037a85fd61e16e5d1b6f69"
+    },
+    {
+      "at": "2026-12-20T23:10:18.115Z",
+      "action": "artifact-registered",
+      "artifactId": "a-913db249-c4b9-4acf-882c-e624f9794125",
+      "path": "attachments/v4/Lilac.psd2live",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "d9948413ab68c539baed4beb0fbf9e3696015eed246c5f5b57268e321257f5ff"
+    },
+    {
+      "at": "2026-12-20T23:10:18.685Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dc0f660f-298e-4f34-833c-0dc4bd2bdf96",
+      "path": "attachments/v4/Lilac-v4.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "483a653fc2b675718d596bd4a5215aac97095577b38abe817432a493032ca77f"
+    },
+    {
+      "at": "2026-12-20T23:10:19.182Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8beb73b7-7194-4891-8193-096be4a14357",
+      "path": "attachments/v4/Lilac-runtime-v4.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0d0cb8aafc564815b41e813a87d7240e492c37cea4d90d6002a9bee6351aa8df"
+    },
+    {
+      "at": "2026-12-20T23:10:19.581Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2205328a-13ec-4841-84f9-f6f1d405ad5a",
+      "path": "attachments/v4/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "07e0763382908485184b7e8f914acaf9c8a35a418f9b9d8ff802037094b14689"
+    },
+    {
+      "at": "2026-12-20T23:10:19.949Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1dd8620a-5060-43f8-9409-f424ab8b4abf",
+      "path": "images/v4/grid.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b9d0fee7cb903f93eb91014fffed308aaffab3814e947cbda7588903f5de229a"
+    },
+    {
+      "at": "2026-12-20T23:10:20.314Z",
+      "action": "artifact-registered",
+      "artifactId": "a-459e5cc8-03fa-4c6b-82be-7f5a9c8a1a53",
+      "path": "images/v4/lean.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "00ba114df89e0396b80b11afeb129d821280cc860bf7a1dd42728a1ed6eae611"
+    },
+    {
+      "at": "2026-12-20T23:10:20.677Z",
+      "action": "artifact-registered",
+      "artifactId": "a-690b1786-ecfa-4b54-ba3f-70d74e79ccb4",
+      "path": "images/v4/duo.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "3a45fa0216b456b1ce470fbec1285579ca21b8c406fb98225def67ab2217bdc0"
+    },
+    {
+      "at": "2026-12-20T23:10:21.090Z",
+      "action": "artifact-registered",
+      "artifactId": "a-702a8d68-2dce-4371-ab2e-ac34f190c21a",
+      "path": "images/v4/detail.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "560f16972c27a64b2a1e244918105d3adeb53f957c7c370ee218d7363845dfd1"
+    },
+    {
+      "at": "2026-12-20T23:10:21.485Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3edad8e7-3072-4f5c-ae27-9d1f3b14d01b",
+      "path": "images/v4/compare.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "40e40dffd9b449a8285e54dfa9ff2226a84cb283bf197e506f0c76e781333bea"
+    },
+    {
+      "at": "2026-12-20T23:36:51.399Z",
+      "action": "artifact-registered",
+      "artifactId": "a-95269549-bd21-4774-855d-fb56811640be",
+      "path": "html/v5/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "b2ce5e1ec88ec1a82e60eddee5f2affe392dfd7dbfb361a133bda25cc55c3b33"
+    },
+    {
+      "at": "2026-12-20T23:36:51.816Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cf6a0882-d6e2-416f-9518-65c3f87d9bd6",
+      "path": "html/v5/transparent.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "28792e42bcc84de1c234bd9cb3a6c49f884d7622f4e35abfdb6919b59f1e0e13"
+    },
+    {
+      "at": "2026-12-20T23:36:52.222Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b78c30e1-e8a0-449b-8d3d-6ea7743fc8bd",
+      "path": "attachments/v5/Lilac-motion.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "6113f4f2c658a2966f8f5ba6266d0eb554108a6b2864ffcf0db3e8a35c062597"
+    },
+    {
+      "at": "2026-12-20T23:36:52.659Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c51ba64c-294c-4067-ae42-06e473c39eb5",
+      "path": "attachments/v5/Lilac-web-v5.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a5618bf7ed61595ebaa7078fd0087142f979d987fc1217f85541cada8320aff6"
+    },
+    {
+      "at": "2026-12-20T23:36:53.121Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a2004644-63c9-49bb-a674-84de5b4e9832",
+      "path": "attachments/v5/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e23f05b0a015e7b68e0fe85ff70a8b3802fc320095a8262fc805e11b4882314b"
+    },
+    {
+      "at": "2026-12-20T23:36:53.486Z",
+      "action": "artifact-registered",
+      "artifactId": "a-12a304a9-8948-4692-9ea0-31bd000f0776",
+      "path": "images/v5/movement.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "3bd1d631a010800b285bf1ddf12d6b8abdab8caed12b50c497f6f18f53b45a2f"
+    },
+    {
+      "at": "2026-12-21T03:35:42.388Z",
+      "action": "status-changed",
+      "target": "a-6b8b585f-7ca6-4d83-a4bf-332ab01fe9e5",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:42.592Z",
+      "action": "status-changed",
+      "target": "a-89da81cf-628e-47f2-a5b3-8734e0902def",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:42.856Z",
+      "action": "status-changed",
+      "target": "a-b78213fe-bfa7-401c-8fdc-cc42221583e8",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:43.130Z",
+      "action": "status-changed",
+      "target": "a-b7d30398-a6c2-4eb6-a613-b43de08a8492",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:43.363Z",
+      "action": "status-changed",
+      "target": "a-4bf3b9e5-e6a6-49d8-adb8-de2308e4fb1e",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:43.571Z",
+      "action": "status-changed",
+      "target": "a-c852be6e-46a1-41f9-9bda-9dfe2b3cbdeb",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:43.808Z",
+      "action": "status-changed",
+      "target": "a-8589db34-014c-434f-bb89-044548aac001",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:44.058Z",
+      "action": "status-changed",
+      "target": "a-6f6bb7ea-d012-40e1-9446-346d58d8fcb3",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:44.290Z",
+      "action": "status-changed",
+      "target": "a-eedf7b81-2dd7-4460-b125-24ee277acfd5",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:44.487Z",
+      "action": "status-changed",
+      "target": "a-46075328-51ac-4a0e-9610-29ee3cab5951",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:44.885Z",
+      "action": "status-changed",
+      "target": "a-6fa7a2d0-8c36-4025-ad41-39511e796a4c",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:45.138Z",
+      "action": "status-changed",
+      "target": "a-95269549-bd21-4774-855d-fb56811640be",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:45.364Z",
+      "action": "status-changed",
+      "target": "a-cf6a0882-d6e2-416f-9518-65c3f87d9bd6",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:45.589Z",
+      "action": "status-changed",
+      "target": "a-b78c30e1-e8a0-449b-8d3d-6ea7743fc8bd",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:45.958Z",
+      "action": "status-changed",
+      "target": "a-c51ba64c-294c-4067-ae42-06e473c39eb5",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:46.154Z",
+      "action": "status-changed",
+      "target": "a-a2004644-63c9-49bb-a674-84de5b4e9832",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:35:46.358Z",
+      "action": "status-changed",
+      "target": "a-12a304a9-8948-4692-9ea0-31bd000f0776",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T03:53:34.566Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d0cb7d3b-f686-4222-86c7-3ac3527f4a63",
+      "path": "html/v6/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "4b6e9230a66fa6f00d6b96fb492f08fd189e82fbae7fa5bdeaff678de04e6243"
+    },
+    {
+      "at": "2026-12-21T03:53:35.132Z",
+      "action": "artifact-registered",
+      "artifactId": "a-61ab0930-c5f1-4daf-8cc6-70ad66f22e68",
+      "path": "html/v6/transparent.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "c81ef196c201bf717e87ab3887dd155f148aa00ca23f0f86ec96948d758cac3b"
+    },
+    {
+      "at": "2026-12-21T03:53:35.722Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b4dc8595-6c85-4fc0-bf29-da95aaa122e5",
+      "path": "attachments/v6/Lilac-v6.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "6eeec76df033b99fecd898c9748566b4f52d6831840b82207aead2fdbf63b20d"
+    },
+    {
+      "at": "2026-12-21T03:53:36.280Z",
+      "action": "artifact-registered",
+      "artifactId": "a-baf48e65-ac01-4d8b-85dc-d8ca7d420995",
+      "path": "attachments/v6/Lilac-v6.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "db2f5ca80afc3e7cbbefe411dc0b406e4526c99d79d109c1966fd6095c1840f5"
+    },
+    {
+      "at": "2026-12-21T03:53:36.717Z",
+      "action": "artifact-registered",
+      "artifactId": "a-33e3372c-ffa3-4f33-bc82-7903e0f4bd91",
+      "path": "attachments/v6/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "de13432adaae2c7b260661d151a8306e12dde9bb27403eb6649fbc402ff9cfbe"
+    },
+    {
+      "at": "2026-12-21T03:53:37.142Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4d584fb6-98a6-4bdf-8909-8543a091be08",
+      "path": "images/v6/compare.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "db4a1dd61630ee9d07f7b52be0e7d62be82d8e4aa0b90bb3082848d258568194"
+    },
+    {
+      "at": "2026-12-21T03:53:37.561Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3bb5e41f-3d0c-4235-970d-5f47a7763ce0",
+      "path": "images/v6/grid.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "6650cd85537ad3a743146dec2cb48f14d3aa0cd43a6854a144ddf9ddbf19f986"
+    },
+    {
+      "at": "2026-12-21T13:54:46.948Z",
+      "action": "artifact-registered",
+      "artifactId": "a-662ab9b4-f89b-456e-abdc-626f4376b0c7",
+      "path": "html/v7/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0b4541e11d8ff3c50c990f8c2685e750497f71706c5cf2b48bcb5cac81dbc2ec"
+    },
+    {
+      "at": "2026-12-21T13:54:47.283Z",
+      "action": "artifact-registered",
+      "artifactId": "a-efc83e29-883e-44ba-a5f8-22ef5da7b4fb",
+      "path": "images/v7/compare.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "db31d8ab6e65c5f9c93704ee9c9b69f02e5fa617974bd9b3691a16f8a71d25c8"
+    },
+    {
+      "at": "2026-12-21T13:54:47.534Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f002ac38-c98b-4037-aea6-108b7c8487c7",
+      "path": "images/v7/actions.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "c1cd812f788b39a93169f668d2307196fcfa33ddb8c9229c832cdc4057e313bd"
+    },
+    {
+      "at": "2026-12-21T13:54:47.788Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1f629afe-9e64-46bc-be15-430d477db45c",
+      "path": "images/v7/outfits.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "8477a3379e28e606a85a40bcaa117bbfbf88356636b502aa1704ec028c6622a7"
+    },
+    {
+      "at": "2026-12-21T13:54:48.463Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d106448b-ddff-49ce-9dab-a9be60762795",
+      "path": "attachments/v7/Lilac-source-v7.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "578477e87ddf863f32cef39403df5204859554bd7c56670adb467217e3b6d535"
+    },
+    {
+      "at": "2026-12-21T13:54:48.907Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8386386e-85ce-4feb-a1f8-c27488ec1276",
+      "path": "attachments/v7/Lilac-v7-turn.mp4",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "95caa7aa5df406b64b5bf556b9e2c118c7dbd66064dbbfb025ad970f566ccf43"
+    },
+    {
+      "at": "2026-12-21T13:55:20.212Z",
+      "action": "artifact-registered",
+      "artifactId": "a-da84db60-cd6c-43ed-ada3-bfa4260a9a4f",
+      "path": "attachments/v7/Lilac-runtime-v7.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "dcdea13921105d714003ab8089459dbbe610b02a785ca8169c14e6036ba400ad"
+    },
+    {
+      "at": "2026-12-21T14:10:22.183Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "path": "html/v8/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "cec03124b870bbd7bd44235ecac80c09025e76c2316c3a5bac83b33ebede54e8"
+    },
+    {
+      "at": "2026-12-21T14:10:22.569Z",
+      "action": "artifact-registered",
+      "artifactId": "a-dab14bf3-91ea-4f17-ac13-cb02443f7811",
+      "path": "html/v8/compare.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "cb95b1a43b3802875fa5ebb751fcf9f26bd587bdeee9ff1e70180ff742d44ad3"
+    },
+    {
+      "at": "2026-12-21T14:10:23.121Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cfbcfadc-b8ca-4ca3-804a-4e21fce03da8",
+      "path": "html/v8/transparent.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "2c126b091620597e14a616ea64682548728cc2df59faa5188ee7633aedf2aaeb"
+    },
+    {
+      "at": "2026-12-21T14:10:23.476Z",
+      "action": "artifact-registered",
+      "artifactId": "a-274a1712-505f-473b-8fa7-9a66e53723f1",
+      "path": "attachments/v8/Lilac-PixiJS-v8.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "6109868f9d109a228342a0488455114ef6d6994f14767dbfa226922d4f9565e4"
+    },
+    {
+      "at": "2026-12-21T14:10:23.929Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4453850b-c29f-436b-8f65-41f6e93bed2f",
+      "path": "attachments/v8/README.md",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ba45882d9a4a6f85a26ff2c0e0f6876b4dd342f24b9edf8d809b4a14416447ad"
+    },
+    {
+      "at": "2026-12-21T14:31:01.323Z",
+      "action": "status-changed",
+      "target": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-21T14:31:03.153Z",
+      "action": "status-changed",
+      "target": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-21T14:31:03.460Z",
+      "action": "artifact-registered",
+      "artifactId": "a-97022dd1-a176-47f9-b18d-b65087e59520",
+      "path": "attachments/v9/Lilac-SVG-v9.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "9037195133727206d74196b2f47fc2e15b887f130c91acd0190b76ebb4b70922"
+    },
+    {
+      "at": "2026-12-21T14:31:03.957Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7fcf7099-bef6-466c-a894-ade595d2cadb",
+      "path": "html/v9/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "9b55d0e894f1880553b51b21b7ee1d165971fe06a045ca146418cd7a6a9b7ab7"
+    },
+    {
+      "at": "2026-12-21T14:31:04.300Z",
+      "action": "artifact-registered",
+      "artifactId": "a-69c57422-f449-4bb8-8337-9e92a666a66a",
+      "path": "attachments/v10/Lilac-denoise-v10.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "d303fa0499f0ff814b0688386499a4f773acc1f28f8a1628ac4929561d0a0953"
+    },
+    {
+      "at": "2026-12-21T14:31:04.684Z",
+      "action": "artifact-registered",
+      "artifactId": "a-83d38494-5e10-42ed-9f70-4dd7a743b12f",
+      "path": "images/v10/gentle.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "c6c2b7bf44a0e3b4c716a814292f9eec6c53e93fbb1581789c15d14178f1de3a"
+    },
+    {
+      "at": "2026-12-21T14:31:05.044Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5ef6c13c-a875-4a29-b6b5-e3473a87af67",
+      "path": "images/v10/standard.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "627ec6ee7ffdd3a7965ac2e1edc43342d8f41168b67101c2e8b89d75aa991185"
+    },
+    {
+      "at": "2026-12-21T14:31:05.320Z",
+      "action": "artifact-registered",
+      "artifactId": "a-78548566-bf43-43dc-8e04-a7ce3ddb939a",
+      "path": "images/v10/compare.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "5429ea36f0954584322100b29abaca5e62ddae76d42637a517130c7587da5ffa"
+    },
+    {
+      "at": "2026-12-21T14:31:05.611Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d357cd9e-8962-450e-ad9b-a27287240935",
+      "path": "html/v10/transparent.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "3ffcc452969b4b3a999185f03b4463b34f6436f5f3005ece61ead525509e9180"
+    },
+    {
+      "at": "2026-12-21T14:31:06.034Z",
+      "action": "artifact-registered",
+      "artifactId": "a-223dd54f-ebea-4257-b2a4-1c5fa6c4aa3f",
+      "path": "html/v10/compare.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "955b3e72215b176b4c9a77316edbb7a58a9ef9b6f462323356d787e9ed2a0e8e"
+    },
+    {
+      "at": "2026-12-21T14:31:06.392Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b65f4da4-cf88-4959-b8ef-f618de476ade",
+      "path": "html/v10/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "48e1be13a16e150a3fd97a321e32d805b8523759b625db7ee290b495e5f32f80"
+    },
+    {
+      "at": "2026-12-21T14:37:28.784Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b1e2a33b-8668-49a4-968c-703634bbd6b3",
+      "path": "attachments/v11/Lilac-color-v11.zip",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "0629093dd49f6efeae00853e6cfd028e8d5d21c82aa5852b89a37cdb4f9e1bad"
+    },
+    {
+      "at": "2026-12-21T14:37:29.404Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5b100df8-5667-4383-9721-f2a6842031b0",
+      "path": "images/v11/soft90.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "e100c534efefd053fd163c45fcf41a27f318cbb5bccc9d94906e76ebf916ab7b"
+    },
+    {
+      "at": "2026-12-21T14:37:29.687Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fa4c6269-02b8-420d-9c21-6d6999fa2848",
+      "path": "images/v11/locked.png",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "29d19ac07149faee5803ecfe1166d85aa7dba61ad0c3a24188b7f09aeffc947b"
+    },
+    {
+      "at": "2026-12-21T14:37:30.116Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8f77d4db-39d8-44c6-93b7-38bf1253b285",
+      "path": "html/v11/transparent.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "ec7a84fe36ecd8a384a47cc838fa6181c181efd6806a49a791bf0659738b162c"
+    },
+    {
+      "at": "2026-12-21T14:37:30.499Z",
+      "action": "artifact-registered",
+      "artifactId": "a-007234b7-f58e-4c81-a65b-0abcf322049d",
+      "path": "html/v11/compare.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "a58d2ce48bc90f7ad4423d8de035a1a008a17a789b06ab64f3f2d55250d5a112"
+    },
+    {
+      "at": "2026-12-21T14:37:30.961Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c372972b-2863-4fde-a31e-7907238bf4ef",
+      "path": "html/v11/index.html",
+      "storage": "saved",
+      "status": "discarded",
+      "sha256": "bd2f6be53d80835b361181ae996af97193c280e1febb8267012772ad18828a14"
+    },
+    {
+      "at": "2026-12-22T01:13:33.027Z",
+      "action": "artifact-registered",
+      "artifactId": "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+      "path": "html/v12/index.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4bfdc4ab50255807a3e3b2766b86430cac6ff1f5ad9147c1917ce5925438d857"
+    },
+    {
+      "at": "2026-12-22T01:13:33.479Z",
+      "action": "artifact-registered",
+      "artifactId": "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+      "path": "html/v12/transparent.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "98c37a0bfba79be6b7e408edf30e075769667fc1eb7b44a38baa5685a6dfc64e"
+    },
+    {
+      "at": "2026-12-22T01:13:41.068Z",
+      "action": "status-changed",
+      "target": "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+      "from": "draft",
+      "to": "selected"
+    },
+    {
+      "at": "2026-12-22T01:13:42.844Z",
+      "action": "status-changed",
+      "target": "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+      "from": "draft",
+      "to": "selected"
+    }
+  ]
+}

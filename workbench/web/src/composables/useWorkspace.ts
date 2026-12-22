@@ -16,9 +16,14 @@ import { forgetMediaWindow } from "@/lib/mediaViewer";
 import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
 import {
+  type Box,
   defaultWindowBox,
   desktopWindows,
   layoutMode,
+  normalWindowBox,
+  readWindowBox,
+  recoverWindowLayout,
+  snapWindowPatch,
   WORKSPACE_STATUS_HEIGHT,
 } from "@/lib/windowLayout";
 import type { ProjectMap } from "@/types/map";
@@ -33,6 +38,7 @@ export interface Frame {
   path: string;
   mode: Mode;
   beforeMaximize?: Exclude<Mode, "full">;
+  beforeSnap?: Box;
   x: number;
   y: number;
   w: number;
@@ -78,7 +84,7 @@ const safePath = (path: string) => {
     (/^#[\w-]+$/.test(url.hash) ? url.hash : "")
   );
 };
-function recover(input: string, geometry: WindowGeometry) {
+function recover(input: string, geometry: WindowGeometry, screen: { w: number; h: number }) {
   const clean: Frame[] = [];
   try {
     for (const item of JSON.parse(input)) {
@@ -91,18 +97,29 @@ function recover(input: string, geometry: WindowGeometry) {
         continue;
       const app = findWindowApp(item.path);
       if (!app || clean.some((t) => t.id === app.path)) continue;
-      if (![item.w, item.h, item.x, item.y].every(Number.isFinite)) continue;
+      const persisted = readWindowBox(item);
+      if (!persisted) continue;
+      const mode = layoutMode(item.mode);
+      const original = savedWindowBox(geometry, app.path) ?? persisted;
       clean.push({
         id: app.path,
         path: safePath(item.path),
-        mode: layoutMode(item.mode),
+        mode,
+        ...recoverWindowLayout(
+          mode,
+          item.beforeMaximize,
+          item.beforeSnap,
+          persisted,
+          original,
+          screen,
+        ),
         beforeMaximize:
           item.mode === "full" && item.beforeMaximize !== "full"
             ? item.beforeMaximize === "left" || item.beforeMaximize === "right"
               ? item.beforeMaximize
               : "free"
             : undefined,
-        ...(savedWindowBox(geometry, app.path) ?? { x: item.x, y: item.y, w: item.w, h: item.h }),
+
         minimized: !!item.minimized,
       });
     }
@@ -130,9 +147,16 @@ export function useWorkspace() {
       },
     },
   );
+  const screen = computed(() => ({
+    w: width.value,
+    h: Math.max(
+      200,
+      height.value - (phone.value ? 64 : 76) - (focus.value ? 0 : WORKSPACE_STATUS_HEIGHT),
+    ),
+  }));
   const frames = useStorage<Frame[]>("ranxin:v5:windows:1", [], undefined, {
     serializer: {
-      read: (input) => recover(input, geometry.value),
+      read: (input) => recover(input, geometry.value, screen.value),
       write: (arr) =>
         JSON.stringify(
           arr
@@ -142,7 +166,7 @@ export function useWorkspace() {
     },
     listenToStorageChanges: false,
   });
-  // 只记录用户调整的自由窗口框。全屏、平铺和窄屏下的显示框由窗口组件临时计算。
+  // 只记住自由窗口的实际几何；未编辑的贴齐使用独立撤销点。
   const pending = new Map<string, Frame>();
   const saveGeometry = useDebounceFn(() => {
     const next = { ...geometry.value };
@@ -156,7 +180,7 @@ export function useWorkspace() {
     Object.assign(frame, patch);
     if (phone.value || focus.value || frame.mode !== "free") return;
     if (patch.x == null && patch.y == null && patch.w == null && patch.h == null) return;
-    pending.set(frame.id, frame);
+    pending.set(frame.id, { ...frame });
     void saveGeometry();
   }
   trackLaunchers();
@@ -172,13 +196,7 @@ export function useWorkspace() {
   const activeProject = computed(() =>
     active.value ? validDir(router.resolve(active.value.path).query.project) : desktopProject.value,
   );
-  const screen = computed(() => ({
-    w: width.value,
-    h: Math.max(
-      200,
-      height.value - (phone.value ? 64 : 76) - (focus.value ? 0 : WORKSPACE_STATUS_HEIGHT),
-    ),
-  }));
+
   const studioTitles = provideStudioTitles();
   function windowApp(path: string) {
     const id = studioProjectId(path);
@@ -284,7 +302,7 @@ export function useWorkspace() {
     saveGeometry.flush();
     if (!phone.value && !focus.value && !savedWindowBox(geometry.value, item.id)) {
       const next = { ...geometry.value };
-      rememberWindowBox(next, item);
+      rememberWindowBox(next, { ...item, ...normalWindowBox(item) });
       geometry.value = next;
     }
     frames.value = frames.value.filter((w) => w !== item);
@@ -320,8 +338,8 @@ export function useWorkspace() {
     for (const other of list.slice(0, -2)) other.minimized = true;
     const [a, b] = list.slice(-2);
     if (a && b) {
-      a.mode = "left";
-      b.mode = "right";
+      changeWindow(a, snapWindowPatch(a, "left", screen.value, false));
+      changeWindow(b, snapWindowPatch(b, "right", screen.value, false));
     }
   }
   function update(id: string, path: string) {
