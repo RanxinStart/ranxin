@@ -1,4 +1,4 @@
-import { DESKTOP_ORIGIN } from "@shared/ports";
+import { DESKTOP_ORIGIN, DEV_UI_ORIGIN } from "@shared/ports";
 import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
 import { inject, onBeforeUnmount, onMounted, type Ref, ref, useTemplateRef, watch } from "vue";
 import { browserAddress, browserMask, browserRect } from "@/lib/browserAddress";
@@ -14,8 +14,7 @@ type Bridge = {
   };
 };
 const onWorkbenchOrigin =
-  location.origin === DESKTOP_ORIGIN ||
-  (import.meta.env.DEV && location.origin === "http://127.0.0.1:4311");
+  location.origin === DESKTOP_ORIGIN || (import.meta.env.DEV && location.origin === DEV_UI_ORIGIN);
 export const embeddedBridge =
   onWorkbenchOrigin && window.top === window
     ? (window as Window & { __TAURI__?: Bridge }).__TAURI__

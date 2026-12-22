@@ -2,7 +2,7 @@
 
 **性质：** 可选设计理念，选定后按内容需要采用。深色、霓虹、纹理、斜切与 HUD 是视觉语言；样张、装饰数据和角色档案不形成业务功能清单。
 
-**视觉参考入口：** [工作台 Vue 五场景样张](http://127.0.0.1:4311/rules/cyberpunk-design#design-preview) · [参考范围](http://127.0.0.1:4311/rules/cyberpunk-design#design-reference) · [动效演示](http://127.0.0.1:4311/rules/cyberpunk-design#design-motion)。
+**视觉参考入口：** [工作台 Vue 五场景样张](http://127.0.0.1:23600/rules/cyberpunk-design#design-preview) · [参考范围](http://127.0.0.1:23600/rules/cyberpunk-design#design-reference) · [动效演示](http://127.0.0.1:23600/rules/cyberpunk-design#design-motion)。
 
 **来源：** RanxinBlogDocs《Cyberpunk Web Design》，slug `ai-docs/cyberpunk-web-design`，博客版本 1，日期 2026-04-27；于 2026-10-27 纳入仓库。以下保留博客完整设计正文与代码，移除仅适用于博客侧栏的原文入口。本地使用边界与样张说明是此次整理补充；未读取博客所提到的独立附件。
 
@@ -258,11 +258,11 @@ body::before {
 
 | 场景 | 观察重点 | 原文依据 |
 | --- | --- | --- |
-| [霓虹雨夜主视觉](http://127.0.0.1:4311/rules/cyberpunk-design#design-sample-opening) | 非对称标题、城市层次、暗色与霓虹比例 | 核心美学公式、色彩体系 |
-| [人物 HUD 档案](http://127.0.0.1:4311/rules/cyberpunk-design#design-sample-hud) | 头像占位、等宽读数、斜切边框与状态灯 | 人物数据框 / HUD 卡片 |
-| [地下频段列表](http://127.0.0.1:4311/rules/cyberpunk-design#design-sample-terminal) | 密集信息、数字对齐和分组层次 | 关键原则、字体推荐 |
-| [数据废墟长文](http://127.0.0.1:4311/rules/cyberpunk-design#design-sample-reading) | 完整正文、低权重纹理与连续阅读 | 字体推荐、霓虹使用规则 |
-| [控件状态](http://127.0.0.1:4311/rules/cyberpunk-design#design-sample-states) | 默认、悬停、焦点、选中与不可用 | 霓虹边框卡片、反模式 |
+| [霓虹雨夜主视觉](http://127.0.0.1:23600/rules/cyberpunk-design#design-sample-opening) | 非对称标题、城市层次、暗色与霓虹比例 | 核心美学公式、色彩体系 |
+| [人物 HUD 档案](http://127.0.0.1:23600/rules/cyberpunk-design#design-sample-hud) | 头像占位、等宽读数、斜切边框与状态灯 | 人物数据框 / HUD 卡片 |
+| [地下频段列表](http://127.0.0.1:23600/rules/cyberpunk-design#design-sample-terminal) | 密集信息、数字对齐和分组层次 | 关键原则、字体推荐 |
+| [数据废墟长文](http://127.0.0.1:23600/rules/cyberpunk-design#design-sample-reading) | 完整正文、低权重纹理与连续阅读 | 字体推荐、霓虹使用规则 |
+| [控件状态](http://127.0.0.1:23600/rules/cyberpunk-design#design-sample-states) | 默认、悬停、焦点、选中与不可用 | 霓虹边框卡片、反模式 |
 
 五个场景展示不同形式。城市轮廓由 CSS 生成，人物使用抽象图形占位；所有文字、读数、状态和序列号都是形式示意。样张采用青蓝与品红两种主霓虹色；不要求产品实现档案、终端或频段功能。
 

@@ -240,7 +240,7 @@ test("user inbox only accepts local intake, preserves latest input and does not 
         headers: { ...headers, ...overrides },
         body: JSON.stringify(body),
       });
-    expect((await post(item, { Origin: "http://localhost:4311" })).status).toBe(403);
+    expect((await post(item, { Origin: "http://localhost:23601" })).status).toBe(403);
     expect((await post(item, { "sec-fetch-site": "cross-site" })).status).toBe(403);
     expect((await post(item, { "x-ranxin-action": "" })).status).toBe(403);
     expect((await post({ ...item, owner: "worker1" })).status).toBe(400);
@@ -307,7 +307,7 @@ test("user task order route validates local origin and persists priority without
         body: JSON.stringify(body),
       });
     expect(
-      (await put({ order: [ids[2], ids[0], ids[1]] }, { Origin: "http://localhost:4311" })).status,
+      (await put({ order: [ids[2], ids[0], ids[1]] }, { Origin: "http://localhost:23601" })).status,
     ).toBe(403);
     expect((await put({ order: [ids[2], ids[0], ids[1]] }, { "x-ranxin-action": "" })).status).toBe(
       403,

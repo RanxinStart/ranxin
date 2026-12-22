@@ -22,6 +22,8 @@ test("automatic Ranxin projects and manual external registrations stay separate"
     expect(registry.mine().map((p) => p.dir)).toEqual(["apps/demo"]);
     expect(registry.read()).toEqual([]);
     const input = { name: "test", path: other, kind: "watch", port: 5132 };
+    for (const port of [23600, 23601, 23602, 23611, 23612, 23613, 23614, 23615, 23616])
+      expect(() => registry.add({ ...input, port })).toThrow("保留端口");
     expect(() => registry.add({ ...input, path: own })).toThrow();
     expect(() => registry.add({ ...input, project: "apps/demo" })).toThrow();
     const saved = registry.add(input);

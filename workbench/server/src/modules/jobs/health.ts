@@ -1,5 +1,5 @@
 import { get } from "node:http";
-import { DESKTOP_PORT } from "../../../../shared/ports.ts";
+import { WORKBENCH_APP_PORTS } from "../../../../shared/ports.ts";
 import { AppError } from "../../error.ts";
 
 export type Endpoint = { id: string; label: string; url: string; requireOk?: boolean };
@@ -22,7 +22,8 @@ export function localUrl(input: unknown, workbenchPort?: number) {
   if (
     !url.port ||
     Number(url.port) < 1024 ||
-    [4311, 4320, DESKTOP_PORT, workbenchPort].includes(Number(url.port))
+    Number(url.port) === workbenchPort ||
+    WORKBENCH_APP_PORTS.includes(Number(url.port))
   )
     throw invalid();
   url.hostname = "127.0.0.1";

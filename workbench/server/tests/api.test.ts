@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { DEV_API_PORT, DEV_UI_ORIGIN, DEV_UI_PORT } from "../../shared/ports.ts";
 import { createWorkbenchServer } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { type Artifact, hash, type Manifest } from "../src/lib/manifest.ts";
@@ -97,7 +98,7 @@ function postSnapshot(base: string, body: unknown, headers: Record<string, strin
     method: "POST",
     headers: {
       "content-type": "application/json",
-      origin: "http://127.0.0.1:4311",
+      origin: base,
       ...headers,
     },
     body: JSON.stringify(body),
@@ -177,8 +178,12 @@ test("discarded resources appear together and return to their assigned version w
 describe("local binding", () => {
   test("rejects non-loopback host configuration", () => {
     expect(loadConfig({}).host).toBe("127.0.0.1");
-    expect(loadConfig({}).port).toBe(4320);
-    expect(loadConfig({ WORKBENCH_PORT: "4322" }).port).toBe(4322);
+    expect(loadConfig({}).port).toBe(DEV_API_PORT);
+    expect(loadConfig({ WORKBENCH_PORT: "0" }).port).toBe(0);
+    expect(loadConfig({ WORKBENCH_PORT: "24000" }).port).toBe(24000);
+    for (const port of ["", "4311", "4320", "4531", String(DEV_UI_PORT), "23611", "24001"]) {
+      expect(() => loadConfig({ WORKBENCH_PORT: port })).toThrow("WORKBENCH_PORT");
+    }
     expect(() => loadConfig({ WORKBENCH_HOST: "0.0.0.0" })).toThrow("127.0.0.1");
   });
 });
@@ -449,10 +454,11 @@ describe("reveal file", () => {
     const valid = { origin: base, "content-type": "application/json" };
     expect((await post(item.id, valid)).status).toBe(200);
     expect(seen).toEqual([join(dir, item.path)]);
-    expect(
-      (await post(item.id, { ...valid, origin: "http://127.0.0.1:4311", host: "127.0.0.1:4311" }))
-        .status,
-    ).toBe(200);
+    // Forging the development UI Origin and Host is not enough on an unrelated listener.
+    for (const origin of [DEV_UI_ORIGIN, "http://127.0.0.1:4311", "http://127.0.0.1:23611"]) {
+      const { host } = new URL(origin);
+      expect((await post(item.id, { ...valid, origin, host })).status).toBe(403);
+    }
     expect((await post(item.id, { "content-type": "application/json" })).status).toBe(403);
     expect((await post(item.id, { ...valid, origin: "http://evil.example" })).status).toBe(403);
     expect((await post(item.id, { ...valid, host: "evil.example" })).status).toBe(403);
@@ -463,7 +469,7 @@ describe("reveal file", () => {
     expect((await post("a-deadbeef", valid)).status).toBe(404);
     unlinkSync(join(dir, item.path));
     expect((await post(item.id, valid)).status).toBe(404);
-    expect(seen).toHaveLength(2);
+    expect(seen).toHaveLength(1);
   });
 
   test("surfaces file manager failures", async () => {

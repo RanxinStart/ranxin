@@ -1,4 +1,4 @@
-import { DESKTOP_ORIGIN } from "@shared/ports";
+import { DESKTOP_ORIGIN, DEV_UI_ORIGIN } from "@shared/ports";
 import { useEventListener, useIntervalFn, useMutationObserver } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, type Ref, ref, watch } from "vue";
 import type { DockItem } from "@/components/desktop/desktopApps";
@@ -57,7 +57,7 @@ export function useNativeDesktop(
   // 正式宿主也可运行 Vite；是否有窗口能力由宿主和主窗口来源共同决定。
   const desktopOrigin =
     location.origin === DESKTOP_ORIGIN ||
-    (import.meta.env.DEV && location.origin === "http://127.0.0.1:4311");
+    (import.meta.env.DEV && location.origin === DEV_UI_ORIGIN);
   const bridge =
     window.top === window && desktopOrigin
       ? (window as Window & { __TAURI__?: DesktopBridge }).__TAURI__

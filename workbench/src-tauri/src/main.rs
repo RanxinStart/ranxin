@@ -23,10 +23,18 @@ mod instance;
 #[cfg(all(windows, not(debug_assertions), not(feature = "custom-protocol")))]
 compile_error!("正式版需启用 custom-protocol，请使用 bun run desktop:build。");
 
+// 与 shared/ports.ts 一致；导航测试也验证 Tauri 配置中的入口。
+const DESKTOP_PORT: u16 = 23600;
+const DEV_UI_PORT: u16 = 23601;
+const DEV_API_PORT: u16 = 23602;
 #[cfg(feature = "custom-protocol")]
-const FRONTEND_PORT: u16 = 23600;
+const FRONTEND_PORT: u16 = DESKTOP_PORT;
 #[cfg(not(feature = "custom-protocol"))]
-const FRONTEND_PORT: u16 = 4311;
+const FRONTEND_PORT: u16 = DEV_UI_PORT;
+#[cfg(feature = "custom-protocol")]
+const BACKEND_PORT: u16 = DESKTOP_PORT;
+#[cfg(not(feature = "custom-protocol"))]
+const BACKEND_PORT: u16 = DEV_API_PORT;
 
 fn is_app_origin(url: &Url) -> bool {
     url.scheme() == "http"
@@ -200,14 +208,8 @@ fn run() -> Result<(), String> {
             browser_action
         ])
         .setup(|app| {
-            #[cfg(all(windows, feature = "custom-protocol"))]
-            let backend = FRONTEND_PORT;
-            #[cfg(all(windows, not(feature = "custom-protocol")))]
-            let backend = std::env::var("WORKBENCH_PORT")
-                .unwrap_or_else(|_| "4320".into())
-                .parse::<u16>()?;
             #[cfg(windows)]
-            app.manage(preview::Backend(backend));
+            app.manage(preview::Backend(BACKEND_PORT));
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
                 .title("燃芯工作台")
                 .inner_size(1280.0, 800.0)
@@ -280,8 +282,20 @@ mod tests {
             }
         };
         let ok = |s: &str| is_workbench(&app.join(s).unwrap());
-        let other = if FRONTEND_PORT == 23600 { 4311 } else { 23600 };
+        let other = if FRONTEND_PORT == DESKTOP_PORT {
+            DEV_UI_PORT
+        } else {
+            DESKTOP_PORT
+        };
         assert!(!ok(&format!("http://127.0.0.1:{other}/")));
+        let shared = include_str!("../../shared/ports.ts");
+        for (name, port) in [
+            ("DESKTOP_PORT", DESKTOP_PORT),
+            ("DEV_UI_PORT", DEV_UI_PORT),
+            ("DEV_API_PORT", DEV_API_PORT),
+        ] {
+            assert!(shared.contains(&format!("const {name} = {port};")));
+        }
         assert!(ok("/"));
         assert!(ok("/rules/rule-writing#writing"));
         assert!(ok("/projects/task_1"));
@@ -301,8 +315,9 @@ mod tests {
         assert!(!ok(&format!(
             "http://127.0.0.1:{FRONTEND_PORT}@other.test/"
         )));
+        assert!(!ok(&format!("http://127.0.0.1:{DEV_API_PORT}/")));
+        assert!(!ok("http://127.0.0.1:4311/"));
         assert!(!ok("http://127.0.0.1:4320/"));
-        assert!(!ok("http://127.0.0.1:23601/"));
     }
 
     #[test]
@@ -310,7 +325,7 @@ mod tests {
     fn system_browser_keeps_workbench_non_html_resources_only() {
         let ok = |s: &str| browser_target(&Url::parse(s).unwrap());
         assert!(!ok(
-            "http://127.0.0.1:4311/files/projects/task/html/preview.html"
+            "http://127.0.0.1:23601/files/projects/task/html/preview.html"
         ));
         assert!(!ok(
             "http://127.0.0.1:5320/files/projects/task/html/preview.htm"
@@ -320,7 +335,7 @@ mod tests {
         )));
         assert!(!ok("http://localhost:3258/bizhub/"));
         assert!(!ok("http://127.0.0.1:3258/app.html"));
-        assert!(!ok("http://localhost:4311/api/services"));
+        assert!(!ok("http://localhost:23601/api/services"));
         assert!(!ok("https://example.org/"));
         assert!(!ok("http://user:pass@localhost:3258/"));
         assert!(!ok("file:///D:/sample.txt"));

@@ -16,7 +16,7 @@
 | 本地启动前端、构建或测试 | `bun run dev tools`、`bun run build control`、`bun run test rcli` |
 | 检查本地改动 | `bun run check:changed`，追加 `--related` 时反向遍历依赖 |
 | [登记每项 AI 任务](docs/guides/ai-workflows.md#本机-ai-任务登记) | 开始前 `ai:task add`、`claim`，完成后 `done --summary` |
-| [比较 AI 基线](http://127.0.0.1:4320/baselines) | `bun run ai:report task1 task2`，不写第二个名称时比较当前文件 |
+| [比较 AI 基线](http://127.0.0.1:23600/baselines) | `bun run ai:report task1 task2`，不写第二个名称时比较当前文件 |
 | 从路径或变更定位项目 | `bun run ai:context workbench/web/src/AppRoot.vue`、`bun run ai:context --changed` |
 | 查看和移除本地基线 | `bun run ai:snapshots`、`bun run ai:remove task1` |
 | 逻辑归档和恢复 | `bun run project:state rcli archived`、`bun run project:state rcli active` |
@@ -47,7 +47,7 @@ bun run ai:task done view-mcp-01 reviewer --summary "已更新文档服务并核
 
 ## 多代理任务队列
 
-[工作台 AI 任务](http://127.0.0.1:4320/baselines) 只读展示任务、冲突和基线比较。各代理通过同一检出的 CLI 协调写入范围。建议按任务拆分目录或文件，路径可写多个，单独的 `.` 表示整个仓库。
+[工作台 AI 任务](http://127.0.0.1:23600/baselines) 只读展示任务、冲突和基线比较。各代理通过同一检出的 CLI 协调写入范围。建议按任务拆分目录或文件，路径可写多个，单独的 `.` 表示整个仓库。
 
 ```powershell
 bun run ai:task add view-01 "核对文档服务" apps/ranxin-view/mcp-doc --display "核对文档服务" --summary "核对并修正文档服务入口"
@@ -77,7 +77,7 @@ bun run ai:task history view-01
 
 ## 项目管理
 
-[项目管理](http://127.0.0.1:4320/registry) 用于在仓内创建项目、登记已有目录、编辑说明、域名、优先级、待办与归档状态。已有外部项目需先核对来源与凭证，将干净源码放到 projects/ 或 experiments/，再登记。部署标记仅作说明，不触发发布。
+[项目管理](http://127.0.0.1:23600/registry) 用于在仓内创建项目、登记已有目录、编辑说明、域名、优先级、待办与归档状态。已有外部项目需先核对来源与凭证，将干净源码放到 projects/ 或 experiments/，再登记。部署标记仅作说明，不触发发布。
 
 在仓库根目录运行 `bun run project:list` 查看项目，运行 `bun run project:changed` 只看本地有变更的目录。追加 `--json` 可供脚本读取。统计包含暂存、未暂存和未跟踪文件，跨目录移动按删除和新增分别计数。此处不推断线上部署状态或依赖影响。
 

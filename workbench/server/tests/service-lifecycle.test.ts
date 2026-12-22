@@ -147,9 +147,12 @@ test("health accepts only local HTTP, requires HTTP 200, backend status ok and n
     "https://127.0.0.1:3001/",
     "http://example.org:3001",
     "http://127.0.0.1:3001/?key=test",
-    "http://127.0.0.1:4320/api/services",
+    "http://127.0.0.1:23602/api/services",
+    "http://localhost:23601/api/services",
+    "http://127.0.0.1:23600/api/services",
   ])
     expect(() => localUrl(url)).toThrow();
+  expect(localUrl("http://localhost:3258/bizhub/home").port).toBe("3258");
   const base = mkdtempSync(join(tmpdir(), "rx-health-"));
   const server = createServer((req, res) => {
     if (req.url === "/redirect") {

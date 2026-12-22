@@ -6,7 +6,7 @@ const qzone=require('./qzone-gallery');
 const jirai=require('./jirai-ribbon-gallery');
 const y2k=require('./anime-choten-y2k-gallery');
 const qmo=require('./anime-qmo-game-ui-gallery');
-const previewOrigin='http://127.0.0.1:4311';
+const {DESKTOP_ORIGIN:previewOrigin}=require('../../workbench/shared/ports.ts');
 const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states'],jirai:['opening','dialogue','collection','reading','states'],y2k:['opening','dialogue','collection','reading','states'],qmo:['opening','dialogue','collection','reading','states']};
 const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='anime-jirai-comic'?'jirai':design.layout==='anime-choten-y2k'?'y2k':design.layout==='anime-qmo-game-ui'?'qmo':design.layout==='workbench'?'minimal':'galgame';
 const renderers={galgame,minimal,cyberpunk,hacker,qzone,jirai,y2k,qmo};

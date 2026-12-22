@@ -13,6 +13,8 @@ import type { RevealFile } from "./modules/files/service.ts";
 import { gitRoutes } from "./modules/git/mod.ts";
 import { insightsRoutes } from "./modules/insights/mod.ts";
 import { jobsRoutes } from "./modules/jobs/mod.ts";
+import { localSkillRoutes } from "./modules/local-skills/mod.ts";
+import { localSkillSyncRoutes } from "./modules/local-skills/sync.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
 import { desktopModeRoutes } from "./modules/preferences/desktop-mode.ts";
 import { preferenceRoutes } from "./modules/preferences/mod.ts";
@@ -93,6 +95,8 @@ function routesOf(
     ...projectRoutes(config),
     ...registryRoutes(config),
     ...mapRoutes(config),
+    ...localSkillRoutes(config.root),
+    ...localSkillSyncRoutes(config.root, signal),
     ...gitRoutes(config),
     ...jobsRoutes(config, signal),
     ...insightsRoutes(config),

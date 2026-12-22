@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
+import { DEV_API_ORIGIN, DEV_UI_PORT } from "../shared/ports";
 import { runtimeMeta, sourceFingerprint } from "../shared/runtime-version";
 
 export default defineConfig(({ command }) => {
@@ -14,6 +15,11 @@ export default defineConfig(({ command }) => {
         )
       : null;
   const build = source ? { source, builtAt: new Date().toISOString() } : null;
+  const webPort = { host: "127.0.0.1", port: DEV_UI_PORT, strictPort: true };
+  const proxy = {
+    "/api": { target: DEV_API_ORIGIN, changeOrigin: false },
+    "/files": { target: DEV_API_ORIGIN, changeOrigin: false },
+  };
   return {
     define: { __WORKBENCH_BUILD__: JSON.stringify(build) },
     plugins: [
@@ -42,22 +48,9 @@ export default defineConfig(({ command }) => {
       },
     },
     server: {
-      host: "127.0.0.1",
-      port: 4311,
-      strictPort: true,
-      proxy:
-        process.env.WORKBENCH_DESKTOP_MODE === "live"
-          ? undefined
-          : {
-              "/api": {
-                target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
-                changeOrigin: false,
-              },
-              "/files": {
-                target: `http://127.0.0.1:${process.env.WORKBENCH_PORT ?? 4320}`,
-                changeOrigin: false,
-              },
-            },
+      ...webPort,
+      proxy: process.env.WORKBENCH_DESKTOP_MODE === "live" ? undefined : proxy,
     },
+    preview: { ...webPort, proxy },
   };
 });

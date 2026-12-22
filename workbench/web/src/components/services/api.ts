@@ -3,15 +3,30 @@ import type {
   ExternalServicePanel,
   ServiceEnvironment,
 } from "@shared/external-service-panel";
-import { DESKTOP_ORIGIN, DESKTOP_PORT } from "@shared/ports";
+import {
+  DESKTOP_ORIGIN,
+  DESKTOP_PORT,
+  DEV_API_ORIGIN,
+  DEV_API_PORT,
+  DEV_UI_ORIGIN,
+  DEV_UI_PORT,
+} from "@shared/ports";
 import { createSharedComposable, useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { ref, shallowRef, watch } from "vue";
 import { client, errorMessage } from "@/api";
 
-// 复制给 AI 的请求需指向当前窗口，不把桌面端写操作误发给同机的开发端。
+// AI 请求指向当前工作台实例的 API，不能把开发端操作发给日常实例，反之亦然。
 export function withDesktopEndpoint(text: string, origin = window.location.origin): string {
-  if (origin !== DESKTOP_ORIGIN && origin !== `http://localhost:${DESKTOP_PORT}`) return text;
-  return `WORKBENCH_PORT=${DESKTOP_PORT}\n${text}`;
+  if (origin === DESKTOP_ORIGIN || origin === `http://localhost:${DESKTOP_PORT}`)
+    return `WORKBENCH_PORT=${DESKTOP_PORT}\n${text}`;
+  if (
+    origin === DEV_UI_ORIGIN ||
+    origin === DEV_API_ORIGIN ||
+    origin === `http://localhost:${DEV_UI_PORT}` ||
+    origin === `http://localhost:${DEV_API_PORT}`
+  )
+    return `WORKBENCH_PORT=${DEV_API_PORT}\n${text}`;
+  return text;
 }
 
 export function managementRequest(action: string, repositoryRoot: string): string {

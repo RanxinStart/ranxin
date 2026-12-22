@@ -11,6 +11,11 @@ import RuleLibraryView from "@/views/RuleLibraryView.vue";
 import WorkbenchView from "@/views/WorkbenchView.vue";
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: "/skill-library",
+    name: "skillLibrary",
+    component: () => import("@/views/SkillLibraryView.vue"),
+  },
   { path: "/registry", name: "registry", component: () => import("@/views/RegistryView.vue") },
   { path: "/settings", name: "settings", component: () => import("@/views/SettingsView.vue") },
   { path: "/map", name: "map", component: () => import("@/views/MapView.vue") },

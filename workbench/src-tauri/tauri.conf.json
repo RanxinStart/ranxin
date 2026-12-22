@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "cc.ranxin.workbench",
   "build": {
-    "devUrl": "http://127.0.0.1:4311",
+    "devUrl": "http://127.0.0.1:23601",
     "frontendDist": "http://127.0.0.1:23600"
   },
   "app": {

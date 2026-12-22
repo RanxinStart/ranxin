@@ -2,14 +2,14 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { DESKTOP_PORT } from "../shared/ports.ts";
+import { DEV_API_PORT, DEV_UI_ORIGIN, DEV_UI_PORT } from "../shared/ports.ts";
 import { buildNative, checkDesktopPorts } from "./desktop.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const children = [];
 let stopping = false;
 const desktop = process.argv[2] === "--desktop";
-const backendPort = Number(process.env.WORKBENCH_PORT ?? 4320);
+const backendPort = Number(process.env.WORKBENCH_PORT ?? DEV_API_PORT);
 
 function start(label, command, args, cwd) {
   const child = spawn(command, args, { cwd, stdio: "inherit", windowsHide: true });
@@ -37,8 +37,8 @@ async function ready() {
     try {
       const init = { signal: AbortSignal.timeout(500), redirect: "error" };
       const [vite, api] = await Promise.all([
-        fetch("http://127.0.0.1:4311/@vite/client", init),
-        fetch("http://127.0.0.1:4311/api/health", init),
+        fetch(`${DEV_UI_ORIGIN}/@vite/client`, init),
+        fetch(`${DEV_UI_ORIGIN}/api/health`, init),
       ]);
       const ready = vite.ok && vite.headers.get("content-type")?.includes("javascript");
       await vite.body?.cancel();
@@ -53,19 +53,16 @@ async function ready() {
 }
 
 async function main() {
+  if (backendPort !== DEV_API_PORT)
+    throw new Error(
+      `工作台开发模式的 API 必须使用 ${DEV_API_PORT}，请清除 WORKBENCH_PORT 或改为该端口。`,
+    );
+  // 网页与桌面开发用同一对固定端口；任一被占用时不启动子进程。
+  if (desktop || process.platform === "win32") await checkDesktopPorts(DEV_UI_PORT, DEV_API_PORT);
   if (desktop) {
-    if (
-      !Number.isInteger(backendPort) ||
-      backendPort < 1024 ||
-      backendPort > 65535 ||
-      backendPort === 4311 ||
-      backendPort === DESKTOP_PORT
-    )
-      throw new Error(`桌面开发模式需要有效、且不同于 4311、${DESKTOP_PORT} 的后端端口`);
-    await checkDesktopPorts(4311, backendPort);
     const executable = buildNative("debug");
     // 首次编译较久，启动前再检查一次，避免接管期间启动的服务。
-    await checkDesktopPorts(4311, backendPort);
+    await checkDesktopPorts(DEV_UI_PORT, DEV_API_PORT);
     start("server", process.execPath, ["--watch", "server/src/index.ts"], root);
     start(
       "web",

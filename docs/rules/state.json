@@ -14,10 +14,10 @@
       "visualHash": "5330061e28725f9f9097fc546525e839628ad8cba78b3f1601bfca5fc05f840b"
     },
     "architecture": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.5",
       "source": "docs/standards/architecture.md",
-      "sourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137",
-      "visualHash": "15246c626cc00885118f418b646f4b8937daa69724754c94f50d5fa368a04d8a"
+      "sourceHash": "89a503fff6c1660247757343d22b81b6d4db81e4aad236eff81b37c5be666b35",
+      "visualHash": "91ca525f35202b52bce306ef1960b59ad29538566dd3719e64a25d37c203e1a0"
     },
     "project-structure": {
       "currentVersion": "1.5",
@@ -56,10 +56,10 @@
       "visualHash": "2a9b2cda77aa742ee22fca8aa69dc8ac076e1607bf41119a7c1fcb8ff97ee82f"
     },
     "workbench-local": {
-      "currentVersion": "1.36",
+      "currentVersion": "1.37",
       "source": "workbench/AGENTS.md",
-      "sourceHash": "b158bc86d9c3827edb900ad8db21396aab09d74d7247df93031339cce9e905c5",
-      "visualHash": "568be922a7cfd6193a11dfd9d05ba5ff96a60db66bdae54376d45da7860f82fe"
+      "sourceHash": "f650222c7f704325d682d3c16d9dbcd3594b6048c13b6122bdb6c299284e10b3",
+      "visualHash": "89af138e3a497c219dd8fb79cf83abb4fc4ccdf12bb3e9a1b2945b419594bdee"
     },
     "view-local": {
       "currentVersion": "1.2",
@@ -116,10 +116,10 @@
       "visualHash": "1601603321c0847cd5c0ad01cb2049c5c2ce7e918b90759a3d3d429429c975a4"
     },
     "rule-visualization": {
-      "currentVersion": "1.17",
+      "currentVersion": "1.18",
       "source": "docs/guides/rule-visualization.md",
-      "sourceHash": "ff53868b7e99625ec64ef91d281747b0ecb4ceb37cb9c8620f29e166905520e6",
-      "visualHash": "0247c778d3342db1926ab2cb968f9ff88a3450c817d706236085640e8c6cbbd2"
+      "sourceHash": "138014a8e203846f4c8463bb10b7be00a19042501c99acd6f1fcf86abb587d9b",
+      "visualHash": "15c737acdf567bba1836a28d2dd02e70735781379de1ac4722b845da4bfa3086"
     },
     "vue-typescript": {
       "currentVersion": "1.2",
@@ -164,52 +164,52 @@
       "visualHash": "cc2323645f90a5a9373194bc7306428f4e2c13f11900ef6a1415ec032a92eef8"
     },
     "visual-workbench": {
-      "currentVersion": "2.3",
+      "currentVersion": "2.4",
       "source": "docs/preferences/high-visualization-style.md",
-      "sourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185",
-      "visualHash": "0c7291063c04bcf32965fc3cfaa0a0633aed835b2be5ea395694cdad05b2fe48"
+      "sourceHash": "a982788f187f319eed1a23a1d711361ea79a65b89cb16bc770298c72f6dd4466",
+      "visualHash": "1a7ad83c764fc527603dfcc55c982e032453b1ce5fc9a18e86fae50ebe8389b0"
     },
     "galgame-design": {
-      "currentVersion": "3.1",
+      "currentVersion": "3.2",
       "source": "docs/preferences/galgame-style.md",
-      "sourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f",
-      "visualHash": "6f20ed59882b96372f2f81db7e9029bc63786b1f8d4716cecf2065853598f0cb"
+      "sourceHash": "7426efed84e5696688a105bdae62fcf9b49bacbfaf77e3ed5829deb6d88f93ce",
+      "visualHash": "8823753195f1355049cca0c00c9632a0bcf93dfca688df0da8c120e2d56c8a2b"
     },
     "cyberpunk-design": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "docs/preferences/cyberpunk-style.md",
-      "sourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1",
-      "visualHash": "fb48f21bcb31fe69c6afced658f2e92a226f7e87e13887d46ed9ca7e0eeea3e3"
+      "sourceHash": "6437c69510d8a7a4def33d7912cfdc68306ed161ed6711c9e415e115ebd04536",
+      "visualHash": "c7d6ee4fdc003f2d043433715d9918338f73d08a539b964326d65acb90d21a98"
     },
     "hacker-design": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "docs/preferences/hacker-style.md",
-      "sourceHash": "ee306cf93959c91dd5a53a41c855c2df1b09a1ddd270cd0f40881ec6a1e5db53",
-      "visualHash": "13f4fc3b2798156dc11f78fe96d4b82c5d6c4a421479990a4da7aedd8800f7a7"
+      "sourceHash": "b3a8dbca4fcb86ea62363fec6381b75cf701a703c653094e42a59b89a19d63c8",
+      "visualHash": "12872d978721389816c329870863a8dccd26588faa3ec25d58500d171e6a42ee"
     },
     "qzone-2008-design": {
-      "currentVersion": "2.2",
+      "currentVersion": "2.3",
       "source": "docs/preferences/qzone-2008-style.md",
-      "sourceHash": "de5773a0ab4d4787eeb2a2d8e6f4706dc4f36b8c8adb3b43bf135a5f853943d2",
-      "visualHash": "4eeeca9a05537bda5bdfcf57ab4c7b83b1a9f81d9c079d045060cf45ca4df75b"
+      "sourceHash": "259c30cbf952938c95d92b9964c8da614beb73a8d48e6aba87497d13f8e989d2",
+      "visualHash": "0e592c3e97a73be3a1c0c43e2389696ea7ffdde84e0efd6c4a6ab1f3fa885fcd"
     },
     "anime-jirai-comic-design": {
-      "currentVersion": "3.6",
+      "currentVersion": "3.7",
       "source": "docs/preferences/anime-jirai-comic-style.md",
-      "sourceHash": "97d345192dd9b563a0bc23a944560aa03a2f817518d424c5ae902e5d47d4b68a",
-      "visualHash": "adf75d0288027c235edb4d2428b9dbc50669368d967c9d4e1729e7b7be39f43e"
+      "sourceHash": "2176def0f665fa36a6dd8c057df2e6446cec337b411ffb0ae42283afacfb13dd",
+      "visualHash": "9c54d124df358b216816961cb70f2045fe9d33bb749e83e6b887a705f6dabe40"
     },
     "anime-choten-y2k-design": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/preferences/anime-choten-y2k-style.md",
-      "sourceHash": "ebabbf7204299edc97c3bb55f0237e8c4170129ab06000436076b2fdac90bdd6",
-      "visualHash": "02c5b53aea49799cc27e4f40d177e06c036c15f2c7add68cfbfe2dd7c83e6dd6"
+      "sourceHash": "68569f266399b14502f029b63aab1b98077d453949c7828bf9a7e74f849fd255",
+      "visualHash": "379588b54ad7c795c3ba61399bf8ab7c578124dd10a6874952522c096a58ee42"
     },
     "anime-qmo-game-ui-design": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "docs/preferences/anime-qmo-game-ui-style.md",
-      "sourceHash": "7b588d4acb6301b80c6cd206c9d42d9da422fa843971e661be0caad8a7bbe733",
-      "visualHash": "29967e1c66c1791f70d23e8efe4c53d37d4950022865f0b0ac83eacaeaea27bf"
+      "sourceHash": "23a07ce20d7ea4dba24db7a99501bbe1b989fd42cf89a06542219f49e7831dea",
+      "visualHash": "93bb8ea68c33f276efd54eca7bddd261ea651c74750f25c2de26519f526241ed"
     },
     "rule-exploration": {
       "currentVersion": "1.3",
@@ -272,7 +272,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "bc2d7dfc95b91bf95e4e71989c22e6d7fc09a182a4cc87d23bc0ba0c64c3f352",
+  "catalogHash": "08e7690431286cccffe73c9a7a9c74ad64156ca79e480e3d731f4ba12cae5a7f",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

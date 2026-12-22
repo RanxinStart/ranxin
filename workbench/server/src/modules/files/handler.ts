@@ -1,3 +1,4 @@
+import { DEV_API_PORT, DEV_UI_PORT } from "../../../../shared/ports.ts";
 import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { fileResult, jsonResult, textResult, videoResult } from "../../http/response.ts";
@@ -9,12 +10,10 @@ export function revealHandler(config: WorkbenchConfig, reveal: RevealFile) {
     const host = ctx.req.headers.host ?? "";
     const origin = ctx.req.headers.origin ?? "";
     const address = ctx.req.socket.localPort;
-    const allowedHosts = [
-      `127.0.0.1:${address}`,
-      `localhost:${address}`,
-      "127.0.0.1:4311",
-      "localhost:4311",
-    ];
+    const allowedHosts = [`127.0.0.1:${address}`, `localhost:${address}`];
+    if (address === DEV_API_PORT) {
+      allowedHosts.push(`127.0.0.1:${DEV_UI_PORT}`, `localhost:${DEV_UI_PORT}`);
+    }
     if (
       !allowedHosts.includes(host) ||
       origin !== `http://${host}` ||

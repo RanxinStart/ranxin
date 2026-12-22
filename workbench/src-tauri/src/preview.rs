@@ -22,8 +22,7 @@ pub fn target(url: &Url, backend: u16) -> Option<Url> {
         || !url.path().starts_with("/files/projects/")
         || url.query().is_some()
         || !is_html(url)
-        || backend < 1024
-        || backend == 4311
+        || backend != super::BACKEND_PORT
     {
         return None;
     }
@@ -185,7 +184,7 @@ pub fn open(main: &Webview, label: &str, url: Url, area: tauri::Rect) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::FRONTEND_PORT;
+    use crate::{BACKEND_PORT, DESKTOP_PORT, DEV_API_PORT, DEV_UI_PORT, FRONTEND_PORT};
     use tauri::ipc::Origin;
 
     #[cfg(feature = "custom-protocol")]
@@ -193,7 +192,7 @@ mod tests {
         "http://127.0.0.1:23600/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
     #[cfg(not(feature = "custom-protocol"))]
     const LINK: &str =
-        "http://127.0.0.1:4311/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
+        "http://127.0.0.1:23601/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML";
 
     #[test]
     fn preview_id_cannot_target_main_or_browser() {
@@ -212,7 +211,7 @@ mod tests {
     #[test]
     fn preview_preserves_encoded_path_and_locks_navigation_to_one_document() {
         let url = Url::parse(LINK).unwrap();
-        let preview = target(&url, 4320).unwrap();
+        let preview = target(&url, BACKEND_PORT).unwrap();
         if !tauri::is_dev() {
             let local = target(&url, FRONTEND_PORT).unwrap();
             assert_eq!(local.origin(), url.origin());
@@ -222,13 +221,16 @@ mod tests {
         }
         assert_eq!(
             preview.as_str(),
-            "http://127.0.0.1:4320/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML?preview=desktop"
+            format!("http://127.0.0.1:{BACKEND_PORT}/files/projects/task-1/html/sub/%E7%A4%BA%E4%BE%8B%201.HTML?preview=desktop")
         );
-        assert_eq!(target(&url, 54321).unwrap().port(), Some(54321));
-        assert!(target(&Url::parse(&LINK.replace("HTML", "htm")).unwrap(), 4320).is_some());
+        assert!(target(
+            &Url::parse(&LINK.replace("HTML", "htm")).unwrap(),
+            BACKEND_PORT
+        )
+        .is_some());
         assert!(same_page(&preview, &preview.join("#part").unwrap()));
         assert_eq!(
-            target(&url.join("#part").unwrap(), 4320)
+            target(&url.join("#part").unwrap(), BACKEND_PORT)
                 .unwrap()
                 .fragment(),
             Some("part")
@@ -252,19 +254,28 @@ mod tests {
     #[test]
     fn preview_rejects_other_origins_paths_and_overrides() {
         let url = Url::parse(LINK).unwrap();
-        for port in [0, 80, 4311] {
+        for port in [0, 80, DEV_UI_PORT, 4320, 23611, 54321] {
             assert!(target(&url, port).is_none());
         }
+        assert!(target(
+            &url,
+            if tauri::is_dev() {
+                DESKTOP_PORT
+            } else {
+                DEV_API_PORT
+            }
+        )
+        .is_none());
         for (from, to) in [
             ("127.0.0.1", "other.test"),
             ("127.0.0.1", "admin@127.0.0.1"),
             (
-                if FRONTEND_PORT == 23600 {
+                if FRONTEND_PORT == DESKTOP_PORT {
                     "23600"
                 } else {
-                    "4311"
+                    "23601"
                 },
-                "4320",
+                "23602",
             ),
             ("/files/projects/", "/api/"),
             ("task-1", ""),
@@ -276,13 +287,13 @@ mod tests {
             ("HTML", "html?raw"),
         ] {
             let bad = Url::parse(&LINK.replace(from, to)).unwrap();
-            assert!(target(&bad, 4320).is_none(), "{bad}");
+            assert!(target(&bad, BACKEND_PORT).is_none(), "{bad}");
         }
     }
 
     #[test]
     fn filter_limits_requests_to_the_document_and_registered_project_route() {
-        let expected = target(&Url::parse(LINK).unwrap(), 4320).unwrap();
+        let expected = target(&Url::parse(LINK).unwrap(), BACKEND_PORT).unwrap();
         assert!(allowed_request(&expected, &expected, true));
         assert!(!allowed_request(&expected, &expected, false));
         for name in [
@@ -301,12 +312,23 @@ mod tests {
             "/files/projects/task-1/html/other.html",
             "/files/projects/task-1/html/sub%2fapp.js",
             "http://other.test/files/projects/task-1/html/other.js",
-            "http://127.0.0.1:23600/files/projects/task-1/html/app.js",
         ] {
             let denied = expected.join(name).unwrap();
             assert!(!allowed_request(&expected, &denied, true), "{name}");
             assert!(!allowed_request(&expected, &denied, false), "{name}");
         }
+        let other_port = if tauri::is_dev() {
+            DESKTOP_PORT
+        } else {
+            DEV_API_PORT
+        };
+        let other_origin =
+            format!("http://127.0.0.1:{other_port}/files/projects/task-1/html/app.js");
+        assert!(!allowed_request(
+            &expected,
+            &Url::parse(&other_origin).unwrap(),
+            false
+        ));
     }
 
     #[test]
@@ -314,7 +336,7 @@ mod tests {
         let mut context: tauri::Context<tauri::Wry> = tauri::generate_context!();
         let acl = context.runtime_authority_mut();
         let remote = Origin::Remote {
-            url: target(&Url::parse(LINK).unwrap(), 4320).unwrap(),
+            url: target(&Url::parse(LINK).unwrap(), BACKEND_PORT).unwrap(),
         };
         for cmd in [
             "browser_action",

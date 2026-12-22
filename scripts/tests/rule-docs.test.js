@@ -307,6 +307,8 @@ test('the staged snapshot catches partial staging even when the working tree pas
   for(const file of ['check-ai-rules.js','check-staged-ai-rules.js','rule-docs.js',...fs.readdirSync(path.join(scripts,'rule-docs')).map(name=>'rule-docs/'+name)]){
     const target=path.join(f.root,'scripts',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(scripts,file),target);
   }
+  fs.mkdirSync(path.join(f.root,'workbench/shared'),{recursive:true});
+  fs.copyFileSync(path.resolve(scripts,'../workbench/shared/ports.ts'),path.join(f.root,'workbench/shared/ports.ts'));
   const commit=message=>f.git(['-c','user.name=Rule checker test','-c','user.email=rules-test@example.invalid','-c','commit.gpgsign=false','commit','-m',message]);
   syncVue(f.root);f.git(['add','--all']);installHook(f.root);commit('Valid baseline');
   f.write('AGENTS.md',f.source+'\nNew content.\n');f.visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(f.root,'AGENTS.md')));f.write('docs/rules/visuals.json',f.visuals);syncVue(f.root);checkVue(f.root);
@@ -374,7 +376,7 @@ function galleryFixture(t,layout){
   const kinds=layout==='workbench'?['overview','relations','comparison','reading','states']:['opening','dialogue','collection','reading','states'];
   f.visuals.fixture.design={title:'Design sample',usage:{mode:'reference',summary:'Choose relevant forms for the actual task.'},dialogue:'A readable complete sentence.',palette:[{label:'Background',value:'#1A1A2E'},{label:'Foreground',value:'#E8E6F0'},{label:'Accent',value:'#FFB7C5'}],typography:[{role:'sans',label:'Body',sample:'Readable',reason:'System font'}],gallery:{schemaVersion:1,samples:kinds.map(kind=>({id:kind,kind,title:kind,description:'A distinct '+kind+' sample',basis:'Section 1'})),motion:layout==='workbench'?{description:'Short transitions',transitionMs:180}:{description:'Narrative motion',fadeMs:400,breatheMs:4000,textMs:40}}};
   if(layout)f.visuals.fixture.design.layout=layout;
-  f.source+='\n[Latest design samples](http://127.0.0.1:4311/rules/fixture#design-preview)\n';f.write('docs/rule.md',f.source);
+  f.source+='\n[Latest design samples](http://127.0.0.1:23600/rules/fixture#design-preview)\n';f.write('docs/rule.md',f.source);
   f.write('docs/rules/catalog.json',f.catalog);f.review();return f;
 }
 test('current design galleries render five linked scenes with motion controls and isolated assets',t=>{
@@ -404,8 +406,8 @@ test('historical design imports stay intact when current designs require five sc
   assert.equal([...fs.readFileSync(path.join(f.root,'docs/rules/html/fixture.html'),'utf8').matchAll(/data-design-sample="/g)].length,5);
 });
 test('design Markdown must expose its own Vue samples and valid specific anchors',t=>{
-  const entry='[Samples](http://127.0.0.1:4311/rules/fixture#design-preview)';
-  for(const text of ['# No reference entry\n','# Old entry\n[Samples](http://127.0.0.1:4311/rules/fixture?version=1.0#design-preview)\n','# Another design\n[Samples](http://127.0.0.1:4311/rules/another#design-preview)\n','# Inline example\n\x60'+entry+'\x60\n','# Code example\n\x60\x60\x60md\n'+entry+'\n\x60\x60\x60\n',entry+'\n[Missing sample](http://127.0.0.1:4311/rules/fixture#design-sample-unknown)\n']){
+  const entry='[Samples](http://127.0.0.1:23600/rules/fixture#design-preview)';
+  for(const text of ['[Retired preview](http://127.0.0.1:4311/rules/fixture#design-preview)\n','# No reference entry\n','# Old entry\n[Samples](http://127.0.0.1:23600/rules/fixture?version=1.0#design-preview)\n','# Another design\n[Samples](http://127.0.0.1:23600/rules/another#design-preview)\n','# Inline example\n\x60'+entry+'\x60\n','# Code example\n\x60\x60\x60md\n'+entry+'\n\x60\x60\x60\n',entry+'\n[Missing sample](http://127.0.0.1:23600/rules/fixture#design-sample-unknown)\n']){
     const f=galleryFixture(t);f.write('docs/rule.md',text);f.review();assert.throws(()=>sync(f.root),/Design Markdown must link|Invalid design Markdown preview link/);assert.equal(fs.existsSync(path.join(f.root,'docs/rules/state.json')),false);
   }
 });

@@ -2,7 +2,7 @@
   "architecture": {
     "kind": "rule",
     "intro": "网关和数据设施在 infra，应用在 apps。域名分发留在上层，业务路径收敛到项目内部。",
-    "reviewedSourceHash": "6ccedc5329012bbafb43f14b0be118c3976ff64cc114e23d6d84f1a64b5f0137",
+    "reviewedSourceHash": "89a503fff6c1660247757343d22b81b6d4db81e4aad236eff81b37c5be666b35",
     "sections": [
       {
         "id": "boundaries",
@@ -1162,7 +1162,7 @@
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "ff53868b7e99625ec64ef91d281747b0ecb4ceb37cb9c8620f29e166905520e6",
+    "reviewedSourceHash": "138014a8e203846f4c8463bb10b7be00a19042501c99acd6f1fcf86abb587d9b",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1765,7 +1765,7 @@
   "galgame-design": {
     "kind": "design",
     "intro": "文学叙事、安静的沉浸感与少量情绪色。按内容选用配色、排版、构图和动效，技术实现由项目约定决定。",
-    "reviewedSourceHash": "cc23cf0c4f76f3dc14544dd9966e3cabf02228ab323d690f301be6444292106f",
+    "reviewedSourceHash": "7426efed84e5696688a105bdae62fcf9b49bacbfaf77e3ed5829deb6d88f93ce",
     "sections": [
       {
         "id": "design-scope",
@@ -3957,7 +3957,7 @@
   },
   "visual-workbench": {
     "kind": "design",
-    "reviewedSourceHash": "ac6a0315c4958210bbabd543683bedba9216e8bd153242faa34b41dce7c9d185",
+    "reviewedSourceHash": "a982788f187f319eed1a23a1d711361ea79a65b89cb16bc770298c72f6dd4466",
     "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
     "design": {
       "layout": "workbench",
@@ -4342,7 +4342,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "High Tech, Low Life：精密全息与破旧表面同处一个画面。暗色承托少量霓虹，读数和纹理只在内容需要时采用。",
-    "reviewedSourceHash": "b70a1c408623666f43c9fded47dabe2f22373f7b03cef5389681ad34233b27c1",
+    "reviewedSourceHash": "6437c69510d8a7a4def33d7912cfdc68306ed161ed6711c9e415e115ebd04536",
     "design": {
       "layout": "cyberpunk",
       "title": "霓虹之下",
@@ -4536,7 +4536,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深夜里一台老 CRT，屏幕上跑着一段永远没人读懂的 BASIC。屏幕、程序感与单色磷光建立氛围，所有进度和授权状态均为虚构示意。",
-    "reviewedSourceHash": "ee306cf93959c91dd5a53a41c855c2df1b09a1ddd270cd0f40881ec6a1e5db53",
+    "reviewedSourceHash": "b3a8dbca4fcb86ea62363fec6381b75cf701a703c653094e42a59b89a19d63c8",
     "design": {
       "layout": "hacker",
       "title": "幽灵线路 1984",
@@ -4738,7 +4738,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "黑底、爆粉、银链和羽翼：把整个空间装成一句不肯小声说的宣言。原创斜刘海剪影、错位银框、火星文贴纸和棋盘格，保留张扬、粗粝的个人装修感。",
-    "reviewedSourceHash": "de5773a0ab4d4787eeb2a2d8e6f4706dc4f36b8c8adb3b43bf135a5f853943d2",
+    "reviewedSourceHash": "259c30cbf952938c95d92b9964c8da614beb73a8d48e6aba87497d13f8e989d2",
     "design": {
       "layout": "qzone",
       "title": "青春不打烊",
@@ -4981,7 +4981,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "缎带系得很紧，想说的话却快要散开。以原创漫画角色、酒红套印与五种不同的纸物空间，表达甜美包装下的锋利边界；不再让全部场景服从同一 B5 比例与固定黑白配比。",
-    "reviewedSourceHash": "97d345192dd9b563a0bc23a944560aa03a2f817518d424c5ae902e5d47d4b68a",
+    "reviewedSourceHash": "2176def0f665fa36a6dd8c057df2e6446cec337b411ffb0ae42283afacfb13dd",
     "design": {
       "layout": "anime-jirai-comic",
       "title": "危险地可爱",
@@ -5195,7 +5195,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深空紫黑与彩虹独角兽色搭起 2000 年的桌面：Win95/98 窗口、像素天使、闪烁光标与直播弹幕。糖衣很甜，病娇只在文案和小面积红心里出现；正文留在浅色窗口面上，始终可读。",
-    "reviewedSourceHash": "ebabbf7204299edc97c3bb55f0237e8c4170129ab06000436076b2fdac90bdd6",
+    "reviewedSourceHash": "68569f266399b14502f029b63aab1b98077d453949c7828bf9a7e74f849fd255",
     "design": {
       "layout": "anime-choten-y2k",
       "title": "糖衣桌面",
@@ -5489,7 +5489,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "奶油白与浅蜜色打底，草莓粉、天空蓝、薄荷绿与柠檬黄各管一件事；超厚圆角描边、会下陷的胶囊按钮、星级卡面与成长计量条，把养成手游的操作语法搬进网页。正文回到白纸与稳定行距，糖果只停在页边。",
-    "reviewedSourceHash": "7b588d4acb6301b80c6cd206c9d42d9da422fa843971e661be0caad8a7bbe733",
+    "reviewedSourceHash": "23a07ce20d7ea4dba24db7a99501bbe1b989fd42cf89a06542219f49e7831dea",
     "design": {
       "layout": "anime-qmo-game-ui",
       "title": "软糖界面",
@@ -5821,7 +5821,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "工程从已登记入口进入；桌面创作文件夹展示已登记项目，项目按工作台 App 规范开窗。",
-    "reviewedSourceHash": "b158bc86d9c3827edb900ad8db21396aab09d74d7247df93031339cce9e905c5",
+    "reviewedSourceHash": "f650222c7f704325d682d3c16d9dbcd3594b6048c13b6122bdb6c299284e10b3",
     "sections": [
       {
         "id": "workspace",
@@ -5950,7 +5950,7 @@
           {
             "title": "Windows 宿主",
             "body": "workbench.exe 负责原生窗口、前台切换和本机服务生命周期。",
-            "boundary": "日常仅绑定 127.0.0.1:23600；同一工作台可正常退出再重开，不接管其他占用者。仅改页面或 Bun 后端无需重编 EXE。"
+            "boundary": "日常绑定 127.0.0.1:23600；开发前端/API 使用 23601/23602。重开同一实例时不接管其他占用者。仅改页面或 Bun 后端无需重编 EXE。"
           },
           {
             "title": "Bun 与 Vue",
@@ -5959,7 +5959,7 @@
           },
           {
             "title": "项目 Bun 服务",
-            "body": "已确认的小服务复用工作台 Bun，以项目为单位单独起停。",
+            "body": "已确认的小服务复用工作台 Bun，以项目为单位单独起停；内置隔离预览使用 23611–23616，外部业务端口仍由项目定义。",
             "boundary": "可信 App 只调用已实现的动作；登记不等于启动授权，不提供任意命令或文件入口。"
           },
           {

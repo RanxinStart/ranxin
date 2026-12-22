@@ -4,6 +4,7 @@ import { catalog } from "../server/src/modules/jobs/catalog.ts";
 import { registerSczq } from "../server/src/modules/jobs/lifecycle.ts";
 import type { RecordDto } from "../shared/coordination.ts";
 import { protectedText } from "../shared/coordination.ts";
+import { DEV_API_PORT } from "../shared/ports.ts";
 import type { Entry, Registry } from "../shared/registry.ts";
 
 type Input = Record<string, unknown>;
@@ -44,7 +45,7 @@ function safe(value: string) {
 export async function manage(
   op: string,
   input: Input = {},
-  port = Number(process.env.WORKBENCH_PORT ?? 4320),
+  port = Number(process.env.WORKBENCH_PORT ?? DEV_API_PORT),
 ) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) fail("工作台端口无效");
   const origin = "http://127.0.0.1:" + port;

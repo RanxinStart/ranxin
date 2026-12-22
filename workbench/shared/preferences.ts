@@ -14,6 +14,7 @@ const appPaths = new Set([
   "/images",
   "/video",
   "/settings",
+  "/skill-library",
 ]);
 
 function pins(value: string): boolean {

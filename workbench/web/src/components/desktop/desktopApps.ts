@@ -38,6 +38,13 @@ type RegisteredApp = DesktopApp & ({ path: "/studio" } | { compactSize: WindowSi
 
 export const desktopApps = [
   {
+    path: "/skill-library",
+    label: "技能库",
+    icon: BookOpen,
+    colors: "from-[#76a897] to-[#36695e]",
+    compactSize: { w: 640, h: 400 },
+  },
+  {
     path: "/overview",
     label: "项目总览",
     icon: LayoutGrid,
@@ -143,7 +150,7 @@ export type DesktopTab = {
 };
 export const groups = [
   { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
-  { name: "开发与协作", paths: ["/services", "/git", "/baselines", "/jobs"] },
+  { name: "开发与协作", paths: ["/services", "/git", "/baselines", "/jobs", "/skill-library"] },
   { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
   { name: "系统", paths: ["/settings"] },
 ];

@@ -57,7 +57,7 @@ test("Bun registration is explicit and restricted to the owner's trusted service
       { entry },
       { entry: "index.ts --watch" },
       { entry: "app.ts" },
-      { port: 4320 },
+      { port: 23602 },
       { url: "http://127.0.0.1" },
       { command: "unused" },
       { env: {} },

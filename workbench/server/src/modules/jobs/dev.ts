@@ -4,18 +4,12 @@ import { lstatSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandEnv, validCwd } from "../../../../../scripts/engineering.mts";
+import { BUILTIN_PREVIEW_PORTS, WORKBENCH_RESERVED_PORTS } from "../../../../shared/ports.ts";
 import { AppError } from "../../error.ts";
 
 import type { Entry } from "./catalog.ts";
 
-const ports = new Map([
-  ["apps/ranxin-tools", 4531],
-  ["apps/ranxin-view", 4532],
-  ["apps/ranxin-control", 4533],
-  ["apps/ranxin-agent-memory", 4534],
-  ["apps/ranxin-skill", 4535],
-  ["infra/ranxin-data", 4536],
-]);
+const ports = BUILTIN_PREVIEW_PORTS;
 const bunRunner = fileURLToPath(new URL("./bun-runner.mjs", import.meta.url));
 const runner = fileURLToPath(new URL("./dev-runner.mjs", import.meta.url));
 function previewDir(root: string, dir: string) {
@@ -95,6 +89,8 @@ export function devServices(
     const port = ports.get(dir) ?? row?.port;
     if (row?.kind === "watch" || row?.kind === "health") throw new AppError(400, "仅监测端口");
     if (!port || !eligible()) throw new AppError(400, "只允许已登记的服务");
+    if (row && WORKBENCH_RESERVED_PORTS.includes(port))
+      throw new AppError(409, "该服务的登记端口已由工作台保留，请改用其他端口");
     if ((await probe(port)).busy) throw new AppError(409, "本机端口已占用，未更改现有服务");
     if (generation !== epoch || signal?.aborted || owned.has(dir) || !eligible())
       throw new AppError(409, "服务正在运行或项目状态已变化");

@@ -10,12 +10,37 @@ const tools = "apps/ranxin-tools";
 test("preview never takes over a listener, follows a caller-selected port or trusts imported projects", async () => {
   const service = devServices("unused", async () => ({ busy: true }));
   expect(await service.status([tools, "projects/new"])).toEqual([
-    { dir: tools, port: 4531, busy: true, state: "occupied" },
+    { dir: tools, port: 23611, busy: true, state: "occupied" },
   ]);
   await expect(service.start(tools, () => true)).rejects.toMatchObject({ status: 409 });
   expect(() => service.stop(tools)).toThrow("本次工作台");
   await expect(service.start("projects/new", () => true)).rejects.toMatchObject({ status: 400 });
   await expect(service.start(tools, () => false)).rejects.toMatchObject({ status: 400 });
+  const previews = await service.status(
+    [
+      tools,
+      "apps/ranxin-view",
+      "apps/ranxin-control",
+      "apps/ranxin-agent-memory",
+      "apps/ranxin-skill",
+      "infra/ranxin-data",
+    ],
+    true,
+  );
+  expect(previews.map(({ port }) => port)).toEqual([23611, 23612, 23613, 23614, 23615, 23616]);
+});
+
+test("a saved manual service cannot claim a newly reserved Workbench port", async () => {
+  const service = devServices("unused", async () => ({ busy: false }), undefined, {
+    read: () => [
+      { id: "legacy", port: 23611, kind: "vite", project: "", entry: "", name: "", path: "" },
+    ],
+    check: () => {
+      throw Error("must not inspect or start the legacy service");
+    },
+  });
+  await expect(service.start("legacy", () => true)).rejects.toMatchObject({ status: 409 });
+  expect(service.active()).toEqual([]);
 });
 
 test("preview API requires loopback same origin, an exact request and a trusted Vite installation", async () => {
@@ -71,7 +96,7 @@ test("only a managed child receives graceful close, even after the project is ar
       join(node, "index.js"),
       `
     exports.createServer=async config=>{
-      if(config.envFile!==false || config.server.host!=="127.0.0.1" || config.server.port!==4531 || !config.server.strictPort)throw Error("unexpected");
+      if(config.envFile!==false || config.server.host!=="127.0.0.1" || config.server.port!==23611 || !config.server.strictPort)throw Error("unexpected");
       config.server.proxy={"test":{}};
       config.plugins[0].configResolved(config);
       return {config,listen:async()=>{},httpServer:{address:()=>({address:config.server.host,port:config.server.port})},
