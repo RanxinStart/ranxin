@@ -8,6 +8,7 @@ import { fileResult, jsonResult, sendResult, textResult } from "./http/response.
 import { contentTypeOf } from "./lib/mime.ts";
 import { runtimeVersionRoute } from "./lib/runtime-version.ts";
 import { baselineRoutes } from "./modules/baselines/mod.ts";
+import { dependencyOverview } from "./modules/dependencies/service.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
 import { gitRoutes } from "./modules/git/mod.ts";
@@ -94,6 +95,11 @@ function routesOf(
     ...baselineRoutes(config),
     ...projectRoutes(config),
     ...registryRoutes(config),
+    {
+      method: "GET",
+      segments: ["api", "dependencies"],
+      handler: () => jsonResult(dependencyOverview(config.repositoryRoot)),
+    },
     ...mapRoutes(config),
     ...localSkillRoutes(config.root),
     ...localSkillSyncRoutes(config.root, signal),

@@ -15,10 +15,9 @@
     "noEmit": true,
     "jsx": "preserve",
     "jsxImportSource": "vue",
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@rust/*": ["src/rust/*"]
+      "@/*": ["./src/*"],
+      "@rust/*": ["./src/rust/*"]
     },
 
     /* Linting */

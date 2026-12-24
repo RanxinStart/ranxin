@@ -23,6 +23,24 @@
       }
     },
     {
+      "id": "dependency-management",
+      "source": "docs/dependency-management.md",
+      "title": "统一依赖管理",
+      "category": "依赖决策",
+      "purpose": "业务前端与本地工作台通过根 catalog 统一管理依赖版本，规范日常安装检查、版本更新与容器构建。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "categoryId": "dependency-decisions",
+      "associations": {
+        "topics": [
+          "technology-priorities",
+          "dependencies-upgrades",
+          "cross-platform-tooling"
+        ],
+        "reviewedSourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583"
+      }
+    },
+    {
       "id": "frontend-preferences",
       "source": "docs/preferences/frontend.md",
       "title": "前端技术规范：技术栈、分项入口与分层自检",

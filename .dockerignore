@@ -1,0 +1,17 @@
+**
+!package.json
+!bun.lock
+!bunfig.toml
+!workbench/package.json
+!apps/ranxin-view/web/**
+!apps/ranxin-control/web/**
+!apps/ranxin-agent-memory/web/**
+!apps/ranxin-skill/web/**
+!apps/ranxin-tools/web/**
+!infra/ranxin-data/web/**
+**/node_modules
+**/dist
+**/.git
+**/.env*
+**/*.log
+**/*.tsbuildinfo

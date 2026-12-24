@@ -28,7 +28,6 @@ const dragStart = ref({ x: 0, y: 0 });
 const mouseDownPos = ref({ x: 0, y: 0 });
 const mouseDownTime = ref(0);
 const isDragOperation = ref(false);
-const imageRef = ref<HTMLElement | null>(null);
 
 const handleWheel = (event: WheelEvent) => {
   event.preventDefault();

@@ -30,7 +30,7 @@ useIntervalFn(reloadMap, 30000);
 useEventListener("focus", reloadMap);
 watch(visibility, reloadMap);
 
-const now = useNow({ interval: 10000 });
+const now = useNow({ scheduler: (update) => useIntervalFn(update, 10000) });
 const tasks = computed(() => taskPreview(activity.value?.tasks ?? [], now.value.getTime()));
 const highlights = computed(() => {
   const changed = map.value?.nodes.filter((n) => n.state !== "archived" && n.changes > 0) ?? [];

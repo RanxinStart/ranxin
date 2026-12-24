@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Columns2, Keyboard, Layers, Moon, Search, Sun } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
-import { onKeyStroke, useDark, useNow } from "@vueuse/core";
+import { onKeyStroke, useDark, useIntervalFn, useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
 import DesktopControls from "@/components/desktop/DesktopControls.vue";
 import DesktopDock from "@/components/desktop/DesktopDock.vue";
@@ -49,7 +49,7 @@ const dark = useDark({ storageRef: colorMode });
 const desktopPosition = usePreference<DesktopPosition>("ranxin:v5:desktop:position:1", "center", {
   serializer: { read: normalizeDesktopPosition, write: (value) => value },
 });
-const now = useNow({ interval: 15000 });
+const now = useNow({ scheduler: (update) => useIntervalFn(update, 15000) });
 const clock = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit",
   minute: "2-digit",

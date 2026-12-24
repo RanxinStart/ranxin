@@ -14,7 +14,7 @@ import dockerfile from 'highlight.js/lib/languages/dockerfile';
 import diff from 'highlight.js/lib/languages/diff';
 import rust from 'highlight.js/lib/languages/rust';
 import plaintext from 'highlight.js/lib/languages/plaintext';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('js', javascript);

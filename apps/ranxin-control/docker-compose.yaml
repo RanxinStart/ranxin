@@ -54,8 +54,8 @@ services:
   # ------------------------------------------------------------
   web:
     build:
-      context: ./web
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: apps/ranxin-control/web/Dockerfile
     container_name: ranxin-control-web
     restart: unless-stopped
     environment:

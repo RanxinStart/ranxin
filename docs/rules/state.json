@@ -7,6 +7,12 @@
       "sourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18",
       "visualHash": "dac5302f2f443a7e90ddb7246c34f994249c76e3d6ded0c45d12b07df2b03680"
     },
+    "dependency-management": {
+      "currentVersion": "1.0",
+      "source": "docs/dependency-management.md",
+      "sourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583",
+      "visualHash": "ba16ff821ec84a2bd614c991c4d94df6b28d00d80f14fe377e11f3e56cfc5a29"
+    },
     "frontend-preferences": {
       "currentVersion": "2.4",
       "source": "docs/preferences/frontend.md",
@@ -272,7 +278,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "08e7690431286cccffe73c9a7a9c74ad64156ca79e480e3d731f4ba12cae5a7f",
+  "catalogHash": "2c3d3fb97319da3a957e7705e6fbe843136209081f2415f50a580a48ad73c478",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

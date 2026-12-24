@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Database, Loader2, Lock, User } from 'lucide-vue-next'
+import { Database, Loader2, Lock, User } from '@lucide/vue'
 import { authApi } from '@/api'
 import { checkAuth } from '@/auth'
 

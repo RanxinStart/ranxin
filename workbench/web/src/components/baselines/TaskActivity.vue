@@ -16,7 +16,7 @@ import {
   Workflow,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { useNow } from "@vueuse/core";
+import { useIntervalFn, useNow } from "@vueuse/core";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -51,7 +51,7 @@ import TaskInspector from "./TaskInspector.vue";
 
 const props = defineProps<{ data: ActivityDto; busy: boolean }>();
 const emit = defineEmits<{ compare: [baseline: string] }>();
-const now = useNow({ interval: 10000 });
+const now = useNow({ scheduler: (update) => useIntervalFn(update, 10000) });
 const { data: services } = useServices();
 const { refreshActivity } = useTaskActivity();
 const viewId = useWindowView();

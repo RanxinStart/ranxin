@@ -1,4 +1,67 @@
 {
+  "dependency-management": {
+    "kind": "workflow",
+    "intro": "业务前端与本地工作台在根 package.json 的 workspaces.catalog 统一声明依赖版本，子项目用 catalog: 引用，根 bun.lock 记录实际安装版本。",
+    "reviewedSourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583",
+    "sections": [
+      {
+        "id": "daily-usage",
+        "title": "日常使用与只读概览",
+        "type": "flow",
+        "items": [
+          {
+            "title": "冻结安装与检查",
+            "body": "在仓库根目录运行 bun install --frozen-lockfile 和 bun run deps:check，确认清单与锁定版本一致。"
+          },
+          {
+            "title": "工作台统一依赖页",
+            "body": "在项目管理 → 统一依赖按项目和包名查看声明与锁定版本，页面只读，可复制说明交给代理处理。"
+          },
+          {
+            "title": "本地开发环境",
+            "body": "本地启动工作台使用 bun run workbench:dev；工作区使用 Bun 1.4.4，安装源由根 bunfig.toml 配置。"
+          }
+        ]
+      },
+      {
+        "id": "version-update",
+        "title": "版本更新流程与边界",
+        "type": "layers",
+        "items": [
+          {
+            "title": "改前核对",
+            "body": "核对官方稳定版本、对等依赖和项目工具链要求；新增直接依赖先核对依赖白名单。",
+            "boundary": "工作区外独立工程不强制纳入根 catalog"
+          },
+          {
+            "title": "修改与同步",
+            "body": "修改根 catalog 后在根目录运行 bun install 更新 bun.lock，再运行 bun run deps:check。",
+            "boundary": "清单与锁文件一起保留提交"
+          },
+          {
+            "title": "影响面验证",
+            "body": "在受影响项目执行类型检查和构建；TypeScript 保持 6.0.3，Pixi 与 Live2D 组合一起升级。",
+            "boundary": "独立桌面模板等独立项目保留各自锁文件"
+          }
+        ]
+      },
+      {
+        "id": "container-build",
+        "title": "容器构建上下文",
+        "type": "flow",
+        "items": [
+          {
+            "title": "根目录作为构建上下文",
+            "body": "业务前端构建上下文指向仓库根目录，Dockerfile 先复制工作区清单和根锁文件执行冻结安装。"
+          },
+          {
+            "title": "目标平台内安装依赖",
+            "body": "再复制目标前端目录并构建，依赖在容器目标平台安装，不复制工作区 node_modules。"
+          }
+        ]
+      }
+    ]
+  },
   "architecture": {
     "kind": "rule",
     "intro": "网关和数据设施在 infra，应用在 apps。域名分发留在上层，业务路径收敛到项目内部。",

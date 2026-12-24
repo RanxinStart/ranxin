@@ -60,8 +60,8 @@ services:
 
   web:
     build:
-      context: ./web
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: apps/ranxin-agent-memory/web/Dockerfile
     image: ranxin-agent-memory-web:latest
     container_name: ranxin-agent-memory-web
     restart: unless-stopped

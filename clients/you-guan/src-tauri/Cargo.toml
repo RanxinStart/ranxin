@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "一个基于Tauri的黄[油管]理器"
 authors = ["ranxin"]
 edition = "2021"
+rust-version = "1.94"
 
 # 查看更多键及其定义，请访问 https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -15,15 +16,15 @@ name = "you_guan_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
+tauri = { version = "=2.13.1", features = [] }
+tauri-plugin-opener = "=2.7.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri-plugin-dialog = "2"
-tauri-plugin-fs = "2"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-fs = "=2.8.0"
 fs_extra = "1.3.0"
 base64 = "0.22.1"
 mime_guess = "2.0.5"

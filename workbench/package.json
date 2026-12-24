@@ -4,15 +4,15 @@
   "version": "0.1.0",
   "type": "module",
   "packageManager": "bun@1.4.4",
-  "engines": { "bun": ">=1.4.0" },
+  "engines": {
+    "bun": ">=1.4.0"
+  },
   "scripts": {
     "dev": "bun scripts/dev.mjs",
     "build": "bun run --cwd web build",
     "start": "bun server/src/index.ts",
-
     "desktop:dev": "bun scripts/dev.mjs --desktop",
     "desktop:build": "bun scripts/desktop.mjs",
-
     "check": "bun run lint && bun run typecheck",
     "test": "bun test server/tests web/tests",
     "lint": "biome check web server scripts",
@@ -20,22 +20,22 @@
     "format": "biome format --write web server scripts"
   },
   "dependencies": {
-    "@lucide/vue": "^1.72.0",
-    "@stardev/fn-component-gen": "0.3.0",
-    "@vueuse/core": "^14.3.0",
-    "axios": "^1.21.1",
-    "reka-ui": "2.11.0",
-    "vue": "^3.5.45",
-    "vue-router": "^4.6.4"
+    "@lucide/vue": "catalog:",
+    "@stardev/fn-component-gen": "catalog:",
+    "@vueuse/core": "catalog:",
+    "axios": "catalog:",
+    "reka-ui": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
-    "@tailwindcss/vite": "^4.3.1",
-    "@types/node": "^24.13.2",
-    "@vitejs/plugin-vue": "^6.0.7",
-    "tailwindcss": "^4.3.1",
-    "typescript": "6.0.3",
-    "vite": "^8.1.0",
-    "vue-tsc": "3.3.14"
+    "@biomejs/biome": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vue-tsc": "catalog:"
   }
 }

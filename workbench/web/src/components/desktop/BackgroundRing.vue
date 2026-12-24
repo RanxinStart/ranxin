@@ -92,9 +92,9 @@ const bands = [
         </g>
       </g>
       <g class="hidden text-[#9584b4] @min-[940px]:block dark:text-[#d4ccff]">
-        <OrbitSpark :transform="`translate(${point(2.4)}) scale(.58)`" style="--delay: -2.9s" />
-        <OrbitSpark :transform="`translate(${point(1.9)}) scale(.76)`" style="--delay: -0.3s" />
-        <OrbitSpark :transform="`translate(${point(0.34)}) scale(.68)`" style="--delay: -4.5s" />
+        <OrbitSpark :transform="`translate(${point(2.4)}) scale(.58)`" style="--delay: -2.9s;" />
+        <OrbitSpark :transform="`translate(${point(1.9)}) scale(.76)`" style="--delay: -0.3s;" />
+        <OrbitSpark :transform="`translate(${point(0.34)}) scale(.68)`" style="--delay: -4.5s;" />
       </g>
     </g>
   </svg>

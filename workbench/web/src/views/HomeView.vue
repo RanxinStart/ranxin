@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { AppWindow, GitBranch, LayoutGrid, List, Network, PanelRight, Search } from "@lucide/vue";
+import {
+  AppWindow,
+  GitBranch,
+  Layers3,
+  LayoutGrid,
+  List,
+  Network,
+  PanelRight,
+  Search,
+} from "@lucide/vue";
 import { useIntervalFn, useStorage } from "@vueuse/core";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, type Ref, ref } from "vue";
 import { errorMessage, fetchMap } from "@/api";
@@ -153,6 +162,12 @@ useIntervalFn(() => {
         </button>
       </div>
       <nav aria-label="项目工具" class="ml-auto flex flex-wrap items-center gap-1 text-xs">
+        <RouterLink
+          :to="{ path: '/registry', query: { dependencies: '1' } }"
+          class="flex h-8 items-center gap-1 rounded-md px-2 hover:bg-accent-soft hover:text-accent"
+        >
+          <Layers3 :size="15" />依赖总览</RouterLink
+        >
         <RouterLink
           :to="{ path: '/registry', query: { project: project || undefined } }"
           class="flex h-8 items-center gap-1 rounded-md px-2 hover:bg-accent-soft hover:text-accent"

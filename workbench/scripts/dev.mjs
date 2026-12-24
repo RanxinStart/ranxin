@@ -64,12 +64,7 @@ async function main() {
     // 首次编译较久，启动前再检查一次，避免接管期间启动的服务。
     await checkDesktopPorts(DEV_UI_PORT, DEV_API_PORT);
     start("server", process.execPath, ["--watch", "server/src/index.ts"], root);
-    start(
-      "web",
-      process.execPath,
-      [join(root, "node_modules", "vite", "bin", "vite.js")],
-      join(root, "web"),
-    );
+    start("web", process.execPath, ["run", "dev"], join(root, "web"));
     if (!(await ready())) {
       if (!stopping) throw new Error("等待工作台开发服务就绪超时");
       return;

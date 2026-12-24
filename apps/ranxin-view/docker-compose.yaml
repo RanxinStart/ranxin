@@ -2,8 +2,8 @@ services:
   web:
     container_name: ranxinview-web
     build:
-      context: ./web
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: apps/ranxin-view/web/Dockerfile
     restart: unless-stopped
 
   server:

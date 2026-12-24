@@ -195,7 +195,6 @@ const searchText = ref("");
 const searchInputRef = ref<HTMLInputElement>();
 const BATCH_SIZE = 20;
 const displayedItems = ref<GameItem[]>([]);
-const listContainerRef = ref<HTMLElement>();
 
 let isUpdating = false;
 function updateDisplayedItems() {

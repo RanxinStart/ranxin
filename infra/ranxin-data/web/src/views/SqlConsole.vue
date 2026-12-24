@@ -474,7 +474,7 @@ function escapeHtml(s: string): string {
 async function loadAssets() {
   try {
     const res = await assetApi.list()
-    assets.value = Array.isArray(res) ? res : (res.data || [])
+    assets.value = res || []
   } catch (e) {
     console.error('load assets failed', e)
   }

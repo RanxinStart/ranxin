@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, FolderKanban, Globe2, Image, ImageOff } from "@lucide/vue";
-import { useNow } from "@vueuse/core";
+import { useIntervalFn, useNow } from "@vueuse/core";
 import { computed, defineAsyncComponent, inject, type Ref, ref, watch } from "vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
@@ -27,7 +27,7 @@ const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 const art = usePreference("ranxin:v5:desktop:illustration", true);
 const failed = ref(false);
-const now = useNow({ interval: 30000 });
+const now = useNow({ scheduler: (update) => useIntervalFn(update, 30000) });
 const greeting = computed(() => {
   const hour = now.value.getHours();
   return hour < 5

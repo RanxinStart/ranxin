@@ -1,4 +1,7 @@
 env = false
 
+[install]
+registry = "https://registry.npmjs.org/"
+
 [run]
 bun = true

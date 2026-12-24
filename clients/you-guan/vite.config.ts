@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import { name } from "./package.json";
+import { name } from "./package.json" with { type: "json" };
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import vueJsx from "@vitejs/plugin-vue-jsx";

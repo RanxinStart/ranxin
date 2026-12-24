@@ -20,7 +20,9 @@ services:
     networks: [ranxin-network]
 
   web:
-    build: ./web
+    build:
+      context: ../..
+      dockerfile: apps/ranxin-skill/web/Dockerfile
     container_name: ranxin-skill-web
     restart: unless-stopped
     healthcheck:

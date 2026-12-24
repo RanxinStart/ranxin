@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowUpRight, Folder, RefreshCw, Search } from "@lucide/vue";
+import { ArrowLeft, ArrowUpRight, Folder, Layers3, RefreshCw, Search } from "@lucide/vue";
 import type { Registry } from "@shared/registry";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -7,6 +7,7 @@ import { errorMessage } from "@/api";
 import { loadRegistry } from "@/apiRegistry";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
+import DependencyOverview from "@/components/project/DependencyOverview.vue";
 import { managementRequest, useServices } from "@/components/services/api";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { renderPrompt } from "@/lib/promptTemplates";
@@ -17,6 +18,7 @@ const catalog = ref<Registry>();
 const loading = ref(false),
   error = ref(""),
   query = ref("");
+const dependenciesOpen = ref(route.query.dependencies === "1");
 const filter = ref(route.query.filter === "todos" ? "todos" : "");
 const states = { active: "维护中", paused: "已暂停", archived: "已归档" };
 const links = { map: "地图", git: "变更", jobs: "任务", services: "服务" };
@@ -69,6 +71,19 @@ watch(
     showDetail.value = Boolean(path);
   },
 );
+watch(
+  () => route.query.dependencies,
+  (value) => {
+    dependenciesOpen.value = value === "1";
+  },
+);
+function closeDependencies() {
+  dependenciesOpen.value = false;
+  if (route.query.dependencies) {
+    const { dependencies: _dependencies, ...query } = route.query;
+    void router.replace({ query });
+  }
+}
 function showList() {
   candidatesOpen.value = false;
   showDetail.value = false;
@@ -126,43 +141,52 @@ onMounted(refresh);
 <template>
   <AppWorkspace label="项目管理" :scroll="false">
     <template #toolbar>
-      <label
-        class="flex h-8 min-w-0 flex-[1_1_10rem] items-center gap-1.5 rounded-lg border border-line bg-surface px-2 focus-within:border-accent"
-      >
-        <Search :size="15" class="shrink-0 text-ink-soft" />
-        <input
-          v-model="query"
-          type="search"
-          aria-label="筛选项目"
-          placeholder="项目、路径或待办"
-          class="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-          @focus="showList"
+      <template v-if="!dependenciesOpen">
+        <label
+          class="flex h-8 min-w-0 flex-[1_1_10rem] items-center gap-1.5 rounded-lg border border-line bg-surface px-2 focus-within:border-accent"
         >
-      </label>
-      <SearchSelect
-        v-model="filter"
-        size="compact"
-        class="max-w-36"
-        aria-label="管理筛选"
-        :options="filters"
-        @change="showList"
-      />
-      <button
-        type="button"
-        title="刷新项目"
-        aria-label="刷新项目"
-        class="ml-auto grid size-8 shrink-0 place-items-center rounded-md hover:bg-accent-soft hover:text-accent"
-        :disabled="loading"
-        @click="refresh"
-      >
-        <RefreshCw :size="15" :class="{ 'motion-safe:animate-spin': loading }" />
+          <Search :size="15" class="shrink-0 text-ink-soft" />
+          <input
+            v-model="query"
+            type="search"
+            aria-label="筛选项目"
+            placeholder="项目、路径或待办"
+            class="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+            @focus="showList"
+          >
+        </label>
+        <SearchSelect
+          v-model="filter"
+          size="compact"
+          class="max-w-36"
+          aria-label="管理筛选"
+          :options="filters"
+          @change="showList"
+        />
+        <button
+          type="button"
+          title="刷新项目"
+          aria-label="刷新项目"
+          class="ml-auto grid size-8 shrink-0 place-items-center rounded-md hover:bg-accent-soft hover:text-accent"
+          :disabled="loading"
+          @click="refresh"
+        >
+          <RefreshCw :size="15" :class="{ 'motion-safe:animate-spin': loading }" />
+        </button>
+        <CopyInstruction
+          label="复制新建指令"
+          :instruction="request(renderPrompt('project-create'))"
+        />
+        <button type="button" class="btn-quiet" @click="dependenciesOpen = true">
+          <Layers3 :size="16" aria-hidden="true" />依赖总览
+        </button>
+      </template>
+      <button v-else type="button" class="btn-quiet" @click="closeDependencies">
+        <ArrowLeft :size="16" aria-hidden="true" />返回项目管理
       </button>
-      <CopyInstruction
-        label="复制新建指令"
-        :instruction="request(renderPrompt('project-create'))"
-      />
     </template>
-    <div class="flex h-full min-h-0 flex-col">
+    <DependencyOverview v-if="dependenciesOpen" />
+    <div v-else class="flex h-full min-h-0 flex-col">
       <div
         v-if="error"
         role="alert"
@@ -334,7 +358,7 @@ onMounted(refresh);
         </section>
       </div>
     </div>
-    <template #status>
+    <template v-if="!dependenciesOpen" #status>
       <span v-if="catalog">{{ entries.length }} 个项目 · {{ pending }} 项待办</span>
       <button
         v-if="catalog"

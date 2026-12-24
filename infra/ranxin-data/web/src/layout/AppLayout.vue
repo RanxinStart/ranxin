@@ -133,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { Database, Terminal, Download, Upload, Shield, LogOut } from 'lucide-vue-next'
+import { Database, Terminal, Download, Upload, Shield, LogOut } from '@lucide/vue'
 import { currentUser, logout } from '@/auth'
 
 const menu = [

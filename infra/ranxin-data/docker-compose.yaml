@@ -73,8 +73,8 @@ services:
   # ------------------------------------------------------------
   db-admin-web:
     build:
-      context: ./web
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: infra/ranxin-data/web/Dockerfile
     container_name: ranxin-db-admin-web
     restart: unless-stopped
     environment:
