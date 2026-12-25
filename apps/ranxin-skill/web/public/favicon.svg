@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Ranxin 技能库</title>
+  <rect width="32" height="32" rx="8" fill="#225D74" />
+  <path d="M16 6.5 25 11.5 16 16.5 7 11.5 16 6.5Z" fill="#fff" opacity=".95" />
+  <path
+    d="m7 16 9 5 9-5"
+    fill="none"
+    stroke="#B9E3F0"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="m7 20.5 9 5 9-5"
+    fill="none"
+    stroke="#B9E3F0"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity=".65"
+  />
+</svg>

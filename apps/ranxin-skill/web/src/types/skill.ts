@@ -50,3 +50,6 @@ export type ArchivedSkillDto = {
   active_version: string | null;
   archived_at: string;
 };
+
+export type SkillTab = "catalog" | "drafts" | "archived";
+export type CatalogLayout = "grid" | "list";

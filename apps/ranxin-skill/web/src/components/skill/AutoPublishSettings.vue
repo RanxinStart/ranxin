@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Zap } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { getAutoPublish, message, updateAutoPublish } from "@/api";
@@ -53,17 +54,20 @@ onMounted(load);
 </script>
 
 <template>
-  <section
-    class="grid gap-2 rounded-3xl border-2 border-line bg-candy-mint p-4"
-    aria-label="发布设置"
-  >
+  <section class="surface-panel px-5 py-4" aria-label="发布设置">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-semibold">自动发布新草稿</h2>
-        <p class="mt-1 text-sm text-copy">
-          适用于所有文件夹。启用后，新版本通过校验即成为默认版本。
-        </p>
+      <div class="flex items-start gap-3">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+          <Zap :size="17" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold">自动发布新草稿</h2>
+          <p class="mt-1 text-xs text-muted">
+            全局生效，仅作用于之后产生的新草稿；开启前需要二次确认并写入审计。
+          </p>
+        </div>
       </div>
+
       <button
         v-if="enabled !== undefined"
         type="button"
@@ -71,23 +75,32 @@ onMounted(load);
         aria-label="自动发布新草稿"
         :aria-checked="enabled"
         :disabled="busy"
-        class="rounded-full border border-line bg-cream px-3 py-2 text-sm font-medium"
-        :class="{ 'bg-leaf text-moss': enabled }"
+        class="inline-flex items-center gap-2.5 rounded-full border px-2 py-1 text-xs font-medium transition-colors"
+        :class="
+          enabled ? 'border-good/30 bg-good-soft text-good' : 'border-line bg-soft text-muted'
+        "
         @click="toggle"
       >
-        {{ enabled ? "已启用" : "已关闭" }}
+        <span class="px-1">{{ enabled ? "已启用" : "已关闭" }}</span>
+        <span class="relative h-5 w-9 rounded-full" :class="enabled ? 'bg-good' : 'bg-line'">
+          <span
+            class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform duration-150"
+            :class="{ 'translate-x-4': enabled }"
+          />
+        </span>
       </button>
+
       <button
         v-else-if="error"
         type="button"
-        class="rounded-full border border-line bg-cream px-3 py-2 text-sm"
+        class="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-soft"
         :disabled="busy"
         @click="load"
       >
         重试
       </button>
-      <p v-else role="status" class="text-sm text-copy">正在读取设置…</p>
+      <p v-else role="status" class="text-xs text-muted">正在读取设置…</p>
     </div>
-    <p v-if="error" role="alert" class="text-sm text-warn">{{ error }}</p>
+    <p v-if="error" role="alert" class="mt-2 text-xs text-bad">{{ error }}</p>
   </section>
 </template>

@@ -12,6 +12,7 @@
     "lint": "biome check .",
     "typecheck": "vue-tsc --build",
     "check": "biome check . && vue-tsc --build",
+    "test": "bun test tests",
     "build": "vite build",
     "preview": "vite preview"
   },
