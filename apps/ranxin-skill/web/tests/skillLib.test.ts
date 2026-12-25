@@ -24,17 +24,17 @@ function release(name: string, version: string, tagIds: string[], description = 
 }
 
 describe("Copy 使用此技能指令", () => {
-  it("包含主技能自检、精确版本拉取与 Windows 命令", () => {
-    const prompt = buildUseSkillPrompt(
-      { name: "ranxin-deploy", version: "1.2.3", description: "部署检查" },
-      "https://skill.example.com/",
+  it("生成一句话技能调用指令，不含安装提示与执行步骤", () => {
+    const prompt = buildUseSkillPrompt({
+      name: "ranxin-deploy",
+      version: "1.2.3",
+      description: "部署检查",
+    });
+    expect(prompt).toBe(
+      "请用 ranxin-skill（Ranxin 技能库）里的「ranxin-deploy」技能（版本 1.2.3）帮我处理当前任务。",
     );
-    expect(prompt).toContain("GET https://skill.example.com/skill/install");
-    expect(prompt).toContain("type=skill.install");
-    expect(prompt).toContain("bash ./scripts/agent-call.sh --prepare ranxin-deploy 1.2.3");
-    expect(prompt).toContain("& ./scripts/agent-call.ps1 --prepare ranxin-deploy 1.2.3");
-    expect(prompt).toContain("技能简介：部署检查");
-    expect(prompt).toContain("config/config.json");
+    expect(prompt).not.toContain("/skill/install");
+    expect(prompt).not.toContain("--prepare");
   });
 
   it("主技能安装指令指向标准安装清单地址", () => {

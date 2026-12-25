@@ -108,7 +108,7 @@ function tileStyle(tags: string[]) {
               : 'btn-primary'
           "
           :aria-label="`Copy 使用此技能：${release.name}`"
-          :title="`复制 ${release.name} ${release.version} 的完整 Agent 使用指令`"
+          :title="`复制 ${release.name} ${release.version} 的调用指令`"
           @click="emit('copy', release)"
         >
           <Check

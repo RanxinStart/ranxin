@@ -102,7 +102,7 @@ async function saveTagChanges() {
           class="rounded-md border border-white/15 px-2 py-1 text-[11px] text-slate-300 hover:bg-white/10"
           @click="emit('copy', release)"
         >
-          复制完整使用步骤
+          复制调用指令
         </button>
       </div>
       <div

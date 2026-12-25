@@ -25,7 +25,7 @@ export function useSkillCopy(notice: Ref<string>) {
   }
 
   async function copySkill(release: ReleaseDto) {
-    const prompt = buildUseSkillPrompt(release, window.location.origin);
+    const prompt = buildUseSkillPrompt(release);
     if (await deliver(prompt)) {
       copiedKey.value = `${release.name}@${release.version}`;
       copyTimer.start();
