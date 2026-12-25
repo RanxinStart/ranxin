@@ -56,10 +56,10 @@
       "visualHash": "b7d73399a5ad450215a93e3750296958570ee7d9132b91b03fd2b7f3888912fc"
     },
     "root-agents": {
-      "currentVersion": "1.28",
+      "currentVersion": "1.29",
       "source": "AGENTS.md",
-      "sourceHash": "21ddb572fc721a723c209d46e5889783c8d32fd6f84b6653291a13acfcabfa28",
-      "visualHash": "2a9b2cda77aa742ee22fca8aa69dc8ac076e1607bf41119a7c1fcb8ff97ee82f"
+      "sourceHash": "fb75b4778c04f10adfd46a3e507c15a3105122f763d6b7ac3f272744f31929e0",
+      "visualHash": "be83bf5a8f5c2e3c0e89b79124ae7ed7016f6c0a91a0c6df05042adc1643012e"
     },
     "workbench-local": {
       "currentVersion": "1.37",
@@ -134,10 +134,10 @@
       "visualHash": "efc6ac19e86da746c5e4cdb8743be22885844f58cd0ffe74cd0b89bf8d95a53a"
     },
     "frontend-styles": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/standards/frontend-styles.md",
-      "sourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514",
-      "visualHash": "bc6b8846c574d0055d1d31fd8e3c6616d7e09d566d5a6535d2a059f5ad240bb8"
+      "sourceHash": "5996f907f11858c7479adc7916184dabb82ebabd4a8b0fc447e175edbff6e639",
+      "visualHash": "81be319dced968194cc78b04b2981001d6ed176a410707dcdf47d2432bad7a55"
     },
     "frontend-config": {
       "currentVersion": "1.5",
@@ -278,7 +278,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "2c3d3fb97319da3a957e7705e6fbe843136209081f2415f50a580a48ad73c478",
+  "catalogHash": "f85e10f9a6916b60465d2fe3e11facbe1d414e137e603ac056c569dc3fa48f63",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

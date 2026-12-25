@@ -214,7 +214,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "21ddb572fc721a723c209d46e5889783c8d32fd6f84b6653291a13acfcabfa28"
+        "reviewedSourceHash": "fb75b4778c04f10adfd46a3e507c15a3105122f763d6b7ac3f272744f31929e0"
       }
     },
     {
@@ -490,7 +490,7 @@
       "source": "docs/standards/frontend-styles.md",
       "title": "前端样式与 UI 组件规范",
       "category": "前端工程规范",
-      "purpose": "Tailwind v4 样式按组件、模板和 CSS 分层复用，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
+      "purpose": "Tailwind v4 样式分层复用，同构列表按 item min/max 宽度自动布局，Reka UI 提供交互原语。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "frontend-implementation",
@@ -505,7 +505,7 @@
           "motion-performance",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "221ec9ba125ebb6df3dd09eb84b6f45e4d3abcef8de5899dd7fe05cb28ec5514"
+        "reviewedSourceHash": "5996f907f11858c7479adc7916184dabb82ebabd4a8b0fc447e175edbff6e639"
       }
     },
     {

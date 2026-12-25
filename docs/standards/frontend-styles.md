@@ -16,6 +16,42 @@
 - 页面整体布局、只使用一次的结构和仅工具类相同的片段保留在模板中。已有匹配组件或其他规范要求使用组件时，按对应规则执行。
 - 主题令牌放在 `@theme`。全局基础样式及须在多个组件上统一生效的选择器规则放在样式入口或其导入文件。组件专属的选择器和关键帧按下节处理。
 
+## 同构列表的 min / max 自适应布局
+
+适用于卡片流、应用 / 技能磁贴、同构信息块等「每行可排多个 item」的列表。单列纵向流（表格行、消息流）、顶部导航、表单字段行与固定比例仪表盘拼版不适用本条。
+
+- **[NEVER]** 不用百分比宽度或固定列数切分 item 宽度，例如 `w-1/3`、`width: 33.33%`、`grid-cols-3 lg:grid-cols-4`、`repeat(3, 1fr)`，也不靠 `@media` / 断点变体写死「某屏幕每行 N 个」。
+- **[ALWAYS]** item 显式声明固定长度单位的 `min-width` 与 `max-width`（`min < max`，单位用 `rem` 或 `px`），容器使用自动换行或自动填充布局，每行容纳多少个 item 由容器当前实际可用宽度自动算出，不写死列数。
+- **[ALWAYS]** item 的最小宽度写成 `min-width: min(<期望最小宽度>, 100%)`。其中 `100%` 只是容器比 item 还窄时的防横向溢出保护，不是按百分比分配 item 宽度；不要在 item 上另写 `w-full` 或 `min-w-0` 把该最小宽度抵消掉。
+
+推荐写法（按场景二选一）：
+
+1. **Flex 自动换行（首选，item 直接持有 min / max，最后一行不会拉成通栏）：**
+
+   ```css
+   .auto-item-list {
+     display: flex;
+     flex-wrap: wrap;
+     align-items: stretch; /* 同行 item 等高 */
+     justify-content: flex-start;
+     gap: 0.875rem;
+   }
+   .auto-item-list > * {
+     flex: 1 1 20rem;              /* 以期望最小宽度为基准弹性伸缩 */
+     min-width: min(20rem, 100%);  /* 期望最小宽度，窄于它时防溢出 */
+     max-width: 27rem;             /* 最大宽度上限 */
+   }
+   ```
+
+   Tailwind v4 工具类等价写法：容器 `flex flex-wrap items-stretch gap-3.5`，item `flex-[1_1_20rem] min-w-[min(20rem,100%)] max-w-[27rem]`。
+
+2. **Grid 自动填充（需要严格网格轨道对齐时）：** `grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 27rem))`，轨道数由 `auto-fill` 按最小宽度自动计算，不再叠加 `grid-cols-*` 断点列数类。
+
+阈值与验收：
+
+- 数值按内容定，不把示例的 `20rem / 27rem` 当全仓固定值：`min-width` 取 item 标题与主操作按钮不挤压换行错位的最低舒适宽度；`max-width` 取阅读行宽不失控的上限（一般取最小宽度的 1.2–1.5 倍）。
+- 验收时至少在 2 种以上容器宽度（含窄屏）实测：每行 item 数随宽度连续增减；item 计算宽度落在 `[min-width, max-width]` 区间内（极窄屏触发 `100%` 保护除外）；最后一行不足一整行时 item 不宽于 `max-width` 且同行等高；390px 视口无横向页面溢出。
+
 ## Vue 局部样式
 
 只有工具类和已有主题令牌难以清楚表达的组件专属样式才使用 `<style scoped>`，例如组件专用关键帧、复杂关系选择器、浏览器伪元素或必须命中的第三方 DOM 选择器。保持选择器与作用域尽可能小。全局令牌、全局基础规则及跨组件共享 CSS 放在样式入口或其导入文件。可用现有工具类表达的间距、颜色、排版和布局直接写工具类。
