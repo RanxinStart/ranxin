@@ -1,0 +1,17 @@
+[package]
+name = "rx"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Preview command output and search the saved log by ID without rerunning the command."
+license = "MIT"
+repository = "https://github.com/RanxinStart/rx"
+readme = "README.md"
+publish = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
