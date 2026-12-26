@@ -42,65 +42,111 @@ const bands = [
     embers: dust(far, 36, 12),
   },
 ];
+
+function arcPath(band: typeof near) {
+  return `M${point(band.start)} A${rx} ${ry} 0 0 0 ${point(band.start - Math.PI)}`;
+}
 </script>
 <template>
-  <svg
-    aria-hidden="true"
-    class="absolute inset-0 size-full text-[#7764a8] max-[939px]:opacity-40 dark:text-[#c4cfff]"
-    viewBox="0 0 1600 900"
-    fill="none"
-    preserveAspectRatio="none"
-  >
-    <defs>
-      <linearGradient id="sky-ring" gradientUnits="userSpaceOnUse" x1="-800" x2="800">
-        <stop stop-color="#859fea" stop-opacity=".5" />
-        <stop offset=".16" stop-color="#c5a7ff" />
-        <stop offset=".35" stop-color="#92b9ff" stop-opacity=".65" />
-        <stop offset=".6" stop-color="#c6adff" stop-opacity=".25" />
-        <stop offset=".84" stop-color="#9fb9ff" stop-opacity=".45" />
-        <stop offset="1" stop-color="#e5c5f9" />
-      </linearGradient>
-      <filter id="sky-halo">
-        <feGaussianBlur stdDeviation="7" />
-      </filter>
-      <path
-        v-for="band in bands"
-        :id="band.id"
-        :key="band.id"
-        pathLength="1920"
-        :d="`M${point(band.start)} A${rx} ${ry} 0 0 0 ${point(band.start - Math.PI)}`"
-      />
-    </defs>
-    <g transform="translate(800 450) rotate(-14)">
-      <g v-for="band in bands" :key="band.id" :class="band.id">
-        <g stroke="url(#sky-ring)">
-          <g filter="url(#sky-halo)">
-            <use v-if="band.id === near.id" href="#sky-arc" stroke-width="34" opacity=".065" />
-            <use :href="`#${band.id}`" stroke-width="10" opacity=".16" />
+  <!-- 静态星尘与高斯光晕独立成层，由浏览器缓存为纹理；动画层只重绘少量流光路径。 -->
+  <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+    <svg
+      aria-hidden="true"
+      class="ring-layer text-[#7764a8] max-[939px]:opacity-40 dark:text-[#c4cfff]"
+      viewBox="0 0 1600 900"
+      fill="none"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id="sky-ring" gradientUnits="userSpaceOnUse" x1="-800" x2="800">
+          <stop stop-color="#859fea" stop-opacity=".5" />
+          <stop offset=".16" stop-color="#c5a7ff" />
+          <stop offset=".35" stop-color="#92b9ff" stop-opacity=".65" />
+          <stop offset=".6" stop-color="#c6adff" stop-opacity=".25" />
+          <stop offset=".84" stop-color="#9fb9ff" stop-opacity=".45" />
+          <stop offset="1" stop-color="#e5c5f9" />
+        </linearGradient>
+        <filter id="sky-halo">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
+        <path
+          v-for="band in bands"
+          :id="band.id"
+          :key="band.id"
+          pathLength="1920"
+          :d="arcPath(band)"
+        />
+      </defs>
+      <g transform="translate(800 450) rotate(-14)">
+        <g v-for="band in bands" :key="band.id" :class="band.id">
+          <g stroke="url(#sky-ring)">
+            <g filter="url(#sky-halo)">
+              <use v-if="band.id === near.id" href="#sky-arc" stroke-width="34" opacity=".065" />
+              <use :href="`#${band.id}`" stroke-width="10" opacity=".16" />
+            </g>
+            <use :href="`#${band.id}`" stroke-width="1.2" opacity=".48" />
           </g>
-          <use :href="`#${band.id}`" stroke-width="1.2" opacity=".48" />
-        </g>
-        <g stroke-linecap="round" stroke="currentColor">
-          <path :d="band.haze" opacity=".35" />
-          <path :d="band.flecks" stroke-width="1.5" opacity=".58" />
-          <use :href="`#${band.id}`" class="flow" y="-4" stroke-width="1.6" opacity=".68" />
-          <use :href="`#${band.id}`" class="flow inner" y="6" stroke-width="1.4" opacity=".55" />
-          <g stroke-width="2" opacity=".77" class="stroke-[#b78b63] dark:stroke-[#ffdfbf]">
-            <path :d="band.embers" />
-            <use :href="`#${band.id}`" class="flow warm" y="2" />
+          <g stroke-linecap="round" stroke="currentColor">
+            <path :d="band.haze" opacity=".35" />
+            <path :d="band.flecks" stroke-width="1.5" opacity=".58" />
+            <g stroke-width="2" opacity=".77" class="stroke-[#b78b63] dark:stroke-[#ffdfbf]">
+              <path :d="band.embers" />
+            </g>
           </g>
         </g>
       </g>
-      <g class="hidden text-[#9584b4] @min-[940px]:block dark:text-[#d4ccff]">
-        <OrbitSpark :transform="`translate(${point(2.4)}) scale(.58)`" style="--delay: -2.9s;" />
-        <OrbitSpark :transform="`translate(${point(1.9)}) scale(.76)`" style="--delay: -0.3s;" />
-        <OrbitSpark :transform="`translate(${point(0.34)}) scale(.68)`" style="--delay: -4.5s;" />
+    </svg>
+    <svg
+      aria-hidden="true"
+      class="ring-layer text-[#7764a8] max-[939px]:opacity-40 dark:text-[#c4cfff]"
+      viewBox="0 0 1600 900"
+      fill="none"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <path
+          v-for="band in bands"
+          :id="`flow-${band.id}`"
+          :key="band.id"
+          pathLength="1920"
+          :d="arcPath(band)"
+        />
+      </defs>
+      <g transform="translate(800 450) rotate(-14)">
+        <g v-for="band in bands" :key="band.id" :class="band.id">
+          <g stroke-linecap="round" stroke="currentColor">
+            <use :href="`#flow-${band.id}`" class="flow" y="-4" stroke-width="1.6" opacity=".68" />
+            <use
+              :href="`#flow-${band.id}`"
+              class="flow inner"
+              y="6"
+              stroke-width="1.4"
+              opacity=".55"
+            />
+            <use
+              :href="`#flow-${band.id}`"
+              class="flow warm stroke-[#b78b63] dark:stroke-[#ffdfbf]"
+              y="2"
+              stroke-width="2"
+              opacity=".77"
+            />
+          </g>
+        </g>
+        <g class="hidden text-[#9584b4] @min-[940px]:block dark:text-[#d4ccff]">
+          <OrbitSpark :transform="`translate(${point(2.4)}) scale(.58)`" style="--delay: -2.9s;" />
+          <OrbitSpark :transform="`translate(${point(1.9)}) scale(.76)`" style="--delay: -0.3s;" />
+          <OrbitSpark :transform="`translate(${point(0.34)}) scale(.68)`" style="--delay: -4.5s;" />
+        </g>
       </g>
-    </g>
-  </svg>
+    </svg>
+  </div>
 </template>
 <style scoped>
-svg {
+.ring-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   mask-image: radial-gradient(ellipse 29% 34% at 23% 34%, #0003 38%, #000 90%);
 }
 .sky-edge {
