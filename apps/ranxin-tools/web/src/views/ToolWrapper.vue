@@ -8,6 +8,7 @@ const props = defineProps<{
 
 const tool = computed(() => toolsRegistry[props.id]);
 const isFullscreen = computed(() => tool.value?.fullscreen === true);
+const isWide = computed(() => tool.value?.wide === true);
 const ToolComponent = computed(() => {
   if (!tool.value) return null;
   return defineAsyncComponent(tool.value.component);
@@ -17,7 +18,13 @@ const ToolComponent = computed(() => {
 <template>
   <div
     class="relative w-full"
-    :class="isFullscreen ? 'h-full max-w-none' : 'mx-auto mt-10 max-w-[1200px]'"
+    :class="
+      isFullscreen
+        ? 'h-full max-w-none'
+        : isWide
+          ? 'w-full max-w-none'
+          : 'mx-auto mt-10 max-w-[1200px]'
+    "
   >
     <div v-if="!tool" class="glass-card mt-16 w-full px-8 py-16 text-center">
       <h2 class="mb-4 font-serif text-2xl tracking-[0.06em] text-ink">似乎找不到你想要的工具呢…</h2>
@@ -31,10 +38,16 @@ const ToolComponent = computed(() => {
     </div>
 
     <div v-else class="animate-slide-up w-full" :class="isFullscreen ? 'h-full' : ''">
-      <div v-if="!isFullscreen" class="mb-8">
-        <div class="mb-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div v-if="!isFullscreen" :class="isWide ? 'mb-2' : 'mb-8'">
+        <div
+          class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+          :class="isWide ? 'mb-1.5' : 'mb-3'"
+        >
           <div>
-            <h2 class="font-serif text-[26px] font-semibold tracking-[0.05em] text-ink">
+            <h2
+              class="font-serif font-semibold tracking-[0.05em] text-ink"
+              :class="isWide ? 'text-lg' : 'text-[26px]'"
+            >
               {{ tool.name }}
             </h2>
             <p class="mt-1.5 text-xs tracking-[0.02em] text-ink-dim">{{ tool.description }}</p>

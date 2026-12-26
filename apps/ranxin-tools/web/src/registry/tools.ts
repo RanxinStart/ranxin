@@ -6,6 +6,8 @@ export interface ToolDefinition {
   description: string;
   /** 使用整个视口，隐藏外壳页头/页脚/标题区 */
   fullscreen?: boolean;
+  /** 放宽外壳 1280/1200px 最大宽度限制，适配超宽屏工作台类工具 */
+  wide?: boolean;
   component: () => Promise<{ default: Component }>;
 }
 
@@ -26,6 +28,7 @@ export const toolsRegistry: Record<string, ToolDefinition> = {
     id: "gilbert-obfuscator",
     name: "Gilbert 图片混淆器",
     description: "基于 Gilbert 曲线的图片像素混淆与还原（通用格式兼容），全程本地处理",
+    wide: true,
     component: () => import("@/tools/GilbertObfuscator/GilbertObfuscatorTool.vue"),
   },
   "config-hub": {
