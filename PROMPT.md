@@ -1,0 +1,1 @@
+普通非交互命令用 `rx <命令> [参数]`，例如 `rx git status --short`。管道和 PowerShell 内置命令用 `rx shell '完整命令'`。先看 exit 和预览。truncated=yes 时按需用 `rx show ID --grep "关键词" -C 3`、`rx show ID --lines 20:60` 或 `rx show ID --tail 50` 回查，确需全文才用 `rx show ID --all`。partial=yes 表示原文有缺失，id=- 表示未缓存。不要为查看日志重跑命令，不要嵌套 rx。交互、二进制和涉及凭证的操作不用 rx，始终避免输出敏感内容。rx 未安装时直接运行原命令并限制输出。
