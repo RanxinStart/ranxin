@@ -1,7 +1,7 @@
 use std::{
     env, fs,
     hash::{BuildHasher, RandomState},
-    io::{self, Write},
+    io::{self, BufRead, BufReader, Read, Write},
     path::PathBuf,
     time::{Duration, SystemTime},
 };
@@ -30,8 +30,8 @@ fn prune(incoming: usize) -> io::Result<()> {
         let name = e.file_name();
         if !name
             .to_string_lossy()
-            .strip_suffix(".log")
-            .is_some_and(valid)
+            .rsplit_once('.')
+            .is_some_and(|(id, ext)| valid(id) && matches!(ext, "rx" | "log"))
             || !e.file_type().is_ok_and(|f| f.is_file())
         {
             continue;
@@ -51,7 +51,7 @@ fn prune(incoming: usize) -> io::Result<()> {
     Ok(())
 }
 
-pub fn save(text: &str) -> io::Result<String> {
+pub fn save(text: &str, details: &str) -> io::Result<String> {
     let path = dir()?;
     let mut dirs = fs::DirBuilder::new();
     dirs.recursive(true);
@@ -61,10 +61,11 @@ pub fn save(text: &str) -> io::Result<String> {
         dirs.mode(0o700);
     }
     dirs.create(&path)?;
-    prune(text.len())?;
+    prune(text.len() + details.len() + 1)?;
     let hash = RandomState::new().hash_one((std::process::id(), SystemTime::now()));
     let id = format!("{:012x}", hash & 0xffff_ffff_ffff);
-    let file = path.join(format!("{id}.log"));
+    // Keep metadata and text in one file. Old .log entries remain plain text.
+    let file = path.join(format!("{id}.rx"));
     let mut options = fs::OpenOptions::new();
     options.create_new(true).write(true);
     #[cfg(unix)]
@@ -73,7 +74,7 @@ pub fn save(text: &str) -> io::Result<String> {
         options.mode(0o600);
     }
     let mut out = options.open(&file)?;
-    if let Err(e) = out.write_all(text.as_bytes()) {
+    if let Err(e) = writeln!(out, "{details}").and_then(|_| out.write_all(text.as_bytes())) {
         drop(out);
         let _ = fs::remove_file(file);
         return Err(e);
@@ -81,11 +82,15 @@ pub fn save(text: &str) -> io::Result<String> {
     Ok(id)
 }
 
-pub fn read(id: &str) -> io::Result<String> {
+fn open(id: &str) -> io::Result<(Option<String>, BufReader<fs::File>)> {
     if !valid(id) {
         return Err(io::Error::other("invalid result ID"));
     }
-    let path = dir()?.join(format!("{id}.log"));
+    let mut path = dir()?.join(format!("{id}.rx"));
+    let legacy = !path.try_exists()?;
+    if legacy {
+        path.set_extension("log");
+    }
     let meta =
         fs::symlink_metadata(&path).map_err(|_| io::Error::other("result missing or expired"))?;
     if !meta.is_file()
@@ -94,5 +99,33 @@ pub fn read(id: &str) -> io::Result<String> {
     {
         return Err(io::Error::other("result expired or invalid"));
     }
-    fs::read_to_string(path)
+    let mut reader = BufReader::new(fs::File::open(path)?);
+    if legacy {
+        return Ok((None, reader));
+    }
+    let mut header = String::new();
+    reader.by_ref().take(256).read_line(&mut header)?;
+    if !header.ends_with('\n') || !header.starts_with("exit=") {
+        return Err(io::Error::other("invalid result header"));
+    }
+    header.pop();
+    Ok((Some(header), reader))
+}
+
+pub fn info(id: &str) -> io::Result<String> {
+    let (header, reader) = open(id)?;
+    match header {
+        Some(details) => Ok(format!("[rx id={id} {details}]")),
+        None => Ok(format!(
+            "[rx id={id} bytes={} legacy=yes]",
+            reader.get_ref().metadata()?.len()
+        )),
+    }
+}
+
+pub fn read(id: &str) -> io::Result<String> {
+    let (_, mut reader) = open(id)?;
+    let mut text = String::new();
+    reader.read_to_string(&mut text)?;
+    Ok(text)
 }

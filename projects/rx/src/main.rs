@@ -10,17 +10,20 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-type Args = std::iter::Skip<env::Args>;
+type Args = std::iter::Peekable<std::iter::Skip<env::Args>>;
 
 const HELP: &str = r#"rx — preview text commands and retrieve their output by ID
 
-  rx [--small BYTES] [--tail N] [--max-bytes N] [--no-cache] [--] COMMAND [ARGS...]
+  rx [--full | --small BYTES --tail N --max-bytes N] [--verbose] [--no-cache] [--] COMMAND [ARGS...]
   rx shell 'SCRIPT'       PowerShell on Windows, /bin/sh on Unix
+  rx show ID --info       Show execution details without the log
   rx show ID [--grep TEXT [-C N]] [--lines START:END] [--head N | --tail N]
              [--max-bytes N] [--all]
   rx prompt               Print the copyable Codex instructions
 
-Defaults: up to 2048 bytes in full, otherwise the last 5 lines (max 2048 bytes).
+Success: plain text up to 2048 bytes, otherwise the last 5 lines (max 2048 bytes).
+Failures and previews: [rx:ID EXIT LINESL …]. An ellipsis means clipped, ! means partial.
+--full prints all retained text. --verbose always prints the v0.1 header and requests an ID.
 Use --small 0 for a strict tail. Search is literal, case-sensitive, with line numbers.
 Queries return up to 8192 bytes unless --all or --max-bytes is supplied.
 Only use for non-interactive text commands without credentials. Logs expire in 24h."#;
@@ -39,6 +42,13 @@ fn number(args: &mut Args, min: usize, max: usize) -> Result<usize> {
 
 fn show(mut args: Args) -> Result<i32> {
     let id = value(&mut args)?;
+    if args.peek().map(String::as_str) == Some("--info") {
+        if args.len() != 1 {
+            return Err("--info must be used alone".into());
+        }
+        println!("{}", store::info(&id)?);
+        return Ok(0);
+    }
     let query = view::Query::parse(args)?;
     let text = store::read(&id)?;
     let (out, clipped) = query.select(&text);
@@ -67,10 +77,12 @@ fn shell(script: String) -> Command {
 }
 
 fn run() -> Result<i32> {
-    let mut args = env::args().skip(1);
-    let mut small = view::SMALL;
+    let mut args = env::args().skip(1).peekable();
+    let mut small = None;
     let mut max = None;
-    let mut tail = view::TAIL;
+    let mut tail = None;
+    let mut full = false;
+    let mut verbose = false;
     let mut cache = true;
     let mut cmd = loop {
         let Some(word) = args.next() else {
@@ -91,9 +103,11 @@ fn run() -> Result<i32> {
                 return Ok(0);
             }
             "show" => return show(args),
-            "--small" => small = number(&mut args, 0, usize::MAX)?,
+            "--full" => full = true,
+            "--verbose" => verbose = true,
+            "--small" => small = Some(number(&mut args, 0, usize::MAX)?),
             "--max-bytes" => max = Some(number(&mut args, 1, usize::MAX)?),
-            "--tail" => tail = number(&mut args, 1, usize::MAX)?,
+            "--tail" => tail = Some(number(&mut args, 1, usize::MAX)?),
             "--no-cache" => cache = false,
             "shell" => {
                 let script = value(&mut args)?;
@@ -116,6 +130,9 @@ fn run() -> Result<i32> {
             }
         }
     };
+    if full && (small.is_some() || tail.is_some() || max.is_some()) {
+        return Err("--full cannot be combined with preview limits".into());
+    }
     let (reader, writer) = io::pipe()?;
     let start = Instant::now();
     cmd.stdin(Stdio::null())
@@ -129,7 +146,7 @@ fn run() -> Result<i32> {
             } else {
                 126
             };
-            eprintln!("[rx exit={code} id=-] cannot start command: {e}");
+            eprintln!("[rx:- {code} 0L] cannot start command: {e}");
             return Ok(code);
         }
     };
@@ -149,38 +166,51 @@ fn run() -> Result<i32> {
     let log = match result {
         Ok(log) => log,
         Err(e) => {
-            eprintln!("[rx exit={code} id=-] capture failed: {e}");
+            eprintln!("[rx:- {code} 0L !] capture failed: {e}");
             return Ok(code);
         }
     };
+    let small = small.unwrap_or(view::SMALL);
+    let preview = if full {
+        log.body.as_str()
+    } else {
+        view::preview(
+            &log.body,
+            small,
+            tail.unwrap_or(view::TAIL),
+            max.unwrap_or(small.max(view::SMALL)),
+        )
+    };
+    let clipped = preview.len() < log.body.len();
+    // A complete success needs neither a header nor a log nobody can address.
+    if !verbose && code == 0 && !clipped && !log.partial {
+        io::stdout().lock().write_all(preview.as_bytes())?;
+        return Ok(code);
+    }
+    let truncated = if clipped || log.partial { "yes" } else { "no" };
+    let partial = if log.partial { " partial=yes" } else { "" };
+    let details = format!(
+        "exit={code} ms={ms} lines={} bytes={} truncated={truncated}{partial}",
+        log.lines,
+        log.body.len()
+    );
     let id = if cache {
-        store::save(&log.body).unwrap_or_else(|e| {
+        store::save(&log.body, &details).unwrap_or_else(|e| {
             eprintln!("[rx: not cached: {e}]");
             "-".into()
         })
     } else {
         "-".into()
     };
-    let preview = view::preview(
-        &log.body,
-        small,
-        tail,
-        max.unwrap_or(small.max(view::SMALL)),
-    );
-    let truncated = if preview.len() < log.body.len() || log.partial {
-        "yes"
-    } else {
-        "no"
-    };
-    let partial = if log.partial { " partial=yes" } else { "" };
     {
         let mut out = io::stdout().lock();
-        writeln!(
-            out,
-            "[rx id={id} exit={code} ms={ms} lines={} bytes={} truncated={truncated}{partial}]",
-            log.lines,
-            log.body.len()
-        )?;
+        if verbose {
+            writeln!(out, "[rx id={id} {details}]")?;
+        } else {
+            let more = if clipped { " …" } else { "" };
+            let gap = if log.partial { " !" } else { "" };
+            writeln!(out, "[rx:{id} {code} {}L{more}{gap}]", log.lines)?;
+        }
         out.write_all(preview.as_bytes())?;
     }
     Ok(code)

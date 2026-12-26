@@ -88,11 +88,12 @@ pub fn collect(mut input: impl BufRead) -> io::Result<Capture> {
             break;
         }
         lines += 1;
-        if buf.last() == Some(&b'\n') {
+        let newline = buf.last() == Some(&b'\n');
+        if newline {
             buf.pop();
-        }
-        if buf.last() == Some(&b'\r') {
-            buf.pop();
+            if buf.last() == Some(&b'\r') {
+                buf.pop();
+            }
         }
         let text;
         let line = if buf.len() > MAX_LINE {
@@ -127,7 +128,9 @@ pub fn collect(mut input: impl BufRead) -> io::Result<Capture> {
             partial = true;
         }
         body.push_str(line);
-        body.push('\n');
+        if newline || buf.len() > MAX_LINE {
+            body.push('\n');
+        }
     }
     Ok(Capture {
         body,

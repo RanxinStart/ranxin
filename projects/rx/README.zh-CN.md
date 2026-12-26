@@ -34,6 +34,7 @@ $rx = (Resolve-Path .\target\release\rx.exe).Path
 
 ```powershell
 rx git status --short
+rx --full git log -5 --oneline
 rx bun run build
 rx --small 4096 --tail 8 -- bun test
 rx --small 0 --tail 5 shell '1..100'
@@ -42,7 +43,7 @@ rx --small 0 --tail 5 shell '1..100'
 上例最后一条命令的输出示意如下。
 
 ```text
-[rx id=8a29bfb902ce exit=0 ms=240 lines=100 bytes=292 truncated=yes]
+[rx:8a29bfb902ce 0 100L …]
 96
 97
 98
@@ -50,10 +51,11 @@ rx --small 0 --tail 5 shell '1..100'
 100
 ```
 
-用本次返回的 ID 回查。并行任务的结果互不覆盖。
+状态行依次给出 ID、退出码和原始行数。`…` 表示还有未显示的内容，`!` 表示保存时有缺失，ID 为 `-` 表示没有缓存。并行任务的结果互不覆盖。
 
 ```powershell
 rx show 8a29bfb902ce --grep "45" -C 2
+rx show 8a29bfb902ce --info
 rx show 8a29bfb902ce --lines 10:25
 rx show 8a29bfb902ce --head 30
 rx show 8a29bfb902ce --tail 50 --max-bytes 4096
@@ -61,10 +63,13 @@ rx show 8a29bfb902ce --all
 ```
 
 - 默认完整返回 2048 字节以内的正文，超过时展示末 5 行。预览行数与字节数都有限制，按 UTF-8 边界裁剪。状态行单独计算。
+- 成功且结果完整时只输出正文，不写缓存。空结果保持为空。失败、截断或存储有缺失时才显示精简状态行。需要始终保留旧版状态行和 ID 时使用 `rx --verbose 命令`。
+- 已限定输出范围且需要一次看完时用 `rx --full 命令`。不能与 `--small`、`--tail` 或 `--max-bytes` 同用。仍执行脱敏和存储上限。已执行的命令用 `rx show ID --all` 回查。
+- `rx show ID --info` 只显示退出码、耗时、行数等信息。旧版缓存仍可回查，详情仅显示 ID 和字节数。
 - `--small N` 调整直返阈值，`--small 0` 强制按末行预览。预览上限默认为 2048 字节与直返阈值中的较大值，可以用 `--max-bytes N` 覆盖。
 - 执行选项写在程序名前。需要执行同名子命令时用 `rx -- show ...`。普通命令直接按参数数组启动。管道、重定向或 Shell 内置命令放进 `rx shell '...'`，仅传入可信脚本。Windows 的 shell 模式需要 PowerShell 7 的 `pwsh.exe`，Unix 使用 `/bin/sh`。
 - `rx show ID` 重现默认预览。行号从 1 开始，范围含两端。搜索按区分大小写的字面量匹配，带行号，`-C` 指定上下文行数。先选行范围，再搜索，最后取开头或末尾。无匹配时正文为空。查询默认最多 8192 字节，可用 `--max-bytes` 指定或用 `--all` 取消默认上限。
-- 直接执行时传递子进程退出码。shell 模式返回 Shell 退出码，多步脚本应显式处理失败。参数或回查错误返回 2，无法启动返回 126，找不到程序返回 127。缓存写入失败时显示 `id=-`，保留命令退出码。
+- 直接执行时传递子进程退出码。shell 模式返回 Shell 退出码，多步脚本应显式处理失败。参数或回查错误返回 2，无法启动返回 126，找不到程序返回 127。缓存写入失败时保留命令退出码。
 
 ## 数据边界
 
