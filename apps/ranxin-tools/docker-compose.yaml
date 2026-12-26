@@ -9,8 +9,8 @@
 services:
   web:
     build:
-      context: ./web
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: apps/ranxin-tools/web/Dockerfile
     container_name: tools-web
     restart: unless-stopped
 

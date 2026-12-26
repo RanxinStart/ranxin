@@ -68,7 +68,7 @@ function onCountChange(count: number) {
 
 <template>
   <!-- 外层只负责定位（居中靠右），内层再做滑入滑出动画，避免 transform 冲突 -->
-  <div class="fixed top-1/2 right-0 z-[60] select-none" style="transform: translateY(-50%)">
+  <div class="fixed top-1/2 right-0 z-[60] select-none" style="transform: translateY(-50%);">
     <!-- 展开面板 -->
     <transition name="dock-slide">
       <div

@@ -115,7 +115,7 @@
     "archify:install": "node scripts/archify.mjs install",
     "archify:scan": "node scripts/archify.mjs",
     "client:new": "bun clients/desktop-template/create.mjs",
-    "workspace:test": "bun test --timeout 30000 scripts/tests/check-plan.test.ts scripts/tests/task-context.test.ts scripts/tests/task-queue.test.ts scripts/tests/ci-changed.test.ts workbench/server/tests/baselines.test.ts",
+    "workspace:test": "bun test --timeout 30000 scripts/tests/check-dependency-catalog.test.ts scripts/tests/check-plan.test.ts scripts/tests/task-context.test.ts scripts/tests/task-queue.test.ts scripts/tests/ci-changed.test.ts workbench/server/tests/baselines.test.ts",
     "ci:changed": "bun scripts/ci-changed.ts",
     "v4:verify": "bun scripts/verify-v4.mjs"
   }

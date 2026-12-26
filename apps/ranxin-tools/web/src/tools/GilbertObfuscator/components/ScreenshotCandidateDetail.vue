@@ -166,10 +166,7 @@ function download() {
           {{ actualSize ? "拖动查看中 · 点我适应" : "1:1 像素" }}
         </button>
         <span v-if="pad && hasMissing"
-          >补白 左{{ pad.left }}
-          上{{ pad.top }}
-          右{{ pad.right }}
-          下{{ pad.bottom }}</span
+          >补白 左{{ pad.left }} 上{{ pad.top }} 右{{ pad.right }} 下{{ pad.bottom }}</span
         >
       </div>
     </div>

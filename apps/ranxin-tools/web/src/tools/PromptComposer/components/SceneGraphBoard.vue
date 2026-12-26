@@ -57,7 +57,7 @@ const emit = defineEmits<{
           stroke="transparent"
           stroke-width="12"
           class="cursor-pointer"
-          style="pointer-events: stroke"
+          style="pointer-events: stroke;"
           @click.stop="emit('removeLink', link.from, link.to)"
         />
       </g>

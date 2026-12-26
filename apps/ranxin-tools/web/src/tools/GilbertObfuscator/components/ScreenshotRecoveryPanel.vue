@@ -109,8 +109,7 @@ const iconBtn =
             只还原像素排列，缺失默认补白；框多框少几像素都能自动微调。
           </p>
           <span v-if="candidates.length" class="text-xs text-ink-dim tabular-nums truncate">
-            {{ summaryText }}
-            · 候选 {{ candidates.length }} 项
+            {{ summaryText }} · 候选 {{ candidates.length }} 项
           </span>
           <span
             v-if="immersive && (stage || busy)"

@@ -1130,7 +1130,7 @@ function fmtSigned(n: number): string {
       v-if="totalRounds > 0"
       ref="roundsTableRef"
       class="absolute opacity-0 pointer-events-none -z-10 bg-gradient-to-br from-sakura/8 to-transparent backdrop-blur-lg rounded-[3px] p-6 border border-sakura/30"
-      style="top:0;left:0;width:100%;"
+      style="top: 0; left: 0; width: 100%;"
       aria-hidden="true"
     >
       <div class="flex items-center gap-2 mb-4">

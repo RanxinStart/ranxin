@@ -105,11 +105,7 @@ export interface SceneGraphLink {
 
 /** 效果器类型：对节点链中已拼接的文本做变换 */
 export type SceneEffectKind =
-  | "no-wrap"
-  | "dedupe-lines"
-  | "merge-spaces"
-  | "yaml-array-to-json"
-  | "remove-spaces";
+  "no-wrap" | "dedupe-lines" | "merge-spaces" | "yaml-array-to-json" | "remove-spaces";
 
 /** 节点图里的一个效果器实例，与值节点共用连线与拓扑顺序 */
 export interface SceneEffectInstance {
