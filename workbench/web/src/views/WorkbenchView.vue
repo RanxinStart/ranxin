@@ -6,15 +6,15 @@ import {
   Grid2X2,
   List,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Trash2,
+  X,
 } from "@lucide/vue";
-import { refDebounced } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { deleteArchivedProjects, errorMessage, fetchProjects, setProjectStatus } from "@/api";
 import AppFolderItemMenu from "@/components/desktop/AppFolderItemMenu.vue";
+import AppFolderSearch from "@/components/desktop/AppFolderSearch.vue";
 import AppFolderSurface from "@/components/desktop/AppFolderSurface.vue";
 import { studioProjectId } from "@/components/desktop/desktopApps";
 import { deletableSelection } from "@/components/project/archiveFolder";
@@ -25,7 +25,7 @@ import StudioFolderState from "@/components/project/StudioFolderState.vue";
 import { orderStudioProjects } from "@/components/project/studioSort";
 import { useStudioTitles } from "@/composables/useStudioTitles";
 import { usePreference } from "@/lib/desktopPreferences";
-import { STATUS_CLASSES, STATUS_OPTIONS } from "@/lib/status";
+import { STATUS_CLASSES, STATUS_LABELS, STATUS_OPTIONS } from "@/lib/status";
 import ArchiveDeleteDialog from "@/popup/archive/ArchiveDeleteDialog.vue";
 import type { ArtifactStatus, ProjectSummary } from "@/types/workbench";
 
@@ -61,23 +61,44 @@ const projects = ref<ProjectSummary[]>([]);
 const loading = ref(true);
 const error = ref("");
 const search = ref("");
-const debouncedSearch = refDebounced(search, 160);
 const status = ref<"" | ArtifactStatus>("");
 const version = ref("");
 const pendingOnly = ref(false);
-const filtered = computed(() => {
-  const keyword = debouncedSearch.value.trim().toLowerCase();
-  const matches = projects.value.filter(
-    (project) =>
-      (!status.value || project.status === status.value) &&
-      (!version.value || project.versions.some((entry) => entry.key === version.value)) &&
-      (!pendingOnly.value || project.pendingCount > 0) &&
-      (!keyword || project.searchText.includes(keyword)),
-  );
-  return orderStudioProjects(matches, sortBy.value);
+const keyword = computed(() => search.value.trim().toLowerCase());
+const filterCount = computed(
+  () => Number(Boolean(status.value)) + Number(Boolean(version.value)) + Number(pendingOnly.value),
+);
+const inArchive = computed(() => view.value === "archive");
+const scoped = computed(() =>
+  projects.value.filter((project) => (project.status === "archived") === inArchive.value),
+);
+const versionLabel = computed(
+  () =>
+    scoped.value
+      .map((project) => project.versions.find((entry) => entry.key === version.value)?.label)
+      .find(Boolean) ?? version.value,
+);
+const matches = (project: ProjectSummary) =>
+  (!status.value || project.status === status.value) &&
+  (!version.value || project.versions.some((entry) => entry.key === version.value)) &&
+  (!pendingOnly.value || project.pendingCount > 0) &&
+  (!keyword.value || project.searchText.includes(keyword.value));
+const visible = computed(() => orderStudioProjects(scoped.value.filter(matches), sortBy.value));
+const resultCount = computed(() =>
+  loading.value || error.value
+    ? undefined
+    : filterCount.value || keyword.value
+      ? `${visible.value.length} / ${scoped.value.length} 项`
+      : `${scoped.value.length} 项`,
+);
+watch([search, status, version, pendingOnly, view], () => {
+  if (body.value) body.value.scrollTop = 0;
 });
+function selectView(next: StudioView) {
+  if ((next === "archive") !== inArchive.value) resetFilters();
+  view.value = next;
+}
 function resetFilters(): void {
-  search.value = "";
   status.value = "";
   version.value = "";
   pendingOnly.value = false;
@@ -104,30 +125,8 @@ const selection = ref<Set<string>>(new Set());
 const confirmOpen = ref(false);
 const archiveBusy = ref(false);
 const archiveError = ref("");
-const archivedVisible = computed(() =>
-  orderStudioProjects(
-    filtered.value.filter((p) => p.status === "archived"),
-    sortBy.value,
-  ),
-);
-const activeVisible = computed(() =>
-  orderStudioProjects(
-    filtered.value.filter((p) => p.status !== "archived"),
-    sortBy.value,
-  ),
-);
-const visible = computed(() =>
-  view.value === "archive" ? archivedVisible.value : activeVisible.value,
-);
-function selectView(next: StudioView) {
-  if (next === "archive" ? status.value !== "archived" : status.value === "archived")
-    status.value = "";
-  view.value = next;
-}
-watch(status, (value) => {
-  if (value === "archived") view.value = "archive";
-  else if (value && view.value === "archive") view.value = "folder";
-});
+const archivedVisible = computed(() => (inArchive.value ? visible.value : []));
+const activeVisible = computed(() => (inArchive.value ? [] : visible.value));
 const deletableIds = computed(() => deletableSelection(projects.value, selection.value));
 const deletableProjects = computed(() =>
   projects.value.filter((p) => deletableIds.value.includes(p.id)),
@@ -199,25 +198,24 @@ onBeforeUnmount(() => controller.abort());
 <template>
   <AppFolderSurface
     title="创作空间"
-    description="点击项目打开，右键或 Shift+F10 可归档。按 Esc 收起文件夹。"
+    description="搜索、筛选或切换项目视图。点击项目打开，右键或 Shift+F10 可归档。按 Esc 收起文件夹。"
     data-studio-surface
     :is-entry="isProjectEntry"
     @dismiss="emit('dismiss')"
   >
+    <template #search>
+      <AppFolderSearch
+        v-model="search"
+        label="搜索任务或资源"
+        placeholder="搜索任务或资源"
+        :count="resultCount"
+      />
+    </template>
     <template #toolbar>
-      <label
-        class="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-ink/6 px-3 text-ink-soft focus-within:ring-2 focus-within:ring-accent max-[360px]:px-1.5"
+      <fieldset
+        class="mr-auto flex shrink-0 rounded-full bg-ink/6 p-0.5"
+        aria-label="创作空间查看方式"
       >
-        <Search :size="15" class="hidden shrink-0 min-[360px]:block" />
-        <input
-          v-model="search"
-          placeholder="搜索"
-          type="search"
-          aria-label="搜索任务或资源"
-          class="min-w-0 flex-1 text-[13px] text-ink outline-none"
-        >
-      </label>
-      <fieldset class="flex shrink-0 rounded-full bg-ink/6 p-0.5" aria-label="创作空间查看方式">
         <button
           v-for="mode in viewModes"
           :key="mode.value"
@@ -244,50 +242,81 @@ onBeforeUnmount(() => controller.abort());
       </button>
       <button
         type="button"
-        aria-label="项目统计和状态筛选"
-        title="项目统计和状态筛选"
+        :aria-label="filterCount ? `项目筛选，已启用 ${filterCount} 项` : '项目筛选'"
+        title="项目筛选"
         :aria-expanded="filtersOpen"
-        class="relative grid size-8 shrink-0 place-items-center rounded-full hover:bg-surface/60 aria-expanded:bg-surface/70 sm:size-9"
+        class="relative grid size-8 shrink-0 place-items-center rounded-full bg-ink/6 text-ink-soft hover:bg-surface/65 aria-expanded:bg-accent-soft aria-expanded:text-accent sm:size-9"
         @click="filtersOpen = !filtersOpen"
       >
-        <SlidersHorizontal :size="16" />
+        <SlidersHorizontal :size="16" aria-hidden="true" />
         <span
-          v-if="status || version || pendingOnly"
-          class="absolute top-0.5 right-0.5 size-2 rounded-full bg-accent"
-        />
+          v-if="filterCount"
+          class="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-accent text-[10px] font-semibold text-white"
+          aria-hidden="true"
+          >{{
+            filterCount
+          }}</span
+        >
       </button>
+    </template>
+    <template v-if="!loading && !error && (filtersOpen || filterCount)" #filters>
+      <StudioFolderFilters
+        v-if="filtersOpen"
+        v-model:version="version"
+        v-model:status="status"
+        v-model:pending-only="pendingOnly"
+        :projects="scoped"
+        :archive="inArchive"
+        :filtered="filterCount > 0"
+        @clear="resetFilters"
+      />
+      <div v-else class="flex flex-wrap items-center gap-1.5 px-0.5 text-xs text-ink-soft">
+        <span class="sr-only">已启用 {{ filterCount }} 项筛选</span>
+        <button
+          v-if="status"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-accent"
+          :aria-label="`移除状态筛选：${STATUS_LABELS[status]}`"
+          @click="status = ''"
+        >
+          {{ STATUS_LABELS[status] }}<X :size="12" aria-hidden="true" />
+        </button>
+        <button
+          v-if="version"
+          type="button"
+          class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-accent"
+          :aria-label="`移除版本筛选：${versionLabel}`"
+          @click="version = ''"
+        >
+          <span class="truncate">{{ versionLabel }}</span><X
+            :size="12"
+            class="shrink-0"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          v-if="pendingOnly"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-accent"
+          aria-label="移除仅待落盘筛选"
+          @click="pendingOnly = false"
+        >
+          仅待落盘<X :size="12" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="ml-auto rounded-full px-2 py-1 text-accent hover:bg-accent-soft"
+          @click="resetFilters"
+        >
+          清除筛选
+        </button>
+      </div>
     </template>
     <div
       ref="body"
       data-studio-body
-      class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-4 sm:px-5 sm:pt-2 sm:pb-6"
-      :class="{ 'studio-icon-body': view === 'folder' }"
+      class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-1"
     >
-      <StudioFolderFilters
-        v-if="filtersOpen && !loading && !error"
-        v-model:version="version"
-        v-model:status="status"
-        v-model:pending-only="pendingOnly"
-        :projects="projects"
-      />
-      <div
-        v-if="!loading && !error && (search || status || version || pendingOnly)"
-        class="mb-3 flex items-center justify-between px-2 text-xs text-ink-soft"
-      >
-        <span role="status"
-          >{{ visible.length }}
-          /
-          {{
-            projects.filter((p) =>
-              view === "archive" ? p.status === "archived" : p.status !== "archived",
-            ).length
-          }}
-          项</span
-        >
-        <button type="button" class="p-1 text-accent hover:underline" @click="resetFilters">
-          清除筛选
-        </button>
-      </div>
       <p v-if="archiveError" class="mb-2 px-2 text-xs text-ochre" role="alert">
         {{ archiveError }}
       </p>
@@ -320,11 +349,7 @@ onBeforeUnmount(() => controller.abort());
           class="grid flex-1 place-items-center text-sm text-ink-soft"
           role="status"
         >
-          {{
-            search || status || version || pendingOnly
-              ? "没有符合条件的归档项目"
-              : "还没有归档的项目"
-          }}
+          {{ keyword || filterCount ? "没有符合条件的归档项目" : "还没有归档的项目" }}
         </p>
         <ul v-else class="flex flex-col gap-1.5" aria-label="归档项目">
           <li
@@ -363,7 +388,7 @@ onBeforeUnmount(() => controller.abort());
         v-else-if="loading || error || !activeVisible.length"
         :loading="loading"
         :error="error"
-        :filtered-out="projects.length > 0"
+        :filtered-out="scoped.length > 0 && Boolean(keyword || filterCount)"
         @retry="load"
       />
       <StudioAppFolder
@@ -427,12 +452,3 @@ onBeforeUnmount(() => controller.abort());
     @confirm="confirmDelete"
   />
 </template>
-<style scoped>
-.studio-icon-body {
-  padding-bottom: 0.5rem;
-  scrollbar-width: none;
-}
-.studio-icon-body::-webkit-scrollbar {
-  display: none;
-}
-</style>

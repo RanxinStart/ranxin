@@ -2,7 +2,11 @@ import { usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
 import { nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-export function useAppFolderMotion(dismiss: () => void, isEntry: (path: string) => boolean) {
+export function useAppFolderMotion(
+  dismiss: () => void,
+  isEntry: (path: string) => boolean,
+  explicitTrigger: () => HTMLElement | undefined,
+) {
   const router = useRouter();
   const folderPath = router.currentRoute.value.path;
   const heading = ref<HTMLElement>();
@@ -58,6 +62,7 @@ export function useAppFolderMotion(dismiss: () => void, isEntry: (path: string) 
     )
       return;
     event.preventDefault();
+    event.stopPropagation();
     fold(() => {
       void router.push(`${link.pathname}${link.search}${link.hash}`).finally(() => {
         if (router.currentRoute.value.path === folderPath) closing.value = false;
@@ -69,9 +74,15 @@ export function useAppFolderMotion(dismiss: () => void, isEntry: (path: string) 
   });
   async function restoreFocus() {
     await nextTick();
+    const opener = explicitTrigger();
+    if (opener) {
+      // 启动 App 时由目标窗口接管焦点；仅手动收起时回到启动图标。
+      if (dismissed && opener.isConnected && !opener.closest("[inert]"))
+        opener.focus({ preventScroll: true });
+      return;
+    }
     const destination = router.currentRoute.value;
     if (destination.path === folderPath) return;
-    // 切换应用时，旧窗口可能仍在退出动画中，不能把焦点还给它。
     if (isEntry(destination.path)) {
       const target = document.querySelector<HTMLElement>(
         `[data-window="${CSS.escape(destination.path)}"][data-active="true"]:not([inert])`,
@@ -97,5 +108,5 @@ export function useAppFolderMotion(dismiss: () => void, isEntry: (path: string) 
       });
     }
   }
-  return { heading, closing, onOpenChange, onAnimationEnd, launchEntry, restoreFocus };
+  return { heading, closing, fold, onOpenChange, onAnimationEnd, launchEntry, restoreFocus };
 }
