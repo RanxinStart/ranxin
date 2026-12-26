@@ -46,7 +46,7 @@ async function reveal() {
 
 async function copyPath() {
   try {
-    await copy(props.artifact.path);
+    await copy(`workbench/projects/${props.projectId}/${props.artifact.path}`);
   } catch {
     message.value = "无法复制相对路径";
   }

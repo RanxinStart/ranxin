@@ -17,3 +17,8 @@ scripts/rule-docs/** text eol=lf
 scripts/rule-docs.js text eol=lf
 scripts/check-ai-rules.js text eol=lf
 scripts/tests/rule-docs.test.js text eol=lf
+
+# Preserve registered creative artifacts on their exact bytes across Git checkouts.
+workbench/projects/*/html/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+workbench/projects/*/images/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+workbench/projects/*/attachments/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

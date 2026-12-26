@@ -1,5 +1,0 @@
-# Registered creative artifacts are fingerprinted on their exact bytes.
-# Preserve CRLF/LF and all other bytes across Git checkouts.
-*/html/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-*/images/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-*/attachments/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
