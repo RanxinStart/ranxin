@@ -145,9 +145,49 @@ task-update 使用查询结果中的 id 与整数 revision，支持修改目标�
 bun $tool tasks
 ```
 
+### 自动化脚本
+
+在仓库根目录用 `bun workbench/scripts/automation.ts list` 查看脚本 ID、版本、参数名、连接 ID 和运行状态。此工具默认连接日常版端口 23600，开发实例按来源设置 `WORKBENCH_PORT`。命令会核对服务所属的仓库。除 `list` 外，每个操作从标准输入接收一个 JSON 对象。
+
+| 操作 | 输入与行为 |
+| --- | --- |
+| `register` / `update` | 提交完整脚本定义。更新时加上 `id` 和 `revision`。先核对用户提供的正文与步骤，登记不会执行 |
+| `delete` | 按 `id` 和当前 `revision` 删除指定脚本 |
+| `target-register` / `target-update` / `target-delete` | 连接定义包含 `name`、`host`、`port`、`note`，更新附 ID 和版本，移除只传 ID 和版本。只登记用户指定的 SSH 目标，不传密码、私钥或密钥路径 |
+| `run` | 经授权后传 `id`、`revision` 和可选的 `values` 对象。仅传已声明的普通参数，返回运行 ID。发现版本变化时先复核 |
+| `result` / `stop` | 只传运行 `id`。查询返回当前状态、退出码与选定的结果。停止仅作用于该次运行 |
+
+单条命令用 `body`，多步脚本改用 `steps`，两者互斥。类型可选 `local-powershell`、`local-bash` 和 `ssh`。SSH 需要 `targetId` 和 `shell`（bash 或 sh）。单步输出用于下一步时，使用最多 12 步的顺序脚本。每步在独立进程运行，前步进程成功退出且提取完整后才继续。命令须正确返回退出码。下面的定义将编号交给下一步，只显示校验结果。
+
+```json
+{
+  "name": "校验构建编号",
+  "kind": "local-powershell",
+  "description": "读取编号并生成校验结果",
+  "timeoutSec": 30,
+  "params": [],
+  "steps": [
+    {
+      "name": "读取编号",
+      "body": "Write-Output '{\"data\":{\"id\":17}}'",
+      "extract": [{ "name": "id", "path": "data.id", "show": false }]
+    },
+    {
+      "name": "校验",
+      "body": "Write-Output \"ok-$env:RX_id\"",
+      "extract": [{ "name": "status", "path": "", "show": true }]
+    }
+  ]
+}
+```
+
+- `extract` 从标准输出取值。空路径读取单行文本，JSON 只取指定标量，如 `items.0.name`。字段名跨步骤唯一，共最多 32 个，每值最多 1000 字符。后续步骤以 `$env:RX_id`（PowerShell）或 `"$RX_id"`（Bash / SSH）读取值。不要把输出作为代码再次求值。多步运行仅展示进度与 `show: true` 的脱敏结果，不回放原始输出。
+- 输入占位符如 `{{env}}`，在 `params` 配置 `{"name":"env","label":"环境","defaultValue":"","required":true,"secret":false,"pattern":"","options":[]}`。普通 `env` 仅表示非敏感的环境标签。明确要沿用上次标签时在运行请求传 `useCachedEnv: true`，不同时传 `values.env`。不要默认使用上次环境。
+- 凭证参数标记 `secret: true`，默认值和候选项均留空。由授权的本机进程在运行时提供对应的 `RX_INPUT_<参数名>`，缺少时报告变量名即可。不得把敏感值写入脚本、参数 JSON、任务、日志、提示词或命令行。脚本及输出由本机用户权限执行，不要运行未核对的第三方命令，脱敏无法识别脚本自行变换后的所有数据。
+
 ## 复核与边界
 
 - 所有写入由现有本地接口再次校验。同源检查限制浏览器请求，无法证明某个本机进程获得了用户授权。不要将 API 暴露给局域网。
-- 命令只支持列出的固定动作，不接受任意命令、可执行路径、远程主机或任意 API 路径。普通查询不输出外部绝对路径、任务正文、凭证和原始日志。
+- 管理工具只接受本文列出的动作。脚本正文与 SSH 目标分别通过专用登记入口提交，运行请求不接受临时命令、路径或主机。普通查询不输出外部绝对路径、任务正文、凭证和原始日志。
 - 写入后重新查询对应列表。回报对象、结果、是否运行及未完成项。HTTP 400 核对字段和路径，403 核对目标工作台，409 核对版本、归属、重复端口和运行状态。遇到异常禁止绕过校验直接改登记文件。
 - 功能验证使用临时仓库和回环随机端口，从根目录运行 `bun test workbench/server/tests/manage.test.ts`。

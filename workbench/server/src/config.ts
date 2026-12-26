@@ -19,6 +19,7 @@ export interface WorkbenchConfig {
   port: number;
   webDist: string;
   servicesBase?: string;
+  automationBase?: string;
   desktopProfileBase?: string;
   desktopLaunch?: { base: string; mode: DesktopMode };
 }

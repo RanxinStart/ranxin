@@ -7,6 +7,7 @@ import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
 import { contentTypeOf } from "./lib/mime.ts";
 import { runtimeVersionRoute } from "./lib/runtime-version.ts";
+import { automationRoutes } from "./modules/automation/mod.ts";
 import { baselineRoutes } from "./modules/baselines/mod.ts";
 import { dependencyOverview } from "./modules/dependencies/service.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
@@ -105,6 +106,7 @@ function routesOf(
     ...localSkillSyncRoutes(config.root, signal),
     ...gitRoutes(config),
     ...jobsRoutes(config, signal),
+    ...automationRoutes(config, signal),
     ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),

@@ -58,7 +58,9 @@ test("默认模板变量准确，替换非递归，任务限制固定", () => {
     "在Ranxin项目下完成需求，需求内容：",
   );
   expect(fillPrompt("{{A}} / {{B}}", { A: "{{B}}", B: "文本" })).toBe("{{B}} / 文本");
-  expect(builtinPrompts.length).toBe(13);
+  const ids = builtinPrompts.map((item) => item.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids.filter((id) => !id.startsWith("automation-"))).toHaveLength(13);
   expect(validPromptStore({ ...emptyPrompts(), overrides: { "start-project": "没有变量" } })).toBe(
     false,
   );
@@ -72,6 +74,33 @@ test("默认模板变量准确，替换非递归，任务限制固定", () => {
   expect(renderBuiltin("queue-order", store, { 任务列表: "1. user-a" })).toContain(
     "不自行改用其他任务",
   );
+});
+test("自动化模板覆盖登记、执行和连接管理，复制内容仅包含定位信息", () => {
+  const actions = builtinPrompts.filter(({ id }) => id.startsWith("automation-"));
+  expect(actions.map(({ id }) => id).sort()).toEqual([
+    "automation-delete",
+    "automation-register",
+    "automation-run",
+    "automation-stop",
+    "automation-target-delete",
+    "automation-target-register",
+    "automation-target-update",
+    "automation-update",
+  ]);
+  for (const item of actions) {
+    const text = renderBuiltin(item.id, emptyPrompts(), {
+      标识: "example-id",
+      版本: "42",
+      参数值: "not-for-clipboard",
+    });
+    expect(text.includes("example-id")).toBe(!item.id.endsWith("-register"));
+    expect(text.includes("42")).toBe(
+      !item.id.endsWith("-register") && item.id !== "automation-stop",
+    );
+    expect(text).not.toContain("not-for-clipboard");
+    expect(text).not.toContain("{{");
+  }
+  expect(renderBuiltin("automation-register", emptyPrompts())).toContain("先不执行");
 });
 test("同源持久化、版本冲突及恢复默认，普通网页服务无接口", async () => {
   const base = mkdtempSync(join(tmpdir(), "rx-prompts-"));

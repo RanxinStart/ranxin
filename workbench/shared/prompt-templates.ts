@@ -34,6 +34,14 @@ export const builtinPrompts = [
   ].join("\n") },
   { id: "service-add", title: "登记本地服务", group: "本地服务", body: "为{{项目范围}}登记服务，不启动。服务要求：", variables: ["项目范围"], note: "仓库和管理规则由对应的复制入口补充。" },
   { id: "service-remove", title: "移除服务登记", group: "本地服务", body: "仅移除服务登记 {{服务目录}}（端口 {{端口}}），保留文件。", variables: ["服务目录", "端口"] },
+  { id: "automation-register", title: "登记脚本", group: "自动化脚本", body: "请登记自动化脚本，先不执行。请按步骤定义要提取、传入下一步和最终展示的字段，敏感值从运行环境单独读取。脚本需求：", variables: [] },
+  { id: "automation-update", title: "修改脚本", group: "自动化脚本", body: "请修改自动化脚本 {{标识}}（版本 {{版本}}），先不执行。修改要求：", variables: ["标识","版本"] },
+  { id: "automation-delete", title: "删除脚本", group: "自动化脚本", body: "请删除自动化脚本 {{标识}}（版本 {{版本}}）。", variables: ["标识","版本"] },
+  { id: "automation-run", title: "运行脚本", group: "自动化脚本", body: "请核对并运行已登记脚本 {{标识}}（版本 {{版本}}），完成后汇总选定结果。", variables: ["标识","版本"] },
+  { id: "automation-stop", title: "停止执行", group: "自动化脚本", body: "请停止自动化运行 {{标识}}。", variables: ["标识"] },
+  { id: "automation-target-register", title: "登记 SSH 连接", group: "自动化脚本", body: "请登记自动化 SSH 连接，不连接远端。连接要求：", variables: [] },
+  { id: "automation-target-update", title: "修改 SSH 连接", group: "自动化脚本", body: "请修改自动化 SSH 连接 {{标识}}（版本 {{版本}}）。修改要求：", variables: ["标识","版本"] },
+  { id: "automation-target-delete", title: "删除 SSH 连接", group: "自动化脚本", body: "请移除自动化 SSH 连接 {{标识}}（版本 {{版本}}）。", variables: ["标识","版本"] },
   { id: "studio-snapshot", title: "记录创作快照", group: "创作空间", body: "请为 Ranxin 创作任务 {{任务ID}} 记录当前快照。", variables: ["任务ID"], fixedSuffix: "规则：workbench/AGENTS.md。" },
 ] as const satisfies readonly PromptDefinition[];
 

@@ -22,6 +22,7 @@ import {
   Server,
   Settings,
   Sparkles,
+  SquareTerminal,
   Terminal,
 } from "@lucide/vue";
 import { previewByPath } from "../../lib/webTargets";
@@ -78,6 +79,13 @@ export const desktopApps = [
     icon: Terminal,
     colors: "from-[#788aa6] to-[#34415e]",
     compactSize: { w: 700, h: 500 },
+  },
+  {
+    path: "/automation",
+    label: "自动化脚本",
+    icon: SquareTerminal,
+    colors: "from-[#8fb36b] to-[#4d7a3a]",
+    compactSize: { w: 920, h: 600 },
   },
   { path: "/studio", label: "创作空间", icon: FolderOpen, colors: "from-[#de93be] to-[#a45282]" },
   {
@@ -150,7 +158,10 @@ export type DesktopTab = {
 };
 export const groups = [
   { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
-  { name: "开发与协作", paths: ["/services", "/git", "/baselines", "/jobs", "/skill-library"] },
+  {
+    name: "开发与协作",
+    paths: ["/services", "/git", "/baselines", "/jobs", "/automation", "/skill-library"],
+  },
   { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
   { name: "系统", paths: ["/settings"] },
 ];

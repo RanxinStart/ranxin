@@ -38,7 +38,11 @@ const preview = computed(() => {
     .join("\n");
   if (!def) return output;
   const root = data.value.repositoryRoot;
-  if (def.id.startsWith("project-") || def.id.startsWith("service-"))
+  if (
+    def.id.startsWith("project-") ||
+    def.id.startsWith("service-") ||
+    def.id.startsWith("automation-")
+  )
     return withDesktopEndpoint(managementRequest(output, root));
   if (def.id === "queue-claim" || def.id === "queue-order")
     return withDesktopEndpoint([output, root ? `仓库：${root}` : ""].filter(Boolean).join("\n"));
