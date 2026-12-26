@@ -104,10 +104,10 @@
       "visualHash": "fd85c3440276786246898150079d69d0aa3173b578bc7d93a69bfe99f2d101b1"
     },
     "workflows": {
-      "currentVersion": "1.24",
+      "currentVersion": "1.25",
       "source": "docs/guides/ai-workflows.md",
-      "sourceHash": "e4e5a94dfa3f89738076bc24f9026efdda1747f7ddc42ecd59ce180e3aba19ec",
-      "visualHash": "9c0c7b6292022c98f89bfd32a0f65417682bbcc3167e80907335d26ffb66986a"
+      "sourceHash": "18b901635abb0f13ef99f6b508d6eae78ac53c537e9760d908caf0d937d02ff6",
+      "visualHash": "0ec842157c59107c0a9abe444e81e21694ffc4a47889d5e370aa785b99ef0541"
     },
     "build-release": {
       "currentVersion": "1.8",
@@ -278,7 +278,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "ba366c632721e1eed39e6b8f51a00d38a903687c575869e4af3918979f4d2f47",
+  "catalogHash": "a88c2a4edfb3a1d728d2e430d01d5b346e7e3aa6b0d0699f02812fc29113907b",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
