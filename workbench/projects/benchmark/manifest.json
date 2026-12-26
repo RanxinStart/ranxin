@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-24T10:30:20.973Z",
+  "updatedAt": "2026-12-24T10:54:04.977Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -236,6 +236,17 @@
       "updatedAt": "2026-12-24T10:30:20.973Z",
       "sha256": "70953928d4a7df8db02e3cdf13f95246fbbdcea99b75594161c67fe89f64a2df",
       "bytes": 90537
+    },
+    {
+      "id": "a-bc21c160-23c7-4b5d-9409-c990ca011e85",
+      "path": "html/hy4.1f-蒸汽朋克飞艇-v1.html",
+      "title": "蒸汽朋克飞艇 hy4.1f",
+      "note": "单文件自包含原生 WebGL2 三维微缩场景（程序化 4×4 纹理图集、2048 PCF 平行光阴影、4×MSAA HDR、两级 Bloom、ACES 色调映射、晚霞天空与蒸汽粒子），零外部依赖、无 UI。正方形胡桃木纹与黄铜包边展台底座（黄铜护角铆钉、双面铭牌）上的黄昏蒸汽朋克飞艇停泊港：砖石与铆钉铁架系泊塔台（塔内巨大啮合齿轮、压力表组、蒸汽管道与阀门、铜制升降机）、黄铜外壳/三叶螺旋桨/亚麻气囊飞艇（系泊缆绳连塔顶）、码头木栈桥（搬运工、货箱与齿轮零件、煤油路灯、机械臂吊车、TICKETS 复古售票亭与 AETHER LINE 时刻表牌）、锅炉房与拱顶机库错落烟囱/风向标/排气管、港湾水渠与小蒸汽驳船、16 处蒸汽发射器；第三人称环绕视角，左拖旋转带惯性、右键或 Shift 平移、滚轮与双指缩放、双击复位、空闲缓慢自转，竖屏自适应视距与视场角。Chromium 1600×1000 多视角与 390×844 竖屏及指针/滚轮/双击交互验收通过，GL 与控制台错误 0，内联脚本 node --check 通过；真机触摸与移动端未实测。独立性说明：仅读题目提示词、brief.md（含样本表文字）与工作台/仓库通用规则，以及 manifest.json 顶层结构键，未打开、查看、搜索、截图或分析 html/、images/、attachments/ 下任何其他样本文件本体及其 note 字段，实现依据题目提示词从零编写，不声明严格盲测独立完成。用户指定标识 hy4.1f-蒸汽朋克飞艇，2026-12-24 登记。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-24T10:54:04.977Z",
+      "sha256": "ee8390b7d477937d8ad060963ba2c045fcfac2b232fbaabf461fe6ffe47c6226",
+      "bytes": 83884
     }
   ],
   "events": [
@@ -526,6 +537,15 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "70953928d4a7df8db02e3cdf13f95246fbbdcea99b75594161c67fe89f64a2df"
+    },
+    {
+      "at": "2026-12-24T10:54:04.977Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bc21c160-23c7-4b5d-9409-c990ca011e85",
+      "path": "html/hy4.1f-蒸汽朋克飞艇-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ee8390b7d477937d8ad060963ba2c045fcfac2b232fbaabf461fe6ffe47c6226"
     }
   ]
 }
