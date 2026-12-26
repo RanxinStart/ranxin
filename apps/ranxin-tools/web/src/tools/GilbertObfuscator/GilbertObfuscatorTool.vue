@@ -11,7 +11,7 @@ import {
   Upload,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { sessionVersion } from "@/auth/useAuth";
 import { useConfirm } from "@/composables/useConfirm";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
@@ -80,6 +80,12 @@ const autoSignature = ref("");
 const lastDuration = ref<number | null>(null);
 const dragOver = ref(false);
 const screenshotOpen = ref(false);
+const screenshotPanelWrapEl = ref<HTMLDivElement | null>(null);
+watch(screenshotOpen, async (open) => {
+  if (!open) return;
+  await nextTick();
+  screenshotPanelWrapEl.value?.scrollIntoView({ behavior: "auto", block: "start" });
+});
 
 const pixelCount = ref(0);
 
@@ -529,7 +535,8 @@ onMounted(() => {
 
         <!-- 画布：透明区显示棋盘格 -->
         <div
-          class="glass-card !hover:translate-y-0 p-3 flex items-center justify-center overflow-auto max-h-[62vh] checkerboard"
+          class="glass-card !hover:translate-y-0 flex items-center justify-center overflow-auto checkerboard"
+          :class="screenshotOpen ? 'max-h-[24vh] p-2' : 'max-h-[62vh] p-3'"
           aria-hidden="true"
           @dragover="onDragOver"
           @dragleave="onDragLeave"
@@ -545,17 +552,19 @@ onMounted(() => {
           </div>
           <canvas
             ref="canvasEl"
-            class="max-w-full max-h-[56vh] object-contain rounded-[3px]"
+            class="max-w-full object-contain rounded-[3px]"
+            :class="screenshotOpen ? 'max-h-[20vh]' : 'max-h-[56vh]'"
             :alt="imageInfo?.name"
           />
         </div>
 
-        <ScreenshotRecoveryPanel
-          v-if="screenshotOpen && imageData"
-          :source="imageData"
-          @close="screenshotOpen = false"
-          @apply="applyScreenshot"
-        />
+        <div v-if="screenshotOpen && imageData" ref="screenshotPanelWrapEl" class="scroll-mt-3">
+          <ScreenshotRecoveryPanel
+            :source="imageData"
+            @close="screenshotOpen = false"
+            @apply="applyScreenshot"
+          />
+        </div>
 
         <!-- 说明 -->
         <p class="text-[11px] leading-relaxed text-ink-dim px-1">

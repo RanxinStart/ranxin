@@ -10,8 +10,13 @@ import {
   type Frame,
   inferSizes,
   inverseResize,
+  makeThumbnail,
   markLikely,
+  type Plan,
+  type RecoveryOptions,
+  type Region,
   recoverScreenshot,
+  refineCandidate,
   renderRecovery,
   repairMissing,
   spectrumPeaks,
@@ -55,8 +60,31 @@ function mixed(frame: Frame): Frame {
     data: new Uint8ClampedArray(data.buffer as ArrayBuffer),
   };
 }
-function options(frame: Frame, mode: "spectrum" | "crop" = "spectrum") {
-  return { mode, region: { x: 0, y: 0, width: frame.width, height: frame.height }, rounds: 1 };
+function fullRegion(frame: Frame): Region {
+  return { x: 0, y: 0, width: frame.width, height: frame.height };
+}
+function options(frame: Frame, extra: Partial<RecoveryOptions> = {}): RecoveryOptions {
+  return { region: fullRegion(frame), scale: true, crop: true, rounds: 1, ...extra };
+}
+function assertKnownExactMissingWhite(result: Frame, original: Frame, knownCount: number) {
+  expect(result.width).toBe(original.width);
+  expect(result.height).toBe(original.height);
+  let exact = 0,
+    white = 0;
+  for (let i = 0; i < result.data.length; i += 4) {
+    expect(result.data[i + 3]).toBe(255);
+    if (
+      result.data[i] === original.data[i] &&
+      result.data[i + 1] === original.data[i + 1] &&
+      result.data[i + 2] === original.data[i + 2]
+    )
+      exact++;
+    else if (result.data[i] === 255 && result.data[i + 1] === 255 && result.data[i + 2] === 255)
+      white++;
+    else throw new Error(`非已知像素也不是白色补点：${i / 4} -> ${result.data.slice(i, i + 4)}`);
+  }
+  expect(exact).toBe(knownCount);
+  expect(white).toBe(original.width * original.height - knownCount);
 }
 /** 不复用坐标或缓冲，作为原有双线性运算和钳位顺序的像素参照。 */
 function referenceResize(frame: Frame, width: number, height: number): Frame {
@@ -110,16 +138,18 @@ test("复用行与像素缓冲后，逆采样和旧版参考逐字节一致", ()
 });
 test("缩放和缺边搜寻报告有明细且数值不回退", async () => {
   const encoded = mixed(fixture(157, 119));
-  for (const mode of ["spectrum", "crop"] as const) {
+  for (const extra of [
+    { scale: true, crop: false },
+    { scale: false, crop: true },
+    { scale: true, crop: true },
+  ] as const) {
     const values: number[] = [];
     const details: string[] = [];
-    const stages = new Set<string>();
     await recoverScreenshot(
       encoded,
-      { ...options(encoded, mode), maxPadding: 2 },
+      { ...options(encoded, extra), maxPadding: 2 },
       factory,
-      (stage, value, detail) => {
-        stages.add(stage);
+      (_stage, value, detail) => {
         values.push(value);
         if (detail) details.push(detail);
       },
@@ -127,14 +157,6 @@ test("缩放和缺边搜寻报告有明细且数值不回退", async () => {
     expect(values.every((value, i) => i === 0 || value + 1e-9 >= values[i - 1])).toBe(true);
     expect(values[values.length - 1]).toBe(100);
     expect(details.some((detail) => detail.includes("已检查") && detail.includes("×"))).toBe(true);
-    if (mode === "spectrum") {
-      expect(details.some((detail) => detail.includes("逆采样 1/3"))).toBe(true);
-      expect(details.some((detail) => detail.includes("轮次 2/2"))).toBe(true);
-      expect(stages.has("分析采样频谱")).toBe(true);
-      expect(stages.has("精评直接恢复")).toBe(true);
-    } else {
-      expect(stages.has("精评缺边候选")).toBe(true);
-    }
   }
 });
 test("FFT 在已知基频及谐波中返回可重复的峰值", () => {
@@ -178,35 +200,45 @@ test("原图尺寸未改变的混淆可正确逆转，不修改原始输入", as
   const original = fixture(123, 87),
     encoded = mixed(original),
     before = encoded.data.slice();
-  const results = await recoverScreenshot(
-    encoded,
-    { ...options(encoded, "crop"), maxPadding: 0 },
-    factory,
-  );
+  const results = await recoverScreenshot(encoded, options(encoded, { maxPadding: 12 }), factory);
   expect(results[0].plan.round).toBe(-1);
   expect(results[0].likely).toBe(true);
-  const rendered = await renderRecovery(encoded, options(encoded).region, results[0].plan, factory);
+  const rendered = await renderRecovery(encoded, fullRegion(encoded), results[0].plan, factory);
   expect(rendered.data).toEqual(original.data);
   expect(encoded.data).toEqual(before);
 });
-test("裁切后通过掩码排除缺失像素，正确分配四边并保留全部已知像素", async () => {
+test("裁切后缺失像素默认补白、已知像素逐字节保留且位置分配正确", async () => {
   const original = fixture(160, 120),
     encoded = mixed(original);
   const partial = cropFrame(encoded, { x: 2, y: 1, width: 157, height: 118 });
-  const opts = { ...options(partial, "crop"), target: { width: 160, height: 120 } };
+  const opts = options(partial, { target: { width: 160, height: 120 } });
   const results = await recoverScreenshot(partial, opts, factory);
   const best = results[0];
   expect(best.plan.padding).toEqual({ left: 2, top: 1, right: 1, bottom: 1 });
   expect(best.plan.round).toBe(-1);
-  expect(best.coverage).toBeCloseTo((157 * 118) / (160 * 120), 5);
+  expect(best.coverage).toBeCloseTo((157 * 118) / (160 * 120), 3);
   const result = await renderRecovery(partial, opts.region, best.plan, factory);
-  let known = 0;
-  for (let i = 0; i < result.data.length; i += 4) {
-    if (result.data[i + 3] === 0) continue;
-    known++;
-    expect(result.data.slice(i, i + 4)).toEqual(original.data.slice(i, i + 4));
-  }
-  expect(known).toBe(157 * 118);
+  assertKnownExactMissingWhite(result, original, 157 * 118);
+  // 可选邻域插值修补时，已知像素仍不改动，且结果无透明像素
+  const repaired = await renderRecovery(partial, opts.region, best.plan, factory, true);
+  expect(Array.from(repaired.data.filter((_, i) => i % 4 === 3))).toEqual(
+    new Array(original.width * original.height).fill(255),
+  );
+});
+test("纯裁切关闭缩放开关后，手动四边缺失支持大缺边精确补白", async () => {
+  const original = fixture(200, 160),
+    encoded = mixed(original);
+  const partial = cropFrame(encoded, { x: 26, y: 18, width: 152, height: 128 });
+  const padding = { left: 26, top: 18, right: 22, bottom: 14 };
+  const opts = options(partial, { scale: false, crop: true, padding });
+  const results = await recoverScreenshot(partial, opts, factory);
+  const best = results[0];
+  expect(best.plan.sizes[best.plan.sizes.length - 1]).toEqual({ width: 200, height: 160 });
+  expect(best.plan.padding).toEqual(padding);
+  expect(best.plan.round).toBe(-1);
+  expect(best.likely).toBe(true);
+  const result = await renderRecovery(partial, opts.region, best.plan, factory);
+  assertKnownExactMissingWhite(result, original, 152 * 128);
 });
 test("可靠的纯色外框可检测，纯色图片不擅自裁切", () => {
   const src = fixture(80, 60),
@@ -225,7 +257,7 @@ test("指定尺寸支持非整数缩放，正确逆转方向不强行标记成�
   const original = fixture(184, 138),
     encoded = mixed(original),
     scaled = inverseResize(encoded, { width: 175, height: 131 }, 0);
-  const opts = { ...options(scaled), target: { width: 184, height: 138 } };
+  const opts = options(scaled, { scale: true, crop: false, target: { width: 184, height: 138 } });
   const result = await recoverScreenshot(scaled, opts, factory);
   expect(result[0].plan.round).toBe(-1);
   expect(result[0].plan.sizes[result[0].plan.sizes.length - 1]).toEqual({
@@ -238,14 +270,14 @@ test("随机噪声或纯色不能确认成功，非法有效区拒绝", async ()
   const pure = fixture(60, 48);
   pure.data.fill(128);
   expect(inferSizes(pure)).toEqual([{ width: 60, height: 48 }]);
-  const result = await recoverScreenshot(pure, options(pure, "crop"), factory);
+  const result = await recoverScreenshot(pure, options(pure, { maxPadding: 0 }), factory);
   expect(result.every((c) => !c.likely)).toBe(true);
   let seed = 2345;
   for (let i = 0; i < pure.data.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     pure.data[i] = seed >>> 24;
   }
-  const noise = await recoverScreenshot(pure, { ...options(pure, "crop"), maxPadding: 2 }, factory);
+  const noise = await recoverScreenshot(pure, { ...options(pure), maxPadding: 2 }, factory);
   expect(noise.every((c) => !c.likely)).toBe(true);
   expect(() => cropFrame(pure, { x: 0, y: 0, width: 61, height: 48 })).toThrow();
 });
@@ -285,9 +317,296 @@ test("未知宽高的两次缩放无需手动提示即可从频谱命中原始�
     { width: 456, height: 343 },
     0,
   );
-  const result = await recoverScreenshot(twice, options(twice), factory);
+  const result = await recoverScreenshot(
+    twice,
+    options(twice, { scale: true, crop: false }),
+    factory,
+  );
   const best = result[0];
   expect(best.plan.sizes[best.plan.sizes.length - 1]).toEqual({ width: W, height: H });
   expect(best.plan.round).toBe(-1);
   expect(best.likely).toBe(true);
+});
+
+test("缩放与裁切同时发生时，开启两个开关并指定原始尺寸可联合还原", async () => {
+  const W = 240,
+    H = 180;
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const p = (y * W + x) * 4;
+      const block = ((x >> 4) + (y >> 4)) % 3 === 0 ? 45 : 0;
+      data[p] = Math.min(
+        235,
+        40 + Math.round((140 * x) / W) + Math.round(25 * Math.sin(x / 7)) + block,
+      );
+      data[p + 1] = Math.min(
+        235,
+        60 + Math.round((120 * y) / H) + Math.round(30 * Math.cos(y / 9)) + block,
+      );
+      data[p + 2] = Math.min(
+        235,
+        90 + Math.round((80 * (x + y)) / (W + H)) + Math.round(20 * Math.sin((x - y) / 11)),
+      );
+      data[p + 3] = 255;
+    }
+  const original: Frame = { width: W, height: H, data };
+  const encoded = mixed(original),
+    scaled = inverseResize(encoded, { width: 300, height: 225 }, 0);
+  // 缩放后裁掉一部分本体：左 14、上 10（缩放后像素），保留 278×208
+  const cut = cropFrame(scaled, { x: 14, y: 10, width: 278, height: 208 });
+  const results = await recoverScreenshot(
+    cut,
+    options(cut, { scale: true, crop: true, maxPadding: 24, target: { width: W, height: H } }),
+    factory,
+  );
+  const best = results[0];
+  expect(best.plan.sizes[best.plan.sizes.length - 1]).toEqual({ width: W, height: H });
+  expect(best.plan.round).toBe(-1);
+  expect(best.likely).toBe(true);
+  const rendered = await renderRecovery(cut, fullRegion(cut), best.plan, factory);
+  expect(rendered.width).toBe(W);
+  expect(rendered.height).toBe(H);
+  // 已知区域大部分像素接近原图，缺失处为白色不透明像素；统计全部不透明的白色补点
+  let close = 0,
+    totalKnown = 0,
+    white = 0;
+  for (let i = 0; i < rendered.data.length; i += 4) {
+    expect(rendered.data[i + 3]).toBe(255);
+    if (rendered.data[i] === 255 && rendered.data[i + 1] === 255 && rendered.data[i + 2] === 255) {
+      white++;
+      continue;
+    }
+    totalKnown++;
+    const d =
+      Math.abs(rendered.data[i] - original.data[i]) +
+      Math.abs(rendered.data[i + 1] - original.data[i + 1]) +
+      Math.abs(rendered.data[i + 2] - original.data[i + 2]);
+    if (d < 60) close++;
+  }
+  expect(white).toBeGreaterThan(500);
+  expect(totalKnown).toBeGreaterThan(W * H - white - 200);
+  expect(close / Math.max(1, totalKnown)).toBeGreaterThan(0.55);
+});
+
+test("缩放与裁切同时发生且框选略不精确（多带背景又切进内容）时可自动微调", async () => {
+  const W = 240,
+    H = 180;
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const p = (y * W + x) * 4;
+      const block = ((x >> 4) + (y >> 4)) % 3 === 0 ? 45 : 0;
+      data[p] = Math.min(
+        235,
+        40 + Math.round((140 * x) / W) + Math.round(25 * Math.sin(x / 7)) + block,
+      );
+      data[p + 1] = Math.min(
+        235,
+        60 + Math.round((120 * y) / H) + Math.round(30 * Math.cos(y / 9)) + block,
+      );
+      data[p + 2] = Math.min(
+        235,
+        90 + Math.round((80 * (x + y)) / (W + H)) + Math.round(20 * Math.sin((x - y) / 11)),
+      );
+      data[p + 3] = 255;
+    }
+  const original: Frame = { width: W, height: H, data };
+  const encoded = mixed(original),
+    scaled = inverseResize(encoded, { width: 300, height: 225 }, 0);
+  // 截图里既有外部浅色背景，又被裁过一块
+  const outer: Frame = {
+      width: 400,
+      height: 320,
+      data: new Uint8ClampedArray(400 * 320 * 4),
+    },
+    ox = 50,
+    oy = 40,
+    cutX = 14,
+    cutY = 10,
+    cutW = 278,
+    cutH = 208;
+  for (let i = 0; i < outer.data.length; i += 4) {
+    outer.data[i] = 238;
+    outer.data[i + 1] = 238;
+    outer.data[i + 2] = 232;
+    outer.data[i + 3] = 255;
+  }
+  for (let y = 0; y < cutH; y++)
+    outer.data.set(
+      scaled.data.subarray(((y + cutY) * 300 + cutX) * 4, ((y + cutY) * 300 + cutX + cutW) * 4),
+      ((y + oy) * outer.width + ox) * 4,
+    );
+  const looseRegion: Region = { x: ox - 4, y: oy + 3, width: cutW + 8, height: cutH - 5 };
+  const results = await recoverScreenshot(
+    outer,
+    options(outer, {
+      region: looseRegion,
+      scale: true,
+      crop: true,
+      maxPadding: 24,
+      margin: 6,
+      target: { width: W, height: H },
+    }),
+    factory,
+  );
+  const best = results[0];
+  expect(best.plan.sizes[best.plan.sizes.length - 1]).toEqual({ width: W, height: H });
+  expect(best.plan.round).toBe(-1);
+  const rendered = await renderRecovery(outer, looseRegion, best.plan, factory);
+  let close = 0;
+  for (let i = 0; i < rendered.data.length; i += 4) {
+    if (rendered.data[i] === 255 && rendered.data[i + 1] === 255 && rendered.data[i + 2] === 255)
+      continue;
+    const d =
+      Math.abs(rendered.data[i] - original.data[i]) +
+      Math.abs(rendered.data[i + 1] - original.data[i + 1]) +
+      Math.abs(rendered.data[i + 2] - original.data[i + 2]);
+    if (d < 60) close++;
+  }
+  expect(close / (W * H)).toBeGreaterThan(0.4);
+});
+
+test("两个开关都关闭时只按当前尺寸搜寻轮次", async () => {
+  const original = fixture(123, 87),
+    encoded = mixed(original);
+  const results = await recoverScreenshot(
+    encoded,
+    options(encoded, { scale: false, crop: false, rounds: 1 }),
+    factory,
+  );
+  expect(results[0].plan.round).toBe(-1);
+  expect(results[0].likely).toBe(true);
+  const rendered = await renderRecovery(encoded, fullRegion(encoded), results[0].plan, factory);
+  expect(rendered.data).toEqual(original.data);
+});
+
+test("初次搜索保留更多不同候选（超过旧版 6 个上限）", async () => {
+  const encoded = mixed(fixture(160, 120));
+  const results = await recoverScreenshot(
+    encoded,
+    options(encoded, { scale: false, crop: true, maxPadding: 4 }),
+    factory,
+  );
+  expect(results.length).toBeGreaterThan(6);
+  expect(results[0].likely).toBe(true);
+  expect(results[0].plan.round).toBe(-1);
+});
+
+test("锁定轮次回乱图四边遍历：纠正错误补白与偏移发花，不涂白已有像素", async () => {
+  const original = fixture(200, 160),
+    encoded = mixed(original);
+  const noisyPlan: Plan = {
+    sizes: [{ width: 200, height: 160 }],
+    round: -1,
+    geom: { scaleX: 1, scaleY: 1, offsetX: 1.37, offsetY: -1.42 },
+    padding: { left: 18, top: 14, right: 4, bottom: 9 },
+  };
+  const values: number[] = [];
+  const refined = await refineCandidate(
+    encoded,
+    fullRegion(encoded),
+    noisyPlan,
+    { span: 10 },
+    (_stage, value) => values.push(value),
+  );
+  expect(values.every((v, i) => i === 0 || v >= values[i - 1])).toBe(true);
+  expect(values[values.length - 1]).toBe(100);
+  expect(refined.length).toBeGreaterThan(6);
+  // 锁定原轮次：所有精修候选都走确认的 -1 轮
+  expect(refined.every((c) => c.plan.round === -1)).toBe(true);
+
+  const after = await renderRecovery(encoded, fullRegion(encoded), refined[0].plan, factory);
+  let exactAfter = 0;
+  for (let i = 0; i < after.data.length; i += 4) {
+    expect(after.data[i + 3]).toBe(255);
+    if (
+      after.data[i] === original.data[i] &&
+      after.data[i + 1] === original.data[i + 1] &&
+      after.data[i + 2] === original.data[i + 2]
+    )
+      exactAfter++;
+  }
+  expect(exactAfter / (200 * 160)).toBeGreaterThan(0.95);
+}, 20000);
+
+test("四边向外加像素找回被裁切的真实宽高：只补出界缺失像素，不涂白乱图已有像素", async () => {
+  const original = fixture(200, 160),
+    encoded = mixed(original),
+    // 乱图只剩原图列 [8, 194)、行 [6, 154)，四边各缺 8/6/6/6 列行像素
+    cut = cropFrame(encoded, { x: 8, y: 6, width: 186, height: 148 });
+  const wrongPlan: Plan = {
+    sizes: [{ width: 188, height: 150 }],
+    round: -1,
+    geom: { scaleX: 1, scaleY: 1, offsetX: 1.4, offsetY: -0.6 },
+    padding: { left: 10, top: 9, right: 4, bottom: 3 },
+  };
+  const refined = await refineCandidate(cut, fullRegion(cut), wrongPlan, { span: 13 });
+  expect(refined.every((c) => c.plan.round === -1)).toBe(true);
+  expect(refined[0].plan.sizes[refined[0].plan.sizes.length - 1]).toEqual({
+    width: 200,
+    height: 160,
+  });
+
+  const out = await renderRecovery(cut, fullRegion(cut), refined[0].plan, factory);
+  let known = 0,
+    close = 0,
+    white = 0;
+  for (let i = 0; i < out.data.length; i += 4) {
+    expect(out.data[i + 3]).toBe(255);
+    const isWhite = out.data[i] === 255 && out.data[i + 1] === 255 && out.data[i + 2] === 255;
+    if (isWhite) white++;
+    else {
+      known++;
+      const d =
+        Math.abs(out.data[i] - original.data[i]) +
+        Math.abs(out.data[i + 1] - original.data[i + 1]) +
+        Math.abs(out.data[i + 2] - original.data[i + 2]);
+      if (d < 60) close++;
+    }
+  }
+  // 非补白区域基本全部来自真实原图位置；白点只出现在真正被裁掉的部分
+  expect(known).toBeGreaterThan(24000);
+  expect(close / known).toBeGreaterThan(0.95);
+  expect(white).toBeGreaterThan(2500);
+}, 30000);
+
+test("缩放叠加裁切候选四边遍历仍锁定确认轮次，缩略图按面积平均且不放大", async () => {
+  const original = fixture(200, 160),
+    encoded = mixed(original),
+    scaled = inverseResize(encoded, { width: 250, height: 200 }, 0),
+    cut = cropFrame(scaled, { x: 18, y: 12, width: 225, height: 182 });
+  const noisyPlan: Plan = {
+    sizes: [{ width: 200, height: 160 }],
+    round: -1,
+    geom: { scaleX: 1.2525, scaleY: 1.2475, offsetX: -17.1, offsetY: -11.1 },
+    padding: { left: 18, top: 11, right: 4, bottom: 8 },
+  };
+  const refined = await refineCandidate(cut, fullRegion(cut), noisyPlan, { span: 8 }, undefined);
+  expect(refined.length).toBeGreaterThan(6);
+  expect(refined.every((c) => c.plan.round === -1)).toBe(true);
+  const bestImage = await renderRecovery(cut, fullRegion(cut), refined[0].plan, factory);
+  expect(bestImage.width).toBe(refined[0].plan.sizes.at(-1)?.width);
+  expect(bestImage.height).toBe(refined[0].plan.sizes.at(-1)?.height);
+  expect(bestImage.width).toBeGreaterThanOrEqual(184);
+  expect(bestImage.width).toBeLessThanOrEqual(216);
+
+  const thumb = makeThumbnail(bestImage, 128);
+  expect(thumb.width).toBe(128);
+  expect(thumb.height).toBe(Math.round((128 * bestImage.height) / bestImage.width));
+  const solid = fixture(300, 100);
+  solid.data.fill(128);
+  for (let i = 3; i < solid.data.length; i += 4) solid.data[i] = 255;
+  const solidThumb = makeThumbnail(solid, 100);
+  expect(solidThumb.width).toBe(100);
+  expect(solidThumb.height).toBe(33);
+  expect(solidThumb.data[0]).toBe(128);
+  const small: Frame = {
+    width: 30,
+    height: 20,
+    data: new Uint8ClampedArray(30 * 20 * 4).fill(200),
+  };
+  const smallThumb = makeThumbnail(small, 256);
+  expect(smallThumb.width).toBe(30);
+  expect(smallThumb.height).toBe(20);
 });

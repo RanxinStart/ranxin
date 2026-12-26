@@ -5,15 +5,32 @@ export type Size = { width: number; height: number };
 export type Frame = Size & { data: Uint8ClampedArray<ArrayBuffer> };
 export type Region = Size & { x: number; y: number };
 export type Padding = { left: number; top: number; right: number; bottom: number };
+export type Geometry = {
+  scaleX: number;
+  scaleY: number;
+  offsetX: number;
+  offsetY: number;
+};
 export type RecoveryOptions = {
-  mode: "spectrum" | "crop";
   region: Region;
+  /** 启用缩放识别与逆采样（默认 true） */
+  scale?: boolean;
+  /** 启用裁切／缺边补偿，缺失像素在结果中补白（默认 true） */
+  crop?: boolean;
   target?: Size;
   maxPadding?: number;
   padding?: Padding;
+  /** 框选边缘容差（像素，默认 6）：允许自动微调用户框选范围 */
+  margin?: number;
   rounds: number;
 };
-export type Plan = { sizes: Size[]; padding?: Padding; round: number };
+export type Plan = {
+  sizes: Size[];
+  padding?: Padding;
+  round: number;
+  /** 统一几何计划：从原始截图 input 按仿射坐标采样并还原 */
+  geom?: Geometry;
+};
 export type Candidate = {
   plan: Plan;
   score: number;
@@ -35,7 +52,6 @@ export const SCREENSHOT_MARGIN = 0.06;
 const golden = (Math.sqrt(5) - 1) / 2;
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const id = (s: Size) => `${s.width}×${s.height}`;
-const same = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
 
 function valid(s: Size) {
   return (
@@ -63,7 +79,13 @@ export function cropFrame(frame: Frame, region: Region): Frame {
     region.y + region.height > frame.height
   )
     throw new Error("有效区域超出图片边界");
-  if (region.x === 0 && region.y === 0 && same(region, frame)) return frame;
+  if (
+    region.x === 0 &&
+    region.y === 0 &&
+    region.width === frame.width &&
+    region.height === frame.height
+  )
+    return frame;
   const dest = blank(region);
   for (let y = 0; y < region.height; y++) {
     const start = ((region.y + y) * frame.width + region.x) * 4;
@@ -254,7 +276,7 @@ export function inferSizes(frame: Frame, limit = 18): Size[] {
   results.sort((a, b) => b.rank - a.rank);
   const sizes: Size[] = [{ width: frame.width, height: frame.height }];
   for (const s of results)
-    if (!sizes.some((a) => same(a, s))) {
+    if (!sizes.some((a) => a.width === s.width && a.height === s.height)) {
       sizes.push({ width: s.width, height: s.height });
       if (sizes.length >= limit) break;
     }
@@ -360,7 +382,7 @@ function runInverseResize(
   output?: ResizeBuffer,
   onStep?: (completed: number, total: number) => void,
 ): Frame {
-  if (same(frame, size)) return frame;
+  if (frame.width === size.width && frame.height === size.height) return frame;
   const estimate = output ? output.frame(size) : blank(size);
   const forward = resizePlan(frame, size);
   resizeInto(frame, estimate, forward);
@@ -385,17 +407,17 @@ export function inverseResize(frame: Frame, size: Size, iterations = 3): Frame {
   return runInverseResize(frame, size, iterations, inverseScratch());
 }
 
-type Pair = {
-  ax: number;
-  ay: number;
-  bx: number;
-  by: number;
-  cx: number;
-  cy: number;
-  dx: number;
-  dy: number;
-};
-function samplePairs(size: Size, round: number, limit: number) {
+// ============================================================
+// 统一几何评分：原始混淆网格坐标 → 截图 input 坐标
+// ============================================================
+
+/** 只生成采样点对坐标（O(1) 内存，不构建全尺寸置换表，避免大尺寸候选占用过多内存）。 */
+function pairTable(
+  size: Size,
+  round: number,
+  maxPairs: number,
+  maxAttempts = maxPairs * 50,
+): Int32Array {
   const { width: w, height: h } = size,
     n = w * h,
     L = Math.round(golden * n);
@@ -404,88 +426,310 @@ function samplePairs(size: Size, round: number, limit: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const pairs: Pair[] = [];
-  for (let i = 0; i < limit; i++) {
+  const out = new Int32Array(maxPairs * 8);
+  let count = 0;
+  for (let i = 0; i < maxAttempts && count < maxPairs; i++) {
     const x = Math.floor(rng() * (w - 1)),
       y = Math.floor(rng() * (h - 1)),
-      axis = rng() < 0.5;
-    const xx = x + (axis ? 1 : 0),
+      axis = rng() < 0.5,
+      xx = x + (axis ? 1 : 0),
       yy = y + (axis ? 0 : 1),
       a = gilbertXy2d(x, y, w, h),
-      b = gilbertXy2d(xx, yy, w, h);
-    const gap = Math.abs(a - b);
+      b = gilbertXy2d(xx, yy, w, h),
+      gap = a > b ? a - b : b - a;
     if (gap <= 1 || gap === n - 1) continue;
-    const c = gilbertD2xy(mod(a - round * L, n), w, h),
-      d = gilbertD2xy(mod(b - round * L, n), w, h);
-    pairs.push({ ax: x, ay: y, bx: xx, by: yy, cx: c.x, cy: c.y, dx: d.x, dy: d.y });
+    const c = mod(a - round * L, n),
+      d = mod(b - round * L, n),
+      cpt = gilbertD2xy(c, w, h),
+      dpt = gilbertD2xy(d, w, h),
+      o = count * 8;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = xx;
+    out[o + 3] = yy;
+    out[o + 4] = cpt.x;
+    out[o + 5] = cpt.y;
+    out[o + 6] = dpt.x;
+    out[o + 7] = dpt.y;
+    count++;
   }
-  return pairs;
+  return count === maxPairs ? out : out.subarray(0, count * 8);
 }
-function sparseScore(frame: Frame, size: Size, pairs: Pair[], padding?: Padding) {
-  let baseline = 0,
-    score = 0,
-    bc = 0,
-    count = 0;
-  function pixel(x: number, y: number) {
-    if (padding) {
-      x -= padding.left;
-      y -= padding.top;
-      if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) return -1;
-    } else {
-      x = Math.min(frame.width - 1, Math.floor(((x + 0.5) * frame.width) / size.width));
-      y = Math.min(frame.height - 1, Math.floor(((y + 0.5) * frame.height) / size.height));
-    }
-    return (y * frame.width + x) * 4;
-  }
-  for (const p of pairs) {
-    const a = pixel(p.ax, p.ay),
-      b = pixel(p.bx, p.by),
-      c = pixel(p.cx, p.cy),
-      d = pixel(p.dx, p.dy);
-    if (a >= 0 && b >= 0) {
-      baseline += rgbDiff(frame.data, a, b);
-      bc++;
-    }
-    if (c >= 0 && d >= 0) {
-      score += rgbDiff(frame.data, c, d);
-      count++;
-    }
-  }
-  baseline = bc ? baseline / bc : 0;
-  score = count ? score / count : Number.POSITIVE_INFINITY;
-  return {
-    baseline,
-    score,
-    ratio: baseline > 0 ? score / baseline : Number.POSITIVE_INFINITY,
-    pairs: count,
-  };
+
+/**
+ * 几何参数：仿射变换 (scale, offset) 把原混淆网格中心 u = offset + (x+0.5)*scale 映射到 input 边缘坐标；
+ * box 是 input 中对应的可见像素窗口（整数矩形），原图可见整数列行范围由 box 与仿射关系精确推导。
+ */
+type Geo = Geometry & { box: Region; x0: number; x1: number; y0: number; y1: number };
+type GeoInit = Geometry & { x0: number; x1: number; y0: number; y1: number };
+
+function makeGeo(t: Geometry, box: Region, W: number, H: number): Geo {
+  const x0 = Math.max(0, Math.min(W, Math.ceil((box.x - t.offsetX) / t.scaleX - 0.5))),
+    x1 = Math.max(x0, Math.min(W, Math.ceil((box.x + box.width - t.offsetX) / t.scaleX - 0.5))),
+    y0 = Math.max(0, Math.min(H, Math.ceil((box.y - t.offsetY) / t.scaleY - 0.5))),
+    y1 = Math.max(y0, Math.min(H, Math.ceil((box.y + box.height - t.offsetY) / t.scaleY - 0.5)));
+  return { ...t, box: { ...box }, x0, x1, y0, y1 };
 }
+function geoFromInit(input: Frame, W: number, H: number, init: GeoInit): Geo {
+  const rawX = Math.round(init.offsetX + init.x0 * init.scaleX),
+    rawY = Math.round(init.offsetY + init.y0 * init.scaleY),
+    rawW = Math.max(8, Math.round((init.x1 - init.x0) * init.scaleX)),
+    rawH = Math.max(8, Math.round((init.y1 - init.y0) * init.scaleY)),
+    x = Math.max(0, Math.min(Math.max(0, input.width - 2), rawX)),
+    y = Math.max(0, Math.min(Math.max(0, input.height - 2), rawY)),
+    box: Region = {
+      x,
+      y,
+      width: Math.max(2, Math.min(input.width - x, rawW)),
+      height: Math.max(2, Math.min(input.height - y, rawH)),
+    };
+  return makeGeo(init, box, W, H);
+}
+
+class GeoScorer {
+  private cache = new Map<string, Int32Array>();
+  private xsOff = new Int32Array(1024);
+  private ysOff = new Int32Array(1024);
+  private xb = new Int32Array(1024);
+  private yb = new Int32Array(1024);
+  private xf = new Float64Array(1024);
+  private yf = new Float64Array(1024);
+
+  /** 三级对表缓存：粗筛少量尝试快速过滤，精修中等规模，终评大样本。 */
+  table(w: number, h: number, round: number, tier: "c" | "r" | "f"): Int32Array {
+    const key = `${w}x${h}:${round}:${tier}`;
+    let table = this.cache.get(key);
+    if (!table) {
+      if (this.cache.size > 240) {
+        const oldest = this.cache.keys().next().value;
+        if (oldest) this.cache.delete(oldest);
+      }
+      const size = { width: w, height: h };
+      table =
+        tier === "c"
+          ? pairTable(size, round, 320, 2800)
+          : tier === "r"
+            ? pairTable(size, round, 2000, 18000)
+            : pairTable(size, round, 8000, 64000);
+      this.cache.set(key, table);
+    }
+    return table;
+  }
+
+  score(input: Frame, size: Size, g: Geo, table: Int32Array) {
+    const { width: iw, data } = input,
+      { x0, x1, y0, y1 } = g,
+      uw = x1 - x0,
+      uh = y1 - y0;
+    if (uw < 4 || uh < 4)
+      return { ratio: Infinity, baseline: 0, score: Infinity, pairs: 0, coverage: 0 };
+    if (this.xsOff.length < uw) this.xsOff = new Int32Array(uw * 2);
+    if (this.ysOff.length < uh) this.ysOff = new Int32Array(uh * 2);
+    for (let i = 0; i < uw; i++) {
+      const px = Math.floor(g.offsetX + (x0 + i + 0.5) * g.scaleX);
+      this.xsOff[i] = Math.max(0, Math.min(input.width - 1, px)) * 4;
+    }
+    for (let j = 0; j < uh; j++) {
+      const py = Math.floor(g.offsetY + (y0 + j + 0.5) * g.scaleY);
+      this.ysOff[j] = Math.max(0, Math.min(input.height - 1, py)) * iw * 4;
+    }
+    let baseline = 0,
+      score = 0,
+      bc = 0,
+      sc = 0;
+    const n = table.length;
+    for (let i = 0; i < n; i += 8) {
+      const ax = table[i] - x0,
+        bx = table[i + 2] - x0,
+        ay = table[i + 1] - y0,
+        by = table[i + 3] - y0;
+      if (ax >= 0 && ax < uw && bx >= 0 && bx < uw && ay >= 0 && ay < uh && by >= 0 && by < uh) {
+        const a = this.ysOff[ay] + this.xsOff[ax],
+          b = this.ysOff[by] + this.xsOff[bx];
+        baseline += rgbDiff(data, a, b);
+        bc++;
+      }
+      const cx = table[i + 4] - x0,
+        dx = table[i + 6] - x0,
+        cy = table[i + 5] - y0,
+        dy = table[i + 7] - y0;
+      if (cx >= 0 && cx < uw && dx >= 0 && dx < uw && cy >= 0 && cy < uh && dy >= 0 && dy < uh) {
+        const c = this.ysOff[cy] + this.xsOff[cx],
+          d = this.ysOff[dy] + this.xsOff[dx];
+        score += rgbDiff(data, c, d);
+        sc++;
+      }
+    }
+    const bl = bc ? baseline / bc : 0,
+      s = sc ? score / sc : Number.POSITIVE_INFINITY;
+    return {
+      ratio: bl > 0 && sc > 0 ? s / bl : Number.POSITIVE_INFINITY,
+      baseline: bl,
+      score: s,
+      pairs: Math.min(bc, sc),
+      coverage: (uw * uh) / (size.width * size.height),
+    };
+  }
+
+  /** 双线性采样评分：与 gatherAffine 渲染一致，混色惩罚使精确相位（零模糊点）显著优于偏移 0.3 的伪平台点。 */
+  scoreBilinear(input: Frame, size: Size, g: Geo, table: Int32Array) {
+    const { width: iw, height: ih, data } = input,
+      { x0, x1, y0, y1 } = g,
+      uw = x1 - x0,
+      uh = y1 - y0;
+    if (uw < 4 || uh < 4)
+      return { ratio: Infinity, baseline: 0, score: Infinity, pairs: 0, coverage: 0 };
+    if (this.xb.length < uw) {
+      this.xb = new Int32Array(uw * 2);
+      this.xf = new Float64Array(uw * 2);
+    }
+    if (this.yb.length < uh) {
+      this.yb = new Int32Array(uh * 2);
+      this.yf = new Float64Array(uh * 2);
+    }
+    const maxU = iw - 1.0001,
+      maxV = ih - 1.0001;
+    for (let i = 0; i < uw; i++) {
+      const u = Math.max(0, Math.min(maxU, g.offsetX + (x0 + i + 0.5) * g.scaleX - 0.5)),
+        f = Math.floor(u);
+      this.xb[i] = f * 4;
+      this.xf[i] = u - f;
+    }
+    for (let j = 0; j < uh; j++) {
+      const v = Math.max(0, Math.min(maxV, g.offsetY + (y0 + j + 0.5) * g.scaleY - 0.5)),
+        f = Math.floor(v);
+      this.yb[j] = f * iw * 4;
+      this.yf[j] = v - f;
+    }
+    const diff = (ax: number, ay: number, bx: number, by: number) => {
+      if (ax < 0 || ax >= uw || bx < 0 || bx >= uw || ay < 0 || ay >= uh || by < 0 || by >= uh)
+        return -1;
+      const pa0 = this.yb[ay] + this.xb[ax],
+        pa1 = pa0 + iw * 4,
+        fxA = this.xf[ax],
+        fyA = this.yf[ay],
+        pb0 = this.yb[by] + this.xb[bx],
+        pb1 = pb0 + iw * 4,
+        fxB = this.xf[bx],
+        fyB = this.yf[by],
+        wa00 = (1 - fxA) * (1 - fyA),
+        wa10 = fxA * (1 - fyA),
+        wa01 = (1 - fxA) * fyA,
+        wa11 = fxA * fyA,
+        wb00 = (1 - fxB) * (1 - fyB),
+        wb10 = fxB * (1 - fyB),
+        wb01 = (1 - fxB) * fyB,
+        wb11 = fxB * fyB;
+      return (
+        Math.abs(
+          data[pa0] * wa00 +
+            data[pa0 + 4] * wa10 +
+            data[pa1] * wa01 +
+            data[pa1 + 4] * wa11 -
+            (data[pb0] * wb00 + data[pb0 + 4] * wb10 + data[pb1] * wb01 + data[pb1 + 4] * wb11),
+        ) +
+        Math.abs(
+          data[pa0 + 1] * wa00 +
+            data[pa0 + 5] * wa10 +
+            data[pa1 + 1] * wa01 +
+            data[pa1 + 5] * wa11 -
+            (data[pb0 + 1] * wb00 +
+              data[pb0 + 5] * wb10 +
+              data[pb1 + 1] * wb01 +
+              data[pb1 + 5] * wb11),
+        ) +
+        Math.abs(
+          data[pa0 + 2] * wa00 +
+            data[pa0 + 6] * wa10 +
+            data[pa1 + 2] * wa01 +
+            data[pa1 + 6] * wa11 -
+            (data[pb0 + 2] * wb00 +
+              data[pb0 + 6] * wb10 +
+              data[pb1 + 2] * wb01 +
+              data[pb1 + 6] * wb11),
+        )
+      );
+    };
+    let baseline = 0,
+      score = 0,
+      bc = 0,
+      sc = 0;
+    for (let i = 0; i < table.length; i += 8) {
+      const d0 = diff(table[i] - x0, table[i + 1] - y0, table[i + 2] - x0, table[i + 3] - y0);
+      if (d0 >= 0) {
+        baseline += d0;
+        bc++;
+      }
+      const d1 = diff(table[i + 4] - x0, table[i + 5] - y0, table[i + 6] - x0, table[i + 7] - y0);
+      if (d1 >= 0) {
+        score += d1;
+        sc++;
+      }
+    }
+    const bl = bc ? baseline / bc : 0,
+      s = sc ? score / sc : Number.POSITIVE_INFINITY;
+    return {
+      ratio: bl > 0 && sc > 0 ? s / bl : Number.POSITIVE_INFINITY,
+      baseline: bl,
+      score: s,
+      pairs: Math.min(bc, sc),
+      coverage: (uw * uh) / (size.width * size.height),
+    };
+  }
+}
+
 function rounds(limit: number) {
   const out: number[] = [];
   for (let i = 1; i <= Math.max(1, Math.min(50, Math.floor(limit) || 1)); i++) out.push(-i, i);
   return out;
 }
-function candidate(plan: Plan, stats: ReturnType<typeof sparseScore>, coverage = 1): Candidate {
-  return { plan, ...stats, coverage, likely: false };
+function candidate(plan: Plan, stats: ReturnType<typeof scoreStats>): Candidate {
+  return { plan, ...stats, likely: false };
 }
-function ranked(candidates: Candidate[]) {
+type ScoreStats = {
+  score: number;
+  baseline: number;
+  ratio: number;
+  coverage: number;
+  pairs: number;
+};
+function scoreStats(s: {
+  score: number;
+  baseline: number;
+  ratio: number;
+  coverage: number;
+  pairs: number;
+}): ScoreStats {
+  return {
+    score: s.score,
+    baseline: s.baseline,
+    ratio: s.ratio,
+    coverage: s.coverage,
+    pairs: s.pairs,
+  };
+}
+function rankValue(c: { ratio: number; coverage: number }) {
+  return Number.isFinite(c.ratio) ? c.ratio + (1 - c.coverage) * 0.3 : Number.POSITIVE_INFINITY;
+}
+function ranked(candidates: Candidate[], geomAware = false) {
   const distinct = new Map<string, Candidate>();
   for (const c of candidates) {
     if (!Number.isFinite(c.ratio)) continue;
     const s = c.plan.sizes[c.plan.sizes.length - 1];
     if (!s) continue;
-    // 同一几何与轮次的多条逆缩放链只保留最佳一种。
-    const key = `${id(s)}:${c.plan.round}:${JSON.stringify(c.plan.padding || null)}`;
+    const geomKey =
+      geomAware && c.plan.geom
+        ? `:${c.plan.geom.offsetX.toFixed(2)},${c.plan.geom.offsetY.toFixed(2)},${c.plan.geom.scaleX.toFixed(4)},${c.plan.geom.scaleY.toFixed(4)}`
+        : "";
+    const key = `${id(s)}:${c.plan.round}:${JSON.stringify(c.plan.padding || null)}${geomKey}`;
     const prior = distinct.get(key);
     if (!prior || prior.ratio > c.ratio) distinct.set(key, c);
   }
-  return [...distinct.values()].sort(
-    (a, b) => a.ratio + (1 - a.coverage) * 0.3 - (b.ratio + (1 - b.coverage) * 0.3),
-  );
+  return [...distinct.values()].sort((a, b) => rankValue(a) - rankValue(b));
 }
-export function markLikely(candidates: Candidate[]): Candidate[] {
-  const ordered = ranked(candidates)
-    .slice(0, 6)
+export function markLikely(candidates: Candidate[], minCoverage = 0.8, limit = 6): Candidate[] {
+  const ordered = ranked(candidates, true)
+    .slice(0, limit)
     .map((c) => ({ ...c, likely: false }));
   const best = ordered[0],
     runner = ordered[1];
@@ -494,7 +738,7 @@ export function markLikely(candidates: Candidate[]): Candidate[] {
     best.ratio <= SCREENSHOT_RATIO &&
     best.baseline - best.score >= 6 &&
     best.baseline >= 8 &&
-    best.coverage >= 0.8 &&
+    best.coverage >= minCoverage &&
     best.pairs >= 400 &&
     (!runner || runner.ratio - best.ratio >= SCREENSHOT_MARGIN)
   )
@@ -510,6 +754,20 @@ function neighbors(s: Size): Size[] {
         if (valid(v)) out.push(v);
       }
   return out;
+}
+const legacyCoarseCache = new Map<string, Int32Array>();
+function coarseTable(s: Size, round: number) {
+  const key = `${s.width}x${s.height}:${round}`;
+  let t = legacyCoarseCache.get(key);
+  if (!t) {
+    if (legacyCoarseCache.size > 120) {
+      const oldest = legacyCoarseCache.keys().next().value;
+      if (oldest) legacyCoarseCache.delete(oldest);
+    }
+    t = pairTable(s, round, 1900, 1900);
+    legacyCoarseCache.set(key, t);
+  }
+  return t;
 }
 function coarse(
   frame: Frame,
@@ -534,13 +792,42 @@ function coarse(
       out.push(
         candidate(
           { sizes: [...prefix, s], round },
-          sparseScore(frame, s, samplePairs(s, round, 1900)),
+          legacySparseScore(frame, s, coarseTable(s, round)),
         ),
       );
     }
   }
   tick(1, `已检查 ${out.length}/${total} 组`);
   return ranked(out);
+}
+/** 旧版纯缩放链粗筛评分，供两段缩放回退路径使用。 */
+function legacySparseScore(frame: Frame, size: Size, pairs: Int32Array) {
+  let baseline = 0,
+    score = 0,
+    count = 0;
+  const pixel = (x: number, y: number) => {
+    x = Math.min(frame.width - 1, Math.floor(((x + 0.5) * frame.width) / size.width));
+    y = Math.min(frame.height - 1, Math.floor(((y + 0.5) * frame.height) / size.height));
+    return (y * frame.width + x) * 4;
+  };
+  for (let i = 0; i < pairs.length; i += 8) {
+    const a = pixel(pairs[i], pairs[i + 1]),
+      b = pixel(pairs[i + 2], pairs[i + 3]),
+      c = pixel(pairs[i + 4], pairs[i + 5]),
+      d = pixel(pairs[i + 6], pairs[i + 7]);
+    baseline += rgbDiff(frame.data, a, b);
+    score += rgbDiff(frame.data, c, d);
+    count++;
+  }
+  baseline = count ? baseline / count : 0;
+  score = count ? score / count : Number.POSITIVE_INFINITY;
+  return {
+    baseline,
+    score,
+    ratio: baseline > 0 ? score / baseline : Number.POSITIVE_INFINITY,
+    pairs: count,
+    coverage: 1,
+  };
 }
 function fine(
   frame: Frame,
@@ -568,7 +855,10 @@ function fine(
     const update = (fraction: number, text: string) =>
       tick(start + fraction / shapes.size, `${label} · ${text}`);
     if (!valid(size)) continue;
-    update(0, same(frame, size) ? "沿用当前尺寸" : "开始逆采样");
+    update(
+      0,
+      frame.width === size.width && frame.height === size.height ? "沿用当前尺寸" : "开始逆采样",
+    );
     const prepared = runInverseResize(frame, size, 3, scratch, output, (done, total) =>
       update(0.65 * (done / total), `逆采样 ${done}/${total}`),
     );
@@ -591,6 +881,7 @@ function fine(
             score,
             ratio: score / baseline,
             pairs: Math.min(50000, (size.width * size.height) / 2),
+            coverage: 1,
           },
         ),
       );
@@ -599,115 +890,725 @@ function fine(
   tick(1, `尺寸 ${sizeIndex}/${shapes.size} · 已评分 ${results.length} 组`);
   return results;
 }
-function paddingOptions(frame: Frame, opts: RecoveryOptions) {
-  const out: { size: Size; padding: Padding }[] = [];
-  if (opts.padding) {
-    const p = opts.padding;
-    if (Object.values(p).some((v) => !Number.isInteger(v) || v < 0 || v > 256))
-      throw new Error("补边值须为 0–256 像素");
-    const size = { width: frame.width + p.left + p.right, height: frame.height + p.top + p.bottom };
-    if (!valid(size)) throw new Error("补边后尺寸无效");
-    return [{ size, padding: p }];
-  }
-  const max = Math.max(0, Math.min(16, Math.floor(opts.maxPadding ?? 6)));
-  const minW = opts.target ? opts.target.width - frame.width : 0,
-    maxW = opts.target ? minW : max;
-  const minH = opts.target ? opts.target.height - frame.height : 0,
-    maxH = opts.target ? minH : max;
-  if (
-    minW < 0 ||
-    minH < 0 ||
-    maxW > 16 ||
-    maxH > 16 ||
-    !Number.isInteger(minW) ||
-    !Number.isInteger(minH)
-  )
-    throw new Error("自动分配最多补 16 像素；更大缺边请填写四边值");
-  for (let w = minW; w <= maxW; w++)
-    for (let h = minH; h <= maxH; h++) {
-      const size = { width: frame.width + w, height: frame.height + h };
-      if (!valid(size)) continue;
-      for (let left = 0; left <= w; left++)
-        for (let top = 0; top <= h; top++)
-          out.push({ size, padding: { left, top, right: w - left, bottom: h - top } });
-    }
+
+// ============================================================
+// 统一几何搜索：可叠加的缩放与缺边开关 + 框选容差
+// ============================================================
+
+function integerGrid(max: number, step: number) {
+  const out: number[] = [];
+  for (let v = 0; v <= max; v += step) out.push(v);
+  if (max > 0 && out[out.length - 1] !== max) out.push(max);
   return out;
 }
-function searchCrop(frame: Frame, opts: RecoveryOptions, progress: Progress) {
-  progress("准备缺边候选", 3);
-  const grouped = new Map<string, { size: Size; list: Padding[] }>();
-  for (const { size, padding } of paddingOptions(frame, opts)) {
-    const key = id(size),
-      item = grouped.get(key) || { size, list: [] };
-    item.list.push(padding);
-    grouped.set(key, item);
+
+function coarseGeometries(
+  input: Frame,
+  source: Frame,
+  region: Region,
+  opts: RecoveryOptions,
+): { W: number; H: number; g: Geo }[] {
+  const scaleOn = opts.scale !== false,
+    cropOn = opts.crop !== false,
+    fixed = cropOn ? opts.padding : undefined;
+  const maxP = Math.max(0, Math.min(64, Math.floor(opts.maxPadding ?? 16)));
+  const margin = Math.max(0, Math.min(24, Math.floor(opts.margin ?? 6)));
+  const anchors: { W: number; H: number; g: Geo }[] = [],
+    bulk: { W: number; H: number; g: Geo }[] = [];
+  const toItem = (W: number, H: number, init: GeoInit) => {
+    if (!valid({ width: W, height: H })) return null;
+    const g = geoFromInit(input, W, H, init);
+    if (g.x1 - g.x0 < 8 || g.y1 - g.y0 < 8) return null;
+    return { W, H, g };
+  };
+  const push = (W: number, H: number, init: GeoInit) => {
+    const item = toItem(W, H, init);
+    if (item) bulk.push(item);
+  };
+  const anchor = (W: number, H: number, init: GeoInit) => {
+    const item = toItem(W, H, init);
+    if (item) anchors.push(item);
+  };
+  // 优先锚点全保留，普通网格均匀抽样；去重后限制总粗筛规模。
+  const finish = (budget: number) => {
+    const out: { W: number; H: number; g: Geo }[] = [],
+      seen = new Set<string>();
+    const add = (item: { W: number; H: number; g: Geo }) => {
+      const { g } = item,
+        key = `${item.W}x${item.H}:${g.scaleX.toFixed(4)},${g.scaleY.toFixed(4)},${Math.round(g.offsetX * 4)},${Math.round(g.offsetY * 4)}:${g.x0},${g.x1},${g.y0},${g.y1}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(item);
+    };
+    for (const item of anchors) add(item);
+    const restBudget = Math.max(0, budget - out.length),
+      stride = Math.max(1, bulk.length / Math.max(1, restBudget));
+    for (let i = 0; out.length < budget && i * stride < bulk.length; i++)
+      add(bulk[Math.floor(i * stride)]);
+    return out;
+  };
+
+  // 初始可见窗口：用户框选框以及按容差向内收缩的离散变体，缓解多框了外边的情况。
+  const insets =
+    margin >= 4 ? [0, 2, Math.min(margin, 4)] : margin >= 2 ? [0, Math.min(margin, 2)] : [0];
+  const windows = insets
+    .map((k) => ({
+      x: region.x + k,
+      y: region.y + k,
+      width: region.width - 2 * k,
+      height: region.height - 2 * k,
+    }))
+    .filter((w) => w.width >= 8 && w.height >= 8 && w.x >= 0 && w.y >= 0);
+
+  const pairsForMax = (limit: number, stepTotal: number, stepLeft: number) => {
+    const list: [number, number][] = [];
+    for (const tw of integerGrid(limit, stepTotal))
+      for (let L = 0; L <= tw; L += stepLeft) list.push([tw, L]);
+    return list;
+  };
+
+  if (!scaleOn) {
+    if (!cropOn) {
+      for (const w of windows) {
+        const W = opts.target ? opts.target.width : w.width,
+          H = opts.target ? opts.target.height : w.height;
+        push(W, H, {
+          scaleX: 1,
+          scaleY: 1,
+          offsetX: w.x,
+          offsetY: w.y,
+          x0: 0,
+          x1: W,
+          y0: 0,
+          y1: H,
+        });
+      }
+      return finish(2_000);
+    }
+    if (fixed) {
+      for (const w of windows) {
+        const W = opts.target ? opts.target.width : w.width + fixed.left + fixed.right;
+        const H = opts.target ? opts.target.height : w.height + fixed.top + fixed.bottom;
+        const uw = W - fixed.left - fixed.right,
+          uh = H - fixed.top - fixed.bottom;
+        if (uw >= 8 && uh >= 8) {
+          const sx = w.width / uw,
+            sy = w.height / uh;
+          push(W, H, {
+            scaleX: sx,
+            scaleY: sy,
+            offsetX: w.x - fixed.left * sx,
+            offsetY: w.y - fixed.top * sy,
+            x0: fixed.left,
+            x1: fixed.left + uw,
+            y0: fixed.top,
+            y1: fixed.top + uh,
+          });
+        }
+      }
+      return finish(8_000);
+    }
+    if (opts.target) {
+      const W = opts.target.width,
+        H = opts.target.height;
+      for (const w of windows) {
+        const tw = Math.max(0, Math.round(W - w.width)),
+          th = Math.max(0, Math.round(H - w.height));
+        if (W - tw <= 8 || H - th <= 8) continue;
+        const wl = pairsForMax(
+          tw,
+          Math.max(1, Math.ceil(tw / 16)),
+          Math.max(1, Math.ceil(tw / 40)),
+        );
+        const hl = pairsForMax(
+          th,
+          Math.max(1, Math.ceil(th / 16)),
+          Math.max(1, Math.ceil(th / 40)),
+        );
+        for (const [twx, L] of wl)
+          for (const [thx, T] of hl) {
+            const uw = W - twx,
+              uh = H - thx;
+            if (uw < 8 || uh < 8) continue;
+            push(W, H, {
+              scaleX: 1,
+              scaleY: 1,
+              offsetX: w.x - L,
+              offsetY: w.y - T,
+              x0: L,
+              x1: L + uw,
+              y0: T,
+              y1: T + uh,
+            });
+          }
+      }
+      return finish(20_000);
+    }
+    const stepTotal = maxP <= 16 ? 1 : 2;
+    const wl = pairsForMax(maxP, stepTotal, 1);
+    for (const w of windows.slice(0, 1)) {
+      for (const [tw, L] of wl)
+        for (const [th, T] of wl) {
+          const W = w.width + tw,
+            H = w.height + th;
+          push(W, H, {
+            scaleX: 1,
+            scaleY: 1,
+            offsetX: w.x - L,
+            offsetY: w.y - T,
+            x0: L,
+            x1: L + w.width,
+            y0: T,
+            y1: T + w.height,
+          });
+        }
+    }
+    return finish(32_000);
   }
-  const out: Candidate[] = [];
-  const roughRounds = rounds(Math.min(opts.rounds, 3));
-  const total =
-    Array.from(grouped.values()).reduce((sum, item) => sum + item.list.length, 0) *
-    roughRounds.length;
-  let sizeIndex = 0;
-  for (const { size, list } of grouped.values()) {
-    sizeIndex++;
-    const coverage = (frame.width * frame.height) / (size.width * size.height);
-    for (const round of roughRounds) {
-      const pairs = samplePairs(size, round, 1200);
-      for (const p of list) {
-        if (out.length % 8 === 0)
-          progress(
-            "筛选缺边位置",
-            5 + (70 * out.length) / total,
-            `尺寸 ${sizeIndex}/${grouped.size} · ${id(size)} · 已检查 ${out.length}/${total} 组`,
-          );
-        out.push(
-          candidate(
-            { sizes: [size], padding: p, round },
-            sparseScore(frame, size, pairs, p),
-            coverage,
-          ),
+
+  // scale 开启：尺寸池 = 手动目标 + 全图频谱尺寸 + 轴可见跨度加缺边总量推导出的尺寸
+  const fullSizes = [...(opts.target ? [opts.target] : []), ...inferSizes(source, 20)];
+  const xw = axisSizes(source.width, spectrumPeaks(samplingProfile(source, true)))
+    .slice(0, 8)
+    .map((e) => e[0]);
+  const yh = axisSizes(source.height, spectrumPeaks(samplingProfile(source, false)))
+    .slice(0, 8)
+    .map((e) => e[0]);
+  const sizeMap = new Map<string, { W: number; H: number; pri: number }>();
+  const addSize = (W: number, H: number, pri: number) => {
+    if (!valid({ width: W, height: H })) return;
+    const k = `${W}x${H}`,
+      old = sizeMap.get(k);
+    if (!old || pri < old.pri) sizeMap.set(k, { W, H, pri });
+  };
+  fullSizes.forEach((s, i) => {
+    addSize(s.width, s.height, i * 0.4);
+  });
+  const stepT = maxP <= 10 ? 1 : maxP <= 24 ? 2 : 4;
+  for (let i = 0; i < Math.min(6, xw.length); i++)
+    for (let j = 0; j < Math.min(6, yh.length); j++)
+      for (const tw of integerGrid(maxP, stepT))
+        for (const th of integerGrid(maxP, stepT))
+          addSize(xw[i] + tw, yh[j] + th, i + j + tw / Math.max(1, maxP) + th / Math.max(1, maxP));
+  if (opts.target) addSize(opts.target.width, opts.target.height, -1000);
+  addSize(source.width, source.height, -500);
+  const sizeLimit = !cropOn ? 28 : opts.target ? 40 : 36;
+  const sizes = [...sizeMap.values()]
+    .sort((a, b) => a.pri - b.pri)
+    .slice(0, sizeLimit)
+    .map((s) => ({ width: s.W, height: s.H }));
+
+  if (!cropOn) {
+    for (const w of windows)
+      for (const s of sizes) {
+        const scaleX = w.width / s.width,
+          scaleY = w.height / s.height;
+        push(s.width, s.height, {
+          scaleX,
+          scaleY,
+          offsetX: w.x,
+          offsetY: w.y,
+          x0: 0,
+          x1: s.width,
+          y0: 0,
+          y1: s.height,
+        });
+      }
+    return finish(6_000);
+  }
+
+  if (fixed) {
+    for (const w of windows)
+      for (const s of sizes.slice(0, 28)) {
+        const uw = s.width - fixed.left - fixed.right,
+          uh = s.height - fixed.top - fixed.bottom;
+        if (uw < 8 || uh < 8) continue;
+        const scaleX = w.width / uw,
+          scaleY = w.height / uh;
+        push(s.width, s.height, {
+          scaleX,
+          scaleY,
+          offsetX: w.x - fixed.left * scaleX,
+          offsetY: w.y - fixed.top * scaleY,
+          x0: fixed.left,
+          x1: s.width - fixed.right,
+          y0: fixed.top,
+          y1: s.height - fixed.bottom,
+        });
+      }
+    return finish(6_000);
+  }
+
+  // 零缺边候选全部作为锚点保留，保证纯缩放不被缺边网格淹没。
+  for (const w of windows)
+    for (const s of sizes.slice(0, 24)) {
+      const scaleX = w.width / s.width,
+        scaleY = w.height / s.height;
+      anchor(s.width, s.height, {
+        scaleX,
+        scaleY,
+        offsetX: w.x,
+        offsetY: w.y,
+        x0: 0,
+        x1: s.width,
+        y0: 0,
+        y1: s.height,
+      });
+    }
+
+  if (opts.target) {
+    // 指定原始尺寸时，对该尺寸做细密的整数缺边分配（作为锚点优先保留）。
+    const s = opts.target,
+      w = windows[0],
+      stepOne = maxP <= 16 ? 1 : 2,
+      lVals = integerGrid(maxP, stepOne);
+    for (const L of lVals)
+      for (const R of lVals) {
+        if (L + R > maxP || s.width - L - R < 12) continue;
+        for (const T of lVals)
+          for (const B of lVals) {
+            if (T + B > maxP || s.height - T - B < 12) continue;
+            const uw = s.width - L - R,
+              uh = s.height - T - B,
+              scaleX = w.width / uw,
+              scaleY = w.height / uh;
+            anchor(s.width, s.height, {
+              scaleX,
+              scaleY,
+              offsetX: w.x - L * scaleX,
+              offsetY: w.y - T * scaleY,
+              x0: L,
+              x1: s.width - R,
+              y0: T,
+              y1: s.height - B,
+            });
+          }
+      }
+    return finish(22_000);
+  }
+
+  // 自动尺寸缺边粗筛：交错相位步进覆盖不同缺边总量，同时保留整数细分分配用于小缺边精确定位。
+  const stepL = maxP <= 10 ? 2 : maxP <= 24 ? 3 : 6;
+  const lVals = integerGrid(maxP, stepL);
+  for (let si = 0; si < sizes.length; si++) {
+    const s = sizes[si],
+      w = windows[0];
+    for (const L of lVals)
+      for (const R of lVals) {
+        if (L + R > maxP || s.width - L - R < 12) continue;
+        for (const T of lVals)
+          for (const B of lVals) {
+            if (T + B > maxP || s.height - T - B < 12) continue;
+            const uw = s.width - L - R,
+              uh = s.height - T - B,
+              scaleX = w.width / uw,
+              scaleY = w.height / uh;
+            push(s.width, s.height, {
+              scaleX,
+              scaleY,
+              offsetX: w.x - L * scaleX,
+              offsetY: w.y - T * scaleY,
+              x0: L,
+              x1: s.width - R,
+              y0: T,
+              y1: s.height - B,
+            });
+          }
+      }
+  }
+  // 针对前 8 个最可能尺寸补充 1:1 整数细分缺边，避免纯裁切在默认双开时被粗网格跳过。
+  for (const s of sizes.slice(0, 8)) {
+    if (s.width < source.width || s.height < source.height) continue;
+    const tw = s.width - source.width,
+      th = s.height - source.height;
+    if (tw > maxP || th > maxP) continue;
+    const wl = pairsForMax(tw, Math.max(1, Math.ceil(tw / 12)), Math.max(1, Math.ceil(tw / 24)));
+    const hl = pairsForMax(th, Math.max(1, Math.ceil(th / 12)), Math.max(1, Math.ceil(th / 24)));
+    for (const [, L] of wl)
+      for (const [, T] of hl)
+        push(s.width, s.height, {
+          scaleX: 1,
+          scaleY: 1,
+          offsetX: region.x - L,
+          offsetY: region.y - T,
+          x0: L,
+          x1: L + source.width,
+          y0: T,
+          y1: T + source.height,
+        });
+  }
+  return finish(22_000);
+}
+
+function refineGeometry(
+  input: Frame,
+  W: number,
+  H: number,
+  g0: Geo,
+  round: number,
+  scaleOn: boolean,
+  margin: number,
+  scorer: GeoScorer,
+  fixedPadding?: Padding,
+) {
+  const size = { width: W, height: H };
+  let g: Geo = fixedPadding
+      ? {
+          ...g0,
+          x0: fixedPadding.left,
+          x1: W - fixedPadding.right,
+          y0: fixedPadding.top,
+          y1: H - fixedPadding.bottom,
+        }
+      : { ...g0 },
+    box: Region = { ...g0.box };
+  const table = scorer.table(W, H, round, "r");
+  let best = scorer.score(input, size, g, table);
+  const evalG = (t: Geometry, nextBox: Region, minGain = 1e-6) => {
+    if (
+      nextBox.x < 0 ||
+      nextBox.y < 0 ||
+      nextBox.x + nextBox.width > input.width ||
+      nextBox.y + nextBox.height > input.height ||
+      nextBox.width < 8 ||
+      nextBox.height < 8 ||
+      t.scaleX < 0.05 ||
+      t.scaleY < 0.05
+    )
+      return;
+    const ng = fixedPadding
+      ? {
+          ...t,
+          box: { ...nextBox },
+          x0: fixedPadding.left,
+          x1: W - fixedPadding.right,
+          y0: fixedPadding.top,
+          y1: H - fixedPadding.bottom,
+        }
+      : makeGeo(t, nextBox, W, H);
+    if (ng.x1 - ng.x0 < 8 || ng.y1 - ng.y0 < 8 || ng.x0 < 0 || ng.x1 > W || ng.y0 < 0 || ng.y1 > H)
+      return;
+    if (!scaleOn && (ng.scaleX !== 1 || ng.scaleY !== 1)) return;
+    const s = scorer.score(input, size, ng, table);
+    if (s.pairs < 80) return;
+    if (rankValue({ ratio: s.ratio, coverage: s.coverage }) < rankValue(best) - minGain) {
+      g = ng;
+      box = { ...nextBox };
+      best = s;
+    }
+  };
+  const transform = (over: Partial<Geometry> = {}): Geometry => ({
+    scaleX: g.scaleX,
+    scaleY: g.scaleY,
+    offsetX: g.offsetX,
+    offsetY: g.offsetY,
+    ...over,
+  });
+
+  // 1) 二维联合偏移扫描，落入精确对齐盆地
+  const radius = Math.min(3, Math.max(2, margin * 0.5));
+  for (const [rad, st] of scaleOn
+    ? ([
+        [radius, 1],
+        [0.5, 0.25],
+      ] as const)
+    : ([
+        [radius, 1],
+        [1, 1],
+      ] as const)) {
+    const baseOffsetX = g.offsetX,
+      baseOffsetY = g.offsetY;
+    for (let dx = -rad; dx <= rad + 1e-9; dx += st)
+      for (let dy = -rad; dy <= rad + 1e-9; dy += st)
+        evalG(transform({ offsetX: baseOffsetX + dx, offsetY: baseOffsetY + dy }), box);
+  }
+
+  // 2) 缩放微调（先试等比缩放补偿整体比例偏差，再试分轴微调，围绕中心缩放补偿偏移）
+  if (scaleOn) {
+    for (const rel of [0.004, 0.0015, 0.0005]) {
+      const cx = (g.x0 + g.x1) / 2,
+        cy = (g.y0 + g.y1) / 2,
+        baseScaleX = g.scaleX,
+        baseScaleY = g.scaleY,
+        baseOffsetX = g.offsetX,
+        baseOffsetY = g.offsetY,
+        midX = baseOffsetX + (cx + 0.5) * baseScaleX,
+        midY = baseOffsetY + (cy + 0.5) * baseScaleY;
+      for (const k of [-2, -1, 1, 2]) {
+        const f = 1 + k * rel,
+          nsx = baseScaleX * f,
+          nsy = baseScaleY * f;
+        evalG(transform({ scaleX: nsx, offsetX: midX - (cx + 0.5) * nsx }), box);
+        evalG(transform({ scaleY: nsy, offsetY: midY - (cy + 0.5) * nsy }), box);
+        evalG(
+          transform({
+            scaleX: nsx,
+            scaleY: nsy,
+            offsetX: midX - (cx + 0.5) * nsx,
+            offsetY: midY - (cy + 0.5) * nsy,
+          }),
+          box,
         );
       }
+      for (const kx of [-1, 1])
+        for (const ky of [-1, 1]) {
+          const nsx = baseScaleX * (1 + kx * rel),
+            nsy = baseScaleY * (1 + ky * rel);
+          evalG(
+            transform({
+              scaleX: nsx,
+              scaleY: nsy,
+              offsetX: midX - (cx + 0.5) * nsx,
+              offsetY: midY - (cy + 0.5) * nsy,
+            }),
+            box,
+          );
+        }
+      const cur = { offsetX: g.offsetX, offsetY: g.offsetY };
+      for (const dx of [-0.2, 0, 0.2])
+        for (const dy of [-0.2, 0, 0.2])
+          evalG(transform({ offsetX: cur.offsetX + dx, offsetY: cur.offsetY + dy }), box);
     }
   }
-  const fine: Candidate[] = [];
-  const shortlist = ranked(out).slice(0, 30);
-  const exactRounds = rounds(opts.rounds);
-  const fineTotal = shortlist.length * exactRounds.length;
-  for (const c of shortlist) {
-    const size = c.plan.sizes[0],
-      p = c.plan.padding;
-    for (const round of exactRounds) {
-      progress(
-        "精评缺边候选",
-        75 + (23 * fine.length) / fineTotal,
-        `${id(size)} · 已评分 ${fine.length}/${fineTotal} 组`,
-      );
-      fine.push(
-        candidate(
-          { ...c.plan, round },
-          sparseScore(frame, size, samplePairs(size, round, 10000), p),
-          c.coverage,
-        ),
-      );
-    }
-  }
-  const best = markLikely(fine);
-  progress("候选排序完成", 100, `已检查 ${out.length} 组，精评 ${fine.length} 组`);
-  return best;
+
+  // 3) 可见窗口矩形在单次精修内保持固定（避免贪心啃掉边缘真实像素），只做末尾轻抛光偏移。
+  const lastX = g.offsetX,
+    lastY = g.offsetY;
+  for (const dx of [-0.15, 0, 0.15])
+    for (const dy of [-0.15, 0, 0.15])
+      evalG(transform({ offsetX: lastX + dx, offsetY: lastY + dy }), box);
+
+  // 4) 双线性微抛光：消除整数 floor 采样的 [0,1) 平台期模糊，把相位推到零混色精确点
+  let bilG = g,
+    bilBest = scorer.scoreBilinear(input, size, g, table).ratio;
+  if (Number.isFinite(bilBest))
+    for (const dx of [-0.35, -0.2, -0.1, 0, 0.1, 0.2, 0.35])
+      for (const dy of [-0.35, -0.2, -0.1, 0, 0.1, 0.2, 0.35]) {
+        const t = transform({ offsetX: lastX + dx, offsetY: lastY + dy }),
+          ng: Geo = fixedPadding
+            ? {
+                ...t,
+                box: { ...box },
+                x0: fixedPadding.left,
+                x1: W - fixedPadding.right,
+                y0: fixedPadding.top,
+                y1: H - fixedPadding.bottom,
+              }
+            : makeGeo(t, box, W, H);
+        if (ng.x1 - ng.x0 < 8 || ng.y1 - ng.y0 < 8) continue;
+        const r = scorer.scoreBilinear(input, size, ng, table).ratio;
+        if (Number.isFinite(r) && r < bilBest - 1e-4) {
+          bilBest = r;
+          bilG = ng;
+        }
+      }
+  g = bilG;
+
+  const fineStats = scorer.score(input, size, g, scorer.table(W, H, round, "f")),
+    key =
+      fineStats.pairs < 80 || !Number.isFinite(fineStats.ratio)
+        ? 100
+        : fineStats.ratio + (1 - fineStats.coverage) * 0.25;
+  return { W, H, g, round, key };
 }
-export async function recoverScreenshot(
+
+async function searchUnified(
   input: Frame,
+  source: Frame,
+  region: Region,
+  opts: RecoveryOptions,
+  progress: Progress,
+): Promise<Candidate[]> {
+  const scaleOn = opts.scale !== false,
+    cropOn = opts.crop !== false,
+    minCoverage = cropOn ? 0.5 : 0.8,
+    margin = Math.max(0, Math.min(24, Math.floor(opts.margin ?? 6)));
+  progress(
+    "生成几何候选",
+    2,
+    `${id(source)} · 缩放${scaleOn ? "开" : "关"} 缺边${cropOn ? "开" : "关"}`,
+  );
+  const geoList = coarseGeometries(input, source, region, opts);
+  const scorer = new GeoScorer();
+  const stepRounds = rounds(Math.min(opts.rounds, 2));
+  type Rough = { W: number; H: number; g: Geo; r: number; key: number };
+  const rough: Rough[] = [];
+  const total = geoList.length * stepRounds.length;
+  let done = 0,
+    lastReport = performance.now();
+  for (const item of geoList) {
+    for (const r of stepRounds) {
+      const s = scorer.score(
+        input,
+        { width: item.W, height: item.H },
+        item.g,
+        scorer.table(item.W, item.H, r, "c"),
+      );
+      const key =
+        s.pairs < 80 || !Number.isFinite(s.ratio) ? 100 : s.ratio + (1 - s.coverage) * 0.25;
+      rough.push({ W: item.W, H: item.H, g: item.g, r, key });
+      done++;
+    }
+    const now = performance.now();
+    if (done === stepRounds.length || done % 128 === 0 || now - lastReport > 150) {
+      lastReport = now;
+      progress(
+        "粗筛几何候选",
+        5 + (45 * done) / Math.max(1, total),
+        `${id(source)} · 已检查 ${done}/${total} 组`,
+      );
+    }
+  }
+  rough.sort((a, b) => a.key - b.key);
+  const groupCount = new Map<string, number>(),
+    seeds: Rough[] = [],
+    seen = new Set<string>();
+  for (const item of rough) {
+    const gk = `${item.W}x${item.H}:${item.r}`,
+      gc = groupCount.get(gk) || 0;
+    if (gc >= 2) continue;
+    const g = item.g,
+      k = `${gk}:${Math.round(g.offsetX / 1.5)},${Math.round(g.offsetY / 1.5)},${Math.round(g.scaleX * 80)}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    groupCount.set(gk, gc + 1);
+    seeds.push(item);
+    if (seeds.length >= 48) break;
+  }
+
+  const fixedPad = cropOn ? opts.padding : undefined;
+  const refined: { W: number; H: number; g: Geo; round: number; key: number }[] = [];
+  for (let i = 0; i < seeds.length; i++) {
+    const s = seeds[i];
+    refined.push(refineGeometry(input, s.W, s.H, s.g, s.r, scaleOn, margin, scorer, fixedPad));
+    if (i % 6 === 0) {
+      const cur = refined[refined.length - 1];
+      progress(
+        "精修几何参数",
+        52 + (23 * (i + 1)) / Math.max(1, seeds.length),
+        `已精修 ${i + 1}/${seeds.length} 组 · ${id({ width: cur.W, height: cur.H })}`,
+      );
+    }
+  }
+
+  // 最优结果附近的尺寸 ±1 邻域补查，避免整数宽高差 1 像素导致曲线置换错位。
+  const prelim = [...refined].sort((a, b) => a.key - b.key);
+  if (scaleOn) {
+    for (const b of prelim.slice(0, 4))
+      for (const [dW, dH] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const W = b.W + dW,
+          H = b.H + dH;
+        if (!valid({ width: W, height: H })) continue;
+        const g = makeGeo(b.g, b.g.box, W, H);
+        refined.push(refineGeometry(input, W, H, g, b.round, scaleOn, margin, scorer, fixedPad));
+      }
+  }
+
+  refined.sort((a, b) => a.key - b.key);
+  const uniq: { W: number; H: number; g: Geo; round: number }[] = [];
+  for (const c of refined) {
+    const dup = uniq.some(
+      (u) =>
+        u.W === c.W &&
+        u.H === c.H &&
+        Math.abs(u.g.offsetX - c.g.offsetX) < 0.5 &&
+        Math.abs(u.g.offsetY - c.g.offsetY) < 0.5 &&
+        Math.abs(u.g.scaleX - c.g.scaleX) < 0.0015 &&
+        u.g.x0 === c.g.x0 &&
+        u.g.y0 === c.g.y0 &&
+        u.g.x1 === c.g.x1 &&
+        u.g.y1 === c.g.y1,
+    );
+    if (!dup) uniq.push(c);
+    if (uniq.length >= 40) break;
+  }
+
+  const exactR = rounds(opts.rounds);
+  const allItems: { u: (typeof uniq)[number]; r: number; pre: number }[] = [];
+  for (const u of uniq)
+    for (const r of exactR) {
+      const size = { width: u.W, height: u.H },
+        s = scorer.score(input, size, u.g, scorer.table(u.W, u.H, r, "c")),
+        pre = s.pairs < 60 || !Number.isFinite(s.ratio) ? 100 : s.ratio + (1 - s.coverage) * 0.25;
+      allItems.push({ u, r, pre });
+    }
+  allItems.sort((a, b) => a.pre - b.pre);
+  // 轮数较大时用粗对表预筛，避免大样本对表数量爆炸；同时保留每个 (尺寸, 轮次) 最多 3 组几何
+  const fineItems: { u: (typeof uniq)[number]; r: number }[] = [];
+  const shapeCounts = new Map<string, number>();
+  for (const item of allItems) {
+    const sk = `${item.u.W}x${item.u.H}:${item.r}`,
+      count = shapeCounts.get(sk) || 0;
+    if (count >= 3) continue;
+    shapeCounts.set(sk, count + 1);
+    fineItems.push(item);
+    if (fineItems.length >= 80) break;
+  }
+  const finals: Candidate[] = [];
+  // 按尺寸和轮次组织 pair 表，避免大轮数范围缓存膨胀
+  for (let index = 0; index < fineItems.length; index++) {
+    const { u, r } = fineItems[index];
+    if (index % 4 === 0)
+      progress(
+        "大样本精评候选",
+        76 + (23 * index) / Math.max(1, fineItems.length),
+        `已精评 ${index}/${fineItems.length} 组`,
+      );
+    const size = { width: u.W, height: u.H },
+      table = scorer.table(size.width, size.height, r, "f");
+    const s = scorer.score(input, size, u.g, table);
+    if (s.pairs < 100 || !Number.isFinite(s.ratio)) continue;
+    const padding: Padding = fixedPad ?? {
+      left: u.g.x0,
+      top: u.g.y0,
+      right: u.W - u.g.x1,
+      bottom: u.H - u.g.y1,
+    };
+    const hasPad = padding.left + padding.right + padding.top + padding.bottom > 0;
+    finals.push(
+      candidate(
+        {
+          sizes: [size],
+          round: r,
+          geom: {
+            scaleX: u.g.scaleX,
+            scaleY: u.g.scaleY,
+            offsetX: u.g.offsetX,
+            offsetY: u.g.offsetY,
+          },
+          ...(cropOn && hasPad ? { padding } : {}),
+        },
+        scoreStats(s),
+      ),
+    );
+  }
+  progress("几何候选排序完成", 75, `已精评 ${finals.length} 组`);
+  // 先按 (尺寸, 轮次) 归并最优几何判信，避免同一尺寸近似偏移的孪生候选挤占亚军位置导致领先差失效；
+  // 展示列表保留更多不同几何候选（最多 36 项），供用户直接看图挑选方向。
+  const bestByShape = new Map<string, Candidate>();
+  for (const c of finals) {
+    const s = c.plan.sizes[c.plan.sizes.length - 1],
+      key = `${id(s)}:${c.plan.round}`,
+      prior = bestByShape.get(key);
+    if (!prior || rankValue(c) < rankValue(prior)) bestByShape.set(key, c);
+  }
+  const shaped = markLikely([...bestByShape.values()], minCoverage);
+  return ranked(finals, true)
+    .slice(0, 36)
+    .map((c, index) => ({ ...c, likely: index === 0 && !!shaped[0]?.likely }));
+}
+
+async function searchScaleChain(
+  source: Frame,
   opts: RecoveryOptions,
   factory: Factory,
-  progress: Progress = () => {},
-) {
-  if (!valid(input) || input.data.length !== input.width * input.height * 4)
-    throw new Error("截图尺寸无效或超过限制");
-  progress("准备截图", 1);
-  const source = cropFrame(input, opts.region);
-  if (opts.target && !valid(opts.target)) throw new Error("指定尺寸无效或超过限制");
-  if (opts.mode === "crop") return searchCrop(source, opts, progress);
+  progress: Progress,
+): Promise<Candidate[]> {
   progress("分析采样频谱", 3, id(source));
   const dimensions = inferSizes(source);
   const manual = opts.target ? [opts.target] : [];
@@ -720,9 +1621,8 @@ export async function recoverScreenshot(
   const direct = coarse(source, initial, stepRounds, [], phase("筛选可能尺寸", 6, 26));
   progress("准备精评", 26);
   const instance = await factory();
-  const scratch = inverseScratch();
-  const intermediateBuffer = new ResizeBuffer();
-  const fineBuffer = new ResizeBuffer();
+  const scratch = inverseScratch(),
+    fineBuffer = new ResizeBuffer();
   const results = fine(
     source,
     [],
@@ -738,16 +1638,15 @@ export async function recoverScreenshot(
     const best = markLikely(results)[0];
     return best?.likely && best.ratio <= 0.72;
   };
-  if (confidentlyFinished()) {
-    progress("已找到高置信度候选", 100, `精评 ${results.length} 组，已跳过后续尺寸`);
-    return markLikely(results);
-  }
-  // 最强的像素网格也可能是中间尺寸，不能因它自身解不开图就丢弃。
-  const intermediates = dimensions.filter((s) => !same(s, source)).slice(0, 4);
+  if (confidentlyFinished()) return markLikely(results, 0.8, 24);
+  const intermediates = dimensions
+    .filter((s) => s.width !== source.width || s.height !== source.height)
+    .slice(0, 2);
+  const intermediateBuffer = new ResizeBuffer();
   for (let i = 0; i < intermediates.length; i++) {
     const intermediate = intermediates[i];
-    const span = 52 / intermediates.length;
-    const from = 46 + i * span;
+    const span = 52 / intermediates.length,
+      from = 46 + i * span;
     const context = `中间尺寸 ${i + 1}/${intermediates.length} · ${id(source)} → ${id(intermediate)}`;
     const invert = phase("逆推中间尺寸", from, from + span * 0.25, context);
     invert(0, "开始逆采样");
@@ -761,7 +1660,9 @@ export async function recoverScreenshot(
     );
     progress("分析中间尺寸", from + span * 0.25, context);
     const stageSizes = [...manual, ...inferSizes(stage, 12), ...dimensions.slice(0, 5)].filter(
-      (s) => !same(s, source) && !same(s, intermediate),
+      (s) =>
+        (s.width !== source.width || s.height !== source.height) &&
+        (s.width !== intermediate.width || s.height !== intermediate.height),
     );
     const coarseResults = coarse(
       stage,
@@ -783,18 +1684,194 @@ export async function recoverScreenshot(
         phase("精评中间尺寸候选", from + span * 0.55, from + span, context),
       ),
     );
-    if (i + 1 < intermediates.length && confidentlyFinished()) {
-      progress(
-        "已找到高置信度候选",
-        100,
-        `中间尺寸 ${i + 1}/${intermediates.length}，精评 ${results.length} 组，已跳过后续尺寸`,
-      );
-      return markLikely(results);
+    if (i + 1 < intermediates.length && confidentlyFinished()) return markLikely(results, 0.8, 24);
+  }
+  return markLikely(results, 0.8, 24);
+}
+
+export async function recoverScreenshot(
+  input: Frame,
+  opts: RecoveryOptions,
+  factory: Factory,
+  progress: Progress = () => {},
+) {
+  if (!valid(input) || input.data.length !== input.width * input.height * 4)
+    throw new Error("截图尺寸无效或超过限制");
+  let highest = 0;
+  const report: Progress = (stage, value, detail) => {
+    const next = Math.max(highest, Math.min(100, Math.max(0, value)));
+    highest = next;
+    progress(stage, next, detail);
+  };
+  report("准备截图", 1);
+  const source = cropFrame(input, opts.region);
+  if (opts.target && !valid(opts.target)) throw new Error("指定尺寸无效或超过限制");
+  if (opts.padding) {
+    if (Object.values(opts.padding).some((v) => !Number.isInteger(v) || v < 0 || v > 512))
+      throw new Error("四边缺失像素须为 0–512 的整数");
+  }
+  if (opts.rounds !== undefined && (!Number.isFinite(opts.rounds) || opts.rounds < 1))
+    throw new Error("搜索轮数须为不小于 1 的整数");
+
+  const unified = await searchUnified(input, source, opts.region, opts, report);
+  const top = unified[0];
+  const scaleOn = opts.scale !== false;
+  let result = unified;
+  // 缩放开启且几何搜索未找到较可信候选时，回退多段缩放链搜寻，兼容纯多次缩放截图。
+  if (scaleOn && !top?.likely) {
+    const chained = await searchScaleChain(source, opts, factory, (stage, value, detail) =>
+      report(stage, 55 + value * 0.44, detail),
+    );
+    const cBest = chained[0];
+    if (cBest?.likely && !top?.likely) result = chained;
+    else {
+      const byPlan = new Map<string, Candidate>();
+      for (const c of [...unified, ...chained]) {
+        const s = c.plan.sizes[c.plan.sizes.length - 1];
+        const k = `${s ? id(s) : ""}:${c.plan.round}:${c.plan.geom ? "geo" : "chain"}:${c.plan.geom?.offsetX.toFixed(1) ?? ""},${c.plan.geom?.offsetY.toFixed(1) ?? ""}`;
+        const prev = byPlan.get(k);
+        if (!prev || rankValue(c) < rankValue(prev)) byPlan.set(k, c);
+      }
+      result = markLikely([...byPlan.values()], opts.crop !== false ? 0.5 : 0.8, 36);
     }
   }
-  const best = markLikely(results);
-  progress("候选排序完成", 100, `精评 ${results.length} 组`);
-  return best;
+  report("候选排序完成", 100, `候选 ${result.length} 项`);
+  return result;
+}
+
+/** 仿射双线性采样（带有限次反向投影残差修正），将可见部分还原到原混淆网格坐标。 */
+function gatherAffine(
+  input: Frame,
+  W: number,
+  H: number,
+  g: Geometry,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  iterations: number,
+): Frame {
+  const dest = blank({ width: W, height: H }),
+    uw = x1 - x0,
+    uh = y1 - y0,
+    iw = input.width,
+    ih = input.height;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const u = g.offsetX + (x + 0.5) * g.scaleX - 0.5,
+        v = g.offsetY + (y + 0.5) * g.scaleY - 0.5;
+      sampleInto(dest.data, (y * W + x) * 4, input.data, iw, ih, u, v);
+    }
+  if (!iterations || uw < 4 || uh < 4) return dest;
+
+  // 只覆盖有效可见矩形区域：残差在 input 包围盒内计算，回投到原网格可见区。
+  const uStart = g.offsetX + (x0 + 0.5) * g.scaleX - 0.5,
+    uEnd = g.offsetX + (x1 - 0.5) * g.scaleX - 0.5,
+    vStart = g.offsetY + (y0 + 0.5) * g.scaleY - 0.5,
+    vEnd = g.offsetY + (y1 - 0.5) * g.scaleY - 0.5;
+  const bx = Math.max(0, Math.min(iw - 2, Math.floor(uStart))),
+    by = Math.max(0, Math.min(ih - 2, Math.floor(vStart))),
+    bx1 = Math.max(bx + 2, Math.min(iw, Math.ceil(uEnd) + 2)),
+    by1 = Math.max(by + 2, Math.min(ih, Math.ceil(vEnd) + 2)),
+    bw = bx1 - bx,
+    bh = by1 - by;
+  if (bw * bh > MAX_PIXELS || bw * bh > 6_000_000) return dest;
+  const estSub: Frame = { width: uw, height: uh, data: new Uint8ClampedArray(uw * uh * 4) };
+  for (let y = 0; y < uh; y++)
+    estSub.data.set(
+      dest.data.subarray(((y + y0) * W + x0) * 4, ((y + y0) * W + x1) * 4),
+      y * uw * 4,
+    );
+  const residual = new Float64Array(bw * bh * 3);
+  // 每次迭代：estSub → input 包围盒前向投影求残差，再把残差按同一采样位置回投更新 estSub。
+  for (let step = 0; step < iterations; step++) {
+    for (let py = 0; py < bh; py++)
+      for (let px = 0; px < bw; px++) {
+        const gx = (bx + px + 0.5 - g.offsetX) / g.scaleX - 0.5 - x0,
+          gy = (by + py + 0.5 - g.offsetY) / g.scaleY - 0.5 - y0,
+          si = (py * bw + px) * 3,
+          ii = ((by + py) * iw + (bx + px)) * 4;
+        const val = sampleFloat(estSub.data, uw, uh, gx, gy);
+        residual[si] = input.data[ii] - val[0];
+        residual[si + 1] = input.data[ii + 1] - val[1];
+        residual[si + 2] = input.data[ii + 2] - val[2];
+      }
+    for (let y = 0; y < uh; y++)
+      for (let x = 0; x < uw; x++) {
+        // estSub 列 x（对应原网格 x0+x）中心在 input 边缘坐标中的位置
+        const localU = g.offsetX + (x0 + x + 0.5) * g.scaleX - bx - 0.5,
+          localV = g.offsetY + (y0 + y + 0.5) * g.scaleY - by - 0.5;
+        const di = (y * uw + x) * 4;
+        for (let c = 0; c < 3; c++)
+          estSub.data[di + c] += sampleResidual(residual, bw, bh, localU, localV, c) * 0.8;
+      }
+  }
+  for (let y = 0; y < uh; y++)
+    dest.data.set(estSub.data.subarray(y * uw * 4, (y + 1) * uw * 4), ((y + y0) * W + x0) * 4);
+  return dest;
+}
+function sampleFloat(src: Uint8ClampedArray, w: number, h: number, u: number, v: number) {
+  const uc = Math.max(0, Math.min(w - 1.0001, u)),
+    vc = Math.max(0, Math.min(h - 1.0001, v)),
+    x0 = Math.floor(uc),
+    y0 = Math.floor(vc),
+    fx = uc - x0,
+    fy = vc - y0,
+    p0 = (y0 * w + x0) * 4,
+    p1 = p0 + 4,
+    p2 = p0 + w * 4,
+    p3 = p2 + 4,
+    out = [0, 0, 0];
+  for (let c = 0; c < 3; c++)
+    out[c] =
+      src[p0 + c] * (1 - fx) * (1 - fy) +
+      src[p1 + c] * fx * (1 - fy) +
+      src[p2 + c] * (1 - fx) * fy +
+      src[p3 + c] * fx * fy;
+  return out;
+}
+function sampleResidual(src: Float64Array, w: number, h: number, u: number, v: number, c: number) {
+  const uc = Math.max(0, Math.min(w - 1.0001, u)),
+    vc = Math.max(0, Math.min(h - 1.0001, v)),
+    x0 = Math.floor(uc),
+    y0 = Math.floor(vc),
+    fx = uc - x0,
+    fy = vc - y0,
+    p0 = (y0 * w + x0) * 3 + c,
+    p1 = p0 + 3,
+    p2 = p0 + w * 3,
+    p3 = p2 + 3;
+  return (
+    src[p0] * (1 - fx) * (1 - fy) +
+    src[p1] * fx * (1 - fy) +
+    src[p2] * (1 - fx) * fy +
+    src[p3] * fx * fy
+  );
+}
+function sampleInto(
+  dst: Uint8ClampedArray,
+  di: number,
+  src: Uint8ClampedArray,
+  iw: number,
+  ih: number,
+  u: number,
+  v: number,
+) {
+  const uc = Math.max(0, Math.min(iw - 1.0001, u)),
+    vc = Math.max(0, Math.min(ih - 1.0001, v)),
+    x0 = Math.floor(uc),
+    y0 = Math.floor(vc),
+    fx = uc - x0,
+    fy = vc - y0,
+    p00 = (y0 * iw + x0) * 4,
+    p10 = p00 + 4,
+    p01 = p00 + iw * 4,
+    p11 = p01 + 4;
+  for (let c = 0; c < 4; c++) {
+    const top = src[p00 + c] * (1 - fx) + src[p10 + c] * fx,
+      bot = src[p01 + c] * (1 - fx) + src[p11 + c] * fx;
+    dst[di + c] = top * (1 - fy) + bot * fy;
+  }
 }
 
 export async function renderRecovery(
@@ -804,36 +1881,68 @@ export async function renderRecovery(
   factory: Factory,
   repair = false,
 ): Promise<Frame> {
-  let frame = cropFrame(input, region);
-  const visibleSize = { width: frame.width, height: frame.height };
-  if (plan.padding) {
-    const p = plan.padding,
-      size = plan.sizes[0],
-      dest = blank(size);
-    for (let y = 0; y < frame.height; y++)
-      dest.data.set(
-        frame.data.subarray(y * frame.width * 4, (y + 1) * frame.width * 4),
-        ((y + p.top) * size.width + p.left) * 4,
-      );
-    // 缺失区 alpha 为零，随同原始像素置换，永不自动填色。
-    frame = dest;
-  } else
+  const size = plan.sizes[plan.sizes.length - 1];
+  let frame: Frame;
+  if (plan.geom) {
+    const pad = plan.padding || { left: 0, top: 0, right: 0, bottom: 0 },
+      x0 = Math.max(0, pad.left),
+      y0 = Math.max(0, pad.top),
+      x1 = size.width - Math.max(0, pad.right),
+      y1 = size.height - Math.max(0, pad.bottom),
+      scaled = Math.abs(plan.geom.scaleX - 1) > 1e-4 || Math.abs(plan.geom.scaleY - 1) > 1e-4;
+    frame = gatherAffine(input, size.width, size.height, plan.geom, x0, x1, y0, y1, scaled ? 3 : 0);
+  } else {
+    frame = cropFrame(input, region);
     for (let i = 0; i < plan.sizes.length; i++)
       frame = inverseResize(frame, plan.sizes[i], i < plan.sizes.length - 1 ? 5 : 3);
+  }
   const engine = createEngine(await factory(), frame.width, frame.height);
   engine.prepare(new ImageData(frame.data, frame.width, frame.height));
-  const result = engine.render(plan.round);
-  if (!repair || !plan.padding) return result;
-  // 独立掩码使用同一置换；输入原本透明的像素仍为有效像素。
-  const mask = blank(frame);
-  const p = plan.padding;
-  for (let y = 0; y < visibleSize.height; y++)
-    for (let x = 0; x < visibleSize.width; x++) {
-      mask.data[((y + p.top) * frame.width + x + p.left) * 4 + 3] = 255;
+  const result: Frame = engine.render(plan.round);
+
+  // 缺失掩码 = 指定四边缺失 ∪ 采样点落在原始乱图之外的位置；乱图中真实存在的像素一律保留，绝不涂白。
+  const pad = plan.padding || { left: 0, top: 0, right: 0, bottom: 0 };
+  const fw = frame.width,
+    fh = frame.height,
+    n = fw * fh;
+  if (fw !== size.width || fh !== size.height) return result;
+  const mask = blank(frame),
+    present = new Uint8Array(n);
+  let missing = 0;
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++) {
+      let ok = x >= pad.left && x < fw - pad.right && y >= pad.top && y < fh - pad.bottom;
+      if (ok && plan.geom) {
+        const u = plan.geom.offsetX + (x + 0.5) * plan.geom.scaleX - 0.5,
+          v = plan.geom.offsetY + (y + 0.5) * plan.geom.scaleY - 0.5;
+        if (u < -1e-4 || u > input.width - 1 + 1e-4 || v < -1e-4 || v > input.height - 1 + 1e-4)
+          ok = false;
+      }
+      const i = y * fw + x;
+      present[i] = ok ? 1 : 0;
+      if (ok) mask.data[i * 4 + 3] = 255;
+      else missing++;
     }
+  if (!missing) return result;
+
   engine.prepare(new ImageData(mask.data, mask.width, mask.height));
-  const validity = engine.render(plan.round);
-  return repairMissing(result, validity.data);
+  const validity = engine.render(plan.round).data;
+  let out: Frame = result;
+
+  // 先把缺失位置的置换散点清空，避免无关颜色干扰；随后按需插值，剩余缺失统一补不透明白色。
+  for (let i = 0; i < n; i++) {
+    if (validity[i * 4 + 3] !== 255) out.data.fill(0, i * 4, i * 4 + 4);
+  }
+  if (repair) out = repairMissing(out, validity);
+  for (let i = 0; i < n; i++) {
+    if (validity[i * 4 + 3] !== 255 && out.data[i * 4 + 3] === 0) {
+      out.data[i * 4] = 255;
+      out.data[i * 4 + 1] = 255;
+      out.data[i * 4 + 2] = 255;
+      out.data[i * 4 + 3] = 255;
+    }
+  }
+  return out;
 }
 /** 仅对缺失掩码插值，最多四层邻域；没有足够邻居仍保留透明。 */
 export function repairMissing(frame: Frame, validity: Uint8ClampedArray): Frame {
@@ -870,4 +1979,356 @@ export function repairMissing(frame: Frame, validity: Uint8ClampedArray): Frame 
     missing = rest;
   }
   return result;
+}
+
+export type RefineOptions = {
+  /** 四边各增删遍历的最大像素数（默认 16，0–24）：对四边在 ±span 内逐像素全遍历 */
+  span?: number;
+};
+
+type SampleMap = { src: Int32Array; dst: Int32Array };
+
+/**
+ * 针对选中方向做局部定向精修：
+ * 1. 锁定当前候选已确认的置换轮次，不再搜索其他轮次；
+ * 2. 回到原始乱图 input，以当前候选可见四边为基准，对左、上、右、下四边各在 ±span 内按 1 像素步长做完整遍历；
+ * 3. 每组四边参数直接确定原图尺寸 (W, H) 与原点在乱图中的位置，只从乱图取真实存在的像素逆置换；
+ *    只有伸出乱图边界、取不到像素的位置才在渲染时补白，绝不涂白已有像素。
+ */
+export async function refineCandidate(
+  input: Frame,
+  region: Region,
+  base: Plan,
+  opts: RefineOptions = {},
+  progress: Progress = () => {},
+): Promise<Candidate[]> {
+  const lastSize = base.sizes[base.sizes.length - 1];
+  if (!lastSize || !valid(lastSize) || !valid(input)) throw new Error("候选尺寸无效或超过限制");
+  const Wb = lastSize.width,
+    Hb = lastSize.height,
+    round = base.round,
+    span = Math.max(0, Math.min(24, Math.round(opts.span ?? 16))),
+    scaleX = base.geom ? base.geom.scaleX : 1,
+    scaleY = base.geom ? base.geom.scaleY : 1,
+    originX = base.geom ? base.geom.offsetX : region.x,
+    originY = base.geom ? base.geom.offsetY : region.y,
+    // 以候选估计的原图左上角与实际宽高为基准，四边在 ±span 内逐像素遍历
+    oxBaseInt = Math.round(originX),
+    oyBaseInt = Math.round(originY);
+
+  const iw = input.width,
+    ih = input.height,
+    u32 = new Uint32Array(input.data.buffer, input.data.byteOffset, input.data.byteLength >>> 2),
+    posCache = new Map<string, Int32Array>(),
+    mapCache = new Map<string, SampleMap>(),
+    colBuf = new Int32Array(8192),
+    rowBuf = new Int32Array(8192);
+
+  // 抽样像素在源窗口中的位置：src 存逆置换来源位置，dst 存未置换对应位置（编码 sy<<16|sx），用于公平 baseline
+  const getMap = (w: number, h: number, K: number): SampleMap => {
+    const key = `${w}x${h}:${K}:${round}`;
+    const hit = mapCache.get(key);
+    if (hit) return hit;
+    const pKey = `${w}x${h}:${K}`,
+      n = w * h,
+      L = Math.round(golden * n);
+    let pos = posCache.get(pKey);
+    if (!pos) {
+      let seed = (w * 73856093) ^ (h * 19349663) ^ (K * 2654435761);
+      const rng = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      pos = new Int32Array(K * 4);
+      for (let i = 0; i < K; i++) {
+        const x = Math.floor(rng() * (w - 1)),
+          y = Math.floor(rng() * (h - 1)),
+          ax = rng() < 0.5;
+        pos[i * 4] = x;
+        pos[i * 4 + 1] = y;
+        pos[i * 4 + 2] = x + (ax ? 1 : 0);
+        pos[i * 4 + 3] = y + (ax ? 0 : 1);
+      }
+      posCache.set(pKey, pos);
+    }
+    const src = new Int32Array(K * 2),
+      dst = new Int32Array(K * 2);
+    for (let i = 0; i < K; i++) {
+      const ax = pos[i * 4],
+        ay = pos[i * 4 + 1],
+        bx = pos[i * 4 + 2],
+        by = pos[i * 4 + 3],
+        a = gilbertXy2d(ax, ay, w, h),
+        b = gilbertXy2d(bx, by, w, h),
+        pa = gilbertD2xy(mod(a - round * L, n), w, h),
+        pb = gilbertD2xy(mod(b - round * L, n), w, h);
+      src[i * 2] = (pa.y << 16) | pa.x;
+      src[i * 2 + 1] = (pb.y << 16) | pb.x;
+      dst[i * 2] = (ay << 16) | ax;
+      dst[i * 2 + 1] = (by << 16) | bx;
+    }
+    const entry = { src, dst };
+    mapCache.set(key, entry);
+    return entry;
+  };
+
+  type EvalRes = {
+    key: number;
+    score: number;
+    baseline: number;
+    ratio: number;
+    coverage: number;
+    pairs: number;
+    W: number;
+    H: number;
+    u0: number;
+    v0: number;
+  };
+
+  let colStart = -1,
+    rowStart = -1;
+  const prepCols = (ox: number) => {
+    colBuf.fill(-1);
+    for (let x = 0; x < MAX_SIDE && x < 8192; x++) {
+      const ix = Math.round(ox + x * scaleX);
+      if (ix >= 0 && ix < iw) colBuf[x] = ix;
+      else if (ix >= iw) break;
+    }
+    colStart = ox;
+  };
+  const prepRows = (oy: number) => {
+    rowBuf.fill(-1);
+    for (let y = 0; y < MAX_SIDE && y < 8192; y++) {
+      const iy = Math.round(oy + y * scaleY);
+      if (iy >= 0 && iy < ih) rowBuf[y] = iy;
+      else if (iy >= ih) break;
+    }
+    rowStart = oy;
+  };
+
+  const evalDim = (
+    ox: number,
+    oy: number,
+    W: number,
+    H: number,
+    K: number,
+    full: boolean,
+  ): EvalRes | null => {
+    if (
+      W < 8 ||
+      H < 8 ||
+      W > MAX_SIDE ||
+      H > MAX_SIDE ||
+      W * H > MAX_PIXELS ||
+      W > 8192 ||
+      H > 8192
+    )
+      return null;
+    if (colStart !== ox) prepCols(ox);
+    if (rowStart !== oy) prepRows(oy);
+    const entry = getMap(W, H, K),
+      src = entry.src;
+    let sSum = 0,
+      pairs = 0;
+    for (let i = 0; i < src.length; i += 2) {
+      const sa = src[i],
+        sb = src[i + 1],
+        xa = colBuf[sa & 65535],
+        ya = rowBuf[sa >>> 16],
+        xb = colBuf[sb & 65535],
+        yb = rowBuf[sb >>> 16];
+      if (xa < 0 || ya < 0 || xb < 0 || yb < 0) continue;
+      const ca = u32[ya * iw + xa],
+        cb = u32[yb * iw + xb];
+      sSum +=
+        Math.abs((ca & 255) - (cb & 255)) +
+        Math.abs(((ca >>> 8) & 255) - ((cb >>> 8) & 255)) +
+        Math.abs(((ca >>> 16) & 255) - ((cb >>> 16) & 255));
+      pairs++;
+    }
+    if (pairs < K * 0.25) return null;
+    const score = sSum / pairs,
+      coverage = pairs / K;
+    if (!full)
+      return {
+        key: score * (1 + (1 - coverage) * 1.5),
+        score,
+        baseline: 0,
+        ratio: score / 80,
+        coverage,
+        pairs,
+        W,
+        H,
+        u0: ox,
+        v0: oy,
+      };
+    const dst = entry.dst;
+    let bSum = 0,
+      bCnt = 0;
+    for (let i = 0; i < dst.length; i += 2) {
+      const da = dst[i],
+        db = dst[i + 1],
+        xa = colBuf[da & 65535],
+        ya = rowBuf[da >>> 16],
+        xb = colBuf[db & 65535],
+        yb = rowBuf[db >>> 16];
+      if (xa < 0 || ya < 0 || xb < 0 || yb < 0) continue;
+      const ca = u32[ya * iw + xa],
+        cb = u32[yb * iw + xb];
+      bSum +=
+        Math.abs((ca & 255) - (cb & 255)) +
+        Math.abs(((ca >>> 8) & 255) - ((cb >>> 8) & 255)) +
+        Math.abs(((ca >>> 16) & 255) - ((cb >>> 16) & 255));
+      bCnt++;
+    }
+    const baseline = bCnt ? bSum / bCnt : 0,
+      ratio = baseline > 0.5 ? score / baseline : 99;
+    return {
+      key: ratio + (1 - coverage) * 1.5,
+      score,
+      baseline,
+      ratio,
+      coverage,
+      pairs,
+      W,
+      H,
+      u0: ox,
+      v0: oy,
+    };
+  };
+
+  type PoolItem = { key: number; st: [number, number, number, number] };
+  const TOP_KEEP = 20000,
+    FLUSH_AT = 60000,
+    pool: PoolItem[] = [];
+  let worstKey = Number.POSITIVE_INFINITY,
+    checked = 0;
+  const spanR = span,
+    sideCount = spanR * 2 + 1,
+    totalEst = sideCount ** 4;
+  const flushPool = () => {
+    if (pool.length < FLUSH_AT) return;
+    pool.sort((a, b) => a.key - b.key);
+    pool.length = TOP_KEEP;
+    worstKey = pool[pool.length - 1].key;
+  };
+
+  progress("四边像素遍历", 1, `锁定轮次 ${round} · 从原始乱图对四边 ±${span}px 逐像素全遍历`);
+  for (let ox = oxBaseInt - spanR; ox <= oxBaseInt + spanR; ox++) {
+    for (let oy = oyBaseInt - spanR; oy <= oyBaseInt + spanR; oy++) {
+      for (let W = Wb - spanR; W <= Wb + spanR; W++) {
+        if (W < 8) continue;
+        for (let H = Hb - spanR; H <= Hb + spanR; H++) {
+          if (H < 8) continue;
+          checked++;
+          if (W * H > MAX_PIXELS) continue;
+          const r = evalDim(ox, oy, W, H, 256, false);
+          if (r && r.key < worstKey) {
+            pool.push({ key: r.key, st: [ox, oy, W, H] });
+            flushPool();
+          }
+        }
+      }
+    }
+    flushPool();
+    progress(
+      "四边像素遍历",
+      Math.min(78, 1 + (76 * checked) / Math.max(1, totalEst)),
+      `锁定轮次 ${round} · 四边 ±${span}px 全遍历：已检查 ${checked} 组`,
+    );
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+  pool.sort((a, b) => a.key - b.key);
+
+  // 终评：用 2000 对抽样计算真实 ratio / baseline，并保证包含基准几何
+  const chosen: [number, number, number, number][] = [],
+    seen = new Set<string>();
+  for (const item of pool) {
+    const k = item.st.join(",");
+    if (seen.has(k)) continue;
+    seen.add(k);
+    chosen.push(item.st);
+    if (chosen.length >= 1200) break;
+  }
+  const baseKey = `${oxBaseInt},${oyBaseInt},${Wb},${Hb}`;
+  if (!seen.has(baseKey)) chosen.push([oxBaseInt, oyBaseInt, Wb, Hb]);
+
+  const scored: Candidate[] = [];
+  for (let i = 0; i < chosen.length; i++) {
+    const [ox, oy, W, H] = chosen[i],
+      r = evalDim(ox, oy, W, H, 2000, true);
+    if (r && Number.isFinite(r.ratio)) {
+      scored.push(
+        candidate(
+          {
+            sizes: [{ width: r.W, height: r.H }],
+            round,
+            geom: { scaleX, scaleY, offsetX: r.u0, offsetY: r.v0 },
+          },
+          {
+            score: r.score,
+            baseline: r.baseline,
+            ratio: r.ratio,
+            coverage: r.coverage,
+            pairs: r.pairs,
+          },
+        ),
+      );
+    }
+    if (i % 60 === 0 || i + 1 === chosen.length)
+      progress(
+        "四边候选终评",
+        78 + (21 * (i + 1)) / Math.max(1, chosen.length),
+        `已用确认轮次 ${round} 终评 ${i + 1}/${chosen.length} 组`,
+      );
+  }
+  const ordered = scored.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, 30);
+  if (!ordered.length) {
+    progress("定向精修完成", 100, "未找到有效精修几何，保留原候选");
+    return [candidate(base, { score: 0, baseline: 0, ratio: Infinity, coverage: 0, pairs: 0 })];
+  }
+  const bestLikely = markLikely(ordered, 0.4, 1)[0]?.likely ?? false;
+  progress("定向精修完成", 100, `锁定轮次 ${round}，四边遍历完成，共 ${ordered.length} 项候选`);
+  return ordered.map((c, index) => ({ ...c, likely: index === 0 && bestLikely }));
+}
+
+/** 面积平均降采样生成缩略图，避免抽样走样，保证候选小图能看清轮廓。 */
+export function makeThumbnail(frame: Frame, maxSide = 256): Frame {
+  const scale = Math.min(1, maxSide / Math.max(frame.width, frame.height)),
+    tw = Math.max(1, Math.round(frame.width * scale)),
+    th = Math.max(1, Math.round(frame.height * scale));
+  if (tw === frame.width && th === frame.height)
+    return { width: tw, height: th, data: frame.data.slice() };
+  const out = new Uint8ClampedArray(tw * th * 4),
+    sx = frame.width / tw,
+    sy = frame.height / th,
+    src = frame.data;
+  for (let ty = 0; ty < th; ty++) {
+    const y0 = Math.floor(ty * sy),
+      y1 = Math.min(frame.height, Math.max(y0 + 1, Math.ceil((ty + 1) * sy)));
+    for (let tx = 0; tx < tw; tx++) {
+      const x0 = Math.floor(tx * sx),
+        x1 = Math.min(frame.width, Math.max(x0 + 1, Math.ceil((tx + 1) * sx)));
+      let r = 0,
+        g = 0,
+        b = 0,
+        a = 0,
+        count = 0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const p = (y * frame.width + x) * 4;
+          r += src[p];
+          g += src[p + 1];
+          b += src[p + 2];
+          a += src[p + 3];
+          count++;
+        }
+      const o = (ty * tw + tx) * 4;
+      out[o] = Math.round(r / count);
+      out[o + 1] = Math.round(g / count);
+      out[o + 2] = Math.round(b / count);
+      out[o + 3] = Math.round(a / count);
+    }
+  }
+  return { width: tw, height: th, data: out };
 }
