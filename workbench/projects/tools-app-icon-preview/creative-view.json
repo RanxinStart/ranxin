@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "summary": "13 枚在用原图按应用可查；历史装饰版、备选方向和缩略检查各有归处。图片压缩的月夜海岸与按压箭头保留各自修订线，不再用一套版号串所有图标。",
+  "groups": [
+    {
+      "id": "image-web",
+      "title": "图像与浏览",
+      "description": "图片工具与浏览器的接入图标及早期样稿。"
+    },
+    {
+      "id": "image-compressor",
+      "title": "图片压缩",
+      "description": "按满版照片、方向箭头和人物参与手法区分探索。",
+      "parentId": "image-web"
+    },
+    {
+      "id": "browser",
+      "title": "浏览器",
+      "description": "地球主体、雾枝配饰版与探头动作版。",
+      "parentId": "image-web"
+    },
+    {
+      "id": "gilbert-obfuscator",
+      "title": "Gilbert 图片混淆器",
+      "description": "Tools 对应位图图标原图与早期替换图。",
+      "parentId": "image-web"
+    },
+    {
+      "id": "text-clipboard",
+      "title": "文字与剪切板",
+      "description": "文字草稿、文字处理、快捷剪切板各自查看。"
+    },
+    {
+      "id": "text-draft",
+      "title": "文字草稿",
+      "description": "信纸、钢笔与功能动作图。",
+      "parentId": "text-clipboard"
+    },
+    {
+      "id": "text-transform",
+      "title": "文字处理",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "text-clipboard"
+    },
+    {
+      "id": "clipboard-tray",
+      "title": "快捷剪切板",
+      "description": "纸夹、便签与雾枝动作图标。",
+      "parentId": "text-clipboard"
+    },
+    {
+      "id": "role-scene",
+      "title": "角色与场景工具",
+      "description": "将角色替换、场景构建及其管理应用按用途分开。"
+    },
+    {
+      "id": "prompt-composer-role",
+      "title": "角色部位替换",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "role-scene"
+    },
+    {
+      "id": "prompt-composer-scene",
+      "title": "分场景构建",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "role-scene"
+    },
+    {
+      "id": "scene-categories",
+      "title": "分类与具体值",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "role-scene"
+    },
+    {
+      "id": "scene-preview",
+      "title": "预览与结果",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "role-scene"
+    },
+    {
+      "id": "scene-manager",
+      "title": "场景参数管理器",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "role-scene"
+    },
+    {
+      "id": "other-tools",
+      "title": "计算与配置",
+      "description": "竞拍计算器与配置管理器的两组图标。"
+    },
+    {
+      "id": "dnf-auction-calculator",
+      "title": "竞拍计算器",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "other-tools"
+    },
+    {
+      "id": "config-hub",
+      "title": "ConfigHub 配置管理器",
+      "description": "同应用的装饰版与动作版图标。",
+      "parentId": "other-tools"
+    },
+    {
+      "id": "size-check",
+      "title": "缩略对照",
+      "description": "32／64 像素对照图不是单个应用的替换原图。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 接入原图",
+      "description": "按压箭头 r02，修掉天空斑块并保留透明圆角；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-63316dcc-ccf8-466d-a3d3-e93ee9fe8af3",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 哑光浮雕",
+      "description": "试作：深青色底、相片与内收箭头。"
+    },
+    {
+      "artifactId": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · Galgame",
+      "description": "月夜海岸 r01：圆角底、照片与天青内收箭头。"
+    },
+    {
+      "artifactId": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 单张照片与向下箭头",
+      "description": "月夜海岸 r02：改成单张照片和右下角箭头。"
+    },
+    {
+      "artifactId": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 满版月夜海岸",
+      "description": "月夜海岸 r03：满版照片上直接叠加箭头。"
+    },
+    {
+      "artifactId": "a-f0b9859f-1dd0-49d8-a113-a014a12cffbb",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · Q 版"
+    },
+    {
+      "artifactId": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 雾枝装饰版",
+      "description": "整套替换阶段已选，保留作接入原图之前的历史样本。"
+    },
+    {
+      "artifactId": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+      "groupId": "image-compressor",
+      "title": "图片压缩 · 按压箭头的原始动作稿",
+      "description": "按压箭头 r01 原始动作稿，保留修正天空前的画面。"
+    },
+    {
+      "artifactId": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+      "groupId": "browser",
+      "title": "浏览器 · 接入原图",
+      "description": "银白发雾枝从地球后探头；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-c540a8d4-dbe5-4893-b9cb-0c5ccf99d1ed",
+      "groupId": "browser",
+      "title": "浏览器 · Galgame"
+    },
+    {
+      "artifactId": "a-ff9c0046-08c7-48c4-a6de-4a2f2adee07f",
+      "groupId": "browser",
+      "title": "浏览器 · Q 版"
+    },
+    {
+      "artifactId": "a-197f5be1-3a14-4415-a866-e9d4918570af",
+      "groupId": "browser",
+      "title": "浏览器 · 雾枝装饰版",
+      "description": "整套替换阶段已选，保留作接入原图之前的历史样本。"
+    },
+    {
+      "artifactId": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
+      "groupId": "clipboard-tray",
+      "title": "快捷剪切板 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-d3d8597c-8abe-498d-88fb-c2c5893b8614",
+      "groupId": "clipboard-tray",
+      "title": "快捷剪切板 · Galgame"
+    },
+    {
+      "artifactId": "a-c301d8b9-ba68-4d30-b950-d19608800d65",
+      "groupId": "clipboard-tray",
+      "title": "快捷剪切板 · Q 版"
+    },
+    {
+      "artifactId": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
+      "groupId": "clipboard-tray",
+      "title": "快捷剪切板 · 雾枝装饰版",
+      "description": "整套替换阶段已选，保留作接入原图之前的历史样本。"
+    },
+    {
+      "artifactId": "a-59a62103-dc87-4680-86c3-e85630dafd21",
+      "groupId": "text-draft",
+      "title": "文字草稿 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-bf72c63b-ce9f-4bdb-8368-a18f84942b6b",
+      "groupId": "text-draft",
+      "title": "文字草稿 · 哑光浮雕",
+      "description": "试作：橙色浮雕、折角纸张和钢笔。"
+    },
+    {
+      "artifactId": "a-8da95f7d-f32f-490c-bb93-47e1a79837a2",
+      "groupId": "text-draft",
+      "title": "文字草稿 · Galgame"
+    },
+    {
+      "artifactId": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
+      "groupId": "text-draft",
+      "title": "文字草稿 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+      "groupId": "size-check",
+      "title": "双应用 · 32／64 像素对照",
+      "description": "展示图片压缩和浏览器的动作样稿；其中图片压缩不是后来的天空修正版。"
+    },
+    {
+      "artifactId": "a-562b598a-a4c2-4eb6-a632-6afb86921726",
+      "groupId": "size-check",
+      "title": "整套 13 枚 · 32／64 像素对照",
+      "description": "十三枚动作稿的 32px／64px 对照；图片压缩使用按压箭头 r01，并非后来接入的 r02。"
+    },
+    {
+      "artifactId": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
+      "groupId": "gilbert-obfuscator",
+      "title": "Gilbert 图片混淆器 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-b7887942-ba77-4eea-82fd-ef6944899211",
+      "groupId": "gilbert-obfuscator",
+      "title": "Gilbert 图片混淆器 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
+      "groupId": "text-transform",
+      "title": "文字处理 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-df51088b-4edd-4a00-86a0-071caf79407a",
+      "groupId": "text-transform",
+      "title": "文字处理 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
+      "groupId": "prompt-composer-role",
+      "title": "角色部位替换 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-888c3425-3994-467d-b410-19d62a45ed9c",
+      "groupId": "prompt-composer-role",
+      "title": "角色部位替换 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
+      "groupId": "prompt-composer-scene",
+      "title": "分场景构建 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
+      "groupId": "prompt-composer-scene",
+      "title": "分场景构建 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
+      "groupId": "scene-categories",
+      "title": "分类与具体值 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
+      "groupId": "scene-categories",
+      "title": "分类与具体值 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
+      "groupId": "scene-preview",
+      "title": "预览与结果 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
+      "groupId": "scene-preview",
+      "title": "预览与结果 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
+      "groupId": "scene-manager",
+      "title": "场景参数管理器 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
+      "groupId": "scene-manager",
+      "title": "场景参数管理器 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
+      "groupId": "dnf-auction-calculator",
+      "title": "竞拍计算器 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-10e018ed-d961-439b-a1ef-12e70755815a",
+      "groupId": "dnf-auction-calculator",
+      "title": "竞拍计算器 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    },
+    {
+      "artifactId": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
+      "groupId": "config-hub",
+      "title": "ConfigHub 配置管理器 · 接入原图",
+      "description": "雾枝动作版；缩放后与仓库入口素材一致。"
+    },
+    {
+      "artifactId": "a-17084bc5-c56a-4195-929c-c306eaabc616",
+      "groupId": "config-hub",
+      "title": "ConfigHub 配置管理器 · 雾枝装饰版",
+      "description": "整套替换阶段使用的历史原图。"
+    }
+  ],
+  "highlights": [
+    "a-e1571f33-b377-4957-91e0-4552c69565e7",
+    "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+    "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a"
+  ],
+  "relationTypes": [
+    {
+      "id": "polishes",
+      "label": "修正前的动作稿"
+    },
+    {
+      "id": "shows",
+      "label": "缩略对照包含"
+    },
+    {
+      "id": "revises",
+      "label": "同一方案的上一步"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+      "to": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+      "typeId": "polishes"
+    },
+    {
+      "from": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+      "to": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+      "typeId": "shows"
+    },
+    {
+      "from": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+      "to": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+      "typeId": "shows"
+    },
+    {
+      "from": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+      "to": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
+      "typeId": "revises"
+    },
+    {
+      "from": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
+      "to": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+      "typeId": "revises"
+    }
+  ]
+}

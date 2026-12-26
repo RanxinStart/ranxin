@@ -4,7 +4,7 @@
   "title": "实时构建 App 样板",
   "status": "draft",
   "createdAt": "2026-12-19T06:03:57.189Z",
-  "updatedAt": "2026-12-19T06:05:34.575Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
@@ -49,6 +49,12 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "1ce1a16beecf2c744ba488df4570b8a3a50313d3f9cf54d94ee5b6cc8e9c5b74"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [],
+      "displayRegrouped": true
     }
   ]
 }

@@ -1,14 +1,27 @@
 import type { WorkbenchConfig } from "../../config.ts";
 import type { Route } from "../../router.ts";
 import {
+  artifactRemovalHandler,
   deleteArchivedProjectsHandler,
   getProjectHandler,
   listProjectsHandler,
   updateProjectStatusHandler,
 } from "./handler.ts";
 
-export function projectRoutes(config: WorkbenchConfig): Route[] {
+import type { RecycleFile } from "./recycle.ts";
+
+export function projectRoutes(config: WorkbenchConfig, recycle?: RecycleFile): Route[] {
   return [
+    {
+      method: "POST",
+      segments: ["api", "projects", ":id", "artifacts", ":artifactId", "removal", "preview"],
+      handler: artifactRemovalHandler(config, false),
+    },
+    {
+      method: "POST",
+      segments: ["api", "projects", ":id", "artifacts", ":artifactId", "removal"],
+      handler: artifactRemovalHandler(config, true, recycle),
+    },
     {
       method: "GET",
       segments: ["api", "projects"],

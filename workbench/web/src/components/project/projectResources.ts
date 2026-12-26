@@ -60,5 +60,10 @@ export function resourceGroups(
 }
 
 export function availableFile(item: ProjectResource) {
-  return item.storage === "saved" && item.drift !== "missing" && item.drift !== "pending";
+  return (
+    item.storage === "saved" &&
+    !item.fileState &&
+    item.drift !== "missing" &&
+    item.drift !== "pending"
+  );
 }

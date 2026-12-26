@@ -1,0 +1,39 @@
+{
+  "defaultVersion": "exploration",
+  "labels": {
+    "current": "当前接入原图",
+    "historical": "曾采用方案",
+    "exploration": "探索与修订",
+    "size-check": "缩略对照"
+  },
+  "assignments": {
+    "a-5360ffa2-29f1-4200-a88f-10dc58733a83": "historical",
+    "a-197f5be1-3a14-4415-a866-e9d4918570af": "historical",
+    "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6": "historical",
+    "a-10e018ed-d961-439b-a1ef-12e70755815a": "historical",
+    "a-c70a4cb0-2184-4517-988e-06ad50a28e09": "historical",
+    "a-df51088b-4edd-4a00-86a0-071caf79407a": "historical",
+    "a-888c3425-3994-467d-b410-19d62a45ed9c": "historical",
+    "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816": "historical",
+    "a-db41c6d8-76bf-4905-868b-8f3286a457bb": "historical",
+    "a-19983c5c-3b19-466c-9e10-b6463b5b9f39": "historical",
+    "a-ee52c236-b402-4ce8-814e-bbbe7edf8771": "historical",
+    "a-b7887942-ba77-4eea-82fd-ef6944899211": "historical",
+    "a-17084bc5-c56a-4195-929c-c306eaabc616": "historical",
+    "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241": "current",
+    "a-90445ea4-7d82-446a-bca7-753187105d1b": "size-check",
+    "a-42cb7f32-1aee-4adb-93e9-680dc8221d65": "current",
+    "a-59a62103-dc87-4680-86c3-e85630dafd21": "current",
+    "a-75285e23-7f76-4944-9c9a-1f10675013e1": "current",
+    "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f": "current",
+    "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd": "current",
+    "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48": "current",
+    "a-74090376-c97d-447e-9a09-cca42bee3c9c": "current",
+    "a-ef4a6b8b-752f-4d60-99e5-e48786b53015": "current",
+    "a-96085a20-0cda-4694-a7b2-389d7b95583a": "current",
+    "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c": "current",
+    "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a": "current",
+    "a-562b598a-a4c2-4eb6-a632-6afb86921726": "size-check",
+    "a-e1571f33-b377-4957-91e0-4552c69565e7": "current"
+  }
+}

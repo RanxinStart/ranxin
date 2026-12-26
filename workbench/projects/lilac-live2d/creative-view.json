@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 1,
+  "summary": "看成果，从成品 01 的普通或透明入口开始；继续开发从 PixiJS 原画保真进入，WebGL 原画轻动作可供比对。源工程、动作研究和画质试验各自按独立里程碑组织。",
+  "groups": [
+    {
+      "id": "release",
+      "title": "成品展示",
+      "description": "用户已选用的成果入口，普通与透明属于同一份成品。"
+    },
+    {
+      "id": "web-mainline",
+      "title": "网页主线",
+      "description": "原画轻动作基准与后续开发使用的 PixiJS 保真版本。"
+    },
+    {
+      "id": "native",
+      "title": "原生建模",
+      "description": "用户母图、逐步完成的可编辑模型，以及另存的双衣装试编候选。"
+    },
+    {
+      "id": "motion",
+      "title": "动作研究",
+      "description": "把大幅动作、独立探头与 THA4 转面作为独立研究，不视为发布版。"
+    },
+    {
+      "id": "image-study",
+      "title": "画质试验",
+      "description": "矢量重画、去噪档位与银发保色，分别记录效果和局限。"
+    },
+    {
+      "id": "release-01",
+      "title": "成品 01 · 银发保色 90%",
+      "description": "当前展示：完整界面与透明入口为同一成果，不替代开发基准。",
+      "parentId": "release"
+    },
+    {
+      "id": "webgl-original",
+      "title": "WebGL · 原画轻动作",
+      "description": "保留候选；原画、表情和换装的视觉基准。",
+      "parentId": "web-mainline"
+    },
+    {
+      "id": "pixijs-fidelity",
+      "title": "PixiJS · 原画保真",
+      "description": "当前开发基准；另有逐像素对照及复测包。",
+      "parentId": "web-mainline"
+    },
+    {
+      "id": "source-reference",
+      "title": "共用输入 · 角色母图",
+      "description": "用户提供的实际母图，不属于任何一版的输出。",
+      "parentId": "native"
+    },
+    {
+      "id": "native-original",
+      "title": "原生建模 01 · 原画全身",
+      "description": "首轮可编辑原生模型，也是保留候选；含姿态、源工程与运行包。",
+      "parentId": "native"
+    },
+    {
+      "id": "native-outfits",
+      "title": "原生建模 02 · 双衣装",
+      "description": "藏蓝与酒红服装、前倾补画及双衣装的运行和复现资料。",
+      "parentId": "native"
+    },
+    {
+      "id": "native-poses",
+      "title": "原生建模 03 · 前倾与四角",
+      "description": "补画发顶、颈部并校正四角；同机位保留动作对照。",
+      "parentId": "native"
+    },
+    {
+      "id": "native-light",
+      "title": "原生建模 04 · 转面与光影",
+      "description": "脸型和阴影的独立另存，含半转、低头与转面验证。",
+      "parentId": "native"
+    },
+    {
+      "id": "native-compile",
+      "title": "双衣装试编 · EasyVtuber",
+      "description": "原生双衣装候选，只作非商业评审试用，未通过最终验收。",
+      "parentId": "native"
+    },
+    {
+      "id": "motion-large",
+      "title": "首轮大幅动作 · 左右看与前倾",
+      "description": "同一参数下的首轮动作实验，独立存放。",
+      "parentId": "motion"
+    },
+    {
+      "id": "motion-lean",
+      "title": "头肩分离 · 独立探头",
+      "description": "前倾与探头独立控制，含参数分离、九宫格验证和资料。",
+      "parentId": "motion"
+    },
+    {
+      "id": "motion-tha4",
+      "title": "THA4 · 转面与发丝",
+      "description": "在 WebGL 原画基础上尝试轻侧转、动态光影与发丝弹簧。",
+      "parentId": "motion"
+    },
+    {
+      "id": "image-svg",
+      "title": "SVG · 银丝与缎带",
+      "description": "画风偏离原画后停止迭代，仅作失败对照。",
+      "parentId": "image-study"
+    },
+    {
+      "id": "image-denoise",
+      "title": "原画去噪 · 轻柔与标准",
+      "description": "两个去噪档位和交互对照属于同一试验。",
+      "parentId": "image-study"
+    },
+    {
+      "id": "image-color",
+      "title": "银发保色 · 90% 对照",
+      "description": "90% 预缩与保色作为同一试验对照，不按输出分别发版。",
+      "parentId": "image-study"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-60281d36-75c7-480a-a726-112c57fec8c3",
+      "groupId": "source-reference"
+    },
+    {
+      "artifactId": "a-6b8b585f-7ca6-4d83-a4bf-332ab01fe9e5",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-89da81cf-628e-47f2-a5b3-8734e0902def",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-b78213fe-bfa7-401c-8fdc-cc42221583e8",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-b7d30398-a6c2-4eb6-a613-b43de08a8492",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-4bf3b9e5-e6a6-49d8-adb8-de2308e4fb1e",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-c852be6e-46a1-41f9-9bda-9dfe2b3cbdeb",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-8589db34-014c-434f-bb89-044548aac001",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-6f6bb7ea-d012-40e1-9446-346d58d8fcb3",
+      "groupId": "native-original",
+      "description": "保留候选，原生 Live2D 模型。"
+    },
+    {
+      "artifactId": "a-eedf7b81-2dd7-4460-b125-24ee277acfd5",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-46075328-51ac-4a0e-9610-29ee3cab5951",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-6fa7a2d0-8c36-4025-ad41-39511e796a4c",
+      "groupId": "native-original"
+    },
+    {
+      "artifactId": "a-8a20972d-8fe3-4690-9e75-c00543640296",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-95a2e492-181d-4cc5-8f24-c3c576591a20",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-399ac46e-de09-4686-9408-ed6c08cc298a",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-00dc6c01-48f2-4f0e-850c-2ef794bd72c1",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-0e6595b1-f522-4db5-972b-41faa7e3ce29",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-4ab851c5-f601-47a3-8f9f-64280a3bcdd3",
+      "groupId": "motion-large"
+    },
+    {
+      "artifactId": "a-f280bdca-9944-4dcb-a0b9-1aef6e1ac36e",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-61bd734e-0bcb-4539-976d-76776c958bc9",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-dff70d84-0a23-482e-abac-5fdafd98fd19",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-e53b04d3-f503-4bf6-a608-a8f193bb2890",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-02315992-fe10-4c4a-941b-d221840eef64",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-6e1bf9fe-ffa9-4b0b-8f75-f10d3e343f5f",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-d2112ef7-6347-42a7-a917-721951f0c8a8",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-ccecb7f0-a186-4884-a633-6ab4c0cd986c",
+      "groupId": "native-outfits"
+    },
+    {
+      "artifactId": "a-d7c81432-d57f-444c-ad70-8ab3fb9a5e36",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-c12ee6a5-47fd-453b-a95a-3517749210d4",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-786bc4cb-913b-4b81-b0e3-2a8907cb02c1",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-eee5e947-c0eb-4269-8480-8f2753e90813",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-fe7d678f-0f20-491c-bf5b-f1f93870ea6e",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-14622861-4459-43b1-81b3-c81fceca4ee2",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-4a08909e-4509-4108-acd3-d7e0966e3fb4",
+      "groupId": "motion-lean"
+    },
+    {
+      "artifactId": "a-b8689cdb-595a-449a-8fde-fef6ff643cbf",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-8ecbc4b5-229a-49c4-a697-24b8735984da",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-377f8a55-ac82-4787-9ac9-c1b084fa6756",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-b1c543f4-1f8c-4f12-91bc-ffb812c37cfe",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-36cc7f7f-f58e-49b2-a705-6d3162531d1a",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-1e46a621-b5e8-4bc4-868c-d20fd7718e99",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-5e08649d-9308-4faf-a460-1b0342f9b534",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-2f351c9d-fdf8-4e60-a11b-15941cd858f6",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-7edfd1b5-33e9-4a38-b6a9-1d36f0f949f6",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-17b9d47f-ebc3-4a2b-a050-66de9bf67cf4",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-d94c9edf-c26f-43b3-9590-739c3c6854b4",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-af840911-7f00-4af2-b4d1-b6604507d19e",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-2aa7902f-d64e-41af-8e2a-2b9767ae8379",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-0af1520e-00b7-4b36-940b-72e96e28451a",
+      "groupId": "native-poses"
+    },
+    {
+      "artifactId": "a-52ed841a-3690-4d6d-987e-04b644e4a7b4",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-11e0f311-504b-46d2-9e2b-c877f05f5a7b",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-913db249-c4b9-4acf-882c-e624f9794125",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-dc0f660f-298e-4f34-833c-0dc4bd2bdf96",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-8beb73b7-7194-4891-8193-096be4a14357",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-2205328a-13ec-4841-84f9-f6f1d405ad5a",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-1dd8620a-5060-43f8-9409-f424ab8b4abf",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-459e5cc8-03fa-4c6b-82be-7f5a9c8a1a53",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-690b1786-ecfa-4b54-ba3f-70d74e79ccb4",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-702a8d68-2dce-4371-ab2e-ac34f190c21a",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-3edad8e7-3072-4f5c-ae27-9d1f3b14d01b",
+      "groupId": "native-light"
+    },
+    {
+      "artifactId": "a-95269549-bd21-4774-855d-fb56811640be",
+      "groupId": "webgl-original",
+      "description": "保留候选，也是 PixiJS 开发主线的视觉基准。"
+    },
+    {
+      "artifactId": "a-cf6a0882-d6e2-416f-9518-65c3f87d9bd6",
+      "groupId": "webgl-original"
+    },
+    {
+      "artifactId": "a-b78c30e1-e8a0-449b-8d3d-6ea7743fc8bd",
+      "groupId": "webgl-original"
+    },
+    {
+      "artifactId": "a-c51ba64c-294c-4067-ae42-06e473c39eb5",
+      "groupId": "webgl-original"
+    },
+    {
+      "artifactId": "a-a2004644-63c9-49bb-a674-84de5b4e9832",
+      "groupId": "webgl-original"
+    },
+    {
+      "artifactId": "a-12a304a9-8948-4692-9ea0-31bd000f0776",
+      "groupId": "webgl-original"
+    },
+    {
+      "artifactId": "a-d0cb7d3b-f686-4222-86c7-3ac3527f4a63",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-61ab0930-c5f1-4daf-8cc6-70ad66f22e68",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-b4dc8595-6c85-4fc0-bf29-da95aaa122e5",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-baf48e65-ac01-4d8b-85dc-d8ca7d420995",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-33e3372c-ffa3-4f33-bc82-7903e0f4bd91",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-4d584fb6-98a6-4bdf-8909-8543a091be08",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-3bb5e41f-3d0c-4235-970d-5f47a7763ce0",
+      "groupId": "motion-tha4"
+    },
+    {
+      "artifactId": "a-662ab9b4-f89b-456e-abdc-626f4376b0c7",
+      "groupId": "native-compile",
+      "description": "非商业评审试用；不视为终验通过。"
+    },
+    {
+      "artifactId": "a-efc83e29-883e-44ba-a5f8-22ef5da7b4fb",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-f002ac38-c98b-4037-aea6-108b7c8487c7",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-1f629afe-9e64-46bc-be15-430d477db45c",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-d106448b-ddff-49ce-9dab-a9be60762795",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-8386386e-85ce-4feb-a1f8-c27488ec1276",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-da84db60-cd6c-43ed-ada3-bfa4260a9a4f",
+      "groupId": "native-compile"
+    },
+    {
+      "artifactId": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "groupId": "pixijs-fidelity",
+      "description": "保留 WebGL 原画与轻动作；brief 明确选为后续开发基准。"
+    },
+    {
+      "artifactId": "a-dab14bf3-91ea-4f17-ac13-cb02443f7811",
+      "groupId": "pixijs-fidelity"
+    },
+    {
+      "artifactId": "a-cfbcfadc-b8ca-4ca3-804a-4e21fce03da8",
+      "groupId": "pixijs-fidelity"
+    },
+    {
+      "artifactId": "a-274a1712-505f-473b-8fa7-9a66e53723f1",
+      "groupId": "pixijs-fidelity"
+    },
+    {
+      "artifactId": "a-4453850b-c29f-436b-8f65-41f6e93bed2f",
+      "groupId": "pixijs-fidelity"
+    },
+    {
+      "artifactId": "a-97022dd1-a176-47f9-b18d-b65087e59520",
+      "groupId": "image-svg"
+    },
+    {
+      "artifactId": "a-7fcf7099-bef6-466c-a894-ade595d2cadb",
+      "groupId": "image-svg",
+      "description": "SVG 重画改变了原画笔触和阴影，未继续沿此方向迭代。"
+    },
+    {
+      "artifactId": "a-69c57422-f449-4bb8-8337-9e92a666a66a",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-83d38494-5e10-42ed-9f70-4dd7a743b12f",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-5ef6c13c-a875-4a29-b6b5-e3473a87af67",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-78548566-bf43-43dc-8e04-a7ce3ddb939a",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-d357cd9e-8962-450e-ad9b-a27287240935",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-223dd54f-ebea-4257-b2a4-1c5fa6c4aa3f",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-b65f4da4-cf88-4959-b8ef-f618de476ade",
+      "groupId": "image-denoise"
+    },
+    {
+      "artifactId": "a-b1e2a33b-8668-49a4-968c-703634bbd6b3",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-5b100df8-5667-4383-9721-f2a6842031b0",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-fa4c6269-02b8-420d-9c21-6d6999fa2848",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-8f77d4db-39d8-44c6-93b7-38bf1253b285",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-007234b7-f58e-4c81-a65b-0abcf322049d",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-c372972b-2863-4fde-a31e-7907238bf4ef",
+      "groupId": "image-color"
+    },
+    {
+      "artifactId": "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+      "groupId": "release-01",
+      "description": "已选用的完整界面入口；不替代 PixiJS 开发基准。"
+    },
+    {
+      "artifactId": "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+      "groupId": "release-01",
+      "description": "已选用的透明背景入口。"
+    }
+  ],
+  "highlights": [
+    "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+    "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+    "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+    "a-89da81cf-628e-47f2-a5b3-8734e0902def",
+    "a-fa4c6269-02b8-420d-9c21-6d6999fa2848"
+  ],
+  "relationTypes": [
+    {
+      "id": "transparent-variant",
+      "label": "透明入口"
+    },
+    {
+      "id": "visual-reference",
+      "label": "视觉基准"
+    },
+    {
+      "id": "compares",
+      "label": "对照对象"
+    },
+    {
+      "id": "demonstrates",
+      "label": "动作演示"
+    },
+    {
+      "id": "test-input",
+      "label": "试验底图"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-83410fb6-5768-4094-9c68-538af1b8e6bc",
+      "to": "a-33d73ce5-e985-4dfb-97a7-fa7d4d0b3f64",
+      "typeId": "transparent-variant"
+    },
+    {
+      "from": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "to": "a-cfbcfadc-b8ca-4ca3-804a-4e21fce03da8",
+      "typeId": "transparent-variant"
+    },
+    {
+      "from": "a-95269549-bd21-4774-855d-fb56811640be",
+      "to": "a-cf6a0882-d6e2-416f-9518-65c3f87d9bd6",
+      "typeId": "transparent-variant"
+    },
+    {
+      "from": "a-d0cb7d3b-f686-4222-86c7-3ac3527f4a63",
+      "to": "a-61ab0930-c5f1-4daf-8cc6-70ad66f22e68",
+      "typeId": "transparent-variant"
+    },
+    {
+      "from": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "to": "a-95269549-bd21-4774-855d-fb56811640be",
+      "typeId": "visual-reference"
+    },
+    {
+      "from": "a-dab14bf3-91ea-4f17-ac13-cb02443f7811",
+      "to": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-dab14bf3-91ea-4f17-ac13-cb02443f7811",
+      "to": "a-95269549-bd21-4774-855d-fb56811640be",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-efc83e29-883e-44ba-a5f8-22ef5da7b4fb",
+      "to": "a-662ab9b4-f89b-456e-abdc-626f4376b0c7",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-efc83e29-883e-44ba-a5f8-22ef5da7b4fb",
+      "to": "a-95269549-bd21-4774-855d-fb56811640be",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-4d584fb6-98a6-4bdf-8909-8543a091be08",
+      "to": "a-d0cb7d3b-f686-4222-86c7-3ac3527f4a63",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-4d584fb6-98a6-4bdf-8909-8543a091be08",
+      "to": "a-95269549-bd21-4774-855d-fb56811640be",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-662ab9b4-f89b-456e-abdc-626f4376b0c7",
+      "to": "a-8386386e-85ce-4feb-a1f8-c27488ec1276",
+      "typeId": "demonstrates"
+    },
+    {
+      "from": "a-95269549-bd21-4774-855d-fb56811640be",
+      "to": "a-b78c30e1-e8a0-449b-8d3d-6ea7743fc8bd",
+      "typeId": "demonstrates"
+    },
+    {
+      "from": "a-b8689cdb-595a-449a-8fde-fef6ff643cbf",
+      "to": "a-8ecbc4b5-229a-49c4-a697-24b8735984da",
+      "typeId": "demonstrates"
+    },
+    {
+      "from": "a-b65f4da4-cf88-4959-b8ef-f618de476ade",
+      "to": "a-5c8e3b07-966a-4aa1-b23c-faa582ae4b88",
+      "typeId": "test-input"
+    },
+    {
+      "from": "a-223dd54f-ebea-4257-b2a4-1c5fa6c4aa3f",
+      "to": "a-b65f4da4-cf88-4959-b8ef-f618de476ade",
+      "typeId": "compares"
+    },
+    {
+      "from": "a-007234b7-f58e-4c81-a65b-0abcf322049d",
+      "to": "a-c372972b-2863-4fde-a31e-7907238bf4ef",
+      "typeId": "compares"
+    }
+  ]
+}

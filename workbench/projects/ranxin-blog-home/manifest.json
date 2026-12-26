@@ -4,12 +4,12 @@
   "title": "燃芯博客首页",
   "status": "draft",
   "createdAt": "2026-10-29T03:13:41.895Z",
-  "updatedAt": "2026-10-29T03:17:09.173Z",
+  "updatedAt": "2026-12-26T11:04:05.288Z",
   "artifacts": [
     {
       "id": "a-6827969f-f41b-4a95-9213-fea8967db078",
-      "path": "html/v1/index.html",
-      "title": "私人小志 · 地雷漫画博客首页 V1",
+      "path": "html/地雷漫画/燃芯博客首页-私人小志.html",
+      "title": "燃芯博客首页 · 地雷漫画私人小志",
       "note": "单文件离线 HTML；一份内嵌原创插画由封面与头像复用；筛选、搜索、阅读与来信；示例文案。",
       "status": "draft",
       "storage": "saved",
@@ -38,6 +38,18 @@
       "path": "html/v1/index.html",
       "storage": "saved",
       "sha256": "8bbadc6619e824f95f3eba6224d393b81adae44325bec3bf9c59c2f52cae17dd"
+    },
+    {
+      "at": "2026-12-26T11:04:05.288Z",
+      "action": "artifact-layout-reorganized",
+      "count": 1,
+      "moves": [
+        {
+          "artifactId": "a-6827969f-f41b-4a95-9213-fea8967db078",
+          "from": "html/v1/index.html",
+          "to": "html/地雷漫画/燃芯博客首页-私人小志.html"
+        }
+      ]
     }
   ]
 }

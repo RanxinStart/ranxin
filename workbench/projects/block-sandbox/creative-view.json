@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "summary": "先选控制方式：FPS 是第一人称的本机运行入口，MOBA 式俯视是工作台可操作的独立方案；它们不是同一作品的替换版。材质原图也可直接查看。",
+  "groups": [
+    {
+      "id": "fps",
+      "title": "第一人称 · FPS",
+      "description": "鼠标锁定依赖独立本机服务，工作台内只能预览界面。"
+    },
+    {
+      "id": "topdown",
+      "title": "俯视 · MOBA",
+      "description": "独立 HTML 与就近加载的 Three.js 和交互脚本。"
+    },
+    {
+      "id": "references",
+      "title": "材质参考",
+      "description": "用户提供的控制器方块参考。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-99a2b531-6737-451c-9252-17e4815569b9",
+      "groupId": "references",
+      "title": "控制器方块 · 紫黑迷宫材质参考",
+      "description": "用户提供的材质参考，不是版本。"
+    },
+    {
+      "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "groupId": "fps",
+      "title": "方块沙盒 · 第一人称",
+      "description": "独立 WebGL 界面。锁鼠标须从本机服务入口访问。"
+    },
+    {
+      "artifactId": "a-96b63079-2245-43f5-a98f-b55603db654e",
+      "groupId": "fps",
+      "title": "FPS 本机预览服务",
+      "description": "仅提供第一人称界面；已保留原本机端口。"
+    },
+    {
+      "artifactId": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+      "groupId": "topdown",
+      "title": "方块沙盒 · MOBA 式俯视",
+      "description": "可在工作台预览；刷新不保留当前场景。"
+    },
+    {
+      "artifactId": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
+      "groupId": "topdown",
+      "title": "MOBA 沙盒 · 场景与交互",
+      "description": "WASD 平移、方块放置和旋转控制。"
+    },
+    {
+      "artifactId": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
+      "groupId": "topdown",
+      "title": "Three.js · 随俯视方案附带",
+      "description": "原版提供的依赖，保留标准库名。"
+    }
+  ],
+  "highlights": [
+    "a-99a2b531-6737-451c-9252-17e4815569b9",
+    "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+    "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f"
+  ],
+  "relationTypes": [
+    {
+      "id": "needs",
+      "label": "使用配套文件"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+      "to": "a-96b63079-2245-43f5-a98f-b55603db654e",
+      "typeId": "needs"
+    },
+    {
+      "from": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+      "to": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
+      "typeId": "needs"
+    },
+    {
+      "from": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+      "to": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
+      "typeId": "needs"
+    }
+  ]
+}

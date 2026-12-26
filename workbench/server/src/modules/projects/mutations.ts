@@ -23,7 +23,7 @@ const now = () => new Date().toISOString();
 // All workbench metadata writes are local and infrequent; one queue keeps a
 // status change from racing a batch deletion without risking lock-order bugs.
 let queue: Promise<unknown> = Promise.resolve();
-function withWriteLock<T>(task: () => T | Promise<T>): Promise<T> {
+export function withWriteLock<T>(task: () => T | Promise<T>): Promise<T> {
   const run = queue.catch(() => undefined).then(task);
   queue = run.catch(() => undefined);
   return run;
@@ -41,7 +41,7 @@ function persist(dir: string, manifest: Manifest): void {
   }
 }
 
-function projectDirectory(root: string, id: string): { dir: string; manifest: Manifest } {
+export function projectDirectory(root: string, id: string): { dir: string; manifest: Manifest } {
   const loaded = loadProject(root, id);
   const stat = lstatSync(loaded.dir);
   if (stat.isSymbolicLink() || !stat.isDirectory()) {

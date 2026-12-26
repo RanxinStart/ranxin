@@ -1,5 +1,6 @@
 import { type Artifact, listProjects, loadProject, readBrief } from "../../lib/manifest.ts";
 import { isHtml, isJson, isMp4, isPreviewImage, isSvg } from "../../lib/mime.ts";
+import { artifactPath } from "../../lib/paths.ts";
 import {
   artifactVersion,
   groupByVersion,
@@ -8,6 +9,7 @@ import {
   type VersionGroups,
 } from "../../lib/versioning.ts";
 import { readWorkflow, snapshotSummary, snapshotsByRecent } from "../../lib/workflow.ts";
+import { readCreativeView } from "./creative-view.ts";
 import type {
   ArtifactKind,
   ArtifactView,
@@ -16,6 +18,7 @@ import type {
   ProjectSummary,
   VersionView,
 } from "./model.ts";
+import { statEntry } from "./removal-references.ts";
 
 export function fileUrl(projectId: string, relativePath: string): string {
   const path = relativePath
@@ -38,13 +41,25 @@ export function artifactView(
   projectId: string,
   artifact: Artifact,
   groups?: VersionGroups,
+  projectDir?: string,
 ): ArtifactView {
   const { key, conflict } = artifactVersion(artifact, groups);
   const saved = artifact.storage === "saved";
-  const url = saved ? fileUrl(projectId, artifact.path) : null;
+  let fileState: ArtifactView["fileState"];
+  if (saved && projectDir) {
+    try {
+      const stat = statEntry(artifactPath(projectDir, artifact.path));
+      if (!stat) fileState = "missing";
+      else if (!stat.isFile() || stat.isSymbolicLink()) fileState = "unavailable";
+    } catch {
+      fileState = "unavailable";
+    }
+  }
+  const url = saved && !fileState ? fileUrl(projectId, artifact.path) : null;
   const kind = kindOf(artifact.path);
   return {
     ...artifact,
+    ...(fileState ? { fileState } : {}),
     versionKey: key,
     versionConflict: conflict,
     kind,
@@ -64,16 +79,13 @@ function versionView(group: VersionGroup): VersionView {
   };
 }
 
-function coverOf(projectId: string, artifacts: Artifact[]): CoverView | null {
+function coverOf(artifacts: ArtifactView[]): CoverView | null {
   const candidates = artifacts
-    .filter(
-      (artifact) =>
-        artifact.storage === "saved" && (isPreviewImage(artifact.path) || isSvg(artifact.path)),
-    )
+    .filter((artifact) => artifact.previewUrl)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const cover = candidates[0];
-  if (!cover) return null;
-  return { path: cover.path, title: cover.title, url: fileUrl(projectId, cover.path) };
+  if (!cover?.previewUrl) return null;
+  return { path: cover.path, title: cover.title, url: cover.previewUrl };
 }
 
 export function listProjectSummaries(root: string): ProjectSummary[] {
@@ -81,7 +93,7 @@ export function listProjectSummaries(root: string): ProjectSummary[] {
     const workflow = readWorkflow(dir, manifest.id);
     const groups = readVersionGroups(dir);
     const artifacts = manifest.artifacts.map((artifact) =>
-      artifactView(manifest.id, artifact, groups),
+      artifactView(manifest.id, artifact, groups, dir),
     );
     const versions = groupByVersion(manifest.artifacts, groups).map(versionView);
     const searchText = [
@@ -104,7 +116,7 @@ export function listProjectSummaries(root: string): ProjectSummary[] {
       pendingCount: artifacts.filter((artifact) => artifact.storage === "pending").length,
       versionCount: versions.length,
       snapshotCount: workflow.snapshots.length,
-      cover: coverOf(manifest.id, manifest.artifacts),
+      cover: coverOf(artifacts),
       versions,
       searchText,
     };
@@ -123,8 +135,11 @@ export function getProjectDetail(root: string, id: string): ProjectDetail {
     createdAt: manifest.createdAt,
     updatedAt: manifest.updatedAt,
     brief,
-    artifacts: manifest.artifacts.map((artifact) => artifactView(manifest.id, artifact, groups)),
+    artifacts: manifest.artifacts.map((artifact) =>
+      artifactView(manifest.id, artifact, groups, dir),
+    ),
     versions: groupByVersion(manifest.artifacts, groups).map(versionView),
     snapshots: snapshotsByRecent(workflow.snapshots).map(snapshotSummary),
+    creativeView: readCreativeView(dir, new Set(manifest.artifacts.map((artifact) => artifact.id))),
   };
 }

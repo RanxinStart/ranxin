@@ -4,12 +4,12 @@
   "title": "Ranxin Tools 首页视觉方向样张",
   "status": "archived",
   "createdAt": "2026-11-05T13:53:32.257Z",
-  "updatedAt": "2026-12-18T16:01:26.984Z",
+  "updatedAt": "2026-12-26T11:04:05.288Z",
   "artifacts": [
     {
       "id": "a-109cf07e-0853-4886-9da7-4e98005bb401",
-      "path": "html/direction-a-workbench.html",
-      "title": "direction-a-workbench.html",
+      "path": "html/视觉备选/Tools首页-现代工具工作台.html",
+      "title": "现代工具工作台",
       "note": "方向 A：现代工具工作台，浅色纸感与卡片网格",
       "status": "draft",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
-      "path": "html/direction-b-galgame.html",
-      "title": "direction-b-galgame.html",
+      "path": "html/已选方向/Tools首页-Galgame夜间舞台.html",
+      "title": "已选 · Galgame 夜间舞台",
       "note": "方向 B：保留 Galgame 调性，暗夜舞台与章节式列表",
       "status": "selected",
       "storage": "saved",
@@ -30,8 +30,8 @@
     },
     {
       "id": "a-79fbfee0-80b1-4cdb-9b18-250a43baf590",
-      "path": "html/direction-c-editorial.html",
-      "title": "direction-c-editorial.html",
+      "path": "html/视觉备选/Tools首页-极简编辑风.html",
+      "title": "极简编辑风",
       "note": "方向 C：极简编辑风，索引式列表与单一强调色",
       "status": "draft",
       "storage": "saved",
@@ -82,6 +82,28 @@
       "target": "project",
       "from": "draft",
       "to": "archived"
+    },
+    {
+      "at": "2026-12-26T11:04:05.288Z",
+      "action": "artifact-layout-reorganized",
+      "count": 3,
+      "moves": [
+        {
+          "artifactId": "a-109cf07e-0853-4886-9da7-4e98005bb401",
+          "from": "html/direction-a-workbench.html",
+          "to": "html/视觉备选/Tools首页-现代工具工作台.html"
+        },
+        {
+          "artifactId": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+          "from": "html/direction-b-galgame.html",
+          "to": "html/已选方向/Tools首页-Galgame夜间舞台.html"
+        },
+        {
+          "artifactId": "a-79fbfee0-80b1-4cdb-9b18-250a43baf590",
+          "from": "html/direction-c-editorial.html",
+          "to": "html/视觉备选/Tools首页-极简编辑风.html"
+        }
+      ]
     }
   ]
 }

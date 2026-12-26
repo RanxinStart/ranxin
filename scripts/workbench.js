@@ -238,18 +238,9 @@ function run(argv, root = path.resolve(__dirname, '..')) {
     event(manifest, 'status-changed', { target: value, from: target.status, to: state });
     target.status = state; target.updatedAt = now(); writeManifest(dir, manifest);
   } else if (cmd === 'remove-missing') {
-    const { dir, manifest } = load(wb, id);
-    const ids = args.slice(2);
-    if (new Set(ids).size !== ids.length) throw new Error('产物 ID 不能重复');
-    const removed = ids.map(artifactId => {
-      const artifact = manifest.artifacts.find(a => a.id === artifactId);
-      if (!artifact || artifact.storage !== 'saved' || fs.existsSync(artifactPath(dir, artifact.path))) throw new Error('仅可移除已登记且文件缺失的产物: ' + artifactId);
-      return artifact;
-    });
-    manifest.artifacts = manifest.artifacts.filter(a => !ids.includes(a.id));
-    for (const artifact of removed) event(manifest, 'artifact-removed-missing', { artifact });
-    writeManifest(dir, manifest);
-    console.log(id + ' · 已移除缺失产物登记 ' + removed.length + ' 项，历史事件已保留');
+    const { removeMissingArtifacts } = require('../workbench/server/src/modules/projects/resource-removal.ts');
+    const count = removeMissingArtifacts(wb, id, args.slice(2));
+    console.log(id + ' · 已移除缺失产物登记 ' + count + ' 项，历史事件已保留');
   } else if (cmd === 'check') {
     if (id) {
       const a = checkArtifact(wb, id, value);

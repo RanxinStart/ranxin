@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "summary": "直接打开开工清单，先从窗口级刷新体验开始。这个样板测试的是单应用的构建、刷新和回滚，不会刷新桌面或其他窗口。",
+  "groups": [
+    {
+      "id": "app",
+      "title": "当前样板",
+      "description": "唯一登记的构建输出，沿用固定服务和前端识别路径。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
+      "groupId": "app",
+      "title": "开工清单 · 实时构建样板",
+      "description": "已登记构建产物。改 app.ts，再构建并在本窗口刷新。"
+    }
+  ],
+  "highlights": [
+    "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3"
+  ]
+}

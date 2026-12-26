@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "summary": "可直接比较高可视化极简和 Q 萌卡册两个交互原型；两者共享演示数据与控件脚本，不代表业务版本或已选定方案。",
+  "groups": [
+    {
+      "id": "alternatives",
+      "title": "两套交互方案",
+      "description": "两份独立 HTML 可双向切换，使用同一虚构数据。"
+    },
+    {
+      "id": "shared-demo",
+      "title": "共享演示配套",
+      "description": "两套原型共用样式与虚构数据脚本。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "groupId": "alternatives",
+      "title": "技能库 · 高可视化极简",
+      "description": "目录、结果与详情并排，适合高密度浏览。"
+    },
+    {
+      "artifactId": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "groupId": "alternatives",
+      "title": "技能库 · Q 萌卡册",
+      "description": "技能卡册、收藏夹与详情抽屉。"
+    },
+    {
+      "artifactId": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+      "groupId": "shared-demo",
+      "title": "技能库双方案 · 共享样式",
+      "description": "保持同目录引用。"
+    },
+    {
+      "artifactId": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+      "groupId": "shared-demo",
+      "title": "技能库双方案 · 模拟数据与交互",
+      "description": "不会调用正式发布或下载。"
+    }
+  ],
+  "highlights": [
+    "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+    "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058"
+  ],
+  "relationTypes": [
+    {
+      "id": "shares",
+      "label": "共享配套"
+    },
+    {
+      "id": "alternates",
+      "label": "另一套方案"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "to": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+      "typeId": "shares"
+    },
+    {
+      "from": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "to": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+      "typeId": "shares"
+    },
+    {
+      "from": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "to": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+      "typeId": "shares"
+    },
+    {
+      "from": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "to": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+      "typeId": "shares"
+    },
+    {
+      "from": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+      "to": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+      "typeId": "alternates"
+    }
+  ]
+}

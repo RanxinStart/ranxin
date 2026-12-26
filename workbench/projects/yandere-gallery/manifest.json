@@ -4,12 +4,12 @@
   "title": "Yande 图集浏览器",
   "status": "draft",
   "createdAt": "2026-12-16T05:29:52.489Z",
-  "updatedAt": "2026-12-24T12:47:32.509Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
-      "path": "html/v1/index.html",
-      "title": "index.html",
+      "path": "html/gallery-prototype/Yande图集浏览器-搜索与分页.html",
+      "title": "Yande 图集 · 搜索与分页原型",
       "note": "",
       "status": "discarded",
       "storage": "saved",
@@ -19,25 +19,25 @@
     },
     {
       "id": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
-      "path": "html/v1/server.js",
-      "title": "server.js",
+      "path": "html/gallery-prototype/gallery-local-server.js",
+      "title": "Yande 图集 · 本机转发服务",
       "note": "",
       "status": "discarded",
       "storage": "saved",
       "updatedAt": "2026-12-24T12:47:32.454Z",
-      "sha256": "ee7c6769c9894dbdd7ccb435a6944918deb6b8cb4ac0e26cb376a27473563fff",
-      "bytes": 1229
+      "sha256": "edb221ac6388c9f76c86876505ef3265190893944dadcb8e199bc5130e5608a2",
+      "bytes": 1260
     },
     {
       "id": "a-37596e9d-f37c-434e-baba-0225adb72870",
-      "path": "html/v1/启动图集.bat",
-      "title": "启动图集.bat",
+      "path": "html/gallery-prototype/启动-Yande图集浏览器.bat",
+      "title": "启动 Yande 图集浏览器 · Windows",
       "note": "",
       "status": "discarded",
       "storage": "saved",
       "updatedAt": "2026-12-24T12:47:32.509Z",
-      "sha256": "a94f6c1c6b38e88f7b406af449653b4a653bca99c6c69e30c105ab5a53357c66",
-      "bytes": 75
+      "sha256": "b554a5405ef59365d08e25927a7d1a64a393dcf944615bb2b9125d134898ef6e",
+      "bytes": 89
     }
   ],
   "events": [
@@ -113,6 +113,28 @@
       "target": "a-37596e9d-f37c-434e-baba-0225adb72870",
       "from": "draft",
       "to": "discarded"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [
+        {
+          "artifactId": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
+          "from": "html/v1/index.html",
+          "to": "html/gallery-prototype/Yande图集浏览器-搜索与分页.html"
+        },
+        {
+          "artifactId": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+          "from": "html/v1/server.js",
+          "to": "html/gallery-prototype/gallery-local-server.js"
+        },
+        {
+          "artifactId": "a-37596e9d-f37c-434e-baba-0225adb72870",
+          "from": "html/v1/启动图集.bat",
+          "to": "html/gallery-prototype/启动-Yande图集浏览器.bat"
+        }
+      ],
+      "displayRegrouped": true
     }
   ]
 }

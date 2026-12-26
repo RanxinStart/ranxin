@@ -8,7 +8,7 @@
 
 - Node/npm 工程入口迁至 Bun；唯一 Python 记忆后端迁至 Rust。迁移提交为 `7ccbabc`。
 - Docker 优化使用官方基础层，不新增业务镜像间构建依赖。普通 Rust 服务使用 Bookworm，memory 因 ONNX ABI 使用配对 Trixie；首个 HTTPS apt 事务显式指定 CA bundle。
-- 实测记录收于 attachments/v1；正式长期约束维护在仓库 Docker 标准和构建发布规则，排障根因维护在 lessons-learned。
+- 实测记录收于 [WSL构建测量汇总.json](attachments/WSL构建验证/WSL构建测量汇总.json)与 [WSL构建原始证据.json.gz](attachments/WSL构建验证/WSL构建原始证据.json.gz)；正式长期约束维护在仓库 Docker 标准和构建发布规则，排障根因维护在 lessons-learned。
 
 ## 验证与边界
 
@@ -20,3 +20,7 @@
 ## 存储与备份
 
 brief 与 manifest 可进 Git；attachments 默认被忽略，当前仅本机收录，未配置异地备份。附件登记校验通过不等于已验证恢复。
+
+## 快速入口
+
+在概览打开「WSL 构建测量汇总」可直接预览 JSON。需要复核历史结果时再取 gzip 原始证据，或阅读 [SKILL.md](attachments/复核说明/docker-native-cache-validation/SKILL.md)；技能入口名保留，不把它加载到运行时，也不复跑容器构建。

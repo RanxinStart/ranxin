@@ -222,3 +222,45 @@ export function errorIssues(error: unknown): string[] {
   if (!Array.isArray(issues)) return [];
   return issues.filter((issue): issue is string => typeof issue === "string");
 }
+
+export type CreativeRemovalMode = "recycle" | "missing";
+export interface CreativeRemovalPreview {
+  id: string;
+  path: string;
+  title: string;
+  selected: boolean;
+  mode: CreativeRemovalMode;
+  revision: string;
+}
+
+const removalHeaders = { "x-ranxin-action": "creative-resource-removal" };
+function removalPath(project: string, artifact: string) {
+  return (
+    "/projects/" +
+    encodeURIComponent(project) +
+    "/artifacts/" +
+    encodeURIComponent(artifact) +
+    "/removal"
+  );
+}
+
+export async function previewCreativeRemoval(
+  project: string,
+  artifact: string,
+  mode: CreativeRemovalMode,
+): Promise<CreativeRemovalPreview> {
+  const { data } = await client.post<{ result: CreativeRemovalPreview }>(
+    removalPath(project, artifact) + "/preview",
+    { mode },
+    { headers: removalHeaders },
+  );
+  return data.result;
+}
+
+export async function applyCreativeRemoval(project: string, plan: CreativeRemovalPreview) {
+  await client.post(
+    removalPath(project, plan.id),
+    { mode: plan.mode, revision: plan.revision },
+    { headers: removalHeaders },
+  );
+}

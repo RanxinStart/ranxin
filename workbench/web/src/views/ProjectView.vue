@@ -6,6 +6,7 @@ import { errorMessage, fetchProject, fetchSnapshot } from "@/api";
 import EmptyState from "@/components/base/EmptyState.vue";
 import StatusTag from "@/components/base/StatusTag.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
+import StudioProjectWorkspace from "@/components/project/StudioProjectWorkspace.vue";
 import VersionDetail from "@/components/project/VersionDetail.vue";
 import VersionRail from "@/components/project/VersionRail.vue";
 import { useStudioTitles } from "@/composables/useStudioTitles";
@@ -30,6 +31,8 @@ const snapshotError = ref("");
 const snapshotLoading = ref(false);
 
 const historyOpen = ref(false);
+const refreshing = ref(false);
+const refreshError = ref("");
 
 let requestToken = 0;
 let projectRequestToken = 0;
@@ -113,6 +116,8 @@ async function load(): Promise<void> {
   const projectId = id.value;
   const token = ++projectRequestToken;
   loading.value = true;
+  refreshing.value = false;
+  refreshError.value = "";
   error.value = "";
   project.value = null;
   snapshot.value = null;
@@ -131,6 +136,25 @@ async function load(): Promise<void> {
     if (token === projectRequestToken) error.value = errorMessage(caught);
   } finally {
     if (token === projectRequestToken) loading.value = false;
+  }
+}
+
+async function refreshResources() {
+  const current = id.value;
+  if (refreshing.value || !project.value || loading.value) return;
+  const token = ++projectRequestToken;
+  refreshing.value = true;
+  refreshError.value = "";
+  try {
+    const data = await fetchProject(current);
+    if (token !== projectRequestToken) return;
+    project.value = data;
+    titles?.remember(current, data.title);
+    applyRouteQuery(data);
+  } catch (caught) {
+    if (token === projectRequestToken) refreshError.value = errorMessage(caught);
+  } finally {
+    if (token === projectRequestToken) refreshing.value = false;
   }
 }
 
@@ -170,6 +194,13 @@ watch(
     >
     <template v-else>
       <h1 class="sr-only">{{ project.title }}</h1>
+      <p
+        v-if="refreshError"
+        class="border-b border-line px-3 py-1.5 text-xs text-ochre"
+        role="alert"
+      >
+        刷新资源失败，正在显示上次结果：{{ refreshError }}
+      </p>
       <p
         v-if="invalidLink"
         class="border-b border-line px-3 py-1.5 text-xs text-ochre"
@@ -216,13 +247,19 @@ watch(
             </button></EmptyState
           >
           <VersionDetail
-            v-else
+            v-else-if="activeVersion || snapshot"
             :project="project"
             :version="activeVersion"
             :snapshot="snapshot"
             :history-open="historyOpen"
             @toggle-history="historyOpen = !historyOpen"
             @select-version="activateVersion($event, true)"
+          />
+          <StudioProjectWorkspace
+            v-else
+            :project="project"
+            :refreshing="refreshing"
+            @refresh="refreshResources"
           />
         </div>
       </div>

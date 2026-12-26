@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "summary": "这是历史原型。先看图集界面需要哪类搜索；实时查询依赖原本机 Bun 服务及外网，不是工作台静态预览的能力。",
+  "groups": [
+    {
+      "id": "prototype",
+      "title": "历史原型",
+      "description": "页面、本机服务与启动脚本属于一套，保留原废稿状态。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
+      "groupId": "prototype",
+      "title": "Yande 图集 · 搜索与分页原型",
+      "description": "历史界面；静态预览不代表联网查询可用。"
+    },
+    {
+      "artifactId": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+      "groupId": "prototype",
+      "title": "Yande 图集 · 本机转发服务",
+      "description": "保留根路径与 /index.html HTTP 入口，未启动实际联网服务。"
+    },
+    {
+      "artifactId": "a-37596e9d-f37c-434e-baba-0225adb72870",
+      "groupId": "prototype",
+      "title": "启动 Yande 图集浏览器 · Windows",
+      "description": "启动脚本仅供用户明确选择后自行运行。"
+    }
+  ],
+  "highlights": [
+    "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9"
+  ],
+  "relationTypes": [
+    {
+      "id": "launches",
+      "label": "启动"
+    },
+    {
+      "id": "serves",
+      "label": "提供页面"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-37596e9d-f37c-434e-baba-0225adb72870",
+      "to": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+      "typeId": "launches"
+    },
+    {
+      "from": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
+      "to": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
+      "typeId": "serves"
+    }
+  ]
+}

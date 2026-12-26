@@ -1,3 +1,5 @@
+import type { CreativeViewState } from "@shared/creative-project";
+
 export type ArtifactStatus = "draft" | "selected" | "archived" | "discarded";
 export type Storage = "pending" | "saved";
 export type ArtifactKind = "image" | "svg" | "json" | "html" | "video" | "file";
@@ -16,6 +18,7 @@ export interface ArtifactView {
   versionKey: string;
   versionConflict: boolean;
   kind: ArtifactKind;
+  fileState?: "missing" | "unavailable";
   fileUrl: string | null;
   previewUrl: string | null;
 }
@@ -76,6 +79,7 @@ export interface ProjectDetail {
   createdAt: string;
   updatedAt: string;
   brief: Brief;
+  creativeView?: CreativeViewState;
   artifacts: ArtifactView[];
   versions: VersionView[];
   snapshots: SnapshotSummary[];

@@ -4,12 +4,12 @@
   "title": "Tools 应用图标预览",
   "status": "draft",
   "createdAt": "2026-12-12T05:31:47.700Z",
-  "updatedAt": "2026-12-12T09:59:14.258Z",
+  "updatedAt": "2026-12-26T10:38:49.259Z",
   "artifacts": [
     {
       "id": "a-63316dcc-ccf8-466d-a3d3-e93ee9fe8af3",
-      "path": "images/image-compressor-v1.png",
-      "title": "image-compressor-v1.png",
+      "path": "images/apps/image-compressor/exploration/哑光浮雕-相片与内收箭头.png",
+      "title": "图片压缩 · 哑光浮雕",
       "note": "深青色浮雕，相片与内收箭头",
       "status": "draft",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-bf72c63b-ce9f-4bdb-8368-a18f84942b6b",
-      "path": "images/text-draft-v1.png",
-      "title": "text-draft-v1.png",
+      "path": "images/apps/text-draft/exploration/哑光浮雕-折角信纸与钢笔.png",
+      "title": "文字草稿 · 哑光浮雕",
       "note": "橙色浮雕，折角纸张与钢笔",
       "status": "draft",
       "storage": "saved",
@@ -30,7 +30,7 @@
     },
     {
       "id": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
-      "path": "images/image-compressor-v2.png",
+      "path": "images/apps/image-compressor/exploration/月夜海岸-r01-天青内收箭头.png",
       "title": "图片压缩 · Galgame",
       "note": "墨蓝圆角底、天青内收箭头、樱花月夜海岸照片",
       "status": "draft",
@@ -41,7 +41,7 @@
     },
     {
       "id": "a-8da95f7d-f32f-490c-bb93-47e1a79837a2",
-      "path": "images/text-draft-v2.png",
+      "path": "images/apps/text-draft/exploration/Galgame-夕照信纸与钢笔.png",
       "title": "文字草稿 · Galgame",
       "note": "暖色夕照、信纸、酒红钢笔和樱花纹",
       "status": "draft",
@@ -52,8 +52,8 @@
     },
     {
       "id": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
-      "path": "images/image-compressor-v3.png",
-      "title": "图片压缩 · 向下箭头",
+      "path": "images/apps/image-compressor/exploration/月夜海岸-r02-单张照片加箭头.png",
+      "title": "图片压缩 · 单张照片与向下箭头",
       "note": "单张樱花月夜照片，右下角向下箭头",
       "status": "draft",
       "storage": "saved",
@@ -63,8 +63,8 @@
     },
     {
       "id": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
-      "path": "images/image-compressor-v4.png",
-      "title": "图片压缩 · 单层构图",
+      "path": "images/apps/image-compressor/exploration/月夜海岸-r03-满版叠加箭头.png",
+      "title": "图片压缩 · 满版月夜海岸",
       "note": "满版月夜海岸，向下箭头直接叠在右下角",
       "status": "draft",
       "storage": "saved",
@@ -74,7 +74,7 @@
     },
     {
       "id": "a-d3d8597c-8abe-498d-88fb-c2c5893b8614",
-      "path": "images/clipboard-tray-v2.png",
+      "path": "images/apps/clipboard-tray/exploration/Galgame-暮色樱花纸夹.png",
       "title": "快捷剪切板 · Galgame",
       "note": "暮色樱花、纸夹和便签",
       "status": "draft",
@@ -85,7 +85,7 @@
     },
     {
       "id": "a-c540a8d4-dbe5-4893-b9cb-0c5ccf99d1ed",
-      "path": "images/browser-v2.png",
+      "path": "images/apps/browser/exploration/Galgame-晚霞与天青地球.png",
       "title": "浏览器 · Galgame",
       "note": "晚霞与天青色地球",
       "status": "draft",
@@ -96,7 +96,7 @@
     },
     {
       "id": "a-f0b9859f-1dd0-49d8-a113-a014a12cffbb",
-      "path": "images/image-compressor-v5.png",
+      "path": "images/apps/image-compressor/exploration/Q版-渐变照片与箭头.png",
       "title": "图片压缩 · Q 版",
       "note": "参考角色部位替换的渐变底、深色描边和四角星",
       "status": "draft",
@@ -107,7 +107,7 @@
     },
     {
       "id": "a-ff9c0046-08c7-48c4-a6de-4a2f2adee07f",
-      "path": "images/browser-v3.png",
+      "path": "images/apps/browser/exploration/Q版-描边与四角星.png",
       "title": "浏览器 · Q 版",
       "note": "参考角色部位替换的渐变底、深色描边和四角星",
       "status": "draft",
@@ -118,7 +118,7 @@
     },
     {
       "id": "a-c301d8b9-ba68-4d30-b950-d19608800d65",
-      "path": "images/clipboard-tray-v3.png",
+      "path": "images/apps/clipboard-tray/exploration/Q版-描边与四角星纸夹.png",
       "title": "快捷剪切板 · Q 版",
       "note": "参考角色部位替换的渐变底、深色描边和四角星",
       "status": "draft",
@@ -129,8 +129,8 @@
     },
     {
       "id": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
-      "path": "images/image-compressor-v6.png",
-      "title": "图片压缩 · 雾枝",
+      "path": "images/apps/image-compressor/historical/雾枝装饰-薄荷雾山与灰金箭头.png",
+      "title": "图片压缩 · 雾枝装饰版",
       "note": "灰薄荷雾山、白百合、右下灰金箭头",
       "status": "selected",
       "storage": "saved",
@@ -140,8 +140,8 @@
     },
     {
       "id": "a-197f5be1-3a14-4415-a866-e9d4918570af",
-      "path": "images/browser-v4.png",
-      "title": "浏览器 · 雾枝",
+      "path": "images/apps/browser/historical/雾枝装饰-雾中地球与丝带.png",
+      "title": "浏览器 · 雾枝装饰版",
       "note": "雾中地球、白边深蓝丝带与灰金指针",
       "status": "selected",
       "storage": "saved",
@@ -151,8 +151,8 @@
     },
     {
       "id": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
-      "path": "images/clipboard-tray-v4.png",
-      "title": "快捷剪切板 · 雾枝",
+      "path": "images/apps/clipboard-tray/historical/雾枝装饰-灰蓝紫纸夹与百合.png",
+      "title": "快捷剪切板 · 雾枝装饰版",
       "note": "灰蓝紫纸夹、白百合和白边深蓝丝带",
       "status": "selected",
       "storage": "saved",
@@ -162,8 +162,8 @@
     },
     {
       "id": "a-10e018ed-d961-439b-a1ef-12e70755815a",
-      "path": "images/v7/dnf-auction-calculator.png",
-      "title": "竞拍计算器 · 雾枝",
+      "path": "images/apps/dnf-auction-calculator/historical/雾枝装饰-竞拍计算器.png",
+      "title": "竞拍计算器 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -173,8 +173,8 @@
     },
     {
       "id": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
-      "path": "images/v7/text-draft.png",
-      "title": "文字草稿 · 雾枝",
+      "path": "images/apps/text-draft/historical/雾枝装饰-文字草稿.png",
+      "title": "文字草稿 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -184,8 +184,8 @@
     },
     {
       "id": "a-df51088b-4edd-4a00-86a0-071caf79407a",
-      "path": "images/v7/text-transform.png",
-      "title": "文字处理 · 雾枝",
+      "path": "images/apps/text-transform/historical/雾枝装饰-文字处理.png",
+      "title": "文字处理 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -195,8 +195,8 @@
     },
     {
       "id": "a-888c3425-3994-467d-b410-19d62a45ed9c",
-      "path": "images/v7/prompt-composer-role.png",
-      "title": "角色部位替换 · 雾枝",
+      "path": "images/apps/prompt-composer-role/historical/雾枝装饰-角色部位替换.png",
+      "title": "角色部位替换 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -206,8 +206,8 @@
     },
     {
       "id": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
-      "path": "images/v7/prompt-composer-scene.png",
-      "title": "分场景构建 · 雾枝",
+      "path": "images/apps/prompt-composer-scene/historical/雾枝装饰-分场景构建.png",
+      "title": "分场景构建 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -217,8 +217,8 @@
     },
     {
       "id": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
-      "path": "images/v7/scene-categories.png",
-      "title": "分类与具体值 · 雾枝",
+      "path": "images/apps/scene-categories/historical/雾枝装饰-分类与具体值.png",
+      "title": "分类与具体值 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -228,8 +228,8 @@
     },
     {
       "id": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
-      "path": "images/v7/scene-preview.png",
-      "title": "预览与结果 · 雾枝",
+      "path": "images/apps/scene-preview/historical/雾枝装饰-预览与结果.png",
+      "title": "预览与结果 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -239,8 +239,8 @@
     },
     {
       "id": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
-      "path": "images/v7/scene-manager.png",
-      "title": "场景参数管理器 · 雾枝",
+      "path": "images/apps/scene-manager/historical/雾枝装饰-场景参数管理器.png",
+      "title": "场景参数管理器 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -250,8 +250,8 @@
     },
     {
       "id": "a-b7887942-ba77-4eea-82fd-ef6944899211",
-      "path": "images/v7/gilbert-obfuscator.png",
-      "title": "Gilbert 图片混淆器 · 雾枝",
+      "path": "images/apps/gilbert-obfuscator/historical/雾枝装饰-Gilbert图片混淆器.png",
+      "title": "Gilbert 图片混淆器 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -261,8 +261,8 @@
     },
     {
       "id": "a-17084bc5-c56a-4195-929c-c306eaabc616",
-      "path": "images/v7/config-hub.png",
-      "title": "ConfigHub 配置管理器 · 雾枝",
+      "path": "images/apps/config-hub/historical/雾枝装饰-ConfigHub配置管理器.png",
+      "title": "ConfigHub 配置管理器 · 雾枝装饰版",
       "note": "桌面应用替换原图",
       "status": "selected",
       "storage": "saved",
@@ -272,8 +272,8 @@
     },
     {
       "id": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
-      "path": "images/v8/image-compressor.png",
-      "title": "图片压缩 · 雾枝动作样稿",
+      "path": "images/apps/image-compressor/exploration/雾枝按压箭头-r01-原始动作稿.png",
+      "title": "图片压缩 · 按压箭头的原始动作稿",
       "note": "雾枝站在山脊上，双手按住向下箭头",
       "status": "draft",
       "storage": "saved",
@@ -283,8 +283,8 @@
     },
     {
       "id": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
-      "path": "images/v8/browser.png",
-      "title": "浏览器 · 雾枝动作样稿",
+      "path": "images/apps/browser/current/雾枝从地球后探头.png",
+      "title": "浏览器 · 接入原图",
       "note": "雾枝从地球后探头，双手抓着球边",
       "status": "selected",
       "storage": "saved",
@@ -294,8 +294,8 @@
     },
     {
       "id": "a-90445ea4-7d82-446a-bca7-753187105d1b",
-      "path": "images/v8/small-size-preview.png",
-      "title": "small-size-preview.png",
+      "path": "images/size-check/动作双样-图片压缩与浏览器-32px与64px.png",
+      "title": "双应用 · 32／64 像素对照",
       "note": "32 与 64 像素实际缩略对照",
       "status": "draft",
       "storage": "saved",
@@ -305,8 +305,8 @@
     },
     {
       "id": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
-      "path": "images/v9/dnf-auction-calculator.png",
-      "title": "竞拍计算器 · 雾枝动作样稿",
+      "path": "images/apps/dnf-auction-calculator/current/雾枝与功能道具互动-竞拍计算器.png",
+      "title": "竞拍计算器 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -316,8 +316,8 @@
     },
     {
       "id": "a-59a62103-dc87-4680-86c3-e85630dafd21",
-      "path": "images/v9/text-draft.png",
-      "title": "文字草稿 · 雾枝动作样稿",
+      "path": "images/apps/text-draft/current/雾枝与功能道具互动-文字草稿.png",
+      "title": "文字草稿 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -327,8 +327,8 @@
     },
     {
       "id": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
-      "path": "images/v9/text-transform.png",
-      "title": "文字处理 · 雾枝动作样稿",
+      "path": "images/apps/text-transform/current/雾枝与功能道具互动-文字处理.png",
+      "title": "文字处理 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -338,8 +338,8 @@
     },
     {
       "id": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
-      "path": "images/v9/prompt-composer-role.png",
-      "title": "角色部位替换 · 雾枝动作样稿",
+      "path": "images/apps/prompt-composer-role/current/雾枝与功能道具互动-角色部位替换.png",
+      "title": "角色部位替换 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -349,8 +349,8 @@
     },
     {
       "id": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
-      "path": "images/v9/prompt-composer-scene.png",
-      "title": "分场景构建 · 雾枝动作样稿",
+      "path": "images/apps/prompt-composer-scene/current/雾枝与功能道具互动-分场景构建.png",
+      "title": "分场景构建 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -360,8 +360,8 @@
     },
     {
       "id": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
-      "path": "images/v9/scene-categories.png",
-      "title": "分类与具体值 · 雾枝动作样稿",
+      "path": "images/apps/scene-categories/current/雾枝与功能道具互动-分类与具体值.png",
+      "title": "分类与具体值 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -371,8 +371,8 @@
     },
     {
       "id": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
-      "path": "images/v9/scene-preview.png",
-      "title": "预览与结果 · 雾枝动作样稿",
+      "path": "images/apps/scene-preview/current/雾枝与功能道具互动-预览与结果.png",
+      "title": "预览与结果 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -382,8 +382,8 @@
     },
     {
       "id": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
-      "path": "images/v9/scene-manager.png",
-      "title": "场景参数管理器 · 雾枝动作样稿",
+      "path": "images/apps/scene-manager/current/雾枝与功能道具互动-场景参数管理器.png",
+      "title": "场景参数管理器 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -393,8 +393,8 @@
     },
     {
       "id": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
-      "path": "images/v9/gilbert-obfuscator.png",
-      "title": "Gilbert 图片混淆器 · 雾枝动作样稿",
+      "path": "images/apps/gilbert-obfuscator/current/雾枝与功能道具互动-Gilbert图片混淆器.png",
+      "title": "Gilbert 图片混淆器 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -404,8 +404,8 @@
     },
     {
       "id": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
-      "path": "images/v9/config-hub.png",
-      "title": "ConfigHub 配置管理器 · 雾枝动作样稿",
+      "path": "images/apps/config-hub/current/雾枝与功能道具互动-ConfigHub配置管理器.png",
+      "title": "ConfigHub 配置管理器 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -415,8 +415,8 @@
     },
     {
       "id": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
-      "path": "images/v9/clipboard-tray.png",
-      "title": "快捷剪切板 · 雾枝动作样稿",
+      "path": "images/apps/clipboard-tray/current/雾枝与功能道具互动-快捷剪切板.png",
+      "title": "快捷剪切板 · 接入原图",
       "note": "功能图形优先，银白发雾枝与道具互动",
       "status": "selected",
       "storage": "saved",
@@ -426,8 +426,8 @@
     },
     {
       "id": "a-562b598a-a4c2-4eb6-a632-6afb86921726",
-      "path": "images/v9/small-size-preview.png",
-      "title": "small-size-preview.png",
+      "path": "images/size-check/动作整套-十三枚原始样稿-32px与64px.png",
+      "title": "整套 13 枚 · 32／64 像素对照",
       "note": "整套 13 枚图标的 64 与 32 像素对照，包含 v8 两枚动作样稿",
       "status": "draft",
       "storage": "saved",
@@ -437,8 +437,8 @@
     },
     {
       "id": "a-e1571f33-b377-4957-91e0-4552c69565e7",
-      "path": "images/v10/image-compressor.png",
-      "title": "图片压缩 · 天空修正版",
+      "path": "images/apps/image-compressor/current/雾枝按压箭头-r02-天空修正版.png",
+      "title": "图片压缩 · 接入原图",
       "note": "清理天空斑块，保留按压箭头的动作与圆角透明",
       "status": "selected",
       "storage": "saved",
@@ -953,6 +953,212 @@
       "target": "a-e1571f33-b377-4957-91e0-4552c69565e7",
       "from": "draft",
       "to": "selected"
+    },
+    {
+      "at": "2026-12-26T10:38:49.259Z",
+      "action": "artifact-paths-reorganized",
+      "files": [
+        {
+          "id": "a-63316dcc-ccf8-466d-a3d3-e93ee9fe8af3",
+          "from": "images/image-compressor-v1.png",
+          "to": "images/apps/image-compressor/exploration/哑光浮雕-相片与内收箭头.png"
+        },
+        {
+          "id": "a-bf72c63b-ce9f-4bdb-8368-a18f84942b6b",
+          "from": "images/text-draft-v1.png",
+          "to": "images/apps/text-draft/exploration/哑光浮雕-折角信纸与钢笔.png"
+        },
+        {
+          "id": "a-8c9d4d78-65c0-4f19-b0f2-a9ea65e856c8",
+          "from": "images/image-compressor-v2.png",
+          "to": "images/apps/image-compressor/exploration/月夜海岸-r01-天青内收箭头.png"
+        },
+        {
+          "id": "a-8da95f7d-f32f-490c-bb93-47e1a79837a2",
+          "from": "images/text-draft-v2.png",
+          "to": "images/apps/text-draft/exploration/Galgame-夕照信纸与钢笔.png"
+        },
+        {
+          "id": "a-54cc7127-4477-427e-9c7d-0153016cec3d",
+          "from": "images/image-compressor-v3.png",
+          "to": "images/apps/image-compressor/exploration/月夜海岸-r02-单张照片加箭头.png"
+        },
+        {
+          "id": "a-01e48787-1ad5-4d29-b54c-1521612ba48d",
+          "from": "images/image-compressor-v4.png",
+          "to": "images/apps/image-compressor/exploration/月夜海岸-r03-满版叠加箭头.png"
+        },
+        {
+          "id": "a-d3d8597c-8abe-498d-88fb-c2c5893b8614",
+          "from": "images/clipboard-tray-v2.png",
+          "to": "images/apps/clipboard-tray/exploration/Galgame-暮色樱花纸夹.png"
+        },
+        {
+          "id": "a-c540a8d4-dbe5-4893-b9cb-0c5ccf99d1ed",
+          "from": "images/browser-v2.png",
+          "to": "images/apps/browser/exploration/Galgame-晚霞与天青地球.png"
+        },
+        {
+          "id": "a-f0b9859f-1dd0-49d8-a113-a014a12cffbb",
+          "from": "images/image-compressor-v5.png",
+          "to": "images/apps/image-compressor/exploration/Q版-渐变照片与箭头.png"
+        },
+        {
+          "id": "a-ff9c0046-08c7-48c4-a6de-4a2f2adee07f",
+          "from": "images/browser-v3.png",
+          "to": "images/apps/browser/exploration/Q版-描边与四角星.png"
+        },
+        {
+          "id": "a-c301d8b9-ba68-4d30-b950-d19608800d65",
+          "from": "images/clipboard-tray-v3.png",
+          "to": "images/apps/clipboard-tray/exploration/Q版-描边与四角星纸夹.png"
+        },
+        {
+          "id": "a-5360ffa2-29f1-4200-a88f-10dc58733a83",
+          "from": "images/image-compressor-v6.png",
+          "to": "images/apps/image-compressor/historical/雾枝装饰-薄荷雾山与灰金箭头.png"
+        },
+        {
+          "id": "a-197f5be1-3a14-4415-a866-e9d4918570af",
+          "from": "images/browser-v4.png",
+          "to": "images/apps/browser/historical/雾枝装饰-雾中地球与丝带.png"
+        },
+        {
+          "id": "a-ee7f961c-341b-47ff-bf59-de6a65fecfb6",
+          "from": "images/clipboard-tray-v4.png",
+          "to": "images/apps/clipboard-tray/historical/雾枝装饰-灰蓝紫纸夹与百合.png"
+        },
+        {
+          "id": "a-10e018ed-d961-439b-a1ef-12e70755815a",
+          "from": "images/v7/dnf-auction-calculator.png",
+          "to": "images/apps/dnf-auction-calculator/historical/雾枝装饰-竞拍计算器.png"
+        },
+        {
+          "id": "a-c70a4cb0-2184-4517-988e-06ad50a28e09",
+          "from": "images/v7/text-draft.png",
+          "to": "images/apps/text-draft/historical/雾枝装饰-文字草稿.png"
+        },
+        {
+          "id": "a-df51088b-4edd-4a00-86a0-071caf79407a",
+          "from": "images/v7/text-transform.png",
+          "to": "images/apps/text-transform/historical/雾枝装饰-文字处理.png"
+        },
+        {
+          "id": "a-888c3425-3994-467d-b410-19d62a45ed9c",
+          "from": "images/v7/prompt-composer-role.png",
+          "to": "images/apps/prompt-composer-role/historical/雾枝装饰-角色部位替换.png"
+        },
+        {
+          "id": "a-a6e85fb2-9447-43e0-997b-8b4b16bf0816",
+          "from": "images/v7/prompt-composer-scene.png",
+          "to": "images/apps/prompt-composer-scene/historical/雾枝装饰-分场景构建.png"
+        },
+        {
+          "id": "a-db41c6d8-76bf-4905-868b-8f3286a457bb",
+          "from": "images/v7/scene-categories.png",
+          "to": "images/apps/scene-categories/historical/雾枝装饰-分类与具体值.png"
+        },
+        {
+          "id": "a-19983c5c-3b19-466c-9e10-b6463b5b9f39",
+          "from": "images/v7/scene-preview.png",
+          "to": "images/apps/scene-preview/historical/雾枝装饰-预览与结果.png"
+        },
+        {
+          "id": "a-ee52c236-b402-4ce8-814e-bbbe7edf8771",
+          "from": "images/v7/scene-manager.png",
+          "to": "images/apps/scene-manager/historical/雾枝装饰-场景参数管理器.png"
+        },
+        {
+          "id": "a-b7887942-ba77-4eea-82fd-ef6944899211",
+          "from": "images/v7/gilbert-obfuscator.png",
+          "to": "images/apps/gilbert-obfuscator/historical/雾枝装饰-Gilbert图片混淆器.png"
+        },
+        {
+          "id": "a-17084bc5-c56a-4195-929c-c306eaabc616",
+          "from": "images/v7/config-hub.png",
+          "to": "images/apps/config-hub/historical/雾枝装饰-ConfigHub配置管理器.png"
+        },
+        {
+          "id": "a-e084fc14-d9f9-45b1-b1d7-1788268c441d",
+          "from": "images/v8/image-compressor.png",
+          "to": "images/apps/image-compressor/exploration/雾枝按压箭头-r01-原始动作稿.png"
+        },
+        {
+          "id": "a-72033478-2e3f-44f0-9fe3-3fcc5bc4e241",
+          "from": "images/v8/browser.png",
+          "to": "images/apps/browser/current/雾枝从地球后探头.png"
+        },
+        {
+          "id": "a-90445ea4-7d82-446a-bca7-753187105d1b",
+          "from": "images/v8/small-size-preview.png",
+          "to": "images/size-check/动作双样-图片压缩与浏览器-32px与64px.png"
+        },
+        {
+          "id": "a-42cb7f32-1aee-4adb-93e9-680dc8221d65",
+          "from": "images/v9/dnf-auction-calculator.png",
+          "to": "images/apps/dnf-auction-calculator/current/雾枝与功能道具互动-竞拍计算器.png"
+        },
+        {
+          "id": "a-59a62103-dc87-4680-86c3-e85630dafd21",
+          "from": "images/v9/text-draft.png",
+          "to": "images/apps/text-draft/current/雾枝与功能道具互动-文字草稿.png"
+        },
+        {
+          "id": "a-75285e23-7f76-4944-9c9a-1f10675013e1",
+          "from": "images/v9/text-transform.png",
+          "to": "images/apps/text-transform/current/雾枝与功能道具互动-文字处理.png"
+        },
+        {
+          "id": "a-c23f85e5-1309-40ec-857e-7eed8e2a0f7f",
+          "from": "images/v9/prompt-composer-role.png",
+          "to": "images/apps/prompt-composer-role/current/雾枝与功能道具互动-角色部位替换.png"
+        },
+        {
+          "id": "a-a9f0902f-8d5a-449e-af9f-d9ef7b3f25dd",
+          "from": "images/v9/prompt-composer-scene.png",
+          "to": "images/apps/prompt-composer-scene/current/雾枝与功能道具互动-分场景构建.png"
+        },
+        {
+          "id": "a-d1cd1ae2-842a-4593-b016-4b9273cb8d48",
+          "from": "images/v9/scene-categories.png",
+          "to": "images/apps/scene-categories/current/雾枝与功能道具互动-分类与具体值.png"
+        },
+        {
+          "id": "a-74090376-c97d-447e-9a09-cca42bee3c9c",
+          "from": "images/v9/scene-preview.png",
+          "to": "images/apps/scene-preview/current/雾枝与功能道具互动-预览与结果.png"
+        },
+        {
+          "id": "a-ef4a6b8b-752f-4d60-99e5-e48786b53015",
+          "from": "images/v9/scene-manager.png",
+          "to": "images/apps/scene-manager/current/雾枝与功能道具互动-场景参数管理器.png"
+        },
+        {
+          "id": "a-96085a20-0cda-4694-a7b2-389d7b95583a",
+          "from": "images/v9/gilbert-obfuscator.png",
+          "to": "images/apps/gilbert-obfuscator/current/雾枝与功能道具互动-Gilbert图片混淆器.png"
+        },
+        {
+          "id": "a-9ef03dfe-ed33-4c1b-b628-7423f8e3ca9c",
+          "from": "images/v9/config-hub.png",
+          "to": "images/apps/config-hub/current/雾枝与功能道具互动-ConfigHub配置管理器.png"
+        },
+        {
+          "id": "a-ef6b766a-0312-4cd4-9e23-cf1bd44b8e8a",
+          "from": "images/v9/clipboard-tray.png",
+          "to": "images/apps/clipboard-tray/current/雾枝与功能道具互动-快捷剪切板.png"
+        },
+        {
+          "id": "a-562b598a-a4c2-4eb6-a632-6afb86921726",
+          "from": "images/v9/small-size-preview.png",
+          "to": "images/size-check/动作整套-十三枚原始样稿-32px与64px.png"
+        },
+        {
+          "id": "a-e1571f33-b377-4957-91e0-4552c69565e7",
+          "from": "images/v10/image-compressor.png",
+          "to": "images/apps/image-compressor/current/雾枝按压箭头-r02-天空修正版.png"
+        }
+      ]
     }
   ]
 }

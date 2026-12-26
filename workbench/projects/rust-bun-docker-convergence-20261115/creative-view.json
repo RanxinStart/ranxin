@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "summary": "Rust + Bun 收敛阶段的 WSL 容器构建记录。概览直达测量汇总；需核对原始测量或复做时，再查看压缩证据和复核说明。",
+  "groups": [
+    {
+      "id": "measurements",
+      "title": "WSL 构建测量",
+      "description": "可直接读的汇总 JSON 和保持原样的 gzip 原始证据。"
+    },
+    {
+      "id": "reproduction",
+      "title": "复核说明",
+      "description": "验证步骤的历史存档；不安装、不加载、不执行。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
+      "groupId": "measurements",
+      "title": "WSL 构建测量汇总",
+      "description": "构建范围、测量结果与检查结论。"
+    },
+    {
+      "artifactId": "a-2a119b53-4c5b-4bef-ae37-445bafc4c8fe",
+      "groupId": "measurements",
+      "title": "WSL 构建原始证据（gzip）",
+      "description": "原始证据包，无需解压就可定位文件，内容未变。"
+    },
+    {
+      "artifactId": "a-ffc48a09-18c5-41a7-8b54-9c3c6184878a",
+      "groupId": "reproduction",
+      "title": "Docker 原生依赖验证与复核说明",
+      "description": "保留技能约定入口名，作为历史文档阅读。"
+    }
+  ],
+  "highlights": [
+    "a-e614f564-e141-452e-99e3-c44b6c4c099d"
+  ],
+  "relationTypes": [
+    {
+      "id": "based-on",
+      "label": "原始证据"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
+      "to": "a-2a119b53-4c5b-4bef-ae37-445bafc4c8fe",
+      "typeId": "based-on"
+    }
+  ]
+}

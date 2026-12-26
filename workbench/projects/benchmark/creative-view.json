@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "summary": "按题目访问 SVG 和交互微缩场景；样本标题写明登记来源和已知强度。同题不同来源并列，精选是导航示例，不代表排名。",
+  "groups": [
+    {
+      "id": "svg-benchmarks",
+      "title": "SVG 基准",
+      "description": "依题目比较不同来源的单文件 SVG。"
+    },
+    {
+      "id": "mini-scenes",
+      "title": "三维微缩场景",
+      "description": "按题目找样本，进入单个来源预览；来源不代表版本。"
+    },
+    {
+      "id": "bike-pelican",
+      "title": "单车骑鹈鹕",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "svg-benchmarks"
+    },
+    {
+      "id": "axolotl-pelican",
+      "title": "粉色美西螈骑鹈鹕",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "svg-benchmarks"
+    },
+    {
+      "id": "crow-plane",
+      "title": "乌鸦坐飞机",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "svg-benchmarks"
+    },
+    {
+      "id": "convenience-store",
+      "title": "雨夜便利店",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "steampunk-airship",
+      "title": "蒸汽朋克飞艇",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "coastal-station",
+      "title": "夏日海边旧车站",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "magic-bookshop",
+      "title": "魔法书店微缩场景",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "school-rooftop",
+      "title": "放学后学园天台微缩场景",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "free-diorama",
+      "title": "自由3D底座",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "whale-library",
+      "title": "鲸骨浮空图书馆",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "tidemark",
+      "title": "潮汐油港",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "ocean-eye",
+      "title": "方寸海眼",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    },
+    {
+      "id": "kitchen-power-model",
+      "title": "厨房配电微缩模型",
+      "description": "同题样本按登记来源并列。",
+      "parentId": "mini-scenes"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-5a2560d4-e775-4b99-a0b6-8096c8057bb9",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · Alice"
+    },
+    {
+      "artifactId": "a-f6ce8714-7bf0-45e7-be55-a401dc61f51b",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · GPT-6.2 Astra · High"
+    },
+    {
+      "artifactId": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
+      "groupId": "bike-pelican",
+      "title": "单车骑鹈鹕 · mimo2.6"
+    },
+    {
+      "artifactId": "a-cc7c22bc-3add-4c53-910f-50f0708576c2",
+      "groupId": "bike-pelican",
+      "title": "单车骑鹈鹕 · codex"
+    },
+    {
+      "artifactId": "a-5f58a65d-58d6-496a-8b8c-6687bff70da5",
+      "groupId": "bike-pelican",
+      "title": "单车骑鹈鹕 · mimo2.6-ultraspeed"
+    },
+    {
+      "artifactId": "a-034a234f-52eb-4985-acd5-deb5eb176111",
+      "groupId": "axolotl-pelican",
+      "title": "粉色美西螈骑鹈鹕 · workbuddy"
+    },
+    {
+      "artifactId": "a-21f67064-e7a8-4451-a45a-ce9bfb8bcd1c",
+      "groupId": "axolotl-pelican",
+      "title": "粉色美西螈骑鹈鹕 · mimo 2.6pro"
+    },
+    {
+      "artifactId": "a-89f03eae-275c-4dee-bae8-1a758a8f4d5e",
+      "groupId": "crow-plane",
+      "title": "乌鸦坐飞机 · mimo2.6-ultraspeed"
+    },
+    {
+      "artifactId": "a-8e32c676-ceb7-4559-8e03-584e77858915",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · hy4f"
+    },
+    {
+      "artifactId": "a-1ddc7f5c-6d58-484a-adb2-d5e2af324f21",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · ds4.1f-1214"
+    },
+    {
+      "artifactId": "a-526167a4-f583-4230-ba66-58a7fdf28e10",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · qwen3.8f"
+    },
+    {
+      "artifactId": "a-4220cdfc-4acb-4b80-bf33-934d82bdb944",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · glm-5.3f · r01",
+      "description": "原正方形底座。"
+    },
+    {
+      "artifactId": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · glm-5.3f · r02",
+      "description": "按用户意见重做为四分之一圆底座。"
+    },
+    {
+      "artifactId": "a-7abcf7ec-8a91-44fd-ba74-801c6c0b60d9",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · mimo-v2.6f"
+    },
+    {
+      "artifactId": "a-82778b20-af69-4a4a-8136-a9fdcb4ecb9a",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · minimax-m3.1f"
+    },
+    {
+      "artifactId": "a-fe2e085b-7dff-4cb6-a734-ebcbbd9a5227",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · seedcode"
+    },
+    {
+      "artifactId": "a-a68aa35b-4ba3-49a0-802c-a794c59d23fd",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · seed-2.2t"
+    },
+    {
+      "artifactId": "a-19270f4a-5ecb-4a54-8896-5980f8df83ac",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · mimo-v2.6p"
+    },
+    {
+      "artifactId": "a-02fab216-1c46-48e6-ab72-6acbb3fc6c3a",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · kimi-k3.2f"
+    },
+    {
+      "artifactId": "a-864dcb69-bdd9-4fcc-906b-936cd17cc7f2",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · hy4.1f"
+    },
+    {
+      "artifactId": "a-bc21c160-23c7-4b5d-9409-c990ca011e85",
+      "groupId": "steampunk-airship",
+      "title": "蒸汽朋克飞艇 · hy4.1f"
+    },
+    {
+      "artifactId": "a-0aacb937-43cf-419c-977a-cee8fe03754d",
+      "groupId": "coastal-station",
+      "title": "夏日海边旧车站 · Space-Bunny"
+    },
+    {
+      "artifactId": "a-c36a32c9-2992-4dc5-9ef6-41cb6dd93fbb",
+      "groupId": "magic-bookshop",
+      "title": "魔法书店微缩场景 · lightvela",
+      "description": "作品保留原 CDN 依赖，非完全离线。"
+    },
+    {
+      "artifactId": "a-5ca5dba6-bfac-46dc-a1ab-e3308a444fc6",
+      "groupId": "school-rooftop",
+      "title": "放学后学园天台微缩场景 · lightvela",
+      "description": "作品保留原 CDN 依赖，非完全离线。"
+    },
+    {
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "groupId": "coastal-station",
+      "title": "夏日海边旧车站 · hy4.1f"
+    },
+    {
+      "artifactId": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
+      "groupId": "free-diorama",
+      "title": "自由3D底座 · hy4.1f"
+    },
+    {
+      "artifactId": "a-ff14abab-a2a7-4c59-a478-944e461a73cd",
+      "groupId": "whale-library",
+      "title": "鲸骨浮空图书馆 · mimo-2.6pus"
+    },
+    {
+      "artifactId": "a-ac718a00-4ed7-4606-83c5-3f619de13e14",
+      "groupId": "tidemark",
+      "title": "潮汐油港 · GPT-6.3 Astra · High",
+      "description": "保留用户指定题目名；页面自身标题为「潮汐邮港 · Tidemark」。"
+    },
+    {
+      "artifactId": "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f",
+      "groupId": "ocean-eye",
+      "title": "方寸海眼 · kimi-k3.2f"
+    },
+    {
+      "artifactId": "a-6c341eb8-9ec6-4a0a-a741-f9689f31b4a7",
+      "groupId": "convenience-store",
+      "title": "雨夜便利店 · GPT-6 Luna · Max"
+    },
+    {
+      "artifactId": "a-dc02235d-7697-45c5-9ceb-1f358367120d",
+      "groupId": "kitchen-power-model",
+      "title": "厨房配电微缩模型 · kimi-k3.2f",
+      "description": "已脱敏（去除店名与图号）的离线单文件 3D 配电回路模型。"
+    }
+  ],
+  "highlights": [
+    "a-5a2560d4-e775-4b99-a0b6-8096c8057bb9",
+    "a-0aacb937-43cf-419c-977a-cee8fe03754d",
+    "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f",
+    "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
+    "a-ac718a00-4ed7-4606-83c5-3f619de13e14"
+  ],
+  "relationTypes": [
+    {
+      "id": "revises",
+      "label": "修订自"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-dcb2ac81-3915-4113-a5ce-511c06466e94",
+      "to": "a-4220cdfc-4acb-4b80-bf33-934d82bdb944",
+      "typeId": "revises"
+    }
+  ]
+}

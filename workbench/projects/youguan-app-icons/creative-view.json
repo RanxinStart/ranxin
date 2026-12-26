@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "summary": "正式接入与视觉备选分开：先打开平涂透明接入版，再比较柚金短发的底色和淡绿发金瞳的漫画、柔光风格。项目历史归档状态不等于图标采用结论。",
+  "groups": [
+    {
+      "id": "official",
+      "title": "正式接入",
+      "description": "项目记录的在用图标。"
+    },
+    {
+      "id": "alternatives",
+      "title": "视觉备选",
+      "description": "按角色方案浏览独立风格及底色。"
+    },
+    {
+      "id": "gold-hair",
+      "title": "柚金短发",
+      "description": "相同画面方向的深紫背景和透明背景。",
+      "parentId": "alternatives"
+    },
+    {
+      "id": "mint-hair",
+      "title": "淡绿发金瞳",
+      "description": "延用正式版角色设定，比较独立上色方向。",
+      "parentId": "alternatives"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+      "groupId": "gold-hair",
+      "title": "柚金短发 · 深紫背景"
+    },
+    {
+      "artifactId": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
+      "groupId": "gold-hair",
+      "title": "柚金短发 · 透明背景"
+    },
+    {
+      "artifactId": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+      "groupId": "official",
+      "title": "正式接入 · 淡绿发金瞳 · 平涂透明"
+    },
+    {
+      "artifactId": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+      "groupId": "mint-hair",
+      "title": "淡绿发金瞳 · 漫画透明"
+    },
+    {
+      "artifactId": "a-b75b6092-fe31-4c25-a462-2699e8164074",
+      "groupId": "mint-hair",
+      "title": "淡绿发金瞳 · 柔光透明"
+    }
+  ],
+  "highlights": [
+    "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+    "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+    "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+    "a-b75b6092-fe31-4c25-a462-2699e8164074"
+  ]
+}

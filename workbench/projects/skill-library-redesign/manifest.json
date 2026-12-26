@@ -4,34 +4,34 @@
   "title": "技能库界面重设计",
   "status": "draft",
   "createdAt": "2026-11-21T09:16:37.136Z",
-  "updatedAt": "2026-11-21T09:19:17.334Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
-      "path": "html/v1/index.html",
-      "title": "index.html",
+      "path": "html/skill-library-prototypes/技能库-高可视化极简.html",
+      "title": "技能库 · 高可视化极简",
       "note": "",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-11-21T09:19:17.021Z",
-      "sha256": "9e97a2fa466e834ce68055435b7eba2e5b608236e4d4ce782d3a9f250bcfde6f",
-      "bytes": 1145
+      "sha256": "ce1d13cf4f734baff10cdd8371e8a6ab6a3c609f5a830ba4ade6ed4f2c83eae6",
+      "bytes": 1186
     },
     {
       "id": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
-      "path": "html/v1/album.html",
-      "title": "album.html",
+      "path": "html/skill-library-prototypes/技能库-Q萌卡册.html",
+      "title": "技能库 · Q 萌卡册",
       "note": "",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-11-21T09:19:17.131Z",
-      "sha256": "215253f300dbafe9306b10549cbcb73801671c24d70054acc2592c421f7463c2",
-      "bytes": 1202
+      "sha256": "fecd04b3a7fc7d1c95f0f159e3ab23b5e8bb33f04d152ba96e052d8ebb3f26cf",
+      "bytes": 1251
     },
     {
       "id": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
-      "path": "html/v1/style.css",
-      "title": "style.css",
+      "path": "html/skill-library-prototypes/skill-prototype.css",
+      "title": "技能库双方案 · 共享样式",
       "note": "",
       "status": "draft",
       "storage": "saved",
@@ -41,8 +41,8 @@
     },
     {
       "id": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
-      "path": "html/v1/demo.js",
-      "title": "demo.js",
+      "path": "html/skill-library-prototypes/skill-prototype-demo.js",
+      "title": "技能库双方案 · 模拟数据与交互",
       "note": "",
       "status": "draft",
       "storage": "saved",
@@ -87,6 +87,33 @@
       "path": "html/v1/demo.js",
       "storage": "saved",
       "sha256": "c98582901dbeafb5307ec07fa48c757f3520479de362aa816a81bcbe05850d02"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [
+        {
+          "artifactId": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
+          "from": "html/v1/index.html",
+          "to": "html/skill-library-prototypes/技能库-高可视化极简.html"
+        },
+        {
+          "artifactId": "a-cbf6b167-aa4d-43fd-b14f-fa6dfb6aa058",
+          "from": "html/v1/album.html",
+          "to": "html/skill-library-prototypes/技能库-Q萌卡册.html"
+        },
+        {
+          "artifactId": "a-91e96ebc-a5a8-49aa-a268-672d4fcbbc22",
+          "from": "html/v1/style.css",
+          "to": "html/skill-library-prototypes/skill-prototype.css"
+        },
+        {
+          "artifactId": "a-67269ef9-00e8-4bfb-8852-4ea28fcb91d8",
+          "from": "html/v1/demo.js",
+          "to": "html/skill-library-prototypes/skill-prototype-demo.js"
+        }
+      ],
+      "displayRegrouped": true
     }
   ]
 }

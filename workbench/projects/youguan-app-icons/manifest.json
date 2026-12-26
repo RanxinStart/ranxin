@@ -4,12 +4,12 @@
   "title": "柚罐应用图标",
   "status": "draft",
   "createdAt": "2026-12-02T15:56:50.580Z",
-  "updatedAt": "2026-12-18T15:17:30.846Z",
+  "updatedAt": "2026-12-26T11:04:05.288Z",
   "artifacts": [
     {
       "id": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
-      "path": "images/youguan-plum-v1.webp",
-      "title": "柚金发 · 深紫背景",
+      "path": "images/视觉备选/柚金短发/柚罐图标-柚金短发-深紫背景.webp",
+      "title": "柚金短发 · 深紫背景",
       "note": "初版 Galgame 图标，原创角色与对白框，1024 × 1024 无损 WebP。",
       "status": "archived",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
-      "path": "images/youguan-transparent-v1.webp",
-      "title": "柚金发 · 透明背景",
+      "path": "images/视觉备选/柚金短发/柚罐图标-柚金短发-透明背景.webp",
+      "title": "柚金短发 · 透明背景",
       "note": "初版透明变体，保留角色与对白框，1024 × 1024 无损 WebP。",
       "status": "archived",
       "storage": "saved",
@@ -30,8 +30,8 @@
     },
     {
       "id": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
-      "path": "images/youguan-mint-gold-v2.webp",
-      "title": "淡绿发金瞳 · 平涂透明版（当前应用图标）",
+      "path": "images/正式接入/柚罐图标-淡绿发金瞳-平涂透明.webp",
+      "title": "正式接入 · 淡绿发金瞳 · 平涂透明",
       "note": "当前用于柚罐的正式图标。硬边阴影与剪影式平涂，1024 × 1024 无损 WebP。",
       "status": "archived",
       "storage": "saved",
@@ -41,8 +41,8 @@
     },
     {
       "id": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
-      "path": "images/youguan-mint-gold-manga-v3.webp",
-      "title": "淡绿发金瞳 · 漫画透明版",
+      "path": "images/视觉备选/淡绿发金瞳/柚罐图标-淡绿发金瞳-漫画透明.webp",
+      "title": "淡绿发金瞳 · 漫画透明",
       "note": "沿用同一角色设定与对白框，加入发丝排线、轻腮红和柔和阴影。1024 × 1024 无损 WebP。",
       "status": "archived",
       "storage": "saved",
@@ -52,8 +52,8 @@
     },
     {
       "id": "a-b75b6092-fe31-4c25-a462-2699e8164074",
-      "path": "images/youguan-mint-gold-soft-v4.webp",
-      "title": "淡绿发金瞳 · 柔光透明版",
+      "path": "images/视觉备选/淡绿发金瞳/柚罐图标-淡绿发金瞳-柔光透明.webp",
+      "title": "淡绿发金瞳 · 柔光透明",
       "note": "参考圆润线条、浅色渐变、粉紫反光和柔和腮红，保留原角色配色与对白框。1024 × 1024 无损 WebP。",
       "status": "archived",
       "storage": "saved",
@@ -155,6 +155,38 @@
       "target": "project",
       "from": "archived",
       "to": "draft"
+    },
+    {
+      "at": "2026-12-26T11:04:05.288Z",
+      "action": "artifact-layout-reorganized",
+      "count": 5,
+      "moves": [
+        {
+          "artifactId": "a-106fb4b5-798e-4dee-9faa-c38fd6a1f278",
+          "from": "images/youguan-plum-v1.webp",
+          "to": "images/视觉备选/柚金短发/柚罐图标-柚金短发-深紫背景.webp"
+        },
+        {
+          "artifactId": "a-b1157209-2509-479f-bdf9-ad72a8bbbfdc",
+          "from": "images/youguan-transparent-v1.webp",
+          "to": "images/视觉备选/柚金短发/柚罐图标-柚金短发-透明背景.webp"
+        },
+        {
+          "artifactId": "a-88f91126-e225-4d39-8d39-2cd8b7ba8f33",
+          "from": "images/youguan-mint-gold-v2.webp",
+          "to": "images/正式接入/柚罐图标-淡绿发金瞳-平涂透明.webp"
+        },
+        {
+          "artifactId": "a-fcb5919f-2247-4831-bc48-f7a5749951a3",
+          "from": "images/youguan-mint-gold-manga-v3.webp",
+          "to": "images/视觉备选/淡绿发金瞳/柚罐图标-淡绿发金瞳-漫画透明.webp"
+        },
+        {
+          "artifactId": "a-b75b6092-fe31-4c25-a462-2699e8164074",
+          "from": "images/youguan-mint-gold-soft-v4.webp",
+          "to": "images/视觉备选/淡绿发金瞳/柚罐图标-淡绿发金瞳-柔光透明.webp"
+        }
+      ]
     }
   ]
 }

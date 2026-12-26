@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "summary": "三个独立的 Tools 首页视觉样张；Galgame 夜间舞台为已选方向，现代工具工作台与极简编辑风为备选，可直接打开单文件 HTML 比较。",
+  "groups": [
+    {
+      "id": "selected-direction",
+      "title": "已选视觉方向",
+      "description": "以清单的明确选用状态为准；不代表正式站点部署。"
+    },
+    {
+      "id": "alternatives",
+      "title": "其他视觉候选",
+      "description": "保留各有来源的独立备选，不混搭。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-109cf07e-0853-4886-9da7-4e98005bb401",
+      "groupId": "alternatives",
+      "title": "现代工具工作台",
+      "description": "浅色纸感，樱粉与天青点缀，卡片网格。"
+    },
+    {
+      "artifactId": "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+      "groupId": "selected-direction",
+      "title": "已选 · Galgame 夜间舞台",
+      "description": "暗夜舞台、月白文字与金箔／樱粉，纵向章节。"
+    },
+    {
+      "artifactId": "a-79fbfee0-80b1-4cdb-9b18-250a43baf590",
+      "groupId": "alternatives",
+      "title": "极简编辑风",
+      "description": "黑白灰与砖红强调，索引式列表。"
+    }
+  ],
+  "highlights": [
+    "a-2b8268cf-322a-4ace-bdbc-771045715d43",
+    "a-109cf07e-0853-4886-9da7-4e98005bb401",
+    "a-79fbfee0-80b1-4cdb-9b18-250a43baf590"
+  ]
+}

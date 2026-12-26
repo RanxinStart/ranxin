@@ -8,8 +8,8 @@
   "artifacts": [
     {
       "id": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
-      "path": "html/v1/index.html",
-      "title": "MCP 中心交互原型 v1",
+      "path": "html/离线交互原型/MCP中心-权限与调用交互原型.html",
+      "title": "MCP 中心 · 权限与调用交互原型",
       "note": "服务注册、工具目录、工具组、访问凭证、调用模拟与架构分期；离线静态入口",
       "status": "draft",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-f7801988-4dc2-4883-b63b-eb160ddfe098",
-      "path": "html/v1/prototype.css",
-      "title": "原型界面样式 v1",
+      "path": "html/离线交互原型/prototype.css",
+      "title": "离线原型 · 样式",
       "note": "沿用 Control 蓝灰视觉，包含桌面与窄屏布局",
       "status": "draft",
       "storage": "saved",
@@ -30,8 +30,8 @@
     },
     {
       "id": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
-      "path": "html/v1/prototype.js",
-      "title": "原型交互逻辑 v1",
+      "path": "html/离线交互原型/prototype.js",
+      "title": "离线原型 · 交互脚本",
       "note": "已验证 API Key 创建、一次性展示、轮换、撤销、权限限制及调用模拟；仅使用页面内演示数据",
       "status": "draft",
       "storage": "saved",
@@ -41,7 +41,7 @@
     },
     {
       "id": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
-      "path": "images/mcp-center-v1.jpg",
+      "path": "images/离线交互原型/MCP中心-访问凭证原型.jpg",
       "title": "MCP 中心访问凭证预览",
       "note": "最终桌面布局截图；API Key 收拢到 MCP 中心，服务凭证引用独立保留",
       "status": "draft",
@@ -52,7 +52,7 @@
     },
     {
       "id": "a-c1f75bea-3a2c-4d47-abd6-281ad0412e36",
-      "path": "images/mcp-center-development-ui.jpg",
+      "path": "images/开发验收/MCP中心-首批隔离界面.jpg",
       "title": "MCP 中心首批开发界面验收",
       "note": "实际编译的管理端，隔离 API fixture 非真实服务；桌面与 390px 布局、角色边界及接入配置已检查，不代表数据库或部署验证",
       "status": "draft",
@@ -63,8 +63,8 @@
     },
     {
       "id": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
-      "path": "images/mcp-center-full-development.jpg",
-      "title": "mcp-center-full-development.jpg",
+      "path": "images/开发验收/MCP中心-隔离联调全界面.jpg",
+      "title": "MCP 中心 · 隔离联调全界面",
       "note": "完整开发验收：真实隔离 PostgreSQL 与 Runtime 调用审计；临时测试身份，非生产",
       "status": "draft",
       "storage": "saved",
@@ -74,19 +74,19 @@
     },
     {
       "id": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
-      "path": "html/v2/index.html",
-      "title": "index.html",
+      "path": "html/开发验收/MCP中心-开发验收导览.html",
+      "title": "MCP 中心 · 开发验收导览",
       "note": "修正离线相对链接；完整实现的静态交互验收说明",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-12-07T09:56:05.357Z",
-      "sha256": "ca5c99b74012b910f2bb5609dd9bc8c47782383729d617b491c9fe87fe3d0dee",
-      "bytes": 11707
+      "sha256": "4aa07aa59f5da02e92be7592d8f63219595c2343e13e924293610d3577417089",
+      "bytes": 11772
     },
     {
       "id": "a-7d2c3e12-c8cf-428e-8395-9805b596e0a5",
-      "path": "images/mcp-center-delivery-review.jpg",
-      "title": "mcp-center-delivery-review.jpg",
+      "path": "images/开发验收/MCP中心-开发验收导览截图.jpg",
+      "title": "MCP 中心 · 开发验收导览截图",
       "note": "完整交付说明页的实际浏览器预览",
       "status": "draft",
       "storage": "saved",
@@ -96,30 +96,30 @@
     },
     {
       "id": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
-      "path": "attachments/development-validation-20261102.md",
-      "title": "development-validation-20261102.md",
+      "path": "attachments/开发验收/MCP中心-开发验证记录-2026-11-02.md",
+      "title": "MCP 中心 · 开发验证记录（2026-11-02）",
       "note": "完整开发的实际验证结果与历史测试限制，不包含生产凭证",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-11-02T08:37:54.469Z",
-      "sha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b",
-      "bytes": 3672
+      "sha256": "f58dc3f9a1bb366eda72e18f1efe6a7be0e408bd596c65ba780f78279282f8c5",
+      "bytes": 3701
     },
     {
       "id": "a-65f82644-7881-450d-9803-dc5ab3588a86",
-      "path": "html/v3/index.html",
-      "title": "MCP 中心生产部署交付 v3",
+      "path": "html/历史部署交付/MCP中心-生产部署交付记录.html",
+      "title": "MCP 中心 · 历史生产部署记录",
       "note": "真实生产同步 3 个服务、26 个工具，14 项生产验收与 7 项公网检查通过；保留 v1/v2 阶段快照",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-12-07T09:56:05.523Z",
-      "sha256": "b5329454242a20be3c2be153f6d1951d6411ba42c94cf7ca111586255db1eb12",
-      "bytes": 12907
+      "sha256": "745eed39deb869611a0ce29ae6bd86765b13369e4299a15c93f6b8c56b8b725b",
+      "bytes": 13015
     },
     {
       "id": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
-      "path": "attachments/deployment-validation-20261102.md",
-      "title": "生产部署验收与服务级镜像台账",
+      "path": "attachments/历史部署交付/MCP中心-历史生产验收与镜像台账-2026-11-02.md",
+      "title": "MCP 中心 · 历史生产验收与镜像台账（2026-11-02）",
       "note": "记录实际源码、九个镜像、迁移复核、只读验收、回退依据与未验证范围，不含凭证明文",
       "status": "draft",
       "storage": "saved",
@@ -129,8 +129,8 @@
     },
     {
       "id": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
-      "path": "attachments/deployment-evidence-20261102.json",
-      "title": "生产部署脱敏证据",
+      "path": "attachments/历史部署交付/MCP中心-历史生产验收脱敏证据-2026-11-02.json",
+      "title": "MCP 中心 · 历史生产验收脱敏证据（2026-11-02）",
       "note": "构建、切换、健康、检查、备份清单和回退镜像的结构化记录，不含环境配置或数据库内容",
       "status": "draft",
       "storage": "saved",
@@ -286,6 +286,108 @@
       "target": "project",
       "from": "draft",
       "to": "archived"
+    },
+    {
+      "at": "2026-12-26T11:05:17.593Z",
+      "action": "creative-layout-migrated",
+      "summary": "按项目用途整理实际文件与预览索引，保留历史登记。",
+      "moves": [
+        {
+          "id": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+          "from": "html/v1/index.html",
+          "to": "html/离线交互原型/MCP中心-权限与调用交互原型.html",
+          "sha256Before": "199d967a845a18e35c1551355e736c62517dce258ae70c8ac8492df5020e3e20",
+          "sha256After": "199d967a845a18e35c1551355e736c62517dce258ae70c8ac8492df5020e3e20"
+        },
+        {
+          "id": "a-f7801988-4dc2-4883-b63b-eb160ddfe098",
+          "from": "html/v1/prototype.css",
+          "to": "html/离线交互原型/prototype.css",
+          "sha256Before": "f658d02183628d1d25b3e46179aa5ff2ab714a8b809db9a65c3ee10c088c71fb",
+          "sha256After": "f658d02183628d1d25b3e46179aa5ff2ab714a8b809db9a65c3ee10c088c71fb"
+        },
+        {
+          "id": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
+          "from": "html/v1/prototype.js",
+          "to": "html/离线交互原型/prototype.js",
+          "sha256Before": "08bfa1a7a475d5727c1273ba9aaf066e79d99d68aae7d31dd6dcf229f7cf6579",
+          "sha256After": "08bfa1a7a475d5727c1273ba9aaf066e79d99d68aae7d31dd6dcf229f7cf6579"
+        },
+        {
+          "id": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
+          "from": "images/mcp-center-v1.jpg",
+          "to": "images/离线交互原型/MCP中心-访问凭证原型.jpg",
+          "sha256Before": "5fc5450bcecccf699e2c2b1e0a3479670b78c6ee4d6296cb3fdd0e7f68e9bfe8",
+          "sha256After": "5fc5450bcecccf699e2c2b1e0a3479670b78c6ee4d6296cb3fdd0e7f68e9bfe8"
+        },
+        {
+          "id": "a-c1f75bea-3a2c-4d47-abd6-281ad0412e36",
+          "from": "images/mcp-center-development-ui.jpg",
+          "to": "images/开发验收/MCP中心-首批隔离界面.jpg",
+          "sha256Before": "59d1a99402bf9eded22cd9e2433b90d783f2265dc423999bdc165a600484d8b8",
+          "sha256After": "59d1a99402bf9eded22cd9e2433b90d783f2265dc423999bdc165a600484d8b8"
+        },
+        {
+          "id": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+          "from": "images/mcp-center-full-development.jpg",
+          "to": "images/开发验收/MCP中心-隔离联调全界面.jpg",
+          "sha256Before": "b9e8de6ab7e7ef116b6ef8ec753dccd12e7109c129214e489858e8d5d3c8a033",
+          "sha256After": "b9e8de6ab7e7ef116b6ef8ec753dccd12e7109c129214e489858e8d5d3c8a033"
+        },
+        {
+          "id": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+          "from": "html/v2/index.html",
+          "to": "html/开发验收/MCP中心-开发验收导览.html",
+          "sha256Before": "ca5c99b74012b910f2bb5609dd9bc8c47782383729d617b491c9fe87fe3d0dee",
+          "sha256After": "4aa07aa59f5da02e92be7592d8f63219595c2343e13e924293610d3577417089"
+        },
+        {
+          "id": "a-7d2c3e12-c8cf-428e-8395-9805b596e0a5",
+          "from": "images/mcp-center-delivery-review.jpg",
+          "to": "images/开发验收/MCP中心-开发验收导览截图.jpg",
+          "sha256Before": "ba96d9c25bd32975238d1240ad87afe2b36a28eaffcb00e9de5655647ef7b9dc",
+          "sha256After": "ba96d9c25bd32975238d1240ad87afe2b36a28eaffcb00e9de5655647ef7b9dc"
+        },
+        {
+          "id": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
+          "from": "attachments/development-validation-20261102.md",
+          "to": "attachments/开发验收/MCP中心-开发验证记录-2026-11-02.md",
+          "sha256Before": "f58dc3f9a1bb366eda72e18f1efe6a7be0e408bd596c65ba780f78279282f8c5",
+          "sha256After": "f58dc3f9a1bb366eda72e18f1efe6a7be0e408bd596c65ba780f78279282f8c5"
+        },
+        {
+          "id": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+          "from": "html/v3/index.html",
+          "to": "html/历史部署交付/MCP中心-生产部署交付记录.html",
+          "sha256Before": "b5329454242a20be3c2be153f6d1951d6411ba42c94cf7ca111586255db1eb12",
+          "sha256After": "745eed39deb869611a0ce29ae6bd86765b13369e4299a15c93f6b8c56b8b725b"
+        },
+        {
+          "id": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
+          "from": "attachments/deployment-validation-20261102.md",
+          "to": "attachments/历史部署交付/MCP中心-历史生产验收与镜像台账-2026-11-02.md",
+          "sha256Before": "2b59bb914c9639f0a0e6333e9797e5639c583319a868308f2d83e887b48ffed5",
+          "sha256After": "2b59bb914c9639f0a0e6333e9797e5639c583319a868308f2d83e887b48ffed5"
+        },
+        {
+          "id": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
+          "from": "attachments/deployment-evidence-20261102.json",
+          "to": "attachments/历史部署交付/MCP中心-历史生产验收脱敏证据-2026-11-02.json",
+          "sha256Before": "f01e262d52f3e5d1c2ebed298ca03fb0ec31ca4c60e3867f8a62007176e1dd2e",
+          "sha256After": "f01e262d52f3e5d1c2ebed298ca03fb0ec31ca4c60e3867f8a62007176e1dd2e"
+        }
+      ],
+      "preexistingDrift": [
+        {
+          "id": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
+          "path": "attachments/development-validation-20261102.md",
+          "registeredSha256": "eac2433a9869cb65c0374f8b6db30aea03b7a4096a634da05ee4c2763a59958b",
+          "registeredBytes": 3672,
+          "onDiskSha256": "f58dc3f9a1bb366eda72e18f1efe6a7be0e408bd596c65ba780f78279282f8c5",
+          "onDiskBytes": 3701,
+          "note": "迁移前本地文件已与旧登记不一致；保留现有原件，不改证据内容。"
+        }
+      ]
     }
   ]
 }

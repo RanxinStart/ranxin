@@ -23,6 +23,7 @@ import { desktopModeRoutes } from "./modules/preferences/desktop-mode.ts";
 import { preferenceRoutes } from "./modules/preferences/mod.ts";
 import { promptTemplateRoutes } from "./modules/preferences/prompt-templates.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
+import type { RecycleFile } from "./modules/projects/recycle.ts";
 import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
 import { snapshotRoutes } from "./modules/snapshots/mod.ts";
@@ -83,6 +84,7 @@ function routesOf(
   signal: AbortSignal,
   reveal?: RevealFile,
   live = false,
+  recycle?: RecycleFile,
 ): Route[] {
   return [
     {
@@ -95,7 +97,7 @@ function routesOf(
     ...promptTemplateRoutes(config),
     ...desktopModeRoutes(config),
     ...baselineRoutes(config),
-    ...projectRoutes(config),
+    ...projectRoutes(config, recycle),
     ...registryRoutes(config),
     {
       method: "GET",
@@ -120,9 +122,10 @@ export function createWorkbenchServer(
   config: WorkbenchConfig = loadConfig(),
   reveal?: RevealFile,
   livePage?: RequestListener,
+  recycle?: RecycleFile,
 ): Server {
   const lifetime = new AbortController();
-  const router = createRouter(routesOf(config, lifetime.signal, reveal, !!livePage));
+  const router = createRouter(routesOf(config, lifetime.signal, reveal, !!livePage, recycle));
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");

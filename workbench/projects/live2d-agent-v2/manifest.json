@@ -4,12 +4,12 @@
   "title": "Live2D Agent v2 · 素材生产协议",
   "status": "draft",
   "createdAt": "2026-11-02T16:18:32.022Z",
-  "updatedAt": "2026-11-03T02:19:44.552Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
-      "path": "attachments/Live2D_Agent_Protocol_v2.md",
-      "title": "Live2D Agent 当前协议 · 内容版本 v2.1",
+      "path": "attachments/material-production/Live2D_Agent_Protocol_v2.md",
+      "title": "素材生产协议 · 当前内容 v2.1",
       "note": "沿用用户指定文件名，内容为审查修订 v2.1；工作台内旧版重复副本已清除。",
       "status": "draft",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-e83ddd67-6517-4fe6-b3d4-6ad40c0e06d1",
-      "path": "attachments/Live2D_Agent_Context_v2.md",
-      "title": "Live2D Agent 讨论上下文",
+      "path": "attachments/material-production/Live2D_Agent_Context_v2.md",
+      "title": "协议讨论上下文 · 原文",
       "note": "用户提供的原始讨论文本，内容保持不变。",
       "status": "draft",
       "storage": "saved",
@@ -30,8 +30,8 @@
     },
     {
       "id": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
-      "path": "attachments/Live2D_Agent_Review_v2.md",
-      "title": "Live2D Agent 内容审查结论",
+      "path": "attachments/material-production/Live2D_Agent_Review_v2.md",
+      "title": "审查结论 · 证据与修订边界",
       "note": "保留原问题与修订结论；独立示例和一次性结果文件已清理。",
       "status": "draft",
       "storage": "saved",
@@ -41,8 +41,8 @@
     },
     {
       "id": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
-      "path": "attachments/live2d_asset_manifest.json",
-      "title": "Live2D 当前素材清单 JSON",
+      "path": "attachments/material-production/live2d_asset_manifest.json",
+      "title": "175 项候选素材 · 权威 JSON 清单",
       "note": "175 个候选 ID；保留未知几何，来源以描述及哈希记录。",
       "status": "draft",
       "storage": "saved",
@@ -52,8 +52,8 @@
     },
     {
       "id": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
-      "path": "attachments/live2d_asset_manifest.csv",
-      "title": "Live2D 素材盘点视图 CSV",
+      "path": "attachments/material-production/live2d_asset_manifest.csv",
+      "title": "候选材质盘点 · 派生 CSV",
       "note": "当前 JSON 的派生盘点视图，含 SVG 路径。",
       "status": "draft",
       "storage": "saved",
@@ -63,8 +63,8 @@
     },
     {
       "id": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
-      "path": "attachments/live2d_generation_plan.json",
-      "title": "Live2D 候选格位计划",
+      "path": "attachments/material-production/live2d_generation_plan.json",
+      "title": "候选格位与生成门槛 · JSON",
       "note": "27 页栅格候选、16 个 SVG 候选；可执行生图任务为空。",
       "status": "draft",
       "storage": "saved",
@@ -74,8 +74,8 @@
     },
     {
       "id": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
-      "path": "attachments/live2d_audit.mjs",
-      "title": "Live2D 当前素材扫描脚本",
+      "path": "attachments/material-production/live2d_audit.mjs",
+      "title": "素材盘点器 · Node 脚本",
       "note": "保留已修复行为的当前脚本，文件盘点与视觉验收边界明确。",
       "status": "draft",
       "storage": "saved",
@@ -85,8 +85,8 @@
     },
     {
       "id": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
-      "path": "attachments/review.test.mjs",
-      "title": "Live2D 扫描脚本回归测试",
+      "path": "attachments/material-production/review.test.mjs",
+      "title": "素材盘点器 · 回归测试",
       "note": "仅依赖当前文件；结果输出到终端，不额外生成结果文件。",
       "status": "draft",
       "storage": "saved",
@@ -419,6 +419,53 @@
       "from": "attachments/review-v2.1/review.test.mjs",
       "to": "attachments/review.test.mjs",
       "reason": "统一当前版本入口到 attachments 根目录"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [
+        {
+          "artifactId": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+          "from": "attachments/Live2D_Agent_Protocol_v2.md",
+          "to": "attachments/material-production/Live2D_Agent_Protocol_v2.md"
+        },
+        {
+          "artifactId": "a-e83ddd67-6517-4fe6-b3d4-6ad40c0e06d1",
+          "from": "attachments/Live2D_Agent_Context_v2.md",
+          "to": "attachments/material-production/Live2D_Agent_Context_v2.md"
+        },
+        {
+          "artifactId": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+          "from": "attachments/Live2D_Agent_Review_v2.md",
+          "to": "attachments/material-production/Live2D_Agent_Review_v2.md"
+        },
+        {
+          "artifactId": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+          "from": "attachments/live2d_asset_manifest.json",
+          "to": "attachments/material-production/live2d_asset_manifest.json"
+        },
+        {
+          "artifactId": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
+          "from": "attachments/live2d_asset_manifest.csv",
+          "to": "attachments/material-production/live2d_asset_manifest.csv"
+        },
+        {
+          "artifactId": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
+          "from": "attachments/live2d_generation_plan.json",
+          "to": "attachments/material-production/live2d_generation_plan.json"
+        },
+        {
+          "artifactId": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
+          "from": "attachments/live2d_audit.mjs",
+          "to": "attachments/material-production/live2d_audit.mjs"
+        },
+        {
+          "artifactId": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
+          "from": "attachments/review.test.mjs",
+          "to": "attachments/material-production/review.test.mjs"
+        }
+      ],
+      "displayRegrouped": true
     }
   ]
 }

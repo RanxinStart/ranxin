@@ -4,12 +4,12 @@
   "title": "图片快捷保存插件",
   "status": "draft",
   "createdAt": "2026-12-15T18:52:53.029Z",
-  "updatedAt": "2026-12-16T04:40:45.103Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-5a7dea2b-e085-4e7f-b5e3-2be7a06aa6f2",
-      "path": "attachments/quick-image-save-v1.zip",
-      "title": "quick-image-save-v1.zip",
+      "path": "attachments/history/releases/图片快捷保存插件-历史版本包-v1.zip",
+      "title": "图片快捷保存 · v1 历史版本包",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-6e957532-1662-45d2-a8be-9bd5c1cd3fa2",
-      "path": "attachments/quick-image-save-v2.zip",
-      "title": "quick-image-save-v2.zip",
+      "path": "attachments/history/releases/图片快捷保存插件-历史版本包-v2.zip",
+      "title": "图片快捷保存 · v2 历史版本包",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -30,8 +30,8 @@
     },
     {
       "id": "a-8a854fa3-a3ed-4ccc-b6be-c98671d7880e",
-      "path": "attachments/quick-image-save-v3.zip",
-      "title": "quick-image-save-v3.zip",
+      "path": "attachments/history/releases/图片快捷保存插件-历史版本包-v3.zip",
+      "title": "图片快捷保存 · v3 历史版本包",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -42,7 +42,7 @@
     {
       "id": "a-ddb71d03-1ada-4203-aee7-e481de5a5bfe",
       "path": "attachments/current.zip",
-      "title": "当前版本",
+      "title": "图片快捷保存插件 · 当前分发 ZIP",
       "note": "",
       "status": "draft",
       "storage": "saved",
@@ -52,8 +52,8 @@
     },
     {
       "id": "a-3ee5a0dd-2171-40d5-b020-4f9cb650efa8",
-      "path": "attachments/quick-image-save-archive-20261216.zip",
-      "title": "更新前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-更新前.zip",
+      "title": "更新前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -63,8 +63,8 @@
     },
     {
       "id": "a-bbaf1080-9d45-4b13-8574-7fd1218c2c0b",
-      "path": "attachments/quick-image-save-archive-click-20261216.zip",
-      "title": "点击修复前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-点击修复前.zip",
+      "title": "点击修复前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -74,8 +74,8 @@
     },
     {
       "id": "a-f448fdab-b734-4b2a-b680-8d4b84386513",
-      "path": "attachments/quick-image-save-archive-compression-20261216.zip",
-      "title": "格式转换前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-格式转换前.zip",
+      "title": "格式转换前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -85,8 +85,8 @@
     },
     {
       "id": "a-8abd590b-aa83-417d-b5a8-b15b2b06f7d5",
-      "path": "attachments/quick-image-save-archive-403-20261216.zip",
-      "title": "请求修复前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-403请求修复前.zip",
+      "title": "403 请求修复前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -96,8 +96,8 @@
     },
     {
       "id": "a-efd949b9-9a42-4aa9-a573-4fdd4b77aeaf",
-      "path": "attachments/quick-image-save-archive-mime-20261216.zip",
-      "title": "类型识别修复前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-类型识别修复前.zip",
+      "title": "类型识别修复前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -107,8 +107,8 @@
     },
     {
       "id": "a-ba301e65-b059-4c7d-97b4-ef58fd8efa04",
-      "path": "attachments/quick-image-save-archive-size-20261216.zip",
-      "title": "体积比较前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-体积比较前.zip",
+      "title": "体积比较前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -118,8 +118,8 @@
     },
     {
       "id": "a-12617d8b-ae84-41af-b9ff-0e70e78192a3",
-      "path": "attachments/quick-image-save-archive-ui-20261216.zip",
-      "title": "界面重构前归档",
+      "path": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-界面重构前.zip",
+      "title": "界面重构前 · 2026-12-16",
       "note": "",
       "status": "archived",
       "storage": "saved",
@@ -387,6 +387,63 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "cd7af08111dc6f0c34de02cdd2914bb8c4024354d75a4f32fbe580cb70758c6e"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [
+        {
+          "artifactId": "a-5a7dea2b-e085-4e7f-b5e3-2be7a06aa6f2",
+          "from": "attachments/quick-image-save-v1.zip",
+          "to": "attachments/history/releases/图片快捷保存插件-历史版本包-v1.zip"
+        },
+        {
+          "artifactId": "a-6e957532-1662-45d2-a8be-9bd5c1cd3fa2",
+          "from": "attachments/quick-image-save-v2.zip",
+          "to": "attachments/history/releases/图片快捷保存插件-历史版本包-v2.zip"
+        },
+        {
+          "artifactId": "a-8a854fa3-a3ed-4ccc-b6be-c98671d7880e",
+          "from": "attachments/quick-image-save-v3.zip",
+          "to": "attachments/history/releases/图片快捷保存插件-历史版本包-v3.zip"
+        },
+        {
+          "artifactId": "a-3ee5a0dd-2171-40d5-b020-4f9cb650efa8",
+          "from": "attachments/quick-image-save-archive-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-更新前.zip"
+        },
+        {
+          "artifactId": "a-bbaf1080-9d45-4b13-8574-7fd1218c2c0b",
+          "from": "attachments/quick-image-save-archive-click-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-点击修复前.zip"
+        },
+        {
+          "artifactId": "a-f448fdab-b734-4b2a-b680-8d4b84386513",
+          "from": "attachments/quick-image-save-archive-compression-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-格式转换前.zip"
+        },
+        {
+          "artifactId": "a-8abd590b-aa83-417d-b5a8-b15b2b06f7d5",
+          "from": "attachments/quick-image-save-archive-403-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-403请求修复前.zip"
+        },
+        {
+          "artifactId": "a-efd949b9-9a42-4aa9-a573-4fdd4b77aeaf",
+          "from": "attachments/quick-image-save-archive-mime-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-类型识别修复前.zip"
+        },
+        {
+          "artifactId": "a-ba301e65-b059-4c7d-97b4-ef58fd8efa04",
+          "from": "attachments/quick-image-save-archive-size-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-体积比较前.zip"
+        },
+        {
+          "artifactId": "a-12617d8b-ae84-41af-b9ff-0e70e78192a3",
+          "from": "attachments/quick-image-save-archive-ui-20261216.zip",
+          "to": "attachments/history/checkpoints/2026-12-16/图片快捷保存插件-界面重构前.zip"
+        }
+      ],
+      "displayRegrouped": true
     }
   ]
 }

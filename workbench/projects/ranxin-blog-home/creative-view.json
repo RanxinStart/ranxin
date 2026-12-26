@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "summary": "单文件离线博客首页预览。已确认地雷漫画方向，以酒红腰封、缎带和漫画分镜组织成私人小志；仅为创作展示。",
+  "groups": [
+    {
+      "id": "chosen-direction",
+      "title": "已确认设计方向",
+      "description": "地雷漫画式私人小志，只有一份离线预览。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-6827969f-f41b-4a95-9213-fea8967db078",
+      "groupId": "chosen-direction",
+      "title": "燃芯博客首页 · 地雷漫画私人小志",
+      "description": "独立 HTML，内置图像；演示资料不代表真实博客。"
+    }
+  ],
+  "highlights": [
+    "a-6827969f-f41b-4a95-9213-fea8967db078"
+  ]
+}

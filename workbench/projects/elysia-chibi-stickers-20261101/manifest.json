@@ -4,12 +4,12 @@
   "title": "爱莉希雅 · 16格Q版表情包",
   "status": "draft",
   "createdAt": "2026-10-31T17:27:17.199Z",
-  "updatedAt": "2026-10-31T18:47:31.833Z",
+  "updatedAt": "2026-12-26T11:04:05.288Z",
   "artifacts": [
     {
       "id": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
-      "path": "images/elysia-sheet-4x4-v1.png",
-      "title": "16格总图 v1",
+      "path": "images/第一组-白底/爱莉希雅-4×4原始总图.png",
+      "title": "第一组 · 白底 · 4×4 原始总图",
       "note": "内置 imagegen 一次生成；角色参考图1和图2，画风参考图3；完整提示词见附件。",
       "status": "draft",
       "storage": "saved",
@@ -19,7 +19,7 @@
     },
     {
       "id": "a-1add0bb7-279e-46a7-ac76-7a68e640a146",
-      "path": "images/stickers-v1/01-hi-v1.png",
+      "path": "images/第一组-白底/单张/01-嗨.png",
       "title": "01 · 嗨♪",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -30,7 +30,7 @@
     },
     {
       "id": "a-fe58e3dd-12bd-4cba-9764-c955bb92dff4",
-      "path": "images/stickers-v1/02-love-you-v1.png",
+      "path": "images/第一组-白底/单张/02-爱你哟.png",
       "title": "02 · 爱你哟",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -41,7 +41,7 @@
     },
     {
       "id": "a-44dafa4c-8a19-4cd6-a64e-9ee0fc0902a3",
-      "path": "images/stickers-v1/03-super-cute-v1.png",
+      "path": "images/第一组-白底/单张/03-我超可爱.png",
       "title": "03 · 我超可爱",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -52,7 +52,7 @@
     },
     {
       "id": "a-4288637b-a4e4-4591-aac6-31ca569d2566",
-      "path": "images/stickers-v1/04-blushing-v1.png",
+      "path": "images/第一组-白底/单张/04-被夸啦.png",
       "title": "04 · 被夸啦",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -63,7 +63,7 @@
     },
     {
       "id": "a-8d56ca27-84fa-4520-9eab-e75e543d51b3",
-      "path": "images/stickers-v1/05-surprised-v1.png",
+      "path": "images/第一组-白底/单张/05-诶.png",
       "title": "05 · 诶？！",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -74,7 +74,7 @@
     },
     {
       "id": "a-3cb70ac9-f343-40d3-91b7-e4b0a9b25a63",
-      "path": "images/stickers-v1/06-teary-v1.png",
+      "path": "images/第一组-白底/单张/06-委屈.png",
       "title": "06 · 委屈",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -85,7 +85,7 @@
     },
     {
       "id": "a-5911e848-7efd-47ec-a61b-41c20585f7f6",
-      "path": "images/stickers-v1/07-pouting-v1.png",
+      "path": "images/第一组-白底/单张/07-哼.png",
       "title": "07 · 哼",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -96,7 +96,7 @@
     },
     {
       "id": "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
-      "path": "images/stickers-v1/08-cheering-v1.png",
+      "path": "images/第一组-白底/单张/08-加油呀.png",
       "title": "08 · 加油呀",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -107,7 +107,7 @@
     },
     {
       "id": "a-564a4a7e-8e40-4af4-bd46-214eab3ab68d",
-      "path": "images/stickers-v1/09-thinking-v1.png",
+      "path": "images/第一组-白底/单张/09-让我想想.png",
       "title": "09 · 让我想想",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -118,7 +118,7 @@
     },
     {
       "id": "a-85b06ce3-5f55-414e-9e1f-23dc41e616b8",
-      "path": "images/stickers-v1/10-sleepy-v1.png",
+      "path": "images/第一组-白底/单张/10-困困.png",
       "title": "10 · 困困",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -129,7 +129,7 @@
     },
     {
       "id": "a-c2326d32-f86b-45d7-b157-a54e2161c292",
-      "path": "images/stickers-v1/11-yummy-v1.png",
+      "path": "images/第一组-白底/单张/11-好吃.png",
       "title": "11 · 好吃",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -140,7 +140,7 @@
     },
     {
       "id": "a-7e088a33-efa3-4c43-b76b-fc25c288c87e",
-      "path": "images/stickers-v1/12-flop-v1.png",
+      "path": "images/第一组-白底/单张/12-躺平.png",
       "title": "12 · 躺平",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -151,7 +151,7 @@
     },
     {
       "id": "a-aa64b593-c65d-44b9-b37c-eda34834e54b",
-      "path": "images/stickers-v1/13-peeking-v1.png",
+      "path": "images/第一组-白底/单张/13-偷偷看.png",
       "title": "13 · 偷偷看",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -162,7 +162,7 @@
     },
     {
       "id": "a-06694dce-c715-42ea-8239-f8e3b7573c5d",
-      "path": "images/stickers-v1/14-hug-v1.png",
+      "path": "images/第一组-白底/单张/14-抱抱.png",
       "title": "14 · 抱抱",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -173,7 +173,7 @@
     },
     {
       "id": "a-73aa1cbe-1dae-4827-af58-aa46002f3123",
-      "path": "images/stickers-v1/15-shush-v1.png",
+      "path": "images/第一组-白底/单张/15-嘘.png",
       "title": "15 · 嘘～",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -184,7 +184,7 @@
     },
     {
       "id": "a-79558ede-febb-428e-98de-86b73f15df10",
-      "path": "images/stickers-v1/16-hooray-v1.png",
+      "path": "images/第一组-白底/单张/16-好耶.png",
       "title": "16 · 好耶",
       "note": "来自一次生成的4×4总图；按实际留白无损裁切，原始像素居中补白至384×384。",
       "status": "draft",
@@ -195,8 +195,8 @@
     },
     {
       "id": "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
-      "path": "images/elysia-cropped-preview-v1.png",
-      "title": "16张裁后预览",
+      "path": "images/第一组-白底/爱莉希雅-16张裁后总览.png",
+      "title": "第一组 · 白底 · 16 张裁后总览",
       "note": "逐张裁切后的实际成品总览，1536×1536。",
       "status": "draft",
       "storage": "saved",
@@ -206,30 +206,30 @@
     },
     {
       "id": "a-06a0a6b2-07e3-48b9-8c8f-2b493a5ef3f5",
-      "path": "attachments/crop-metadata-v1.json",
-      "title": "crop-metadata-v1.json",
+      "path": "attachments/第一组-白底/精确裁切与验证记录.json",
+      "title": "第一组 · 白底 · 精确裁切与验证记录",
       "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T17:31:32.046Z",
-      "sha256": "646bbe09cb430aaf914d84223318d3c6668113dcf3ee3b34a2eea744cad7b1b5",
-      "bytes": 4444
+      "sha256": "2e9b8774dcd8c53af3474e3d6a80cd86cdc51e11f2a6d8309e7a6526c66c7e7d",
+      "bytes": 4214
     },
     {
       "id": "a-71ab7560-eb55-4432-9b25-98bd4452e70c",
-      "path": "attachments/crop-sheet-v1.ps1",
-      "title": "crop-sheet-v1.ps1",
+      "path": "attachments/第一组-白底/复现裁切.ps1",
+      "title": "第一组 · 白底 · 复现裁切",
       "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T17:31:32.179Z",
-      "sha256": "8d22e476ff7d72285f5d871ddc00f06176e3e9b0f777a759c1b0d3e67db629e0",
-      "bytes": 3300
+      "sha256": "eeac2440be500c0efa1e442fecc74069c2f522a75ead886bc3489d8a8487c0a5",
+      "bytes": 3445
     },
     {
       "id": "a-d375d238-2bae-4dcb-8fe9-4ed60ceec33c",
-      "path": "attachments/elysia-16-stickers-v1.zip",
-      "title": "elysia-16-stickers-v1.zip",
+      "path": "attachments/第一组-白底/爱莉希雅-16张表情包.zip",
+      "title": "第一组 · 白底 · 16 张批量包",
       "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
       "status": "draft",
       "storage": "saved",
@@ -239,8 +239,8 @@
     },
     {
       "id": "a-95e8407c-1147-4b4d-a24f-590f8f655446",
-      "path": "attachments/generation-prompt-v1.txt",
-      "title": "generation-prompt-v1.txt",
+      "path": "attachments/第一组-白底/完整生成提示词.txt",
+      "title": "第一组 · 白底 · 完整生成提示词",
       "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
       "status": "draft",
       "storage": "saved",
@@ -250,19 +250,19 @@
     },
     {
       "id": "a-ec60d075-1d8f-4753-ba97-91f7cc09f7b7",
-      "path": "attachments/README-v1.md",
-      "title": "README-v1.md",
+      "path": "attachments/第一组-白底/制作与验证说明.md",
+      "title": "第一组 · 白底 · 制作与验证说明",
       "note": "表情包成品ZIP或生成提示词、处理说明、裁切坐标与复现脚本。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T17:31:32.633Z",
-      "sha256": "e6c8eb35747c894eda6f755ef4bed96702435e40dbf395614841ccb28616215a",
-      "bytes": 1524
+      "sha256": "822db31ff12f1a31e934d56db81174cff82ed553f706a0cf7136342646bc4dd7",
+      "bytes": 1780
     },
     {
       "id": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
-      "path": "images/elysia-sheet-4x4-v2-transparent.png",
-      "title": "第二组16格透明总图",
+      "path": "images/第二组-透明/爱莉希雅-4×4原始总图.png",
+      "title": "第二组 · 透明 · 4×4 原始总图",
       "note": "内置 imagegen 一次生成，申请真实透明背景；沿用第一组画风，16种新动作与配文。",
       "status": "draft",
       "storage": "saved",
@@ -272,8 +272,8 @@
     },
     {
       "id": "a-3ae5b2fd-10d8-440d-9dea-79f2b0adcee2",
-      "path": "images/stickers-v2-transparent/01-roger-v2.png",
-      "title": "第二组 · 收到",
+      "path": "images/第二组-透明/单张/01-收到.png",
+      "title": "01 · 收到",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -283,8 +283,8 @@
     },
     {
       "id": "a-eec6dc0a-ba5b-4ef0-adb6-c6ff37e72fe2",
-      "path": "images/stickers-v2-transparent/02-busy-v2.png",
-      "title": "第二组 · 忙着呢",
+      "path": "images/第二组-透明/单张/02-忙着呢.png",
+      "title": "02 · 忙着呢",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -294,8 +294,8 @@
     },
     {
       "id": "a-ca400ce9-a000-4266-aac3-1c0e3e12edbe",
-      "path": "images/stickers-v2-transparent/03-tea-v2.png",
-      "title": "第二组 · 喝口茶",
+      "path": "images/第二组-透明/单张/03-喝口茶.png",
+      "title": "03 · 喝口茶",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -305,8 +305,8 @@
     },
     {
       "id": "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
-      "path": "images/stickers-v2-transparent/04-flowers-v2.png",
-      "title": "第二组 · 送你花",
+      "path": "images/第二组-透明/单张/04-送你花.png",
+      "title": "04 · 送你花",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -316,8 +316,8 @@
     },
     {
       "id": "a-18377889-7216-471d-9a50-84ca1c2b1334",
-      "path": "images/stickers-v2-transparent/05-lets-go-v2.png",
-      "title": "第二组 · 出发",
+      "path": "images/第二组-透明/单张/05-出发.png",
+      "title": "05 · 出发",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -327,8 +327,8 @@
     },
     {
       "id": "a-91c71e3d-757b-4c2c-aa6d-4bc5c123b2c0",
-      "path": "images/stickers-v2-transparent/06-leaving-v2.png",
-      "title": "第二组 · 撤啦",
+      "path": "images/第二组-透明/单张/06-撤啦.png",
+      "title": "06 · 撤啦",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -338,8 +338,8 @@
     },
     {
       "id": "a-4a68299a-d139-4c7c-b056-ac042b6ae999",
-      "path": "images/stickers-v2-transparent/07-listening-v2.png",
-      "title": "第二组 · 听你说",
+      "path": "images/第二组-透明/单张/07-听你说.png",
+      "title": "07 · 听你说",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -349,8 +349,8 @@
     },
     {
       "id": "a-9e00c463-1f18-4d7a-9224-00d8c5f50fa3",
-      "path": "images/stickers-v2-transparent/08-waiting-v2.png",
-      "title": "第二组 · 等你",
+      "path": "images/第二组-透明/单张/08-等你.png",
+      "title": "08 · 等你",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -360,8 +360,8 @@
     },
     {
       "id": "a-24cfaae6-0df6-43ce-bd71-05846963c596",
-      "path": "images/stickers-v2-transparent/09-selfie-v2.png",
-      "title": "第二组 · 拍一张",
+      "path": "images/第二组-透明/单张/09-拍一张.png",
+      "title": "09 · 拍一张",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -371,8 +371,8 @@
     },
     {
       "id": "a-4de5d9a3-985b-45df-9a67-79d6c5e42374",
-      "path": "images/stickers-v2-transparent/10-empty-wallet-v2.png",
-      "title": "第二组 · 钱包空了",
+      "path": "images/第二组-透明/单张/10-钱包空了.png",
+      "title": "10 · 钱包空了",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -382,8 +382,8 @@
     },
     {
       "id": "a-574fd4c0-f493-4d1d-84cd-4bd60a85dd94",
-      "path": "images/stickers-v2-transparent/11-no-v2.png",
-      "title": "第二组 · 拒绝",
+      "path": "images/第二组-透明/单张/11-拒绝.png",
+      "title": "11 · 拒绝",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -393,8 +393,8 @@
     },
     {
       "id": "a-7cbb143e-1220-4e88-a34f-0cdd32c549dc",
-      "path": "images/stickers-v2-transparent/12-awkward-v2.png",
-      "title": "第二组 · 尴尬",
+      "path": "images/第二组-透明/单张/12-尴尬.png",
+      "title": "12 · 尴尬",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -404,8 +404,8 @@
     },
     {
       "id": "a-7344e4d1-0d3a-4127-9999-7692f90184ab",
-      "path": "images/stickers-v2-transparent/13-thank-you-v2.png",
-      "title": "第二组 · 谢谢",
+      "path": "images/第二组-透明/单张/13-谢谢.png",
+      "title": "13 · 谢谢",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -415,8 +415,8 @@
     },
     {
       "id": "a-ee7012a0-0900-46f5-926c-3f141cfa61b9",
-      "path": "images/stickers-v2-transparent/14-compliment-v2.png",
-      "title": "第二组 · 夸夸你",
+      "path": "images/第二组-透明/单张/14-夸夸你.png",
+      "title": "14 · 夸夸你",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -426,8 +426,8 @@
     },
     {
       "id": "a-7c113877-e84b-4c04-99b4-8276d96175e2",
-      "path": "images/stickers-v2-transparent/15-count-on-me-v2.png",
-      "title": "第二组 · 交给我",
+      "path": "images/第二组-透明/单张/15-交给我.png",
+      "title": "15 · 交给我",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -437,8 +437,8 @@
     },
     {
       "id": "a-68ce7bfb-4da3-43be-817e-d2c98c0f4e26",
-      "path": "images/stickers-v2-transparent/16-magic-v2.png",
-      "title": "第二组 · 变个魔术",
+      "path": "images/第二组-透明/单张/16-变个魔术.png",
+      "title": "16 · 变个魔术",
       "note": "384×384真实透明PNG；新动作与配文；保留白色贴纸描边和原始RGBA像素。",
       "status": "draft",
       "storage": "saved",
@@ -448,8 +448,8 @@
     },
     {
       "id": "a-e699ac73-2bab-40f4-af86-3f686fe47835",
-      "path": "images/elysia-cropped-preview-v2.png",
-      "title": "第二组裁后预览",
+      "path": "images/第二组-透明/爱莉希雅-16张裁后总览.png",
+      "title": "第二组 · 透明 · 16 张裁后总览",
       "note": "棋盘格仅用于展示透明效果；实际16张PNG是透明底。",
       "status": "draft",
       "storage": "saved",
@@ -459,8 +459,8 @@
     },
     {
       "id": "a-b8969303-8eec-401e-92d2-e4f377140059",
-      "path": "attachments/generation-prompt-v2.txt",
-      "title": "generation-prompt-v2.txt",
+      "path": "attachments/第二组-透明/完整生成提示词.txt",
+      "title": "第二组 · 透明 · 完整生成提示词",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
@@ -470,19 +470,19 @@
     },
     {
       "id": "a-e3ae35b0-af3a-4ab5-ad91-56a5dc792578",
-      "path": "attachments/crop-sheet-v2.ps1",
-      "title": "crop-sheet-v2.ps1",
+      "path": "attachments/第二组-透明/复现裁切.ps1",
+      "title": "第二组 · 透明 · 复现裁切",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T18:47:31.167Z",
-      "sha256": "6f4542f7e9e910b3670e228ad9462891214af369d8dd0a5e53fb44b333eb6876",
-      "bytes": 5142
+      "sha256": "fb771195a52206eec96181c2dc8c2cb045a2c9d138f273d44a06d240567cdc6b",
+      "bytes": 5273
     },
     {
       "id": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
-      "path": "attachments/TransparentGridV2.cs",
-      "title": "TransparentGridV2.cs",
+      "path": "attachments/第二组-透明/透明分区算法.cs",
+      "title": "第二组 · 透明 · 透明分区算法",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
@@ -492,30 +492,30 @@
     },
     {
       "id": "a-e6186a5c-f6ec-4506-8bf5-a679c7d69b85",
-      "path": "attachments/crop-metadata-v2.json",
-      "title": "crop-metadata-v2.json",
+      "path": "attachments/第二组-透明/精确裁切与验证记录.json",
+      "title": "第二组 · 透明 · 精确裁切与验证记录",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T18:47:31.494Z",
-      "sha256": "39c85eab9f575d7f3f44409bc7b1d78c672a2b8a75fccf7d8bbdd06be4fc9e8c",
-      "bytes": 95284
+      "sha256": "d2332603bafe2d9bcce07c5365ab41dcb09a0cf3c50e437b93d0f44be703fbe3",
+      "bytes": 87524
     },
     {
       "id": "a-3edc1abf-7629-441c-922f-2fff001d752e",
-      "path": "attachments/README-v2.md",
-      "title": "README-v2.md",
+      "path": "attachments/第二组-透明/制作与验证说明.md",
+      "title": "第二组 · 透明 · 制作与验证说明",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-10-31T18:47:31.673Z",
-      "sha256": "d21d5d6bd2200033573f8f04d0164cbca4976a0808395bdda006918119304510",
-      "bytes": 1659
+      "sha256": "2ae9df700bdebce1fe3994e473c10059fc99e3e3e50ca2238e40cebfefe5ca57",
+      "bytes": 1880
     },
     {
       "id": "a-5a10c4d7-ad0b-462d-baaf-a8ee272990c0",
-      "path": "attachments/elysia-16-stickers-v2-transparent.zip",
-      "title": "elysia-16-stickers-v2-transparent.zip",
+      "path": "attachments/第二组-透明/爱莉希雅-16张表情包.zip",
+      "title": "第二组 · 透明 · 16 张批量包",
       "note": "第二组透明版：成品ZIP、提示词、裁切复现与说明。",
       "status": "draft",
       "storage": "saved",
@@ -904,6 +904,248 @@
       "path": "attachments/elysia-16-stickers-v2-transparent.zip",
       "storage": "saved",
       "sha256": "59d771bdc85103e9c77ac5dc9fa9e59c2b0347d1b3a120c7921fb0fe3258b56c"
+    },
+    {
+      "at": "2026-12-26T11:04:05.288Z",
+      "action": "artifact-layout-reorganized",
+      "count": 47,
+      "moves": [
+        {
+          "artifactId": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
+          "from": "images/elysia-sheet-4x4-v1.png",
+          "to": "images/第一组-白底/爱莉希雅-4×4原始总图.png"
+        },
+        {
+          "artifactId": "a-1add0bb7-279e-46a7-ac76-7a68e640a146",
+          "from": "images/stickers-v1/01-hi-v1.png",
+          "to": "images/第一组-白底/单张/01-嗨.png"
+        },
+        {
+          "artifactId": "a-fe58e3dd-12bd-4cba-9764-c955bb92dff4",
+          "from": "images/stickers-v1/02-love-you-v1.png",
+          "to": "images/第一组-白底/单张/02-爱你哟.png"
+        },
+        {
+          "artifactId": "a-44dafa4c-8a19-4cd6-a64e-9ee0fc0902a3",
+          "from": "images/stickers-v1/03-super-cute-v1.png",
+          "to": "images/第一组-白底/单张/03-我超可爱.png"
+        },
+        {
+          "artifactId": "a-4288637b-a4e4-4591-aac6-31ca569d2566",
+          "from": "images/stickers-v1/04-blushing-v1.png",
+          "to": "images/第一组-白底/单张/04-被夸啦.png"
+        },
+        {
+          "artifactId": "a-8d56ca27-84fa-4520-9eab-e75e543d51b3",
+          "from": "images/stickers-v1/05-surprised-v1.png",
+          "to": "images/第一组-白底/单张/05-诶.png"
+        },
+        {
+          "artifactId": "a-3cb70ac9-f343-40d3-91b7-e4b0a9b25a63",
+          "from": "images/stickers-v1/06-teary-v1.png",
+          "to": "images/第一组-白底/单张/06-委屈.png"
+        },
+        {
+          "artifactId": "a-5911e848-7efd-47ec-a61b-41c20585f7f6",
+          "from": "images/stickers-v1/07-pouting-v1.png",
+          "to": "images/第一组-白底/单张/07-哼.png"
+        },
+        {
+          "artifactId": "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
+          "from": "images/stickers-v1/08-cheering-v1.png",
+          "to": "images/第一组-白底/单张/08-加油呀.png"
+        },
+        {
+          "artifactId": "a-564a4a7e-8e40-4af4-bd46-214eab3ab68d",
+          "from": "images/stickers-v1/09-thinking-v1.png",
+          "to": "images/第一组-白底/单张/09-让我想想.png"
+        },
+        {
+          "artifactId": "a-85b06ce3-5f55-414e-9e1f-23dc41e616b8",
+          "from": "images/stickers-v1/10-sleepy-v1.png",
+          "to": "images/第一组-白底/单张/10-困困.png"
+        },
+        {
+          "artifactId": "a-c2326d32-f86b-45d7-b157-a54e2161c292",
+          "from": "images/stickers-v1/11-yummy-v1.png",
+          "to": "images/第一组-白底/单张/11-好吃.png"
+        },
+        {
+          "artifactId": "a-7e088a33-efa3-4c43-b76b-fc25c288c87e",
+          "from": "images/stickers-v1/12-flop-v1.png",
+          "to": "images/第一组-白底/单张/12-躺平.png"
+        },
+        {
+          "artifactId": "a-aa64b593-c65d-44b9-b37c-eda34834e54b",
+          "from": "images/stickers-v1/13-peeking-v1.png",
+          "to": "images/第一组-白底/单张/13-偷偷看.png"
+        },
+        {
+          "artifactId": "a-06694dce-c715-42ea-8239-f8e3b7573c5d",
+          "from": "images/stickers-v1/14-hug-v1.png",
+          "to": "images/第一组-白底/单张/14-抱抱.png"
+        },
+        {
+          "artifactId": "a-73aa1cbe-1dae-4827-af58-aa46002f3123",
+          "from": "images/stickers-v1/15-shush-v1.png",
+          "to": "images/第一组-白底/单张/15-嘘.png"
+        },
+        {
+          "artifactId": "a-79558ede-febb-428e-98de-86b73f15df10",
+          "from": "images/stickers-v1/16-hooray-v1.png",
+          "to": "images/第一组-白底/单张/16-好耶.png"
+        },
+        {
+          "artifactId": "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
+          "from": "images/elysia-cropped-preview-v1.png",
+          "to": "images/第一组-白底/爱莉希雅-16张裁后总览.png"
+        },
+        {
+          "artifactId": "a-06a0a6b2-07e3-48b9-8c8f-2b493a5ef3f5",
+          "from": "attachments/crop-metadata-v1.json",
+          "to": "attachments/第一组-白底/精确裁切与验证记录.json"
+        },
+        {
+          "artifactId": "a-71ab7560-eb55-4432-9b25-98bd4452e70c",
+          "from": "attachments/crop-sheet-v1.ps1",
+          "to": "attachments/第一组-白底/复现裁切.ps1"
+        },
+        {
+          "artifactId": "a-d375d238-2bae-4dcb-8fe9-4ed60ceec33c",
+          "from": "attachments/elysia-16-stickers-v1.zip",
+          "to": "attachments/第一组-白底/爱莉希雅-16张表情包.zip"
+        },
+        {
+          "artifactId": "a-95e8407c-1147-4b4d-a24f-590f8f655446",
+          "from": "attachments/generation-prompt-v1.txt",
+          "to": "attachments/第一组-白底/完整生成提示词.txt"
+        },
+        {
+          "artifactId": "a-ec60d075-1d8f-4753-ba97-91f7cc09f7b7",
+          "from": "attachments/README-v1.md",
+          "to": "attachments/第一组-白底/制作与验证说明.md"
+        },
+        {
+          "artifactId": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+          "from": "images/elysia-sheet-4x4-v2-transparent.png",
+          "to": "images/第二组-透明/爱莉希雅-4×4原始总图.png"
+        },
+        {
+          "artifactId": "a-3ae5b2fd-10d8-440d-9dea-79f2b0adcee2",
+          "from": "images/stickers-v2-transparent/01-roger-v2.png",
+          "to": "images/第二组-透明/单张/01-收到.png"
+        },
+        {
+          "artifactId": "a-eec6dc0a-ba5b-4ef0-adb6-c6ff37e72fe2",
+          "from": "images/stickers-v2-transparent/02-busy-v2.png",
+          "to": "images/第二组-透明/单张/02-忙着呢.png"
+        },
+        {
+          "artifactId": "a-ca400ce9-a000-4266-aac3-1c0e3e12edbe",
+          "from": "images/stickers-v2-transparent/03-tea-v2.png",
+          "to": "images/第二组-透明/单张/03-喝口茶.png"
+        },
+        {
+          "artifactId": "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
+          "from": "images/stickers-v2-transparent/04-flowers-v2.png",
+          "to": "images/第二组-透明/单张/04-送你花.png"
+        },
+        {
+          "artifactId": "a-18377889-7216-471d-9a50-84ca1c2b1334",
+          "from": "images/stickers-v2-transparent/05-lets-go-v2.png",
+          "to": "images/第二组-透明/单张/05-出发.png"
+        },
+        {
+          "artifactId": "a-91c71e3d-757b-4c2c-aa6d-4bc5c123b2c0",
+          "from": "images/stickers-v2-transparent/06-leaving-v2.png",
+          "to": "images/第二组-透明/单张/06-撤啦.png"
+        },
+        {
+          "artifactId": "a-4a68299a-d139-4c7c-b056-ac042b6ae999",
+          "from": "images/stickers-v2-transparent/07-listening-v2.png",
+          "to": "images/第二组-透明/单张/07-听你说.png"
+        },
+        {
+          "artifactId": "a-9e00c463-1f18-4d7a-9224-00d8c5f50fa3",
+          "from": "images/stickers-v2-transparent/08-waiting-v2.png",
+          "to": "images/第二组-透明/单张/08-等你.png"
+        },
+        {
+          "artifactId": "a-24cfaae6-0df6-43ce-bd71-05846963c596",
+          "from": "images/stickers-v2-transparent/09-selfie-v2.png",
+          "to": "images/第二组-透明/单张/09-拍一张.png"
+        },
+        {
+          "artifactId": "a-4de5d9a3-985b-45df-9a67-79d6c5e42374",
+          "from": "images/stickers-v2-transparent/10-empty-wallet-v2.png",
+          "to": "images/第二组-透明/单张/10-钱包空了.png"
+        },
+        {
+          "artifactId": "a-574fd4c0-f493-4d1d-84cd-4bd60a85dd94",
+          "from": "images/stickers-v2-transparent/11-no-v2.png",
+          "to": "images/第二组-透明/单张/11-拒绝.png"
+        },
+        {
+          "artifactId": "a-7cbb143e-1220-4e88-a34f-0cdd32c549dc",
+          "from": "images/stickers-v2-transparent/12-awkward-v2.png",
+          "to": "images/第二组-透明/单张/12-尴尬.png"
+        },
+        {
+          "artifactId": "a-7344e4d1-0d3a-4127-9999-7692f90184ab",
+          "from": "images/stickers-v2-transparent/13-thank-you-v2.png",
+          "to": "images/第二组-透明/单张/13-谢谢.png"
+        },
+        {
+          "artifactId": "a-ee7012a0-0900-46f5-926c-3f141cfa61b9",
+          "from": "images/stickers-v2-transparent/14-compliment-v2.png",
+          "to": "images/第二组-透明/单张/14-夸夸你.png"
+        },
+        {
+          "artifactId": "a-7c113877-e84b-4c04-99b4-8276d96175e2",
+          "from": "images/stickers-v2-transparent/15-count-on-me-v2.png",
+          "to": "images/第二组-透明/单张/15-交给我.png"
+        },
+        {
+          "artifactId": "a-68ce7bfb-4da3-43be-817e-d2c98c0f4e26",
+          "from": "images/stickers-v2-transparent/16-magic-v2.png",
+          "to": "images/第二组-透明/单张/16-变个魔术.png"
+        },
+        {
+          "artifactId": "a-e699ac73-2bab-40f4-af86-3f686fe47835",
+          "from": "images/elysia-cropped-preview-v2.png",
+          "to": "images/第二组-透明/爱莉希雅-16张裁后总览.png"
+        },
+        {
+          "artifactId": "a-b8969303-8eec-401e-92d2-e4f377140059",
+          "from": "attachments/generation-prompt-v2.txt",
+          "to": "attachments/第二组-透明/完整生成提示词.txt"
+        },
+        {
+          "artifactId": "a-e3ae35b0-af3a-4ab5-ad91-56a5dc792578",
+          "from": "attachments/crop-sheet-v2.ps1",
+          "to": "attachments/第二组-透明/复现裁切.ps1"
+        },
+        {
+          "artifactId": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
+          "from": "attachments/TransparentGridV2.cs",
+          "to": "attachments/第二组-透明/透明分区算法.cs"
+        },
+        {
+          "artifactId": "a-e6186a5c-f6ec-4506-8bf5-a679c7d69b85",
+          "from": "attachments/crop-metadata-v2.json",
+          "to": "attachments/第二组-透明/精确裁切与验证记录.json"
+        },
+        {
+          "artifactId": "a-3edc1abf-7629-441c-922f-2fff001d752e",
+          "from": "attachments/README-v2.md",
+          "to": "attachments/第二组-透明/制作与验证说明.md"
+        },
+        {
+          "artifactId": "a-5a10c4d7-ad0b-462d-baaf-a8ee272990c0",
+          "from": "attachments/elysia-16-stickers-v2-transparent.zip",
+          "to": "attachments/第二组-透明/爱莉希雅-16张表情包.zip"
+        }
+      ]
     }
   ]
 }

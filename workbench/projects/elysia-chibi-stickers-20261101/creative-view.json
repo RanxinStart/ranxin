@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "summary": "两组各 16 张，第一组白底、第二组透明，新动作不覆盖旧组。先看各组裁后总览，再从带顺序和配文的文件名打开单张；工程与批量包另列。",
+  "groups": [
+    {
+      "id": "batch-1",
+      "title": "第一组 · 白底",
+      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。"
+    },
+    {
+      "id": "batch-1-overview",
+      "title": "原始整版与裁后总览",
+      "description": "先看裁后总览选择表情。",
+      "parentId": "batch-1"
+    },
+    {
+      "id": "batch-1-tiles",
+      "title": "单张表情",
+      "description": "文件名前的 01—16 对应总图阅读顺序。",
+      "parentId": "batch-1"
+    },
+    {
+      "id": "batch-1-technical",
+      "title": "批量包与制作记录",
+      "description": "ZIP 和裁切复现材料，批量包保留原始内文件名。",
+      "parentId": "batch-1"
+    },
+    {
+      "id": "batch-2",
+      "title": "第二组 · 透明",
+      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。"
+    },
+    {
+      "id": "batch-2-overview",
+      "title": "原始整版与裁后总览",
+      "description": "先看裁后总览选择表情。",
+      "parentId": "batch-2"
+    },
+    {
+      "id": "batch-2-tiles",
+      "title": "单张表情",
+      "description": "文件名前的 01—16 对应总图阅读顺序。",
+      "parentId": "batch-2"
+    },
+    {
+      "id": "batch-2-technical",
+      "title": "批量包与制作记录",
+      "description": "ZIP 和裁切复现材料，批量包保留原始内文件名。",
+      "parentId": "batch-2"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
+      "groupId": "batch-1-overview",
+      "title": "第一组 · 白底 · 4×4 原始总图"
+    },
+    {
+      "artifactId": "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
+      "groupId": "batch-1-overview",
+      "title": "第一组 · 白底 · 16 张裁后总览"
+    },
+    {
+      "artifactId": "a-d375d238-2bae-4dcb-8fe9-4ed60ceec33c",
+      "groupId": "batch-1-technical",
+      "title": "第一组 · 白底 · 16 张批量包"
+    },
+    {
+      "artifactId": "a-1add0bb7-279e-46a7-ac76-7a68e640a146",
+      "groupId": "batch-1-tiles",
+      "title": "01 · 嗨♪"
+    },
+    {
+      "artifactId": "a-fe58e3dd-12bd-4cba-9764-c955bb92dff4",
+      "groupId": "batch-1-tiles",
+      "title": "02 · 爱你哟"
+    },
+    {
+      "artifactId": "a-44dafa4c-8a19-4cd6-a64e-9ee0fc0902a3",
+      "groupId": "batch-1-tiles",
+      "title": "03 · 我超可爱"
+    },
+    {
+      "artifactId": "a-4288637b-a4e4-4591-aac6-31ca569d2566",
+      "groupId": "batch-1-tiles",
+      "title": "04 · 被夸啦"
+    },
+    {
+      "artifactId": "a-8d56ca27-84fa-4520-9eab-e75e543d51b3",
+      "groupId": "batch-1-tiles",
+      "title": "05 · 诶？！"
+    },
+    {
+      "artifactId": "a-3cb70ac9-f343-40d3-91b7-e4b0a9b25a63",
+      "groupId": "batch-1-tiles",
+      "title": "06 · 委屈"
+    },
+    {
+      "artifactId": "a-5911e848-7efd-47ec-a61b-41c20585f7f6",
+      "groupId": "batch-1-tiles",
+      "title": "07 · 哼"
+    },
+    {
+      "artifactId": "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
+      "groupId": "batch-1-tiles",
+      "title": "08 · 加油呀"
+    },
+    {
+      "artifactId": "a-564a4a7e-8e40-4af4-bd46-214eab3ab68d",
+      "groupId": "batch-1-tiles",
+      "title": "09 · 让我想想"
+    },
+    {
+      "artifactId": "a-85b06ce3-5f55-414e-9e1f-23dc41e616b8",
+      "groupId": "batch-1-tiles",
+      "title": "10 · 困困"
+    },
+    {
+      "artifactId": "a-c2326d32-f86b-45d7-b157-a54e2161c292",
+      "groupId": "batch-1-tiles",
+      "title": "11 · 好吃"
+    },
+    {
+      "artifactId": "a-7e088a33-efa3-4c43-b76b-fc25c288c87e",
+      "groupId": "batch-1-tiles",
+      "title": "12 · 躺平"
+    },
+    {
+      "artifactId": "a-aa64b593-c65d-44b9-b37c-eda34834e54b",
+      "groupId": "batch-1-tiles",
+      "title": "13 · 偷偷看"
+    },
+    {
+      "artifactId": "a-06694dce-c715-42ea-8239-f8e3b7573c5d",
+      "groupId": "batch-1-tiles",
+      "title": "14 · 抱抱"
+    },
+    {
+      "artifactId": "a-73aa1cbe-1dae-4827-af58-aa46002f3123",
+      "groupId": "batch-1-tiles",
+      "title": "15 · 嘘～"
+    },
+    {
+      "artifactId": "a-79558ede-febb-428e-98de-86b73f15df10",
+      "groupId": "batch-1-tiles",
+      "title": "16 · 好耶"
+    },
+    {
+      "artifactId": "a-06a0a6b2-07e3-48b9-8c8f-2b493a5ef3f5",
+      "groupId": "batch-1-technical",
+      "title": "第一组 · 白底 · 精确裁切与验证记录"
+    },
+    {
+      "artifactId": "a-71ab7560-eb55-4432-9b25-98bd4452e70c",
+      "groupId": "batch-1-technical",
+      "title": "第一组 · 白底 · 复现裁切"
+    },
+    {
+      "artifactId": "a-95e8407c-1147-4b4d-a24f-590f8f655446",
+      "groupId": "batch-1-technical",
+      "title": "第一组 · 白底 · 完整生成提示词"
+    },
+    {
+      "artifactId": "a-ec60d075-1d8f-4753-ba97-91f7cc09f7b7",
+      "groupId": "batch-1-technical",
+      "title": "第一组 · 白底 · 制作与验证说明"
+    },
+    {
+      "artifactId": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+      "groupId": "batch-2-overview",
+      "title": "第二组 · 透明 · 4×4 原始总图"
+    },
+    {
+      "artifactId": "a-e699ac73-2bab-40f4-af86-3f686fe47835",
+      "groupId": "batch-2-overview",
+      "title": "第二组 · 透明 · 16 张裁后总览",
+      "description": "第二组棋盘格仅用于查看透明区域。"
+    },
+    {
+      "artifactId": "a-5a10c4d7-ad0b-462d-baaf-a8ee272990c0",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 16 张批量包"
+    },
+    {
+      "artifactId": "a-3ae5b2fd-10d8-440d-9dea-79f2b0adcee2",
+      "groupId": "batch-2-tiles",
+      "title": "01 · 收到"
+    },
+    {
+      "artifactId": "a-eec6dc0a-ba5b-4ef0-adb6-c6ff37e72fe2",
+      "groupId": "batch-2-tiles",
+      "title": "02 · 忙着呢"
+    },
+    {
+      "artifactId": "a-ca400ce9-a000-4266-aac3-1c0e3e12edbe",
+      "groupId": "batch-2-tiles",
+      "title": "03 · 喝口茶"
+    },
+    {
+      "artifactId": "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
+      "groupId": "batch-2-tiles",
+      "title": "04 · 送你花"
+    },
+    {
+      "artifactId": "a-18377889-7216-471d-9a50-84ca1c2b1334",
+      "groupId": "batch-2-tiles",
+      "title": "05 · 出发"
+    },
+    {
+      "artifactId": "a-91c71e3d-757b-4c2c-aa6d-4bc5c123b2c0",
+      "groupId": "batch-2-tiles",
+      "title": "06 · 撤啦"
+    },
+    {
+      "artifactId": "a-4a68299a-d139-4c7c-b056-ac042b6ae999",
+      "groupId": "batch-2-tiles",
+      "title": "07 · 听你说"
+    },
+    {
+      "artifactId": "a-9e00c463-1f18-4d7a-9224-00d8c5f50fa3",
+      "groupId": "batch-2-tiles",
+      "title": "08 · 等你"
+    },
+    {
+      "artifactId": "a-24cfaae6-0df6-43ce-bd71-05846963c596",
+      "groupId": "batch-2-tiles",
+      "title": "09 · 拍一张"
+    },
+    {
+      "artifactId": "a-4de5d9a3-985b-45df-9a67-79d6c5e42374",
+      "groupId": "batch-2-tiles",
+      "title": "10 · 钱包空了"
+    },
+    {
+      "artifactId": "a-574fd4c0-f493-4d1d-84cd-4bd60a85dd94",
+      "groupId": "batch-2-tiles",
+      "title": "11 · 拒绝"
+    },
+    {
+      "artifactId": "a-7cbb143e-1220-4e88-a34f-0cdd32c549dc",
+      "groupId": "batch-2-tiles",
+      "title": "12 · 尴尬"
+    },
+    {
+      "artifactId": "a-7344e4d1-0d3a-4127-9999-7692f90184ab",
+      "groupId": "batch-2-tiles",
+      "title": "13 · 谢谢"
+    },
+    {
+      "artifactId": "a-ee7012a0-0900-46f5-926c-3f141cfa61b9",
+      "groupId": "batch-2-tiles",
+      "title": "14 · 夸夸你"
+    },
+    {
+      "artifactId": "a-7c113877-e84b-4c04-99b4-8276d96175e2",
+      "groupId": "batch-2-tiles",
+      "title": "15 · 交给我"
+    },
+    {
+      "artifactId": "a-68ce7bfb-4da3-43be-817e-d2c98c0f4e26",
+      "groupId": "batch-2-tiles",
+      "title": "16 · 变个魔术"
+    },
+    {
+      "artifactId": "a-e6186a5c-f6ec-4506-8bf5-a679c7d69b85",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 精确裁切与验证记录"
+    },
+    {
+      "artifactId": "a-e3ae35b0-af3a-4ab5-ad91-56a5dc792578",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 复现裁切"
+    },
+    {
+      "artifactId": "a-b8969303-8eec-401e-92d2-e4f377140059",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 完整生成提示词"
+    },
+    {
+      "artifactId": "a-3edc1abf-7629-441c-922f-2fff001d752e",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 制作与验证说明"
+    },
+    {
+      "artifactId": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
+      "groupId": "batch-2-technical",
+      "title": "第二组 · 透明 · 透明分区算法"
+    }
+  ],
+  "highlights": [
+    "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
+    "a-e699ac73-2bab-40f4-af86-3f686fe47835",
+    "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
+    "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2"
+  ],
+  "relationTypes": [
+    {
+      "id": "cropped-from",
+      "label": "以…为裁切来源"
+    }
+  ],
+  "relations": [
+    {
+      "from": "batch-1-tiles",
+      "to": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
+      "typeId": "cropped-from"
+    },
+    {
+      "from": "batch-2-tiles",
+      "to": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+      "typeId": "cropped-from"
+    }
+  ]
+}

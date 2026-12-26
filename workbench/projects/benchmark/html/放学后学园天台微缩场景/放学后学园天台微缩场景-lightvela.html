@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>放学后天台 · 微缩场景</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1a1420}
+  canvas{display:block}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.0.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+// ---------- 基础 ----------
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.style.cssText='margin:0;overflow:hidden;background:#1a1420';
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color().setHSL(0.07,0.55,0.78); // 夕阳暖橙天空
+scene.fog = new THREE.Fog(0xffd9a0, 60, 140);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 0.1, 500);
+camera.position.set(30,22,34);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0,8,0);
+controls.minDistance = 18; controls.maxDistance = 90;
+controls.maxPolarAngle = Math.PI*0.49;
+
+// ---------- 光照：金色夕阳 ----------
+const sun = new THREE.DirectionalLight(0xffd9a0, 2.6);
+sun.position.set(40,26,18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-30; sun.shadow.camera.right=30;
+sun.shadow.camera.top=30; sun.shadow.camera.bottom=-30;
+sun.shadow.camera.far=120;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffd9b0, 0x7a6a8a, 0.85));
+const fill = new THREE.DirectionalLight(0xffb4c8, 0.5); fill.position.set(-25,15,-20); scene.add(fill);
+
+// ---------- 材质辅助（赛璐璐感：低粗糙度+描边色） ----------
+const M = (c,opts={})=>new THREE.MeshToonMaterial({color:c,...opts});
+function box(w,h,d,c,x,y,z,ry=0,parent=scene,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||M(c));m.position.set(x,y,z);m.rotation.y=ry;parent.add(m);return m;}
+function cyl(rt,rb,h,c,x,y,z,parent=scene,seg=20){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),M(c));m.position.set(x,y,z);parent.add(m);return m;}
+
+// ---------- 底座 ----------
+const base = new THREE.Group(); scene.add(base);
+const BASE=44;
+box(BASE,3,BASE,0xd8c9a8,0,-1.5,0,0,base);           // 底座主体
+box(BASE*1.03,0.6,BASE*1.03,0x9c7b5e,0,-3.1,0,0,base); // 底座描边层
+box(BASE*0.97,0.25,BASE*0.97,0xe8d9b0,0,0.15,0,0,base); // 地面浅色台面
+const ground = box(BASE*0.96,0.2,BASE*0.96,0xbfd9a0,0,0.3,0,0,base); // 草地
+
+// ---------- 主校舍（后侧，天台所在） ----------
+const building = new THREE.Group(); building.position.set(0,0,-8); base.add(building);
+const bldW=30,bldD=12,bldH=16;
+box(bldW,0.6,bldD,0xc9b8a0,0,0.3,0,0,building);                 // 一层楼板
+for(let i=0;i<3;i++){ // 三层楼体
+  const fl = box(bldW-1-i*0.5, 4.6, bldD, 0xf2e6d0, 0, 3.6+i*4.6, 0, 0, building);
+  // 楼层色带
+  box(bldW-0.8,0.35,bldD+0.2,0xd8b98a,0,5.7+i*4.6,0,0,building);
+}
+// 窗（正面+侧面，大量）
+const winMat = new THREE.MeshBasicMaterial({color:0xffd98a, side:THREE.DoubleSide});
+const winGlow = new THREE.MeshBasicMaterial({color:0xffe9b0});
+for(let f=0;f<3;f++)for(let i=0;i<6;i++){
+  for(const sx of [-1,1]){
+    const w = box(1.7,2.2,0.15, 0xffe4a8, (i-2.5)*4.6+(f%2)*1.2, 5.2+f*4.6, bldD/2+0.05, 0, building, winMat);
+    box(1.9,0.2,0.3,0xe8c9a0, (i-2.5)*4.6+(f%2)*1.2, 4.35+f*4.6, bldD/2+0.05, 0, building); // 窗台
+    box(0.06,1.7,0.18,0x8a6a50,(i-2.5)*4.6+(f%2)*1.2,5.2+f*4.6,bldD/2+0.08,0,building); // 窗框竖
+  }
+}
+// —— 敞开教室窗（左前角，露出黑板）——
+const classroom = new THREE.Group(); classroom.position.set(-8, 8.6, 6.1); base.add(classroom);
+// 教室内部凹龛
+box(7,0.4,5,0x9a8a6a,0,0,0,0,classroom);                 // 地板
+box(7,4.5,0.3,0xf0e8d8,0,2.3,-2.4,0,classroom);          // 后墙
+// 黑板
+const board = box(4.6,2.2,0.15,0x2e5d46,-1.2,2.1,-2.15,0,classroom);
+// 粉笔涂鸦（用小条模拟）
+const chalk=(w,h,x,y,c)=>box(w,h,0.02,c,x,y,-2.05,0,classroom,new THREE.MeshBasicMaterial({color:c}));
+function doodle(){ // 简笔：爱心、五线谱、值日表
+  const ch=(x,y,w,h,c)=>box(w,h,0.02,c,x,y,-2.06,0,classroom,new THREE.MeshBasicMaterial({color:c}));
+  // 爱心涂鸦（两斜+三角近似）
+  ch(-2.4,2.9,0.25,0.25,'#ff9ab0'); ch(-2.25,2.85,0.3,0.3,'#ff9ab0');
+  // 五线谱
+  for(let i=0;i<4;i++) ch(-0.4+i*0.02, 2.2+i*0.12, 1.6, 0.03, '#fff');
+  ch(1.0,2.4,0.08,0.5,'#fff'); // 音符杆
+  ch(0.92,2.35,0.24,0.16,'#fff');
+  // 值日表
+  ch(0.6,1.3,1.4,1.0,'#fdf6d8');
+  for(let r=0;r<3;r++)for(let cc=0;cc<2;cc++) ch(0.75+cc*0.55, 1.55+r*0.3, 0.4, 0.1, '#8a8a8a');
+  // 粉笔槽
+  box(4.6,0.12,0.3,0xc9b48a,-1.2,0.95,-2.0,0,classroom);
+}
+doodle();
+// 课桌+课本文具（两张）
+function desk(x,z,ry){
+  const g=new THREE.Group(); g.position.set(x,0.2,z); g.rotation.y=ry; classroom.add(g);
+  box(1.7,0.12,1.0,0xd8b06a,0,1.0,0,0,g);       // 桌面
+  box(0.12,1.0,0.12,0x8a7a5a,-0.7,0.5,0,0,g); box(0.12,0.5,0.12,0x8a7a5a,0.7,0.5,0,0,g);
+  box(0.12,0.9,0.5,0xb8a888,0.55,0.55,-0.45,0,g); // 椅背
+  box(0.5,0.6,0.4,0xc8c8d0,0.7,1.3,0.1,0,g);    // 椅座
+  // 课本
+  box(0.45,0.1,0.32,0xd05050,-0.25,1.11,0,0.15,g);
+  box(0.4,0.09,0.3,0x5070c0,-0.2,1.15,0.05,-0.2,g);
+  // 文具笔袋
+  box(0.3,0.09,0.14,0x5088c0,0.3,1.11,-0.2,0.4,g);
+  // 小台灯式笔
+  const pen=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.4,6),M(0xf0c040));pen.position.set(0.05,1.15,0.15);pen.rotation.z=0.5;g.add(pen);
+  return g;
+}
+desk(-2.3,0.4,0); desk(0.8,0.6,0.05); desk(1.8,-0.8,-0.06);
+// 讲台 + SD卡相机
+(function podium(){
+  const p=new THREE.Group(); p.position.set(-8.5,0.2,-1.2); classroom.add(p);
+  box(1.4,1.1,0.9,0xb08a5a,0,0.55,0,0,p);
+  box(1.6,0.12,1.0,0xc99a5a,0,1.15,0,0,p);
+  // 相机
+  const cam=new THREE.Group(); cam.position.set(0,1.45,0); p.add(cam);
+  box(0.45,0.3,0.2,0x3a3a44,0,0,0,0,cam);
+  const lens=cyl(0.09,0.09,0.16,0x2a2a30,0.15,0,0,cam,12); lens.rotation.z=Math.PI/2;
+  box(0.12,0.08,0.06,0xd8d8d8,0,0.18,0,0,cam);
+})();
+// 窗台盆栽 ×3（窗沿上）
+function pot(x,y,z,s=1){
+  const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(s);classroom.add(g);
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.13,0.25,10),M(0xc06040));p.position.y=0.12;g.add(p);
+  const leaf=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.4,7),M(0x5aa848));leaf.position.y=0.45;g.add(leaf);
+  const leaf2=leaf.clone();leaf2.position.set(0.06,0.34,0.05);leaf2.rotation.z=0.6;g.add(leaf2);
+  return g;
+}
+pot(-2.6,4.65,2.9); pot(-1.6,2.9,3.0,0.8); pot(-0.5,2.9,2.85,1.1);
+// 敞开的窗扇
+const sash=box(1.8,2.4,0.1,0xf0ead8,-6.0,10.2,6.15,0); sash.rotation.y=-1.1; sash.rotation.x=0; sash.position.set(-6.2,10.2,8.0);
+const sash2=box(1.8,2.2,0.1,0xf0ead8,-3.4,10.2,6.4,0); sash2.rotation.y=-0.9;
+
+// ---------- 天台 ----------
+const roof = new THREE.Group(); roof.position.set(0,14.2,0); base.add(roof);
+box(28,0.5,12,0xcfc8b8,0,0.25,0,0,roof); // 天台地面
+box(29,0.3,0.6,0xd0c0a8,0,0.35,6.1,0,roof); box(28,0.3,12.4,0xbfb39a,0,0.12,0,0,roof); // 女儿墙
+for(const s of [-1,1]) box(0.6,0.5,12,0xd0c0a8,14.2,0.25,s*0,0,roof); // 侧缘
+
+// 铁丝网围栏（后面+两侧）
+const fence=new THREE.Group(); roof.add(fence);
+const wireMat=new THREE.MeshBasicMaterial({color:0x9a9a9a,wireframe:true,transparent:true,opacity:0.85});
+function fencePanel(w,h,x,z,ry=0){
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(w,h,Math.round(w*2),Math.round(h*2)),wireMat);
+  g.position.set(x,1.6,z); g.rotation.y=ry; fence.add(g);
+  box(w,0.08,0.08,0x8a9aa0,x,3.1,z,ry,fence); box(w,0.08,0.08,0x8a9aa0,x,0.15,z,ry,fence);
+  const n=Math.round(w/2)+1;
+  for(let i=0;i<=n;i++) box(0.06,3.2,0.06,0x8a9aa0,x-w/2+i*(w/n),1.6,z,ry,fence);
+}
+const fencePanels=[];
+// （上面误写的标签行在语法上是表达式语句，忽略；重新干净搭建围栏）
+fence.children.slice().forEach(c=>fence.remove(c));
+const fencePos=[[0,7.2],[0,-7.2]];
+for(const [x,z] of fencePos){ // 前后两段
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(28,3,28,6),wireMat);
+  g.position.set(x,1.7,z); if(z<0) g.rotation.y=Math.PI; fence.add(g);
+  box(28,0.1,0.12,0x8a9aa0,x,3.1,z,0,fence); box(28,0.1,0.12,0x8a8a8a,x,0.25,z,0,fence);
+  for(let i=0;i<=14;i++) box(0.07,3.0,0.07,0x8a9aa0,-14+i*2,1.7,z,0,fence);
+}
+for(const s of [-1,1]){ // 左右
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(12,3,12,6),wireMat);
+  g.position.set(s*14,1.7,0); g.rotation.y=Math.PI/2; fence.add(g);
+  box(0.12,0.1,12,0x8a9aa0,s*14,3.1,0,0,fence);
+  for(let i=0;i<=6;i++) box(0.07,3.0,0.07,0x8a9aa0,s*14,1.7,-6+i*2,0,fence);
+}
+
+// 老旧水塔
+const tower=new THREE.Group(); tower.position.set(8.5,0,-4); tower.rotation.y=0.3; roof.add(tower);
+for(const [px,pz] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]])
+  box(0.22,3.4,0.22,0x7a6a58,px,1.7,pz,0,tower);
+box(1.4,0.5,4.6,0x9a8a6a,0,3.6,0,0,tower); // 支撑梁
+const tank=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,3.2,18),M(0xc8b8a0)); tank.position.y=5.6; tower.add(tank);
+box(2.4,2.6,2.6,0xb8a888,0,4.6,0,0,tower); // 塔顶梯形基座
+const tcone=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.4,18),M(0x9aa8b8)); tcone.position.y=5.5; tank.add(tcone); tcone.position.y=2.25;
+// 水塔锈迹条纹
+for(let i=0;i<5;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.8,0.02),new THREE.MeshBasicMaterial({color:0xa08460,transparent:true,opacity:0.6}));st.position.set(-1+i*0.5,0.4,1.06);tank.add(st);}
+// 爬梯
+for(let i=0;i<8;i++) box(0.5,0.05,0.05,0x8a8a8a,0,0.6+i*0.42,1.15,0,tower);
+box(0.05,3.6,0.05,0x8a8a8a,-0.4,2.2,1.16,0,tower); box(0.05,3.6,0.05,0x8a8a8a,0.4,2.2,1.16,0,tower);
+
+// 晾衣绳 + 白衬衫
+const ropeY=1.9;
+const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,7,6),M(0xd8d0c0)); rope.rotation.z=Math.PI/2; rope.position.set(-2,ropeY+0.35,-3); roof.add(rope);
+box(0.1,2.2,0.1,0x8a8a8a,-5.4,1.2,-4.2,0,roof); box(0.1,2.2,0.1,0x8a8a8a,2.2,1.2,-4.2,0,roof); // 撑杆
+const shirt=new THREE.Group(); shirt.position.set(-1.5,2.05,-3.4); roof.add(shirt);
+box(1.1,1.4,0.08,0xf8f8f4,0,0,0,0,shirt);
+box(0.35,0.5,0.08,0xf8f8f4,-0.72,0.5,0,0,shirt).rotation.z=0.35;
+box(0.35,0.55,0.08,0xf8f8f8,0.72,0.35,0,0,shirt).rotation.z=-0.35;
+box(0.34,0.3,0.07,0xf0f0ea,0,0.82,0,0,shirt); // 领子
+// 夹子
+for(const cx of [-0.35,0.35]) box(0.07,0.14,0.05,0xd8b060,cx,0.72,0,0,shirt);
+// 另一件校服（水手服风）
+const shirt2=new THREE.Group(); shirt2.position.set(1.2,1.95,-4.6); shirt2.rotation.y=0.15; roof.add(shirt2);
+box(1.0,1.3,0.07,0xf4f6f8,0,0,0,0,shirt2);
+box(1.0,0.35,0.08,0x35486a,0,-0.45,0.01,0,shirt2); // 领襟
+box(0.1,0.5,0.02,0xd04858,0,-0.1,0.05,0,shirt2);
+
+// 倚墙木吉他
+const guitar=new THREE.Group(); guitar.position.set(11.5,0.9,4.6); guitar.rotation.set(0,-0.5,0.13); roof.add(guitar);
+box(0.72,0.9,0.12,0xc88840,0,0,0,0,guitar);                      // 琴身
+const ghole=new THREE.Mesh(new THREE.CircleGeometry(0.16,16),new THREE.MeshBasicMaterial({color:0x2a1a10})); ghole.position.set(0,0.15,0.07); guitar.add(ghole);
+box(0.14,1.0,0.09,0x8a5a30,0,0.85,0.02,0,guitar);                // 琴颈
+box(0.2,0.16,0.1,0x4a3a28,0,1.42,0.03,0,guitar);                 // 琴头
+// 琴弦
+for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(0.008,1.5,0.005),new THREE.MeshBasicMaterial({color:0xe8e0c0}));s.position.set(-0.045+i*0.03,0.7,0.08);guitar.add(s);}
+
+// 吉他社便当盒 + 保温杯
+const bentoG=new THREE.Group(); bentoG.position.set(9.8,0.5,4.6); roof.add(bentoG);
+box(0.85,0.35,0.6,0x8a3040,0,0.1,0,0,bentoG);
+box(0.82,0.06,0.57,0xd8a850,0,0.3,0,0,bentoG);       // 盖沿
+box(0.3,0.05,0.28,0x50a060,-0.18,0.34,0,0,bentoG);   // 饭团区
+box(0.2,0.05,0.2,0xe8c040,0.2,0.34,0.05,0,bentoG);   // 玉子烧
+const thermo=cyl(0.16,0.16,0.6,0xb04040,11.2,0.85,5.3,roof,14);
+cyl(0.1,0.1,0.1,0xd8d8d8,11.2,1.42,5.3,roof,10); // 杯盖
+// 小椅凳（吉他靠墙用）
+box(0.8,0.08,0.5,0xc8a060,9.9,0.35,5.6,0.15,roof);
+box(0.08,0.4,0.08,0xa88858,9.55,0.15,5.4,0,roof); box(0.08,0.4,0.08,0xa88858,10.25,0.15,5.8,0,roof);
+// 通风口、排水管
+cyl(0.35,0.35,0.8,0xb8b8b0,-11,0.75,-5,roof,14);
+cyl(0.3,0.3,0.7,0xa8a8a0,5,0.65,-6.5,roof,14);
+// 天台门（水塔房）
+box(2.2,2.8,0.25,0x8a9aa8,12.5,1.5,-2.2,0,roof);
+box(0.12,0.5,0.12,0x707880,11.6,1.5,-2.1,0,roof); // 门把手
+box(2.6,0.25,1.6,0xb8c4cc,12.5,3.05,-2.2,0,roof); // 门楣
+
+// 三花猫趴在墙头打盹
+const cat=new THREE.Group(); cat.position.set(-5.5,3.55,-5.8); cat.rotation.y=0.5; roof.add(cat);
+box(1.0,0.32,0.4,0xf0e8dc,0,0,0,0,cat);                 // 身体
+// 三花斑纹
+box(0.3,0.34,0.2,0xd88a30,-0.2,0.02,0.11,0,cat);
+box(0.25,0.34,0.12,0x3a3a3a,0.25,0.02,-0.12,0,cat);
+const head=new THREE.Group(); head.position.set(0.62,0.16,0); cat.add(head);
+box(0.34,0.28,0.3,0xf0e8dc,0,0,0,0,head);
+const ear=(x)=>{const e=box(0.1,0.12,0.06,0xf0e8dc,x,0.18,-0.05,0,head);e.rotation.z=-x*3;return e;};
+ear(0.1);ear(-0.1);
+box(0.05,0.05,0.02,0xe8a0a0,0.05,0,0.16,0,head); box(0.05,0.05,0.02,0xe8a0a0,-0.05,0,0.16,0,head); // 鼻粉
+// 尾巴卷起
+const tail=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.05,8,16,Math.PI*1.4),M(0xd88a30)); tail.position.set(-0.6,0.05,0); tail.rotation.y=Math.PI/2; cat.add(tail);
+
+// 被风吹起的乐谱（斜挂在铁丝网上，动画摆动）
+const sheets=[];
+function sheet(x,y,z,ry){
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.75,1,1),new THREE.MeshStandardMaterial({color:0xfdf8ee,side:THREE.DoubleSide,roughness:0.9}));
+  p.position.set(x,y,z);p.rotation.y=ry;roof.add(p);sheets.push(p);
+  // 五线谱线
+  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.02),new THREE.MeshBasicMaterial({color:0x333333}));l.position.set(0,0.15-i*0.12,0.01);p.add(l);}
+  return p;
+}
+sheet(-3.5,2.1,6.85,0.2); sheet(-2.6,1.7,6.85,-0.15); sheet(-6.2,2.4,6.85,0.3);
+sheet(12.2,1.9,6.85,-0.25); sheet(6.4,1.4,-6.85,Math.PI+0.2);
+// 社团合影照片（斜靠水塔）
+const photo=box(0.9,0.65,0.03,0xf0ece0,10.6,0.45,3.4,0.35,roof);
+box(0.9,0.1,0.04,0xffffff,10.6,0.78,3.42,0.3,roof);
+// 合影里的小人影（5个色块）
+for(let i=0;i<5;i++) box(0.1,0.2,0.01,[0xffb0c0,0x88c0e8,0xffd060,0xa0e0a0,0xc0a0e8][i],10.35+i*0.14,0.42,3.43,0.3,roof);
+
+// ---------- 教学楼前区：自行车棚 + 樱花树 ----------
+// 自行车棚（校舍前方一列）
+const shed=new THREE.Group(); shed.position.set(-6,0.3,14); base.add(shed);
+box(14,0.25,2.6,0x8a8f96,0,2.3,0,0,shed); // 顶棚
+for(let i=0;i<5;i++) box(0.12,2.3,0.12,0x6a7078,-6+i*3,1.15,-0.8,0,shed), box(0.12,2.3,0.12,0x6a6a6a,-6+i*3,1.15,0.8,0,shed);
+function bike(x,c){
+  const b=new THREE.Group(); b.position.set(x,0,0); b.rotation.y=Math.PI/2*0; shed.add(b);
+  const wm=(r)=>{const w=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,6,14),M(0x3a3a3a));return w;};
+  const w1=wm();w1.position.set(0.35,0.3,0);b.add(w1);
+  const w2=wm();w2.position.set(-0.35,0.3,0);b.add(w2);
+  box(0.9,0.06,0.06,c,0,0.55,0,0,b);
+  box(0.06,0.5,0.06,0xc0c0c0,0.15,0.75,0,0,b);           // 座管
+  box(0.25,0.06,0.06,c,-0.1,1.0,0,0,b);
+  box(0.2,0.05,0.05,0x555555,0.32,0.95,0,0,b);            // 车把
+  const seat=box(0.18,0.05,0.08,0x333333,-0.18,1.05,0,0,b);
+  return b;
+}
+bike(-5.5,0xd05868); bike(-3.2,0x5088c8); bike(-0.8,0xf0f0e8); bike(1.6,0x60b8a0); bike(4.2,0xe8b050); bike(6.5,0x8888b8);
+
+// 樱花树 ×2
+function sakura(x,z,s=1,lean=0){
+  const t=new THREE.Group(); t.position.set(x,0.3,z); t.scale.setScalar(s); t.rotation.z=lean; base.add(t);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.34,3.2,8),M(0x8a6a50)); trunk.position.y=1.6; t.add(trunk);
+  const b1=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),M(0xffc0d0)); b1.position.set(0.4,3.6,0); t.add(b1);
+  const b2=new THREE.Mesh(new THREE.IcosahedronGeometry(1.3,1),M(0xffd4e0)); b2.position.set(-0.9,3.0,0.5); t.add(b2);
+  const b3=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M(0xffb0c8)); b3.position.set(0.9,2.6,-0.6); t.add(b3);
+  return t;
+}
+sakura(16,13,0.9); sakura(19.5,16,0.7,0.08); sakura(-19,15.5,0.85,-0.06); sakura(14,-18,0.8);
+
+// 飘落的花瓣（粒子）
+const petalGeo=new THREE.CircleGeometry(0.09,6);
+const petalMat=new THREE.MeshBasicMaterial({color:0xffc8d8,side:THREE.DoubleSide,transparent:true,opacity:0.95});
+const petals=[];
+for(let i=0;i<130;i++){
+  const p=new THREE.Mesh(petalGeo,petalMat);
+  p.position.set((Math.random()-0.5)*36,Math.random()*14+2,(Math.random()-0.5)*36);
+  p.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+  scene.add(p); petals.push({m:p,s:0.4+Math.random()*0.8,ph:Math.random()*7});
+}
+
+// ---------- 远处层叠校舍 + 夏日积云 ----------
+const far=new THREE.Group(); base.add(far);
+const farB=(x,z,w,h,d,c)=>{const b=box(w,h,d,c,x,h/2+0.4,z,0.12*(Math.random()-0.5)*2,far);
+  for(let f=0;f<Math.floor(h/2);f++)for(let i=0;i<Math.floor(w/2.4);i++){
+    if(Math.random()>0.6) box(0.7,0.8,0.05,Math.random()>0.5?0xffe0a0:0xcfd8e0, x-w/2+1+i*2.4, 1.2+f*2, z+d/2+0.03, 0, far, new THREE.MeshBasicMaterial({color:0xffe6b0}));
+  } return b;};
+farB(-14,-20,7,6,5,0xd8ccb8); farB(-4,-21,8,8,5,0xe4d8c2); farB(7,-20,6,8.5,5,0xd0c4b0); farB(15,-19,8,5,5,0xccc0ac);
+// 时钟塔
+const clockT=new THREE.Group(); clockT.position.set(16,0,-22); base.add(clockT);
+box(2.2,9,2.2,0xe8e0d0,0,4.5,0,0,clockT);
+box(2.8,0.5,2.8,0xb8a890,0,9.2,0,0,clockT);
+const cface=new THREE.Mesh(new THREE.CircleGeometry(0.7,20),new THREE.MeshBasicMaterial({color:0xfdf8ec}));
+cface.position.set(0,6.6,1.13); clockT.add(cface);
+const h1=box(0.06,0.4,0.02,0x333333,0,6.8,1.15,0,clockT); const m1=box(0.05,0.55,0.02,0x333333,0.12,6.5,1.15,0,clockT);
+const spire=new THREE.Mesh(new THREE.ConeGeometry(1.6,1.8,4),M(0x7088a8)); spire.position.y=10.4; spire.rotation.y=Math.PI/4; clockT.add(spire);
+
+// 积云（扁球组合，卡通云）
+function cloud(x,y,z,s){
+  const g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s); scene.add(g);
+  const cm=new THREE.MeshBasicMaterial({color:0xfff6ec});
+  for(const [dx,dy,dz,r] of [[0,0,0,2.2],[1.8,-0.3,0.3,1.5],[-1.8,-0.2,-0.3,1.4],[0.7,0.9,-0.4,1.3],[-1.2,0.6,0.5,1.1]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),cm); b.position.set(dx*2.2,dy,dz*2); g.add(b);
+  }
+  return g;
+}
+cloud(28,26,-30,1.4); cloud(-34,24,10,1.1); cloud(6,30,-40,1.7); cloud(-14,30,22,0.9); cloud(-30,22,28,1.1);
+
+// 校门口小径、旗杆、灯塔细节
+box(6,0.2,8,0xd8d0c0,10,0.32,20,0,base);   // 小径
+box(0.3,6,0.3,0x8a9298,20,3.4,20,0,base);  // 旗杆
+const flag=box(1.4,0.9,0.04,0xffffff,20.8,5.6,20,0); // 旗帜（动画摆动）
+flag.material=new THREE.MeshStandardMaterial({color:0xf0f0f0,side:THREE.DoubleSide,roughness:0.9});
+// 路灯
+const lampPole=box(0.15,3.6,0.15,0x4a5560,22.5,2.0,20,0,base);
+const lampHead=new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8),new THREE.MeshBasicMaterial({color:0xffe8a0}));
+lampHead.position.set(22.5,4.2,20); base.add(lampPole); base.add(lampHead);
+// 消防栓小物
+box(0.3,0.5,0.3,0xd04848,23.5,0.85,17,0.3,base);
+
+// ---------- 主光方向暖色贴图：给整体加夕阳斜照感 ----------
+sun.intensity=2.2;
+
+// ---------- 交互 ----------
+let dragging=false, px=0, py=0;
+renderer.domElement.style.touchAction='none';
+const onMove=e=>{ if(dragging&&e.buttons){ } };
+addEventListener('pointerup',()=>{dragging=false;});
+
+// 风与动画
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  t+=0.016;
+  // 晾衣绳衣物与旗帜飘动
+  shirt.rotation.z=Math.sin(t*1.8)*0.06; shirt.rotation.x=Math.sin(t*1.2)*0.04;
+  shirt2.rotation.z=Math.sin(t*2.1+1)*0.08;
+  shirt2.children[0].rotation.x=Math.sin(t*2.0)*0.1;
+  flag.rotation.y=0.4+Math.sin(t*2.2)*0.15;
+  flag.scale.x=0.8+Math.sin(t*3.2)*0.12;
+  // 花瓣飘落
+  for(const p of petals){
+    p.m.position.y-=p.s*0.016; p.m.position.x+=Math.sin(t*1.5+p.ph)*0.006;
+    p.m.rotation.x+=0.02; p.m.rotation.y+=0.015;
+    if(p.m.position.y<0.4){p.m.position.y=16+Math.random()*4;p.m.position.x=(Math.random()-0.5)*36;p.m.position.z=(Math.random()-0.5)*36;}
+  }
+  // 乐谱摆动
+  sheets.forEach((s,i)=>{s.rotation.z=Math.sin(t*2.4+i)*0.18; s.rotation.x=Math.sin(t*1.7+i)*0.1;});
+  // 猫尾巴
+  if(cat) cat.children.forEach(c=>{});
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>

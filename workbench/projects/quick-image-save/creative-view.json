@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "summary": "平时只取当前分发 ZIP 或加载当前扩展目录；排查历史才看历史版本包或单点修复前快照。历史 ZIP 不代表另一个可用分发入口。",
+  "groups": [
+    {
+      "id": "current",
+      "title": "当前可分发",
+      "description": "可加载目录 attachments/current/；当前 ZIP 固定为 attachments/current.zip。"
+    },
+    {
+      "id": "releases",
+      "title": "历史版本包",
+      "description": "保留历史 v1–v3 的既有版号，不推断是否对外发布。"
+    },
+    {
+      "id": "checkpoints",
+      "title": "更新前快照",
+      "description": "按具体修正或界面变更命名，非独立发布版。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-5a7dea2b-e085-4e7f-b5e3-2be7a06aa6f2",
+      "groupId": "releases",
+      "title": "图片快捷保存 · v1 历史版本包",
+      "description": "历史包，不是推荐安装来源。"
+    },
+    {
+      "artifactId": "a-6e957532-1662-45d2-a8be-9bd5c1cd3fa2",
+      "groupId": "releases",
+      "title": "图片快捷保存 · v2 历史版本包",
+      "description": "保留原始登记与命名；其字节与 v3 存档相同。"
+    },
+    {
+      "artifactId": "a-8a854fa3-a3ed-4ccc-b6be-c98671d7880e",
+      "groupId": "releases",
+      "title": "图片快捷保存 · v3 历史版本包",
+      "description": "保留原始登记与命名；其字节与 v2 存档相同。"
+    },
+    {
+      "artifactId": "a-ddb71d03-1ada-4203-aee7-e481de5a5bfe",
+      "groupId": "current",
+      "title": "图片快捷保存插件 · 当前分发 ZIP",
+      "description": "只交付这个分发包；压缩文件用「文件位置」查看。"
+    },
+    {
+      "artifactId": "a-3ee5a0dd-2171-40d5-b020-4f9cb650efa8",
+      "groupId": "checkpoints",
+      "title": "更新前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-bbaf1080-9d45-4b13-8574-7fd1218c2c0b",
+      "groupId": "checkpoints",
+      "title": "点击修复前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-f448fdab-b734-4b2a-b680-8d4b84386513",
+      "groupId": "checkpoints",
+      "title": "格式转换前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-8abd590b-aa83-417d-b5a8-b15b2b06f7d5",
+      "groupId": "checkpoints",
+      "title": "403 请求修复前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-efd949b9-9a42-4aa9-a573-4fdd4b77aeaf",
+      "groupId": "checkpoints",
+      "title": "类型识别修复前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-ba301e65-b059-4c7d-97b4-ef58fd8efa04",
+      "groupId": "checkpoints",
+      "title": "体积比较前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    },
+    {
+      "artifactId": "a-12617d8b-ae84-41af-b9ff-0e70e78192a3",
+      "groupId": "checkpoints",
+      "title": "界面重构前 · 2026-12-16",
+      "description": "维护快照，非发布版。"
+    }
+  ],
+  "highlights": [
+    "a-ddb71d03-1ada-4203-aee7-e481de5a5bfe"
+  ]
+}

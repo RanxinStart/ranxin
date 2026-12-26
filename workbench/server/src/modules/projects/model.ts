@@ -1,3 +1,4 @@
+import type { CreativeViewState } from "../../../../shared/creative-project.ts";
 import type { Artifact } from "../../lib/manifest.ts";
 import type { ArtifactStatus } from "../../lib/paths.ts";
 import type { SnapshotSummary } from "../../lib/workflow.ts";
@@ -8,6 +9,7 @@ export interface ArtifactView extends Artifact {
   versionKey: string;
   versionConflict: boolean;
   kind: ArtifactKind;
+  fileState?: "missing" | "unavailable";
   fileUrl: string | null;
   previewUrl: string | null;
 }
@@ -53,4 +55,5 @@ export interface ProjectDetail {
   artifacts: ArtifactView[];
   versions: VersionView[];
   snapshots: SnapshotSummary[];
+  creativeView: CreativeViewState;
 }

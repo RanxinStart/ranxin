@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "summary": "先按 BV 号找一条视频，直接打开正片；未来同视频导出的字幕与总结放在同一目录。当前只有正片，没有登记字幕。",
+  "groups": [
+    {
+      "id": "video",
+      "title": "已保存视频",
+      "description": "保留站点标题与 BV 号；同一视频的正片、字幕和总结在一起。"
+    },
+    {
+      "id": "bv1nhkqzmefb",
+      "title": "BV1nHkQzMEFB · 年度总结",
+      "description": "带带将军；当前仅有视频正片。",
+      "parentId": "video"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-4566e32d-784d-416e-8aa6-6aa8083bcefe",
+      "groupId": "bv1nhkqzmefb",
+      "title": "孙笑川在2026年做了哪些坏事？（年度总结） · 视频正片",
+      "description": "可以直接用工作台视频 App 播放；BV1nHkQzMEFB。"
+    }
+  ],
+  "highlights": [
+    "a-4566e32d-784d-416e-8aa6-6aa8083bcefe"
+  ]
+}

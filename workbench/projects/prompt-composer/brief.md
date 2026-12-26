@@ -25,5 +25,5 @@
 
 ## 存储与备份
 
-- `html/v1/index.html` 为唯一产物，自包含；无图片、无附件。
+- `html/role-part-replacement/角色部位替换-提示词构建台.html` 为唯一产物，自包含；无图片、无附件。
 - localStorage 仅做本地记忆，沙箱预览下读写失败会静默降级，不影响生成与复制。

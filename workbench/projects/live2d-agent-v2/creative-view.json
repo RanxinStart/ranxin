@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "summary": "阅读从当前协议与审查开始；需要机读数据时打开 JSON 清单或计划。扫描器和测试留在同一自校验包。175 项候选是规划，不是已完成的角色素材。",
+  "groups": [
+    {
+      "id": "protocol",
+      "title": "协议与审查",
+      "description": "当前协议、历史讨论上下文与审查结论；按职责查找，不另造迭代。"
+    },
+    {
+      "id": "planning",
+      "title": "候选数据与门槛",
+      "description": "JSON 为权威清单，CSV 用于盘点，计划区分栅格和矢量。"
+    },
+    {
+      "id": "audit",
+      "title": "素材扫描与回归",
+      "description": "扫描器和合成数据测试，未声称实测角色装配。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+      "groupId": "protocol",
+      "title": "素材生产协议 · 当前内容 v2.1",
+      "description": "保留用户指定实际文件名；以本协议定义生产前提与验收。"
+    },
+    {
+      "artifactId": "a-e83ddd67-6517-4fe6-b3d4-6ad40c0e06d1",
+      "groupId": "protocol",
+      "title": "协议讨论上下文 · 原文",
+      "description": "当时的讨论材料，不替代当前协议。"
+    },
+    {
+      "artifactId": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+      "groupId": "protocol",
+      "title": "审查结论 · 证据与修订边界",
+      "description": "包含失败样本、修订证据和不应承诺的能力。"
+    },
+    {
+      "artifactId": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+      "groupId": "planning",
+      "title": "175 项候选素材 · 权威 JSON 清单",
+      "description": "保留兼容 ID、候选几何字段和状态。工作台内可预览 JSON。"
+    },
+    {
+      "artifactId": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
+      "groupId": "planning",
+      "title": "候选材质盘点 · 派生 CSV",
+      "description": "派生浏览表，不作为嵌套几何权威来源。"
+    },
+    {
+      "artifactId": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
+      "groupId": "planning",
+      "title": "候选格位与生成门槛 · JSON",
+      "description": "含栅格与 SVG 候选，实际生图队列为空。"
+    },
+    {
+      "artifactId": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
+      "groupId": "audit",
+      "title": "素材盘点器 · Node 脚本",
+      "description": "扫描文件与规范化 PNG，不验证角色几何。"
+    },
+    {
+      "artifactId": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
+      "groupId": "audit",
+      "title": "素材盘点器 · 回归测试",
+      "description": "使用合成素材并核对本包文件保持不变。"
+    }
+  ],
+  "highlights": [
+    "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+    "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+    "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+    "a-bc6b7ea1-87e6-41de-8d63-204522a72aec"
+  ],
+  "relationTypes": [
+    {
+      "id": "derives",
+      "label": "派生自"
+    },
+    {
+      "id": "checks",
+      "label": "核对"
+    },
+    {
+      "id": "reviews",
+      "label": "对应审查"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-2a9d406a-dda5-4a54-b90a-127c43d7c3cf",
+      "to": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+      "typeId": "derives"
+    },
+    {
+      "from": "a-bc6b7ea1-87e6-41de-8d63-204522a72aec",
+      "to": "a-41e98f60-11d3-4b9d-ab29-efdcf4921067",
+      "typeId": "derives"
+    },
+    {
+      "from": "a-6e773405-84d4-4381-80c5-2e3b6faaf271",
+      "to": "a-0049fe96-9a5c-468a-ad9d-cde48d362e29",
+      "typeId": "checks"
+    },
+    {
+      "from": "a-6b5b6fa6-fb5f-4de1-a368-e8435764e163",
+      "to": "a-a6d118c6-2d4d-4b41-87a9-d4eb4e36f9cb",
+      "typeId": "reviews"
+    }
+  ]
+}

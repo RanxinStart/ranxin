@@ -4,12 +4,12 @@
   "title": "方块沙盒",
   "status": "draft",
   "createdAt": "2026-11-14T17:04:36.492Z",
-  "updatedAt": "2026-11-18T04:46:08.776Z",
+  "updatedAt": "2026-12-26T11:04:09.894Z",
   "artifacts": [
     {
       "id": "a-99a2b531-6737-451c-9252-17e4815569b9",
-      "path": "images/controller-reference-v1.png",
-      "title": "控制器材质参考",
+      "path": "images/references/控制器方块-紫黑迷宫材质参考.png",
+      "title": "控制器方块 · 紫黑迷宫材质参考",
       "note": "用户提供的控制器方块外观参考",
       "status": "draft",
       "storage": "saved",
@@ -19,8 +19,8 @@
     },
     {
       "id": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
-      "path": "html/v1/index.html",
-      "title": "方块沙盒 v1",
+      "path": "html/fps/方块沙盒-第一人称.html",
+      "title": "方块沙盒 · 第一人称",
       "note": "第一人称交互；工作台安全预览中使用本地 FPS 入口",
       "status": "draft",
       "storage": "saved",
@@ -30,30 +30,30 @@
     },
     {
       "id": "a-96b63079-2245-43f5-a98f-b55603db654e",
-      "path": "html/v1/server.js",
-      "title": "沙盒本地服务",
+      "path": "html/fps/fps-local-server.js",
+      "title": "FPS 本机预览服务",
       "note": "仅监听本机并提供 FPS 页面",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-11-14T17:21:59.772Z",
-      "sha256": "ab5d533d1c6431a02441c732eec74b5719e762f1b17d150217ecb78a9b8792c1",
-      "bytes": 539
+      "sha256": "52d09969711fe680ee387291416a05a71f127cdbce1befee8aef5844f6a1eb3e",
+      "bytes": 559
     },
     {
       "id": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
-      "path": "html/v2/index.html",
-      "title": "方块沙盒 v2 · MOBA 式俯视",
+      "path": "html/moba-topdown/方块沙盒-MOBA俯视.html",
+      "title": "方块沙盒 · MOBA 式俯视",
       "note": "WorkBuddy sandbox3d 另版收录，Shift 拖动平移改为 WASD",
       "status": "draft",
       "storage": "saved",
       "updatedAt": "2026-11-18T04:46:08.516Z",
-      "sha256": "89004d9e87718b2edbb95bf559ed85b59d9bcd606889eae6a6f1c403fd274556",
-      "bytes": 12044
+      "sha256": "3e1319aeee79fbc4e3fa9263355c58191542c3dbd1e0349831214c6fbdf19027",
+      "bytes": 12065
     },
     {
       "id": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
-      "path": "html/v2/app.js",
-      "title": "MOBA 版场景与交互脚本",
+      "path": "html/moba-topdown/moba-sandbox-interaction.js",
+      "title": "MOBA 沙盒 · 场景与交互",
       "note": "原场景及方块交互，支持 WASD 平移",
       "status": "draft",
       "storage": "saved",
@@ -63,8 +63,8 @@
     },
     {
       "id": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
-      "path": "html/v2/three.min.js",
-      "title": "MOBA 版 Three.js 配套文件",
+      "path": "html/moba-topdown/three.min.js",
+      "title": "Three.js · 随俯视方案附带",
       "note": "随原作品提供，原样保留，本地加载",
       "status": "draft",
       "storage": "saved",
@@ -157,6 +157,43 @@
       "path": "html/v2/three.min.js",
       "storage": "saved",
       "sha256": "72c8a8302444fb39cb8e04be1f556b2fdca798e606a99b4b37c8cfe3e3ee3272"
+    },
+    {
+      "at": "2026-12-26T11:04:09.894Z",
+      "action": "artifact-layout-reorganized",
+      "moves": [
+        {
+          "artifactId": "a-99a2b531-6737-451c-9252-17e4815569b9",
+          "from": "images/controller-reference-v1.png",
+          "to": "images/references/控制器方块-紫黑迷宫材质参考.png"
+        },
+        {
+          "artifactId": "a-98fd1dc4-d794-48db-836b-56ca6fc3896e",
+          "from": "html/v1/index.html",
+          "to": "html/fps/方块沙盒-第一人称.html"
+        },
+        {
+          "artifactId": "a-96b63079-2245-43f5-a98f-b55603db654e",
+          "from": "html/v1/server.js",
+          "to": "html/fps/fps-local-server.js"
+        },
+        {
+          "artifactId": "a-a6d4b161-752d-40d9-9b8d-5e3bca49499f",
+          "from": "html/v2/index.html",
+          "to": "html/moba-topdown/方块沙盒-MOBA俯视.html"
+        },
+        {
+          "artifactId": "a-c7a3e7ec-d0e8-42e7-86a8-91a4bb9ccf21",
+          "from": "html/v2/app.js",
+          "to": "html/moba-topdown/moba-sandbox-interaction.js"
+        },
+        {
+          "artifactId": "a-c2b8cc37-bf63-46f0-b3f9-aa1f7596dfc9",
+          "from": "html/v2/three.min.js",
+          "to": "html/moba-topdown/three.min.js"
+        }
+      ],
+      "displayRegrouped": true
     }
   ]
 }

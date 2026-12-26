@@ -1,0 +1,23 @@
+{
+  "defaultVersion": "current",
+  "labels": {
+    "v1": "历史版本包 v1",
+    "v2": "历史版本包 v2",
+    "v3": "历史版本包 v3",
+    "current": "当前分发包",
+    "checkpoints": "更新前快照"
+  },
+  "assignments": {
+    "a-5a7dea2b-e085-4e7f-b5e3-2be7a06aa6f2": "v1",
+    "a-6e957532-1662-45d2-a8be-9bd5c1cd3fa2": "v2",
+    "a-8a854fa3-a3ed-4ccc-b6be-c98671d7880e": "v3",
+    "a-ddb71d03-1ada-4203-aee7-e481de5a5bfe": "current",
+    "a-3ee5a0dd-2171-40d5-b020-4f9cb650efa8": "checkpoints",
+    "a-bbaf1080-9d45-4b13-8574-7fd1218c2c0b": "checkpoints",
+    "a-f448fdab-b734-4b2a-b680-8d4b84386513": "checkpoints",
+    "a-8abd590b-aa83-417d-b5a8-b15b2b06f7d5": "checkpoints",
+    "a-efd949b9-9a42-4aa9-a573-4fdd4b77aeaf": "checkpoints",
+    "a-ba301e65-b059-4c7d-97b4-ef58fd8efa04": "checkpoints",
+    "a-12617d8b-ae84-41af-b9ff-0e70e78192a3": "checkpoints"
+  }
+}

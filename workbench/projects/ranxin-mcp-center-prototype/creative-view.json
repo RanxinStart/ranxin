@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "summary": "已归档。分别查阅可操作的离线模拟原型、隔离开发验证和当时的部署存档。生产交付页是历史记录，不能用于判断当下服务能力和权限。",
+  "groups": [
+    {
+      "id": "offline-mock",
+      "title": "离线交互原型",
+      "description": "演示数据、无业务连接；样式与脚本是原型配套文件。"
+    },
+    {
+      "id": "development-check",
+      "title": "开发验收",
+      "description": "开发导览、隔离联调截图与记录。"
+    },
+    {
+      "id": "deployment-record",
+      "title": "历史部署交付",
+      "description": "脱敏台账和当时的交付说明；非当前服务。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+      "groupId": "offline-mock",
+      "title": "MCP 中心 · 权限与调用交互原型"
+    },
+    {
+      "artifactId": "a-f7801988-4dc2-4883-b63b-eb160ddfe098",
+      "groupId": "offline-mock",
+      "title": "离线原型 · 样式"
+    },
+    {
+      "artifactId": "a-e6156964-72f7-4002-9f8e-3b2d27d5dc62",
+      "groupId": "offline-mock",
+      "title": "离线原型 · 交互脚本"
+    },
+    {
+      "artifactId": "a-322b2c40-3411-42f6-946f-61c9bc35ff58",
+      "groupId": "offline-mock",
+      "title": "MCP 中心访问凭证预览"
+    },
+    {
+      "artifactId": "a-c1f75bea-3a2c-4d47-abd6-281ad0412e36",
+      "groupId": "development-check",
+      "title": "MCP 中心首批开发界面验收"
+    },
+    {
+      "artifactId": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+      "groupId": "development-check",
+      "title": "MCP 中心 · 隔离联调全界面"
+    },
+    {
+      "artifactId": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "groupId": "development-check",
+      "title": "MCP 中心 · 开发验收导览"
+    },
+    {
+      "artifactId": "a-7d2c3e12-c8cf-428e-8395-9805b596e0a5",
+      "groupId": "development-check",
+      "title": "MCP 中心 · 开发验收导览截图"
+    },
+    {
+      "artifactId": "a-14765779-f0dc-4630-89f6-8cef94c9e31b",
+      "groupId": "development-check",
+      "title": "MCP 中心 · 开发验证记录（2026-11-02）"
+    },
+    {
+      "artifactId": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "groupId": "deployment-record",
+      "title": "MCP 中心 · 历史生产部署记录",
+      "description": "当时的记录，不代表当前服务状态。"
+    },
+    {
+      "artifactId": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
+      "groupId": "deployment-record",
+      "title": "MCP 中心 · 历史生产验收与镜像台账（2026-11-02）",
+      "description": "当时的记录，不代表当前服务状态。"
+    },
+    {
+      "artifactId": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
+      "groupId": "deployment-record",
+      "title": "MCP 中心 · 历史生产验收脱敏证据（2026-11-02）",
+      "description": "当时的记录，不代表当前服务状态。"
+    }
+  ],
+  "highlights": [
+    "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+    "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+    "a-65f82644-7881-450d-9803-dc5ab3588a86",
+    "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159"
+  ],
+  "relationTypes": [
+    {
+      "id": "links-to-mock",
+      "label": "链接到原型"
+    },
+    {
+      "id": "uses-screenshot",
+      "label": "引用截图"
+    },
+    {
+      "id": "evidence-of",
+      "label": "交付验收证据"
+    }
+  ],
+  "relations": [
+    {
+      "from": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "to": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+      "typeId": "links-to-mock"
+    },
+    {
+      "from": "a-b8fe8aac-729c-46d5-866f-53005260cf29",
+      "to": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+      "typeId": "uses-screenshot"
+    },
+    {
+      "from": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "to": "a-c8cfdeea-b8ad-49d0-b7b7-01e7d94d328c",
+      "typeId": "links-to-mock"
+    },
+    {
+      "from": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "to": "a-0e5d18bb-7134-47f8-ad3d-b4bc573e3159",
+      "typeId": "uses-screenshot"
+    },
+    {
+      "from": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "to": "a-39b10511-187c-4c55-a43a-fe5c39da892b",
+      "typeId": "evidence-of"
+    },
+    {
+      "from": "a-65f82644-7881-450d-9803-dc5ab3588a86",
+      "to": "a-18c70ddb-fdcc-480f-b5a3-e4352ce14708",
+      "typeId": "evidence-of"
+    }
+  ]
+}

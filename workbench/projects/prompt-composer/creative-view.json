@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "summary": "直接打开「角色部位替换」，先选每个部位从图1或图2取用，再复制生成的提示词。这个原型本身不读取参考图。",
+  "groups": [
+    {
+      "id": "role-transfer",
+      "title": "角色部位替换",
+      "description": "唯一登记的工具原型：分部位配置、预设和实时提示词。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-3227d701-008f-4ae5-97d6-4f79873c017c",
+      "groupId": "role-transfer",
+      "title": "角色部位替换 · 提示词构建台",
+      "description": "图1 为主体、图2 为替换来源；单一、自包含的 HTML。"
+    }
+  ],
+  "highlights": [
+    "a-3227d701-008f-4ae5-97d6-4f79873c017c"
+  ]
+}
