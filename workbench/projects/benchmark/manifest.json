@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-25T03:27:56.337Z",
+  "updatedAt": "2026-12-25T05:53:07.893Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -280,6 +280,17 @@
       "updatedAt": "2026-12-25T03:27:56.337Z",
       "sha256": "44f0724423b9cb1b387703a0b339952195ab3dcf07a8426c1d75a417281552b7",
       "bytes": 92834
+    },
+    {
+      "id": "a-ff14abab-a2a7-4c59-a478-944e461a73cd",
+      "path": "html/鲸骨浮空图书馆-mimo-2.6pus-v1.html",
+      "title": "鲸骨浮空图书馆 · mimo-2.6pus · v1",
+      "note": "用户提供作品，原文件 code.html，2026-12-25 改名登记。单文件自包含原生 WebGL2 三维微缩场景（程序化几何与材质、实时阴影、MSAA HDR、两级 Bloom、ACES 色调映射、倾斜景深后处理），零外部依赖、无 UI。方形底座上的鲸骨浮空图书馆：木质甲板与台阶、鲸骨脊柱/肋骨/头骨/尾鳍、书架与藏书、灯柱与玻璃罐等陈设、漂浮书页与钥匙、发光藤蔓、碎岩，尘埃与萤火粒子持续运动。左拖旋转、滚轮与双指缩放，闲置约 4 秒后缓慢自转。已知现象：尘埃粒子点径按 size*H*0.62/距离 计算量纲过大，900px 高度下单颗可达 100px 以上，叠加泛光后形成巨型 bokeh 光斑遮挡主体；按收录要求未做修改。验收：Chromium 1400×900 无头 SwiftShader 单帧渲染出图正常，内联脚本 node --check 通过；未做多视角、竖屏与指针交互验收，真机触摸未测。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-25T05:53:07.891Z",
+      "sha256": "13e9e76081d1aa8da4c697fe2afb9324b54c6e026bef317f7fd4c515df384416",
+      "bytes": 70813
     }
   ],
   "events": [
@@ -649,6 +660,15 @@
       "target": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
       "from": "draft",
       "to": "draft"
+    },
+    {
+      "at": "2026-12-25T05:53:07.893Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ff14abab-a2a7-4c59-a478-944e461a73cd",
+      "path": "html/鲸骨浮空图书馆-mimo-2.6pus-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "13e9e76081d1aa8da4c697fe2afb9324b54c6e026bef317f7fd4c515df384416"
     }
   ]
 }

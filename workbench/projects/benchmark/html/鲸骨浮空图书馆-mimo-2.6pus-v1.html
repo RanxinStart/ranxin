@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>鲸骨浮空图书馆</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0a1420;}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab;}
+  canvas:active{cursor:grabbing;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+/* ============================================================
+   鲸骨浮空图书馆 · 展示级三维微缩场景
+   WebGL2 · 实时阴影 · 程序化材质 · 泛光 · 倾斜景深
+   ============================================================ */
+
+/* ---------------- 基础数学 ---------------- */
+const PI = Math.PI, TAU = PI*2;
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+let _seed = 20240607;
+function rnd(){ _seed = (_seed*1664525 + 1013904223)>>>0; return _seed/4294967296; }
+function rr(a,b){ return a+(b-a)*rnd(); }
+function rint(a,b){ return Math.floor(rr(a,b+1)); }
+
+function v3(x,y,z){ return [x,y,z]; }
+function vadd(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+function vsub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function vmul(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; }
+function vdot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function vcross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function vlen(a){ return Math.sqrt(vdot(a,a)); }
+function vnorm(a){ const l=vlen(a)||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+
+function m4ident(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+function m4mul(a,b,o){ o=o||new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++){
+    o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  }
+  return o; }
+function m4translate(x,y,z){ const m=m4ident(); m[12]=x; m[13]=y; m[14]=z; return m; }
+function m4scale(x,y,z){ const m=m4ident(); m[0]=x; m[5]=y; m[10]=z; return m; }
+function m4rotX(a){ const c=Math.cos(a),s=Math.sin(a); const m=m4ident(); m[5]=c;m[6]=s;m[9]=-s;m[10]=c; return m; }
+function m4rotY(a){ const c=Math.cos(a),s=Math.sin(a); const m=m4ident(); m[0]=c;m[2]=-s;m[8]=s;m[10]=c; return m; }
+function m4rotZ(a){ const c=Math.cos(a),s=Math.sin(a); const m=m4ident(); m[0]=c;m[1]=s;m[4]=-s;m[5]=c; return m; }
+function m4perspective(fovy,aspect,near,far){ const f=1/Math.tan(fovy/2); const m=new Float32Array(16);
+  m[0]=f/aspect; m[5]=f; m[10]=(far+near)/(near-far); m[11]=-1; m[14]=2*far*near/(near-far); return m; }
+function m4ortho(l,r,b,t,n,f){ const m=new Float32Array(16);
+  m[0]=2/(r-l); m[5]=2/(t-b); m[10]=-2/(f-n); m[15]=1;
+  m[12]=-(r+l)/(r-l); m[13]=-(t+b)/(t-b); m[14]=-(f+n)/(f-n); return m; }
+function m4lookAt(eye,center,up){
+  const z=vnorm(vsub(eye,center)), x=vnorm(vcross(up,z)), y=vcross(z,x);
+  return new Float32Array([
+    x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -vdot(x,eye),-vdot(y,eye),-vdot(z,eye),1 ]);
+}
+function normalMat3(m){
+  const a=m[0],b=m[1],c=m[2], d=m[4],e=m[5],f=m[6], g=m[8],h=m[9],i=m[10];
+  const A=e*i-f*h, B=f*g-d*i, C=d*h-e*g;
+  const D=c*h-b*i, E=a*i-c*g, F=b*g-a*h;
+  const G=b*f-c*e, H=c*d-a*f, I=a*e-b*d;
+  const det=a*A+b*B+c*C; const s = det? 1/det : 1;
+  return new Float32Array([A*s,D*s,G*s, B*s,E*s,H*s, C*s,F*s,I*s]);
+}
+function trs(x,y,z,rx,ry,rz,sx,sy,sz){
+  let m=m4translate(x,y,z);
+  if(ry) m=m4mul(m,m4rotY(ry));
+  if(rx) m=m4mul(m,m4rotX(rx));
+  if(rz) m=m4mul(m,m4rotZ(rz));
+  if(sx!==undefined && (sx!==1||sy!==1||sz!==1)) m=m4mul(m,m4scale(sx,sy,sz));
+  return m;
+}
+/* uniform3fv 安全转换 */
+function f3(v, dx,dy,dz){
+  if(v && typeof v.length === 'number' && v.length>=3) return v;
+  return new Float32Array([dx,dy,dz]);
+}
+function f1(v, d){ return (typeof v === 'number' && isFinite(v)) ? v : d; }
+
+/* ---------------- WebGL 初始化 ---------------- */
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', {antialias:true, alpha:false, powerPreference:'high-performance'});
+if(!gl){ document.body.innerHTML = '<div style="color:#c9c;font:16px sans-serif;padding:40px">需要支持 WebGL2 的浏览器</div>'; throw new Error('no webgl2'); }
+const floatExt = gl.getExtension('EXT_color_buffer_float');
+const HDR_FMT = floatExt ? gl.RGBA16F : gl.RGBA8;
+const HDR_TYPE = floatExt ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+
+function compile(type, src){
+  const s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)+'\n'+src);
+  return s;
+}
+function program(vs, fs){
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  p._u = {};
+  return p;
+}
+function U(p,n){ if(!(n in p._u)) p._u[n]=gl.getUniformLocation(p,n); return p._u[n]; }
+
+/* ---------------- 着色器 ---------------- */
+const VS_MAIN = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec3 aColor;
+uniform mat4 uProj,uView,uModel,uLightVP;
+uniform mat3 uNMat;
+out vec3 vW,vN,vC;
+out vec4 vL;
+void main(){
+  vec4 w = uModel*vec4(aPos,1.0);
+  vW = w.xyz;
+  vN = normalize(uNMat*aNormal);
+  vC = aColor;
+  vL = uLightVP*w;
+  gl_Position = uProj*uView*w;
+}`;
+
+const FS_MAIN = `#version 300 es
+precision highp float;
+in vec3 vW,vN,vC;
+in vec4 vL;
+out vec4 fragColor;
+uniform vec3 uCamPos,uColor,uEmissive,uFogColor,uDirDir,uDirColor,uFillDir,uFillColor,uSkyCol,uGroundCol,uRimColor;
+uniform float uRough,uMetal,uEmissiveInt,uOpacity,uDetail,uTime,uShadowTexel,uFogDensity,uRimPow;
+uniform sampler2D uShadow;
+uniform vec3 uPointPos[6]; uniform vec3 uPointCol[6]; uniform float uPointRad[6];
+uniform int uPointCount;
+
+float hash31(vec3 p){ p = fract(p*0.3183099 + vec3(0.11,0.17,0.13)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash31(i),hash31(i+vec3(1,0,0)),f.x), mix(hash31(i+vec3(0,1,0)),hash31(i+vec3(1,1,0)),f.x), f.y),
+             mix(mix(hash31(i+vec3(0,0,1)),hash31(i+vec3(1,0,1)),f.x), mix(hash31(i+vec3(0,1,1)),hash31(i+vec3(1,1,1)),f.x), f.y), f.z); }
+
+float shadowF(vec3 N, vec3 L){
+  vec3 p = vL.xyz/vL.w*0.5+0.5;
+  if(p.x<0.001||p.x>0.999||p.y<0.001||p.y>0.999||p.z>1.0) return 1.0;
+  float bias = max(0.0050*(1.0-dot(N,L)), 0.0022);
+  float s=0.0;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    float d = texture(uShadow, p.xy + vec2(float(i),float(j))*uShadowTexel).r;
+    s += (p.z-bias > d) ? 0.0 : 1.0;
+  }
+  return s/9.0;
+}
+vec3 lightTerm(vec3 N, vec3 V, vec3 L, vec3 rad, vec3 diff, vec3 F0, float rough){
+  float NdL = max(dot(N,L),0.0);
+  if(NdL<=0.0) return vec3(0.0);
+  vec3 H = normalize(L+V);
+  float NdH = max(dot(N,H),0.0);
+  float a = max(rough*rough, 0.02);
+  float a2 = a*a;
+  float dn = NdH*NdH*(a2-1.0)+1.0;
+  float D = a2/(3.14159*dn*dn + 1e-5);
+  float VdH = max(dot(V,H),0.0);
+  vec3 F = F0 + (1.0-F0)*pow(1.0-VdH,5.0);
+  return (diff/3.14159 + F*min(D,12.0)*0.25) * rad * NdL;
+}
+void main(){
+  vec3 N = normalize(vN);
+  vec3 V = normalize(uCamPos - vW);
+  if(dot(N,V) < 0.0) N = -N;
+  vec3 albedo = uColor*vC;
+  float det = uDetail;
+  if(det>0.001){ albedo *= 1.0 + (vnoise(vW*2.1)-0.5)*0.34*det; }
+  float rough = uRough;
+  if(det>0.001){ rough += (vnoise(vW*6.3)-0.5)*0.20*det; }
+  rough = clamp(rough,0.045,1.0);
+  vec3 F0 = mix(vec3(0.04), albedo, uMetal);
+  vec3 diff = albedo*(1.0-uMetal);
+
+  vec3 col = diff * mix(uGroundCol, uSkyCol, N.y*0.5+0.5) * 1.15;
+
+  vec3 L1 = normalize(-uDirDir);
+  col += lightTerm(N,V,L1, uDirColor*shadowF(N,L1), diff, F0, rough);
+  vec3 L2 = normalize(-uFillDir);
+  col += lightTerm(N,V,L2, uFillColor, diff, F0, rough);
+
+  for(int i=0;i<6;i++){
+    if(i>=uPointCount) break;
+    vec3 dp = uPointPos[i]-vW;
+    float dist = length(dp);
+    float R = uPointRad[i];
+    float att = clamp(1.0-dist/R, 0.0, 1.0); att*=att;
+    if(att>0.001) col += lightTerm(N,V, dp/max(dist,0.001), uPointCol[i]*att, diff, F0, rough);
+  }
+  float rim = pow(1.0-max(dot(N,V),0.0), uRimPow);
+  col += uRimColor*rim*0.42;
+  col += uEmissive*uEmissiveInt;
+
+  float fd = length(uCamPos - vW);
+  float fog = 1.0 - exp(-uFogDensity*fd);
+  col = mix(col, uFogColor, clamp(fog,0.0,1.0));
+  fragColor = vec4(col, uOpacity);
+}`;
+
+const VS_DEPTH = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec3 aColor;
+uniform mat4 uLightVP,uModel;
+void main(){ gl_Position = uLightVP*uModel*vec4(aPos,1.0); }`;
+const FS_DEPTH = `#version 300 es
+precision highp float;
+out vec4 o; void main(){ o=vec4(1.0); }`;
+
+const VS_SKY = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+out vec2 vUv;
+void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.99985,1.0); }`;
+const FS_SKY = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform vec3 uCamPos,uCamRight,uCamUp,uCamFwd;
+uniform float uTanHalf,uAspect,uTime;
+uniform vec3 uSkyTop,uSkyHorizon,uNebula;
+float h31(vec3 p){ p=fract(p*0.3183099+vec3(0.11,0.17,0.13)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+void main(){
+  vec3 d = normalize(uCamFwd + uCamRight*((vUv.x*2.0-1.0)*uTanHalf*uAspect) + uCamUp*((vUv.y*2.0-1.0)*uTanHalf));
+  float y = d.y*0.5+0.5;
+  vec3 col = mix(uSkyHorizon, uSkyTop, pow(clamp(y,0.0,1.0),0.72));
+  float n = vn(d*2.6)*0.6 + vn(d*6.1)*0.3 + vn(d*13.0)*0.16;
+  float band = smoothstep(0.32,0.95,n) * smoothstep(0.62,0.02,abs(d.y-0.16));
+  col += uNebula*band*0.72;
+  vec3 g = normalize(d - vec3(-0.42,0.34,-0.62));
+  col += uNebula*1.15*exp(-length(g)*2.1);
+  vec3 sp = floor(d*220.0);
+  float st = h31(sp);
+  float twinkle = 0.55+0.45*sin(uTime*1.7 + st*38.0);
+  col += vec3(0.72,0.82,0.95)*pow(st,44.0)*2.2*twinkle;
+  col += vec3(0.55,0.72,0.9)*pow(h31(floor(d*90.0)),120.0)*3.0;
+  fragColor = vec4(col,1.0);
+}`;
+
+const VS_QUAD = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+out vec2 vUv;
+void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
+
+const FS_DOWN = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uTexel;
+void main(){
+  vec3 c = texture(uTex, vUv).rgb*0.5;
+  c += texture(uTex, vUv+vec2( uTexel.x, uTexel.y)).rgb*0.125;
+  c += texture(uTex, vUv+vec2(-uTexel.x, uTexel.y)).rgb*0.125;
+  c += texture(uTex, vUv+vec2( uTexel.x,-uTexel.y)).rgb*0.125;
+  c += texture(uTex, vUv+vec2(-uTexel.x,-uTexel.y)).rgb*0.125;
+  o=vec4(c,1.0);
+}`;
+const FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform vec2 uDir;
+void main(){
+  vec3 c = texture(uTex,vUv).rgb*0.2270270270;
+  c += texture(uTex, vUv+uDir*1.3846153846).rgb*0.3162162162;
+  c += texture(uTex, vUv-uDir*1.3846153846).rgb*0.3162162162;
+  c += texture(uTex, vUv+uDir*3.2307692308).rgb*0.0702702703;
+  c += texture(uTex, vUv-uDir*3.2307692308).rgb*0.0702702703;
+  o=vec4(c,1.0);
+}`;
+const FS_BRIGHT = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uTex; uniform float uThresh;
+void main(){
+  vec3 c = texture(uTex,vUv).rgb;
+  float l = dot(c, vec3(0.2126,0.7152,0.0722));
+  float k = max(l-uThresh, 0.0)/max(l,1e-4);
+  o=vec4(c*k,1.0);
+}`;
+const FS_COMP = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform sampler2D uScene,uBlur,uBloom,uDepth;
+uniform vec2 uRes; uniform float uTime,uNear,uFar,uFocus,uFocusRange,uBloomStr,uDofStr,uExposure;
+float lin(float d){ float z=d*2.0-1.0; return (2.0*uNear*uFar)/(uFar+uNear - z*(uFar-uNear)); }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+void main(){
+  vec2 uv=vUv;
+  vec2 d = uv-0.5;
+  float r2 = dot(d,d);
+  float ca = 0.0022*r2*2.4;
+  vec3 c;
+  c.r = texture(uScene, uv - d*ca).r;
+  c.g = texture(uScene, uv).g;
+  c.b = texture(uScene, uv + d*ca).b;
+
+  float depth = lin(texture(uDepth, uv).r);
+  float coc = clamp(abs(depth-uFocus)/uFocusRange, 0.0, 1.0);
+  coc = max(coc, smoothstep(0.22,0.5,abs(uv.y-0.5))*0.85);
+  coc = clamp(coc,0.0,1.0)*uDofStr;
+  vec3 blur = texture(uBlur, uv).rgb;
+  c = mix(c, blur, coc);
+
+  c += texture(uBloom, uv).rgb*uBloomStr;
+  c *= uExposure;
+  c = aces(c);
+  c = pow(c, vec3(0.92,0.96,1.02));
+  float vig = 1.0 - smoothstep(0.42,1.15,length(d)*1.42)*0.62;
+  c *= vig;
+  float g = hash12(uv*uRes + fract(uTime)*91.7);
+  c += (g-0.5)*0.028;
+  fragColor = vec4(c,1.0);
+}`;
+
+const VS_DUST = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec4 aData;
+uniform mat4 uProj,uView; uniform float uTime; uniform float uPix;
+out vec3 vCol; out float vA;
+void main(){
+  float ph = aData.x, size=aData.y, spd=aData.z, colId=aData.w;
+  vec3 p = aPos;
+  p.y = 1.6 + mod(aPos.y + uTime*spd, 15.0);
+  p.x += sin(uTime*0.24 + ph)*0.85 + sin(uTime*0.11+ph*2.3)*0.5;
+  p.z += cos(uTime*0.21 + ph*1.3)*0.85 + cos(uTime*0.09+ph*1.7)*0.5;
+  vec4 mv = uView*vec4(p,1.0);
+  gl_Position = uProj*mv;
+  gl_PointSize = size*uPix/max(-mv.z,1.0);
+  vA = 0.55+0.45*sin(uTime*1.6+ph*4.1);
+  vCol = mix(vec3(1.0,0.78,0.46), vec3(0.42,0.92,0.95), colId);
+}`;
+const FS_DUST = `#version 300 es
+precision highp float;
+in vec3 vCol; in float vA; out vec4 fragColor;
+void main(){
+  vec2 q = gl_PointCoord-0.5;
+  float d = length(q);
+  float a = smoothstep(0.5,0.0,d);
+  fragColor = vec4(vCol*a*a*vA*1.5, 1.0);
+}`;
+
+const VS_GLOW = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+uniform mat4 uProj,uView,uModel;
+out vec2 vUv;
+void main(){ vUv=aPos+0.5; gl_Position = uProj*uView*uModel*vec4(aPos,0.0,1.0); }`;
+const FS_GLOW = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform vec3 uColor; uniform float uInt;
+void main(){
+  float d = length(vUv-0.5)*2.0;
+  float a = pow(max(1.0-d,0.0), 2.4);
+  fragColor = vec4(uColor*a*uInt, 1.0);
+}`;
+
+const progMain = program(VS_MAIN, FS_MAIN);
+const progDepth = program(VS_DEPTH, FS_DEPTH);
+const progSky = program(VS_SKY, FS_SKY);
+const progDown = program(VS_QUAD, FS_DOWN);
+const progBlur = program(VS_QUAD, FS_BLUR);
+const progBright = program(VS_QUAD, FS_BRIGHT);
+const progComp = program(VS_QUAD, FS_COMP);
+const progDust = program(VS_DUST, FS_DUST);
+const progGlow = program(VS_GLOW, FS_GLOW);
+
+/* ---------------- 全屏四边形 ---------------- */
+const quadVAO = gl.createVertexArray();
+gl.bindVertexArray(quadVAO);
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+gl.bindVertexArray(null);
+
+/* ---------------- 几何构建 ---------------- */
+function Mesh(){ this.v=[]; this.i=[]; }
+function pushV(b,p,n,c){ b.v.push(p[0],p[1],p[2], n[0],n[1],n[2], c[0],c[1],c[2]); }
+function applyM(m,p){ return [ m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14] ]; }
+function applyN(mn,n){ return vnorm([ mn[0]*n[0]+mn[3]*n[1]+mn[6]*n[2], mn[1]*n[0]+mn[4]*n[1]+mn[7]*n[2], mn[2]*n[0]+mn[5]*n[1]+mn[8]*n[2] ]); }
+
+const BOX_FACES = [
+  {n:[1,0,0],  v:[[1,-1,-1],[1,-1,1],[1,1,1],[1,1,-1]], s:0.86},
+  {n:[-1,0,0], v:[[-1,-1,1],[-1,-1,-1],[-1,1,-1],[-1,1,1]], s:0.86},
+  {n:[0,1,0],  v:[[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]], s:1.0},
+  {n:[0,-1,0], v:[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]], s:0.58},
+  {n:[0,0,1],  v:[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]], s:0.94},
+  {n:[0,0,-1], v:[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]], s:0.78}
+];
+function addBox(b, w,h,d, m, col, opt){
+  opt = opt||{};
+  col = f3(col,1,1,1);
+  const mn = normalMat3(m);
+  const hw=w/2, hh=h/2, hd=d/2;
+  const top = opt.top!==undefined?opt.top:1.0;
+  const bot = opt.bot!==undefined?opt.bot:1.0;
+  for(const f of BOX_FACES){
+    const base = b.v.length/9;
+    let sh = f.s;
+    if(f.n[1]>0.5) sh*=top; else if(f.n[1]<-0.5) sh*=bot;
+    for(let k=0;k<4;k++){
+      const p=[f.v[k][0]*hw, f.v[k][1]*hh, f.v[k][2]*hd];
+      pushV(b, applyM(m,p), applyN(mn,f.n), [col[0]*sh,col[1]*sh,col[2]*sh]);
+    }
+    b.i.push(base,base+1,base+2, base,base+2,base+3);
+  }
+}
+function addCyl(b, r1, r2, h, seg, m, col, opt){
+  opt=opt||{};
+  col = f3(col,1,1,1);
+  const mn = normalMat3(m);
+  const hh=h/2;
+  const base = b.v.length/9;
+  const slope = (r1-r2)/Math.max(h,0.0001);
+  for(let i=0;i<=seg;i++){
+    const a = i/seg*TAU, ca=Math.cos(a), sa=Math.sin(a);
+    const n = vnorm([ca, slope, sa]);
+    pushV(b, applyM(m,[ca*r1,-hh,sa*r1]), applyN(mn,n), col);
+    pushV(b, applyM(m,[ca*r2, hh,sa*r2]), applyN(mn,n), col);
+  }
+  for(let i=0;i<seg;i++){
+    const a=base+i*2;
+    b.i.push(a,a+1,a+2, a,a+2,a+3);
+  }
+  if(opt.capTop!==false && r2>0.0001){
+    const cb=b.v.length/9;
+    pushV(b, applyM(m,[0,hh,0]), applyN(mn,[0,1,0]), [col[0]*1.05,col[1]*1.05,col[2]*1.05]);
+    for(let i=0;i<=seg;i++){ const a=i/seg*TAU; pushV(b, applyM(m,[Math.cos(a)*r2,hh,Math.sin(a)*r2]), applyN(mn,[0,1,0]), col); }
+    for(let i=0;i<seg;i++) b.i.push(cb, cb+1+i, cb+1+i+1);
+  }
+  if(opt.capBot!==false && r1>0.0001){
+    const cb=b.v.length/9;
+    pushV(b, applyM(m,[0,-hh,0]), applyN(mn,[0,-1,0]), [col[0]*0.55,col[1]*0.55,col[2]*0.55]);
+    for(let i=0;i<=seg;i++){ const a=i/seg*TAU; pushV(b, applyM(m,[Math.cos(a)*r1,-hh,Math.sin(a)*r1]), applyN(mn,[0,-1,0]), col); }
+    for(let i=0;i<seg;i++) b.i.push(cb, cb+1+i+1, cb+1+i);
+  }
+}
+function addSphere(b, r, segU, segV, m, col, opt){
+  opt=opt||{};
+  col = f3(col,1,1,1);
+  const mn = normalMat3(m);
+  const base=b.v.length/9;
+  for(let j=0;j<=segV;j++){
+    const phi = j/segV*PI, sp=Math.sin(phi), cp=Math.cos(phi);
+    for(let i=0;i<=segU;i++){
+      const th=i/segU*TAU, st=Math.sin(th), ct=Math.cos(th);
+      const n=[sp*ct, cp, sp*st];
+      const sh = 0.82+0.22*(cp*0.5+0.5);
+      pushV(b, applyM(m, vmul(n,r)), applyN(mn,n), [col[0]*sh,col[1]*sh,col[2]*sh]);
+    }
+  }
+  for(let j=0;j<segV;j++) for(let i=0;i<segU;i++){
+    const a=base+j*(segU+1)+i, c=segU+1;
+    b.i.push(a,a+c+1,a+c, a,a+1,a+c+1);
+  }
+}
+function addTorus(b, R, r, segU, segV, m, col){
+  col = f3(col,1,1,1);
+  const mn = normalMat3(m);
+  const base=b.v.length/9;
+  for(let i=0;i<=segU;i++){
+    const u=i/segU*TAU, cu=Math.cos(u), su=Math.sin(u);
+    for(let j=0;j<=segV;j++){
+      const v=j/segV*TAU, cv=Math.cos(v), sv=Math.sin(v);
+      const n=[cu*cv, sv, su*cv];
+      pushV(b, applyM(m,[(R+r*cv)*cu, r*sv, (R+r*cv)*su]), applyN(mn,n), col);
+    }
+  }
+  for(let i=0;i<segU;i++) for(let j=0;j<segV;j++){
+    const a=base+i*(segV+1)+j, c=segV+1;
+    b.i.push(a,a+c+1,a+1, a,a+c,a+c+1);
+  }
+}
+function addLathe(b, prof, seg, m, col){
+  col = f3(col,1,1,1);
+  const mn = normalMat3(m);
+  const base=b.v.length/9;
+  const cnt=prof.length;
+  for(let i=0;i<=seg;i++){
+    const a=i/seg*TAU, ca=Math.cos(a), sa=Math.sin(a);
+    for(let k=0;k<cnt;k++){
+      const r=prof[k][0], y=prof[k][1];
+      const p = prof[Math.min(k+1,cnt-1)], q = prof[Math.max(k-1,0)];
+      const dr=p[0]-q[0], dy=p[1]-q[1];
+      let n2=vnorm([dy,-dr]); if(!isFinite(n2[0])) n2=[1,0];
+      const n=[n2[0]*ca, n2[1], n2[0]*sa];
+      pushV(b, applyM(m,[r*ca,y,r*sa]), applyN(mn,n), col);
+    }
+  }
+  for(let i=0;i<seg;i++) for(let k=0;k<cnt-1;k++){
+    const a=base+i*cnt+k, c=cnt;
+    b.i.push(a,a+c+1,a+1, a,a+c,a+c+1);
+  }
+}
+function catmull(pts,t){
+  const n=pts.length-1;
+  const s=clamp(t,0,0.9999)*n;
+  const i=Math.floor(s), f=s-i;
+  const p0=pts[Math.max(i-1,0)], p1=pts[i], p2=pts[Math.min(i+1,n)], p3=pts[Math.min(i+2,n)];
+  const out=[0,0,0];
+  for(let k=0;k<3;k++){
+    const a=p1[k], b0=0.5*(p2[k]-p0[k]), c0=p0[k]-2.5*p1[k]+2*p2[k]-0.5*p3[k], d0=0.5*(p3[k]-p0[k])+1.5*(p1[k]-p2[k]);
+    out[k]=a+b0*f+c0*f*f+d0*f*f*f;
+  }
+  return out;
+}
+function addTube(b, ctrl, r0, r1, segR, m, col, opt){
+  opt=opt||{};
+  col = f3(col,1,1,1);
+  const nSeg = opt.nSeg||26;
+  const mn = normalMat3(m);
+  const pts=[]; for(let i=0;i<=nSeg;i++) pts.push(catmull(ctrl, i/nSeg));
+  const base=b.v.length/9;
+  let prevN=null;
+  for(let i=0;i<=nSeg;i++){
+    const t=i/nSeg;
+    const p=pts[i];
+    const tan = vnorm(vsub(pts[Math.min(i+1,nSeg)], pts[Math.max(i-1,0)]));
+    let up=[0,1,0];
+    if(Math.abs(vdot(tan,up))>0.94) up=[1,0,0];
+    let nrm;
+    if(prevN===null){ nrm = vnorm(vsub(up, vmul(tan, vdot(up,tan)))); }
+    else { nrm = vnorm(vsub(prevN, vmul(tan, vdot(prevN,tan)))); }
+    prevN=nrm;
+    const bin = vnorm(vcross(tan,nrm));
+    const rad = r0 + (r1-r0)*t;
+    const sh = 0.86+0.2*Math.sin(t*7.0);
+    for(let j=0;j<=segR;j++){
+      const a=j/segR*TAU, ca=Math.cos(a), sa=Math.sin(a);
+      const dir = vadd(vmul(nrm,ca), vmul(bin,sa));
+      pushV(b, applyM(m, vadd(p, vmul(dir,rad))), applyN(mn,dir), [col[0]*sh,col[1]*sh,col[2]*sh]);
+    }
+  }
+  for(let i=0;i<nSeg;i++) for(let j=0;j<segR;j++){
+    const a=base+i*(segR+1)+j, c=segR+1;
+    b.i.push(a,a+1,a+c, a+1,a+c+1,a+c);
+  }
+}
+function finish(mesh){
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,36,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,36,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,3,gl.FLOAT,false,36,24);
+  const ebo=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.i), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao, count:mesh.i.length};
+}
+
+/* ---------------- 场景数据 ---------------- */
+const statics = {};
+function SM(k){ if(!statics[k]) statics[k]=new Mesh(); return statics[k]; }
+const draws = [];
+const dyn = [];
+function addDraw(meshGPU, model, mat, opts){
+  const o = Object.assign({mesh:meshGPU, model, mat, transparent:false, depthWrite:true, blend:'normal', tag:''}, opts||{});
+  draws.push(o); return o;
+}
+function addDyn(meshGPU, mat, update, opts){
+  const o = Object.assign({mesh:meshGPU, model:m4ident(), mat, transparent:false, depthWrite:true, blend:'normal', update}, opts||{});
+  dyn.push(o); draws.push(o); return o;
+}
+
+const MAT = {
+  stone:   {color:[0.36,0.345,0.335], rough:0.93, metal:0.0, detail:1.25},
+  stoneD:  {color:[0.245,0.235,0.235], rough:0.95, metal:0.0, detail:1.25},
+  stoneL:  {color:[0.44,0.415,0.395], rough:0.9,  metal:0.0, detail:1.1},
+  brass:   {color:[0.60,0.425,0.175], rough:0.36, metal:1.0, detail:0.7},
+  brassD:  {color:[0.335,0.235,0.105], rough:0.5,  metal:1.0, detail:0.7},
+  gold:    {color:[0.86,0.665,0.29],  rough:0.22, metal:1.0, detail:0.35},
+  bone:    {color:[0.855,0.795,0.665],rough:0.62, metal:0.0, detail:1.05},
+  boneD:   {color:[0.60,0.545,0.44],  rough:0.78, metal:0.0, detail:1.1},
+  boneHi:  {color:[0.94,0.905,0.815], rough:0.5,  metal:0.0, detail:0.8},
+  wood:    {color:[0.285,0.20,0.135], rough:0.82, metal:0.0, detail:1.35},
+  woodL:   {color:[0.385,0.275,0.175], rough:0.78, metal:0.0, detail:1.3},
+  paper:   {color:[0.80,0.755,0.655], rough:0.9,  metal:0.0, detail:0.85},
+  paperD:  {color:[0.60,0.545,0.44],  rough:0.92, metal:0.0, detail:0.9},
+  cloth:   {color:[0.32,0.235,0.255], rough:0.95, metal:0.0, detail:1.2},
+  moss:    {color:[0.245,0.375,0.29], rough:0.88, metal:0.0, detail:1.3},
+  verd:    {color:[0.245,0.42,0.395], rough:0.55, metal:0.55, detail:1.0},
+  iron:    {color:[0.20,0.205,0.225], rough:0.62, metal:1.0, detail:1.0},
+  dark:    {color:[0.055,0.06,0.075], rough:0.85, metal:0.0, detail:0.6},
+  books:   {color:[1,1,1], rough:0.86, metal:0.0, detail:0.65},
+  glass:   {color:[0.42,0.66,0.72], rough:0.1, metal:0.0, detail:0.25, opacity:0.30},
+  glowTeal:{color:[0.10,0.30,0.32], rough:0.4, metal:0.0, detail:0.2, emissive:[0.28,1.0,0.95], emissiveInt:1.55},
+  glowWarm:{color:[0.36,0.22,0.09], rough:0.4, metal:0.0, detail:0.2, emissive:[1.0,0.62,0.26], emissiveInt:1.9},
+  glowVio: {color:[0.22,0.14,0.32], rough:0.4, metal:0.0, detail:0.2, emissive:[0.62,0.42,1.0], emissiveInt:1.5},
+  glowSoft:{color:[0.9,0.85,0.7],  rough:0.9, metal:0.0, detail:0.2, emissive:[1.0,0.82,0.5], emissiveInt:0.55}
+};
+
+/* ================= 场景搭建 ================= */
+
+/* ---- 一、方形底座（固定骨架） ---- */
+function buildBase(){
+  const s = SM('stone'), sd = SM('stoneD'), sl = SM('stoneL'), br = SM('brass'), brd = SM('brassD'), gold = SM('gold');
+  addBox(s, 23.4, 0.85, 23.4, trs(0,0.425,0), [1,1,1], {top:0.9,bot:0.5});
+  addBox(sd, 22.3, 0.22, 22.3, trs(0,0.96,0), [1,1,1], {top:1.05,bot:0.6});
+  addBox(s, 21.2, 0.72, 21.2, trs(0,1.42,0), [1,1,1], {top:1.0,bot:0.62});
+  addBox(sd, 20.2, 0.16, 20.2, trs(0,1.86,0), [1,1,1], {top:1.1,bot:0.6});
+  addBox(sl, 19.6, 0.30, 19.6, trs(0,2.07,0), [1,1,1], {top:1.08,bot:0.7});
+  for(let i=0;i<7;i++){
+    const y = 0.12 + i*0.115;
+    const w = 23.4 - i*0.02;
+    const k = 0.72 + 0.24*Math.sin(i*1.7);
+    addBox(sd, w, 0.045, 0.06, trs(0,y, w/2-0.02), [k,k,k]);
+    addBox(sd, w, 0.045, 0.06, trs(0,y,-w/2+0.02), [k,k,k]);
+    addBox(sd, 0.06, 0.045, w, trs( w/2-0.02,y,0), [k,k,k]);
+    addBox(sd, 0.06, 0.045, w, trs(-w/2+0.02,y,0), [k,k,k]);
+  }
+  const rimY = 2.20;
+  for(const [x,z,w,d] of [[0,9.62,19.4,0.62],[0,-9.62,19.4,0.62],[9.62,0,0.62,19.4],[-9.62,0,0.62,19.4]]){
+    addBox(br, w,0.30,d, trs(x,rimY,z), [1,1,1], {top:1.18,bot:0.6});
+    addBox(brd, w*0.995,0.06,d*0.35, trs(x,rimY+0.17,z), [1,1,1]);
+  }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    addBox(gold, 1.15,0.36,1.15, trs(sx*9.62,rimY,sz*9.62), [1,1,1], {top:1.25,bot:0.6});
+    for(const [dx,dz] of [[-0.36,-0.36],[0.36,-0.36],[-0.36,0.36],[0.36,0.36]]){
+      addCyl(brd, 0.085,0.075,0.075,8, trs(sx*9.62+dx, rimY+0.20, sz*9.62+dz), [1,1,1]);
+    }
+  }
+  const ringR = 8.6;
+  for(let i=0;i<4;i++){
+    const a=i*PI/2;
+    addBox(brd, 2*ringR, 0.035, 0.10, trs(0,2.226,0, 0,a,0), [1,1,1]);
+    addBox(brd, 0.10, 0.035, 2*ringR, trs(0,2.226,0, 0,a+PI/4, 0), [0.9,0.9,0.9]);
+  }
+  for(let i=0;i<16;i++){
+    const a=i/16*TAU;
+    addBox(brd, 8.4,0.03,0.075, trs(Math.sin(a)*4.2,2.228,Math.cos(a)*4.2, 0,a,0), [0.85,0.85,0.85]);
+  }
+  for(let i=-8;i<=8;i++){
+    addBox(sd, 19.2,0.02,0.055, trs(0,2.222,i*1.12), [0.85,0.85,0.85]);
+    addBox(sd, 0.055,0.02,19.2, trs(i*1.12,2.222,0), [0.85,0.85,0.85]);
+  }
+  addBox(br, 5.2,1.35,0.16, trs(0,1.06,11.72), [1,1,1], {top:1.1,bot:0.85});
+  addBox(brd, 4.85,1.02,0.07, trs(0,1.06,11.83), [1,1,1]);
+  for(let i=0;i<11;i++){
+    const w = 0.22 + rnd()*0.85;
+    addBox(gold, w,0.055,0.03, trs(rr(-1.9,1.9), 1.06 + (i%4-1.5)*0.19, 11.875), [1,1,1]);
+  }
+  for(const [dx,dy] of [[-2.25,0.5],[2.25,0.5],[-2.25,-0.5],[2.25,-0.5]]){
+    addCyl(brd,0.115,0.10,0.09,10, trs(dx,1.06+dy,11.86, PI/2,0,0), [1,1,1]);
+  }
+  for(let i=0;i<20;i++){
+    const t=-9.2+i*0.97;
+    addCyl(brd,0.085,0.075,0.07,8, trs(t,1.88,10.13, PI/2,0,0), [1,1,1]);
+    addCyl(brd,0.085,0.075,0.07,8, trs(t,1.88,-10.13, PI/2,0,0), [1,1,1]);
+    addCyl(brd,0.085,0.075,0.07,8, trs(10.13,1.88,t, 0,0,PI/2), [1,1,1]);
+    addCyl(brd,0.085,0.075,0.07,8, trs(-10.13,1.88,t, 0,0,PI/2), [1,1,1]);
+  }
+  for(let i=0;i<26;i++){
+    const a=rr(0,TAU), r=rr(7.2,9.3);
+    const x=Math.sin(a)*r, z=Math.cos(a)*r;
+    addBox(sd, rr(0.5,1.9),0.028,rr(0.03,0.075), trs(x,2.232,z, 0,rr(0,TAU),0), [0.7,0.7,0.7]);
+    if(rnd()>0.55) addBox(sd, rr(0.35,1.1),0.028,rr(0.03,0.06), trs(x+rr(-0.6,0.6),2.232,z+rr(-0.6,0.6), 0,rr(0,TAU),0), [0.72,0.72,0.72]);
+  }
+  const peb = SM('stoneL');
+  for(let i=0;i<70;i++){
+    const a=rr(0,TAU), r=rr(6.6,9.4);
+    addBox(peb, rr(0.12,0.34),rr(0.08,0.2),rr(0.12,0.3), trs(Math.sin(a)*r,2.26,Math.cos(a)*r, 0,rr(0,TAU),0), [rr(0.8,1.15),rr(0.8,1.15),rr(0.8,1.15)]);
+  }
+  const moss = SM('moss');
+  for(let i=0;i<95;i++){
+    const a=rr(0,TAU), r=rr(8.0,9.55);
+    const x=Math.sin(a)*r, z=Math.cos(a)*r;
+    addSphere(moss, rr(0.09,0.24), 6,5, trs(x,2.24,z, 0,0,0, 1,rr(0.5,0.9),1), [rr(0.8,1.2),rr(0.8,1.2),rr(0.8,1.2)]);
+    if(rnd()>0.6) addCyl(moss, 0.022,0.008,rr(0.16,0.42),5, trs(x+rr(-0.15,0.15),2.38,z+rr(-0.15,0.15), rr(-0.3,0.3),0,rr(-0.3,0.3)), [1,1,1], {capTop:false});
+  }
+}
+
+/* ---- 二、木质甲板与台阶 ---- */
+function buildDeck(){
+  const w = SM('wood'), wl = SM('woodL'), brd = SM('brassD'), iro = SM('iron');
+  for(let i=0;i<22;i++){
+    const x=-6.6+i*0.63;
+    const c = 0.86 + 0.28*Math.sin(i*2.3);
+    addBox(w, 0.585,0.30,13.4, trs(x,2.42,0), [c,c,c], {top:1.1,bot:0.5});
+    addBox(wl, 0.045,0.02,13.3, trs(x+0.30,2.575,0), [0.8,0.8,0.8]);
+    for(let k=0;k<6;k++) addCyl(brd,0.028,0.024,0.022,5, trs(x+rr(-0.2,0.2),2.582,-6.2+k*2.4), [1,1,1]);
+  }
+  for(const [x,z,ww,dd] of [[0,6.85,13.9,0.36],[0,-6.85,13.9,0.36],[6.85,0,0.36,13.9],[-6.85,0,0.36,13.9]]){
+    addBox(wl, ww,0.46,dd, trs(x,2.48,z), [1,1,1], {top:1.12,bot:0.5});
+    addBox(brd, ww*1.005,0.07,dd*1.005, trs(x,2.72,z), [1,1,1]);
+  }
+  for(let i=0;i<4;i++){
+    addBox(wl, 4.2,0.22,0.72, trs(0,2.36-i*0.24, 7.25+i*0.72), [1,1,1], {top:1.12,bot:0.55});
+  }
+  for(const sx of [-1,1]) addBox(wl, 0.3,1.05,3.6, trs(sx*2.25,2.05,8.3), [0.92,0.92,0.92], {top:1.1,bot:0.5});
+  for(let i=0;i<=13;i++){
+    const t=-6.6+i*1.02;
+    for(const s of [[t,6.85],[t,-6.85]]){
+      addCyl(wl, 0.085,0.075,1.25,7, trs(s[0],3.34,s[1]), [1,1,1]);
+      addSphere(wl,0.10,7,6, trs(s[0],3.98,s[1]), [1,1,1]);
+    }
+    for(const s of [[6.85,t],[-6.85,t]]){
+      addCyl(wl, 0.085,0.075,1.25,7, trs(s[0],3.34,s[1]), [1,1,1]);
+      addSphere(wl,0.10,7,6, trs(s[0],3.98,s[1]), [1,1,1]);
+    }
+  }
+  for(const [x,z,ww,dd] of [[0,6.85,13.7,0.16],[0,-6.85,13.7,0.16],[6.85,0,0.16,13.7],[-6.85,0,0.16,13.7]]){
+    addBox(wl, ww,0.16,dd, trs(x,3.92,z), [1,1,1], {top:1.15,bot:0.7});
+    addBox(wl, ww*0.99,0.10,dd*0.99, trs(x,3.44,z), [0.9,0.9,0.9]);
+    addBox(brd, ww*0.995,0.045,dd*0.995, trs(x,3.02,z), [1,1,1]);
+  }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    addCyl(iro, 0.22,0.18,0.95,8, trs(sx*5.6,1.98,sz*5.6), [1,1,1]);
+  }
+}
+
+/* ---- 三、鲸骨（脊柱 / 肋骨 / 头骨 / 尾鳍） ---- */
+const SPINE = [
+  [-8.9,6.6,-6.5],[-7.0,8.7,-5.0],[-4.4,10.9,-2.9],[-1.0,12.3,-0.2],
+  [2.4,12.1,2.2],[5.4,10.7,4.4],[7.6,8.6,6.1],[9.2,6.3,7.4],[10.0,4.6,8.2]
+];
+function buildWhale(){
+  const bn = SM('bone'), bd = SM('boneD'), bh = SM('boneHi');
+  addTube(bn, SPINE, 0.46, 0.20, 10, m4ident(), [1,1,1], {nSeg:44});
+  for(let i=0;i<=30;i++){
+    const t=i/30;
+    const p=catmull(SPINE,t);
+    const p2=catmull(SPINE,Math.min(t+0.01,1));
+    const tan=vnorm(vsub(p2,p));
+    const ry=Math.atan2(tan[0],tan[2]);
+    const rx=-Math.asin(clamp(tan[1],-1,1));
+    const r = 0.52 - 0.30*t;
+    addCyl(bd, r*1.12, r*1.06, 0.30, 10, trs(p[0],p[1],p[2], rx,ry,0), [1,1,1], {capTop:true,capBot:true});
+    addSphere(bn, r*1.16, 8,6, trs(p[0],p[1],p[2], 0,ry,0, 1,0.72,1), [0.94,0.94,0.94]);
+    if(i%2===0 && i>2 && i<27){
+      const sp=vadd(p, [0, r*1.15, 0]);
+      addCyl(bh, 0.10,0.045,0.42,6, trs(sp[0],sp[1]+0.16,sp[2], 0,ry,0), [1,1,1]);
+    }
+  }
+  const vein = SPINE.map(p=>[p[0],p[1]+0.30,p[2]]);
+  addTube(SM('glowTeal'), vein, 0.115, 0.055, 7, m4ident(), [1,1,1], {nSeg:44});
+  for(let i=0;i<26;i++){
+    const t=i/25;
+    const p=catmull(vein,t);
+    addSphere(SM('glowTeal'), 0.10-0.05*t, 6,5, trs(p[0],p[1],p[2]), [1,1,1]);
+  }
+  const ribCount=13;
+  for(let i=0;i<ribCount;i++){
+    const t = 0.10 + i/(ribCount-1)*0.72;
+    const p = catmull(SPINE,t);
+    const p2 = catmull(SPINE,Math.min(t+0.02,1));
+    const tan = vnorm(vsub(p2,p));
+    const side = vnorm(vcross([0,1,0], tan));
+    const spread = 5.0 + Math.sin(t*PI)*3.0;
+    const drop = 8.4 + Math.sin(t*PI)*1.5;
+    const sizeK = 0.55 + Math.sin(t*PI)*0.62;
+    for(const s of [1,-1]){
+      const out = vmul(side, s);
+      const c0 = vadd(p, vmul(out,0.25));
+      const c1 = vadd(vadd(p, vmul(out, spread*0.36)), [0,-drop*0.20,0]);
+      const c2 = vadd(vadd(p, vmul(out, spread*0.80)), [0,-drop*0.62,0]);
+      const tip = vadd(vadd(p, vmul(out, spread)), [0,-drop*0.96,0]);
+      addTube(bn, [c0,c1,c2,tip], 0.235*sizeK, 0.075*sizeK, 8, m4ident(), [1,1,1], {nSeg:22});
+      addSphere(bd, 0.135*sizeK, 7,6, trs(tip[0],tip[1],tip[2]), [1,1,1]);
+      if(rnd()>0.45){
+        const mid = catmull([c0,c1,c2,tip], rr(0.25,0.75));
+        addSphere(SM('moss'), rr(0.09,0.19),6,5, trs(mid[0],mid[1],mid[2],0,0,0,1,rr(0.5,0.85),1), [rr(0.85,1.15),rr(0.85,1.15),rr(0.85,1.15)]);
+      }
+    }
+  }
+  const skull = m4mul(m4translate(-9.05,6.35,-6.75), m4mul(m4rotY(-0.62), m4rotX(0.30)));
+  addLathe(bn, [[0.02,-1.55],[0.55,-1.25],[1.02,-0.62],[1.28,0.10],[1.18,0.85],[0.86,1.42],[0.36,1.72],[0.02,1.80]], 16, m4mul(skull,m4scale(1.28,1.05,1.0)), [1,1,1]);
+  for(const s of [1,-1]){
+    const jaw = m4mul(skull, m4mul(m4translate(0,-0.62,s*0.72), m4mul(m4rotZ(0.12), m4rotX(s*0.16))));
+    addLathe(bd, [[0.02,-1.35],[0.30,-1.05],[0.42,-0.35],[0.36,0.55],[0.16,1.05],[0.02,1.15]], 10, m4mul(jaw,m4scale(0.62,1.0,0.52)), [1,1,1]);
+  }
+  for(const s of [1,-1]){
+    addSphere(SM('dark'), 0.42, 12,10, m4mul(skull, trs(0.62,0.42,s*1.02, 0,0,0, 1,1,0.72)), [1,1,1]);
+    addTorus(bd, 0.46, 0.11, 14,8, m4mul(skull, m4mul(m4translate(0.62,0.42,s*1.16), m4rotY(PI/2))), [1,1,1]);
+    addSphere(SM('glowTeal'), 0.185, 10,8, m4mul(skull, trs(0.62,0.42,s*1.04)), [1,1,1]);
+  }
+  for(let i=0;i<13;i++){
+    const x=-1.15+i*0.19;
+    addBox(bh, 0.055, 1.28-0.28*Math.abs(i-6)/6, 0.30, m4mul(skull, trs(x,-0.35,0.0, 0,0,rr(-0.12,0.12))), [1,1,1]);
+  }
+  for(let i=0;i<16;i++){
+    addSphere(SM('dark'), rr(0.045,0.10), 6,5, m4mul(skull, trs(rr(-1.1,1.1),rr(-0.7,1.3),rr(-1.05,1.05))), [0.8,0.8,0.8]);
+  }
+  const tail = catmull(SPINE,1.0);
+  for(const s of [1,-1]){
+    const f = m4mul(m4translate(tail[0],tail[1],tail[2]), m4mul(m4rotY(-0.85), m4rotZ(s*0.42)));
+    addLathe(bn, [[0.02,-2.3],[0.34,-1.5],[0.52,-0.4],[0.42,0.7],[0.16,1.5],[0.02,1.85]], 12,
+      m4mul(f, m4mul(m4scale(0.30,1.0,1.15), m4rotX(PI/2))), [1,1,1]);
+  }
+  const iro = SM('iron');
+  for(let i=0;i<3;i++){
+    const p = catmull(SPINE, 0.16+i*0.09);
+    const len = 2.1+i*0.55;
+    for(let k=0;k<12;k++){
+      addTorus(iro, 0.115,0.035, 8,6, trs(p[0],p[1]-0.35-k*len/12,p[2], 0,0,(k%2)*PI/2), [1,1,1]);
+    }
+    addSphere(SM('glowVio'), 0.22, 10,8, trs(p[0],p[1]-0.42-len,p[2]), [1,1,1]);
+    addTorus(SM('brassD'), 0.32,0.055, 14,8, trs(p[0],p[1]-0.30-len,p[2], PI/2,0,0), [1,1,1]);
+  }
+}
+
+/* ---- 四、书架与藏书 ---- */
+function buildShelves(){
+  const w = SM('wood'), wl = SM('woodL'), brd = SM('brassD'), bk = SM('books'), gold = SM('gold');
+  const bookCols = [
+    [0.55,0.22,0.20],[0.20,0.42,0.42],[0.66,0.50,0.24],[0.24,0.30,0.52],[0.48,0.22,0.40],
+    [0.68,0.62,0.48],[0.28,0.52,0.34],[0.72,0.36,0.22],[0.34,0.26,0.22],[0.80,0.72,0.58]
+  ];
+  const shelfDefs = [
+    {x:-5.55,z:0,ry:PI/2,w:7.0},{x:5.55,z:0,ry:PI/2,w:7.0},
+    {x:0,z:-5.55,ry:0,w:7.0},{x:0,z:5.55,ry:0,w:7.0},
+    {x:-5.4,z:-5.4,ry:PI/4,w:2.6},{x:5.4,z:5.4,ry:-PI*3/4,w:2.6}
+  ];
+  for(const sd of shelfDefs){
+    const m0 = trs(sd.x, 2.62, sd.z, 0,sd.ry,0);
+    const W=sd.w, D=0.62, H=3.35;
+    addBox(w, W,0.16,D, m4mul(m0,trs(0,0.08,0)), [1,1,1], {top:1.15,bot:0.55});
+    for(const sx of [-1,1]) addBox(w, 0.16,H,D*0.98, m4mul(m0,trs(sx*W/2, H/2, 0)), [1,1,1], {top:1.1,bot:0.6});
+    addBox(wl, W,0.12,D*1.06, m4mul(m0,trs(0,H,0)), [1,1,1], {top:1.18,bot:0.6});
+    addBox(brd, W*1.01,0.05,D*1.08, m4mul(m0,trs(0,H+0.09,0)), [1,1,1]);
+    for(let s=1;s<=4;s++){
+      const y = s*(H-0.2)/5;
+      addBox(wl, W-0.16,0.10,D*0.92, m4mul(m0,trs(0,y,0)), [0.95,0.95,0.95], {top:1.12,bot:0.55});
+      let cursor = -W/2+0.16;
+      while(cursor < W/2-0.28){
+        const bw = rr(0.12,0.26), bh2 = rr(0.52,0.98), bd2 = rr(0.32,0.46);
+        const c = bookCols[Math.floor(rnd()*bookCols.length)];
+        const tilt = rnd()>0.87 ? rr(-0.22,0.22) : 0;
+        const mB = m4mul(m0, trs(cursor+bw/2, y+0.05+bh2/2, rr(-0.04,0.04), 0,rr(-0.06,0.06),tilt));
+        addBox(bk, bw,bh2,bd2, mB, [c[0]*rr(0.85,1.15),c[1]*rr(0.85,1.15),c[2]*rr(0.85,1.15)], {top:1.08,bot:0.7});
+        if(rnd()>0.72) addBox(gold, bw*0.62,0.032,bd2*1.01, m4mul(mB,trs(0,bh2*0.18,0)), [0.85,0.85,0.85]);
+        if(rnd()>0.8) addBox(gold, bw*0.62,0.032,bd2*1.01, m4mul(mB,trs(0,-bh2*0.22,0)), [0.85,0.85,0.85]);
+        cursor += bw + rr(0.005,0.03);
+      }
+    }
+    for(let k=1;k<3;k++){
+      addBox(w, 0.075,H-0.1,D*0.9, m4mul(m0,trs(-W/2+k*W/3, (H-0.1)/2, 0)), [0.95,0.95,0.95]);
+    }
+  }
+}
+
+/* ---- 五、陈设道具 ---- */
+function buildProps(){
+  const w = SM('wood'), wl = SM('woodL'), brd = SM('brassD'), br = SM('brass'), gold = SM('gold'),
+        ir = SM('iron'), pa = SM('paper'), pd = SM('paperD'), gl1 = SM('glass'), st = SM('stone'),
+        gw = SM('glowWarm'), gt = SM('glowTeal'), gv = SM('glowVio'), cl = SM('cloth');
+
+  addBox(wl, 3.5,0.18,2.0, trs(0,3.28,0.2), [1,1,1], {top:1.15,bot:0.6});
+  addBox(br, 3.56,0.055,2.06, trs(0,3.385,0.2), [1,1,1]);
+  for(const sx of [-1,1]) for(const sz of [-1,1])
+    addCyl(w, 0.115,0.09,1.28,8, trs(sx*1.45,2.66,0.2+sz*0.72), [1,1,1]);
+  addBox(w, 2.9,0.09,0.14, trs(0,2.62,0.2), [0.9,0.9,0.9]);
+  addCyl(brd, 0.11,0.10,0.085,10, trs(-1.05,3.44,0.62), [1,1,1]);
+  addCyl(gw, 0.035,0.028,0.30,6, trs(-1.05,3.62,0.62), [1,1,1]);
+  addSphere(gw, 0.085, 10,8, trs(-1.05,3.80,0.62), [1,1,1]);
+  addBox(pa, 1.05,0.055,1.42, trs(-0.18,3.42,0.22, 0,0.16,0), [1,1,1], {top:1.12,bot:0.7});
+  for(const s of [1,-1])
+    addBox(pa, 0.53,0.035,1.40, trs(-0.18+s*0.28,3.46,0.22, 0,0.16, s*0.115), [1.05,1.05,1.05]);
+  for(let i=0;i<22;i++){
+    const s = i%2?1:-1;
+    addBox(pd, rr(0.28,0.42),0.006,0.022, trs(-0.18+s*0.28+rr(-0.06,0.06),3.482,0.22-0.62+Math.floor(i/2)*0.13, 0,0.16,s*0.115), [1,1,1]);
+  }
+  addBox(gold, 0.16,0.02,0.42, trs(-0.18,3.492,0.22, 0,0.16,0), [1,1,1]);
+  addCyl(SM('dark'), 0.10,0.115,0.16,10, trs(0.82,3.48,0.68), [1,1,1]);
+  addCyl(gold, 0.075,0.075,0.05,10, trs(0.82,3.585,0.68), [1,1,1]);
+  addCyl(pa, 0.018,0.006,0.72,6, trs(0.86,3.86,0.66, 0.42,0,0.30), [1,1,1], {capTop:false});
+  for(let i=0;i<7;i++) addBox(pa, 0.11,0.006,0.02, trs(0.86+Math.sin(i*0.6)*0.05,3.62+i*0.075,0.66+Math.cos(i*0.6)*0.05, 0.42,0,0.30), [0.95,0.95,0.95]);
+  for(let i=0;i<18;i++){
+    addBox(pa, rr(0.28,0.52),0.012,rr(0.34,0.56), trs(rr(-1.5,1.5),3.42+rr(0,0.06),rr(-0.65,1.05), 0,rr(0,TAU),0), [rr(0.9,1.1),rr(0.9,1.1),rr(0.9,1.1)]);
+  }
+  for(const [x,z,h] of [[1.42,-0.42,0.34],[1.22,-0.68,0.24],[1.58,-0.72,0.44]]){
+    addCyl(br, 0.10,0.075,0.06,10, trs(x,3.44,z), [1,1,1]);
+    addCyl(brd, 0.035,0.03,h,8, trs(x,3.47+h/2,z), [1,1,1]);
+    addCyl(SM('glowSoft'), 0.055,0.05,h*0.78,8, trs(x,3.47+h*0.62,z), [1,1,1]);
+    addSphere(gw, 0.062, 8,6, trs(x,3.50+h*1.02,z, 0,0,0, 1,1.85,1), [1,1,1]);
+    for(let k=0;k<3;k++) addSphere(SM('glowSoft'), 0.035,6,5, trs(x+rr(-0.05,0.05),3.50+h*rr(0.2,0.8),z+rr(-0.05,0.05),0,0,0,1,rr(1.2,2.6),1), [1,1,1]);
+  }
+  addCyl(brd, 0.42,0.36,0.12,12, trs(-3.3,2.62,-3.2), [1,1,1]);
+  addCyl(br, 0.075,0.065,1.35,10, trs(-3.3,3.32,-3.2), [1,1,1]);
+  addSphere(SM('dark'), 0.62, 18,14, trs(-3.3,4.28,-3.2), [1,1,1]);
+  for(let i=0;i<7;i++){
+    addTorus(gold, 0.68+0.02*i, 0.028, 24,8, trs(-3.3,4.28,-3.2, rr(0,PI), rr(0,PI), rr(0,PI)), [1,1,1]);
+  }
+  addSphere(gt, 0.145, 12,10, trs(-3.3,4.28,-3.2), [1,1,1]);
+
+  const tp = trs(3.9,2.62,-3.6, 0,-0.55,0);
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+0.4;
+    addCyl(w, 0.065,0.05,2.05,7, m4mul(tp,trs(Math.sin(a)*0.62,1.02,Math.cos(a)*0.62, Math.cos(a)*0.24,0,-Math.sin(a)*0.24)), [1,1,1]);
+  }
+  addCyl(brd, 0.22,0.18,0.16,12, m4mul(tp,trs(0,2.02,0)), [1,1,1]);
+  const tubeM = m4mul(tp, trs(0,2.32,0, -0.62,0,0));
+  addCyl(br, 0.22,0.185,1.85,14, tubeM, [1,1,1]);
+  addCyl(gold, 0.265,0.245,0.28,14, m4mul(tubeM,trs(0,1.02,0)), [1,1,1]);
+  addCyl(brd, 0.30,0.285,0.12,14, m4mul(tubeM,trs(0,0.96,0)), [1,1,1]);
+  addCyl(SM('dark'), 0.155,0.155,0.06,14, m4mul(tubeM,trs(0,1.16,0)), [1,1,1]);
+  addCyl(SM('glass'), 0.135,0.135,0.03,14, m4mul(tubeM,trs(0,1.185,0)), [1,1,1]);
+  addCyl(brd, 0.075,0.065,0.32,10, m4mul(tubeM,trs(0,-1.02,0)), [1,1,1]);
+  for(let i=0;i<3;i++) addTorus(gold, 0.225,0.026, 16,7, m4mul(tubeM,trs(0,-0.6+i*0.6,0)), [1,1,1]);
+
+  const jarSpots = [[-4.2,2.62,3.6],[-3.55,2.62,4.05],[-2.9,2.62,3.72],[4.5,2.62,3.1]];
+  for(let i=0;i<jarSpots.length;i++){
+    const [x,y,z] = jarSpots[i];
+    const h = rr(0.72,1.15), r = rr(0.20,0.30);
+    addCyl(brd, r*1.22,r*1.14,0.10,12, trs(x,y+0.05,z), [1,1,1]);
+    addCyl(gl1, r,r*0.94,h,14, trs(x,y+0.12+h/2,z), [1,1,1], {capTop:false});
+    addCyl(br, r*1.10,r*1.10,0.10,12, trs(x,y+0.16+h,z), [1,1,1]);
+    addSphere(i%2?gt:gv, r*0.52, 12,10, trs(x,y+0.16+h*0.5,z, 0,0,0, 1,rr(1.1,1.7),1), [1,1,1]);
+    for(let k=0;k<5;k++) addSphere(i%2?gt:gv, 0.032,6,5, trs(x+rr(-r*0.5,r*0.5),y+0.2+h*rr(0.2,0.9),z+rr(-r*0.5,r*0.5)), [1,1,1]);
+  }
+
+  for(const [x,z,ry,s] of [[-4.6,-4.1,0.4,1],[4.35,-4.55,-0.7,0.85],[-5.0,1.7,1.2,0.9],[5.05,1.25,0.25,1.1],[2.6,5.0,-0.4,0.8]]){
+    addBox(w, 1.05*s,0.86*s,1.05*s, trs(x,2.62+0.43*s,z, 0,ry,0), [1,1,1], {top:1.12,bot:0.6});
+    for(const yy of [-0.28,0.28]) addBox(brd, 1.10*s,0.075,1.10*s, trs(x,2.62+0.43*s+yy*s*0.86,z, 0,ry,0), [1,1,1]);
+    for(const [dx,dz] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]])
+      addCyl(brd, 0.055,0.05,0.05,7, trs(x+dx*s,2.62+0.86*s,z+dz*s), [1,1,1]);
+  }
+  for(const [x,z,r,h] of [[-4.9,-2.2,0.52,1.05],[4.9,-2.35,0.46,0.92],[-2.2,-5.0,0.42,0.8]]){
+    addCyl(w, r,r*0.94,h,14, trs(x,2.62+h/2,z), [1,1,1]);
+    for(const yy of [-0.3,0,0.3]) addTorus(brd, r*1.01,0.038, 18,7, trs(x,2.62+h/2+yy*h,z), [1,1,1]);
+    addCyl(w, r*0.96,r*0.96,0.06,14, trs(x,2.62+h+0.02,z), [1,1,1], {capBot:false});
+  }
+  for(let i=0;i<7;i++){
+    const x=rr(-5,5), z=rr(-5,5);
+    addSphere(cl, rr(0.26,0.38), 10,8, trs(x,2.72,z, 0,rr(0,TAU),0, 1,rr(0.75,1.05),1), [rr(0.85,1.15),rr(0.85,1.15),rr(0.85,1.15)]);
+    addCyl(cl, 0.055,0.03,0.30,6, trs(x,2.62,z), [1,1,1], {capTop:false});
+  }
+  for(let i=0;i<12;i++){
+    const x=rr(-5,5), z=rr(-5,5), n=rint(3,7);
+    for(let k=0;k<n;k++){
+      const c = [[0.55,0.22,0.20],[0.20,0.42,0.42],[0.66,0.50,0.24],[0.24,0.30,0.52],[0.48,0.22,0.40]][Math.floor(rnd()*5)];
+      addBox(SM('books'), rr(0.46,0.72),rr(0.075,0.13),rr(0.34,0.52), trs(x+rr(-0.09,0.09),2.62+0.07+k*0.125,z+rr(-0.09,0.09), 0,rr(0,TAU),0), c, {top:1.1,bot:0.7});
+    }
+  }
+  for(let i=0;i<16;i++){
+    const x=rr(-5.4,5.4), z=rr(-5.4,5.4);
+    addCyl(pa, 0.085,0.085,rr(0.42,0.78),8, trs(x,2.70,z, PI/2,rr(0,TAU),0), [1,1,1]);
+    addCyl(pd, 0.10,0.10,0.05,8, trs(x,2.70,z, PI/2,rr(0,TAU),0), [1,1,1]);
+  }
+  for(const [x,z,ry] of [[-6.35,6.35,0.75],[6.35,-6.35,-2.4]]){
+    addBox(st, 1.25,0.36,1.25, trs(x,2.40,z, 0,ry,0), [1,1,1], {top:1.15,bot:0.6});
+    addBox(st, 1.02,0.22,1.02, trs(x,2.68,z, 0,ry,0), [1,1,1], {top:1.15,bot:0.6});
+    addLathe(st, [[0.42,0],[0.36,0.55],[0.30,1.15],[0.34,1.55],[0.22,1.95],[0.02,2.02]], 12, trs(x,2.78,z, 0,ry,0), [1,1,1]);
+    addSphere(st, 0.30, 12,10, trs(x,4.92,z), [1,1,1]);
+    addBox(st, 0.16,0.62,0.22, trs(x+Math.sin(ry+1.2)*0.36,4.32,z+Math.cos(ry+1.2)*0.36, 0,ry,0), [1,1,1]);
+    addBox(st, 0.16,0.62,0.22, trs(x+Math.sin(ry-1.2)*0.36,4.32,z+Math.cos(ry-1.2)*0.36, 0,ry,0), [1,1,1]);
+    for(const s of [-1,1]) addSphere(SM('glowTeal'), 0.055,8,6, trs(x+Math.sin(ry)*0.28+s*Math.cos(ry)*0.12,5.0,z+Math.cos(ry)*0.28-s*Math.sin(ry)*0.12), [1,1,1]);
+    for(let k=0;k<16;k++){
+      const a=k*0.82, rr2=0.36;
+      addSphere(SM('moss'), 0.075,6,5, trs(x+Math.sin(a)*rr2,2.95+k*0.115,z+Math.cos(a)*rr2, 0,0,0,1,rr(0.6,1.1),1), [1,1,1]);
+    }
+    for(let k=0;k<10;k++){
+      const a=k*1.15;
+      addSphere(SM('glowTeal'), 0.038,6,5, trs(x+Math.sin(a)*0.38,3.1+k*0.16,z+Math.cos(a)*0.38), [1,1,1]);
+    }
+  }
+  addCyl(brd, 0.035,0.03,0.55,7, trs(-6.6,3.62,0), [1,1,1]);
+  addLathe(br, [[0.02,0],[0.10,0.02],[0.22,0.16],[0.30,0.36],[0.33,0.50],[0.30,0.54]], 14, trs(-6.6,3.05,0), [1,1,1]);
+  addSphere(brd, 0.085,8,6, trs(-6.6,2.92,0), [1,1,1]);
+  for(let i=0;i<3;i++){
+    const x=rr(-4,4), z=rr(-4,4);
+    for(let k=0;k<4;k++) addTorus(SM('paperD'), 0.30-k*0.035, 0.042, 18,7, trs(x,2.68+k*0.055,z, 0,rr(0,TAU),0), [1,1,1]);
+  }
+  addCyl(brd, 1.35,1.28,0.14,24, trs(0,2.62,-3.5), [1,1,1]);
+  addCyl(SM('glass'), 1.24,1.24,0.045,24, trs(0,2.71,-3.5), [1,1,1]);
+  addTorus(gold, 1.30,0.055, 26,8, trs(0,2.735,-3.5), [1,1,1]);
+  for(let i=0;i<70;i++){
+    const a=rr(0,TAU), r=Math.sqrt(rnd())*1.12;
+    addSphere(SM('glowTeal'), rr(0.018,0.042), 6,5, trs(Math.sin(a)*r,2.745,-3.5+Math.cos(a)*r), [1,1,1]);
+  }
+  for(let i=0;i<9;i++){
+    const a0=rr(0,TAU), r0=rr(0.3,1.1), a1=a0+rr(0.3,1.2), r1=rr(0.3,1.1);
+    const dx=Math.sin(a1)*r1-Math.sin(a0)*r0, dz=Math.cos(a1)*r1-Math.cos(a0)*r0;
+    addBox(SM('glowTeal'), 0.018,0.012,Math.hypot(dx,dz),
+      trs((Math.sin(a0)*r0+Math.sin(a1)*r1)/2,2.748,-3.5+(Math.cos(a0)*r0+Math.cos(a1)*r1)/2, 0, Math.atan2(dx,dz),0), [1,1,1]);
+  }
+  const lampSpots = [[-3.2,7.15,-1.6],[3.15,7.55,1.35],[0.2,8.35,-4.0],[-0.4,6.55,4.35]];
+  for(const [x,y,z] of lampSpots){
+    for(let k=0;k<16;k++) addTorus(ir, 0.075,0.024, 8,6, trs(x,y+1.55+k*0.145,z, 0,0,(k%2)*PI/2), [1,1,1]);
+    addCyl(brd, 0.20,0.16,0.10,10, trs(x,y+0.24,z), [1,1,1]);
+    addLathe(br, [[0.19,0],[0.27,0.12],[0.30,0.34],[0.26,0.56],[0.18,0.66],[0.19,0.70]], 12, trs(x,y-0.36,z), [1,1,1]);
+    addSphere(gw, 0.185, 12,10, trs(x,y-0.02,z), [1,1,1]);
+    addCyl(brd, 0.10,0.13,0.09,10, trs(x,y-0.42,z), [1,1,1]);
+    for(let i=0;i<6;i++){
+      const a=i/6*TAU;
+      addCyl(br, 0.018,0.018,0.62,5, trs(x+Math.sin(a)*0.245,y-0.02,z+Math.cos(a)*0.245), [1,1,1]);
+    }
+    addBox(pa, 0.16,0.006,0.22, trs(x,y-0.60,z, 0,rr(0,TAU),0), [1,1,1]);
+    addBox(pa, 0.16,0.006,0.22, trs(x,y-0.72,z, 0,rr(0,TAU),0), [1,1,1]);
+  }
+  for(const [x,z] of [[-6.05,-1.2],[6.05,2.4],[-1.4,6.05],[2.2,-6.05]]){
+    addCyl(br, 0.30,0.24,0.12,12, trs(x,2.68,z), [1,1,1]);
+    addCyl(brd, 0.065,0.055,1.42,10, trs(x,3.42,z), [1,1,1]);
+    addCyl(br, 0.17,0.12,0.10,12, trs(x,4.16,z), [1,1,1]);
+    addCyl(SM('glowSoft'), 0.085,0.075,0.34,10, trs(x,4.36,z), [1,1,1]);
+    addSphere(gw, 0.095, 10,8, trs(x,4.58,z, 0,0,0, 1,1.9,1), [1,1,1]);
+  }
+}
+
+/* ---- 六、漂浮的书页、钥匙、发光藤蔓、碎岩 ---- */
+function buildFloating(){
+  const gm = SM('gold'), gt = SM('glowTeal'), moss = SM('moss'), brd = SM('brassD');
+  for(let i=0;i<150;i++){
+    const t = rr(0.08,0.95);
+    const p = catmull(SPINE,t);
+    const a = rr(0,TAU), r = rr(1.0,3.4);
+    const x = p[0]+Math.sin(a)*r, y = p[1]-rr(0.2,2.6), z = p[2]+Math.cos(a)*r;
+    if(y<2.9) continue;
+    addSphere(moss, rr(0.055,0.135), 6,5, trs(x,y,z, 0,0,0, 1,rr(0.6,1.2),1), [rr(0.85,1.2),rr(0.85,1.2),rr(0.85,1.2)]);
+    if(rnd()>0.62) addSphere(gt, rr(0.028,0.062), 6,5, trs(x+rr(-0.1,0.1),y+rr(-0.1,0.1),z+rr(-0.1,0.1)), [1,1,1]);
+    if(rnd()>0.72) addCyl(moss, 0.018,0.008,rr(0.22,0.6),5, trs(x,y-0.16,z, rr(-0.7,0.7),0,rr(-0.7,0.7)), [1,1,1], {capTop:false});
+  }
+
+  /* 动态书页（注意：材质必须是 MAT，而不是 SM() 网格） */
+  const pageMesh = new Mesh();
+  addBox(pageMesh, 0.62,0.012,0.82, m4ident(), [1,1,1], {top:1.15,bot:0.6});
+  for(let i=0;i<10;i++) addBox(pageMesh, 0.42,0.004,0.028, trs(rr(-0.08,0.08),0.009,-0.32+i*0.072), [0.86,0.86,0.86]);
+  const pageGPU = finish(pageMesh);
+  for(let i=0;i<26;i++){
+    const a=rr(0,TAU), r=rr(2.2,7.6);
+    const base=[Math.sin(a)*r, rr(4.2,11.0), Math.cos(a)*r];
+    const ph=rr(0,TAU), sp=rr(0.25,0.7), sc=rr(0.6,1.25);
+    const pmat = rnd()>0.75 ? MAT.paperD : MAT.paper;
+    addDyn(pageGPU, pmat, (t,o)=>{
+      const y = base[1] + Math.sin(t*sp+ph)*0.85;
+      const x = base[0] + Math.sin(t*sp*0.62+ph*1.7)*0.75;
+      const z = base[2] + Math.cos(t*sp*0.53+ph*1.2)*0.75;
+      o.model = trs(x,y,z, Math.sin(t*0.42+ph)*0.55, t*sp*0.42+ph, Math.cos(t*0.37+ph*1.4)*0.45, sc,sc,sc);
+    });
+  }
+
+  const bookMesh = new Mesh();
+  for(const s of [1,-1]) addBox(bookMesh, 0.46,0.028,0.62, trs(s*0.235,0,0, 0,0,s*0.28), [1,1,1], {top:1.12,bot:0.55});
+  addBox(bookMesh, 0.075,0.075,0.62, trs(0,-0.022,0), [0.9,0.9,0.9]);
+  const bookGPU = finish(bookMesh);
+  const bookCols = [[0.55,0.22,0.20],[0.20,0.42,0.42],[0.66,0.50,0.24],[0.24,0.30,0.52],[0.48,0.22,0.40]];
+  for(let i=0;i<12;i++){
+    const a=rr(0,TAU), r=rr(1.6,6.4);
+    const base=[Math.sin(a)*r, rr(4.6,10.2), Math.cos(a)*r];
+    const ph=rr(0,TAU), sp=rr(0.22,0.55), sc=rr(0.65,1.1);
+    const c = bookCols[i%bookCols.length];
+    const bmat = {color:[c[0],c[1],c[2]], rough:0.85, metal:0.0, detail:0.65};
+    addDyn(bookGPU, bmat, (t,o)=>{
+      o.model = trs(base[0]+Math.sin(t*sp*0.7+ph)*0.7, base[1]+Math.sin(t*sp+ph)*0.65, base[2]+Math.cos(t*sp*0.6+ph)*0.7,
+        Math.sin(t*0.5+ph)*0.28, t*sp*0.55+ph, Math.cos(t*0.42+ph)*0.22, sc,sc,sc);
+    });
+  }
+
+  const keyMesh = new Mesh();
+  addTorus(keyMesh, 0.14,0.038, 12,7, m4ident(), [1,1,1]);
+  addBox(keyMesh, 0.055,0.055,0.52, trs(0,0,0.36), [1,1,1]);
+  addBox(keyMesh, 0.16,0.05,0.055, trs(0,0,0.56), [1,1,1]);
+  addBox(keyMesh, 0.11,0.05,0.055, trs(0,0,0.44), [1,1,1]);
+  const keyGPU = finish(keyMesh);
+  const keyMat = {color:[0.80,0.60,0.26], rough:0.28, metal:1.0, detail:0.5};
+  for(let i=0;i<14;i++){
+    const a=rr(0,TAU), r=rr(1.4,6.8);
+    const base=[Math.sin(a)*r, rr(4.4,10.4), Math.cos(a)*r];
+    const ph=rr(0,TAU), sp=rr(0.3,0.8), sc=rr(0.55,1.05);
+    addDyn(keyGPU, keyMat, (t,o)=>{
+      o.model = trs(base[0]+Math.sin(t*sp*0.8+ph)*0.55, base[1]+Math.sin(t*sp*0.9+ph*1.3)*0.7, base[2]+Math.cos(t*sp*0.7+ph)*0.55,
+        Math.sin(t*0.6+ph)*0.6, t*sp*0.8+ph, Math.cos(t*0.5+ph*1.2)*0.5, sc,sc,sc);
+    });
+  }
+
+  for(let i=0;i<3;i++){
+    const ringMesh = new Mesh();
+    addTorus(ringMesh, 1.42-i*0.30, 0.052, 32,10, m4ident(), [1,1,1]);
+    for(let k=0;k<12;k++){
+      const a=k/12*TAU;
+      addSphere(ringMesh, 0.062, 7,6, trs(Math.cos(a)*(1.42-i*0.30), 0, Math.sin(a)*(1.42-i*0.30)), [1,1,1]);
+    }
+    const gpu = finish(ringMesh);
+    const rmat = (i===2) ? MAT.gold : MAT.brass;
+    addDyn(gpu, rmat, (t,o)=>{
+      o.model = trs(0,9.25,0, Math.sin(t*0.16+i*1.5)*0.85 + i*0.7, t*(0.11+i*0.055)*(i%2?-1:1), Math.cos(t*0.13+i)*0.85);
+    });
+  }
+  const coreMesh = new Mesh();
+  addSphere(coreMesh, 0.46, 18,14, m4ident(), [1,1,1]);
+  addDyn(finish(coreMesh), MAT.glowTeal, (t,o)=>{
+    const k = 1+0.045*Math.sin(t*1.6);
+    o.model = trs(0,9.25,0, 0,t*0.2,0, k,k,k);
+  });
+  const haloMesh = new Mesh();
+  addTorus(haloMesh, 2.15,0.032, 44,8, m4ident(), [1,1,1]);
+  addDyn(finish(haloMesh), MAT.glowTeal, (t,o)=>{ o.model = trs(0,9.25,0, 1.1, t*0.09, 0.35); });
+
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU;
+    addCyl(SM('iron'), 0.028,0.028, 3.4, 6, trs(Math.sin(a)*0.34,11.25,Math.cos(a)*0.34), [1,1,1]);
+    addTorus(brd, 0.11,0.03, 9,6, trs(Math.sin(a)*0.34,12.9,Math.cos(a)*0.34, PI/2,0,0), [1,1,1]);
+  }
+
+  const rockMesh = new Mesh();
+  addBox(rockMesh, 1.0,0.95,0.92, m4ident(), [1,1,1], {top:1.15,bot:0.55});
+  addBox(rockMesh, 0.72,0.55,0.68, trs(0.22,0.62,-0.16, 0.2,0.5,0.15), [1.02,1.02,1.02]);
+  addBox(rockMesh, 0.52,0.42,0.5, trs(-0.3,-0.62,0.24, 0.35,-0.4,0.2), [0.86,0.86,0.86]);
+  const rockGPU = finish(rockMesh);
+  const rockPos = [[-8.9,9.4,3.2],[8.6,11.2,-3.4],[-3.2,13.2,7.6],[6.2,6.4,-7.9]];
+  for(let i=0;i<rockPos.length;i++){
+    const p = rockPos[i], sc = rr(0.55,1.15);
+    addDyn(rockGPU, MAT.stoneD, (t,o)=>{
+      const y = p[1] + Math.sin(t*0.28+i*1.7)*0.42;
+      o.model = trs(p[0],y,p[2], Math.sin(t*0.13+i)*0.12, t*0.055*(i%2?-1:1)+i, Math.cos(t*0.11+i*2.1)*0.12, sc,sc,sc);
+    });
+    for(let k=0;k<6;k++){
+      const a=k/6*TAU;
+      addCyl(SM('moss'), 0.045,0.016, rr(0.7,1.7), 5, trs(p[0]+Math.sin(a)*0.45, p[1]-0.9-rr(0,0.5), p[2]+Math.cos(a)*0.45, rr(-0.25,0.25),0,rr(-0.25,0.25)), [1,1,1], {capTop:false});
+    }
+    for(let k=0;k<12;k++){
+      const a=rr(0,TAU), r=rr(0.2,0.75);
+      addSphere(SM('glowTeal'), rr(0.035,0.075), 6,5, trs(p[0]+Math.sin(a)*r, p[1]+rr(-0.7,0.7), p[2]+Math.cos(a)*r), [1,1,1]);
+    }
+    for(let k=0;k<26;k++){
+      const a=rr(0,TAU), r=rr(0.15,0.9);
+      addSphere(SM('moss'), rr(0.07,0.18), 6,5, trs(p[0]+Math.sin(a)*r, p[1]+rr(-0.55,0.85), p[2]+Math.cos(a)*r, 0,0,0,1,rr(0.5,1.0),1), [1,1,1]);
+    }
+  }
+}
+
+/* ---- 七、尘埃与萤火 ---- */
+const dustData = (function(){
+  const N=1500;
+  const pos=new Float32Array(N*3), data=new Float32Array(N*4);
+  for(let i=0;i<N;i++){
+    const a=rr(0,TAU), r=Math.sqrt(rnd())*11.0;
+    pos[i*3]=Math.sin(a)*r; pos[i*3+1]=rr(0,15.5); pos[i*3+2]=Math.cos(a)*r;
+    data[i*4]=rr(0,TAU);
+    data[i*4+1]=rr(0.55,2.6)*(rnd()>0.93?2.4:1);
+    data[i*4+2]=rr(0.12,0.62);
+    data[i*4+3]=rnd()>0.66?1:0;
+  }
+  return {pos,data,N};
+})();
+let dustVAO=null;
+function initDust(){
+  dustVAO = gl.createVertexArray();
+  gl.bindVertexArray(dustVAO);
+  const b1=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b1);
+  gl.bufferData(gl.ARRAY_BUFFER, dustData.pos, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+  const b2=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b2);
+  gl.bufferData(gl.ARRAY_BUFFER, dustData.data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);
+  gl.bindVertexArray(null);
+}
+
+/* ================= 构建 ================= */
+buildBase();
+buildDeck();
+buildWhale();
+buildShelves();
+buildProps();
+buildFloating();
+initDust();
+
+const staticMats = {
+  stone:MAT.stone, stoneD:MAT.stoneD, stoneL:MAT.stoneL,
+  brass:MAT.brass, brassD:MAT.brassD, gold:MAT.gold,
+  bone:MAT.bone, boneD:MAT.boneD, boneHi:MAT.boneHi,
+  wood:MAT.wood, woodL:MAT.woodL, paper:MAT.paper, paperD:MAT.paperD,
+  cloth:MAT.cloth, moss:MAT.moss, verd:MAT.verd, iron:MAT.iron, dark:MAT.dark,
+  books:MAT.books, glass:MAT.glass,
+  glowTeal:MAT.glowTeal, glowWarm:MAT.glowWarm, glowVio:MAT.glowVio, glowSoft:MAT.glowSoft
+};
+for(const k in statics){
+  const m = staticMats[k]||MAT.stone;
+  addDraw(finish(statics[k]), m4ident(), m, {transparent: !!m.opacity, depthWrite: !m.opacity});
+}
+
+/* 辉光公告板 */
+const glowList = [];
+function addGlow(x,y,z,size,color,inten){ glowList.push({pos:[x,y,z], size, color, inten}); }
+addGlow(0,7.2,0.2, 9.5, [1.0,0.62,0.28], 0.20);
+addGlow(-8.9,6.5,-6.5, 6.5, [0.28,0.95,0.95], 0.32);
+addGlow(0,9.25,0, 7.0, [0.35,0.95,1.0], 0.22);
+addGlow(-3.2,7.15,-1.6, 3.2, [1.0,0.66,0.30], 0.30);
+addGlow(3.15,7.55,1.35, 3.2, [1.0,0.66,0.30], 0.30);
+addGlow(0.2,8.35,-4.0, 3.0, [1.0,0.62,0.28], 0.28);
+addGlow(-0.4,6.55,4.35, 3.0, [1.0,0.62,0.28], 0.28);
+addGlow(0,2.8,-3.5, 5.2, [0.3,0.9,0.95], 0.16);
+addGlow(-3.3,4.28,-3.2, 3.4, [0.35,0.95,1.0], 0.18);
+addGlow(4.5,3.4,3.1, 2.6, [0.55,0.45,1.0], 0.22);
+const glowMesh = new Mesh();
+addBox(glowMesh, 1,1,0, m4ident(), [1,1,1]);
+const glowGPU = finish(glowMesh);
+for(const g of glowList){
+  addDraw(glowGPU, m4ident(),
+    {color:[0,0,0], emissive:[g.color[0],g.color[1],g.color[2]], emissiveInt:g.inten, rough:1, metal:0, detail:0, opacity:1},
+    {transparent:true, depthWrite:false, blend:'add', billboard:g.size, glowPos:g.pos, tag:'glow'});
+}
+
+/* ================= 渲染管线 ================= */
+function makeFBO(w,h,useDepthTex,fmt,type){
+  const fb=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,gl.RGBA,type,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  let depth=null;
+  if(useDepthTex){
+    depth=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,depth);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  }else{
+    const rb=gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER,rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return {fb,tex,depth,w,h};
+}
+const SHADOW_SIZE = 2048;
+const shadowFB = (function(){
+  const fb=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW_SIZE,SHADOW_SIZE,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return {fb,tex};
+})();
+
+let sceneRT=null, h0=null, h1=null, h2=null, h3=null;
+let W=1, H=1;
+function resize(){
+  const DPR = Math.min(window.devicePixelRatio||1, 1.75);
+  W = Math.max(2, Math.floor(canvas.clientWidth*DPR));
+  H = Math.max(2, Math.floor(canvas.clientHeight*DPR));
+  canvas.width=W; canvas.height=H;
+  for(const t of [sceneRT,h0,h1,h2,h3]){
+    if(t){ gl.deleteFramebuffer(t.fb); gl.deleteTexture(t.tex); if(t.depth) gl.deleteTexture(t.depth); }
+  }
+  sceneRT = makeFBO(W,H,true,HDR_FMT,HDR_TYPE);
+  const hw=Math.max(2,W>>1), hh=Math.max(2,H>>1);
+  h0=makeFBO(hw,hh,false,HDR_FMT,HDR_TYPE);
+  h1=makeFBO(hw,hh,false,HDR_FMT,HDR_TYPE);
+  h2=makeFBO(hw,hh,false,HDR_FMT,HDR_TYPE);
+  h3=makeFBO(hw,hh,false,HDR_FMT,HDR_TYPE);
+}
+window.addEventListener('resize', resize);
+
+/* ================= 相机 ================= */
+const cam = {
+  az: 0.72, el: 0.545, dist: 33.5,
+  target:[0,6.4,0],
+  tAz:0.72, tEl:0.545, tDist:33.5,
+  fov: 38*PI/180
+};
+let idleTime = 0, dragging=false;
+function camEye(){
+  const ce=Math.cos(cam.el), se=Math.sin(cam.el);
+  return [ cam.target[0] + cam.dist*ce*Math.sin(cam.az),
+           cam.target[1] + cam.dist*se,
+           cam.target[2] + cam.dist*ce*Math.cos(cam.az) ];
+}
+canvas.addEventListener('pointerdown', e=>{
+  dragging=true; idleTime=0;
+  canvas._lx=e.clientX; canvas._ly=e.clientY;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+});
+canvas.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  const dx=e.clientX-canvas._lx, dy=e.clientY-canvas._ly;
+  canvas._lx=e.clientX; canvas._ly=e.clientY;
+  cam.tAz -= dx*0.0062;
+  cam.tEl = clamp(cam.tEl + dy*0.0052, 0.045, 1.32);
+  idleTime=0;
+});
+function endDrag(e){ dragging=false; try{canvas.releasePointerCapture(e.pointerId);}catch(_){} }
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', endDrag);
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  cam.tDist = clamp(cam.tDist*Math.exp(e.deltaY*0.00115), 13.5, 62);
+  idleTime=0;
+}, {passive:false});
+let pinchDist=0;
+canvas.addEventListener('touchstart', e=>{
+  if(e.touches.length===2){
+    pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    dragging=false;
+  }
+}, {passive:true});
+canvas.addEventListener('touchmove', e=>{
+  if(e.touches.length===2 && pinchDist>0){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    cam.tDist = clamp(cam.tDist*(pinchDist/d), 13.5, 62);
+    pinchDist=d; idleTime=0; e.preventDefault();
+  }
+}, {passive:false});
+
+/* ================= 灯光 ================= */
+const LIGHTS = {
+  dirDir: vnorm([-0.52,-0.86,-0.42]),
+  dirColor: [1.42,1.52,1.72],
+  fillDir: vnorm([0.72,-0.30,0.62]),
+  fillColor: [0.34,0.26,0.20],
+  sky: [0.30,0.40,0.52],
+  ground: [0.115,0.105,0.10],
+  fog: [0.075,0.125,0.175],
+  rim: [0.32,0.60,0.72]
+};
+const POINTS = [
+  {pos:[0,7.2,0.2], col:[2.35,1.42,0.72], rad:14.5},
+  {pos:[-8.9,6.5,-6.5], col:[0.72,2.15,2.10], rad:12.0},
+  {pos:[0,9.25,0], col:[0.62,1.95,2.25], rad:11.5},
+  {pos:[3.2,4.9,3.0], col:[1.55,0.92,0.45], rad:8.0},
+  {pos:[-4.4,3.5,3.9], col:[0.62,0.72,1.35], rad:7.0},
+  {pos:[0,3.2,-3.5], col:[0.42,1.55,1.65], rad:8.0}
+];
+const pp=new Float32Array(18), pc=new Float32Array(18), pr=new Float32Array(6);
+for(let i=0;i<6;i++){ pp.set(POINTS[i].pos,i*3); pc.set(POINTS[i].col,i*3); pr[i]=POINTS[i].rad; }
+
+/* ================= 主循环 ================= */
+let last = performance.now(), T=0;
+function render(now){
+  const dt = Math.min((now-last)/1000, 0.05);
+  last = now;
+  T += dt;
+  idleTime += dt;
+
+  if(idleTime>4.0 && !dragging) cam.tAz += dt*0.048;
+  cam.az += (cam.tAz-cam.az)*Math.min(1, dt*7.5);
+  cam.el += (cam.tEl-cam.el)*Math.min(1, dt*7.5);
+  cam.dist += (cam.tDist-cam.dist)*Math.min(1, dt*5.2);
+
+  const eye = camEye();
+  const view = m4lookAt(eye, cam.target, [0,1,0]);
+  const aspect = W/H;
+  const proj = m4perspective(cam.fov, aspect, 0.5, 220);
+
+  const lightDir = LIGHTS.dirDir;
+  const lightEye = vadd([0,7,0], vmul([-lightDir[0],-lightDir[1],-lightDir[2]], 34));
+  const lightView = m4lookAt(lightEye, [0,7,0], [0,1,0]);
+  const lightProj = m4ortho(-17,17,-17,17, 6, 72);
+  const lightVP = m4mul(lightProj, lightView);
+
+  for(const o of dyn) if(o.update) o.update(T, o);
+
+  /* ---- 阴影通道 ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB.fb);
+  gl.viewport(0,0,SHADOW_SIZE,SHADOW_SIZE);
+  gl.clearColor(1,1,1,1);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.disable(gl.CULL_FACE);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progDepth);
+  gl.uniformMatrix4fv(U(progDepth,'uLightVP'), false, lightVP);
+  for(const o of draws){
+    if(o.transparent) continue;
+    gl.uniformMatrix4fv(U(progDepth,'uModel'), false, o.model);
+    gl.bindVertexArray(o.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, o.mesh.count, gl.UNSIGNED_INT, 0);
+  }
+
+  /* ---- 主通道 ---- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fb);
+  gl.viewport(0,0,W,H);
+  gl.clearColor(LIGHTS.fog[0],LIGHTS.fog[1],LIGHTS.fog[2],1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(progSky);
+  const fwd = vnorm(vsub(cam.target, eye));
+  const right = vnorm(vcross(fwd,[0,1,0]));
+  const up = vcross(right,fwd);
+  gl.uniform3fv(U(progSky,'uCamPos'), f3(eye,0,0,0));
+  gl.uniform3fv(U(progSky,'uCamRight'), f3(right,1,0,0));
+  gl.uniform3fv(U(progSky,'uCamUp'), f3(up,0,1,0));
+  gl.uniform3fv(U(progSky,'uCamFwd'), f3(fwd,0,0,1));
+  gl.uniform1f(U(progSky,'uTanHalf'), Math.tan(cam.fov/2));
+  gl.uniform1f(U(progSky,'uAspect'), aspect);
+  gl.uniform1f(U(progSky,'uTime'), T);
+  gl.uniform3fv(U(progSky,'uSkyTop'), [0.028,0.055,0.105]);
+  gl.uniform3fv(U(progSky,'uSkyHorizon'), [0.115,0.215,0.285]);
+  gl.uniform3fv(U(progSky,'uNebula'), [0.16,0.30,0.42]);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.useProgram(progMain);
+  gl.uniformMatrix4fv(U(progMain,'uProj'), false, proj);
+  gl.uniformMatrix4fv(U(progMain,'uView'), false, view);
+  gl.uniformMatrix4fv(U(progMain,'uLightVP'), false, lightVP);
+  gl.uniform3fv(U(progMain,'uCamPos'), f3(eye,0,0,0));
+  gl.uniform3fv(U(progMain,'uDirDir'), f3(LIGHTS.dirDir,0,-1,0));
+  gl.uniform3fv(U(progMain,'uDirColor'), f3(LIGHTS.dirColor,1,1,1));
+  gl.uniform3fv(U(progMain,'uFillDir'), f3(LIGHTS.fillDir,1,0,0));
+  gl.uniform3fv(U(progMain,'uFillColor'), f3(LIGHTS.fillColor,0.2,0.2,0.2));
+  gl.uniform3fv(U(progMain,'uSkyCol'), f3(LIGHTS.sky,0.3,0.4,0.5));
+  gl.uniform3fv(U(progMain,'uGroundCol'), f3(LIGHTS.ground,0.1,0.1,0.1));
+  gl.uniform3fv(U(progMain,'uFogColor'), f3(LIGHTS.fog,0.08,0.12,0.17));
+  gl.uniform1f(U(progMain,'uFogDensity'), 0.0122);
+  gl.uniform3fv(U(progMain,'uRimColor'), f3(LIGHTS.rim,0.3,0.6,0.7));
+  gl.uniform1f(U(progMain,'uRimPow'), 2.6);
+  gl.uniform1f(U(progMain,'uShadowTexel'), 1.0/SHADOW_SIZE);
+  gl.uniform3fv(U(progMain,'uPointPos[0]'), pp);
+  gl.uniform3fv(U(progMain,'uPointCol[0]'), pc);
+  gl.uniform1fv(U(progMain,'uPointRad[0]'), pr);
+  gl.uniform1i(U(progMain,'uPointCount'), 6);
+  gl.uniform1f(U(progMain,'uTime'), T);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowFB.tex);
+  gl.uniform1i(U(progMain,'uShadow'), 0);
+
+  function drawItem(o){
+    const m=o.mat||{};
+    gl.uniformMatrix4fv(U(progMain,'uModel'), false, o.model);
+    gl.uniformMatrix3fv(U(progMain,'uNMat'), false, normalMat3(o.model));
+    gl.uniform3fv(U(progMain,'uColor'), f3(m.color,1,1,1));
+    gl.uniform1f(U(progMain,'uRough'), f1(m.rough,0.8));
+    gl.uniform1f(U(progMain,'uMetal'), f1(m.metal,0));
+    gl.uniform3fv(U(progMain,'uEmissive'), f3(m.emissive,0,0,0));
+    gl.uniform1f(U(progMain,'uEmissiveInt'), f1(m.emissiveInt,0));
+    gl.uniform1f(U(progMain,'uOpacity'), f1(m.opacity,1));
+    gl.uniform1f(U(progMain,'uDetail'), f1(m.detail,1));
+    gl.bindVertexArray(o.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, o.mesh.count, gl.UNSIGNED_INT, 0);
+  }
+
+  for(const o of draws) if(!o.transparent && o.tag!=='glow') drawItem(o);
+
+  const trans = draws.filter(o=>o.transparent && o.tag!=='glow');
+  trans.sort((a,b)=>{
+    const da=vlen(vsub(applyM(a.model,[0,0,0]), eye)), db=vlen(vsub(applyM(b.model,[0,0,0]), eye));
+    return db-da;
+  });
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  for(const o of trans) drawItem(o);
+
+  /* 尘埃 */
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(progDust);
+  gl.uniformMatrix4fv(U(progDust,'uProj'), false, proj);
+  gl.uniformMatrix4fv(U(progDust,'uView'), false, view);
+  gl.uniform1f(U(progDust,'uTime'), T);
+  gl.uniform1f(U(progDust,'uPix'), H*0.62);
+  gl.bindVertexArray(dustVAO);
+  gl.drawArrays(gl.POINTS, 0, dustData.N);
+
+  /* 辉光公告板 */
+  gl.useProgram(progGlow);
+  gl.uniformMatrix4fv(U(progGlow,'uProj'), false, proj);
+  gl.uniformMatrix4fv(U(progGlow,'uView'), false, view);
+  for(const o of draws){
+    if(o.tag!=='glow') continue;
+    const s=o.billboard, p=o.glowPos;
+    const mm = new Float32Array([
+      right[0]*s, right[1]*s, right[2]*s, 0,
+      up[0]*s,    up[1]*s,    up[2]*s,    0,
+      fwd[0]*s,   fwd[1]*s,   fwd[2]*s,   0,
+      p[0],       p[1],       p[2],       1
+    ]);
+    gl.uniformMatrix4fv(U(progGlow,'uModel'), false, mm);
+    gl.uniform3fv(U(progGlow,'uColor'), f3(o.mat.emissive,1,1,1));
+    gl.uniform1f(U(progGlow,'uInt'), f1(o.mat.emissiveInt,0.3)*0.85);
+    gl.bindVertexArray(quadVAO);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+
+  /* ---- 后处理 ---- */
+  gl.disable(gl.DEPTH_TEST);
+  const tw = h0.w, th = h0.h;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h0.fb);
+  gl.viewport(0,0,tw,th);
+  gl.useProgram(progDown);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneRT.tex);
+  gl.uniform1i(U(progDown,'uTex'),0);
+  gl.uniform2fv(U(progDown,'uTexel'), [1/W,1/H]);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.useProgram(progBlur);
+  gl.uniform1i(U(progBlur,'uTex'),0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h1.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h0.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [1.4/tw,0]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h2.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h1.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [0,1.4/th]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.useProgram(progBright);
+  gl.uniform1i(U(progBright,'uTex'),0);
+  gl.uniform1f(U(progBright,'uThresh'), floatExt?0.92:0.72);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h3.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h2.tex);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.useProgram(progBlur);
+  gl.uniform1i(U(progBlur,'uTex'),0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h1.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h3.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [2.1/tw,0]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h3.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h1.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [0,2.1/th]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h1.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h3.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [3.6/tw,0]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, h3.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, h1.tex);
+  gl.uniform2fv(U(progBlur,'uDir'), [0,3.6/th]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0,0,W,H);
+  gl.useProgram(progComp);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneRT.tex);     gl.uniform1i(U(progComp,'uScene'),0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, h2.tex);          gl.uniform1i(U(progComp,'uBlur'),1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, h3.tex);          gl.uniform1i(U(progComp,'uBloom'),2);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sceneRT.depth);   gl.uniform1i(U(progComp,'uDepth'),3);
+  gl.uniform2fv(U(progComp,'uRes'), [W,H]);
+  gl.uniform1f(U(progComp,'uTime'), T);
+  gl.uniform1f(U(progComp,'uNear'), 0.5);
+  gl.uniform1f(U(progComp,'uFar'), 220);
+  gl.uniform1f(U(progComp,'uFocus'), cam.dist);
+  gl.uniform1f(U(progComp,'uFocusRange'), 24.0);
+  gl.uniform1f(U(progComp,'uBloomStr'), 0.82);
+  gl.uniform1f(U(progComp,'uDofStr'), 0.86);
+  gl.uniform1f(U(progComp,'uExposure'), 1.28);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindVertexArray(null);
+
+  requestAnimationFrame(render);
+}
+resize();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
