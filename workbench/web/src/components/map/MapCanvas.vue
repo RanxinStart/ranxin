@@ -4,6 +4,7 @@ import type { InsightNode } from "@shared/insights";
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import NodeLinkCanvas from "@/components/ui/NodeLinkCanvas.vue";
+import NodeLinkGroup from "@/components/ui/NodeLinkGroup.vue";
 import { layout, type Tile, tileH, tileW } from "@/lib/mapLayout";
 import { type Diagram, type Direction, type Lens, trace } from "@/lib/mapModel";
 import MapTile from "./MapTile.vue";
@@ -20,7 +21,10 @@ const props = defineProps<{
   depth: number;
 }>();
 const emit = defineEmits<{ select: [id: string]; fullscreen: [] }>();
-const expanded = ref(new Set<string>());
+const collapsed = ref(new Set<string>());
+const expanded = computed(
+  () => new Set(props.graph.nodes.map((n) => n.project).filter((p) => !collapsed.value.has(p))),
+);
 const hovered = ref<string[]>();
 const identity = computed(() => `${props.layer}/${props.project}`);
 const page = ref(0);
@@ -66,8 +70,8 @@ const collapsible = (n: InsightNode) =>
   (n.kind === "service" || n.kind === "database") &&
   (groups.value.get(n.project) ?? 0) > 1;
 function toggle(project: string) {
-  if (expanded.value.has(project)) expanded.value.delete(project);
-  else expanded.value.add(project);
+  if (collapsed.value.has(project)) collapsed.value.delete(project);
+  else collapsed.value.add(project);
   hovered.value = undefined;
 }
 function choose(t: Tile) {
@@ -88,13 +92,13 @@ watch(
   identity,
   () => {
     hovered.value = undefined;
-    expanded.value = new Set(props.project ? [props.project] : []);
+    collapsed.value = new Set();
   },
   { immediate: true },
 );
 async function reveal() {
   const node = props.graph.nodes.find((n) => n.id === props.id);
-  if (node && collapsible(node)) expanded.value.add(node.project);
+  if (node && collapsible(node)) collapsed.value.delete(node.project);
   page.value = 0;
   await nextTick();
   canvas.value?.center();
@@ -152,6 +156,26 @@ defineExpose({ reveal, fit });
         h.label
       }}</span
     >
+    <template v-for="group in scene.groups" :key="group.key">
+      <NodeLinkGroup
+        :columns="group.columns"
+        :x="group.x"
+        :y="group.y"
+        :width="group.width"
+        :height="group.height"
+      />
+      <span
+        class="pointer-events-none absolute truncate px-2 text-[11px] font-medium text-ink-soft"
+        :style="{
+          left: group.x + 3 + 'px',
+          top: group.y + 5 + 'px',
+          width: group.width - 6 + 'px',
+        }"
+        >{{
+          group.project ? group.project.split("/").at(-1) : "关联节点"
+        }}</span
+      >
+    </template>
     <MapTile
       v-for="t in scene.tiles"
       :key="t.node.id"

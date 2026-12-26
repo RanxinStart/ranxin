@@ -50,3 +50,21 @@ test("从组件追踪到真实路由入口，不穿透汇总路由错误推断�
   expect(traced.distances.has("router.ts")).toBe(false);
   expect(traced.distances.has("views/OtherView.vue")).toBe(false);
 });
+
+test("同一来源的四个真实末级反引用节点用二列组，不改变引用边", () => {
+  const graph = usageScene(
+    {
+      files: ["root", "a", "b", "c", "d"],
+      edges: ["a", "b", "c", "d"].map((from) => ({ from, to: "root" })),
+      unresolvedDynamicImports: 0,
+    },
+    "root",
+    1,
+    "b",
+  );
+  expect(graph.groups[0]?.columns).toBe(2);
+  expect(graph.nodes).toHaveLength(5);
+  expect(graph.edges).toHaveLength(4);
+  expect(graph.wires).toHaveLength(1);
+  expect(new Set(graph.wires[0]?.members)).toEqual(new Set(["root", "a", "b", "c", "d"]));
+});

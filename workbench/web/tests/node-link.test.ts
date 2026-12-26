@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { nodeLinkCurve } from "../src/components/ui/nodeLinkGeometry";
+import { nodeLinkCurve, nodeLinkLeafGrid } from "../src/components/ui/nodeLinkGeometry";
 import {
   focusNodeLinkTree,
   initialNodeLinkTree,
@@ -68,4 +68,24 @@ test("通用树的正方形叶节点分组和详情布局保留选中节点锚�
 test("通用连线保留准确端点并适配相反方向", () => {
   expect(nodeLinkCurve({ x: 100, y: 40 }, { x: 20, y: 5 })).toBe("M 100 40 C 60 40 60 5 20 5");
   expect(nodeLinkCurve({ x: 10, y: 1 }, { x: 60, y: 28 }, 12)).toBe("M 10 1 C 22 1 48 28 60 28");
+});
+
+test("统一叶节点网格在两三个项目时纵排，四项起近方形，详情不重叠", () => {
+  for (const count of [2, 3, 4, 5, 9]) {
+    const grid = nodeLinkLeafGrid(
+      Array.from({ length: count }, (_, i) => (i === 0 ? 120 : 58)),
+      200,
+    );
+    expect(grid.columns).toBe(count < 4 ? 1 : Math.ceil(Math.sqrt(count)));
+    expect(grid.positions).toHaveLength(count);
+    if (grid.positions[grid.columns])
+      expect(grid.positions[grid.columns]!.y).toBeGreaterThan(grid.positions[0]!.y + 120);
+  }
+});
+
+test("单个叶节点不生成多余外框，保持独立归属线", () => {
+  const solo: Node = { key: "solo", children: [primary] };
+  const scene = layoutNodeLinkTree(solo, initialNodeLinkTree(solo), [], options);
+  expect(scene.leafGroups).toHaveLength(0);
+  expect(scene.ownership).toHaveLength(1);
 });

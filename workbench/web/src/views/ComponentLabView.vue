@@ -14,7 +14,13 @@ import { componentName, reverseUsage } from "@/lib/componentUsage";
 const standard = {
   "components/ui/NodeLinkCanvas.vue": {
     label: "节点图 · NodeLink",
-    description: "共享画布、拖拽、缩放和定位边界。标准实例与真实引用图共用原组件。",
+    description:
+      "共享画布、拖拽、缩放和定位边界。同一归属的非目录末级节点：单个独立，2–3 个共用外框纵排，4 个起近方形网格。布局复用 nodeLinkLeafGrid，不混合不同父级或目录节点。",
+  },
+  "components/ui/NodeLinkGroup.vue": {
+    label: "节点分组外框",
+    description:
+      "同一父级或关系归属的多个末级节点使用公共外框。2–3 个纵排，4 个起近方形；内部节点仍独立交互。",
   },
   "components/ui/NodeLinkCard.vue": {
     label: "节点卡片",

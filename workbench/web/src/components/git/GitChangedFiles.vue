@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { GitCompare, History, Search } from "@lucide/vue";
+import { Copy, GitCompare, History, Search } from "@lucide/vue";
+import { useClipboard } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import type { Change } from "@/apiWorkspace";
 import AppButton from "@/components/base/AppButton.vue";
+import type { ContextAction } from "@/components/base/contextMenu";
 import ProjectFileTree from "@/components/ui/ProjectFileTree.vue";
 import { usePreference } from "@/lib/desktopPreferences";
 import GitChangeDiagram from "./GitChangeDiagram.vue";
@@ -14,6 +16,7 @@ const props = defineProps<{
   rangeLabel: string;
 }>();
 const emit = defineEmits<{ open: [change: Change, mode: "diff" | "history"] }>();
+const { copy } = useClipboard({ legacy: true });
 const filter = ref("");
 const mode = ref<"graph" | "list">("graph");
 const selected = ref("");
@@ -58,8 +61,25 @@ watch(
 function select(path: string) {
   if (byPath.value.has(path)) selected.value = path;
 }
-function show(mode: "diff" | "history") {
-  if (current.value) emit("open", current.value, mode);
+function show(mode: "diff" | "history", change = current.value) {
+  if (change) emit("open", change, mode);
+}
+function fileMenu(path: string): ContextAction[] {
+  const change = byPath.value.get(path);
+  if (!change) return [];
+  return [
+    { id: "diff", label: "查看文件差异", icon: GitCompare, select: () => show("diff", change) },
+    { id: "history", label: "查看文件历史", icon: History, select: () => show("history", change) },
+    {
+      id: "copy-path",
+      label: "复制文件路径",
+      icon: Copy,
+      separatorBefore: true,
+      select: () => {
+        void copy(path);
+      },
+    },
+  ];
 }
 function label(change?: Change) {
   if (!change) return "";
@@ -142,6 +162,7 @@ function areas(change?: Change) {
       :context="project + '/' + rangeLabel + '/' + query"
       :selected="selected"
       :status="(path) => label(byPath.get(path))"
+      :file-menu="fileMenu"
       @select="select"
     />
     <div v-else class="min-h-0 flex-1 overflow-auto overscroll-contain p-2">
@@ -150,6 +171,7 @@ function areas(change?: Change) {
         :paths="paths"
         :flat="!tree"
         :expand="!!query"
+        :file-menu="fileMenu"
         @open="select"
       >
         <template #subtitle="{ path }">

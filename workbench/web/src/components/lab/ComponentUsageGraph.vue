@@ -3,6 +3,7 @@ import { Code2, Component, Layers3 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import NodeLinkCanvas from "@/components/ui/NodeLinkCanvas.vue";
 import NodeLinkCard from "@/components/ui/NodeLinkCard.vue";
+import NodeLinkGroup from "@/components/ui/NodeLinkGroup.vue";
 import {
   componentName,
   isEntryView,
@@ -10,7 +11,6 @@ import {
   usageHeaderHeight,
   usageNodeWidth,
   usageScene,
-  usageWire,
 } from "@/lib/componentUsage";
 
 const props = defineProps<{
@@ -49,20 +49,25 @@ function choose(path: string) {
   >
     <template #edges>
       <path
-        v-for="edge in scene.edges"
-        :key="`${edge.source.path}→${edge.target.path}`"
-        :d="usageWire(edge.source, edge.target)"
+        v-for="edge in scene.wires"
+        :key="edge.key"
+        :d="edge.path"
         fill="none"
         stroke="currentColor"
-        :stroke-width="focus === edge.source.path || focus === edge.target.path ? 2 : 1.25"
-        :class="
-          focus === edge.source.path || focus === edge.target.path
-            ? 'text-accent'
-            : 'text-ink-soft/40'
-        "
-        :stroke-dasharray="edge.target.depth <= edge.source.depth ? '5 4' : undefined"
+        :stroke-width="edge.members.includes(focus) ? 2 : 1.25"
+        :class="edge.members.includes(focus) ? 'text-accent' : 'text-ink-soft/40'"
+        :stroke-dasharray="edge.backward ? '5 4' : undefined"
       />
     </template>
+    <NodeLinkGroup
+      v-for="group in scene.groups"
+      :key="group.key"
+      :columns="group.columns"
+      :x="group.x"
+      :y="group.y"
+      :width="group.width"
+      :height="group.height"
+    />
     <NodeLinkCard
       v-for="node in scene.nodes"
       :key="node.path"

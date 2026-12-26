@@ -1,4 +1,5 @@
 import type { InsightEdge, InsightNode } from "@shared/insights";
+import { nodeLinkLeafGrid } from "@/components/ui/nodeLinkGeometry";
 import type { Diagram, Direction, Lens } from "@/lib/mapModel";
 export const tileW = 192,
   tileH = 58;
@@ -16,7 +17,17 @@ interface Wire {
   members: InsightEdge[];
   d: string;
 }
+interface ServiceGroup {
+  key: string;
+  project: string;
+  columns: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 interface Scene {
+  groups: ServiceGroup[];
   pages: number;
   tiles: Tile[];
   wires: Wire[];
@@ -24,20 +35,98 @@ interface Scene {
   width: number;
   height: number;
 }
-function arrange(columns: Tile[][], labels: string[], edges: InsightEdge[]): Scene {
+function arrange(
+  columns: Tile[][],
+  labels: string[],
+  edges: InsightEdge[],
+  groupServices = false,
+): Scene {
   const active = columns
     .map((col, i) => ({ col, label: labels[i] ?? "" }))
     .filter((c) => c.col.length);
-  const h = Math.max(1, ...active.map((c) => c.col.length));
-  const headings = active.map((a, i) => ({ label: a.label, x: i * pitchX }));
+  const groupKey = (tile: Tile, label: string) => {
+    if (groupServices)
+      return tile.node.kind === "service" || tile.node.kind === "database"
+        ? tile.node.project
+        : undefined;
+    if (label === "当前节点" || label === "节点目录" || tile.members.length > 1) return undefined;
+    const relations = edges.flatMap((edge) =>
+      edge.from === tile.node.id
+        ? ["out:" + edge.to]
+        : edge.to === tile.node.id
+          ? ["in:" + edge.from]
+          : [],
+    );
+    // 仅归组同一真实关系的末级同伴。
+    if (
+      !relations.length ||
+      (relations.some((relation) => relation.startsWith("out:")) &&
+        relations.some((relation) => relation.startsWith("in:")))
+    )
+      return undefined;
+    return JSON.stringify([...new Set(relations)].sort());
+  };
+  const rows = active.map(({ col, label }) => {
+    const blocks = new Map<string, Tile[]>();
+    for (const tile of col) {
+      const key = groupKey(tile, label) ?? "node:" + tile.node.id;
+      const list = blocks.get(key) ?? [];
+      list.push(tile);
+      blocks.set(key, list);
+    }
+    return [...blocks].map(([key, tiles]) => ({
+      key,
+      tiles,
+      grid:
+        tiles.length > 1
+          ? nodeLinkLeafGrid(
+              tiles.map(() => tileH),
+              tileW,
+              14,
+            )
+          : undefined,
+    }));
+  });
+  const heights = rows.map((blocks) =>
+    blocks.reduce((sum, block) => sum + (block.grid?.height ?? tileH) + pitchY - tileH, 0),
+  );
+  const widths = rows.map((blocks) =>
+    Math.max(tileW, ...blocks.map((block) => block.grid?.width ?? tileW)),
+  );
+  const h = Math.max(pitchY, ...heights);
+  const xs = widths.map((_, i) =>
+    widths.slice(0, i).reduce((sum, width) => sum + width + pitchX - tileW, 0),
+  );
+  const headings = active.map((a, i) => ({ label: a.label, x: xs[i]! }));
+  const groups: ServiceGroup[] = [];
+  const groupByTile = new Map<Tile, ServiceGroup>();
   const byId = new Map<string, Tile>();
-  const tiles = active.flatMap(({ col }, i) => {
-    col.forEach((t, j) => {
-      t.x = i * pitchX;
-      t.y = 34 + pitchY * (j + (h - col.length) / 2);
-      for (const m of t.members) byId.set(m.id, t);
-    });
-    return col;
+  const tiles = rows.flatMap((blocks, i) => {
+    const x = xs[i]!;
+    let y = 34 + (h - (heights[i] ?? 0)) / 2;
+    for (const block of blocks) {
+      const grid = block.grid;
+      const group = grid
+        ? {
+            key: i + ":" + block.key,
+            project: groupServices ? block.tiles[0]!.node.project : "",
+            x,
+            y,
+            width: grid.width,
+            height: grid.height,
+            columns: grid.columns,
+          }
+        : undefined;
+      if (group) groups.push(group);
+      block.tiles.forEach((t, j) => {
+        t.x = x + (grid?.positions[j]?.x ?? 0);
+        t.y = y + (grid?.positions[j]?.y ?? 0);
+        if (group) groupByTile.set(t, group);
+        for (const m of t.members) byId.set(m.id, t);
+      });
+      y += (grid?.height ?? tileH) + pitchY - tileH;
+    }
+    return blocks.flatMap((block) => block.tiles);
   });
   const wires: Wire[] = [];
   const keys = new Map<string, Wire>();
@@ -45,22 +134,28 @@ function arrange(columns: Tile[][], labels: string[], edges: InsightEdge[]): Sce
     const a = byId.get(edge.from),
       b = byId.get(edge.to);
     if (!a || !b || a === b) continue;
-    const key = JSON.stringify([a.node.id, b.node.id, edge.layer, edge.confidence]);
+    const ag = groupByTile.get(a),
+      bg = groupByTile.get(b);
+    const A =
+      ag && ag !== bg ? ag : { x: a.x, y: a.y, width: tileW, height: tileH, key: a.node.id };
+    const B =
+      bg && bg !== ag ? bg : { x: b.x, y: b.y, width: tileW, height: tileH, key: b.node.id };
+    const key = JSON.stringify([A.key, B.key, edge.layer, edge.confidence]);
     const existing = keys.get(key);
     if (existing) {
       existing.members.push(edge);
       continue;
     }
-    const right = b.x > a.x;
-    const x = a.x + (right ? tileW : 0),
-      y = a.y + tileH / 2;
-    const X = b.x + (right ? 0 : tileW),
-      Y = b.y + tileH / 2;
+    const right = B.x > A.x;
+    const x = A.x + (right ? A.width : 0),
+      y = A.y + A.height / 2;
+    const X = B.x + (right ? 0 : B.width),
+      Y = B.y + B.height / 2;
     const mid = (x + X) / 2;
     const d =
-      a.x === b.x
-        ? `M${a.x + tileW} ${y} C${a.x + tileW + 36} ${y} ${b.x + tileW + 36} ${Y} ${b.x + tileW} ${Y}`
-        : Math.abs(a.x - b.x) <= pitchX
+      A.x === B.x
+        ? `M${A.x + A.width} ${y} C${A.x + A.width + 36} ${y} ${B.x + B.width + 36} ${Y} ${B.x + B.width} ${Y}`
+        : Math.abs(x - X) <= pitchX
           ? `M${x} ${y} C${mid} ${y} ${mid} ${Y} ${X} ${Y}`
           : `M${x} ${y} H${x + (right ? 22 : -22)} V24 H${X + (right ? -22 : 22)} V${Y} H${X}`;
     const wire = { key, d, edge, members: [edge] };
@@ -69,11 +164,12 @@ function arrange(columns: Tile[][], labels: string[], edges: InsightEdge[]): Sce
   }
   return {
     pages: 1,
+    groups,
     tiles,
     wires,
     headings,
-    width: Math.max(0, (active.length - 1) * pitchX + tileW),
-    height: h * pitchY + 22,
+    width: Math.max(0, ...widths.map((width, i) => xs[i]! + width)),
+    height: h + 22,
   };
 }
 
@@ -100,6 +196,7 @@ function topology(graph: Diagram, expanded: Set<string>) {
     lanes,
     ["01   Host", "02   Gateway", "03   项目入口", "04   内部服务"],
     graph.edges,
+    true,
   );
   return scene;
 }

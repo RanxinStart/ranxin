@@ -1,3 +1,5 @@
+import { nodeLinkLeafGrid } from "./nodeLinkGeometry";
+
 export interface NodeLinkTreeNode<T> {
   key: string;
   children: readonly T[];
@@ -105,18 +107,18 @@ export interface NodeLinkLeafGroup<T> {
   height: number;
 }
 
-const groupPadding = 12;
-const cellGap = 10;
-const leafColumns = (count: number) => (count < 4 ? 1 : Math.ceil(Math.sqrt(count)));
-
 export function layoutNodeLinkTree<T extends NodeLinkTreeNode<T>>(
   root: T,
   state: NodeLinkTreeSelection,
   relations: readonly NodeLinkRelation[],
   { nodeWidth, headHeight, groupLeaf, expandedHeight }: NodeLinkTreeSize<T>,
 ) {
-  const cellPitch = nodeWidth + cellGap;
-  const isGrouped = (node: T) => !node.children.length && Boolean(groupLeaf?.(node));
+  const groupedLeaves = (node: T) => {
+    const leaves = node.children.filter(
+      (child) => !child.children.length && Boolean(groupLeaf?.(child)),
+    );
+    return leaves.length > 1 ? leaves : [];
+  };
   const nodes: NodeLinkTreePosition<T>[] = [];
   const byKey = new Map<string, NodeLinkTreePosition<T>>();
   const ownership: { from: NodeLinkTreePosition<T>; to: NodeLinkTreePosition<T> }[] = [];
@@ -126,14 +128,13 @@ export function layoutNodeLinkTree<T extends NodeLinkTreeNode<T>>(
   function collect(node: T, depth: number) {
     widths[depth] = Math.max(widths[depth] ?? 0, nodeWidth);
     if (!state.open.has(node.key)) return;
-    const leaves = node.children.filter(isGrouped);
-    const columns = leafColumns(leaves.length);
-    if (leaves.length)
-      widths[depth + 1] = Math.max(
-        widths[depth + 1] ?? 0,
-        groupPadding * 2 + columns * nodeWidth + (columns - 1) * cellGap,
-      );
-    for (const child of node.children) if (!isGrouped(child)) collect(child, depth + 1);
+    const leaves = groupedLeaves(node);
+    const grid = nodeLinkLeafGrid(
+      leaves.map(() => headHeight),
+      nodeWidth,
+    );
+    if (leaves.length) widths[depth + 1] = Math.max(widths[depth + 1] ?? 0, grid.width);
+    for (const child of node.children) if (!leaves.includes(child)) collect(child, depth + 1);
   }
   collect(root, 0);
   const xs = widths.map(
@@ -167,27 +168,25 @@ export function layoutNodeLinkTree<T extends NodeLinkTreeNode<T>>(
     if (parent) ownership.push({ from: parent, to: pos });
     if (!state.open.has(node.key) || !node.children.length) return y + headHeight + verticalGap;
     let nextRow = y;
-    const leaves = node.children.filter(isGrouped);
+    const leaves = groupedLeaves(node);
     for (const child of node.children)
-      if (!isGrouped(child)) nextRow = walk(child, depth + 1, nextRow, pos);
+      if (!leaves.includes(child)) nextRow = walk(child, depth + 1, nextRow, pos);
     if (leaves.length) {
-      const columns = leafColumns(leaves.length);
+      const grid = nodeLinkLeafGrid(
+        leaves.map(() => headHeight),
+        nodeWidth,
+      );
       const group: NodeLinkLeafGroup<T> = {
         parent: pos,
         members: [],
-        columns,
+        columns: grid.columns,
         x: columnX(depth + 1),
         y: nextRow,
-        width: groupPadding * 2 + columns * nodeWidth + (columns - 1) * cellGap,
-        height:
-          groupPadding * 2 + Math.ceil(leaves.length / columns) * (headHeight + cellGap) - cellGap,
+        width: grid.width,
+        height: grid.height,
       };
       group.members = leaves.map((leaf, index) =>
-        addNode(
-          leaf,
-          group.x + groupPadding + (index % columns) * cellPitch,
-          group.y + groupPadding + Math.floor(index / columns) * (headHeight + cellGap),
-        ),
+        addNode(leaf, group.x + grid.positions[index]!.x, group.y + grid.positions[index]!.y),
       );
       leafGroups.push(group);
       addUnit(depth + 1, { type: "group", group });
@@ -211,13 +210,14 @@ export function layoutNodeLinkTree<T extends NodeLinkTreeNode<T>>(
         } else {
           const group = unit.group;
           group.y = Math.max(group.y, lowerEdge + verticalGap);
-          let rowY = group.y + groupPadding;
-          for (let index = 0; index < group.members.length; index += group.columns) {
-            const row = group.members.slice(index, index + group.columns);
-            for (const leaf of row) leaf.y = rowY;
-            rowY += Math.max(...row.map((leaf) => leaf.height)) + cellGap;
-          }
-          group.height = rowY - cellGap + groupPadding - group.y;
+          const grid = nodeLinkLeafGrid(
+            group.members.map((leaf) => leaf.height),
+            nodeWidth,
+          );
+          group.members.forEach((leaf, index) => {
+            leaf.y = group.y + grid.positions[index]!.y;
+          });
+          group.height = grid.height;
           lowerEdge = group.y + group.height;
         }
       }

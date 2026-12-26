@@ -130,7 +130,25 @@ describe("architecture map", () => {
     const expanded = layout(data, "route", "a", new Set(["alpha"]));
     expect(compact.tiles.length + 1).toBe(expanded.tiles.length);
     expect(expanded.headings).toHaveLength(4);
-    expect(expanded.wires).toHaveLength(data.edges.length);
+    expect(expanded.wires.flatMap((wire) => wire.members)).toHaveLength(data.edges.length);
+    expect(compact.groups).toHaveLength(0);
+    expect(expanded.groups).toHaveLength(1);
+    const box = expanded.groups[0]!;
+    expect(box.project).toBe("alpha");
+    const members = expanded.tiles.filter(
+      (t) => t.node.project === "alpha" && t.node.kind === "service",
+    );
+    expect(members).toHaveLength(2);
+    for (const t of members) {
+      expect(t.x).toBeGreaterThan(box.x);
+      expect(t.y).toBeGreaterThan(box.y);
+      expect(t.x + tileW).toBeLessThan(box.x + box.width);
+      expect(t.y + tileH).toBeLessThan(box.y + box.height);
+    }
+    const neighbor = expanded.tiles.find((t) => t.node.id === "b-api")!;
+    expect(neighbor.y).toBeGreaterThan(box.y + box.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(expanded.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(expanded.height);
     for (const wire of expanded.wires) expect(wire.d).not.toContain("NaN");
     for (const a of expanded.tiles)
       for (const b of expanded.tiles)
@@ -171,4 +189,21 @@ describe("architecture map", () => {
     expect(projectRule("infra/nginx-gateway")).toBe("architecture");
     expect(projectRule("projects/ranxin-view")).toBe("root-agents");
   });
+});
+
+test("四个内部服务共用两列外框，保留原始关系，单个服务不分组", () => {
+  const members = ["one", "two", "three", "four"].map((id) => node(id, "service", "alpha"));
+  const route = {
+    nodes: [node("entry", "entry", "alpha"), ...members, node("single", "service", "beta")],
+    edges: members.map((n) => edge("entry", n.id)),
+  };
+  const scene = layout(route, "route", "entry", new Set(["alpha", "beta"]));
+  expect(scene.groups).toHaveLength(1);
+  expect(scene.groups[0]?.columns).toBe(2);
+  expect(scene.wires.flatMap((w) => w.members)).toHaveLength(4);
+  expect(scene.tiles).toHaveLength(6);
+  expect(
+    new Set(scene.tiles.filter((t) => members.some((n) => n.id === t.node.id)).map((t) => t.x))
+      .size,
+  ).toBe(2);
 });

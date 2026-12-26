@@ -272,10 +272,10 @@ test("概览看板按实际登记统计、排序和选择集合缩略图", () =>
   expect(buildStudioOverview(buildStudioModel({ ...project, artifacts: [] })).kinds).toEqual([]);
 });
 
-test("末级文件共用一个外框和一条归属线，1–3 纵排，4 以上近方形网格", () => {
+test("末级文件共用一个外框和一条归属线，2–3 纵排，4 以上近方形网格", () => {
   const sample = buildStudioModel(project);
   const source = sample.root.children[0]!.children[0]!.children[0]!;
-  for (const count of [1, 2, 3, 4, 5, 6, 9, 16]) {
+  for (const count of [2, 3, 4, 5, 6, 9, 16]) {
     const files = Array.from({ length: count }, (_, i) => ({ ...source, key: "asset:f" + i }));
     const folder = { ...sample.root.children[0]!, children: files };
     const root = { ...sample.root, children: [folder] };
@@ -325,8 +325,8 @@ test("混合层级资源框与子目录共存，资源聚焦不重叠且语义�
   ]);
   const first = scene.fileGroups.find((g) => g.parent.node.key === mixed.key)!;
   const second = scene.fileGroups.find((g) => g.parent.node.key === other.key)!;
-  const nested = scene.fileGroups.find((g) => g.parent.node.key === deep.key)!;
-  expect(nested.x).toBeGreaterThan(first.x + first.width);
+  expect(scene.fileGroups.some((g) => g.parent.node.key === deep.key)).toBe(false);
+  expect(scene.byKey.get(files[0]!.key)!.x).toBeGreaterThan(first.x + first.width);
   expect(second.y).toBeGreaterThan(first.y + first.height);
   expect(scene.semantic[0]?.from).toBe(scene.byKey.get(files[1]!.key));
   expect(scene.semantic[0]?.to).toBe(scene.byKey.get(files[5]!.key));

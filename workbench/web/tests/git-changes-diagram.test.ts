@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { changedFileDiagram, nodeHeight } from "../src/lib/changedFileDiagram";
+import { changedFileDiagram, nodeHeight, nodeWidth } from "../src/lib/changedFileDiagram";
 
 test("变更图只显示改动路径，有折叠计数及正确的目录连线", () => {
   const paths = [
@@ -25,7 +25,9 @@ test("变更图只显示改动路径，有折叠计数及正确的目录连线",
   for (const node of full.nodes) {
     for (const other of full.nodes) {
       if (node.id !== other.id && node.depth === other.depth)
-        expect(Math.abs(node.y - other.y)).toBeGreaterThanOrEqual(nodeHeight);
+        expect(
+          Math.abs(node.y - other.y) >= nodeHeight || Math.abs(node.x - other.x) >= nodeWidth,
+        ).toBe(true);
     }
   }
 });
@@ -38,4 +40,12 @@ test("同名旧文件与新目录保留各自节点及连线", () => {
   expect(graph.edges.find((edge) => edge.to.path.endsWith("index.ts"))?.from.id).toBe(
     "dir:apps/example",
   );
+});
+
+test("同一目录四个末级文件复用二列外框，单文件不增加外框", () => {
+  const graph = changedFileDiagram(["p/a", "p/b", "p/c", "p/d", "q/a"], new Set(), true);
+  expect(graph.groups).toHaveLength(1);
+  expect(graph.groups[0]?.columns).toBe(2);
+  expect(graph.groups[0]?.members).toHaveLength(4);
+  expect(graph.edges).toHaveLength(7);
 });
