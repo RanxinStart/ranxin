@@ -3,6 +3,7 @@ import { Copy } from "@lucide/vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { withDesktopEndpoint } from "@/components/services/api";
+import { copyText } from "@/lib/copyText";
 
 const props = withDefaults(
   defineProps<{
@@ -31,40 +32,16 @@ watch(
     result.value = "idle";
   },
 );
-function copyWithSelection(text: string) {
-  const focused = document.activeElement;
-  const field = document.createElement("textarea");
-  field.value = text;
-  field.readOnly = true;
-  field.style.cssText = "position:fixed;left:0;top:0;opacity:0;pointer-events:none";
-  document.body.appendChild(field);
-  try {
-    field.select();
-    return document.execCommand("copy");
-  } catch {
-    return false;
-  } finally {
-    field.remove();
-    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
-  }
-}
-
 async function copy() {
   const text = request.value;
   if (!text) return;
   stop();
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(text);
-    copied = true;
-  } catch {
-    if (text !== request.value) return;
-    copied = copyWithSelection(text);
-  }
+  const copied = await copyText(text, () => request.value === text);
   if (text !== request.value) return;
   result.value = copied ? "ok" : "error";
   if (copied) start();
 }
+defineExpose({ copy });
 </script>
 <template>
   <div class="min-w-0 max-w-full">

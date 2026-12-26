@@ -13,6 +13,7 @@ import { errorMessage, fetchMap } from "@/api";
 import { desktopApps, findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
 import { usePreference } from "@/lib/desktopPreferences";
 import { forgetMediaWindow } from "@/lib/mediaViewer";
+import { canonicalProjectPath } from "@/lib/projectNavigation";
 import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
 import {
@@ -52,13 +53,12 @@ const scoped = new Set([
   "/map",
   "/health",
   "/jobs",
-  "/registry",
   "/overview",
 ]);
 export const validDir = (dir: unknown) =>
   typeof dir === "string" && /^[\w-]+(?:\/[\w-]+)*$/.test(dir) ? dir : "";
 const safePath = (path: string) => {
-  const url = new URL(path, "http://127.0.0.1");
+  const url = new URL(canonicalProjectPath(path), "http://127.0.0.1");
   // Only workspace identities are persisted. Discard arbitrary editor values and tokens.
   const safe = new URLSearchParams();
   for (const key of [
@@ -74,6 +74,7 @@ const safePath = (path: string) => {
     "base",
     "head",
     "area",
+    "filter",
   ]) {
     const value = url.searchParams.get(key);
     if (value && /^[\w./-]{1,160}$/.test(value)) safe.set(key, value);
@@ -95,15 +96,19 @@ function recover(input: string, geometry: WindowGeometry, screen: { w: number; h
         item.path.length > 1024
       )
         continue;
-      const app = findWindowApp(item.path);
-      if (!app || clean.some((t) => t.id === app.path)) continue;
+      const path = canonicalProjectPath(item.path);
+      const app = findWindowApp(path);
+      if (!app) continue;
+      const duplicate = clean.findIndex((t) => t.id === app.path);
+      if (duplicate >= 0 && app.path !== "/overview") continue;
       const persisted = readWindowBox(item);
       if (!persisted) continue;
+      if (duplicate >= 0) clean.splice(duplicate, 1);
       const mode = layoutMode(item.mode);
       const original = savedWindowBox(geometry, app.path) ?? persisted;
       clean.push({
         id: app.path,
-        path: safePath(item.path),
+        path: safePath(path),
         mode,
         ...recoverWindowLayout(
           mode,

@@ -4,7 +4,7 @@ import {
   createWebHistory,
   type RouteRecordRaw,
 } from "vue-router";
-
+import { canonicalProjectPath } from "@/lib/projectNavigation";
 import DesktopV5 from "@/views/DesktopV5.vue";
 import ProjectView from "@/views/ProjectView.vue";
 import RuleLibraryView from "@/views/RuleLibraryView.vue";
@@ -21,7 +21,7 @@ const routes: RouteRecordRaw[] = [
     name: "componentLab",
     component: () => import("@/views/ComponentLabView.vue"),
   },
-  { path: "/registry", name: "registry", component: () => import("@/views/RegistryView.vue") },
+  { path: "/registry", name: "registry", redirect: (to) => canonicalProjectPath(to.fullPath) },
   { path: "/settings", name: "settings", component: () => import("@/views/SettingsView.vue") },
   { path: "/map", name: "map", component: () => import("@/views/MapView.vue") },
   {

@@ -19,7 +19,7 @@ function launch(path: string) {
 const project = inject<Ref<string>>("v5Project", ref(""));
 function target(path: string) {
   return project.value &&
-    ["/registry", "/map", "/health", "/jobs", "/git", "/services"].includes(path)
+    ["/overview", "/map", "/health", "/jobs", "/git", "/services"].includes(path)
     ? { path, query: { project: project.value } }
     : path;
 }

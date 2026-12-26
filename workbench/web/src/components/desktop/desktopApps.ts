@@ -9,7 +9,6 @@ import {
   Code2,
   Film,
   Flower2,
-  FolderKanban,
   FolderOpen,
   GalleryHorizontalEnd,
   Gem,
@@ -26,6 +25,7 @@ import {
   SquareTerminal,
   Terminal,
 } from "@lucide/vue";
+import { canonicalProjectApp } from "@/lib/projectNavigation";
 import { previewByPath } from "../../lib/webTargets";
 import type { WindowSize } from "../../lib/windowLayout";
 
@@ -104,13 +104,6 @@ export const desktopApps = [
     compactSize: { w: 680, h: 500 },
   },
   {
-    path: "/registry",
-    label: "项目管理",
-    icon: FolderKanban,
-    colors: "from-[#80a8df] to-[#4264a3]",
-    compactSize: { w: 660, h: 500 },
-  },
-  {
     path: "/map",
     label: "项目地图",
     icon: Network,
@@ -155,7 +148,7 @@ export const desktopApps = [
 ] satisfies RegisteredApp[];
 
 export const desktopPinsKey = "ranxin:v5:desktop:pins:1";
-export const defaultDesktopPins = ["/overview", "/registry", "/map", "/jobs", "/studio", "/rules"];
+export const defaultDesktopPins = ["/overview", "/map", "/jobs", "/studio", "/rules"];
 
 export type DesktopTab = {
   path: string;
@@ -165,7 +158,7 @@ export type DesktopTab = {
   minimized: boolean;
 };
 export const groups = [
-  { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
+  { name: "项目与架构", paths: ["/overview", "/map", "/health"] },
   {
     name: "开发与协作",
     paths: [
@@ -183,7 +176,7 @@ export const groups = [
 ];
 
 export function findApp(path: string) {
-  const route = path.split(/[?#]/)[0] ?? "";
+  const route = canonicalProjectApp(path);
   return desktopApps.find(
     (app) => route === app.path || (app.path === "/rules" && route.startsWith("/rules/")),
   );
@@ -275,7 +268,12 @@ export function dockTarget(tabs: readonly DesktopTab[]) {
 export function validPins(pins: unknown): string[] {
   if (!Array.isArray(pins)) return defaultDesktopPins;
   return [
-    ...new Set(pins.filter((path): path is string => desktopApps.some((app) => app.path === path))),
+    ...new Set(
+      pins
+        .filter((path): path is string => typeof path === "string")
+        .map((path) => (path === "/registry" ? "/overview" : path))
+        .filter((path) => desktopApps.some((app) => app.path === path)),
+    ),
   ];
 }
 

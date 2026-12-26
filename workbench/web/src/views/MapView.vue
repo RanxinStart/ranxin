@@ -5,6 +5,7 @@ import {
   Files,
   GitBranch,
   History,
+  Layers3,
   LoaderCircle,
   Network,
   Package,
@@ -23,6 +24,7 @@ import MapBoard from "@/components/map/MapBoard.vue";
 import MapCatalog from "@/components/map/MapCatalog.vue";
 import MapHealth from "@/components/map/MapHealth.vue";
 import MapSource from "@/components/map/MapSource.vue";
+import DependencyOverview from "@/components/project/DependencyOverview.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useMapData } from "@/composables/useMapData";
 import { infrastructure, type Lens, lenses, projectRule } from "@/lib/mapModel";
@@ -43,6 +45,7 @@ const tabs = {
   graph: "关系图",
   files: "文件树",
   deps: "依赖版本",
+  dependencies: "全仓依赖",
   page: "页面",
   api: "API 接口",
   mcp: "MCP 工具",
@@ -53,6 +56,7 @@ const tabIcons = {
   graph: Network,
   files: Files,
   deps: Package,
+  dependencies: Layers3,
   page: PanelsTopLeft,
   api: Braces,
   mcp: Wrench,
@@ -123,69 +127,95 @@ onKeyStroke("Escape", () => {
     :class="{ 'fixed inset-0 z-40': fullscreen }"
   >
     <template #toolbar>
-      <SearchSelect
-        :model-value="project"
-        aria-label="项目范围"
-        size="compact"
-        class="max-w-[min(38cqw,19rem)]"
-        :options="[
-          { value: '', label: '全仓库' },
-          ...Array.from(choices, ([value, label]) => ({ value, label })),
-        ]"
-        @change="navigate($event)"
-      />
-      <div v-if="!source && !health" class="@min-[760px]/app:hidden">
+      <template v-if="!health && mode === 'dependencies'">
+        <RouterLink
+          :to="{ path: '/map', query: { ...history, project: project || undefined } }"
+          class="btn-quiet"
+        >
+          <Network :size="15" />返回地图
+        </RouterLink>
+        <span class="text-xs text-ink-soft">全仓依赖 · 使用面板内的项目与语言筛选</span>
+      </template>
+      <template v-else>
         <SearchSelect
+          :model-value="project"
+          aria-label="项目范围"
           size="compact"
-          :model-value="mode"
-          :options="tabOptions"
-          aria-label="项目视图"
-          @change="navigate(project, $event)"
+          class="max-w-[min(38cqw,19rem)]"
+          :options="[
+            { value: '', label: '全仓库' },
+            ...Array.from(choices, ([value, label]) => ({ value, label })),
+          ]"
+          @change="navigate($event)"
         />
-      </div>
-      <RouterLink
-        :to="{ path: '/git', query: { project: project || undefined, ...history } }"
-        class="inline-flex min-w-0 max-w-[min(20cqw,15rem)] items-center gap-1.5 rounded-md bg-accent-soft px-2 py-1 font-mono text-xs text-accent"
-      >
-        <GitBranch class="shrink-0" :size="14" />
-        <span class="truncate">{{
-          base || head ? `${base || "HEAD"} → ${head || "工作区"}` : registry?.branch || "Git"
-        }}</span>
-      </RouterLink>
-      <RouterLink
-        v-if="base || head"
-        :to="{ path: route.path, query: { ...route.query, base: undefined, head: undefined } }"
-        class="text-xs text-accent"
-        >清除对比</RouterLink
-      >
-      <RouterLink
-        :to="{
-          path: health ? '/map' : '/health',
-          query: { project: project || undefined, ...history },
-        }"
-        class="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-accent hover:bg-accent-soft"
-      >
-        <component :is="health ? Network : ShieldCheck" :size="14" />{{ health ? "地图" : "诊断" }}
-      </RouterLink>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs hover:bg-paper disabled:opacity-60"
-        :disabled="busy"
-        @click="refresh"
-      >
-        <RefreshCw :size="14" :class="{ 'motion-safe:animate-spin': busy }" />
-        {{ busy ? "扫描中" : "刷新" }}
-      </button>
+        <div v-if="!source && !health" class="@min-[760px]/app:hidden">
+          <SearchSelect
+            size="compact"
+            :model-value="mode"
+            :options="tabOptions"
+            aria-label="项目视图"
+            @change="navigate(project, $event)"
+          />
+        </div>
+        <RouterLink
+          :to="{ path: '/git', query: { project: project || undefined, ...history } }"
+          class="inline-flex min-w-0 max-w-[min(20cqw,15rem)] items-center gap-1.5 rounded-md bg-accent-soft px-2 py-1 font-mono text-xs text-accent"
+        >
+          <GitBranch class="shrink-0" :size="14" />
+          <span class="truncate">{{
+            base || head ? `${base || "HEAD"} → ${head || "工作区"}` : registry?.branch || "Git"
+          }}</span>
+        </RouterLink>
+        <RouterLink
+          v-if="base || head"
+          :to="{ path: route.path, query: { ...route.query, base: undefined, head: undefined } }"
+          class="text-xs text-accent"
+          >清除对比</RouterLink
+        >
+        <RouterLink
+          v-if="!health"
+          :to="{
+            path: '/map',
+            query: {
+              ...history,
+              view: 'dependencies',
+            },
+          }"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-accent hover:bg-accent-soft"
+          ><Layers3 :size="14" />依赖总览</RouterLink
+        >
+        <RouterLink
+          :to="{
+            path: health ? '/map' : '/health',
+            query: { project: project || undefined, ...history },
+          }"
+          class="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-accent hover:bg-accent-soft"
+        >
+          <component :is="health ? Network : ShieldCheck" :size="14" />{{
+            health ? "地图" : "诊断"
+          }}
+        </RouterLink>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs hover:bg-paper disabled:opacity-60"
+          :disabled="busy"
+          @click="refresh"
+        >
+          <RefreshCw :size="14" :class="{ 'motion-safe:animate-spin': busy }" />
+          {{ busy ? "扫描中" : "刷新" }}
+        </button>
+      </template>
     </template>
     <div class="flex h-full min-h-0 min-w-0 flex-col">
       <div
-        v-if="messages.length"
+        v-if="(health || mode !== 'dependencies') && messages.length"
         class="max-h-16 shrink-0 overflow-auto border-b border-line px-3 py-1 text-xs text-ochre"
         role="alert"
       >
         <p v-for="message in messages" :key="message">{{ message }}</p>
       </div>
-      <template v-if="data">
+      <DependencyOverview v-if="!health && mode === 'dependencies'" />
+      <template v-else-if="data">
         <MapSource
           v-if="source"
           class="min-h-0 flex-1"
@@ -240,7 +270,7 @@ onKeyStroke("Escape", () => {
     </div>
     <template #status>
       <div
-        v-if="data"
+        v-if="data && (health || mode !== 'dependencies')"
         class="flex w-full min-w-0 items-center gap-3 overflow-x-auto text-xs whitespace-nowrap text-ink-soft [&>*]:shrink-0"
       >
         <template v-if="info && !health">

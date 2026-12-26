@@ -36,6 +36,7 @@ const projectLimit = 64;
 const isProject = (key: string) => /^p:[a-f0-9]{8}$/.test(key);
 
 function geometryId(id: string) {
+  if (id === "/registry") return "/overview";
   if (appPaths.has(id) && id !== "/studio") return id;
   if (/^\/html\/[a-f0-9]{32}$/.test(id)) return "/html";
   if (!/^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && !/^\/services\/manage\/[a-z0-9-]{1,64}$/.test(id)) return;
@@ -66,7 +67,7 @@ function geometry(value: string): boolean {
 
 export function savedWindowBox(saved: WindowGeometry, id: string) {
   const key = geometryId(id);
-  const box = key && saved[key];
+  const box = key && (saved[key] ?? (key === "/overview" ? saved["/registry"] : undefined));
   if (!box) return;
   const [x, y, w, h] = box;
   return { x, y, w, h };
@@ -79,6 +80,7 @@ export function rememberWindowBox(
   const key = geometryId(id);
   const box = [x, Math.max(0, y), w, h].map(Math.round);
   if (!key || !validBox(box)) return;
+  if (key === "/overview") delete saved["/registry"];
   delete saved[key];
   saved[key] = box;
   const projects = Object.keys(saved).filter(isProject);
