@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { Check } from "@lucide/vue";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "reka-ui";
+import { computed } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
+import type { ContextAction } from "@/components/base/contextMenu";
 import { dockPrimaryAction } from "@/lib/windowCommands";
 import AppIcon from "./AppIcon.vue";
 import { type DesktopApp, type DesktopTab, studioProjectId } from "./desktopApps";
@@ -50,6 +45,26 @@ function windowLabel(win: DesktopTab) {
     .filter(Boolean)
     .join(" · ");
 }
+const items = computed<ContextAction[]>(() => [
+  ...props.windows.map((win) => ({
+    id: `window-${win.id}`,
+    label: windowLabel(win),
+    icon: win.active ? Check : undefined,
+    select: () => {
+      pending = () => emit("activate", win.id);
+    },
+  })),
+  ...(studioProjectId(props.app.path)
+    ? []
+    : [
+        {
+          id: "dock-pin",
+          label: props.pinned ? "取消任务栏优先排列" : "在任务栏优先排列",
+          separatorBefore: true,
+          select: () => emit("pin"),
+        },
+      ]),
+]);
 // 菜单先卸载，再切窗；否则 Reka 把焦点还给旧窗口，旧窗会立即抢回层级。
 let pending: (() => void) | undefined;
 function finishSelection(event: Event) {
@@ -62,69 +77,43 @@ function finishSelection(event: Event) {
 </script>
 
 <template>
-  <ContextMenuRoot :open="open" @update:open="$emit('menu', $event)">
-    <div
-      class="dock-slot relative shrink-0"
-      @pointerenter="$emit('tip', $event, app.label)"
-      @pointerleave="$emit('hideTip')"
-      @focusin="$emit('tip', $event, app.label)"
-      @focusout="$emit('hideTip')"
+  <div
+    class="dock-slot relative shrink-0"
+    @pointerenter="$emit('tip', $event, app.label)"
+    @pointerleave="$emit('hideTip')"
+    @focusin="$emit('tip', $event, app.label)"
+    @focusout="$emit('hideTip')"
+  >
+    <AppContextMenu
+      :open="open"
+      :items="items"
+      :label="app.label + '任务栏操作'"
+      @update:open="emit('menu', $event)"
+      @close-auto-focus="finishSelection"
     >
-      <ContextMenuTrigger as-child>
-        <button
-          type="button"
-          :data-dock-app="app.path"
-          :data-dock-pinned="pinned"
-          :data-dock-open="windows.length > 0"
-          :data-minimized="target?.minimized"
-          class="rx-glass-target dock-item relative focus-visible:-outline-offset-2"
-          :data-glass-selected="target?.active ? '' : undefined"
-          :aria-label="actionLabel()"
-          :aria-pressed="!!target?.active"
-          aria-haspopup="menu"
-          :aria-expanded="open"
-          @mousedown.left.prevent
-          @click="selectApp"
-          @keydown.shift.f10.prevent="$emit('menu', true)"
-          @keydown.context-menu.prevent="$emit('menu', true)"
-        >
-          <AppIcon :app="app" class="rx-glass-icon" />
-        </button>
-      </ContextMenuTrigger>
-      <span
-        v-if="windows.length"
-        aria-hidden="true"
-        data-dock-running
-        class="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current"
-      />
-    </div>
-    <ContextMenuPortal>
-      <ContextMenuContent
-        class="z-[900] min-w-40 max-w-64 rounded-xl border border-line bg-surface p-1 text-sm text-ink shadow-lg"
-        :collision-padding="12"
-        @close-auto-focus="finishSelection"
+      <button
+        type="button"
+        :data-dock-app="app.path"
+        :data-dock-pinned="pinned"
+        :data-dock-open="windows.length > 0"
+        :data-minimized="target?.minimized"
+        class="rx-glass-target dock-item relative focus-visible:-outline-offset-2"
+        :data-glass-selected="target?.active ? '' : undefined"
+        :aria-label="actionLabel()"
+        :aria-pressed="!!target?.active"
+        @mousedown.left.prevent
+        @click="selectApp"
       >
-        <ContextMenuItem
-          v-for="win in windows"
-          :key="win.id"
-          class="flex min-h-8 items-center gap-2 rounded-lg px-2 outline-none data-highlighted:bg-accent-soft data-highlighted:text-accent"
-          @select="pending = () => $emit('activate', win.id)"
-        >
-          <Check v-if="win.active" :size="14" aria-hidden="true" />
-          <span class="truncate">{{ windowLabel(win) }}</span>
-        </ContextMenuItem>
-        <template v-if="!studioProjectId(app.path)">
-          <ContextMenuSeparator class="my-1 h-px bg-line" />
-          <ContextMenuItem
-            class="flex min-h-8 items-center rounded-lg px-2 outline-none data-highlighted:bg-accent-soft data-highlighted:text-accent"
-            @select="$emit('pin')"
-          >
-            {{ pinned ? "取消任务栏优先排列" : "在任务栏优先排列" }}
-          </ContextMenuItem>
-        </template>
-      </ContextMenuContent>
-    </ContextMenuPortal>
-  </ContextMenuRoot>
+        <AppIcon :app="app" class="rx-glass-icon" />
+      </button>
+    </AppContextMenu>
+    <span
+      v-if="windows.length"
+      aria-hidden="true"
+      data-dock-running
+      class="pointer-events-none absolute -bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current"
+    />
+  </div>
 </template>
 <style scoped>
 .rx-glass-icon {

@@ -2,6 +2,7 @@
 import { Check, Grip, Minus, Plus, RotateCcw, Settings2 } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import { computed, inject, type Ref, ref } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { reorderApp } from "@/lib/appOrder";
 import { usePreference } from "@/lib/desktopPreferences";
@@ -48,6 +49,10 @@ function toggleEditing() {
   drag.value = undefined;
   announcement.value = "";
 }
+function beginCustomization() {
+  if (!editing.value) toggleEditing();
+}
+defineExpose({ beginCustomization });
 function move(source: string, target: string) {
   const next = reorderApp(
     pins.value.map((app) => app.path),
@@ -58,6 +63,14 @@ function move(source: string, target: string) {
   order.value = next;
   const app = desktopApps.find((item) => item.path === source);
   announcement.value = app ? `${app.label}移到第 ${next.indexOf(source) + 1} 位` : "";
+}
+function appItems(path: string) {
+  return editing.value
+    ? [{ id: "unpin", label: "从常用应用中移除", icon: Minus, select: () => remove(path) }]
+    : [
+        { id: "open", label: "打开应用", select: () => launch(path) },
+        { id: "customize", label: "自定义常用应用", icon: Settings2, select: toggleEditing },
+      ];
 }
 function beginDrag(event: PointerEvent, path: string) {
   if (!editing.value || event.button !== 0 || !event.isPrimary) return;
@@ -137,36 +150,38 @@ function orderKey(event: KeyboardEvent, path: string) {
         :data-drop-target="drag?.hover === app.path && drag.path !== app.path ? '' : undefined"
         class="flex min-w-0 flex-col items-center rounded-xl data-[drop-target]:bg-accent-soft data-[drop-target]:ring-1 data-[drop-target]:ring-accent"
       >
-        <button
-          type="button"
-          data-desktop-sort
-          :aria-label="editing ? `拖动排序：${app.label}` : app.label"
-          :aria-description="editing ? '也可用左右方向键调整顺序' : undefined"
-          :data-order-drag="drag?.path === app.path && drag.hover ? '' : undefined"
-          class="group relative flex min-w-0 max-w-full flex-col items-center gap-2 rounded-xl px-1 data-[order-drag]:opacity-45"
-          :class="{
-            'touch-none select-none enabled:cursor-grab enabled:active:cursor-grabbing': editing,
-          }"
-          @click="!editing && launch(app.path)"
-          @pointerdown="beginDrag($event, app.path)"
-          @lostpointercapture="endDrag($event, false)"
-          @keydown="orderKey($event, app.path)"
-        >
-          <AppIcon
-            :app="app"
-            :data-desktop-app="app.path"
-            class="[--rx-app-icon-size:clamp(46px,8.5cqw,64px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-95"
-          />
-          <Grip
-            v-if="editing"
-            :size="13"
-            class="absolute -top-1 -right-1 rounded bg-surface text-ink-soft"
-            aria-hidden="true"
-          />
-          <span class="max-w-full truncate text-xs font-medium group-hover:text-accent">{{
-            app.label
-          }}</span>
-        </button>
+        <AppContextMenu :items="appItems(app.path)" :label="app.label + '操作'">
+          <button
+            type="button"
+            data-desktop-sort
+            :aria-label="editing ? `拖动排序：${app.label}` : app.label"
+            :aria-description="editing ? '也可用左右方向键调整顺序' : undefined"
+            :data-order-drag="drag?.path === app.path && drag.hover ? '' : undefined"
+            class="group relative flex min-w-0 max-w-full flex-col items-center gap-2 rounded-xl px-1 data-[order-drag]:opacity-45"
+            :class="{
+              'touch-none select-none enabled:cursor-grab enabled:active:cursor-grabbing': editing,
+            }"
+            @click="!editing && launch(app.path)"
+            @pointerdown="beginDrag($event, app.path)"
+            @lostpointercapture="endDrag($event, false)"
+            @keydown="orderKey($event, app.path)"
+          >
+            <AppIcon
+              :app="app"
+              :data-desktop-app="app.path"
+              class="[--rx-app-icon-size:clamp(46px,8.5cqw,64px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-95"
+            />
+            <Grip
+              v-if="editing"
+              :size="13"
+              class="absolute -top-1 -right-1 rounded bg-surface text-ink-soft"
+              aria-hidden="true"
+            />
+            <span class="max-w-full truncate text-xs font-medium group-hover:text-accent">{{
+              app.label
+            }}</span>
+          </button>
+        </AppContextMenu>
         <div v-if="editing" class="mt-1 flex rounded-lg bg-surface/60">
           <button
             type="button"

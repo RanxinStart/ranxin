@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { ArrowUpRight, FolderKanban, Globe2, Image, ImageOff } from "@lucide/vue";
+import {
+  ArrowUpRight,
+  FolderKanban,
+  Globe2,
+  Image,
+  ImageOff,
+  RefreshCw,
+  Settings2,
+  SlidersHorizontal,
+} from "@lucide/vue";
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { computed, defineAsyncComponent, inject, type Ref, ref, watch } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import BreathingPortrait from "@/components/desktop/BreathingPortrait.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
@@ -9,6 +19,7 @@ import NightSky from "@/components/desktop/NightSky.vue";
 import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
 import { embeddedBridge } from "@/composables/useEmbeddedBrowser";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import type { DesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
 import { projectSites } from "@/lib/projectSites";
@@ -23,10 +34,59 @@ const { position = "center", canChooseProject = false } = defineProps<{
   canChooseProject?: boolean;
 }>();
 const emit = defineEmits<{ chooseProject: [] }>();
+const requestWindow = useWindowCommands();
+const quickLaunch = ref<InstanceType<typeof QuickLaunch>>();
+const desktopMenuOpen = ref(false);
+function openDesktopMenuFromKeyboard(event: MouseEvent) {
+  if (event.detail === 0) desktopMenuOpen.value = true;
+}
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 const art = usePreference("ranxin:v5:desktop:illustration", true);
 const failed = ref(false);
+function toggleIllustration() {
+  art.value = !art.value;
+  failed.value = false;
+}
+const desktopMenu = computed(() => [
+  {
+    id: "settings",
+    label: "工作台设置",
+    icon: SlidersHorizontal,
+    select: () => requestWindow({ type: "open", target: { name: "settings" } }),
+  },
+  {
+    id: "customize",
+    label: "自定义常用应用",
+    icon: Settings2,
+    select: () => quickLaunch.value?.beginCustomization(),
+  },
+  ...(canChooseProject
+    ? [
+        {
+          id: "choose-project",
+          label: "选择工作项目",
+          icon: FolderKanban,
+          select: () => emit("chooseProject"),
+        },
+      ]
+    : []),
+  {
+    id: "illustration",
+    label: art.value ? "关闭桌面插画" : "开启桌面插画",
+    icon: art.value ? ImageOff : Image,
+    select: toggleIllustration,
+  },
+  {
+    id: "refresh",
+    label: "刷新界面…",
+    icon: RefreshCw,
+    separatorBefore: true,
+    select: () => {
+      if (window.confirm("刷新工作台界面？未保存的页面编辑会丢失。")) window.location.reload();
+    },
+  },
+]);
 const now = useNow({ scheduler: (update) => useIntervalFn(update, 30000) });
 const greeting = computed(() => {
   const hour = now.value.getHours();
@@ -96,11 +156,20 @@ const primaryAction =
 
     <div
       data-desktop-operation-viewport
-      class="desk-scroll mb-[76px] flex min-h-0 flex-1 flex-col overflow-y-auto max-[819px]:mb-16"
+      class="desk-scroll relative mb-[76px] flex min-h-0 flex-1 flex-col overflow-y-auto max-[819px]:mb-16"
     >
+      <AppContextMenu v-model:open="desktopMenuOpen" :items="desktopMenu" label="桌面背景操作">
+        <button
+          type="button"
+          data-desktop-background-menu
+          aria-label="桌面背景操作（右键或菜单键）"
+          class="absolute inset-0 z-0 cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+          @click="openDesktopMenuFromKeyboard"
+        />
+      </AppContextMenu>
       <main
         :data-operation-position="position"
-        class="desk-body @container flex shrink-0 flex-col gap-[clamp(0.75rem,calc(8vh-2.85rem),3rem)]"
+        class="desk-body @container relative z-10 flex shrink-0 flex-col gap-[clamp(0.75rem,calc(8vh-2.85rem),3rem)]"
       >
         <header class="relative">
           <div class="flex items-center gap-3 text-[13px] font-medium tracking-wide text-ink-soft">
@@ -114,10 +183,7 @@ const primaryAction =
                 :aria-label="art ? '关闭桌面插画' : '开启桌面插画'"
                 :aria-pressed="art"
                 class="grid size-9 place-items-center rounded-xl hover:bg-surface/65"
-                @click="
-                  art = !art;
-                  failed = false;
-                "
+                @click="toggleIllustration"
               >
                 <component :is="art ? ImageOff : Image" :size="16" />
               </button>
@@ -177,7 +243,7 @@ const primaryAction =
             {{ browserError }}
           </p>
         </header>
-        <QuickLaunch />
+        <QuickLaunch ref="quickLaunch" />
         <DeskActivity />
       </main>
     </div>

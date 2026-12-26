@@ -17,6 +17,8 @@ import {
   Workflow,
 } from "@lucide/vue";
 import { computed } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
+import type { ContextAction } from "@/components/base/contextMenu";
 import NodeLinkCard from "@/components/ui/NodeLinkCard.vue";
 import { type Tile, tileH, tileW } from "@/lib/mapLayout";
 import { nodeKind } from "@/lib/mapModel";
@@ -74,6 +76,19 @@ const color = computed(() => {
       return "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200";
   }
 });
+const menu = computed<ContextAction[]>(() => [
+  { id: "details", label: "查看节点详情", select: () => emit("select") },
+  ...(props.collapsible
+    ? [
+        {
+          id: "toggle",
+          label: props.expanded ? "收起服务" : "展开服务",
+          icon: props.expanded ? ChevronUp : ChevronDown,
+          select: () => emit("toggle"),
+        },
+      ]
+    : []),
+]);
 </script>
 <template>
   <NodeLinkCard
@@ -86,27 +101,29 @@ const color = computed(() => {
     :muted="muted"
     class="flex items-center hover:border-accent"
   >
-    <button
-      @mouseenter="emit('hover', true)"
-      @mouseleave="emit('hover', false)"
-      @focus="emit('hover', true)"
-      @blur="emit('hover', false)"
-      type="button"
-      class="flex h-full min-w-0 flex-1 items-center gap-2 px-2.5 text-left"
-      :title="title"
-      :aria-pressed="active"
-      @click="emit('select')"
-    >
-      <span :class="color" class="shrink-0 rounded-lg p-2"
-        ><component :is="grouped ? Layers : icons[node.kind]" :size="16" /></span
+    <AppContextMenu :items="menu" :label="title + '节点操作'">
+      <button
+        @mouseenter="emit('hover', true)"
+        @mouseleave="emit('hover', false)"
+        @focus="emit('hover', true)"
+        @blur="emit('hover', false)"
+        type="button"
+        class="flex h-full min-w-0 flex-1 items-center gap-2 px-2.5 text-left"
+        :title="title"
+        :aria-pressed="active"
+        @click="emit('select')"
       >
-      <span class="min-w-0">
-        <strong class="block truncate text-[13px] leading-5">{{
-          grouped ? `${tile.members.length} 个内部服务` : node.label
-        }}</strong>
-        <span class="block truncate text-[11px] text-ink-soft">{{ subtitle }}</span>
-      </span>
-    </button>
+        <span :class="color" class="shrink-0 rounded-lg p-2"
+          ><component :is="grouped ? Layers : icons[node.kind]" :size="16" /></span
+        >
+        <span class="min-w-0">
+          <strong class="block truncate text-[13px] leading-5">{{
+            grouped ? `${tile.members.length} 个内部服务` : node.label
+          }}</strong>
+          <span class="block truncate text-[11px] text-ink-soft">{{ subtitle }}</span>
+        </span>
+      </button>
+    </AppContextMenu>
     <button
       v-if="collapsible"
       type="button"

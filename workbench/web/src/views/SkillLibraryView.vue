@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { BookOpen, CloudDownload, RefreshCw, Search, Tags, X } from "@lucide/vue";
+import { BookOpen, CloudDownload, Copy, RefreshCw, Search, Tags, X } from "@lucide/vue";
 import { type LocalSkill, skillDescriptionSummary } from "@shared/local-skills";
 import { computed, onMounted, ref } from "vue";
 import { client } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SkillSyncStatus from "@/components/desktop/SkillSyncStatus.vue";
 import CopyInstruction from "@/components/project/CopyInstruction.vue";
@@ -89,6 +90,30 @@ function choose(directory: string) {
   selected.value = selected.value === directory ? "" : directory;
 }
 
+const promptControls = new Map<string, InstanceType<typeof CopyInstruction>>();
+function setPromptControl(directory: string, control: unknown) {
+  if (control && typeof (control as InstanceType<typeof CopyInstruction>).copy === "function") {
+    promptControls.set(directory, control as InstanceType<typeof CopyInstruction>);
+  } else promptControls.delete(directory);
+}
+function skillMenu(directory: string) {
+  return [
+    {
+      id: "details",
+      label: selected.value === directory ? "收起技能详情" : "展开技能详情",
+      icon: BookOpen,
+      select: () => choose(directory),
+    },
+    {
+      id: "copy-prompt",
+      label: "复制提示词",
+      icon: Copy,
+      select: () => {
+        void promptControls.get(directory)?.copy();
+      },
+    },
+  ];
+}
 function instruction(skill: LocalSkill) {
   return `请读取本地技能目录「${skill.directory}」中的 SKILL.md，并按说明使用。仅本次读取，不安装或加载到程序。\n任务需求：`;
 }
@@ -222,40 +247,43 @@ onMounted(load);
               :class="{ 'bg-paper/55': selected === skill.directory }"
             >
               <div class="flex min-w-0 items-center gap-2">
-                <button
-                  type="button"
-                  data-skill-expand
-                  class="min-w-0 flex-1 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-paper"
-                  :aria-expanded="selected === skill.directory"
-                  :aria-controls="selected === skill.directory ? skillDetailId(index) : undefined"
-                  @click="choose(skill.directory)"
-                >
-                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
-                    <span class="min-w-0 break-words text-sm font-semibold leading-5 text-ink">
-                      {{ skill.displayName }}
-                    </span>
-                    <span v-if="skill.onlineVersion" class="rounded px-1 py-0.5 font-mono">
-                      v{{ skill.onlineVersion }}
+                <AppContextMenu label="技能操作" :items="skillMenu(skill.directory)">
+                  <button
+                    type="button"
+                    data-skill-expand
+                    class="min-w-0 flex-1 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-paper"
+                    :aria-expanded="selected === skill.directory"
+                    :aria-controls="selected === skill.directory ? skillDetailId(index) : undefined"
+                    @click="choose(skill.directory)"
+                  >
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
+                      <span class="min-w-0 break-words text-sm font-semibold leading-5 text-ink">
+                        {{ skill.displayName }}
+                      </span>
+                      <span v-if="skill.onlineVersion" class="rounded px-1 py-0.5 font-mono">
+                        v{{ skill.onlineVersion }}
+                      </span>
+                      <span
+                        v-for="tag in skill.onlineTags"
+                        :key="tag"
+                        class="max-w-full truncate rounded-full bg-paper px-1.5 py-0.5 leading-4"
+                      >
+                        {{ skillTagLabel(tag) }}
+                      </span>
                     </span>
                     <span
-                      v-for="tag in skill.onlineTags"
-                      :key="tag"
-                      class="max-w-full truncate rounded-full bg-paper px-1.5 py-0.5 leading-4"
+                      v-if="selected !== skill.directory"
+                      data-skill-summary
+                      class="mt-0.5 line-clamp-2 break-words text-xs leading-4 text-ink-soft"
+                      >{{
+                        skill.summary.text || "未提供技能描述"
+                      }}</span
                     >
-                      {{ skillTagLabel(tag) }}
-                    </span>
-                  </span>
-                  <span
-                    v-if="selected !== skill.directory"
-                    data-skill-summary
-                    class="mt-0.5 line-clamp-2 break-words text-xs leading-4 text-ink-soft"
-                    >{{
-                      skill.summary.text || "未提供技能描述"
-                    }}</span
-                  >
-                </button>
+                  </button>
+                </AppContextMenu>
                 <div class="shrink-0 pr-2">
                   <CopyInstruction
+                    :ref="(control) => setPromptControl(skill.directory, control)"
                     label="复制提示词"
                     :instruction="instruction(skill)"
                     :include-desktop-endpoint="false"

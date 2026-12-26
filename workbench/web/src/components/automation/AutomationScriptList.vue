@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { SquareTerminal } from "@lucide/vue";
+import { Copy, SquareTerminal } from "@lucide/vue";
 import type {
   AutomationKind,
   AutomationRun,
   AutomationScript,
   AutomationTarget,
 } from "@shared/automation";
+import { useClipboard } from "@vueuse/core";
 import { computed, ref } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import {
   filterScripts,
   formatShortDate,
@@ -30,6 +32,29 @@ const emit = defineEmits<{
 }>();
 
 const mode = ref<"scripts" | "runs">("scripts");
+const { copy } = useClipboard({ legacy: true });
+function rowMenu(kind: "script" | "run", id: string) {
+  const script = kind === "script";
+  return [
+    {
+      id: "details",
+      label: script ? "查看脚本详情" : "查看执行记录",
+      icon: SquareTerminal,
+      select: () => {
+        if (script) emit("select-script", id);
+        else emit("select-run", id);
+      },
+    },
+    {
+      id: "copy-id",
+      label: script ? "复制脚本编号" : "复制记录编号",
+      icon: Copy,
+      select: () => {
+        void copy(id);
+      },
+    },
+  ];
+}
 const query = ref("");
 const kindFilter = ref<AutomationKind | "">("");
 
@@ -111,25 +136,29 @@ const activeCount = computed(() => props.runs.filter((run) => run.state === "run
           "
         >
           <div class="flex items-start gap-1 px-2 py-2">
-            <button
-              type="button"
-              class="min-w-0 flex-1 text-left"
-              :aria-current="script.id === selectedScriptId"
-              @click="emit('select-script', script.id)"
-            >
-              <span class="flex items-center gap-1.5">
-                <strong class="truncate text-[13px] font-medium">{{ script.name }}</strong>
-              </span>
-              <span class="mt-1 block truncate text-[11px] text-ink-soft">
-                {{ scriptTargetLabel(script, targets) }}
-              </span>
-              <span class="mt-0.5 flex items-center gap-2 text-[11px] text-ink-soft">
-                <span class="rounded bg-paper-deep px-1 py-0.5 text-[10px] text-ink-soft">
-                  {{ kindLabels[script.kind] }}
+            <AppContextMenu label="自动化脚本操作" :items="rowMenu('script', script.id)">
+              <button
+                type="button"
+                class="min-w-0 flex-1 text-left"
+                :aria-current="script.id === selectedScriptId"
+                @click="emit('select-script', script.id)"
+              >
+                <span class="flex items-center gap-1.5">
+                  <strong class="truncate text-[13px] font-medium">{{ script.name }}</strong>
                 </span>
-                <span>{{ script.steps?.length ?? 1 }} 步 · {{ script.params.length }} 个参数</span>
-              </span>
-            </button>
+                <span class="mt-1 block truncate text-[11px] text-ink-soft">
+                  {{ scriptTargetLabel(script, targets) }}
+                </span>
+                <span class="mt-0.5 flex items-center gap-2 text-[11px] text-ink-soft">
+                  <span class="rounded bg-paper-deep px-1 py-0.5 text-[10px] text-ink-soft">
+                    {{ kindLabels[script.kind] }}
+                  </span>
+                  <span
+                    >{{ script.steps?.length ?? 1 }} 步 · {{ script.params.length }} 个参数</span
+                  >
+                </span>
+              </button>
+            </AppContextMenu>
           </div>
         </div>
       </template>
@@ -142,31 +171,38 @@ const activeCount = computed(() => props.runs.filter((run) => run.state === "run
         >
           {{ runs.length ? "没有匹配的执行记录。" : "还没有执行记录，运行脚本后会显示在这里。" }}
         </p>
-        <button
+        <AppContextMenu
           v-for="run in visibleRuns"
           :key="run.id"
-          type="button"
-          class="mb-1 block w-full rounded-lg px-2.5 py-2 text-left hover:bg-accent/5 aria-[current=true]:bg-accent-soft"
-          :aria-current="run.id === selectedRunId"
-          @click="emit('select-run', run.id)"
+          label="自动化执行记录操作"
+          :items="rowMenu('run', run.id)"
         >
-          <span class="flex items-center gap-1.5 text-xs">
-            <span class="size-1.5 shrink-0 rounded-full" :class="runDotClass(run.state)"></span>
-            <strong class="min-w-0 flex-1 truncate font-medium">{{ run.scriptName }}</strong>
-            <span
-              class="shrink-0 text-[11px]"
-              :class="run.state === 'running' ? 'text-accent' : 'text-ink-soft'"
-            >
-              {{ runStateLabels[run.state] }}
+          <button
+            type="button"
+            class="mb-1 block w-full rounded-lg px-2.5 py-2 text-left hover:bg-accent/5 aria-[current=true]:bg-accent-soft"
+            :aria-current="run.id === selectedRunId"
+            @click="emit('select-run', run.id)"
+          >
+            <span class="flex items-center gap-1.5 text-xs">
+              <span class="size-1.5 shrink-0 rounded-full" :class="runDotClass(run.state)"></span>
+              <strong class="min-w-0 flex-1 truncate font-medium">{{ run.scriptName }}</strong>
+              <span
+                class="shrink-0 text-[11px]"
+                :class="run.state === 'running' ? 'text-accent' : 'text-ink-soft'"
+              >
+                {{ runStateLabels[run.state] }}
+              </span>
             </span>
-          </span>
-          <span class="mt-1 flex items-center justify-between gap-2 pl-3 text-[11px] text-ink-soft">
-            <span class="truncate">{{ run.targetLabel }}</span>
-            <time class="shrink-0 tabular-nums" :datetime="run.startedAt">{{
-              formatShortDate(run.startedAt)
-            }}</time>
-          </span>
-        </button>
+            <span
+              class="mt-1 flex items-center justify-between gap-2 pl-3 text-[11px] text-ink-soft"
+            >
+              <span class="truncate">{{ run.targetLabel }}</span>
+              <time class="shrink-0 tabular-nums" :datetime="run.startedAt">{{
+                formatShortDate(run.startedAt)
+              }}</time>
+            </span>
+          </button>
+        </AppContextMenu>
       </template>
     </div>
   </section>

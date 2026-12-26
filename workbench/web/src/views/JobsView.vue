@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronUp, ListOrdered, Play, RefreshCw, Terminal } from "@lucide/vue";
-import { useIntervalFn, useStorage } from "@vueuse/core";
+import { ChevronLeft, ChevronUp, Copy, ListOrdered, Play, RefreshCw, Terminal } from "@lucide/vue";
+import { useClipboard, useIntervalFn, useStorage } from "@vueuse/core";
 import { computed, inject, nextTick, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import { type Job, jobs, type Queue, runJob } from "@/apiWorkspace";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
@@ -17,6 +18,20 @@ watch(windowVisible, (v) => {
 const projectScope = inject<Ref<string>>("v5Project", ref(""));
 const inspecting = ref(false);
 const portsOpen = ref(false);
+const { copy } = useClipboard({ legacy: true });
+function jobMenu(id: string) {
+  return [
+    { id: "details", label: "查看任务日志", icon: Terminal, select: () => inspect(id) },
+    {
+      id: "copy-job",
+      label: "复制任务编号",
+      icon: Copy,
+      select: () => {
+        void copy(id);
+      },
+    },
+  ];
+}
 function inspect(id: string) {
   focused.value = id;
   inspecting.value = true;
@@ -238,62 +253,67 @@ useIntervalFn(() => {
                     : "还没有执行记录。"
               }}
             </p>
-            <button
+            <AppContextMenu
               v-for="job in visible"
               :key="job.id"
-              type="button"
-              class="block w-full rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-accent/5 aria-[current=true]:bg-accent-soft"
-              :aria-current="job.id === selected?.id"
-              @click="inspect(job.id)"
+              label="执行记录操作"
+              :items="jobMenu(job.id)"
             >
-              <span class="flex items-center gap-1.5">
-                <span
-                  class="size-1.5 shrink-0 rounded-full"
-                  :class="{
-                    'bg-ochre': ['attention', 'failed'].includes(job.state),
-                    'bg-accent': job.state === 'running',
-                    'bg-emerald-500': job.state === 'passed',
-                    'bg-ink-soft': !['attention', 'failed', 'running', 'passed'].includes(
-                      job.state,
-                    ),
-                  }"
-                ></span>
-                <strong class="mr-auto truncate">{{ names[job.action] || job.action }}</strong>
-                <span
-                  class="shrink-0 text-xs tabular-nums"
-                  :class="
-                    ['attention', 'failed'].includes(job.state) ? 'text-ochre' : 'text-ink-soft'
-                  "
-                >
-                  {{ names[job.state] || job.state }}
-                  · {{ job.done }}/{{ job.total }}
+              <button
+                type="button"
+                class="block w-full rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-accent/5 aria-[current=true]:bg-accent-soft"
+                :aria-current="job.id === selected?.id"
+                @click="inspect(job.id)"
+              >
+                <span class="flex items-center gap-1.5">
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    :class="{
+                      'bg-ochre': ['attention', 'failed'].includes(job.state),
+                      'bg-accent': job.state === 'running',
+                      'bg-emerald-500': job.state === 'passed',
+                      'bg-ink-soft': !['attention', 'failed', 'running', 'passed'].includes(
+                        job.state,
+                      ),
+                    }"
+                  ></span>
+                  <strong class="mr-auto truncate">{{ names[job.action] || job.action }}</strong>
+                  <span
+                    class="shrink-0 text-xs tabular-nums"
+                    :class="
+                      ['attention', 'failed'].includes(job.state) ? 'text-ochre' : 'text-ink-soft'
+                    "
+                  >
+                    {{ names[job.state] || job.state }}
+                    · {{ job.done }}/{{ job.total }}
+                  </span>
                 </span>
-              </span>
-              <span class="mt-1 flex justify-between gap-2 text-xs text-ink-soft">
-                <code class="truncate" :title="job.dir">{{ job.dir }}</code>
-                <time
-                  :datetime="job.at"
-                  class="shrink-0 text-[11px] tabular-nums"
-                  :title="new Date(job.at).toLocaleString()"
-                  >{{
-                    new Date(job.at).toLocaleString("zh-CN", {
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: false,
-                    })
-                  }}</time
-                >
-              </span>
-              <progress
-                v-if="job.state === 'running'"
-                class="mt-1 block h-1 w-full accent-accent"
-                :max="job.total"
-                :value="job.done || undefined"
-                aria-label="已完成步骤"
-              />
-            </button>
+                <span class="mt-1 flex justify-between gap-2 text-xs text-ink-soft">
+                  <code class="truncate" :title="job.dir">{{ job.dir }}</code>
+                  <time
+                    :datetime="job.at"
+                    class="shrink-0 text-[11px] tabular-nums"
+                    :title="new Date(job.at).toLocaleString()"
+                    >{{
+                      new Date(job.at).toLocaleString("zh-CN", {
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      })
+                    }}</time
+                  >
+                </span>
+                <progress
+                  v-if="job.state === 'running'"
+                  class="mt-1 block h-1 w-full accent-accent"
+                  :max="job.total"
+                  :value="job.done || undefined"
+                  aria-label="已完成步骤"
+                />
+              </button>
+            </AppContextMenu>
           </div>
         </section>
         <section

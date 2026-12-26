@@ -24,6 +24,7 @@ import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import {
@@ -263,6 +264,25 @@ watch(
   },
   { immediate: true },
 );
+function serviceMenu(s: Service) {
+  return [
+    {
+      id: "details",
+      label: s.kind === "lifecycle" ? "打开服务管理" : "查看服务详情",
+      icon: ChevronRight,
+      select: () => show(s),
+    },
+    {
+      id: "copy-path",
+      label: "复制服务路径",
+      icon: Copy,
+      disabled: !s.path,
+      select: () => {
+        if (s.path) void copy(s.path);
+      },
+    },
+  ];
+}
 function show(s: Service) {
   if (missingDeepLink.value) {
     deepLink = missingDeepLink.value;
@@ -570,27 +590,31 @@ function serviceAddress(port: number | undefined) {
                       class="h-[var(--row)] border-t border-line/70 transition-colors hover:bg-paper data-[selected=true]:bg-accent-soft/55"
                     >
                       <td class="pl-3 pr-1 @2xl:pl-5">
-                        <button
-                          type="button"
-                          class="flex min-h-10 w-full items-center gap-2 text-left @2xl:min-h-8"
-                          :title="s.path"
-                          @click="show(s)"
-                        >
-                          <Folder
-                            v-if="g.items.length === 1"
-                            :size="16"
-                            class="hidden shrink-0 text-ink-soft @lg:block"
-                          />
-                          <div class="min-w-0 flex-1" :class="{ 'pl-5': g.items.length > 1 }">
-                            <div class="truncate font-medium">
-                              {{ g.items.length === 1 && g.name !== s.name ? g.name + " / " : "" }}
-                              {{ s.name }}
+                        <AppContextMenu :items="serviceMenu(s)" label="服务操作">
+                          <button
+                            type="button"
+                            class="flex min-h-10 w-full items-center gap-2 text-left @2xl:min-h-8"
+                            :title="s.path"
+                            @click="show(s)"
+                          >
+                            <Folder
+                              v-if="g.items.length === 1"
+                              :size="16"
+                              class="hidden shrink-0 text-ink-soft @lg:block"
+                            />
+                            <div class="min-w-0 flex-1" :class="{ 'pl-5': g.items.length > 1 }">
+                              <div class="truncate font-medium">
+                                {{
+                                  g.items.length === 1 && g.name !== s.name ? g.name + " / " : ""
+                                }}
+                                {{ s.name }}
+                              </div>
+                              <div class="truncate font-mono text-[11px] text-ink-soft @xl:hidden">
+                                {{ kinds[s.kind] }} · {{ ports(s) }}
+                              </div>
                             </div>
-                            <div class="truncate font-mono text-[11px] text-ink-soft @xl:hidden">
-                              {{ kinds[s.kind] }} · {{ ports(s) }}
-                            </div>
-                          </div>
-                        </button>
+                          </button>
+                        </AppContextMenu>
                       </td>
                       <td class="hidden text-ink-soft @2xl:table-cell">{{ kinds[s.kind] }}</td>
                       <td class="hidden break-all font-mono text-xs @xl:table-cell">

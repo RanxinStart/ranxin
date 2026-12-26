@@ -1,20 +1,28 @@
 <script setup lang="ts">
 import { Trash2, Unlink } from "@lucide/vue";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuTrigger,
-} from "reka-ui";
-import { computed, inject, ref } from "vue";
+import { computed, inject } from "vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
+import type { ContextAction } from "@/components/base/contextMenu";
 import type { ArtifactView } from "@/types/workbench";
 import { requestStudioRemoval, studioRemovalMode } from "./studioResourceManagement";
 
 const props = defineProps<{ artifact?: ArtifactView | null }>();
 const request = inject(requestStudioRemoval, undefined);
 const mode = computed(() => studioRemovalMode(props.artifact));
-const open = ref(false);
+const items = computed<ContextAction[]>(() => {
+  if (!request || !mode.value) return [];
+  const missing = mode.value === "missing";
+  return [
+    {
+      id: "studio-remove",
+      label: missing ? "清理缺失登记…" : "移至回收站…",
+      icon: missing ? Unlink : Trash2,
+      danger: true,
+      data: { "data-studio-remove-menu-item": "" },
+      select,
+    },
+  ];
+});
 
 function select() {
   if (props.artifact) request?.(props.artifact);
@@ -22,28 +30,7 @@ function select() {
 </script>
 
 <template>
-  <ContextMenuRoot v-if="request && mode" v-model:open="open">
-    <ContextMenuTrigger
-      as-child
-      @keydown.shift.f10.prevent="open = true"
-      @keydown.context-menu.prevent="open = true"
-      ><slot /></ContextMenuTrigger
-    >
-    <ContextMenuPortal>
-      <ContextMenuContent
-        :collision-padding="12"
-        class="z-[900] min-w-36 rounded-xl border border-line bg-surface p-1 text-sm text-ink shadow-lg"
-      >
-        <ContextMenuItem
-          class="flex min-h-8 items-center gap-2 rounded-lg px-2 text-ochre outline-none data-highlighted:bg-ochre/10"
-          data-studio-remove-menu-item
-          @select="select"
-        >
-          <component :is="mode === 'missing' ? Unlink : Trash2" :size="14" aria-hidden="true" />
-          {{ mode === "missing" ? "清理缺失登记…" : "移至回收站…" }}
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenuPortal>
-  </ContextMenuRoot>
-  <slot v-else />
+  <AppContextMenu label="创作资源操作" :items="items">
+    <slot />
+  </AppContextMenu>
 </template>

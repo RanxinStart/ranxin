@@ -17,18 +17,12 @@ import {
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useIntervalFn, useNow } from "@vueuse/core";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuTrigger,
-} from "reka-ui";
 import type { CSSProperties } from "vue";
 import { computed, markRaw, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { confirmUserQueueTasks, errorMessage, setUserTaskOrder } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import TaskCheckHistory from "@/components/baselines/TaskCheckHistory.vue";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useTaskActivity } from "@/composables/useTaskActivity";
@@ -789,77 +783,69 @@ async function closeHistory() {
             :data-task-id="item.id"
             :style="rowStyle(index)"
           >
-            <ContextMenuRoot>
-              <ContextMenuTrigger as-child>
-                <div
-                  class="flex min-w-0 items-center gap-1 rounded-lg border px-1 py-1"
-                  :class="rowClass(item.id)"
+            <AppContextMenu
+              label="待分配任务操作"
+              :items="[
+                {
+                  id: 'copy-claim',
+                  label: '复制领取指令',
+                  icon: Copy,
+                  disabled: !repositoryRoot,
+                  select: () => copyInstruction([item.id], '已复制，未发送'),
+                },
+              ]"
+            >
+              <div
+                class="flex min-w-0 items-center gap-1 rounded-lg border px-1 py-1"
+                :class="rowClass(item.id)"
+              >
+                <button
+                  type="button"
+                  class="flex size-5 shrink-0 items-center justify-center rounded border text-[11px] tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
+                  :class="
+                    selectionIndex(item.id)
+                      ? 'border-accent bg-accent text-surface'
+                      : 'border-line text-ink-soft hover:border-accent'
+                  "
+                  :aria-pressed="selectionIndex(item.id) > 0"
+                  :aria-label="
+                    selectionIndex(item.id)
+                      ? `取消选择 ${item.displayName || item.id}（第 ${selectionIndex(item.id)} 位）`
+                      : `选择 ${item.displayName || item.id}`
+                  "
+                  :title="
+                    selectionIndex(item.id)
+                      ? `已选第 ${selectionIndex(item.id)} 位`
+                      : '按点击顺序选择'
+                  "
+                  @click="toggleSelect(item.id)"
                 >
-                  <button
-                    type="button"
-                    class="flex size-5 shrink-0 items-center justify-center rounded border text-[11px] tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
-                    :class="
-                      selectionIndex(item.id)
-                        ? 'border-accent bg-accent text-surface'
-                        : 'border-line text-ink-soft hover:border-accent'
-                    "
-                    :aria-pressed="selectionIndex(item.id) > 0"
-                    :aria-label="
-                      selectionIndex(item.id)
-                        ? `取消选择 ${item.displayName || item.id}（第 ${selectionIndex(item.id)} 位）`
-                        : `选择 ${item.displayName || item.id}`
-                    "
-                    :title="
-                      selectionIndex(item.id)
-                        ? `已选第 ${selectionIndex(item.id)} 位`
-                        : '按点击顺序选择'
-                    "
-                    @click="toggleSelect(item.id)"
-                  >
-                    <template v-if="selectionIndex(item.id)">{{
-                      selectionIndex(item.id)
-                    }}</template>
-                    <Check v-else :size="12" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    class="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-accent"
-                    :title="item.summary || item.displayName || item.id"
-                    @click="openTask($event, item.id)"
-                  >
-                    <strong class="block truncate text-[13px] font-medium">{{
-                      item.displayName || item.id
-                    }}</strong>
-                    <span v-if="item.summary" class="block truncate text-[11px] text-ink-soft">{{
-                      item.summary
-                    }}</span>
-                  </button>
-                  <span
-                    class="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink active:cursor-grabbing"
-                    title="拖动调整优先顺序"
-                    aria-hidden="true"
-                    @pointerdown="startDrag($event, item.id)"
-                  >
-                    <GripVertical :size="15" />
-                  </span>
-                </div>
-              </ContextMenuTrigger>
-              <ContextMenuPortal>
-                <ContextMenuContent
-                  class="z-[900] min-w-36 rounded-xl border border-line bg-surface p-1 text-sm text-ink shadow-lg"
-                  :collision-padding="12"
+                  <template v-if="selectionIndex(item.id)">{{ selectionIndex(item.id) }}</template>
+                  <Check v-else :size="12" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  class="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-accent"
+                  :title="item.summary || item.displayName || item.id"
+                  @click="openTask($event, item.id)"
                 >
-                  <ContextMenuItem
-                    :disabled="!repositoryRoot"
-                    class="flex min-h-8 items-center gap-2 rounded-lg px-2 outline-none data-disabled:opacity-40 data-highlighted:bg-accent-soft data-highlighted:text-accent"
-                    @select="copyInstruction([item.id], '已复制，未发送')"
-                  >
-                    <Copy :size="14" aria-hidden="true" />
-                    复制领取指令
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenuPortal>
-            </ContextMenuRoot>
+                  <strong class="block truncate text-[13px] font-medium">{{
+                    item.displayName || item.id
+                  }}</strong>
+                  <span v-if="item.summary" class="block truncate text-[11px] text-ink-soft">{{
+                    item.summary
+                  }}</span>
+                </button>
+                <span
+                  class="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-ink-soft hover:bg-paper-deep hover:text-ink active:cursor-grabbing"
+                  title="拖动调整优先顺序"
+                  aria-hidden="true"
+                  @pointerdown="startDrag($event, item.id)"
+                >
+                  <GripVertical :size="15" />
+                </span>
+              </div>
+            </AppContextMenu>
           </li>
         </ul>
         <div class="flex flex-wrap items-center gap-1">

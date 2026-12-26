@@ -8,6 +8,8 @@ import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
 import MediaHistoryList from "@/components/artifact/MediaHistoryList.vue";
 import { useRecentMedia } from "@/components/artifact/useRecentMedia";
 import AppButton from "@/components/base/AppButton.vue";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
+import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useMediaHistory } from "@/lib/mediaHistory";
@@ -52,6 +54,27 @@ function videoLoaded() {
   if (visible.value && page.value !== "hidden") void video.value?.play().catch(() => {});
 }
 
+const imageMenu = computed<ContextAction[]>(() => [
+  {
+    id: "fit",
+    label: "适合窗口",
+    icon: Maximize,
+    disabled: zoom.value === null,
+    select: () => {
+      zoom.value = null;
+    },
+  },
+  {
+    id: "original",
+    label: "原始大小",
+    icon: Image,
+    disabled: zoom.value === 1,
+    select: () => {
+      zoom.value = 1;
+    },
+  },
+  { id: "history", label: "最近记录", icon: History, separatorBefore: true, select: showHistory },
+]);
 function openStudio() {
   requestWindow({ type: "open", target: "/studio" });
 }
@@ -213,14 +236,16 @@ const status = computed(() => {
         >
           <Minus :size="15" />
         </button>
-        <button
-          type="button"
-          class="min-w-12 text-xs tabular-nums"
-          title="原始大小"
-          @click="zoom = 1"
-        >
-          {{ Math.round(scale * 100) }}%
-        </button>
+        <AppContextMenu label="图片查看操作" :items="imageMenu">
+          <button
+            type="button"
+            class="min-w-12 text-xs tabular-nums"
+            title="原始大小"
+            @click="zoom = 1"
+          >
+            {{ Math.round(scale * 100) }}%
+          </button>
+        </AppContextMenu>
         <button
           type="button"
           class="shell-control"
@@ -296,15 +321,17 @@ const status = computed(() => {
       class="flex h-full overflow-auto overscroll-contain bg-paper-deep/55"
       @wheel="handleWheel"
     >
-      <img
-        :src="mediaUrl"
-        :alt="artifact.title"
-        class="m-auto h-auto shrink-0 object-contain"
-        :class="zoom === null ? 'max-h-full max-w-full' : 'max-w-none'"
-        :style="imageStyle"
-        @load="loaded"
-        @error="failed = true"
-      >
+      <AppContextMenu label="图片查看操作" :items="imageMenu">
+        <img
+          :src="mediaUrl"
+          :alt="artifact.title"
+          class="m-auto h-auto shrink-0 object-contain"
+          :class="zoom === null ? 'max-h-full max-w-full' : 'max-w-none'"
+          :style="imageStyle"
+          @load="loaded"
+          @error="failed = true"
+        >
+      </AppContextMenu>
     </div>
     <template v-if="artifact" #status>
       <span class="min-w-0 flex-1 truncate" :title="artifact.path">{{ artifact.path }}</span>

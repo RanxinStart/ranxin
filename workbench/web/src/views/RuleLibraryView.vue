@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { BookOpen, PanelLeft } from "@lucide/vue";
-import { useElementSize } from "@vueuse/core";
+import { BookOpen, Copy, PanelLeft } from "@lucide/vue";
+import { useClipboard, useElementSize } from "@vueuse/core";
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchRuleCatalog, fetchRuleDocument } from "@/api";
+import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import RuleCatalogFilters from "@/components/rules/RuleCatalogFilters.vue";
 import RuleCatalogHome from "@/components/rules/RuleCatalogHome.vue";
@@ -11,7 +12,7 @@ import RuleDocumentView from "@/components/rules/RuleDocumentView.vue";
 import { useRuleFilter } from "@/components/rules/useRuleFilter";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 
-import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
+import type { RuleCatalog, RuleDocumentDetail, RuleDocumentSummary } from "@/types/rules";
 
 const route = useRoute();
 const router = useRouter();
@@ -40,6 +41,29 @@ const sections = computed(() => [
 const selectedId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
 
 const content = ref<HTMLElement>();
+const { copy } = useClipboard({ legacy: true });
+function ruleMenu(doc: RuleDocumentSummary) {
+  return [
+    {
+      id: "open",
+      label: "查看规则",
+      icon: BookOpen,
+      select: () => {
+        drawer.value = false;
+        void router.push("/rules/" + doc.id);
+      },
+    },
+    {
+      id: "copy-source",
+      label: "复制源文件路径",
+      icon: Copy,
+      disabled: !doc.source,
+      select: () => {
+        void copy(doc.source);
+      },
+    },
+  ];
+}
 
 function browse(id: string) {
   chooseCategory(id);
@@ -212,22 +236,29 @@ watch(selectedId, () => {
             <h2 class="sticky top-0 bg-paper px-2 py-1.5 text-[11px] font-semibold text-ink-soft">
               {{ group.title }} · {{ group.documents.length }}
             </h2>
-            <RouterLink
+            <AppContextMenu
               v-for="doc in group.documents"
               :key="doc.id"
-              :to="'/rules/' + doc.id"
-              @click="drawer = false"
-              class="block rounded-md px-2 py-1.5 transition-colors hover:bg-accent-soft/70"
-              :class="selectedId === doc.id ? 'bg-accent-soft text-accent' : ''"
-              :aria-current="selectedId === doc.id ? 'page' : undefined"
+              label="规则文档操作"
+              :items="ruleMenu(doc)"
             >
-              <span class="flex items-center justify-between gap-2">
-                <span class="min-w-0 truncate text-xs font-medium" :title="doc.title">{{
-                  doc.title
-                }}</span>
-                <span class="shrink-0 font-mono text-[10px] text-ink-soft">v{{ doc.version }}</span>
-              </span>
-            </RouterLink>
+              <RouterLink
+                :to="'/rules/' + doc.id"
+                @click="drawer = false"
+                class="block rounded-md px-2 py-1.5 transition-colors hover:bg-accent-soft/70"
+                :class="selectedId === doc.id ? 'bg-accent-soft text-accent' : ''"
+                :aria-current="selectedId === doc.id ? 'page' : undefined"
+              >
+                <span class="flex items-center justify-between gap-2">
+                  <span class="min-w-0 truncate text-xs font-medium" :title="doc.title">{{
+                    doc.title
+                  }}</span>
+                  <span class="shrink-0 font-mono text-[10px] text-ink-soft"
+                    >v{{ doc.version }}</span
+                  >
+                </span>
+              </RouterLink>
+            </AppContextMenu>
           </section>
           <p
             v-if="!catalogLoading && !catalogError && !filteredDocs.length"

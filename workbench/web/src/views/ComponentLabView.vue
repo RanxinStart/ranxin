@@ -7,6 +7,7 @@ import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { findApp } from "@/components/desktop/desktopApps";
 import ComponentUsageGraph from "@/components/lab/ComponentUsageGraph.vue";
+import ContextMenuExample from "@/components/lab/ContextMenuExample.vue";
 import NodeLinkTreeExample from "@/components/lab/NodeLinkTreeExample.vue";
 import { componentName, reverseUsage } from "@/lib/componentUsage";
 
@@ -18,6 +19,10 @@ const standard = {
   "components/ui/NodeLinkCard.vue": {
     label: "节点卡片",
     description: "统一节点边框、状态、位置和动效，内容由业务提供。",
+  },
+  "components/base/AppContextMenu.vue": {
+    label: "对象右键菜单",
+    description: "共享的定位、键盘、禁用项与分隔线，操作本身仍由业务提供。",
   },
   "components/base/AppButton.vue": {
     label: "应用按钮",
@@ -249,6 +254,7 @@ function copyPath() {
             交互标准示例 · 示例数据不计入真实引用索引
           </p>
           <NodeLinkTreeExample v-if="selected.includes('NodeLink')" />
+          <ContextMenuExample v-else-if="selected.endsWith('AppContextMenu.vue')" />
           <div
             v-else-if="selected.endsWith('AppButton.vue')"
             class="flex flex-wrap items-center gap-3 p-5"
