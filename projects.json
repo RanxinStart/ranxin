@@ -226,5 +226,17 @@
       "deployable": false,
       "todos": []
     }
+  ],
+  "projects/rx": [
+    1,
+    "rx 命令行工具",
+    "独立项目",
+    "active",
+    {
+      "description": "Rust 命令执行预览与本地日志查询；主仓库唯一源码，Git subtree 独立发布至 https://github.com/RanxinStart/rx（main）",
+      "domain": "",
+      "deployable": false,
+      "todos": []
+    }
   ]
 }
