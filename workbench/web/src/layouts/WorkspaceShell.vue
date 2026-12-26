@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Columns2, Keyboard, Layers, Moon, Search, Sun } from "@lucide/vue";
 import { FunctionGenView } from "@stardev/fn-component-gen";
-import { onKeyStroke, useDark, useIntervalFn, useNow } from "@vueuse/core";
+import { onKeyStroke, useDark, useDocumentVisibility, useIntervalFn, useNow } from "@vueuse/core";
 import { computed, ref } from "vue";
 import DesktopControls from "@/components/desktop/DesktopControls.vue";
 import DesktopDock from "@/components/desktop/DesktopDock.vue";
@@ -9,6 +9,7 @@ import WorkspaceProjectPicker from "@/components/desktop/WorkspaceProjectPicker.
 import { useDesktopDock } from "@/composables/useDesktopDock";
 import { hasOverlay, useNativeDesktop } from "@/composables/useNativeDesktop";
 import { useWorkspace } from "@/composables/useWorkspace";
+import { pauseDesktopScene } from "@/lib/desktopMotion";
 import { type DesktopPosition, normalizeDesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
 import { WORKSPACE_STATUS_HEIGHT } from "@/lib/windowLayout";
@@ -46,6 +47,10 @@ const {
 const { items: dockItems, togglePin } = useDesktopDock(tabs);
 const colorMode = usePreference<"light" | "dark" | "auto">("ranxin:theme", "auto");
 const dark = useDark({ storageRef: colorMode });
+const visibility = useDocumentVisibility();
+const animationsPaused = computed(() =>
+  pauseDesktopScene(visibility.value, focus.value, phone.value, frames.value),
+);
 const desktopPosition = usePreference<DesktopPosition>("ranxin:v5:desktop:position:1", "center", {
   serializer: { read: normalizeDesktopPosition, write: (value) => value },
 });
@@ -131,7 +136,10 @@ onKeyStroke("Escape", (e) => {
 });
 </script>
 <template>
-  <div class="rx-workspace relative flex h-dvh flex-col overflow-hidden bg-paper text-ink">
+  <div
+    class="rx-workspace relative flex h-dvh flex-col overflow-hidden bg-paper text-ink"
+    :data-animations-paused="animationsPaused"
+  >
     <header
       v-if="!focus"
       data-workspace-status

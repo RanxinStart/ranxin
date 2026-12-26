@@ -1,7 +1,13 @@
 import { DESKTOP_ORIGIN, DEV_UI_ORIGIN } from "@shared/ports";
-import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
+import {
+  useEventListener,
+  useMutationObserver,
+  useResizeObserver,
+  useTimeoutFn,
+} from "@vueuse/core";
 import { inject, onBeforeUnmount, onMounted, type Ref, ref, useTemplateRef, watch } from "vue";
 import { browserAddress, browserMask, browserRect } from "@/lib/browserAddress";
+import { browserRefreshMode } from "@/lib/desktopMotion";
 import { hasOverlay } from "./useNativeDesktop";
 
 type Bridge = {
@@ -42,9 +48,21 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     updating = false,
     opening = false;
   let frame = 0;
+  let waiting: (() => void) | undefined;
+  const idle = useTimeoutFn(schedule, 300, { immediate: false });
   let last = "";
   let lastBounds = "";
   let unlisten: (() => void) | undefined;
+
+  function canMeasure() {
+    return (
+      !stopped &&
+      active.value &&
+      visible.value &&
+      !document.hidden &&
+      (!!waiting || (launched.value && !home.value))
+    );
+  }
 
   function area() {
     if (!active.value || !visible.value || document.hidden || !viewport.value) return;
@@ -72,24 +90,49 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
     });
     return { rect, dock };
   }
+  function cancelRefresh() {
+    idle.stop();
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  // 尺寸变化、拖动和浮层更新合并到同一帧，并优先于空闲检查。
   function schedule() {
-    if (stopped || !launched.value || frame || updating || opening) return;
+    if (frame || updating || opening || !canMeasure()) return;
+    idle.stop();
     frame = requestAnimationFrame(() => {
       frame = 0;
       void sync();
     });
   }
+  function visibilityChanged() {
+    cancelRefresh();
+    if (canMeasure()) schedule();
+    else if (last) void sync();
+  }
   // 选择器只裁出面板交叠处，不让整张网页闪退。真正隐藏窗口时不销毁会话。
   async function sync() {
-    if (stopped || !launched.value || updating || opening) return;
-    const moving = viewport.value
-      ?.closest("[data-window]")
-      ?.getAnimations()
-      .some((a) => a.playState === "running");
-    if (moving) schedule();
-    const rect = !home.value && !moving ? area() : undefined;
+    if (stopped || (!launched.value && !waiting) || updating || opening) return;
+    const eligible = canMeasure();
+    const moving =
+      eligible &&
+      !!viewport.value
+        ?.closest("[data-window]")
+        ?.getAnimations()
+        .some((a) => a.playState === "running");
+    const rect = eligible && !moving ? area() : undefined;
+    if (rect && waiting) {
+      const ready = waiting;
+      waiting = undefined;
+      ready();
+      if (opening || !launched.value || home.value) return;
+    }
     const next = rect ? JSON.stringify(rect) : "";
-    if (next === last) return;
+    if (next === last) {
+      const mode = browserRefreshMode(eligible, moving, !!frame);
+      if (mode === "frame") schedule();
+      else if (mode === "idle") idle.start();
+      return;
+    }
     updating = true;
     try {
       const nextBounds = rect ? JSON.stringify(rect.rect) : "";
@@ -106,7 +149,8 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
       await send("close").catch(() => {});
     } finally {
       updating = false;
-      if (document.hidden && last) void sync();
+      // IPC 期间可能已最小化或切换窗口，重新读取当前状态再决定隐藏或追帧。
+      if (last && !canMeasure()) void sync();
       else schedule();
     }
   }
@@ -141,31 +185,25 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
       if (stopped) stop?.();
       else unlisten = stop;
     });
-    watch([active, visible, home], sync, { flush: "post" });
+    watch([active, visible, home], visibilityChanged, { flush: "post" });
     useResizeObserver(viewport, schedule);
     useResizeObserver(() => document.querySelector("[data-app-dock]"), schedule);
     useEventListener(window, "resize", schedule);
-    useEventListener(document, "visibilitychange", sync);
+    useEventListener(document, "visibilitychange", visibilityChanged);
     useEventListener(document, "transitionrun", (event) => {
-      if (!launched.value || !active.value || !visible.value) return;
       if (event.target instanceof Element && event.target.hasAttribute("data-dock-tooltip"))
         schedule();
     });
-    useMutationObserver(
-      document.body,
-      () => {
-        if (launched.value && active.value && visible.value) schedule();
-      },
-      {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["open", "role", "inert", "hidden", "aria-hidden", "data-state", "style"],
-      },
-    );
+    useMutationObserver(document.body, schedule, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open", "role", "inert", "hidden", "aria-hidden", "data-state", "style"],
+    });
     onBeforeUnmount(() => {
       stopped = true;
-      cancelAnimationFrame(frame);
+      waiting = undefined;
+      cancelRefresh();
       unlisten?.();
       if (launched.value || opening) void send("close").catch(() => {});
     });
@@ -179,21 +217,13 @@ export function useEmbeddedBrowser(address: Ref<string>, preview?: string) {
   }
   // 从其他 App 打开时先等窗口入场与遮挡结束，避免让原生区域在飞入动画中闪现。
   function whenVisible(callback: () => void) {
-    let check = 0;
-    const run = () => {
-      if (stopped) return;
-      if (
-        !area() ||
-        viewport.value
-          ?.closest("[data-window]")
-          ?.getAnimations()
-          .some((a) => a.playState === "running")
-      ) {
-        check = requestAnimationFrame(run);
-      } else callback();
+    waiting = callback;
+    schedule();
+    return () => {
+      if (waiting !== callback) return;
+      waiting = undefined;
+      if (!canMeasure()) cancelRefresh();
     };
-    check = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(check);
   }
   return {
     bridge,

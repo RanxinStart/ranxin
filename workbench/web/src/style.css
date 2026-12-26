@@ -484,3 +484,10 @@ html.dark {
   );
   background-size: 20px 20px;
 }
+
+/* 隐藏或完全遮挡时只暂停桌面插画，保留窗口与 Dock 的交互动效。 */
+[data-animations-paused="true"] .desk > .scene *,
+[data-animations-paused="true"] .desk > .scene *::before,
+[data-animations-paused="true"] .desk > .scene *::after {
+  animation-play-state: paused;
+}
