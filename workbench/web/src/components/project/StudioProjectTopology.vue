@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Minus, Plus, Scan } from "@lucide/vue";
-import { computed, nextTick, ref, toRef, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
-import { useMapViewport } from "@/composables/useMapViewport";
+import NodeLinkCanvas from "@/components/ui/NodeLinkCanvas.vue";
+import NodeLinkGroup from "@/components/ui/NodeLinkGroup.vue";
+import { nodeLinkCurve } from "@/components/ui/nodeLinkGeometry";
 import type { ArtifactView } from "@/types/workbench";
 import type { StudioNode, StudioRelation } from "./creativeProjectModel";
 import {
@@ -33,18 +34,11 @@ function reset() {
   selection.value = initialTopology(props.root, props.highlights);
 }
 const scene = computed(() => layoutTopology(props.root, selection.value, props.relations));
-const { zoom, drag, transform, fit, scale, center, pan, shortcut } = useMapViewport(
-  scene,
-  toRef(props, "context"),
-  {
-    minFit: 0.52,
-    preserveOnLayout: true,
-    selectedBox: () => {
-      const p = scene.value.byKey.get(selection.value.focused ?? "");
-      return p && { x: p.x, y: p.y, w: studioNodeWidth, h: p.height };
-    },
-  },
-);
+const canvas = useTemplateRef<InstanceType<typeof NodeLinkCanvas>>("canvas");
+function selectedBox() {
+  const p = scene.value.byKey.get(selection.value.focused ?? "");
+  return p && { x: p.x, y: p.y, w: studioNodeWidth, h: p.height };
+}
 function focusNode(node: StudioNode) {
   selection.value = focusTopology(selection.value, node);
 }
@@ -60,13 +54,9 @@ async function locate(key: string) {
   selection.value = next;
   await nextTick();
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  if (props.context === context && selection.value.focused === key) center();
+  if (props.context === context && selection.value.focused === key) canvas.value?.center();
 }
 defineExpose({ locate });
-
-function handleKeys(event: KeyboardEvent) {
-  if (event.key.toLowerCase() !== "f") shortcut(event);
-}
 
 function edgePath(from: StudioNodePosition, to: StudioNodePosition, semantic = false) {
   const rightward = to.x >= from.x;
@@ -78,16 +68,14 @@ function edgePath(from: StudioNodePosition, to: StudioNodePosition, semantic = f
     const side = start + 26;
     return `M ${start} ${y1} C ${side} ${y1} ${side} ${y2} ${start} ${y2}`;
   }
-  const bend = Math.min(42, Math.abs(end - start) / 2) * (rightward ? 1 : -1);
-  return `M ${start} ${y1} C ${start + bend} ${y1} ${end - bend} ${y2} ${end} ${y2}`;
+  return nodeLinkCurve({ x: start, y: y1 }, { x: end, y: y2 });
 }
 function groupEdgePath(group: StudioFileGroup) {
   const start = group.parent.x + studioNodeWidth;
   const end = group.x;
   const y1 = group.parent.y + studioHeadHeight / 2;
   const y2 = group.y + 12 + studioHeadHeight / 2;
-  const bend = Math.min(42, (end - start) / 2);
-  return `M ${start} ${y1} C ${start + bend} ${y1} ${end - bend} ${y2} ${end} ${y2}`;
+  return nodeLinkCurve({ x: start, y: y1 }, { x: end, y: y2 });
 }
 </script>
 
@@ -111,125 +99,90 @@ function groupEdgePath(group: StudioFileGroup) {
         <span v-if="scene.semantic.length" class="text-accent">实线归属 · 虚线关联</span>
       </p>
     </div>
-    <div class="relative min-h-0 flex-1">
-      <section
-        ref="surface"
-        data-studio-canvas
-        aria-label="资源拓扑图"
-        class="map-grid absolute inset-0 touch-none select-none overflow-clip bg-paper"
-        :class="drag ? 'cursor-grabbing' : 'cursor-grab'"
-        tabindex="-1"
-        @pointerdown="pan"
-        @keydown.self="handleKeys"
-        @keydown.esc="selection = { ...selection, focused: null }"
-      >
-        <div
-          data-studio-stage
-          class="absolute top-0 left-0 isolate origin-top-left"
-          :style="{ transform, width: `${scene.width}px`, height: `${scene.height}px` }"
+    <NodeLinkCanvas
+      ref="canvas"
+      data-studio-canvas
+      label="资源拓扑图"
+      :scene="scene"
+      :context="context"
+      :selected-box="selectedBox"
+      :min-fit="0.52"
+      :stage-attrs="{ 'data-studio-stage': '' }"
+      @escape="selection = { ...selection, focused: null }"
+    >
+      <template #edges>
+        <path
+          v-for="edge in scene.ownership"
+          :key="edge.to.node.key"
+          :d="edgePath(edge.from, edge.to)"
+          fill="none"
+          stroke="currentColor"
+          :stroke-width="selection.focused === edge.to.node.key ? 2 : 1.25"
+          :class="selection.focused === edge.to.node.key ? 'text-accent' : ''"
+        />
+        <path
+          v-for="group in scene.fileGroups"
+          :key="group.parent.node.key"
+          :d="groupEdgePath(group)"
+          fill="none"
+          stroke="currentColor"
+          :stroke-width="group.files.some((file) => file.node.key === selection.focused) ? 2 : 1.25"
+          :class="
+            group.files.some((file) => file.node.key === selection.focused) ? 'text-accent' : ''
+          "
+        />
+        <g
+          v-for="edge in scene.semantic"
+          :key="JSON.stringify([edge.from.node.key, edge.to.node.key, edge.label])"
         >
-          <svg
-            aria-hidden="true"
-            class="pointer-events-none absolute overflow-visible text-ink-soft/40"
-            :width="scene.width"
-            :height="scene.height"
+          <path
+            :d="edgePath(edge.from, edge.to, true)"
+            fill="none"
+            stroke="currentColor"
+            stroke-dasharray="5 4"
+            class="text-accent/55"
+          />
+          <text
+            v-if="
+              selection.focused === edge.from.node.key || selection.focused === edge.to.node.key
+            "
+            :x="(edge.from.x + edge.to.x + studioNodeWidth) / 2"
+            :y="(edge.from.y + edge.to.y) / 2 + 22"
+            class="fill-accent text-[10px] stroke-paper [paint-order:stroke] [stroke-width:4px]"
+            text-anchor="middle"
           >
-            <path
-              v-for="edge in scene.ownership"
-              :key="edge.to.node.key"
-              :d="edgePath(edge.from, edge.to)"
-              fill="none"
-              stroke="currentColor"
-              :stroke-width="selection.focused === edge.to.node.key ? 2 : 1.25"
-              :class="selection.focused === edge.to.node.key ? 'text-accent' : ''"
-            />
-            <path
-              v-for="group in scene.fileGroups"
-              :key="group.parent.node.key"
-              :d="groupEdgePath(group)"
-              fill="none"
-              stroke="currentColor"
-              :stroke-width="
-                group.files.some((file) => file.node.key === selection.focused) ? 2 : 1.25
-              "
-              :class="
-                group.files.some((file) => file.node.key === selection.focused) ? 'text-accent' : ''
-              "
-            />
-            <g
-              v-for="edge in scene.semantic"
-              :key="JSON.stringify([edge.from.node.key, edge.to.node.key, edge.label])"
-            >
-              <path
-                :d="edgePath(edge.from, edge.to, true)"
-                fill="none"
-                stroke="currentColor"
-                stroke-dasharray="5 4"
-                class="text-accent/55"
-              />
-              <text
-                v-if="
-                  selection.focused === edge.from.node.key || selection.focused === edge.to.node.key
-                "
-                :x="(edge.from.x + edge.to.x + studioNodeWidth) / 2"
-                :y="(edge.from.y + edge.to.y) / 2 + 22"
-                class="fill-accent text-[10px] stroke-paper [paint-order:stroke] [stroke-width:4px]"
-                text-anchor="middle"
-              >
-                {{ edge.label }}
-              </text>
-            </g>
-          </svg>
-          <div
-            v-for="group in scene.fileGroups"
-            :key="group.parent.node.key"
-            data-studio-file-group
-            :data-columns="group.columns"
-            aria-hidden="true"
-            class="pointer-events-none absolute -z-10 rounded-2xl border border-line bg-surface/55 shadow-sm motion-safe:transition-[top,height,width,left] motion-safe:duration-200"
-            :style="{
-              left: `${group.x}px`,
-              top: `${group.y}px`,
-              width: `${group.width}px`,
-              height: `${group.height}px`,
-            }"
-          />
-          <StudioGraphNode
-            v-for="position in scene.nodes"
-            :key="position.node.key"
-            :position="position"
-            :project-id="projectId"
-            :focused="selection.focused === position.node.key"
-            :expanded="selection.open.has(position.node.key)"
-            @focus-node="focusNode"
-            @toggle="toggleNode"
-            @open="(asset, trigger) => emit('open', asset, trigger)"
-          />
-        </div>
-      </section>
-      <p
-        class="pointer-events-none absolute bottom-2 left-2 hidden rounded-lg border border-line bg-surface/90 px-2 py-1 text-[10px] text-ink-soft @min-[650px]/app:block"
-      >
-        聚焦展开 · 按钮折叠 · 拖动画布与滚轮缩放
-      </p>
-      <div
-        role="toolbar"
-        aria-label="画布控制"
-        class="absolute right-2 bottom-2 z-20 flex items-center gap-1 rounded-xl border border-line bg-surface p-1 shadow-sm"
-      >
-        <AppButton variant="ghost" size="sm" icon-label="缩小画布" @click="scale(0.8)"
-          ><Minus :size="15" /></AppButton
+            {{ edge.label }}
+          </text>
+        </g>
+      </template>
+      <NodeLinkGroup
+        v-for="group in scene.fileGroups"
+        :key="group.parent.node.key"
+        data-studio-file-group
+        :columns="group.columns"
+        :x="group.x"
+        :y="group.y"
+        :width="group.width"
+        :height="group.height"
+      />
+      <StudioGraphNode
+        v-for="position in scene.nodes"
+        :key="position.node.key"
+        :position="position"
+        :project-id="projectId"
+        :focused="selection.focused === position.node.key"
+        :expanded="selection.open.has(position.node.key)"
+        @focus-node="focusNode"
+        @toggle="toggleNode"
+        @open="(asset, trigger) => emit('open', asset, trigger)"
+      />
+      <template #overlay>
+        <p
+          class="pointer-events-none absolute bottom-2 left-2 hidden rounded-lg border border-line bg-surface/90 px-2 py-1 text-[10px] text-ink-soft @min-[650px]/app:block"
         >
-        <span class="min-w-9 text-center font-mono text-xs" data-diagram-zoom
-          >{{ Math.round(zoom * 100) }}%</span
-        >
-        <AppButton variant="ghost" size="sm" icon-label="放大画布" @click="scale(1.25)"
-          ><Plus :size="15" /></AppButton
-        >
-        <AppButton variant="ghost" size="sm" icon-label="适配画布" @click="fit"
-          ><Scan :size="15" /></AppButton
-        >
-      </div>
-    </div>
+          聚焦展开 · 按钮折叠 · 拖动画布与滚轮缩放
+        </p>
+      </template>
+    </NodeLinkCanvas>
   </div>
 </template>

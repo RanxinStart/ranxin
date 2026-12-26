@@ -11,6 +11,7 @@ import {
   Video,
 } from "@lucide/vue";
 import { computed } from "vue";
+import NodeLinkCard from "@/components/ui/NodeLinkCard.vue";
 import type { ArtifactView } from "@/types/workbench";
 import { type StudioNode, studioKindLabels } from "./creativeProjectModel";
 import { type StudioNodePosition, studioHeadHeight, studioNodeWidth } from "./creativeTopology";
@@ -43,17 +44,15 @@ function focusFromTab(event: FocusEvent) {
 
 <template>
   <StudioResourceMenu :artifact="n.asset?.artifact">
-    <article
+    <NodeLinkCard
       :data-studio-node="n.key"
       :data-focused="focused ? '' : undefined"
-      class="absolute isolate select-none overflow-hidden rounded-xl border bg-surface text-ink shadow-sm motion-safe:transition-[top,height,left] motion-safe:duration-200"
-      :class="focused ? 'z-10 border-accent ring-1 ring-accent/30 shadow-md' : 'border-line'"
-      :style="{
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        width: `${studioNodeWidth}px`,
-        height: `${position.height}px`,
-      }"
+      :x="position.x"
+      :y="position.y"
+      :width="studioNodeWidth"
+      :height="position.height"
+      :active="focused"
+      clip
     >
       <div
         class="flex min-w-0 items-center"
@@ -165,6 +164,6 @@ function focusFromTab(event: FocusEvent) {
           <p v-else class="mt-2 text-[11px] text-ink-soft">{{ n.children.length }} 个直接子节点</p>
         </div>
       </Transition>
-    </article>
+    </NodeLinkCard>
   </StudioResourceMenu>
 </template>

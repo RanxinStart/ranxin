@@ -4,6 +4,7 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import { DEV_API_ORIGIN, DEV_UI_PORT } from "../shared/ports";
 import { runtimeMeta, sourceFingerprint } from "../shared/runtime-version";
+import { componentUsageIndex } from "./componentUsageIndex";
 
 export default defineConfig(({ command }) => {
   const source =
@@ -25,6 +26,7 @@ export default defineConfig(({ command }) => {
     plugins: [
       vue(),
       tailwindcss(),
+      componentUsageIndex(fileURLToPath(new URL("./src", import.meta.url))),
       {
         name: "workbench-build-stamp",
         transformIndexHtml: () =>

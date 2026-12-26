@@ -4,6 +4,7 @@ import {
   Blend,
   BookImage,
   BookOpen,
+  Box,
   Brush,
   Code2,
   Film,
@@ -87,6 +88,13 @@ export const desktopApps = [
     colors: "from-[#8fb36b] to-[#4d7a3a]",
     compactSize: { w: 920, h: 600 },
   },
+  {
+    path: "/component-lab",
+    label: "组件实验室",
+    icon: Box,
+    colors: "from-[#82a9e5] to-[#4a5f9a]",
+    compactSize: { w: 760, h: 520 },
+  },
   { path: "/studio", label: "创作空间", icon: FolderOpen, colors: "from-[#de93be] to-[#a45282]" },
   {
     path: "/rules",
@@ -160,7 +168,15 @@ export const groups = [
   { name: "项目与架构", paths: ["/overview", "/registry", "/map", "/health"] },
   {
     name: "开发与协作",
-    paths: ["/services", "/git", "/baselines", "/jobs", "/automation", "/skill-library"],
+    paths: [
+      "/services",
+      "/git",
+      "/baselines",
+      "/jobs",
+      "/automation",
+      "/skill-library",
+      "/component-lab",
+    ],
   },
   { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
   { name: "系统", paths: ["/settings"] },

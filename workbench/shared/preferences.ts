@@ -16,6 +16,7 @@ const appPaths = new Set([
   "/settings",
   "/skill-library",
   "/automation",
+  "/component-lab",
 ]);
 
 function pins(value: string): boolean {

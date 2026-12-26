@@ -17,6 +17,7 @@ import {
   Workflow,
 } from "@lucide/vue";
 import { computed } from "vue";
+import NodeLinkCard from "@/components/ui/NodeLinkCard.vue";
 import { type Tile, tileH, tileW } from "@/lib/mapLayout";
 import { nodeKind } from "@/lib/mapModel";
 
@@ -75,13 +76,15 @@ const color = computed(() => {
 });
 </script>
 <template>
-  <div
-    :style="{ left: `${tile.x}px`, top: `${tile.y}px`, width: `${tileW}px`, height: `${tileH}px` }"
-    class="absolute flex items-center rounded-xl border bg-surface shadow-sm motion-safe:transition-[opacity,border-color,box-shadow] motion-safe:duration-200"
-    :class="[
-      active ? 'border-accent ring-2 ring-accent/20' : 'border-line hover:border-accent',
-      { 'opacity-40': muted },
-    ]"
+  <NodeLinkCard
+    as="div"
+    :x="tile.x"
+    :y="tile.y"
+    :width="tileW"
+    :height="tileH"
+    :active="active"
+    :muted="muted"
+    class="flex items-center hover:border-accent"
   >
     <button
       @mouseenter="emit('hover', true)"
@@ -124,5 +127,5 @@ const color = computed(() => {
       class="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-surface bg-violet-500"
       title="可能受下游变更影响"
     />
-  </div>
+  </NodeLinkCard>
 </template>
