@@ -3,8 +3,8 @@ import { ArrowUpRight, FolderKanban, Globe2, Image, ImageOff } from "@lucide/vue
 import { useIntervalFn, useNow } from "@vueuse/core";
 import { computed, defineAsyncComponent, inject, type Ref, ref, watch } from "vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
+import BreathingPortrait from "@/components/desktop/BreathingPortrait.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
-import portrait from "@/components/desktop/desktop-character.webp";
 import NightSky from "@/components/desktop/NightSky.vue";
 import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
@@ -90,14 +90,7 @@ const primaryAction =
         <PortraitOrbit
           class="portrait-orbit absolute top-[28%] left-[57%] aspect-square -translate-x-1/2 -translate-y-1/2"
         />
-        <img
-          :src="portrait"
-          alt=""
-          draggable="false"
-          fetchpriority="high"
-          class="absolute right-0 bottom-0 h-full w-full object-contain object-bottom drop-shadow-[0_14px_35px_rgba(80,68,122,.12)] dark:brightness-85"
-          @error="failed = true"
-        >
+        <BreathingPortrait @error="failed = true" />
       </div>
     </div>
 
@@ -226,7 +219,7 @@ html.dark .scene {
     .with-art .desk-scroll,
     .portrait {
       /* 原图人物几乎占满画布高度，按可见人物约 2/3 屏高反推宽度。 */
-      --portrait-target: calc(100vh * 2 / 3 * 1444 / 1089);
+      --portrait-target: calc(100vh * 2 / 3 * 4 / 3);
       --desk-gap: clamp(16px, 2cqw, 40px);
       --desk-composition: max(2180px, calc(980px + var(--desk-gap) + var(--portrait-target)));
       --desk-side: max(clamp(26px, 6cqw, 126px), calc((100% - var(--desk-composition)) / 2));
@@ -252,7 +245,7 @@ html.dark .scene {
       inset-inline-end: var(--desk-side);
       /* 装饰与实际人物共用插画比例，不按整块屏幕高度定位。 */
       inline-size: var(--portrait-width);
-      aspect-ratio: 1444 / 1089;
+      aspect-ratio: 4 / 3;
     }
     .portrait-orbit {
       inline-size: min(79%, 73vh);
