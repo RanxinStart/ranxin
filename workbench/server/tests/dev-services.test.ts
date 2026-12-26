@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createWorkbenchServer } from "../src/app.ts";
@@ -83,9 +83,11 @@ test("only a managed child receives graceful close, even after the project is ar
   const manager = devServices(root, async () => ({ busy: false }), signal.signal);
   const other = devServices(root, async () => ({ busy: false }));
   const web = join(root, tools, "web"),
-    node = join(web, "node_modules/vite/dist/node");
+    vitePkg = join(web, "node_modules/vite"),
+    node = join(vitePkg, "dist/node");
   try {
     mkdirSync(node, { recursive: true });
+    writeFileSync(join(vitePkg, "package.json"), JSON.stringify({ main: "./dist/node/index.js" }));
     writeFileSync(
       join(web, "package.json"),
       JSON.stringify({ scripts: { dev: "vite" }, devDependencies: { vite: "*" } }),
@@ -113,6 +115,64 @@ test("only a managed child receives graceful close, even after the project is ar
     for (let i = 0; i < 100 && (await state()); i++) await Bun.sleep(30);
     expect(await state()).toBeUndefined();
     expect(await Bun.file(join(web, "closed.marker")).text()).toBe("ok");
+  } finally {
+    signal.abort();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 10000);
+
+test("workspace previews resolve catalog-linked and root-hoisted Vite", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-workspace-vite-"));
+  const signal = new AbortController();
+  const view = "apps/ranxin-view";
+  const manager = devServices(root, async () => ({ busy: false }), signal.signal);
+  const viteManifest = { main: "./dist/node/index.js" };
+  const viteCode = `
+exports.createServer=async config=>{
+  config.plugins[0].configResolved(config);
+  return {config,listen:async()=>{},httpServer:{address:()=>({address:config.server.host,port:config.server.port})},
+    close:async()=>require("node:fs").writeFileSync(process.cwd()+"/resolved.marker","ok")};
+};`;
+  try {
+    const storeVite = join(root, "node_modules/.bun/vite@8.4.5/node_modules/vite");
+    mkdirSync(join(storeVite, "dist/node"), { recursive: true });
+    writeFileSync(join(storeVite, "package.json"), JSON.stringify(viteManifest));
+    writeFileSync(join(storeVite, "dist/node/index.js"), viteCode);
+
+    const toolsWeb = join(root, tools, "web");
+    mkdirSync(join(toolsWeb, "node_modules"), { recursive: true });
+    symlinkSync(
+      storeVite,
+      join(toolsWeb, "node_modules/vite"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+
+    const hoistedVite = join(root, "node_modules/vite");
+    mkdirSync(join(hoistedVite, "dist/node"), { recursive: true });
+    writeFileSync(join(hoistedVite, "package.json"), JSON.stringify(viteManifest));
+    writeFileSync(join(hoistedVite, "dist/node/index.js"), viteCode);
+
+    for (const dir of [tools, view]) {
+      const web = join(root, dir, "web");
+      mkdirSync(web, { recursive: true });
+      writeFileSync(
+        join(web, "package.json"),
+        JSON.stringify({ scripts: { dev: "vite" }, devDependencies: { vite: "catalog:" } }),
+      );
+      writeFileSync(join(web, "vite.config.ts"), "");
+    }
+
+    const states = (await manager.status([tools, view])).map(({ state }) => state);
+    expect(states).toEqual(["idle", "idle"]);
+
+    await manager.start(tools, () => true);
+    const toolsState = async () =>
+      (await manager.status([])).find((item) => item.dir === tools)?.state;
+    for (let i = 0; i < 100 && (await toolsState()) !== "running"; i++) await Bun.sleep(30);
+    expect(await toolsState()).toBe("running");
+    manager.stop(tools);
+    for (let i = 0; i < 100 && (await toolsState()); i++) await Bun.sleep(30);
+    expect(await Bun.file(join(toolsWeb, "resolved.marker")).text()).toBe("ok");
   } finally {
     signal.abort();
     rmSync(root, { recursive: true, force: true });

@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandEnv, validCwd } from "../../../../../scripts/engineering.mts";
 import { BUILTIN_PREVIEW_PORTS, WORKBENCH_RESERVED_PORTS } from "../../../../shared/ports.ts";
@@ -20,8 +21,11 @@ function previewDir(root: string, dir: string) {
     if (!lstatSync(manifest).isFile() || !lstatSync(join(web, "vite.config.ts")).isFile()) return;
     const pkg = JSON.parse(readFileSync(manifest, "utf8"));
     if (pkg.scripts?.dev !== "vite" || !pkg.devDependencies?.vite) return;
-    const vite = validCwd(web, "node_modules/vite/dist/node");
-    if (lstatSync(join(vite, "index.js")).isFile()) return web;
+    // Catalog workspaces may link Vite into the store or hoist it to root node_modules.
+    const vite = realpathSync(createRequire(manifest).resolve("vite"));
+    const rel = relative(realpathSync(root), vite);
+    if (rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel) && statSync(vite).isFile())
+      return web;
   } catch {
     return;
   }

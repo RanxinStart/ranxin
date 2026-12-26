@@ -2,6 +2,7 @@
 // EOF also closes the service if the workbench itself exits unexpectedly.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { connect } from "node:net";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -68,9 +69,8 @@ if (process.argv[3] === "python") {
   }, 400);
 } else
   try {
-    const { createServer } = await import(
-      pathToFileURL(join(root, "node_modules/vite/dist/node/index.js")).href
-    );
+    const viteEntry = createRequire(join(root, "package.json")).resolve("vite");
+    const { createServer } = await import(pathToFileURL(viteEntry).href);
     server = await createServer({
       root,
       configFile: existsSync(join(root, "vite.config.ts"))
