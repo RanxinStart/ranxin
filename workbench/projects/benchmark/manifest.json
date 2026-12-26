@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-24T13:03:56.803Z",
+  "updatedAt": "2026-12-25T02:13:22.497Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -258,6 +258,17 @@
       "updatedAt": "2026-12-24T13:03:56.802Z",
       "sha256": "1b5f5840bf86f93dbbb686e5b0bce1217fd487636b7c09a73c589570cd8b6d13",
       "bytes": 131778
+    },
+    {
+      "id": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "title": "hy4.1f-夏日海边旧车站-v1.html",
+      "note": "来源 hy4.1f；按题目提示词从零独立实现的单文件 WebGL2 三维微缩场景，无外部依赖与 UI；包含木造无人小站、褪色站名牌、长椅两只书包与未寄出的信、被风扬起的草帽与冰棍包装纸、遮阳伞下凉鞋与汽水瓶、条板汽水箱与折叠条纹浴巾、牵牛花石墙与坡道、风铃、晒白床单的院落与橘猫、碎光海面、防波堤、椰树、缓缓驶过的单节电车、光柱与飘落的樱瓣蒲公英；左拖环绕、右拖平移、滚轮与双指缩放、双击复位。默认完整 GPU 画质；关闭 preserveDrawingBuffer 并显式 gl.flush，确保合成器逐帧刷新画布，动画与旋转均实时可见；rAF + 定时器双驱动兜底。未接触其他来源样本，独立完成。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-25T02:13:22.496Z",
+      "sha256": "54cf0c3187d2cca0f8db383be362b11f893c7331858c182b1b8fbc73995ce8d8",
+      "bytes": 78294
     }
   ],
   "events": [
@@ -566,6 +577,51 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "1b5f5840bf86f93dbbb686e5b0bce1217fd487636b7c09a73c589570cd8b6d13"
+    },
+    {
+      "at": "2026-12-24T13:45:14.308Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "8334422cab404d3ca4e4de8e7b8bf6cba96df885eb40dfa67b8113f2d6139f63"
+    },
+    {
+      "at": "2026-12-24T14:16:37.144Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "6703e1ac16439d63921253ae2e9fabb55eccdd748b06b1f7058f2a94dc01a9dd"
+    },
+    {
+      "at": "2026-12-24T15:56:05.640Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e4ad19efecb815743eea4f7b099e27bed2fa789c09bc61c9df77f0d5df983121"
+    },
+    {
+      "at": "2026-12-25T02:03:26.448Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "130df4796e9ea09bec2709d429d1121ef660fd6c932a2b7fda1024fc410b3538"
+    },
+    {
+      "at": "2026-12-25T02:13:22.497Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a68ea828-f757-40fd-b07f-7b7f056f0227",
+      "path": "html/hy4.1f-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "54cf0c3187d2cca0f8db383be362b11f893c7331858c182b1b8fbc73995ce8d8"
     }
   ]
 }
