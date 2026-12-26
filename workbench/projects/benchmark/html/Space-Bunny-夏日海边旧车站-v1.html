@@ -1,0 +1,3582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>夏日海边旧车站</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0a0c11;}
+  #c{display:block;width:100%;height:100%;touch-action:none;cursor:grab;}
+  #c.drag{cursor:grabbing;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+/* =====================================================================
+   夏日海边旧车站 —— 三维微缩场景（单文件，无外部依赖）
+   原生 WebGL2 / 程序化几何与贴图 / 平行光阴影 / HDR + Bloom + GodRay /
+   ACES 色调映射 / 景深 / 体积光 / 粒子
+   ===================================================================== */
+
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl2', {
+  antialias:false, alpha:false, depth:false, stencil:false,
+  premultipliedAlpha:false, preserveDrawingBuffer:false,
+  powerPreference:'high-performance'
+});
+if(!gl){
+  document.documentElement.setAttribute('data-diag','no-webgl2');
+  throw new Error('WebGL2 unavailable');
+}
+window.addEventListener('error', function(e){
+  document.documentElement.setAttribute('data-diag','ERR: '+(e.message||e.error));
+});
+
+/* ---------------------------------------------------------------- 基础工具 */
+var PI = Math.PI, TAU = PI*2;
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function smoothstep(e0,e1,x){ var t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+function fract(x){ return x-Math.floor(x); }
+function mix3(a,b,t){ return [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)]; }
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a>>>15, 1 | a);
+    t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t;
+    return ((t ^ t>>>14)>>>0) / 4294967296;
+  };
+}
+var RNG = mulberry32(0x5EA51DE);
+function rr(a,b){ return a + RNG()*(b-a); }
+function ri(a,b){ return Math.floor(a + RNG()*(b-a+1)); }
+function pick(arr){ return arr[Math.floor(RNG()*arr.length)]; }
+
+/* ---------------------------------------------------------------- 向量 */
+function v3(x,y,z){ return [x||0,y||0,z||0]; }
+function vadd(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+function vsub(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+function vscale(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; }
+function vdot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function vcross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function vlen(a){ return Math.hypot(a[0],a[1],a[2]); }
+function vnorm(a){ var l=vlen(a)||1; return [a[0]/l,a[1]/l,a[2]/l]; }
+function vlerp(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+
+/* ---------------------------------------------------------------- 4x4 矩阵（列主序） */
+function mIdent(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+function mMul(a,b){
+  var o=new Float32Array(16);
+  for(var c=0;c<4;c++)for(var r=0;r<4;r++){
+    var s=0;
+    for(var k=0;k<4;k++) s += a[k*4+r]*b[c*4+k];
+    o[c*4+r]=s;
+  }
+  return o;
+}
+function mT(x,y,z){ var m=mIdent(); m[12]=x; m[13]=y; m[14]=z; return m; }
+function mS(x,y,z){ var m=mIdent(); m[0]=x; m[5]=y; m[10]=z; return m; }
+function mRX(a){ var c=Math.cos(a),s=Math.sin(a),m=mIdent();
+  m[5]=c; m[6]=s; m[9]=-s; m[10]=c; return m; }
+function mRY(a){ var c=Math.cos(a),s=Math.sin(a),m=mIdent();
+  m[0]=c; m[2]=-s; m[8]=s; m[10]=c; return m; }
+function mRZ(a){ var c=Math.cos(a),s=Math.sin(a),m=mIdent();
+  m[0]=c; m[1]=s; m[4]=-s; m[5]=c; return m; }
+function mPersp(fovy, aspect, near, far){
+  var f=1/Math.tan(fovy/2), m=new Float32Array(16);
+  m[0]=f/aspect; m[5]=f; m[10]=(far+near)/(near-far); m[11]=-1; m[14]=2*far*near/(near-far);
+  return m;
+}
+function mOrtho(l,r,b,t,n,f){
+  var m=mIdent();
+  m[0]=2/(r-l); m[5]=2/(t-b); m[10]=-2/(f-n);
+  m[12]=-(r+l)/(r-l); m[13]=-(t+b)/(t-b); m[14]=-(f+n)/(f-n);
+  return m;
+}
+function mLookAt(eye,center,up){
+  var z=vnorm(vsub(eye,center)), x=vnorm(vcross(up,z)), y=vcross(z,x), m=mIdent();
+  m[0]=x[0]; m[1]=x[1]; m[2]=x[2];
+  m[4]=y[0]; m[5]=y[1]; m[6]=y[2];
+  m[8]=z[0]; m[9]=z[1]; m[10]=z[2];
+  m[12]=-vdot(x,eye); m[13]=-vdot(y,eye); m[14]=-vdot(z,eye);
+  return m;
+}
+function mInvert(m){
+  var inv=new Float32Array(16);
+  inv[0]=m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+  inv[4]=-m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+  inv[8]=m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+  inv[12]=-m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+  inv[1]=-m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+  inv[5]=m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+  inv[9]=-m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+  inv[13]=m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+  inv[2]=m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+  inv[6]=-m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+  inv[10]=m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+  inv[14]=-m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+  inv[3]=-m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+  inv[7]=m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+  inv[11]=-m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+  inv[15]=m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+  var det=m[0]*inv[0]+m[1]*inv[4]+m[2]*inv[8]+m[3]*inv[12];
+  if(det===0) return mIdent();
+  det=1/det;
+  for(var i=0;i<16;i++) inv[i]*=det;
+  return inv;
+}
+function xfP(m,p){
+  var x=p[0],y=p[1],z=p[2];
+  return [ m[0]*x+m[4]*y+m[8]*z+m[12],
+           m[1]*x+m[5]*y+m[9]*z+m[13],
+           m[2]*x+m[6]*y+m[10]*z+m[14] ];
+}
+function xfD(m,d){
+  var x=d[0],y=d[1],z=d[2];
+  return [ m[0]*x+m[4]*y+m[8]*z,
+           m[1]*x+m[5]*y+m[9]*z,
+           m[2]*x+m[6]*y+m[10]*z ];
+}
+function mNormal(m){
+  var inv=mInvert(m), n=mIdent();
+  n[0]=inv[0]; n[1]=inv[4]; n[2]=inv[8];
+  n[4]=inv[1]; n[5]=inv[5]; n[6]=inv[9];
+  n[8]=inv[2]; n[9]=inv[6]; n[10]=inv[10];
+  return n;
+}
+
+/* ================================================================
+   程序化贴图（TEXTURE_2D_ARRAY，32 层，512×512）
+   ================================================================ */
+var TS = 512;
+var TEX_LAYERS = 32;
+var TEX = {
+  woodDeck:0, woodWall:1, stoneWall:2, stucco:3, roofTile:4, sand:5, grass:6, concrete:7,
+  bagFabric:8, paper:9, benchWood:10, parasol:11, catFur:12, palmFrond:13, morningGlory:14,
+  metal:15, signBoard:16, brassPlaque:17, clothWhite:18, ballast:19, blossom:20, straw:21,
+  terracotta:22, tramBody:23, glassBottle:24, twine:25, greenEnamel:26, dirtPath:27,
+  whitePaint:28, rustMetal:29, ticket:30, wetSand:31
+};
+
+function mkc(w,h){ var c=document.createElement('canvas'); c.width=w||TS; c.height=h||TS; return c; }
+function cctx(c){ return c.getContext('2d'); }
+
+/* --- 周期性噪声（可无缝平铺） --- */
+function hash2(x,y,s){
+  var n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;
+  return n-Math.floor(n);
+}
+function pnoise(x,y,per,s){
+  var xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi;
+  var u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  var x0=((xi%per)+per)%per, y0=((yi%per)+per)%per;
+  var x1=(x0+1)%per, y1=(y0+1)%per;
+  var a=hash2(x0,y0,s), b=hash2(x1,y0,s), c=hash2(x0,y1,s), d=hash2(x1,y1,s);
+  return lerp(lerp(a,b,u), lerp(c,d,u), v);
+}
+function pfbm(x,y,per,oct,s){
+  var amp=0.5,f=1,sum=0,norm=0;
+  for(var i=0;i<oct;i++){ sum+=amp*pnoise(x*f,y*f,per*f,s+i*17); norm+=amp; amp*=0.5; f*=2; }
+  return sum/norm;
+}
+/* 通用 grain 叠加（作用于整个画布） */
+function grain(c, amount, scale, seed, mono){
+  var ctx=cctx(c), w=c.width, h=c.height, img=ctx.getImageData(0,0,w,h), d=img.data;
+  var per=Math.max(2,Math.round(w/(scale||4)));
+  for(var y=0;y<h;y++){
+    for(var x=0;x<w;x++){
+      var n=pfbm(x/w*per, y/h*per, per, 3, seed||1)-0.5;
+      var i=(y*w+x)*4, k=n*amount*255;
+      d[i]=clamp(d[i]+k,0,255);
+      d[i+1]=clamp(d[i+1]+(mono?k:k*0.95),0,255);
+      d[i+2]=clamp(d[i+2]+(mono?k:k*0.88),0,255);
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return c;
+}
+function mottle(ctx,w,h,cols,seed,scale){
+  var img=ctx.getImageData(0,0,w,h), d=img.data;
+  var per=Math.max(2,Math.round(w/(scale||8)));
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+    var n=pfbm(x/w*per, y/h*per, per, 4, seed)-0.5;
+    var i=(y*w+x)*4;
+    for(var ch=0;ch<3;ch++){
+      var c=cols[ch];
+      var t=1+n*(c[1]||0.35);
+      d[i+ch]=clamp(d[i+ch]*t,0,255);
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+function hexRgb(h){
+  return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];
+}
+function mixc(a,b,t){ return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]; }
+
+/* --- 各材质绘制函数 --- */
+function texWoodDeck(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#8d7c66'; g.fillRect(0,0,W,W);
+  var planks=6, ph=W/planks;
+  for(var p=0;p<planks;p++){
+    var base=mixc(hexRgb('#8a7a64'), hexRgb('#a89a87'), RNG()*0.9);
+    g.fillStyle='rgb('+(base[0]|0)+','+(base[1]|0)+','+(base[2]|0)+')';
+    g.fillRect(0,p*ph,W,ph-1);
+  }
+  /* 木纹 */
+  for(var i=0;i<620;i++){
+    var y=RNG()*W, x=RNG()*W, len=40+RNG()*220, wdt=0.6+RNG()*2.0, dk=RNG()<0.55;
+    g.strokeStyle=dk?'rgba(74,58,42,'+(0.10+RNG()*0.22).toFixed(3)+')':'rgba(214,196,168,'+(0.06+RNG()*0.14).toFixed(3)+')';
+    g.lineWidth=wdt; g.beginPath(); g.moveTo(x,y);
+    var yy=y;
+    for(var s=0;s<6;s++){ yy+=(RNG()-0.5)*3.2; g.lineTo(x+len*(s+1)/6, yy); }
+    g.stroke();
+  }
+  /* 板缝 + 钉 */
+  g.strokeStyle='rgba(38,28,20,0.75)'; g.lineWidth=2;
+  for(var p2=0;p2<=planks;p2++){ var yy2=p2*ph; g.beginPath(); g.moveTo(0,yy2); g.lineTo(W,yy2); g.stroke(); }
+  g.fillStyle='rgba(45,36,28,0.8)';
+  for(var p3=0;p3<planks;p3++){
+    for(var n=0;n<5;n++){
+      var nx=24+RNG()*(W-48), ny=p3*ph+ph*0.5+(RNG()-0.5)*ph*0.45;
+      g.beginPath(); g.arc(nx,ny,1.6+RNG()*1.1,0,TAU); g.fill();
+    }
+  }
+  /* 结疤 */
+  for(var k=0;k<7;k++){
+    var kx=RNG()*W, ky=RNG()*W, kr=4+RNG()*7;
+    var kg=g.createRadialGradient(kx,ky,0,kx,ky,kr*2.2);
+    kg.addColorStop(0,'rgba(56,40,26,0.9)'); kg.addColorStop(0.5,'rgba(84,64,42,0.5)'); kg.addColorStop(1,'rgba(84,64,42,0)');
+    g.fillStyle=kg; g.beginPath(); g.arc(kx,ky,kr*2.2,0,TAU); g.fill();
+  }
+  grain(c,0.10,3,11);
+  mottle(g,W,W,[0.95,0.5,0.35],7,16);
+  return c;
+}
+function texWoodWall(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#5c5148'; g.fillRect(0,0,W,W);
+  var boards=7, bw=W/boards;
+  for(var b=0;b<boards;b++){
+    var v=0.7+RNG()*0.6;
+    g.fillStyle='rgb('+(92*v|0)+','+(81*v|0)+','+(72*v|0)+')';
+    g.fillRect(b*bw,0,bw-1.5,W);
+    /* 竖向木纹 */
+    for(var i=0;i<40;i++){
+      var x=b*bw+RNG()*bw;
+      g.strokeStyle='rgba(35,28,22,'+(0.06+RNG()*0.16).toFixed(3)+')';
+      g.lineWidth=0.6+RNG()*1.6;
+      g.beginPath(); g.moveTo(x,0);
+      for(var s=0;s<5;s++) g.lineTo(x+(RNG()-0.5)*5, (s+1)*W/5);
+      g.stroke();
+    }
+  }
+  /* 剥落的褪色白漆 / 淡青灰 */
+  for(var p=0;p<70;p++){
+    var px=RNG()*W, py=RNG()*W, pw=8+RNG()*46, ph=10+RNG()*90;
+    var paint=RNG()<0.62?'rgba(214,222,224,0.88)':'rgba(168,196,198,0.8)';
+    g.fillStyle=paint;
+    g.beginPath();
+    var n=6;
+    for(var q=0;q<n;q++){
+      var a=q/n*TAU, rr2=0.5+0.5*RNG();
+      var xx=px+Math.cos(a)*pw*rr2, yy=py+Math.sin(a)*ph*rr2;
+      if(q===0) g.moveTo(xx,yy); else g.lineTo(xx,yy);
+    }
+    g.closePath(); g.fill();
+  }
+  /* 漆下透出的木色斑 */
+  g.globalAlpha=0.55;
+  for(var p2=0;p2<90;p2++){
+    var px2=RNG()*W, py2=RNG()*W;
+    g.fillStyle='rgba(102,78,54,'+(0.15+RNG()*0.3).toFixed(3)+')';
+    g.beginPath(); g.ellipse(px2,py2,2+RNG()*9,3+RNG()*16,RNG()*TAU,0,TAU); g.fill();
+  }
+  g.globalAlpha=1;
+  /* 板缝阴影 */
+  g.fillStyle='rgba(26,20,15,0.55)';
+  for(var b2=1;b2<boards;b2++) g.fillRect(b2*bw-2,0,2.4,W);
+  grain(c,0.11,3,23);
+  return c;
+}
+function texStoneWall(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#6d6455'; g.fillRect(0,0,W,W);
+  var rows=7, cols=5, rh=W/rows, cw=W/cols;
+  for(var r=0;r<rows;r++){
+    for(var q=0;q<cols;q++){
+      var off=(r%2)?cw*0.5:0;
+      var x=((q*cw+off)%W), y=r*rh;
+      var pad=2.2+RNG()*2.0;
+      g.fillStyle='rgb('+(118+RNG()*40|0)+','+(110+RNG()*36|0)+','+(98+RNG()*30|0)+')';
+      g.beginPath();
+      var seg=7, cx=x+cw*0.5, cy=y+rh*0.5, rr3=cw*0.5-pad;
+      for(var s=0;s<=seg;s++){
+        var a=s/seg*TAU, jr=1+(RNG()-0.5)*0.24;
+        var xx=cx+Math.cos(a)*rr3*jr, yy=cy+Math.sin(a)*rh*0.44*jr;
+        if(s===0) g.moveTo(xx,yy); else g.lineTo(xx,yy);
+      }
+      g.closePath(); g.fill();
+      g.strokeStyle='rgba(255,246,228,0.12)'; g.lineWidth=1; g.stroke();
+    }
+  }
+  /* 苔藓 */
+  g.globalAlpha=0.4;
+  for(var m=0;m<200;m++){
+    var mx=RNG()*W,my=RNG()*W;
+    g.fillStyle='rgba(86,104,58,'+(0.2+RNG()*0.5).toFixed(3)+')';
+    g.beginPath(); g.ellipse(mx,my,1+RNG()*5,1+RNG()*3,RNG()*TAU,0,TAU); g.fill();
+  }
+  g.globalAlpha=1;
+  grain(c,0.14,3,31);
+  return c;
+}
+function texStucco(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#ddd4c2'; g.fillRect(0,0,W,W);
+  for(var i=0;i<260;i++){
+    var x=RNG()*W,y=RNG()*W,r=10+RNG()*60;
+    g.fillStyle='rgba('+(190+RNG()*40|0)+','+(182+RNG()*36|0)+','+(168+RNG()*30|0)+',0.12)';
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  /* 裂纹 */
+  g.strokeStyle='rgba(120,108,92,0.5)';
+  for(var k=0;k<10;k++){
+    var cx=RNG()*W, cy=RNG()*W;
+    g.lineWidth=0.7+RNG()*0.9; g.beginPath(); g.moveTo(cx,cy);
+    var ang=RNG()*TAU;
+    for(var s=0;s<14;s++){ ang+=(RNG()-0.5)*1.1; cx+=Math.cos(ang)*9; cy+=Math.sin(ang)*9; g.lineTo(cx,cy); }
+    g.stroke();
+  }
+  /* 底部水渍 */
+  var wg=g.createLinearGradient(0,W*0.62,0,W);
+  wg.addColorStop(0,'rgba(120,108,88,0)'); wg.addColorStop(1,'rgba(96,88,72,0.42)');
+  g.fillStyle=wg; g.fillRect(0,W*0.62,W,W*0.38);
+  grain(c,0.08,3,43);
+  return c;
+}
+function texRoofTile(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#7a4030'; g.fillRect(0,0,W,W);
+  var rows=6, cols=8, rh=W/rows, cw=W/cols;
+  for(var r=0;r<rows;r++){
+    for(var q=0;q<cols;q++){
+      var x=q*cw, y=r*rh+(r%2?rh*0.16:0);
+      var base=mixc(hexRgb('#a8573c'), hexRgb('#8d4230'), RNG());
+      var lg=g.createLinearGradient(x,y,x+cw,y);
+      lg.addColorStop(0,'rgb('+(base[0]*0.55|0)+','+(base[1]*0.55|0)+','+(base[2]*0.55|0)+')');
+      lg.addColorStop(0.42,'rgb('+(base[0]|0)+','+(base[1]|0)+','+(base[2]|0)+')');
+      lg.addColorStop(1,'rgb('+(base[0]*0.62|0)+','+(base[1]*0.62|0)+','+(base[2]*0.62|0)+')');
+      g.fillStyle=lg;
+      g.beginPath();
+      g.moveTo(x,y+rh); g.lineTo(x,y+rh*0.28);
+      g.quadraticCurveTo(x+cw*0.5,y-rh*0.22,x+cw,y+rh*0.28);
+      g.lineTo(x+cw,y+rh); g.closePath(); g.fill();
+      g.strokeStyle='rgba(40,20,12,0.4)'; g.lineWidth=1; g.stroke();
+    }
+  }
+  g.globalAlpha=0.42;
+  for(var m=0;m<240;m++){
+    var mx=RNG()*W,my=RNG()*W;
+    g.fillStyle='rgba(96,106,66,'+(0.2+RNG()*0.5).toFixed(3)+')';
+    g.beginPath(); g.ellipse(mx,my,1+RNG()*6,1+RNG()*4,RNG()*TAU,0,TAU); g.fill();
+  }
+  g.globalAlpha=1;
+  grain(c,0.10,3,53);
+  return c;
+}
+function texSand(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#c9b088'; g.fillRect(0,0,W,W);
+  for(var i=0;i<2600;i++){
+    var x=RNG()*W,y=RNG()*W,v=RNG();
+    g.fillStyle=v<0.5?'rgba(214,196,158,0.5)':'rgba(150,128,92,0.4)';
+    g.fillRect(x,y,1+RNG()*1.8,1+RNG()*1.6);
+  }
+  for(var k=0;k<40;k++){
+    var x2=RNG()*W,y2=RNG()*W;
+    g.fillStyle='rgba(122,104,78,0.5)';
+    g.beginPath(); g.ellipse(x2,y2,2+RNG()*4,1.5+RNG()*3,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.10,2,61);
+  return c;
+}
+function texGrass(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#5f7a3c'; g.fillRect(0,0,W,W);
+  for(var i=0;i<4200;i++){
+    var x=RNG()*W,y=RNG()*W,v=RNG();
+    var col=v<0.34?'rgba(112,140,64,0.75)':(v<0.68?'rgba(78,104,48,0.7)':'rgba(136,156,78,0.55)');
+    g.strokeStyle=col; g.lineWidth=0.8+RNG()*1.2;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+(RNG()-0.5)*4,y-3-RNG()*6); g.stroke();
+  }
+  for(var m=0;m<60;m++){
+    var mx=RNG()*W,my=RNG()*W;
+    g.fillStyle='rgba(160,176,96,0.35)';
+    g.beginPath(); g.ellipse(mx,my,6+RNG()*22,4+RNG()*14,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.12,2,71);
+  return c;
+}
+function texConcrete(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#b9b3a6'; g.fillRect(0,0,W,W);
+  for(var i=0;i<2200;i++){
+    var x=RNG()*W,y=RNG()*W;
+    g.fillStyle=RNG()<0.5?'rgba(214,208,196,0.5)':'rgba(138,132,120,0.45)';
+    g.beginPath(); g.arc(x,y,0.7+RNG()*2.2,0,TAU); g.fill();
+  }
+  for(var k=0;k<26;k++){
+    var cx=RNG()*W,cy=RNG()*W;
+    g.strokeStyle='rgba(104,98,88,0.42)'; g.lineWidth=0.8+RNG();
+    g.beginPath(); g.moveTo(cx,cy);
+    for(var s=0;s<10;s++){ cx+=(RNG()-0.5)*22; cy+=(RNG()-0.5)*22; g.lineTo(cx,cy); }
+    g.stroke();
+  }
+  grain(c,0.09,3,83);
+  return c;
+}
+function texBagFabric(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#2c3f5c'; g.fillRect(0,0,W,W);
+  for(var y=0;y<W;y+=3){ g.fillStyle='rgba(255,255,255,0.045)'; g.fillRect(0,y,W,1.4); }
+  for(var x=0;x<W;x+=3){ g.fillStyle='rgba(0,0,0,0.07)'; g.fillRect(x,0,1.4,W); }
+  for(var i=0;i<700;i++){
+    var xx=RNG()*W,yy=RNG()*W;
+    g.fillStyle='rgba(150,172,200,0.16)';
+    g.beginPath(); g.arc(xx,yy,0.6+RNG()*1.4,0,TAU); g.fill();
+  }
+  g.strokeStyle='rgba(196,208,224,0.42)'; g.lineWidth=1.6; g.setLineDash([6,5]);
+  g.strokeRect(22,22,W-44,W-44); g.setLineDash([]);
+  grain(c,0.07,3,97);
+  return c;
+}
+function texPaper(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#efe6d2'; g.fillRect(0,0,W,W);
+  g.strokeStyle='rgba(122,140,168,0.34)'; g.lineWidth=1;
+  for(var i=0;i<14;i++){ var y=42+i*30; g.beginPath(); g.moveTo(30,y); g.lineTo(W-30,y); g.stroke(); }
+  g.strokeStyle='rgba(196,110,96,0.5)'; g.beginPath(); g.moveTo(70,24); g.lineTo(70,W-24); g.stroke();
+  /* 字迹 */
+  g.fillStyle='rgba(58,66,88,0.55)';
+  for(var r2=0;r2<9;r2++)for(var q=0;q<16;q++){
+    if(RNG()<0.42) continue;
+    g.fillRect(78+q*24, 36+r2*30, 10+RNG()*12, 3.2);
+  }
+  /* 折痕 */
+  g.strokeStyle='rgba(150,136,110,0.45)'; g.lineWidth=2.4;
+  g.beginPath(); g.moveTo(0,W*0.5); g.lineTo(W,W*0.5+6); g.stroke();
+  /* 邮票 */
+  g.fillStyle='rgba(186,96,86,0.72)'; g.fillRect(W-88,26,52,62);
+  g.strokeStyle='rgba(240,230,210,0.7)'; g.lineWidth=1.2;
+  for(var s2=0;s2<4;s2++) g.strokeRect(W-84+s2*3, 30+s2*3, 46-s2*6, 54-s2*6);
+  g.fillStyle='rgba(244,232,212,0.8)';
+  g.beginPath(); g.arc(W-62,52,11,0,TAU); g.fill();
+  grain(c,0.06,3,101);
+  return c;
+}
+function texBenchWood(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#8a5a3c'; g.fillRect(0,0,W,W);
+  for(var i=0;i<700;i++){
+    var y=RNG()*W,x=RNG()*W,len=50+RNG()*240;
+    g.strokeStyle=RNG()<0.5?'rgba(62,34,20,'+(0.1+RNG()*0.25).toFixed(3)+')':'rgba(198,152,108,'+(0.05+RNG()*0.16).toFixed(3)+')';
+    g.lineWidth=0.6+RNG()*2.2;
+    g.beginPath(); g.moveTo(x,y);
+    for(var s=0;s<5;s++) g.lineTo(x+len*(s+1)/5, y+(RNG()-0.5)*4);
+    g.stroke();
+  }
+  for(var k=0;k<9;k++){
+    var kx=RNG()*W,ky=RNG()*W,kr=5+RNG()*9;
+    var kg=g.createRadialGradient(kx,ky,0,kx,ky,kr*2);
+    kg.addColorStop(0,'rgba(48,26,14,0.85)'); kg.addColorStop(1,'rgba(48,26,14,0)');
+    g.fillStyle=kg; g.beginPath(); g.arc(kx,ky,kr*2,0,TAU); g.fill();
+  }
+  grain(c,0.10,3,113);
+  return c;
+}
+function texParasol(){
+  var c=mkc(), g=cctx(c), W=TS;
+  var bands=8;
+  for(var b=0;b<bands;b++){
+    g.fillStyle=b%2?'#c8503f':'#f2e9d8';
+    g.fillRect(b*W/bands,0,W/bands,W);
+  }
+  for(var y=0;y<W;y+=2){ g.fillStyle='rgba(0,0,0,0.05)'; g.fillRect(0,y,W,1); }
+  for(var x=0;x<W;x+=2){ g.fillStyle='rgba(255,255,255,0.05)'; g.fillRect(x,0,1,W); }
+  /* 褪色 */
+  for(var i=0;i<160;i++){
+    var xx=RNG()*W,yy=RNG()*W;
+    g.fillStyle='rgba(236,226,206,'+(0.08+RNG()*0.2).toFixed(3)+')';
+    g.beginPath(); g.ellipse(xx,yy,8+RNG()*40,6+RNG()*30,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.07,3,127);
+  return c;
+}
+function texCatFur(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#d98b3f'; g.fillRect(0,0,W,W);
+  for(var i=0;i<3000;i++){
+    var x=RNG()*W,y=RNG()*W,v=RNG();
+    g.strokeStyle=v<0.5?'rgba(238,186,124,0.42)':'rgba(148,86,32,0.34)';
+    g.lineWidth=0.7+RNG()*0.9;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+(RNG()-0.5)*5,y+3+RNG()*5); g.stroke();
+  }
+  /* 虎斑纹 */
+  for(var k=0;k<16;k++){
+    var sx=RNG()*W, sy=RNG()*W, w2=8+RNG()*18, h2=40+RNG()*90;
+    g.strokeStyle='rgba(120,66,22,0.36)'; g.lineWidth=w2;
+    g.beginPath();
+    for(var s=0;s<=10;s++) g.lineTo(sx+Math.sin(s*0.7+k)*w2*0.4, sy+h2*s/10);
+    g.stroke();
+  }
+  grain(c,0.07,2,131);
+  return c;
+}
+function texPalmFrond(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.clearRect(0,0,W,W);
+  var cx=W*0.5;
+  /* 叶轴 */
+  g.strokeStyle='#6b5a2c'; g.lineWidth=7; g.beginPath(); g.moveTo(cx,0); g.lineTo(cx,W); g.stroke();
+  for(var i=0;i<34;i++){
+    var y=i*(W/34)+8;
+    var len=(W*0.44)*(1-Math.abs(i/34-0.35)*0.85)*(0.55+0.45*Math.sin(i*0.9));
+    for(var s=0;s<1;s++){
+      g.strokeStyle='rgba('+(86+ (i%3)*10)+','+(118+(i%4)*12)+','+(48+(i%2)*14)+',0.95)';
+      g.lineWidth=2.0+ (i%3)*0.7;
+      g.beginPath(); g.moveTo(cx,y);
+      g.quadraticCurveTo(cx+len*0.5, y+len*0.16, cx+len, y+len*0.52); g.stroke();
+      g.strokeStyle='rgba('+(70+(i%3)*10)+','+(100+(i%4)*12)+','+(40+(i%2)*14)+',0.9)';
+      g.beginPath(); g.moveTo(cx,y);
+      g.quadraticCurveTo(cx-len*0.5, y+len*0.16, cx-len, y+len*0.52); g.stroke();
+    }
+  }
+  return c;
+}
+function texMorningGlory(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.clearRect(0,0,W,W);
+  /* 藤蔓 */
+  g.strokeStyle='#4d6b32'; g.lineWidth=4;
+  g.beginPath(); g.moveTo(0,W);
+  for(var y=W;y>=0;y-=W/8){ g.lineTo(Math.sin(y*0.06)*34+64, y); }
+  g.stroke();
+  /* 心形叶 */
+  for(var i=0;i<16;i++){
+    var lx=64+Math.sin(i*0.9)*46+RNG()*40, ly=RNG()*W;
+    var s=16+RNG()*22;
+    g.fillStyle='rgba('+(58+ (i%3)*14)+','+(92+(i%4)*16)+','+(40+(i%2)*12)+',0.96)';
+    g.beginPath();
+    g.moveTo(lx, ly);
+    g.bezierCurveTo(lx-s, ly-s*0.9, lx-s*0.9, ly+s*0.2, lx, ly+s*0.32);
+    g.bezierCurveTo(lx+s*0.9, ly+s*0.2, lx+s, ly-s*0.9, lx, ly);
+    g.fill();
+    g.strokeStyle='rgba(140,170,110,0.5)'; g.lineWidth=1.2; g.stroke();
+  }
+  /* 喇叭花 */
+  var cols=['#6a5fc0','#8a6ad0','#4f6fc8','#b06ac0'];
+  for(var f=0;f<11;f++){
+    var fx=64+Math.sin(f*1.7)*56+RNG()*44, fy=RNG()*W, r=13+RNG()*13;
+    var cc=cols[f%4];
+    var rg=g.createRadialGradient(fx-r*0.25, fy-r*0.25, r*0.1, fx, fy, r);
+    rg.addColorStop(0,'#fdf6ff'); rg.addColorStop(0.35,cc); rg.addColorStop(1,'rgba(38,28,72,0.95)');
+    g.fillStyle=rg;
+    g.beginPath();
+    g.moveTo(fx, fy+r*1.5);
+    g.quadraticCurveTo(fx-r*1.25, fy+r*0.3, fx-r*0.72, fy-r*0.72);
+    g.quadraticCurveTo(fx, fy-r*1.18, fx+r*0.72, fy-r*0.72);
+    g.quadraticCurveTo(fx+r*1.25, fy+r*0.3, fx, fy+r*1.5);
+    g.fill();
+    g.strokeStyle='rgba(30,22,60,0.5)'; g.lineWidth=1.3; g.stroke();
+  }
+  return c;
+}
+function texMetal(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#9aa1a6'; g.fillRect(0,0,W,W);
+  for(var i=0;i<900;i++){
+    var y=RNG()*W;
+    g.strokeStyle=RNG()<0.5?'rgba(255,255,255,0.07)':'rgba(60,66,72,0.09)';
+    g.lineWidth=0.6+RNG()*1.4;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(W,y+(RNG()-0.5)*3); g.stroke();
+  }
+  for(var k=0;k<26;k++){
+    var rx=RNG()*W,ry=RNG()*W,rr4=5+RNG()*22;
+    var rg=g.createRadialGradient(rx,ry,0,rx,ry,rr4);
+    rg.addColorStop(0,'rgba(146,78,40,0.62)'); rg.addColorStop(1,'rgba(146,78,40,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(rx,ry,rr4,0,TAU); g.fill();
+  }
+  grain(c,0.06,3,139);
+  return c;
+}
+function texSignBoard(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#e7e2d2'; g.fillRect(0,0,W,H);
+  /* 珐琅白底 + 边框 */
+  g.strokeStyle='#2f5d6b'; g.lineWidth=8; g.strokeRect(11,11,W-22,H-22);
+  g.strokeStyle='rgba(47,93,107,0.35)'; g.lineWidth=3; g.strokeRect(26,26,W-52,H-52);
+  /* 站名 */
+  g.fillStyle='#2b3f48';
+  g.font='bold 118px "Microsoft YaHei","Hiragino Sans GB","PingFang SC",sans-serif';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('潮鸣站', W*0.5, H*0.40);
+  g.font='bold 27px "Microsoft YaHei",sans-serif';
+  g.fillStyle='#4a6672';
+  g.fillText('CHAOMING  STATION', W*0.5, H*0.63);
+  g.font='19px "Microsoft YaHei",sans-serif';
+  g.fillStyle='rgba(74,102,114,0.8)';
+  g.fillText('海 边 支 线', W*0.5, H*0.76);
+  /* 褪色斑 */
+  for(var i=0;i<230;i++){
+    var x=RNG()*W,y=RNG()*H,r=4+RNG()*34;
+    g.fillStyle='rgba('+(150+ (RNG()*40|0))+','+(140+(RNG()*36|0))+','+(118+(RNG()*30|0))+','+(0.05+RNG()*0.17).toFixed(3)+')';
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  /* 锈斑 */
+  for(var k=0;k<22;k++){
+    var rx=RNG()*W,ry=RNG()*H,rr5=5+RNG()*24;
+    var rg=g.createRadialGradient(rx,ry,0,rx,ry,rr5);
+    rg.addColorStop(0,'rgba(158,92,48,0.5)'); rg.addColorStop(1,'rgba(158,92,48,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(rx,ry,rr5,0,TAU); g.fill();
+  }
+  /* 边框螺栓 */
+  g.fillStyle='rgba(90,84,72,0.7)';
+  [[24,24],[W-24,24],[24,H-24],[W-24,H-24]].forEach(function(p){
+    g.beginPath(); g.arc(p[0],p[1],5,0,TAU); g.fill();
+  });
+  grain(c,0.07,3,149);
+  return c;
+}
+function texBrassPlaque(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  var bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#c8a75e'); bg.addColorStop(0.45,'#a8873f'); bg.addColorStop(0.55,'#c9a95f'); bg.addColorStop(1,'#8e7032');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  for(var i=0;i<700;i++){
+    var y=RNG()*H;
+    g.strokeStyle='rgba(255,240,200,0.06)'; g.lineWidth=0.6+RNG();
+    g.beginPath(); g.moveTo(0,y); g.lineTo(W,y+(RNG()-0.5)*2); g.stroke();
+  }
+  g.strokeStyle='rgba(72,54,20,0.75)'; g.lineWidth=3; g.strokeRect(16,16,W-32,H-32);
+  g.fillStyle='rgba(56,40,14,0.86)';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.font='bold 68px "Microsoft YaHei","Songti SC",serif';
+  g.fillText('夏日海边旧车站', W*0.5, H*0.40);
+  g.font='24px "Microsoft YaHei",sans-serif';
+  g.fillStyle='rgba(64,48,20,0.72)';
+  g.fillText('SUMMER SEASIDE OLD STATION', W*0.5, H*0.62);
+  g.font='19px "Microsoft YaHei",sans-serif';
+  g.fillStyle='rgba(64,48,20,0.6)';
+  g.fillText('DIORAMA  No.7', W*0.5, H*0.78);
+  grain(c,0.05,3,151);
+  return c;
+}
+function texClothWhite(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#f2eee2'; g.fillRect(0,0,W,W);
+  for(var y=0;y<W;y+=2){ g.fillStyle='rgba(180,178,166,0.16)'; g.fillRect(0,y,W,1); }
+  for(var x=0;x<W;x+=2){ g.fillStyle='rgba(255,255,255,0.35)'; g.fillRect(x,0,1,W); }
+  for(var i=0;i<160;i++){
+    var xx=RNG()*W,yy=RNG()*W;
+    g.fillStyle='rgba(196,192,178,0.16)';
+    g.beginPath(); g.ellipse(xx,yy,5+RNG()*34,4+RNG()*26,RNG()*TAU,0,TAU); g.fill();
+  }
+  /* 淡蓝条纹 */
+  g.fillStyle='rgba(150,176,196,0.24)';
+  for(var s=0;s<4;s++) g.fillRect(0, 60+s*128, W, 12);
+  grain(c,0.06,3,157);
+  return c;
+}
+function texBallast(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#6f6a61'; g.fillRect(0,0,W,W);
+  for(var i=0;i<2600;i++){
+    var x=RNG()*W,y=RNG()*W,r=2+RNG()*7;
+    var v=RNG();
+    g.fillStyle=v<0.4?'rgba(150,142,128,0.85)':(v<0.75?'rgba(104,96,84,0.85)':'rgba(64,58,50,0.8)');
+    g.beginPath(); g.ellipse(x,y,r,r*(0.6+RNG()*0.5),RNG()*TAU,0,TAU); g.fill();
+    g.fillStyle='rgba(0,0,0,0.16)';
+    g.beginPath(); g.ellipse(x+r*0.25,y+r*0.35,r*0.9,r*0.5,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.09,2,163);
+  return c;
+}
+function texBlossom(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.clearRect(0,0,W,W);
+  for(var b=0;b<34;b++){
+    var cx=40+RNG()*(W-80), cy=40+RNG()*(W-80), r=7+RNG()*13;
+    for(var p=0;p<5;p++){
+      var a=p/5*TAU+RNG()*0.3;
+      g.fillStyle='rgba('+(238+RNG()*16|0)+','+(196+RNG()*30|0)+','+(214+RNG()*24|0)+',0.95)';
+      g.beginPath();
+      g.ellipse(cx+Math.cos(a)*r*0.62, cy+Math.sin(a)*r*0.62, r*0.62, r*0.46, a, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle='rgba(226,168,96,0.9)';
+    g.beginPath(); g.arc(cx,cy,r*0.24,0,TAU); g.fill();
+  }
+  return c;
+}
+function texStraw(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#d9bd7c'; g.fillRect(0,0,W,W);
+  for(var y=0;y<W;y+=4){
+    g.strokeStyle='rgba(150,116,58,0.36)'; g.lineWidth=1.4;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke();
+  }
+  for(var x=0;x<W;x+=5){
+    g.strokeStyle='rgba(246,228,178,0.4)'; g.lineWidth=1.6;
+    g.beginPath(); g.moveTo(x,0); g.lineTo(x,W); g.stroke();
+  }
+  for(var i=0;i<120;i++){
+    var xx=RNG()*W,yy=RNG()*W;
+    g.strokeStyle='rgba(120,90,44,0.3)'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(xx,yy); g.lineTo(xx+8,yy+4); g.stroke();
+  }
+  grain(c,0.07,2,167);
+  return c;
+}
+function texTerracotta(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#b3643e'; g.fillRect(0,0,W,W);
+  for(var i=0;i<1400;i++){
+    var x=RNG()*W,y=RNG()*W;
+    g.fillStyle=RNG()<0.5?'rgba(206,120,74,0.4)':'rgba(120,58,34,0.34)';
+    g.beginPath(); g.arc(x,y,1+RNG()*6,0,TAU); g.fill();
+  }
+  for(var k=0;k<10;k++){
+    var rx=RNG()*W,ry=RNG()*H;
+    var rg=g.createRadialGradient(rx,ry,0,rx,ry,40);
+    rg.addColorStop(0,'rgba(90,72,54,0.35)'); rg.addColorStop(1,'rgba(90,72,54,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(rx,ry,40,0,TAU); g.fill();
+  }
+  grain(c,0.08,3,173);
+  return c;
+}
+function texTramBody(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#e8dfc6'; g.fillRect(0,0,W,W);
+  g.fillStyle='#3f6b5c'; g.fillRect(0,H*0.62,W,H*0.16);
+  g.fillStyle='#8f3f34'; g.fillRect(0,H*0.78,W,H*0.06);
+  g.strokeStyle='rgba(60,54,40,0.4)'; g.lineWidth=2;
+  for(var i=0;i<8;i++){ var x=i*W/8; g.beginPath(); g.moveTo(x,0); g.lineTo(x,H*0.62); g.stroke(); }
+  for(var r=0;r<40;r++){
+    var rx=r*W/40;
+    g.fillStyle='rgba(80,72,52,0.4)';
+    g.beginPath(); g.arc(rx,H*0.60,1.8,0,TAU); g.fill();
+  }
+  grain(c,0.06,3,179);
+  return c;
+}
+function texGlassBottle(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#6f9a6a'; g.fillRect(0,0,W,W);
+  for(var i=0;i<500;i++){
+    var x=RNG()*W,y=RNG()*W;
+    g.fillStyle='rgba(255,255,255,0.05)';
+    g.beginPath(); g.arc(x,y,2+RNG()*22,0,TAU); g.fill();
+  }
+  g.fillStyle='rgba(240,246,240,0.5)';
+  g.fillRect(W*0.18,0,W*0.10,H);
+  g.fillStyle='rgba(240,246,240,0.22)';
+  g.fillRect(W*0.34,0,W*0.05,H);
+  grain(c,0.05,3,181);
+  return c;
+}
+function texTwine(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#c9ab74'; g.fillRect(0,0,W,W);
+  for(var i=0;i<160;i++){
+    var y=RNG()*W;
+    g.strokeStyle=RNG()<0.5?'rgba(150,120,66,0.5)':'rgba(226,204,152,0.5)';
+    g.lineWidth=1.6+RNG()*2.4;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(W,y+(RNG()-0.5)*10); g.stroke();
+  }
+  grain(c,0.08,2,191);
+  return c;
+}
+function texGreenEnamel(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#7fae9c'; g.fillRect(0,0,W,W);
+  for(var i=0;i<200;i++){
+    var x=RNG()*W,y=RNG()*W,r=4+RNG()*30;
+    g.fillStyle='rgba(255,255,255,'+(0.03+RNG()*0.12).toFixed(3)+')';
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  grain(c,0.05,3,193);
+  return c;
+}
+function texDirtPath(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#8d7554'; g.fillRect(0,0,W,W);
+  for(var i=0;i<1800;i++){
+    var x=RNG()*W,y=RNG()*W,v=RNG();
+    g.fillStyle=v<0.5?'rgba(168,144,106,0.4)':'rgba(102,82,56,0.4)';
+    g.beginPath(); g.arc(x,y,1+RNG()*4,0,TAU); g.fill();
+  }
+  for(var k=0;k<30;k++){
+    var cx=RNG()*W,cy=RNG()*W;
+    g.fillStyle='rgba(138,122,92,0.6)';
+    g.beginPath(); g.ellipse(cx,cy,4+RNG()*10,3+RNG()*7,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.12,2,197);
+  return c;
+}
+function texWhitePaint(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#e9e6dc'; g.fillRect(0,0,W,W);
+  for(var i=0;i<300;i++){
+    var x=RNG()*W,y=RNG()*W,r=4+RNG()*34;
+    g.fillStyle='rgba('+(176+RNG()*40|0)+','+(168+RNG()*36|0)+','+(150+RNG()*30|0)+',0.16)';
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  for(var k=0;k<16;k++){
+    var rx=RNG()*W,ry=RNG()*W,rr6=6+RNG()*26;
+    var rg=g.createRadialGradient(rx,ry,0,rx,ry,rr6);
+    rg.addColorStop(0,'rgba(126,98,70,0.42)'); rg.addColorStop(1,'rgba(126,98,70,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(rx,ry,rr6,0,TAU); g.fill();
+  }
+  grain(c,0.06,3,199);
+  return c;
+}
+function texRustMetal(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#7d4c30'; g.fillRect(0,0,W,W);
+  for(var i=0;i<900;i++){
+    var x=RNG()*W,y=RNG()*W,r=2+RNG()*18;
+    g.fillStyle=RNG()<0.5?'rgba(160,88,44,0.42)':'rgba(72,44,28,0.42)';
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  for(var k=0;k<24;k++){
+    var rx=RNG()*W,ry=RNG()*W,rr7=8+RNG()*30;
+    var rg=g.createRadialGradient(rx,ry,0,rx,ry,rr7);
+    rg.addColorStop(0,'rgba(58,36,24,0.5)'); rg.addColorStop(1,'rgba(58,36,24,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(rx,ry,rr7,0,TAU); g.fill();
+  }
+  grain(c,0.10,3,211);
+  return c;
+}
+function texTicket(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#f2ead2'; g.fillRect(0,0,W,W);
+  g.fillStyle='rgba(60,70,96,0.5)';
+  g.font='bold 42px "Microsoft YaHei",sans-serif'; g.textAlign='center';
+  g.fillText('时刻表', W*0.5, 70);
+  g.strokeStyle='rgba(60,70,96,0.35)'; g.lineWidth=2;
+  for(var i=0;i<10;i++){ var y=104+i*36; g.beginPath(); g.moveTo(40,y); g.lineTo(W-40,y); g.stroke(); }
+  g.fillStyle='rgba(56,64,88,0.6)';
+  for(var r=0;r<9;r++)for(var q=0;q<4;q++){
+    if(RNG()<0.25) continue;
+    g.fillRect(50+q*110, 92+r*36, 26+RNG()*60, 8);
+  }
+  for(var k=0;k<14;k++){
+    var x=RNG()*W,y=RNG()*H;
+    g.fillStyle='rgba(150,124,84,0.2)';
+    g.beginPath(); g.ellipse(x,y,8+RNG()*30,6+RNG()*24,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.05,3,223);
+  return c;
+}
+function texWetSand(){
+  var c=mkc(), g=cctx(c), W=TS, H=TS;
+  g.fillStyle='#a08a68'; g.fillRect(0,0,W,W);
+  for(var i=0;i<1800;i++){
+    var x=RNG()*W,y=RNG()*W;
+    g.fillStyle=RNG()<0.5?'rgba(178,158,124,0.4)':'rgba(110,94,70,0.4)';
+    g.beginPath(); g.arc(x,y,1+RNG()*4,0,TAU); g.fill();
+  }
+  /* 湿沙反光条纹 */
+  for(var k=0;k<26;k++){
+    var y2=RNG()*W;
+    g.strokeStyle='rgba(226,220,200,0.18)'; g.lineWidth=2+RNG()*6;
+    g.beginPath(); g.moveTo(0,y2);
+    for(var s=0;s<6;s++) g.lineTo(W*(s+1)/6, y2+(RNG()-0.5)*22);
+    g.stroke();
+  }
+  grain(c,0.07,2,227);
+  return c;
+}
+
+var TEX_BUILDERS = [
+  texWoodDeck, texWoodWall, texStoneWall, texStucco, texRoofTile, texSand, texGrass, texConcrete,
+  texBagFabric, texPaper, texBenchWood, texParasol, texCatFur, texPalmFrond, texMorningGlory,
+  texMetal, texSignBoard, texBrassPlaque, texClothWhite, texBallast, texBlossom, texStraw,
+  texTerracotta, texTramBody, texGlassBottle, texTwine, texGreenEnamel, texDirtPath,
+  texWhitePaint, texRustMetal, texTicket, texWetSand
+];
+
+/* ================================================================
+   几何构建：MeshBuilder —— 统一顶点格式
+   pos(3) nor(3) uv(2) col(4:rgb+alpha) mat(3:rough,emis,texLayer)
+   wind(2:swayAmp,phase) flags(1)
+   flags: bit0 平铺 / bit1 双面 / bit2 alpha 测试 / bit3 自发光
+   ================================================================ */
+var VSTRIDE = 18;
+
+function Mesh(){ this.v=[]; this.i=[]; this.n=0; }
+Mesh.prototype.push = function(){
+  for(var k=0;k<arguments.length;k++) this.v.push(arguments[k]);
+  this.n++;
+  return this.n-1;
+};
+Mesh.prototype.tri = function(a,b,c){ this.i.push(a,b,c); };
+Mesh.prototype.quad = function(a,b,c,d){ this.i.push(a,b,c, a,c,d); };
+
+/* 变换栈 */
+function TStack(){ this.stack=[mIdent()]; this.m=this.stack[0]; }
+TStack.prototype.push = function(m){ this.stack.push(mMul(this.m,m)); this.m=this.stack[this.stack.length-1]; };
+TStack.prototype.pop = function(){ this.stack.pop(); this.m=this.stack[this.stack.length-1]; };
+TStack.prototype.reset = function(){ this.stack=[mIdent()]; this.m=this.stack[0]; };
+
+/* 材质描述 */
+function Mat(opts){
+  opts=opts||{};
+  this.tex = opts.tex||0;
+  this.col = opts.col||[1,1,1];
+  this.rough = opts.rough===undefined?0.8:opts.rough;
+  this.emis = opts.emis||0;
+  this.uvScale = opts.uvScale||1;
+  this.tiled = opts.tiled===undefined?true:opts.tiled;
+  this.alpha = opts.alpha===undefined?1:opts.alpha;
+  this.cutout = opts.cutout?1:0;
+  this.emissive = opts.emissive?1:0;
+  this.wind = opts.wind||0;
+  this.twoSided = opts.twoSided?1:0;
+  this.flags = 0;
+  if(this.tiled) this.flags |= 1;
+  if(this.twoSided) this.flags |= 2;
+  if(this.cutout) this.flags |= 4;
+  if(this.emissive) this.flags |= 8;
+}
+
+/* 顶点写入 */
+function addV(M,TSm,p,n,uv,c,m,wa,wp){
+  var P = xfP(TSm.m,p), N = vnorm(xfD(TSm.m,n));
+  var al = (c.length>3)? c[3] : 1;
+  M.push(P[0],P[1],P[2], N[0],N[1],N[2], uv[0],uv[1],
+         c[0],c[1],c[2],al, m.rough, m.emis, m.tex, wa||0, wp||0, m.flags);
+}
+
+/* 四边形（a,b,c,d 逆时针为正面），法线由几何推导 */
+function addQuad(M,TSm,a,b,c,d,uvs,col,mat,wa,wp){
+  var n = vnorm(vcross(vsub(b,a), vsub(d,a)));
+  var i0=M.n;
+  addV(M,TSm,a,n,uvs[0],col,mat,wa,wp);
+  addV(M,TSm,b,n,uvs[1],col,mat,wa,wp);
+  addV(M,TSm,c,n,uvs[2],col,mat,wa,wp);
+  addV(M,TSm,d,n,uvs[3],col,mat,wa,wp);
+  M.quad(i0,i0+1,i0+2,i0+3);
+}
+
+/* 轴对齐盒（中心在原点） */
+function addBox(M,TSm,mat,col,w,h,d,uvScale){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var hw=w/2, hh=h/2, hd=d/2;
+  var faces = [
+    {p:[[hw,-hh,hd],[hw,-hh,-hd],[hw,hh,-hd],[hw,hh,hd]],   u:[[d,0],[0,0],[0,h],[d,h]]},
+    {p:[[-hw,-hh,-hd],[-hw,-hh,hd],[-hw,hh,hd],[-hw,hh,-hd]], u:[[0,0],[d,0],[d,h],[0,h]]},
+    {p:[[-hw,hh,hd],[hw,hh,hd],[hw,hh,-hd],[-hw,hh,-hd]],   u:[[0,0],[w,0],[w,d],[0,d]]},
+    {p:[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd]], u:[[0,0],[w,0],[w,d],[0,d]]},
+    {p:[[-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]],   u:[[0,0],[w,0],[w,h],[0,h]]},
+    {p:[[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,-hd],[hw,hh,-hd]], u:[[0,0],[w,0],[w,h],[0,h]]}
+  ];
+  for(var f=0;f<6;f++){
+    var F=faces[f];
+    var uvs=[ [F.u[0][0]*s,F.u[0][1]*s],[F.u[1][0]*s,F.u[1][1]*s],
+              [F.u[2][0]*s,F.u[2][1]*s],[F.u[3][0]*s,F.u[3][1]*s] ];
+    addQuad(M,TSm,F.p[0],F.p[1],F.p[2],F.p[3],uvs,col,mat,mat.wind||0,f*0.37);
+  }
+}
+
+/* 圆柱（轴沿 Y，中心在原点） */
+function addCylinder(M,TSm,mat,col,r0,r1,h,seg,caps,uvScale){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var half=h/2, rmax=Math.max(r0,r1);
+  for(var i=0;i<=seg;i++){
+    var a0=i/seg*TAU, a1=(i+1)/seg*TAU;
+    var c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+    var u0=i/seg*rmax*TAU*s, u1=(i+1)/seg*rmax*TAU*s;
+    var p0=[c0*r0,-half,s0*r0], p1=[c1*r0,-half,s1*r0];
+    var p2=[c1*r1, half,s1*r1], p3=[c0*r1, half,s0*r1];
+    var nr=vnorm([ (c0+c1)*0.5, r0-r1, (s0+s1)*0.5 ]);
+    var i0=M.n;
+    addV(M,TSm,p0,nr,[u0,0*s],col,mat,mat.wind||0,i*0.11);
+    addV(M,TSm,p1,nr,[u1,0*s],col,mat,mat.wind||0,i*0.11);
+    addV(M,TSm,p2,nr,[u1,h*s],col,mat,mat.wind||0,i*0.11);
+    addV(M,TSm,p3,nr,[u0,h*s],col,mat,mat.wind||0,i*0.11);
+    M.quad(i0,i0+3,i0+2,i0+1);
+  }
+  if(caps){
+    if(r1>0.0001){
+      var cTop=M.n, nT=[0,1,0];
+      addV(M,TSm,[0,half,0],nT,[0.5,0.5],col,mat,0,0);
+      for(var i2=0;i2<=seg;i2++){
+        var a=i2/seg*TAU;
+        addV(M,TSm,[Math.cos(a)*r1,half,Math.sin(a)*r1],nT,[0.5+Math.cos(a)*0.5,0.5+Math.sin(a)*0.5],col,mat,0,0);
+      }
+      for(var i3=0;i3<seg;i3++) M.tri(cTop, cTop+2+i3, cTop+1+i3);
+    }
+    if(r0>0.0001){
+      var cBot=M.n, nB=[0,-1,0];
+      addV(M,TSm,[0,-half,0],nB,[0.5,0.5],col,mat,0,0);
+      for(var i4=0;i4<=seg;i4++){
+        var a2=i4/seg*TAU;
+        addV(M,TSm,[Math.cos(a2)*r0,-half,Math.sin(a2)*r0],nB,[0.5+Math.cos(a2)*0.5,0.5+Math.sin(a2)*0.5],col,mat,0,0);
+      }
+      for(var i5=0;i5<seg;i5++) M.tri(cBot, cBot+1+i5, cBot+2+i5);
+    }
+  }
+}
+
+/* UV 球 */
+function addSphere(M,TSm,mat,col,r,seg,rings,uvScale){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var start=M.n;
+  for(var y=0;y<=rings;y++){
+    var v=y/rings, phi=v*PI, sp=Math.sin(phi), cp=Math.cos(phi);
+    for(var x=0;x<=seg;x++){
+      var u=x/seg, th=u*TAU, st=Math.sin(th), ct=Math.cos(th);
+      var n=[sp*ct,cp,sp*st];
+      addV(M,TSm,[n[0]*r,n[1]*r,n[2]*r],n,[u*Math.max(r,0.001)*TAU*s, v*r*2*s],col,mat,mat.wind||0,x*0.07+y*0.13);
+    }
+  }
+  for(var y2=0;y2<rings;y2++)for(var x2=0;x2<seg;x2++){
+    var a=start+y2*(seg+1)+x2, b=a+1, c=a+seg+1, d=c+1;
+    M.quad(a,b,d,c);
+  }
+}
+
+/* 圆锥 */
+function addCone(M,TSm,mat,col,r,h,seg,uvScale){ addCylinder(M,TSm,mat,col,r,0,h,seg,true,uvScale); }
+
+/* 水平面（XZ，法线 +Y），可带高度函数 */
+function addPlane(M,TSm,mat,col,w,d,segX,segZ,uvScale,heightFn){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var start=M.n;
+  for(var z=0;z<=segZ;z++){
+    for(var x=0;x<=segX;x++){
+      var u=x/segX, v=z/segZ;
+      var px=(u-0.5)*w, pz=(v-0.5)*d;
+      var py = heightFn? heightFn(px,pz):0;
+      addV(M,TSm,[px,py,pz],[0,1,0],[px*s,pz*s],col,mat,mat.wind||0,px*0.3+pz*0.21);
+    }
+  }
+  for(var z2=0;z2<segZ;z2++)for(var x3=0;x3<segX;x3++){
+    var a=start+z2*(segX+1)+x3, b=a+1, c=a+segX+1, d2=c+1;
+    M.quad(a,c,d2,b);
+  }
+}
+
+/* 圆环面 */
+function addTorus(M,TSm,mat,col,R,r,segU,segV,uvScale){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var start=M.n;
+  for(var i=0;i<=segU;i++){
+    var u=i/segU, a=u*TAU, ca=Math.cos(a), sa=Math.sin(a);
+    for(var j=0;j<=segV;j++){
+      var v=j/segV, b=v*TAU, cb=Math.cos(b), sb=Math.sin(b);
+      var n=[ca*cb, sb, sa*cb];
+      addV(M,TSm,[ca*(R+r*cb), r*sb, sa*(R+r*cb)],n,[u*R*TAU*s, v*r*TAU*s],col,mat,mat.wind||0,u*3.1);
+    }
+  }
+  for(var i2=0;i2<segU;i2++)for(var j2=0;j2<segV;j2++){
+    var a2=start+i2*(segV+1)+j2, b2=a2+1, c2=a2+segV+1, d2=c2+1;
+    M.quad(a2,b2,d2,c2);
+  }
+}
+
+/* 折线管道（藤蔓、绳索、电线） */
+function addTube(M,TSm,mat,col,pts,r,seg,uvScale){
+  var s = uvScale===undefined?mat.uvScale:uvScale;
+  var rings=[];
+  for(var i=0;i<pts.length;i++){
+    var p=pts[i], dir;
+    if(i===0) dir=vnorm(vsub(pts[1],pts[0]));
+    else if(i===pts.length-1) dir=vnorm(vsub(pts[i],pts[i-1]));
+    else dir=vnorm(vsub(pts[i+1],pts[i-1]));
+    var up = Math.abs(dir[1])>0.9 ? [1,0,0] : [0,1,0];
+    var side=vnorm(vcross(dir,up)), up2=vnorm(vcross(side,dir));
+    var ring=[];
+    for(var k=0;k<=seg;k++){
+      var a=k/seg*TAU, ca=Math.cos(a), sa=Math.sin(a);
+      var nr=vnorm(vadd(vscale(side,ca),vscale(up2,sa)));
+      ring.push({p:vadd(p,vscale(nr,r)), n:nr});
+    }
+    rings.push(ring);
+  }
+  for(var i2=0;i2<rings.length-1;i2++){
+    for(var k2=0;k2<seg;k2++){
+      var p0=rings[i2][k2], p1=rings[i2][k2+1], p2=rings[i2+1][k2+1], p3=rings[i2+1][k2];
+      var u0=i2*0.7, u1=(i2+1)*0.7;
+      var idx=M.n;
+      addV(M,TSm,p0.p,p0.n,[k2/seg*TAU*r*s,u0*s],col,mat,mat.wind||0,i2*0.4);
+      addV(M,TSm,p1.p,p1.n,[(k2+1)/seg*TAU*r*s,u0*s],col,mat,mat.wind||0,i2*0.4);
+      addV(M,TSm,p2.p,p2.n,[(k2+1)/seg*TAU*r*s,u1*s],col,mat,mat.wind||0,i2*0.4);
+      addV(M,TSm,p3.p,p3.n,[k2/seg*TAU*r*s,u1*s],col,mat,mat.wind||0,i2*0.4);
+      M.quad(idx,idx+3,idx+2,idx+1);
+    }
+  }
+}
+
+/* 双面矩形（布、纸），带轻微起伏与风动权重 */
+function addSheet(M,TSm,mat,col,w,h,segX,segY,windBase,waveAmp){
+  var s = mat.uvScale;
+  var start=M.n;
+  for(var y=0;y<=segY;y++){
+    for(var x=0;x<=segX;x++){
+      var u=x/segX, v=y/segY;
+      var px=(u-0.5)*w, py=(0.5-v)*h;
+      var pz = waveAmp? Math.sin(u*PI*1.4+windBase)*waveAmp*(0.25+v*0.75) : 0;
+      var wa = windBase!==undefined ? (0.004+v*0.016) : 0;
+      addV(M,TSm,[px,py,pz],[0,0,1],[u*w*s,v*h*s],col,mat,wa,windBase||0);
+    }
+  }
+  for(var y2=0;y2<segY;y2++)for(var x2=0;x2<segX;x2++){
+    var a=start+y2*(segX+1)+x2, b=a+1, c=a+segX+1, d=c+1;
+    M.quad(a,c,d,b);
+  }
+}
+
+/* 叶片（椰叶等），沿 +X 展开 */
+function addLeaf(M,TSm,mat,col,len,wdt,seg,windPhase){
+  var s=mat.uvScale, start=M.n;
+  for(var i=0;i<=seg;i++){
+    var t=i/seg;
+    var x=t*len;
+    var y=Math.sin(t*PI)*wdt*0.5;
+    var droop=-t*t*len*0.22;
+    for(var k=0;k<=1;k++){
+      var z=(k-0.5)*Math.sin(t*PI)*wdt;
+      addV(M,TSm,[x,y+droop,z],[0,1,0],[t*len*s,k*wdt*s],col,mat,mat.wind||0,windPhase||0);
+    }
+  }
+  for(var i2=0;i2<seg;i2++){
+    var a=start+i2*2, b=a+1, c=a+2, d=a+3;
+    M.quad(a,b,d,c);
+  }
+}
+
+/* ================================================================
+   场景布局与材质
+   正方形 9×9 木质展台底座；台上为一方切出的土地块（可见土壤剖面），
+   靠 -Z 为海（薄水层 + 剖面），靠 +Z 为陆地。
+   构图层次（由远及近）：海面/防波堤/椰树/电车 → 沙滩 → 月台 → 坡道 → 院落
+   ================================================================ */
+var BASE_H    = 4.50;    // 底座半宽
+var EARTH_H   = 4.43;    // 土地块半宽（略内缩，露出底座边沿）
+var PLINTH_TOP= -0.44;
+var PLINTH_BOT= -1.08;
+var SEA_FLOOR = -0.24;
+var WATER_Y   = -0.07;
+var DECK_Y    = 0.72;    // 月台木面高度
+
+/* 岸线：海在 shoreZ(x) 之后 */
+function shoreZ(x){ return -1.15 + 0.42*Math.sin(x*0.85) + 0.30*Math.cos(x*1.15+0.4); }
+function shoreS(x,z){ return z - shoreZ(x); }
+
+function groundH(x,z){
+  var s = shoreS(x,z);
+  var h;
+  if(s < -0.55) h = SEA_FLOOR;
+  else h = lerp(SEA_FLOOR, 0.0, smoothstep(-0.55, 0.35, s));
+  if(s > 0.30){
+    h += 0.020*Math.sin(x*1.35)*Math.cos(z*1.05) + 0.014*Math.sin(x*2.6+z*1.7);
+  }
+  return h;
+}
+/* 坡道：自月台东南角 (0.50,1.20) 顺坡而下至 (3.05,2.30) */
+function rampCenterZ(x){ return lerp(1.20, 2.30, clamp((x-0.50)/2.55,0,1)); }
+function rampSurf(x){ return lerp(DECK_Y, 0.0, clamp((x-0.50)/2.55,0,1)); }
+var RAMP_HW = 0.575;
+
+/* ---------- 追加贴图层（32..34） ---------- */
+function texSoilCut(){
+  var c=mkc(), g=cctx(c), W=TS;
+  var bands=[['#6d5a45',0.00],['#7d6a4f',0.17],['#5d4c39',0.34],['#8a7659',0.48],
+             ['#6a5742',0.63],['#554636',0.79],['#45392c',1.00]];
+  for(var b=0;b<bands.length;b++){
+    var y0=Math.floor(bands[b][1]*W);
+    var y1=Math.ceil(bands[Math.min(b+1,bands.length-1)][1]*W)+1;
+    g.fillStyle=bands[b][0]; g.fillRect(0,y0,W,y1-y0);
+  }
+  for(var i=0;i<2600;i++){
+    var x=RNG()*W,y=RNG()*W;
+    g.fillStyle=RNG()<0.5?'rgba(150,128,96,0.25)':'rgba(40,32,24,0.25)';
+    g.beginPath(); g.arc(x,y,0.8+RNG()*3.4,0,TAU); g.fill();
+  }
+  for(var k=0;k<44;k++){
+    var cx=RNG()*W,cy=RNG()*W;
+    g.fillStyle='rgba(126,108,80,0.42)';
+    g.beginPath(); g.ellipse(cx,cy,2+RNG()*7,1.5+RNG()*4,RNG()*TAU,0,TAU); g.fill();
+  }
+  grain(c,0.11,3,233);
+  return c;
+}
+function texWalnut(){
+  var c=mkc(), g=cctx(c), W=TS;
+  g.fillStyle='#4a2f1e'; g.fillRect(0,0,W,W);
+  for(var i=0;i<900;i++){
+    var y=RNG()*W,x=RNG()*W,len=60+RNG()*300;
+    g.strokeStyle=RNG()<0.5?'rgba(30,16,8,'+(0.14+RNG()*0.3).toFixed(3)+')':'rgba(140,96,58,'+(0.05+RNG()*0.14).toFixed(3)+')';
+    g.lineWidth=0.6+RNG()*2.6;
+    g.beginPath(); g.moveTo(x,y);
+    for(var s=0;s<6;s++) g.lineTo(x+len*(s+1)/6, y+(RNG()-0.5)*7);
+    g.stroke();
+  }
+  for(var k=0;k<7;k++){
+    var kx=RNG()*W,ky=RNG()*W,kr=6+RNG()*13;
+    var kg=g.createRadialGradient(kx,ky,0,kx,ky,kr*2.3);
+    kg.addColorStop(0,'rgba(22,10,4,0.82)'); kg.addColorStop(1,'rgba(22,10,4,0)');
+    g.fillStyle=kg; g.beginPath(); g.arc(kx,ky,kr*2.3,0,TAU); g.fill();
+  }
+  grain(c,0.09,3,239);
+  return c;
+}
+function texBrassFlat(){
+  var c=mkc(), g=cctx(c), W=TS;
+  var bg=g.createLinearGradient(0,0,W,W);
+  bg.addColorStop(0,'#c9a75c'); bg.addColorStop(0.4,'#9c7c39'); bg.addColorStop(0.6,'#d0ae63'); bg.addColorStop(1,'#8a6a2e');
+  g.fillStyle=bg; g.fillRect(0,0,W,W);
+  for(var i=0;i<900;i++){
+    var y=RNG()*W;
+    g.strokeStyle='rgba(255,244,208,0.07)'; g.lineWidth=0.6+RNG()*1.2;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(W,y+(RNG()-0.5)*2); g.stroke();
+  }
+  grain(c,0.05,3,241);
+  return c;
+}
+TEX_BUILDERS.push(texSoilCut, texWalnut, texBrassFlat);
+TEX.soilCut = 32; TEX.walnut = 33; TEX.brassFlat = 34;
+TEX_LAYERS = 35;
+
+/* ---------- 材质表 ---------- */
+var M = {
+  grass:    new Mat({tex:TEX.grass, rough:0.93}),
+  sand:     new Mat({tex:TEX.sand, rough:0.95}),
+  woodDeck: new Mat({tex:TEX.woodDeck, rough:0.87}),
+  woodWall: new Mat({tex:TEX.woodWall, rough:0.91}),
+  wood:     new Mat({tex:TEX.benchWood, rough:0.82}),
+  stone:    new Mat({tex:TEX.stoneWall, rough:0.94}),
+  stucco:   new Mat({tex:TEX.stucco, rough:0.90}),
+  roof:     new Mat({tex:TEX.roofTile, rough:0.80}),
+  concrete: new Mat({tex:TEX.concrete, rough:0.88}),
+  bag:      new Mat({tex:TEX.bagFabric, rough:0.89}),
+  paper:    new Mat({tex:TEX.paper, rough:0.93}),
+  parasol:  new Mat({tex:TEX.parasol, rough:0.74}),
+  cat:      new Mat({tex:TEX.catFur, rough:0.91}),
+  palm:     new Mat({tex:TEX.palmFrond, rough:0.78, twoSided:true, cutout:true}),
+  glory:    new Mat({tex:TEX.morningGlory, rough:0.80, twoSided:true, cutout:true}),
+  metal:    new Mat({tex:TEX.metal, rough:0.40}),
+  sign:     new Mat({tex:TEX.signBoard, rough:0.76}),
+  plaque:   new Mat({tex:TEX.brassPlaque, rough:0.33}),
+  cloth:    new Mat({tex:TEX.clothWhite, rough:0.93, twoSided:true}),
+  ballast:  new Mat({tex:TEX.ballast, rough:0.95}),
+  blossom:  new Mat({tex:TEX.blossom, rough:0.82, twoSided:true, cutout:true}),
+  straw:    new Mat({tex:TEX.straw, rough:0.87}),
+  terra:    new Mat({tex:TEX.terracotta, rough:0.88}),
+  tram:     new Mat({tex:TEX.tramBody, rough:0.52}),
+  glass:    new Mat({tex:TEX.glassBottle, rough:0.16}),
+  twine:    new Mat({tex:TEX.twine, rough:0.90}),
+  enamel:   new Mat({tex:TEX.greenEnamel, rough:0.25}),
+  dirt:     new Mat({tex:TEX.dirtPath, rough:0.94}),
+  white:    new Mat({tex:TEX.whitePaint, rough:0.86}),
+  rust:     new Mat({tex:TEX.rustMetal, rough:0.80}),
+  ticket:   new Mat({tex:TEX.ticket, rough:0.93}),
+  soil:     new Mat({tex:TEX.soilCut, rough:0.95}),
+  walnut:   new Mat({tex:TEX.walnut, rough:0.60}),
+  brass:    new Mat({tex:TEX.brassFlat, rough:0.26}),
+  rock:     new Mat({tex:TEX.concrete, rough:0.95}),
+  leaf:     new Mat({tex:TEX.grass, rough:0.88, twoSided:true, cutout:true})
+};
+
+/* ================================================================
+   地形 / 沙滩 / 底座 / 水体剖面
+   ================================================================ */
+var TSx = new TStack();
+
+/* 精确 UV 的薄板（站名牌 / 铭牌 / 时刻表） */
+function addPanel(Ms,mat,col,w,h,thick,uvRect){
+  var s=uvRect||[0,0,1,1];
+  var hw=w/2, hh=h/2;
+  var side=new Mat({tex:mat.tex, rough:mat.rough});
+  addBox(Ms,TSx,side,col,w,h,thick,mat.uvScale);
+  var z0=thick/2+0.004;
+  addQuad(Ms,TSx,[-hw,-hh,z0],[hw,-hh,z0],[hw,hh,z0],[-hw,hh,z0],
+          [[s[0],s[1]],[s[0]+s[2],s[1]],[s[0]+s[2],s[1]+s[3]],[s[0],s[1]+s[3]]],
+          col,mat);
+}
+
+/* 不规则石头 */
+function addRock(Ms,mat,col,r,seed){
+  var rnd=mulberry32(seed);
+  var seg=10, rings=6;
+  var r0=r*(0.80+rnd()*0.40);
+  var start=Ms.n, offs=[];
+  for(var i=0;i<=rings;i++) offs.push(0.70+rnd()*0.60);
+  for(var y=0;y<=rings;y++){
+    var v=y/rings, phi=v*PI, sp=Math.sin(phi), cp=Math.cos(phi);
+    for(var x=0;x<=seg;x++){
+      var u=x/seg, th=u*TAU, st=Math.sin(th), ct=Math.cos(th);
+      var wob=0.80+offs[(y*5+x*11)%offs.length]*0.40;
+      var n=[sp*ct,cp,sp*st];
+      var p=[n[0]*r0*wob, n[1]*r0*0.74*wob, n[2]*r0*wob];
+      addV(Ms,TSx,p,n,[u*2.4,v*1.8],col,mat,0,0);
+    }
+  }
+  for(var y2=0;y2<rings;y2++)for(var x2=0;x2<seg;x2++){
+    var a=start+y2*(seg+1)+x2,b=a+1,c=a+seg+1,d=c+1;
+    Ms.quad(a,b,d,c);
+  }
+}
+
+/* 草丛（交叉面片，随风摆动） */
+function addTuft(Ms,mat,col,r,h,n,seed){
+  var rnd=mulberry32(seed);
+  for(var i=0;i<n;i++){
+    var a=rnd()*TAU, rr=r*(0.25+rnd()*0.75), hh=h*(0.5+rnd()*0.8);
+    var w=0.05+rnd()*0.055;
+    var dx=Math.cos(a)*rr, dz=Math.sin(a)*rr;
+    var tilt=(rnd()-0.5)*0.5;
+    for(var k=0;k<2;k++){
+      var ang=a+k*PI/2+(rnd()-0.5)*0.35;
+      var ax=Math.cos(ang), az=Math.sin(ang);
+      var i0=Ms.n;
+      var p0=[dx-ax*w,0,dz-az*w], p1=[dx+ax*w,0,dz+az*w];
+      var p2=[dx+ax*w*0.35+tilt*0.06,hh,dz+az*w*0.35], p3=[dx-ax*w*0.35+tilt*0.06,hh,dz-az*w*0.35];
+      var ph=rnd()*6.28;
+      addV(Ms,TSx,p0,[0,1,0],[0,0],col,mat,0.006,ph);
+      addV(Ms,TSx,p1,[0,1,0],[1,0],col,mat,0.006,ph);
+      addV(Ms,TSx,p2,[0,1,0],[1,1],col,mat,0.030,ph);
+      addV(Ms,TSx,p3,[0,1,0],[0,1],col,mat,0.030,ph);
+      Ms.quad(i0,i0+1,i0+2,i0+3);
+      Ms.quad(i0,i0+3,i0+2,i0+1);
+    }
+  }
+}
+
+/* ================================================================
+   陆地表面
+   ================================================================ */
+function buildTerrain(Ms){
+  var N=176, SZ=EARTH_H*2;
+  var start=Ms.n, rnd=mulberry32(4242);
+  for(var j=0;j<=N;j++){
+    for(var i=0;i<=N;i++){
+      var x=-EARTH_H+i/N*SZ, z=-EARTH_H+j/N*SZ;
+      var h=groundH(x,z);
+      var e=0.06;
+      var hx=(groundH(x+e,z)-groundH(x-e,z))/(2*e);
+      var hz=(groundH(x,z+e)-groundH(x,z-e))/(2*e);
+      var n=vnorm([-hx,1,-hz]);
+      var s=shoreS(x,z);
+      var wet=smoothstep(0.10,-0.45,s);
+      var beach=smoothstep(1.55,0.45,s);
+      var col;
+      if(s<-0.10) col=[0.62,0.56,0.47];
+      else if(beach>0.45) col=mix3([0.94,0.87,0.71],[0.80,0.80,0.61],0.32);
+      else col=mix3([0.76,0.84,0.53],[0.66,0.77,0.42],rnd());
+      col=mix3(col,[0.50,0.46,0.40],wet*0.70);
+      addV(Ms,TSx,[x,h,z],n,[x*0.38,z*0.38],col,M.grass,0,0);
+    }
+  }
+  for(var j2=0;j2<N;j2++)for(var i2=0;i2<N;i2++){
+    var a=start+j2*(N+1)+i2,b=a+1,c=a+N+1,d=c+1;
+    Ms.quad(a,c,d,b);
+  }
+}
+
+/* 沙滩（沿岸带状网格） */
+function buildBeach(Ms){
+  var NX=150, NZ=26;
+  var start=Ms.n, rnd=mulberry32(991);
+  for(var i=0;i<=NX;i++){
+    var x=-EARTH_H+i/NX*(EARTH_H*2);
+    for(var j=0;j<=NZ;j++){
+      var t=j/NZ;
+      var z=shoreZ(x) + lerp(-0.62, 1.95, t);
+      var s=shoreS(x,z);
+      var w = 1.0-smoothstep(0.95, 1.90, s);
+      if(w<0.04){ addV(Ms,TSx,[x,-60,z],[0,1,0],[0,0],[0,0,0],M.sand,0,0); continue; }
+      var h=groundH(x,z);
+      var e=0.06;
+      var hx=(groundH(x+e,z)-groundH(x-e,z))/(2*e);
+      var hz=(groundH(x,z+e)-groundH(x,z-e))/(2*e);
+      var n=vnorm([-hx,1,-hz]);
+      var wet=smoothstep(0.10,-0.40,s);
+      var col=mix3([0.98,0.90,0.74],[0.58,0.54,0.46],wet*0.90);
+      col=mix3(col,[0.93,0.86,0.68],rnd()*0.14);
+      addV(Ms,TSx,[x,h+0.010,z],n,[x*0.62,z*0.62],col,M.sand,0,0);
+    }
+  }
+  for(var i2=0;i2<NX;i2++)for(var j2=0;j2<NZ;j2++){
+    var a=start+i2*(NZ+1)+j2,b=a+1,c=a+NZ+1,d=c+1;
+    Ms.quad(a,c,d,b);
+  }
+}
+
+/* ================================================================
+   土地块侧壁（土壤剖面）
+   ================================================================ */
+function buildEarthWalls(Ms){
+  var N=110, H=EARTH_H;
+  var edges=[
+    {fixed:'x', v:-H, dir:[0,-1]},
+    {fixed:'x', v: H, dir:[0, 1]},
+    {fixed:'z', v:-H, dir:[-1,0]},
+    {fixed:'z', v: H, dir:[1, 0]}
+  ];
+  for(var e=0;e<edges.length;e++){
+    var E=edges[e];
+    var start=Ms.n;
+    for(var i=0;i<=N;i++){
+      var t=i/N;
+      var x, z;
+      if(E.fixed==='x'){ x=lerp(-H,H,t); z=E.v; }
+      else { x=E.v; z=lerp(-H,H,t); }
+      var h=groundH(x,z);
+      var top = (shoreS(x,z) < -0.05) ? SEA_FLOOR : h;
+      addV(Ms,TSx,[x,top,z],[E.dir[0],0,E.dir[1]],[t*10,0.4],[0.92,0.86,0.76],M.soil,0,0);
+      addV(Ms,TSx,[x,PLINTH_TOP,z],[E.dir[0],0,E.dir[1]],[t*10,0.9],[0.62,0.57,0.50],M.soil,0,0);
+    }
+    for(var i2=0;i2<N;i2++){
+      var a=start+i2*2,b=a+1,c=a+2,d=a+3;
+      if(E.dir[1]!==0) Ms.quad(a,c,d,b); else Ms.quad(a,b,d,c);
+    }
+  }
+}
+
+/* ================================================================
+   水体剖面（海在底座 -Z 侧切出的透明水块）
+   ================================================================ */
+function buildWaterSlices(Ms){
+  var N=96, H=EARTH_H;
+  var waterMat = new Mat({tex:TEX.glassBottle, rough:0.10, tiled:false});
+  /* -Z 侧切面 */
+  var start=Ms.n;
+  for(var i=0;i<=N;i++){
+    var x=lerp(-H,H,i/N);
+    var z=-H;
+    addV(Ms,TSx,[x,WATER_Y,z],[0,0,1],[i/N*8,0],[0.55,0.78,0.80,0.60],waterMat,0,0);
+    addV(Ms,TSx,[x,SEA_FLOOR-0.02,z],[0,0,1],[i/N*8,1],[0.30,0.55,0.62,0.78],waterMat,0,0);
+  }
+  for(var i2=0;i2<N;i2++){
+    var a=start+i2*2,b=a+1,c=a+2,d=a+3;
+    Ms.quad(a,b,d,c);
+    Ms.quad(a,c,d,b);
+  }
+  /* ±X 侧切面 */
+  for(var sx=0;sx<2;sx++){
+    var sgn=sx?1:-1;
+    var x2=sgn*H;
+    var st2=Ms.n;
+    for(var k=0;k<=N;k++){
+      var z2=lerp(-H,H,k/N);
+      addV(Ms,TSx,[x2,WATER_Y,z2],[sgn,0,0],[k/N*8,0],[0.55,0.78,0.80,0.60],waterMat,0,0);
+      addV(Ms,TSx,[x2,SEA_FLOOR-0.02,z2],[sgn,0,0],[k/N*8,1],[0.30,0.55,0.62,0.78],waterMat,0,0);
+    }
+    for(var k2=0;k2<N;k2++){
+      var a2=st2+k2*2,b2=a2+1,c2=a2+2,d2=a2+3;
+      Ms.quad(a2,b2,d2,c2);
+      Ms.quad(a2,d2,c2,b2);
+    }
+  }
+}
+
+/* ================================================================
+   正方形木质展台底座
+   ================================================================ */
+function buildBase(Ms){
+  var S=BASE_H*2;
+  var midY=(PLINTH_TOP+PLINTH_BOT)/2;
+  /* 底座箱体 */
+  TSx.push(mT(0,midY,0));
+  addBox(Ms,TSx,M.walnut,[1,1,1],S,PLINTH_TOP-PLINTH_BOT,S,0.26);
+  TSx.pop();
+  /* 黄铜包边 */
+  var edges=[
+    [0, PLINTH_TOP-0.038,  BASE_H,      S+0.024, 0.120, 0.10],
+    [0, PLINTH_BOT+0.038,  BASE_H,      S+0.024, 0.120, 0.10],
+    [0, midY,              BASE_H+0.016,S+0.036, 0.030, 0.10],
+    [0, midY,             -BASE_H-0.016,S+0.036, 0.030, 0.10],
+    [ BASE_H+0.016, midY,  0,           0.10, 0.030, S+0.036],
+    [-BASE_H-0.016, midY,  0,           0.10, 0.030, S+0.036]
+  ];
+  for(var i=0;i<edges.length;i++){
+    var e=edges[i];
+    TSx.push(mT(e[0],e[1],e[2]));
+    addBox(Ms,TSx,M.brass,[1,1,1],e[3],e[4],e[5],1);
+    TSx.pop();
+  }
+  /* 四角护角 */
+  var cs=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  for(var c=0;c<4;c++){
+    var sx=cs[c][0]*BASE_H, sz=cs[c][1]*BASE_H;
+    TSx.push(mT(sx,midY,sz));
+    TSx.push(mRX(Math.PI/2));
+    addBox(Ms,TSx,M.brass,[1,1,1],0.36,PLINTH_TOP-PLINTH_BOT+0.03,0.055,1);
+    TSx.pop();
+    TSx.push(mRZ(Math.PI/2));
+    addBox(Ms,TSx,M.brass,[1,1,1],0.36,PLINTH_TOP-PLINTH_BOT+0.03,0.055,1);
+    TSx.pop(); TSx.pop();
+  }
+  /* 正面黄铜铭牌 */
+  TSx.push(mT(0,midY,BASE_H+0.030));
+  TSx.push(mRX(-Math.PI/2));
+  addBox(Ms,TSx,M.brass,[1,1,1],1.80,0.54,0.014,1);
+  TSx.pop(); TSx.pop();
+  TSx.push(mT(0,midY,BASE_H+0.044));
+  TSx.push(mRX(-Math.PI/2));
+  addPanel(Ms,M.plaque,[1,1,1],1.62,0.42,0.012,[0,0,1,1]);
+  TSx.pop(); TSx.pop();
+}
+
+/* ================================================================
+   木造无人小站：月台、候车棚、褪色站名牌
+   ================================================================ */
+function buildStation(Ms){
+  var x0=-3.30, x1=0.50, z0=0.50, z1=1.95;
+  var deckT=0.10;
+  /* 台基（石砌挡土墙） */
+  TSx.push(mT((x0+x1)/2, 0.30, (z0+z1)/2-0.04));
+  addBox(Ms,TSx,M.stone,[0.85,0.83,0.79],x1-x0+0.14,0.72,z1-z0+0.14,0.55);
+  TSx.pop();
+  /* 台阶（东端下到坡道） */
+  for(var s=0;s<3;s++){
+    TSx.push(mT(x1+0.14+s*0.16, DECK_Y-0.115-s*0.22, 1.24));
+    addBox(Ms,TSx,M.stone,[0.83,0.81,0.78],0.19,0.15,1.00,0.8);
+    TSx.pop();
+  }
+  /* 台面铺板 */
+  var pw=(z1-z0)/9;
+  for(var i=0;i<9;i++){
+    var z=z0+pw*i+pw/2;
+    var v=0.90+((i*37)%7)/24;
+    TSx.push(mT((x0+x1)/2, DECK_Y-deckT/2, z));
+    addBox(Ms,TSx,M.woodDeck,[v,v*0.97,v*0.93],x1-x0,deckT,pw*0.94,0.52);
+    TSx.pop();
+  }
+  /* 台缘木条 */
+  TSx.push(mT((x0+x1)/2, DECK_Y-0.025, z0+0.035));
+  addBox(Ms,TSx,M.wood,[0.84,0.80,0.74],x1-x0,0.14,0.08,1.1);
+  TSx.pop();
+  /* 候车棚 */
+  var hx0=-3.16, hx1=-1.72, hz0=0.94, hz1=1.90, postH=1.04;
+  var posts=[[hx0+0.07,hz0+0.07],[hx1-0.07,hz0+0.07],[hx0+0.07,hz1-0.07],[hx1-0.07,hz1-0.07]];
+  for(var p=0;p<posts.length;p++){
+    TSx.push(mT(posts[p][0], DECK_Y+postH/2, posts[p][1]));
+    addBox(Ms,TSx,M.woodWall,[0.58,0.54,0.48],0.08,postH,0.08,1.5);
+    TSx.pop();
+  }
+  /* 后墙与侧墙 */
+  TSx.push(mT((hx0+hx1)/2, DECK_Y+postH/2, hz1-0.025));
+  addBox(Ms,TSx,M.woodWall,[0.74,0.72,0.68],hx1-hx0,postH,0.05,0.95);
+  TSx.pop();
+  TSx.push(mT(hx0+0.03, DECK_Y+postH*0.40, (hz0+hz1)/2));
+  addBox(Ms,TSx,M.woodWall,[0.72,0.70,0.66],0.045,postH*0.80,hz1-hz0,0.95);
+  TSx.pop();
+  /* 双坡屋顶 */
+  var roofY=DECK_Y+postH;
+  TSx.push(mT((hx0+hx1)/2, roofY+0.105, hz0+0.02));
+  TSx.push(mRX(-0.27));
+  addBox(Ms,TSx,M.roof,[0.88,0.82,0.76],hx1-hx0+0.44,0.055,(hz1-hz0)+0.54,0.85);
+  TSx.pop();TSx.pop();
+  TSx.push(mT((hx0+hx1)/2, roofY+0.105, hz1-0.03));
+  TSx.push(mRX(0.27));
+  addBox(Ms,TSx,M.roof,[0.88,0.82,0.76],hx1-hx0+0.44,0.055,(hz1-hz0)+0.54,0.85);
+  TSx.pop();TSx.pop();
+  TSx.push(mT((hx0+hx1)/2, roofY+0.225, (hz0+hz1)/2));
+  addBox(Ms,TSx,M.roof,[0.70,0.66,0.60],hx1-hx0+0.46,0.07,0.13,1.3);
+  TSx.pop();
+  /* 棚下时刻表 */
+  TSx.push(mT(-1.98, DECK_Y+0.70, hz1-0.06));
+  TSx.push(mRY(Math.PI));
+  addPanel(Ms,M.ticket,[1,1,1],0.32,0.30,0.022,[0,0,1,1]);
+  TSx.pop();TSx.pop();
+  /* 站名牌立柱 */
+  TSx.push(mT(0.18, DECK_Y+0.66, 0.72));
+  addCylinder(Ms,TSx,M.woodWall,[0.60,0.56,0.50],0.055,0.05,1.32,10,true,1);
+  TSx.pop();
+  /* 站名牌背框 */
+  TSx.push(mT(0.18, DECK_Y+1.08, 0.74));
+  TSx.push(mRX(-0.035));
+  addBox(Ms,TSx,M.woodWall,[0.64,0.60,0.54],0.74,0.40,0.024,1.4);
+  TSx.pop();TSx.pop();
+  /* 站名牌面板 */
+  TSx.push(mT(0.18, DECK_Y+1.08, 0.762));
+  TSx.push(mRX(-0.035));
+  addPanel(Ms,M.sign,[1,1,1],0.66,0.33,0.012,[0,0,1,1]);
+  TSx.pop();TSx.pop();
+}
+
+/* ================================================================
+   长椅 + 并排两只书包 + 一封未寄出的信
+   ================================================================ */
+function buildBenchAndBags(Ms){
+  var bx=-2.42, bz=0.72, by=DECK_Y;
+  /* 椅腿 */
+  for(var i=0;i<2;i++){
+    var lx=bx+(i?0.52:-0.52);
+    TSx.push(mT(lx, by+0.20, bz));
+    addBox(Ms,TSx,M.metal,[0.34,0.33,0.32],0.05,0.40,0.42,1.6);
+    TSx.pop();
+    TSx.push(mT(lx, by+0.20, bz-0.17));
+    addBox(Ms,TSx,M.metal,[0.34,0.33,0.32],0.045,0.40,0.05,1.6);
+    TSx.pop();
+  }
+  /* 靠背立柱 */
+  for(var j=0;j<2;j++){
+    TSx.push(mT(bx+(j?0.52:-0.52), by+0.50, bz+0.18));
+    addBox(Ms,TSx,M.metal,[0.34,0.33,0.32],0.045,0.60,0.045,1.6);
+    TSx.pop();
+  }
+  /* 座板 */
+  for(var s=0;s<3;s++){
+    TSx.push(mT(bx, by+0.415, bz+0.13-s*0.13));
+    addBox(Ms,TSx,M.wood,[0.92,0.88,0.82],1.22,0.045,0.115,1.3);
+    TSx.pop();
+  }
+  /* 靠背板 */
+  for(var s2=0;s2<3;s2++){
+    TSx.push(mT(bx, by+0.60+s2*0.115, bz+0.20));
+    addBox(Ms,TSx,M.wood,[0.90,0.86,0.80],1.22,0.10,0.038,1.3);
+    TSx.pop();
+  }
+  /* 并排的两只书包 */
+  buildSchoolbag(Ms, bx-0.23, by+0.44, bz+0.04, 0.11, [0.34,0.41,0.58]);
+  buildSchoolbag(Ms, bx+0.19, by+0.44, bz+0.01, -0.24, [0.60,0.35,0.33]);
+  /* 未寄出的信（斜放在座板上） */
+  TSx.push(mT(bx+0.50, by+0.446, bz+0.06));
+  TSx.push(mRY(0.36));
+  TSx.push(mRX(-0.035));
+  addBox(Ms,TSx,M.paper,[1,1,1],0.30,0.012,0.21,0.55);
+  TSx.pop();TSx.pop();TSx.pop();
+}
+
+/* 书包 */
+function buildSchoolbag(Ms,x,y,z,rot,col){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  TSx.push(mT(0,0.14,0));
+  addBox(Ms,TSx,M.bag,col,0.26,0.28,0.155,1.5);
+  TSx.pop();
+  /* 顶部翻盖 */
+  TSx.push(mT(0,0.25,0.012));
+  TSx.push(mRX(0.12));
+  addBox(Ms,TSx,M.bag,[col[0]*0.86,col[1]*0.86,col[2]*0.86],0.255,0.13,0.15,1.5);
+  TSx.pop();TSx.pop();
+  /* 前袋 */
+  TSx.push(mT(0,0.095,0.082));
+  addBox(Ms,TSx,M.bag,[col[0]*0.92,col[1]*0.92,col[2]*0.92],0.17,0.13,0.022,1.8);
+  TSx.pop();
+  /* 侧袋 */
+  TSx.push(mT(0.132,0.10,0.0));
+  addBox(Ms,TSx,M.bag,[col[0]*0.8,col[1]*0.8,col[2]*0.8],0.016,0.14,0.11,1.8);
+  TSx.pop();
+  /* 背带 */
+  for(var s=0;s<2;s++){
+    TSx.push(mT(-0.075+s*0.15, 0.22, -0.086));
+    TSx.push(mRX(0.10));
+    addBox(Ms,TSx,M.bag,[col[0]*0.72,col[1]*0.72,col[2]*0.72],0.045,0.30,0.018,2.0);
+    TSx.pop();TSx.pop();
+  }
+  /* 提手 */
+  TSx.push(mT(0,0.285,0));
+  TSx.push(mRX(Math.PI/2));
+  addTorus(Ms,TSx,M.bag,[col[0]*0.75,col[1]*0.75,col[2]*0.75],0.048,0.013,10,6,2.2);
+  TSx.pop();TSx.pop();
+  /* 金属扣 */
+  TSx.push(mT(0,0.19,0.09));
+  addBox(Ms,TSx,M.metal,[0.82,0.80,0.74],0.035,0.028,0.012,3);
+  TSx.pop();
+  TSx.pop();TSx.pop();
+}
+
+/* ================================================================
+   风铃（挂在候车棚檐下，随风轻摆）
+   ================================================================ */
+function buildWindChime(Ms){
+  /* 吊绳 */
+  addCylinder(Ms,TSx,M.twine,[0.92,0.88,0.80],0.005,0.005,0.13,6,false,1);
+  /* 上部铃盖 */
+  TSx.push(mT(0,-0.145,0));
+  addCone(Ms,TSx,M.enamel,[0.86,0.94,0.92],0.055,0.045,10,1.6);
+  TSx.pop();
+  /* 玻璃铃身 */
+  TSx.push(mT(0,-0.215,0));
+  addCylinder(Ms,TSx,M.enamel,[0.92,0.98,0.94],0.050,0.036,0.075,12,true,1.6);
+  TSx.pop();
+  /* 铃口 */
+  TSx.push(mT(0,-0.255,0));
+  addTorus(Ms,TSx,M.metal,[0.80,0.78,0.72],0.040,0.007,12,5,2);
+  TSx.pop();
+  /* 中央铃舌（金属片） */
+  TSx.push(mT(0,-0.215,0));
+  addCylinder(Ms,TSx,M.metal,[0.86,0.84,0.78],0.012,0.012,0.09,8,true,1);
+  TSx.pop();
+  /* 纸短册 */
+  TSx.push(mT(0.0,-0.30,0));
+  addBox(Ms,TSx,M.paper,[1,1,1],0.055,0.075,0.004,2.2);
+  TSx.pop();
+}
+
+/* ================================================================
+   坡道 + 两侧爬满牵牛花的石墙
+   ================================================================ */
+function buildRamp(Ms){
+  var steps=14;
+  for(var i=0;i<steps;i++){
+    var t0=i/steps, t1=(i+1)/steps;
+    var x0=lerp(0.50,3.05,t0), x1=lerp(0.50,3.05,t1);
+    var xc=(x0+x1)/2;
+    var y=rampSurf(xc);
+    var zc=rampCenterZ(xc);
+    TSx.push(mT(xc, y-0.06, zc));
+    TSx.push(mRY(-0.244));
+    addBox(Ms,TSx,M.stone,[0.86,0.84,0.80],x1-x0+0.03,0.12,RAMP_HW*2,0.7);
+    TSx.pop();TSx.pop();
+  }
+  /* 两侧石墙 */
+  for(var side=0;side<2;side++){
+    var sgn = side? 1 : -1;
+    var wcount=16;
+    for(var k=0;k<wcount;k++){
+      var t=k/wcount;
+      var x=lerp(0.46,3.08,t);
+      var z=rampCenterZ(x)+sgn*(RAMP_HW+0.13);
+      var y=rampSurf(x);
+      var h=0.30+0.06*Math.sin(k*1.7);
+      var v=0.80+((k*29)%6)/18;
+      TSx.push(mT(x, y+h/2-0.06, z));
+      TSx.push(mRY(0.20*sgn + (k%3-1)*0.04));
+      addBox(Ms,TSx,M.stone,[v,v*0.98,v*0.94],0.30,h,0.24,1.1);
+      TSx.pop();TSx.pop();
+      TSx.push(mT(x, y+h-0.045, z));
+      TSx.push(mRY((k%2?0.2:-0.15)));
+      addBox(Ms,TSx,M.stone,[v*1.04,v,v*0.96],0.26,0.07,0.26,1.3);
+      TSx.pop();TSx.pop();
+    }
+    /* 攀墙的牵牛花 */
+    var rnd=mulberry32(side?3301:3302);
+    for(var v2=0;v2<30;v2++){
+      var t2=v2/30;
+      var x2=lerp(0.44,3.10,t2)+(rnd()-0.5)*0.14;
+      var z2=rampCenterZ(x2)+sgn*(RAMP_HW+0.11)+(rnd()-0.5)*0.12;
+      var y2=rampSurf(x2)+0.02+rnd()*0.30;
+      var w=0.10+rnd()*0.10, hh=0.10+rnd()*0.09;
+      for(var q=0;q<2;q++){
+        var ang=q*PI/2+rnd()*0.6;
+        var ax=Math.cos(ang), az=Math.sin(ang);
+        var st=Ms.n;
+        addV(Ms,TSx,[x2-ax*w,y2-hh,z2-az*w],[0,1,0],[0,0],[0.98,0.98,1],M.glory,0.012,rnd()*6.28);
+        addV(Ms,TSx,[x2+ax*w,y2-hh,z2+az*w],[0,1,0],[1,0],[0.98,0.98,1],M.glory,0.012,rnd()*6.28);
+        addV(Ms,TSx,[x2+ax*w,y2+hh,z2+az*w],[0,1,0],[1,1],[0.98,0.98,1],M.glory,0.024,rnd()*6.28);
+        addV(Ms,TSx,[x2-ax*w,y2+hh,z2-az*w],[0,1,0],[0,1],[0.98,0.98,1],M.glory,0.024,rnd()*6.28);
+        Ms.quad(st,st+3,st+2,st+1);
+        Ms.quad(st,st+1,st+2,st+3);
+      }
+    }
+  }
+  /* 坡道旁靠着的旧自行车 */
+  buildBicycle(Ms, 3.46, 0, 2.42, -0.62);
+}
+
+/* 老自行车 */
+function buildBicycle(Ms,x,y,z,rot){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  var wheels=[[-0.40,0.32],[0.40,0.32]];
+  for(var w=0;w<2;w++){
+    TSx.push(mT(wheels[w][0], wheels[w][1], 0));
+    TSx.push(mRY(Math.PI/2));
+    addTorus(Ms,TSx,M.rust,[0.30,0.26,0.24],0.28,0.024,22,6,1.4);
+    addTorus(Ms,TSx,M.metal,[0.62,0.60,0.58],0.238,0.011,18,5,1.4);
+    TSx.pop();
+    for(var s=0;s<6;s++){
+      TSx.push(mT(wheels[w][0], wheels[w][1], 0));
+      TSx.push(mRZ(s/6*TAU));
+      TSx.push(mRY(Math.PI/2));
+      addBox(Ms,TSx,M.metal,[0.55,0.54,0.52],0.007,0.46,0.007,2);
+      TSx.pop();TSx.pop();TSx.pop();
+    }
+    TSx.pop();
+  }
+  var bars=[[-0.40,0.32,0.38,0.58],[0.38,0.32,-0.04,0.64],[-0.04,0.64,0.28,0.60],[0.28,0.60,0.40,0.32]];
+  for(var b=0;b<bars.length;b++){
+    var A=bars[b];
+    var p0=[A[0],A[1],0], p1=[A[2],A[3],0];
+    var mid=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,0];
+    var dir=vnorm(vsub(p1,p0));
+    var len=vlen(vsub(p1,p0));
+    TSx.push(mT(mid[0],mid[1],mid[2]));
+    TSx.push(mRZ(Math.atan2(dir[1],dir[0])-Math.PI/2));
+    addCylinder(Ms,TSx,M.rust,[0.42,0.36,0.32],0.015,0.015,len,7,false,2);
+    TSx.pop();TSx.pop();
+  }
+  TSx.push(mT(0.38,0.66,0));
+  TSx.push(mRY(Math.PI/2));
+  addCylinder(Ms,TSx,M.metal,[0.5,0.48,0.46],0.012,0.012,0.42,7,false,2);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(-0.05,0.66,0));
+  addBox(Ms,TSx,M.rust,[0.28,0.25,0.23],0.19,0.05,0.10,2);
+  TSx.pop();
+  TSx.push(mT(-0.28,0.52,0));
+  addBox(Ms,TSx,M.metal,[0.5,0.48,0.46],0.28,0.028,0.19,2);
+  TSx.pop();
+  TSx.pop();
+}
+
+/* ================================================================
+   院落：白床单 + 慵懒橘猫 + 水缸 + 蒲公英
+   ================================================================ */
+function buildCourtyard(Ms){
+  var ox=1.55, oz=3.35;
+  /* 院墙 */
+  TSx.push(mT(ox-0.30, 0.36, oz-1.42));
+  addBox(Ms,TSx,M.stucco,[0.94,0.91,0.85],3.0,0.72,0.16,0.8);
+  TSx.pop();
+  TSx.push(mT(ox+1.20, 0.36, oz-0.45));
+  addBox(Ms,TSx,M.stucco,[0.93,0.90,0.84],0.16,0.72,2.1,0.8);
+  TSx.pop();
+  /* 院门柱 */
+  TSx.push(mT(ox+1.18, 0.54, oz+0.62));
+  addBox(Ms,TSx,M.stone,[0.88,0.86,0.82],0.22,1.08,0.22,1.1);
+  TSx.pop();
+  TSx.push(mT(ox+1.18, 1.13, oz+0.62));
+  addBox(Ms,TSx,M.roof,[0.84,0.80,0.74],0.30,0.09,0.30,1.6);
+  TSx.pop();
+  /* 晾衣绳 */
+  TSx.push(mT(ox-0.30,0.94,oz-1.30));
+  TSx.push(mRY(Math.PI/2));
+  addCylinder(Ms,TSx,M.twine,[0.95,0.92,0.84],0.009,0.009,2.66,6,false,1);
+  TSx.pop();TSx.pop();
+  /* 三块白床单 */
+  buildSheet(Ms, ox-1.10, 0.52, oz-1.30, 0.74, 0.82, 0.0);
+  buildSheet(Ms, ox-0.18, 0.50, oz-1.31, 0.66, 0.76, 1.3);
+  buildSheet(Ms, ox+0.72, 0.51, oz-1.29, 0.80, 0.88, 2.4);
+  /* 晒衣夹 */
+  for(var c=0;c<6;c++){
+    var cx=ox-1.22+c*0.44;
+    TSx.push(mT(cx, 0.92, oz-1.31));
+    addBox(Ms,TSx,M.wood,[0.86,0.80,0.70],0.03,0.075,0.022,3);
+    TSx.pop();
+  }
+  /* 慵懒的橘猫 */
+  buildCat(Ms, ox+0.48, 0.0, oz+0.28, 0.62);
+  /* 陶水缸 */
+  TSx.push(mT(ox-1.12, 0.21, oz+0.34));
+  addCylinder(Ms,TSx,M.terra,[0.86,0.82,0.74],0.22,0.25,0.42,16,true,1.1);
+  TSx.pop();
+  TSx.push(mT(ox-1.12, 0.42, oz+0.34));
+  addCylinder(Ms,TSx,M.glass,[0.30,0.34,0.36],0.235,0.235,0.02,16,true,1.1);
+  TSx.pop();
+  /* 花盆 */
+  buildPot(Ms, ox+1.02, 0.0, oz+0.26, 0.14);
+  buildPot(Ms, ox+1.12, 0.0, oz+0.58, 0.11);
+  /* 蒲公英 */
+  buildDandelion(Ms, ox-0.10, 0.0, oz+0.60, 0.34);
+  buildDandelion(Ms, ox-0.52, 0.0, oz+0.76, 0.28);
+}
+
+/* 白床单 */
+function buildSheet(Ms,x,y,z,w,h,phase){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(Math.sin(phase)*0.05));
+  var segX=7, segY=9;
+  var start=Ms.n;
+  for(var j=0;j<=segY;j++){
+    for(var i=0;i<=segX;i++){
+      var u=i/segX, v=j/segY;
+      var px=(u-0.5)*w, py=(0.5-v)*h;
+      var wave=Math.sin(u*5.4+phase)*0.028*(0.25+v*0.75);
+      addV(Ms,TSx,[px,py,wave],[0,0,1],[u*w*0.9,v*h*0.9],[1,1,1],M.cloth,0.010*v+0.004,phase);
+    }
+  }
+  for(var j2=0;j2<segY;j2++)for(var i2=0;i2<segX;i2++){
+    var a=start+j2*(segX+1)+i2,b=a+1,c=a+segX+1,d=c+1;
+    Ms.quad(a,b,d,c);
+    Ms.quad(a,c,d,b);
+  }
+  TSx.pop();TSx.pop();
+}
+
+/* 慵懒的橘猫 */
+function buildCat(Ms,x,y,z,rot){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  TSx.push(mT(0,0.112,0));
+  TSx.push(mS(1.0,0.72,1.55));
+  addSphere(Ms,TSx,M.cat,[0.96,0.90,0.80],0.155,18,12,1);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(0,0.182,0.202));
+  TSx.push(mS(1.0,0.95,0.92));
+  addSphere(Ms,TSx,M.cat,[0.98,0.92,0.82],0.098,16,11,1);
+  TSx.pop();TSx.pop();
+  for(var e=0;e<2;e++){
+    TSx.push(mT((e?0.052:-0.052), 0.252, 0.202));
+    TSx.push(mRZ((e?-1:1)*0.28));
+    addCone(Ms,TSx,M.cat,[0.96,0.88,0.80],0.036,0.062,8,1.6);
+    TSx.pop();TSx.pop();
+  }
+  for(var p=0;p<2;p++){
+    TSx.push(mT((p?0.052:-0.052), 0.040, 0.242));
+    TSx.push(mS(1.0,0.72,1.25));
+    addSphere(Ms,TSx,M.cat,[0.99,0.94,0.86],0.043,12,8,1);
+    TSx.pop();TSx.pop();
+  }
+  var tail=[[0.02,0.10,0.30],[0.06,0.085,0.40],[0.13,0.06,0.455],[0.21,0.055,0.44],[0.25,0.075,0.385]];
+  addTube(Ms,TSx,M.cat,[0.95,0.88,0.78],tail,0.026,7,1.6);
+  for(var q=0;q<2;q++){
+    TSx.push(mT((q?0.036:-0.036), 0.194, 0.282));
+    TSx.push(mRZ(q?0.18:-0.18));
+    addBox(Ms,TSx,M.rust,[0.36,0.28,0.24],0.032,0.006,0.008,4);
+    TSx.pop();TSx.pop();
+  }
+  TSx.push(mT(0, 0.166, 0.289));
+  addBox(Ms,TSx,M.rust,[0.86,0.62,0.60],0.013,0.008,0.008,4);
+  TSx.pop();
+  TSx.pop();
+}
+
+/* 陶盆 + 草 */
+function buildPot(Ms,x,y,z,r){
+  TSx.push(mT(x,y,z));
+  addCylinder(Ms,TSx,M.terra,[0.84,0.80,0.72],r*0.72,r,0.16,12,true,1.4);
+  TSx.push(mT(0,0.17,0));
+  for(var i=0;i<5;i++){
+    var a=i/5*TAU+0.4, rr=r*0.5;
+    TSx.push(mT(Math.cos(a)*rr,0.10,Math.sin(a)*rr));
+    TSx.push(mRZ(Math.cos(a)*0.4));
+    TSx.push(mRY(a));
+    TSx.push(mS(1.0,1.5,0.6));
+    addSphere(Ms,TSx,M.grass,[0.62,0.78,0.46],0.075,10,7,1);
+    TSx.pop();TSx.pop();TSx.pop();TSx.pop();
+  }
+  TSx.pop();
+  TSx.pop();
+}
+
+/* 蒲公英 */
+function buildDandelion(Ms,x,y,z,h){
+  TSx.push(mT(x,y,z));
+  addCylinder(Ms,TSx,M.grass,[0.60,0.78,0.44],0.008,0.006,h,6,false,2);
+  TSx.push(mT(0,h,0));
+  addSphere(Ms,TSx,M.white,[0.98,0.97,0.94],0.038,10,7,1);
+  TSx.pop();
+  TSx.pop();
+}
+
+/* ================================================================
+   沙滩：遮阳伞 + 凉鞋 + 汽水瓶 + 草帽 + 冰棍包装纸
+   ================================================================ */
+function buildBeachProps(Ms){
+  var px=-1.95, pz=-0.42;
+  var py=groundH(px,pz);
+  /* 遮阳伞 */
+  TSx.push(mT(px,py,pz));
+  TSx.push(mRZ(0.13));
+  TSx.push(mRX(-0.07));
+  addCylinder(Ms,TSx,M.wood,[0.78,0.72,0.64],0.014,0.012,0.92,8,false,2);
+  TSx.push(mT(0,0.62,0));
+  addCone(Ms,TSx,M.parasol,[1,1,1],0.40,0.30,16,1.1);
+  TSx.pop();
+  for(var i=0;i<8;i++){
+    TSx.push(mT(0,0.585,0));
+    TSx.push(mRY(i/8*TAU));
+    TSx.push(mRZ(-Math.PI/2+0.52));
+    addBox(Ms,TSx,M.wood,[0.86,0.80,0.72],0.012,0.40,0.010,3);
+    TSx.pop();TSx.pop();TSx.pop();
+  }
+  TSx.push(mT(0,0.915,0));
+  addSphere(Ms,TSx,M.parasol,[1,1,1],0.045,10,6,1.4);
+  TSx.pop();
+  TSx.pop();TSx.pop();TSx.pop();
+  /* 伞下随意搁着的凉鞋 */
+  buildSandal(Ms, px+0.14, py, pz+0.17, 0.5);
+  buildSandal(Ms, px-0.06, py, pz+0.28, 1.1);
+  /* 汽水瓶 */
+  buildSodaBottle(Ms, px+0.32, py, pz+0.03, 0.7);
+  /* 被风吹起的草帽 */
+  buildStrawHat(Ms, px-0.50, py+0.04, pz-0.20, 0.9, 0.42);
+  /* 冰棍包装纸 */
+  TSx.push(mT(px-0.78, py+0.05, pz+0.36));
+  TSx.push(mRZ(-0.82));
+  TSx.push(mRX(0.42));
+  addBox(Ms,TSx,M.paper,[1,1,1],0.075,0.13,0.006,1.6);
+  TSx.pop();TSx.pop();TSx.pop();
+}
+
+/* 凉鞋 */
+function buildSandal(Ms,x,y,z,rot){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  TSx.push(mT(0,0.014,0));
+  addBox(Ms,TSx,M.white,[0.44,0.30,0.26],0.085,0.026,0.225,2.4);
+  TSx.pop();
+  TSx.push(mT(0,0.036,-0.05));
+  TSx.push(mRX(0.85));
+  addBox(Ms,TSx,M.white,[0.86,0.44,0.34],0.078,0.012,0.075,3);
+  TSx.pop();
+  TSx.push(mT(0.04,0.030,-0.005));
+  TSx.push(mRZ(-0.5));
+  addBox(Ms,TSx,M.white,[0.86,0.44,0.34],0.030,0.012,0.13,3);
+  TSx.pop();
+  TSx.pop();
+}
+
+/* 汽水瓶 */
+function buildSodaBottle(Ms,x,y,z,rot){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  TSx.push(mRZ(0.06));
+  addCylinder(Ms,TSx,M.glass,[0.86,0.95,0.88],0.043,0.040,0.135,14,true,1.6);
+  TSx.push(mT(0,-0.012,0));
+  addCylinder(Ms,TSx,M.enamel,[0.90,0.86,0.66],0.036,0.036,0.085,14,false,1.6);
+  TSx.pop();
+  TSx.push(mT(0,0.082,0));
+  addCylinder(Ms,TSx,M.glass,[0.86,0.95,0.88],0.040,0.016,0.038,14,true,1.6);
+  TSx.pop();
+  TSx.push(mT(0,0.104,0));
+  addCylinder(Ms,TSx,M.metal,[0.82,0.72,0.50],0.019,0.019,0.016,12,true,2);
+  TSx.pop();
+  TSx.push(mT(0,0.008,0));
+  addCylinder(Ms,TSx,M.paper,[1,1,1],0.0445,0.0445,0.062,14,false,1.4);
+  TSx.pop();
+  TSx.pop();TSx.pop();TSx.pop();
+}
+
+/* 草帽 */
+function buildStrawHat(Ms,x,y,z,rot,tilt){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(rot));
+  TSx.push(mRX(tilt));
+  TSx.push(mT(0,0.012,0));
+  TSx.push(mS(1.0,0.30,1.0));
+  addCylinder(Ms,TSx,M.straw,[0.98,0.94,0.84],0.145,0.145,0.016,18,true,1.6);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(0,0.048,0));
+  TSx.push(mS(1.0,0.62,1.0));
+  addCylinder(Ms,TSx,M.straw,[1.0,0.95,0.82],0.095,0.075,0.062,16,true,1.6);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(0,0.028,0));
+  addCylinder(Ms,TSx,M.rust,[0.62,0.34,0.34],0.0975,0.0925,0.020,16,false,2);
+  TSx.pop();
+  TSx.pop();TSx.pop();
+}
+
+/* ================================================================
+   远景：防波堤、椰树、电车轨道与单节电车、礁石
+   ================================================================ */
+function buildSeaside(Ms){
+  var rnd=mulberry32(20260724);
+  /* 防波堤：斜向伸入海中 */
+  var bx0=-4.30, bz0=-1.30, bx1=0.55, bz1=-3.55;
+  var segs=24;
+  for(var i=0;i<segs;i++){
+    var t0=i/segs, t1=(i+1)/segs;
+    var x0=lerp(bx0,bx1,t0), z0=lerp(bz0,bz1,t0);
+    var x1=lerp(bx0,bx1,t1), z1=lerp(bz0,bz1,t1);
+    var ang=Math.atan2(z1-z0,x1-x0);
+    var h=0.30+0.10*Math.sin(i*1.3)+rnd()*0.07;
+    TSx.push(mT((x0+x1)/2, SEA_FLOOR+h/2, (z0+z1)/2));
+    TSx.push(mRY(-ang));
+    addBox(Ms,TSx,M.concrete,[0.80,0.79,0.76],Math.hypot(x1-x0,z1-z0)+0.04,h,0.44,0.55);
+    TSx.pop();TSx.pop();
+    if(i%2===0){
+      TSx.push(mT(x0,SEA_FLOOR+h-0.05,z0));
+      TSx.push(mRY(rnd()*3));
+      addRock(Ms,M.concrete,[0.84,0.82,0.79],0.075+0.045*rnd(), 3000+i);
+      TSx.pop();
+    }
+  }
+  /* 堤端灯标 */
+  TSx.push(mT(bx1+0.06,SEA_FLOOR+0.44,bz1-0.06));
+  addCylinder(Ms,TSx,M.white,[0.94,0.92,0.88],0.070,0.058,0.70,12,true,1.4);
+  TSx.pop();
+  TSx.push(mT(bx1+0.06,SEA_FLOOR+0.83,bz1-0.06));
+  addCylinder(Ms,TSx,M.rust,[0.82,0.50,0.42],0.050,0.050,0.14,10,true,2);
+  TSx.pop();
+  TSx.push(mT(bx1+0.06,SEA_FLOOR+0.93,bz1-0.06));
+  addSphere(Ms,TSx,M.enamel,[0.96,0.92,0.80],0.042,10,7,1.4);
+  TSx.pop();
+
+  /* 电车轨道（沿海岸线） */
+  var tx0=-4.28, tx1=4.28, tz=-1.02;
+  /* 路基 */
+  TSx.push(mT(0, SEA_FLOOR+0.06, tz));
+  addBox(Ms,TSx,M.ballast,[0.72,0.70,0.66],tx1-tx0,0.14,0.76,0.7);
+  TSx.pop();
+  /* 枕木 */
+  for(var s=0;s<48;s++){
+    var tx=lerp(tx0,tx1,s/47);
+    TSx.push(mT(tx, SEA_FLOOR+0.145, tz));
+    addBox(Ms,TSx,M.wood,[0.58,0.46,0.38],0.095,0.05,0.64,2.2);
+    TSx.pop();
+  }
+  /* 钢轨 */
+  for(var r=0;r<2;r++){
+    TSx.push(mT(0,SEA_FLOOR+0.182,tz+(r?0.23:-0.23)));
+    addBox(Ms,TSx,M.rust,[0.46,0.43,0.41],tx1-tx0,0.032,0.046,1.6);
+    TSx.pop();
+  }
+
+  /* 礁石群 */
+  var rocks=[[-3.6,-2.35,0.24],[-2.9,-2.75,0.17],[1.75,-2.05,0.21],[2.55,-2.55,0.27],[3.35,-1.95,0.15],[-0.85,-2.45,0.14]];
+  for(var k=0;k<rocks.length;k++){
+    var R=rocks[k];
+    TSx.push(mT(R[0],SEA_FLOOR-0.02,R[1]));
+    TSx.push(mRY(k*1.7));
+    addRock(Ms,M.concrete,[0.80,0.79,0.76],R[2],7000+k*13);
+    TSx.pop();
+  }
+
+  /* 椰树 */
+  buildPalm(Ms, -2.85, 0, -0.72, 1.85, 0.22);
+  buildPalm(Ms,  2.35, 0, -0.52, 1.62, -0.32);
+  buildPalm(Ms,  3.35, 0, 0.05, 2.05, 0.52);
+  buildPalm(Ms,  1.45, 0, -0.28, 1.38, -0.14);
+}
+
+/* 椰树 */
+function buildPalm(Ms,x,y,z,h,lean){
+  TSx.push(mT(x,y,z));
+  TSx.push(mRY(lean));
+  var segs=7;
+  var path=[];
+  for(var i=0;i<=segs;i++){
+    var t=i/segs;
+    path.push([Math.sin(t*1.25)*0.28*t, t*h, 0]);
+  }
+  addTube(Ms,TSx,M.wood,[0.72,0.62,0.50],path,0.072-h*0.011,8,1.0);
+  var top=path[path.length-1];
+  TSx.push(mT(top[0],top[1],top[2]));
+  var fronds=8;
+  for(var f=0;f<fronds;f++){
+    TSx.push(mRY(f/fronds*TAU+0.3));
+    TSx.push(mRZ(-0.55+Math.sin(f*1.9)*0.26));
+    var fs=13, fstart=Ms.n;
+    for(var s=0;s<=fs;s++){
+      var t=s/fs;
+      var x2=t*0.60;
+      var y2=-Math.sin(t*1.5)*0.19-0.10*t;
+      var wid=Math.sin(t*Math.PI)*0.11*(1-t*0.45);
+      for(var k=0;k<=1;k++){
+        addV(Ms,TSx,[x2,y2,(k-0.5)*2*wid],[0,1,0],[t*0.60,k],[0.88,0.98,0.80],M.palm,0.028*t,f*0.7);
+      }
+    }
+    for(var s2=0;s2<fs;s2++){
+      var a2=fstart+s2*2, b2=a2+1, c2=a2+2, d2=a2+3;
+      Ms.quad(a2,b2,d2,c2);
+      Ms.quad(a2,c2,d2,b2);
+    }
+    TSx.pop();TSx.pop();
+  }
+  for(var c=0;c<3;c++){
+    var ca=c/3*TAU+0.8;
+    TSx.push(mT(top[0]+Math.cos(ca)*0.10, top[1]-0.10, Math.sin(ca)*0.10));
+    addSphere(Ms,TSx,M.wood,[0.66,0.52,0.34],0.046,10,7,1.4);
+    TSx.pop();
+  }
+  TSx.pop();TSx.pop();
+}
+
+/* ================================================================
+   单节电车（沿轨道缓缓驶过）
+   ================================================================ */
+function buildTram(Ms){
+  var L=1.20, W=0.56, H=0.56;
+  TSx.push(mT(0,0.28,0));
+  addBox(Ms,TSx,M.tram,[1,1,1],L,H,W,1.5);
+  TSx.pop();
+  TSx.push(mT(0,0.28+H/2+0.032,0));
+  addBox(Ms,TSx,M.tram,[0.96,0.94,0.90],L-0.09,0.064,W-0.07,1.6);
+  TSx.pop();
+  /* 驾驶室前窗 */
+  TSx.push(mT(L/2+0.005, 0.40, 0));
+  TSx.push(mRY(Math.PI/2));
+  addBox(Ms,TSx,M.glass,[0.42,0.46,0.48],W-0.13,0.23,0.02,1.4);
+  TSx.pop();TSx.pop();
+  /* 侧窗 */
+  for(var s=0;s<2;s++){
+    TSx.push(mT(-0.14, 0.40, (s?1:-1)*(W/2+0.005)));
+    addBox(Ms,TSx,M.glass,[0.40,0.44,0.46],0.82,0.21,0.014,1.4);
+    TSx.pop();
+  }
+  /* 门 */
+  for(var d=0;d<2;d++){
+    TSx.push(mT(0.38, 0.24, (d?1:-1)*(W/2+0.004)));
+    addBox(Ms,TSx,M.rust,[0.42,0.38,0.34],0.21,0.40,0.008,2);
+    TSx.pop();
+  }
+  /* 裙板 */
+  TSx.push(mT(0,0.09,0));
+  addBox(Ms,TSx,M.rust,[0.44,0.40,0.38],L-0.02,0.08,W+0.014,1.6);
+  TSx.pop();
+  /* 车轮 */
+  for(var w=0;w<4;w++){
+    var wx=(w<2?-0.39:0.39), wz=(w%2?0.21:-0.21);
+    TSx.push(mT(wx, 0.07, wz));
+    TSx.push(mRY(Math.PI/2));
+    addCylinder(Ms,TSx,M.rust,[0.36,0.32,0.30],0.068,0.068,0.05,12,true,1.8);
+    TSx.pop();TSx.pop();
+  }
+  /* 集电杆 */
+  TSx.push(mT(-0.10, 0.28+H/2+0.15, 0));
+  TSx.push(mRZ(0.75));
+  addBox(Ms,TSx,M.metal,[0.62,0.60,0.58],0.015,0.38,0.015,2);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(-0.26, 0.28+H/2+0.055, 0));
+  addBox(Ms,TSx,M.metal,[0.62,0.60,0.58],0.24,0.015,0.015,2);
+  TSx.pop();
+  /* 前灯 */
+  TSx.push(mT(L/2+0.018, 0.18, 0));
+  TSx.push(mRY(Math.PI/2));
+  addSphere(Ms,TSx,M.white,[1,0.95,0.82],0.034,10,7,1.4);
+  TSx.pop();TSx.pop();
+  /* 目的地牌 */
+  TSx.push(mT(L/2+0.006, 0.50, 0));
+  TSx.push(mRY(Math.PI/2));
+  addBox(Ms,TSx,M.ticket,[1,1,1],0.38,0.09,0.012,1.6);
+  TSx.pop();TSx.pop();
+}
+
+/* ================================================================
+   樱树（飘落的樱瓣来源）
+   ================================================================ */
+function buildBlossomTree(Ms){
+  var bx=-3.95, bz=2.55;
+  var trunk=[[0,0,0],[0.03,0.34,0.02],[0.10,0.66,0.05],[0.20,0.92,0.03]];
+  addTube(Ms,TSx,M.wood,[0.44,0.36,0.32],trunk,0.075,8,1.4);
+  /* 主枝 */
+  var branches=[
+    [[0.18,0.86,0.03],[-0.22,1.14,0.18],[-0.55,1.30,0.34]],
+    [[0.18,0.86,0.03],[0.30,1.16,-0.20],[0.52,1.34,-0.38]],
+    [[0.18,0.86,0.03],[-0.05,1.20,0.42],[0.06,1.42,0.62]],
+    [[0.18,0.86,0.03],[0.02,1.16,-0.40],[-0.08,1.36,-0.60]],
+    [[0.10,0.66,0.05],[-0.34,0.92,0.26],[-0.60,1.06,0.38]],
+    [[0.10,0.66,0.05],[0.42,0.88,-0.14],[0.64,1.00,-0.24]]
+  ];
+  for(var b=0;b<branches.length;b++){
+    addTube(Ms,TSx,M.wood,[0.42,0.34,0.30],branches[b],0.030,6,1.6);
+    /* 花簇 */
+    var tip=branches[b][branches[b].length-1];
+    var rnd=mulberry32(6100+b*31);
+    for(var f=0;f<5;f++){
+      var px=tip[0]+(rnd()-0.5)*0.30, py=tip[1]+(rnd()-0.5)*0.20, pz=tip[2]+(rnd()-0.5)*0.30;
+      for(var q=0;q<2;q++){
+        var ang=q*PI/2+rnd()*0.7;
+        var ax=Math.cos(ang), az=Math.sin(ang);
+        var w=0.13+rnd()*0.07;
+        var st=Ms.n;
+        addV(Ms,TSx,[px-ax*w,py-0.09,pz-az*w],[0,1,0],[0,0],[1,1,1],M.blossom,0.014,rnd()*6.28);
+        addV(Ms,TSx,[px+ax*w,py-0.09,pz+az*w],[0,1,0],[1,0],[1,1,1],M.blossom,0.014,rnd()*6.28);
+        addV(Ms,TSx,[px+ax*w,py+0.09,pz+az*w],[0,1,0],[1,1],[1,1,1],M.blossom,0.028,rnd()*6.28);
+        addV(Ms,TSx,[px-ax*w,py+0.09,pz-az*w],[0,1,0],[0,1],[1,1,1],M.blossom,0.028,rnd()*6.28);
+        Ms.quad(st,st+3,st+2,st+1);
+        Ms.quad(st,st+1,st+2,st+3);
+      }
+    }
+  }
+}
+
+/* ================================================================
+   零散细节
+   ================================================================ */
+function buildDetails(Ms){
+  var rnd=mulberry32(5150);
+  /* 电线杆 */
+  TSx.push(mT(-4.05, 0, 2.10));
+  addCylinder(Ms,TSx,M.concrete,[0.80,0.78,0.74],0.040,0.032,1.30,8,false,1.6);
+  TSx.push(mT(0,1.22,0));
+  addBox(Ms,TSx,M.concrete,[0.78,0.76,0.72],0.58,0.045,0.045,2);
+  TSx.pop();
+  for(var i=0;i<3;i++){
+    TSx.push(mT(-0.18+i*0.18, 1.27, 0));
+    addCylinder(Ms,TSx,M.enamel,[0.60,0.66,0.62],0.018,0.018,0.07,8,true,2);
+    TSx.pop();
+  }
+  TSx.pop();
+  /* 电线 */
+  addTube(Ms,TSx,M.metal,[0.30,0.28,0.26],
+    [[-4.05,1.24,2.10],[-3.55,1.12,2.05],[-3.05,1.02,2.00]],0.006,5,1.5);
+
+  /* 木箱 */
+  TSx.push(mT(-3.60, 0.13, 0.30));
+  TSx.push(mRY(0.22));
+  addBox(Ms,TSx,M.wood,[0.82,0.72,0.58],0.38,0.26,0.30,1.6);
+  TSx.pop();TSx.pop();
+  TSx.push(mT(-3.48, 0.37, 0.26));
+  TSx.push(mRY(-0.16));
+  addBox(Ms,TSx,M.wood,[0.78,0.68,0.54],0.34,0.23,0.27,1.6);
+  TSx.pop();TSx.pop();
+
+  /* 指示牌柱 */
+  TSx.push(mT(0.86, 0.28, 0.60));
+  addCylinder(Ms,TSx,M.white,[0.88,0.86,0.82],0.026,0.024,0.58,8,false,1.6);
+  TSx.push(mT(0,0.31,0));
+  addBox(Ms,TSx,M.white,[0.94,0.92,0.88],0.20,0.13,0.016,1.8);
+  TSx.pop();TSx.pop();
+
+  /* 草丛 */
+  for(var g=0;g<54;g++){
+    var x=rnd()*8.5-4.25, z=rnd()*8.5-4.25;
+    if(shoreS(x,z) < 0.55) continue;
+    if(x>-3.5&&x<0.7&&z>0.3&&z<2.1) continue;     /* 避开月台 */
+    if(x>0.3&&x<3.2&&z>0.9&&z<2.5) continue;     /* 避开坡道 */
+    if(x>0.2&&x<3.0&&z>1.8&&z<4.3) continue;     /* 避开院落 */
+    if(x<-3.4&&x>-4.4&&z>2.1&&z<3.1) continue;   /* 避开樱树 */
+    var h=0.10+rnd()*0.13;
+    var col=[0.72+rnd()*0.16, 0.80+rnd()*0.12, 0.48+rnd()*0.14];
+    addTuft(Ms,M.grass,col,0.05+rnd()*0.05,h,2+Math.floor(rnd()*2), 8000+g*7);
+  }
+  /* 岸边小石 */
+  for(var k=0;k<30;k++){
+    var rx=rnd()*8.6-4.3, rz=shoreZ(rx)+(rnd()*1.7-0.7);
+    if(rz<-4.35||rz>4.35) continue;
+    TSx.push(mT(rx, groundH(rx,rz)+0.012, rz));
+    TSx.push(mRY(rnd()*3));
+    addRock(Ms,M.concrete,[0.80,0.78,0.74],0.032+rnd()*0.05, 9000+k);
+    TSx.pop();
+  }
+  /* 沙滩足迹 */
+  for(var f=0;f<18;f++){
+    var fx=-3.6+rnd()*4.4, fz=shoreZ(fx)+0.15+rnd()*1.0;
+    if(fz<-4.3||fz>4.3) continue;
+    TSx.push(mT(fx, groundH(fx,fz)+0.014, fz));
+    addCylinder(Ms,TSx,M.sand,[0.60,0.55,0.48],0.016,0.011,0.007,6,true,3);
+    TSx.pop();
+  }
+}
+
+/* ================================================================
+   着色器
+   ================================================================ */
+var COMMON_LIGHT = `
+uniform vec3 uSunDir;      // 指向太阳
+uniform vec3 uSunColor;
+uniform vec3 uSkyColor;    // 天空环境光
+uniform vec3 uGroundColor; // 地面反弹光
+uniform vec3 uCamPos;
+uniform float uTime;
+uniform vec3 uFogColor;
+uniform vec3 uFogSunColor;
+uniform float uFogDensity;
+`;
+
+var VS_MAIN = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNor;
+layout(location=2) in vec2 aUV;
+layout(location=3) in vec4 aCol;
+layout(location=4) in vec3 aMat;
+layout(location=5) in vec2 aWind;
+layout(location=6) in float aFlags;
+
+uniform mat4 uVP;
+uniform mat4 uModel;
+uniform mat4 uLightVP;
+uniform float uTime;
+uniform vec2 uWind;
+
+out vec3 vNor;
+out vec3 vWorld;
+out vec2 vUV;
+out vec4 vCol;
+out vec3 vMat;
+flat out float vFlags;
+out vec4 vLightPos;
+
+void main(){
+  vec3 p = aPos;
+  if(aWind.x > 0.0){
+    float t = uTime;
+    p.x += sin(t*1.35 + aWind.y)*aWind.x*uWind.x;
+    p.z += cos(t*1.06 + aWind.y*1.63)*aWind.x*uWind.y;
+    p.y += sin(t*2.05 + aWind.y*0.71)*aWind.x*0.30*uWind.x;
+  }
+  vec4 wp = uModel * vec4(p,1.0);
+  vWorld = wp.xyz;
+  vNor = mat3(uModel) * aNor;
+  vUV = aUV;
+  vCol = aCol;
+  vMat = aMat;
+  vFlags = aFlags;
+  vLightPos = uLightVP * wp;
+  gl_Position = uVP * wp;
+}`;
+
+var FS_MAIN = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+${COMMON_LIGHT}
+in vec3 vNor;
+in vec3 vWorld;
+in vec2 vUV;
+in vec4 vCol;
+in vec3 vMat;
+flat in float vFlags;
+in vec4 vLightPos;
+
+uniform sampler2DArray uTex;
+uniform sampler2D uShadow;
+uniform float uShadowTexel;
+uniform vec3 uBounce;
+uniform vec3 uRimColor;
+uniform float uExposure;
+uniform vec3 uCamFwd;
+uniform float uSkyDepth;
+
+out vec4 outColor;
+
+float shadowFactor(){
+  vec3 sc = vLightPos.xyz / vLightPos.w;
+  sc = sc*0.5 + 0.5;
+  if(sc.z > 1.0 || sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0) return 1.0;
+  float ndl = max(dot(normalize(vNor), uSunDir), 0.0);
+  float bias = 0.0012 + 0.0038*(1.0 - ndl);
+  float sum = 0.0;
+  vec2 tx = vec2(uShadowTexel);
+  vec2 offs[4];
+  offs[0]=vec2(-0.94,-0.39); offs[1]=vec2(0.87,-0.42);
+  offs[2]=vec2(-0.20,0.93); offs[3]=vec2(0.31,0.75);
+  for(int i=0;i<4;i++){
+    float d = texture(uShadow, sc.xy + offs[i]*tx*1.7).r;
+    sum += (sc.z - bias > d) ? 0.0 : 1.0;
+  }
+  return sum * 0.25;
+}
+
+void main(){
+  int flags = int(vFlags + 0.5);
+  bool cutout = (flags & 4) != 0;
+  vec4 tex = cutout ? texture(uTex, vec3(vUV, vMat.z), -0.7)
+                    : texture(uTex, vec3(vUV, vMat.z));
+  if(cutout && tex.a < 0.40) discard;
+
+  vec3 albedo = tex.rgb * vCol.rgb;
+
+  vec3 N = normalize(vNor);
+  vec3 V = normalize(uCamPos - vWorld);
+  if(dot(N,V) < 0.0) N = -N;
+
+  float sh = shadowFactor();
+  vec3 L = uSunDir;
+  float NdotL = max(dot(N,L),0.0);
+
+  vec3 diffuse = uSunColor * NdotL * sh;
+
+  vec3 H = normalize(L+V);
+  float NdotH = max(dot(N,H),0.0);
+  float NdotV = max(dot(N,V),0.0);
+  float rough = clamp(vMat.x, 0.05, 1.0);
+  float a2 = rough*rough*rough*rough;
+  float dd = NdotH*NdotH*(a2-1.0)+1.0;
+  float D = a2/(3.14159265*dd*dd);
+  float Vsm = 0.25/max(mix(0.08,1.0,rough),0.001);
+  float F = 0.04 + 0.96*pow(1.0 - max(dot(H,V),0.0), 5.0);
+  vec3 spec = uSunColor * D * Vsm * F * NdotL * sh;
+
+  vec3 amb = mix(uGroundColor, uSkyColor, N.y*0.5+0.5);
+  vec3 bounce = uBounce * clamp(0.5 - N.y*0.5, 0.0, 1.0);
+
+  // 逆光边缘光（金边）
+  float rim = pow(1.0 - NdotV, 3.4) * max(dot(-V, L)*0.5+0.5, 0.0);
+  rim = rim*rim*(0.30 + 0.70*sh);
+
+  vec3 color = albedo * (diffuse + amb + bounce);
+  color += spec * (0.55 + 0.45*(1.0-rough));
+  color += albedo * uRimColor * rim * 1.55;
+  color += albedo * vMat.y;
+
+  vec3 toCam = uCamPos - vWorld;
+  float dist = length(toCam);
+  vec3 Vdir = toCam/max(dist,0.0001);
+  float f = 1.0 - exp(-dist*uFogDensity);
+  float sunAmt = pow(max(dot(Vdir,-L)*0.5+0.5,0.0), 6.0);
+  vec3 fogC = mix(uFogColor, uFogSunColor, sunAmt*0.85);
+  color = mix(color, fogC, clamp(f,0.0,1.0));
+
+  float depth = dot(vWorld - uCamPos, uCamFwd);
+  outColor = vec4(color*uExposure, depth);
+}`;
+
+/* ---------- 天空 ---------- */
+var VS_FULL = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+out vec2 vUV;
+void main(){ vUV = aPos*0.5+0.5; gl_Position = vec4(aPos,0.0,1.0); }`;
+
+var FS_SKY = `#version 300 es
+precision highp float;
+${COMMON_LIGHT}
+in vec2 vUV;
+uniform mat4 uInvVP;
+out vec4 outColor;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  float a=hash(i), b=hash(i+vec2(1,0)), c=hash(i+vec2(0,1)), d=hash(i+vec2(1,1));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+float fbm(vec2 p){
+  float s=0.0, a=0.5;
+  for(int i=0;i<5;i++){ s += a*vnoise(p); p*=2.03; a*=0.5; }
+  return s;
+}
+
+void main(){
+  vec4 p = uInvVP * vec4(vUV*2.0-1.0, 1.0, 1.0);
+  vec3 dir = normalize(p.xyz/p.w - uCamPos);
+
+  float h = clamp(dir.y, -1.0, 1.0);
+  vec3 zenith = vec3(0.13, 0.25, 0.52);
+  vec3 mid    = vec3(0.34, 0.42, 0.58);
+  vec3 horiz  = vec3(0.86, 0.60, 0.36);
+  vec3 below  = vec3(0.24, 0.21, 0.21);
+
+  float t = clamp(h, 0.0, 1.0);
+  vec3 sky = mix(horiz, mid, smoothstep(0.0, 0.28, t));
+  sky = mix(sky, zenith, smoothstep(0.20, 0.88, t));
+  sky = mix(below, sky, smoothstep(-0.16, 0.02, h));
+
+  float sd = max(dot(dir, uSunDir), 0.0);
+  float disk = smoothstep(0.99950, 0.99982, sd);
+  float glow = pow(sd, 260.0)*0.70 + pow(sd, 26.0)*0.22 + pow(sd, 6.0)*0.09;
+  sky += uSunColor * glow;
+  sky += vec3(1.0,0.94,0.84) * disk * 11.0;
+
+  if(h > -0.02){
+    vec2 cp = dir.xz/max(h+0.10, 0.06);
+    float c1 = fbm(cp*0.55 + vec2(uTime*0.004, uTime*0.002));
+    float c2 = fbm(cp*1.35 - vec2(uTime*0.006, 0.0));
+    float cl = smoothstep(0.50, 0.86, c1*0.72 + c2*0.34);
+    cl *= smoothstep(-0.02, 0.16, h) * smoothstep(1.0, 0.32, h);
+    float lit = pow(sd, 3.0);
+    vec3 cloudCol = mix(vec3(0.62,0.60,0.63), uSunColor*1.15, lit*0.75);
+    sky = mix(sky, cloudCol, cl*0.62);
+  }
+
+  float hz = exp(-abs(h)*10.0);
+  sky += vec3(1.0,0.80,0.56) * hz * 0.20 *
+         pow(max(dot(normalize(vec3(dir.x,0.0,dir.z)), normalize(vec3(uSunDir.x,0.0,uSunDir.z)))*0.5+0.5,0.0), 3.0);
+
+  outColor = vec4(sky, 26.0);
+}`;
+
+/* ---------- 海面 ---------- */
+var VS_WATER = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uVP;
+uniform float uTime;
+out vec3 vWorld;
+out vec3 vNor;
+out float vDepth;
+
+float groundHeight(vec2 p){
+  float sz = -1.15 + 0.42*sin(p.x*0.85) + 0.30*cos(p.x*1.15+0.4);
+  float s = p.y - sz;
+  if(s < -0.55) return -0.24;
+  float t = clamp((s+0.55)/0.90, 0.0, 1.0);
+  t = t*t*(3.0-2.0*t);
+  return mix(-0.24, 0.0, t);
+}
+
+float waveH(vec2 p, float t){
+  float h = 0.0;
+  h += 0.020*sin(p.x*2.35 + t*1.05);
+  h += 0.016*sin(p.y*2.95 - t*0.88);
+  h += 0.010*sin((p.x+p.y)*4.10 + t*1.62);
+  h += 0.006*sin((p.x-p.y)*7.60 - t*2.15);
+  h += 0.004*sin(p.x*11.3 + p.y*8.1 + t*2.9);
+  return h;
+}
+
+void main(){
+  float t = uTime;
+  vec3 p = aPos;
+  p.y += waveH(p.xz, t);
+  float e = 0.035;
+  float hx = waveH(p.xz + vec2(e,0.0), t);
+  float hz = waveH(p.xz + vec2(0.0,e), t);
+  vNor = normalize(vec3(-(hx-p.y)/e, 1.0, -(hz-p.y)/e));
+  vWorld = p;
+  vDepth = p.y - groundHeight(p.xz);
+  gl_Position = uVP * vec4(p,1.0);
+}`;
+
+var FS_WATER = `#version 300 es
+precision highp float;
+${COMMON_LIGHT}
+in vec3 vWorld;
+in vec3 vNor;
+in float vDepth;
+uniform float uExposure;
+uniform vec3 uCamFwd;
+out vec4 outColor;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  float a=hash(i), b=hash(i+vec2(1,0)), c=hash(i+vec2(0,1)), d=hash(i+vec2(1,1));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+
+void main(){
+  if(vDepth <= 0.003) discard;
+  vec3 N = normalize(vNor);
+  vec3 V = normalize(uCamPos - vWorld);
+  vec3 L = uSunDir;
+
+  float t = uTime;
+  vec2 q = vWorld.xz;
+  float e = 0.035;
+  float n1 = vnoise(q*7.3 + vec2(t*0.35, -t*0.22));
+  float n2 = vnoise(q*13.7 - vec2(t*0.27, t*0.41));
+  float n1b = vnoise((q+vec2(e,0.0))*7.3 + vec2(t*0.35,-t*0.22));
+  float n2b = vnoise((q+vec2(e,0.0))*13.7 - vec2(t*0.27,t*0.41));
+  N.x -= (n1b-n1)*1.30;
+  N.z -= (n2b-n2)*1.30;
+  N = normalize(N);
+
+  float depth = clamp(vDepth, 0.0, 1.0);
+  vec3 shallow = vec3(0.40, 0.72, 0.70);
+  vec3 deep    = vec3(0.040, 0.205, 0.355);
+  vec3 base = mix(shallow, deep, smoothstep(0.01, 0.30, depth));
+
+  float NdotV = max(dot(N,V),0.0);
+  float fres = 0.02 + 0.98*pow(1.0-NdotV, 5.0);
+
+  vec3 R = reflect(-V, N);
+  vec3 refl = mix(vec3(1.08,0.84,0.58), vec3(0.30,0.48,0.76), smoothstep(-0.05,0.45,R.y));
+
+  vec3 H = normalize(L+V);
+  float NdotH = max(dot(N,H),0.0);
+  float spec = pow(NdotH, 420.0)*9.0 + pow(NdotH, 70.0)*0.60;
+
+  float crest = smoothstep(0.008, 0.024, vDepth) * (1.0-smoothstep(0.024,0.070,vDepth));
+  float foamN = vnoise(q*22.0 + vec2(t*0.6,-t*0.45));
+  float foam = crest * smoothstep(0.45,0.85,foamN) * 1.15;
+  float edgeFoam = (1.0-smoothstep(0.003,0.024,vDepth)) * smoothstep(0.30,0.80,vnoise(q*30.0+vec2(t*0.8,-t*0.5)))*0.95;
+
+  vec3 color = base;
+  color = mix(color, refl, fres*0.70);
+  color += uSunColor * spec;
+  color += vec3(1.0,0.97,0.92) * (foam + edgeFoam) * 0.90;
+
+  vec3 toCam = uCamPos - vWorld;
+  float dist = length(toCam);
+  vec3 Vdir = toCam/max(dist,0.0001);
+  float f = 1.0 - exp(-dist*uFogDensity*1.05);
+  float sunAmt = pow(max(dot(Vdir,-L)*0.5+0.5,0.0),6.0);
+  vec3 fogC = mix(uFogColor, uFogSunColor, sunAmt*0.85);
+  color = mix(color, fogC, clamp(f,0.0,1.0));
+
+  float depthOut = dot(vWorld - uCamPos, uCamFwd);
+  outColor = vec4(color*uExposure, depthOut);
+}`;
+
+/* ---------- 阴影深度 ---------- */
+var VS_SHADOW = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uLightVP;
+uniform mat4 uModel;
+void main(){ gl_Position = uLightVP * uModel * vec4(aPos,1.0); }`;
+
+var FS_SHADOW = `#version 300 es
+precision highp float;
+void main(){}`;
+
+/* ---------- 后处理 ---------- */
+var FS_BRIGHT = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform float uThreshold;
+out vec4 outColor;
+void main(){
+  vec3 c = texture(uTex, vUV).rgb;
+  float l = dot(c, vec3(0.2126,0.7152,0.0722));
+  float k = max(l-uThreshold,0.0)/max(l,0.0001);
+  outColor = vec4(c*k, 1.0);
+}`;
+
+var FS_BLUR = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform vec2 uDir;
+out vec4 outColor;
+void main(){
+  vec3 s = texture(uTex, vUV).rgb * 0.227027;
+  s += (texture(uTex, vUV + uDir*1.3846).rgb + texture(uTex, vUV - uDir*1.3846).rgb) * 0.316216;
+  s += (texture(uTex, vUV + uDir*3.2308).rgb + texture(uTex, vUV - uDir*3.2308).rgb) * 0.070270;
+  outColor = vec4(s,1.0);
+}`;
+
+var FS_RAY = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uTex;
+uniform vec2 uSunUV;
+uniform float uDensity;
+uniform float uDecay;
+uniform float uWeight;
+out vec4 outColor;
+void main(){
+  if(uDensity <= 0.001){ outColor = vec4(0.0,0.0,0.0,1.0); return; }
+  vec2 delta = (vUV - uSunUV) * uDensity / 24.0;
+  vec2 uv = vUV;
+  float illum = 1.0;
+  vec3 acc = vec3(0.0);
+  for(int i=0;i<24;i++){
+    uv -= delta;
+    vec3 s = texture(uTex, clamp(uv, vec2(0.002), vec2(0.998))).rgb;
+    acc += s * illum * uWeight;
+    illum *= uDecay;
+  }
+  outColor = vec4(acc/24.0, 1.0);
+}`;
+
+var FS_COMPOSITE = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform sampler2D uRays;
+uniform float uExposure;
+uniform float uBloomAmt;
+uniform float uRayAmt;
+uniform float uFocus;
+uniform float uFocusRange;
+uniform float uMaxCoC;
+uniform float uTime;
+uniform float uVignette;
+uniform float uGrain;
+uniform vec2 uRes;
+out vec4 outColor;
+
+vec3 ACESFilm(vec3 x){
+  const float a=2.51, b=0.03, c=2.43, d=0.59, e=0.14;
+  return clamp((x*(a*x+b))/(x*(c*x+d)+e), 0.0, 1.0);
+}
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+
+void main(){
+  vec4 center = texture(uScene, vUV);
+  float z = center.a;
+  float coc = clamp(abs(z - uFocus)/max(uFocusRange,0.001), 0.0, 1.0);
+  coc = pow(coc, 1.30) * uMaxCoC;
+  vec3 col = center.rgb;
+  if(coc > 0.75){
+    vec3 acc = vec3(0.0);
+    float wsum = 0.0;
+    for(int i=0;i<12;i++){
+      float fi = float(i);
+      float a = fi*2.39996323;
+      float rr = sqrt((fi+0.5)/12.0);
+      vec2 off = vec2(cos(a),sin(a))*rr*coc/uRes;
+      vec4 s = texture(uScene, vUV+off);
+      float w = 1.0;
+      if(s.a < z - 0.6 && z > 20.0) w = 0.18;
+      acc += s.rgb*w;
+      wsum += w;
+    }
+    col = mix(col, acc/max(wsum,0.001), clamp(coc/max(uMaxCoC,0.001),0.0,1.0)*0.90);
+  }
+  vec3 bloom = texture(uBloom, vUV).rgb;
+  vec3 rays  = texture(uRays, vUV).rgb;
+  col += bloom * uBloomAmt;
+  col += rays * uRayAmt * vec3(1.0,0.86,0.66);
+
+  col *= uExposure;
+  col = ACESFilm(col);
+  col = mix(col, col*vec3(1.050,1.0,0.940)+vec3(0.014,0.006,0.0), 0.65);
+  vec2 q = (vUV-0.5);
+  float vig = 1.0 - uVignette*dot(q,q)*1.30;
+  col *= clamp(vig,0.0,1.0);
+  float g = hash(vUV*uRes + fract(uTime)*137.0)-0.5;
+  col += g*uGrain;
+  outColor = vec4(col,1.0);
+}`;
+
+/* ---------- 粒子（樱瓣 / 蒲公英 / 尘埃） ---------- */
+var VS_PART = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec4 aSeed;    // x,z 基准, y 相位, w 尺寸
+layout(location=2) in vec4 aParams;  // type, 速度, 自旋, alpha
+uniform mat4 uVP;
+uniform float uTime;
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+out vec2 vUV;
+out vec4 vCol;
+out float vType;
+void main(){
+  float type = aParams.x;
+  float sp = aParams.y;
+  float spin = aParams.z;
+  float ph = aSeed.y;
+  vec3 base = vec3(aSeed.x, 0.0, aSeed.z);
+  vec3 p;
+  float size = aSeed.w;
+  float rot = uTime*spin + ph*6.283;
+  if(type < 0.5){
+    float t = fract(uTime*sp*0.050 + ph);
+    p = base;
+    p.y = mix(3.6, -0.20, t*t*0.5 + t*0.5);
+    p.x += sin(uTime*0.9 + ph*11.0)*0.55 + sin(uTime*2.3+ph*5.0)*0.12;
+    p.z += cos(uTime*0.75 + ph*7.0)*0.48 + cos(uTime*2.0+ph*3.0)*0.11;
+  } else if(type < 1.5){
+    float t = fract(uTime*sp*0.032 + ph);
+    p = base;
+    p.y = mix(0.12, 2.30, t);
+    p.x += sin(uTime*0.35 + ph*9.0)*0.70*t;
+    p.z += cos(uTime*0.31 + ph*6.0)*0.70*t;
+    rot = uTime*spin*2.2 + ph*6.283;
+  } else {
+    p = base;
+    p.y = 0.30 + ph*1.9 + sin(uTime*0.45 + ph*12.0)*0.28;
+    p.x += sin(uTime*0.30 + ph*8.0)*0.32;
+    p.z += cos(uTime*0.26 + ph*5.0)*0.28;
+    size *= 0.55;
+  }
+  float c = cos(rot), s = sin(rot);
+  vec2 q = vec2(aCorner.x*c - aCorner.y*s, aCorner.x*s + aCorner.y*c);
+  vec3 wp = p + uCamRight*q.x*size + uCamUp*q.y*size;
+  vUV = aCorner;
+  vType = type;
+  if(type < 0.5) vCol = vec4(mix(vec3(1.0,0.82,0.88), vec3(0.99,0.93,0.92), ph), aParams.w);
+  else if(type < 1.5) vCol = vec4(vec3(1.0,0.98,0.94), aParams.w);
+  else vCol = vec4(vec3(1.0,0.94,0.82), aParams.w);
+  gl_Position = uVP * vec4(wp,1.0);
+}`;
+
+var FS_PART = `#version 300 es
+precision highp float;
+${COMMON_LIGHT}
+in vec2 vUV;
+in vec4 vCol;
+in float vType;
+uniform float uExposure;
+out vec4 outColor;
+void main(){
+  vec2 p = vUV;
+  float a = 0.0;
+  vec3 col = vCol.rgb;
+  if(vType < 0.5){
+    float r = length(p*vec2(1.15,0.95));
+    a = smoothstep(1.0,0.62,r);
+    float notch = smoothstep(-0.55,0.15, -abs(p.x)+p.y*0.9+0.45);
+    a *= 1.0 - 0.35*notch;
+    col *= 0.72 + 0.50*smoothstep(-1.0,1.0,p.y);
+  } else if(vType < 1.5){
+    float ang = atan(p.y,p.x);
+    float rad = length(p);
+    float spokes = 0.5+0.5*cos(ang*13.0);
+    float core = smoothstep(0.34,0.0,rad);
+    a = core*(0.30+0.70*spokes)*smoothstep(1.0,0.62,rad);
+  } else {
+    float rad = length(p);
+    a = pow(smoothstep(1.0,0.0,rad), 2.8);
+  }
+  if(a < 0.012) discard;
+  float glow = 1.0 + 1.15*pow(max(dot(normalize(uCamPos), uSunDir),0.0),3.0);
+  outColor = vec4(col*uExposure*glow, a*vCol.a);
+}`;
+
+/* ================================================================
+   引擎：资源上传、渲染管线、相机与交互
+   ================================================================ */
+var EXT_CBF = gl.getExtension('EXT_color_buffer_float');
+var EXT_ANISO = gl.getExtension('EXT_texture_filter_anisotropic');
+var HAS_FLOAT_RT = !!EXT_CBF;
+
+function sh(type, src){
+  var s=gl.createShader(type);
+  gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
+    var log=gl.getShaderInfoLog(s);
+    var lines=src.split('\n');
+    var m=/ERROR: \d+:(\d+)/.exec(log);
+    var ctx='';
+    if(m){ var ln=parseInt(m[1],10); for(var i=Math.max(0,ln-4);i<Math.min(lines.length,ln+3);i++) ctx+=(i+1)+': '+lines[i]+'\n'; }
+    throw new Error('Shader compile: '+log+'\n'+ctx);
+  }
+  return s;
+}
+function prog(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error('Link: '+gl.getProgramInfoLog(p));
+  var u={};
+  var n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(var k=0;k<n;k++){ var inf=gl.getActiveUniform(p,k); u[inf.name.replace('[0]','')]=gl.getUniformLocation(p,inf.name); }
+  return {p:p,u:u};
+}
+
+/* ---------- 贴图数组 ---------- */
+var texArr = gl.createTexture();
+function buildTextureArray(){
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
+  var levels=1, size=TS;
+  while(size>1){ size>>=1; levels++; }
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.RGBA8, TS, TS, TEX_LAYERS);
+  for(var i=0;i<TEX_LAYERS;i++){
+    var cvs = (i<TEX_BUILDERS.length)? TEX_BUILDERS[i]() : mkc();
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0,0,i, TS,TS,1, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+  }
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  if(EXT_ANISO){
+    var maxA = gl.getParameter(EXT_ANISO.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY, EXT_ANISO.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxA));
+  }
+}
+
+/* ---------- 网格上传 ---------- */
+function uploadMesh(m){
+  var vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.STATIC_DRAW);
+  var stride=VSTRIDE*4;
+  var attrs=[[0,3,0],[1,3,12],[2,2,24],[3,4,32],[4,3,48],[5,2,60],[6,1,68]];
+  for(var i=0;i<attrs.length;i++){
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, attrs[i][1], gl.FLOAT, false, stride, attrs[i][2]);
+  }
+  var ibo=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+  var use32 = m.n>65535;
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, use32? new Uint32Array(m.i): new Uint16Array(m.i), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao:vao, count:m.i.length, type: use32?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
+}
+
+/* ---------- 渲染目标 ---------- */
+function makeTex(w,h,internal,format,type,filter,wrap){
+  var t=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,type,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap||gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap||gl.CLAMP_TO_EDGE);
+  return t;
+}
+function makeFBO(tex){
+  var f=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  var st=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(st!==gl.FRAMEBUFFER_COMPLETE) throw new Error('FBO incomplete 0x'+st.toString(16));
+  return f;
+}
+function makeDepthFBO(w,h){
+  var t=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  var f=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  var st=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(st!==gl.FRAMEBUFFER_COMPLETE) throw new Error('depth FBO incomplete');
+  return {fbo:f, tex:t};
+}
+
+/* ================================================================
+   灯光与大气
+   ================================================================ */
+var SUN_DIR = vnorm([-0.22, 0.30, -0.93]);      // 指向太阳：低垂于海面方向
+var SUN_COLOR = [1.95, 1.42, 0.86];
+var SKY_AMBIENT = [0.20, 0.27, 0.42];
+var GND_AMBIENT = [0.15, 0.13, 0.10];
+var BOUNCE = [0.17, 0.13, 0.085];
+var RIM = [0.92, 0.58, 0.30];
+var FOG_COLOR = [0.55, 0.50, 0.47];
+var FOG_SUN = [0.98, 0.74, 0.50];
+var FOG_DENSITY = 0.0135;
+var EXPOSURE = 1.0;
+
+/* ---------- 相机 ---------- */
+var cam = {
+  yaw: 0.42, pitch: 0.50, dist: 16.6,
+  tYaw: 0.42, tPitch: 0.50, tDist: 16.6,
+  target: [-0.15, 0.30, 0.15],
+  idle: 0, autoRotate: true
+};
+/* 供验收脚本设置观察角度 */
+function setView(yaw,pitch,dist,tx,ty,tz){
+  if(yaw!==undefined){ cam.yaw=cam.tYaw=yaw; }
+  if(pitch!==undefined){ cam.pitch=cam.tPitch=pitch; }
+  if(dist!==undefined){ cam.dist=cam.tDist=dist; }
+  if(tx!==undefined) cam.target[0]=tx;
+  if(ty!==undefined) cam.target[1]=ty;
+  if(tz!==undefined) cam.target[2]=tz;
+}
+var camPos=[0,0,0], camFwd=[0,0,-1], camRight=[1,0,0], camUp=[0,1,0];
+
+function isPortrait(){ return canvas.clientHeight > canvas.clientWidth*1.02; }
+function baseDist(){ return isPortrait()? 20.0 : 16.6; }
+
+function updateCamera(dt){
+  var k = 1 - Math.pow(0.0018, dt);
+  cam.yaw += (cam.tYaw-cam.yaw)*k;
+  cam.pitch += (cam.tPitch-cam.pitch)*k;
+  cam.dist += (cam.tDist-cam.dist)*k;
+  var cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  var cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw);
+  camPos=[
+    cam.target[0] + cam.dist*cp*sy,
+    cam.target[1] + cam.dist*sp,
+    cam.target[2] + cam.dist*cp*cy
+  ];
+  camFwd = vnorm(vsub(cam.target, camPos));
+  camRight = vnorm(vcross(camFwd,[0,1,0]));
+  camUp = vcross(camRight, camFwd);
+}
+function resetCamera(){
+  cam.tYaw = 0.42; cam.tPitch = 0.50; cam.tDist = baseDist();
+  cam.idle = 0;
+}
+
+/* ================================================================
+   粒子
+   ================================================================ */
+function buildParticles(){
+  var rnd=mulberry32(31337);
+  var N=0, data=[], idx=[];
+  var corners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+  function emit(type,bx,bz,size,speed,spin,alpha,phase){
+    for(var k=0;k<6;k++){
+      data.push(corners[k][0],corners[k][1]);
+      data.push(bx,phase,bz,size);
+      data.push(type,speed,spin,alpha);
+    }
+    for(var t=0;t<6;t++) idx.push(N+t);
+    N+=6;
+  }
+  for(var i=0;i<120;i++){
+    var bx=-4.0+rnd()*6.8;
+    var bz=-0.6+rnd()*4.8;
+    emit(0,bx,bz,0.034+rnd()*0.026,0.6+rnd()*0.5,(rnd()-0.5)*2.2,0.85+rnd()*0.15,rnd());
+  }
+  for(var j=0;j<76;j++){
+    var cx=-4.2+rnd()*5.6;
+    var cz=1.4+rnd()*3.0;
+    emit(1,cx,cz,0.028+rnd()*0.022,0.5+rnd()*0.6,(rnd()-0.5)*3.0,0.55+rnd()*0.4,rnd());
+  }
+  for(var k2=0;k2<160;k2++){
+    var dx=-4.3+rnd()*8.6;
+    var dz=-2.6+rnd()*5.6;
+    emit(2,dx,dz,0.011+rnd()*0.015,1.0,0.0,0.26+rnd()*0.40,rnd());
+  }
+  var vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  var vbo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,40,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,40,8);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24);
+  var ibo=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao:vao, count:idx.length};
+}
+
+/* ================================================================
+   场景装配
+   ================================================================ */
+var sceneMesh, waterMesh, tramMesh, partMesh, dynamicObjs=[];
+
+function buildWaterSurface(){
+  var Ms=new Mesh(), N=120, SZ=EARTH_H*2;
+  var start=Ms.n;
+  for(var j=0;j<=N;j++){
+    for(var i=0;i<=N;i++){
+      var x=-EARTH_H+i/N*SZ, z=-EARTH_H+j/N*SZ;
+      addV(Ms,TSx,[x,WATER_Y,z],[0,1,0],[x*0.2,z*0.2],[1,1,1],M.glass,0,0);
+    }
+  }
+  for(var j2=0;j2<N;j2++)for(var i2=0;i2<N;i2++){
+    var a=start+j2*(N+1)+i2,b=a+1,c=a+N+1,d=c+1;
+    Ms.quad(a,c,d,b);
+  }
+  return uploadMesh(Ms);
+}
+
+function buildScene(){
+  var Ms=new Mesh();
+  buildTerrain(Ms);
+  buildBeach(Ms);
+  buildEarthWalls(Ms);
+  buildBase(Ms);
+  buildStation(Ms);
+  buildBenchAndBags(Ms);
+  buildRamp(Ms);
+  buildCourtyard(Ms);
+  buildBeachProps(Ms);
+  buildSeaside(Ms);
+  buildBlossomTree(Ms);
+  buildDetails(Ms);
+  sceneMesh = uploadMesh(Ms);
+
+  waterMesh = buildWaterSurface();
+
+  var Tm=new Mesh();
+  buildTram(Tm);
+  tramMesh = uploadMesh(Tm);
+
+  var Cm=new Mesh();
+  buildWindChime(Cm);
+  var chimeMesh = uploadMesh(Cm);
+  dynamicObjs.push({mesh:chimeMesh, pos:[-2.44, 1.62, 1.02], update:function(t,o){
+    var a = Math.sin(t*1.55)*0.13 + Math.sin(t*2.31+1.1)*0.05;
+    o.model = mMul(mT(o.pos[0],o.pos[1],o.pos[2]), mMul(mRZ(a), mRX(Math.sin(t*1.2)*0.07)));
+  }});
+
+  partMesh = buildParticles();
+}
+
+/* ================================================================
+   主渲染
+   ================================================================ */
+var progMain, progSky, progWater, progShadow, progPart, progBright, progBlur, progRay, progComp;
+var quadVAO, shadowRT, sceneRT, resolveRT, bloomRT=[], rayRT;
+var RW=1, RH=1;
+
+function initGL(){
+  buildTextureArray();
+  quadVAO = gl.createVertexArray();
+  gl.bindVertexArray(quadVAO);
+  var qb=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,qb);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1, 3,-1, -1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.bindVertexArray(null);
+
+  progMain = prog(VS_MAIN, FS_MAIN);
+  progSky  = prog(VS_FULL, FS_SKY);
+  progWater= prog(VS_WATER, FS_WATER);
+  progShadow=prog(VS_SHADOW, FS_SHADOW);
+  progPart = prog(VS_PART, FS_PART);
+  progBright=prog(VS_FULL, FS_BRIGHT);
+  progBlur = prog(VS_FULL, FS_BLUR);
+  progRay  = prog(VS_FULL, FS_RAY);
+  progComp = prog(VS_FULL, FS_COMPOSITE);
+
+  shadowRT = makeDepthFBO(2048,2048);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  gl.frontFace(gl.CCW);
+}
+
+function disposeTargets(){
+  if(!sceneRT) return;
+  gl.deleteFramebuffer(sceneRT.fbo); gl.deleteRenderbuffer(sceneRT.color); gl.deleteRenderbuffer(sceneRT.depth);
+  gl.deleteFramebuffer(resolveRT.fbo); gl.deleteTexture(resolveRT.color);
+  for(var i=0;i<bloomRT.length;i++){ gl.deleteFramebuffer(bloomRT[i].fbo); gl.deleteTexture(bloomRT[i].tex); }
+  gl.deleteFramebuffer(rayRT.fbo); gl.deleteTexture(rayRT.tex);
+}
+
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio||1, 2);
+  var w = Math.max(2, Math.floor(canvas.clientWidth*dpr));
+  var h = Math.max(2, Math.floor(canvas.clientHeight*dpr));
+  if(w===RW && h===RH) return;
+  RW=w; RH=h;
+  canvas.width=w; canvas.height=h;
+  disposeTargets();
+
+  var samples = HAS_FLOAT_RT ? 4 : 0;
+  var colorFmt = HAS_FLOAT_RT ? gl.RGBA16F : gl.RGBA8;
+  var colorType = HAS_FLOAT_RT ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+
+  sceneRT={fbo:gl.createFramebuffer()};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
+  sceneRT.color = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, sceneRT.color);
+  if(samples>0) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, colorFmt, w, h);
+  else gl.renderbufferStorage(gl.RENDERBUFFER, colorFmt, w, h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, sceneRT.color);
+  sceneRT.depth = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, sceneRT.depth);
+  if(samples>0) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
+  else gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, sceneRT.depth);
+  var st=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(st!==gl.FRAMEBUFFER_COMPLETE) throw new Error('scene FBO 0x'+st.toString(16));
+
+  resolveRT={fbo:gl.createFramebuffer(), color:makeTex(w,h,colorFmt,gl.RGBA,colorType,gl.LINEAR)};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, resolveRT.fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,resolveRT.color,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+  bloomRT=[];
+  for(var k=0;k<2;k++){
+    var bw=Math.max(2,w>>1), bh=Math.max(2,h>>1);
+    var t2=makeTex(bw,bh,colorFmt,gl.RGBA,colorType,gl.LINEAR);
+    bloomRT.push({fbo:makeFBO(t2), tex:t2, w:bw, h:bh});
+  }
+  var rw=Math.max(2,w>>1), rh=Math.max(2,h>>1);
+  var rt2=makeTex(rw,rh,colorFmt,gl.RGBA,colorType,gl.LINEAR);
+  rayRT={fbo:makeFBO(rt2), tex:rt2, w:rw, h:rh};
+}
+
+var lightVP = mIdent();
+function computeLightMatrix(){
+  var c=[0.0,0.30,-0.6];
+  var eye=vadd(c, vscale(SUN_DIR, 18.0));
+  var view=mLookAt(eye, c, [0,1,0]);
+  var proj=mOrtho(-7.6,7.6,-7.6,7.6, 0.5, 38.0);
+  lightVP=mMul(proj, view);
+}
+
+var tStart=0, simTime=0, simLocked=false;
+function renderFrame(now){
+  var dt=Math.min(0.05,(now-(renderFrame.last||now))/1000);
+  renderFrame.last=now;
+  if(!simLocked) simTime+=dt;
+  var t=simTime;
+
+  updateCamera(dt);
+  computeLightMatrix();
+
+  var aspect=RW/RH;
+  var fov=(isPortrait()? 44.0 : 36.0)*Math.PI/180;
+  var proj=mPersp(fov, aspect, 0.12, 90.0);
+  var view=mLookAt(camPos, cam.target, [0,1,0]);
+  var vp=mMul(proj,view);
+
+  /* --- 阴影 --- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowRT.fbo);
+  gl.viewport(0,0,2048,2048);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(progShadow.p);
+  gl.uniformMatrix4fv(progShadow.u.uLightVP, false, lightVP);
+  gl.uniformMatrix4fv(progShadow.u.uModel, false, mIdent());
+  gl.bindVertexArray(sceneMesh.vao);
+  gl.drawElements(gl.TRIANGLES, sceneMesh.count, sceneMesh.type, 0);
+  gl.enable(gl.CULL_FACE);
+
+  /* --- 主场景 --- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
+  gl.viewport(0,0,RW,RH);
+  gl.clearColor(0.5,0.6,0.75,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.depthMask(false);
+  gl.useProgram(progSky.p);
+  gl.uniformMatrix4fv(progSky.u.uInvVP, false, mInvert(vp));
+  gl.uniform3fv(progSky.u.uSunDir, SUN_DIR);
+  gl.uniform3fv(progSky.u.uSunColor, SUN_COLOR);
+  gl.uniform3fv(progSky.u.uCamPos, camPos);
+  gl.uniform1f(progSky.u.uTime, t);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+
+  gl.useProgram(progMain.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texArr);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowRT.tex);
+  gl.uniform1i(progMain.u.uTex,0);
+  gl.uniform1i(progMain.u.uShadow,1);
+  gl.uniformMatrix4fv(progMain.u.uVP,false,vp);
+  gl.uniformMatrix4fv(progMain.u.uLightVP,false,lightVP);
+  gl.uniformMatrix4fv(progMain.u.uModel,false,mIdent());
+  gl.uniform3fv(progMain.u.uSunDir,SUN_DIR);
+  gl.uniform3fv(progMain.u.uSunColor,SUN_COLOR);
+  gl.uniform3fv(progMain.u.uSkyColor,SKY_AMBIENT);
+  gl.uniform3fv(progMain.u.uGroundColor,GND_AMBIENT);
+  gl.uniform3fv(progMain.u.uBounce,BOUNCE);
+  gl.uniform3fv(progMain.u.uRimColor,RIM);
+  gl.uniform3fv(progMain.u.uCamPos,camPos);
+  gl.uniform3fv(progMain.u.uCamFwd,camFwd);
+  gl.uniform3fv(progMain.u.uFogColor,FOG_COLOR);
+  gl.uniform3fv(progMain.u.uFogSunColor,FOG_SUN);
+  gl.uniform1f(progMain.u.uFogDensity,FOG_DENSITY);
+  gl.uniform1f(progMain.u.uShadowTexel,1/2048);
+  gl.uniform1f(progMain.u.uTime,t);
+  gl.uniform1f(progMain.u.uExposure,EXPOSURE);
+  gl.uniform2f(progMain.u.uWind,0.85,0.55);
+  gl.bindVertexArray(sceneMesh.vao);
+  gl.drawElements(gl.TRIANGLES, sceneMesh.count, sceneMesh.type, 0);
+
+  /* 电车沿轨道往返 */
+  var span=8.4;
+  var ph=(t*0.055)%2;
+  var tri = ph<1 ? ph : (2-ph);
+  var tramX = -4.05 + tri*span;
+  gl.uniformMatrix4fv(progMain.u.uModel, false, mT(tramX, SEA_FLOOR+0.205, -1.02));
+  gl.bindVertexArray(tramMesh.vao);
+  gl.drawElements(gl.TRIANGLES, tramMesh.count, tramMesh.type, 0);
+
+  for(var i=0;i<dynamicObjs.length;i++){
+    var o=dynamicObjs[i];
+    o.update(t,o);
+    gl.uniformMatrix4fv(progMain.u.uModel,false,o.model);
+    gl.bindVertexArray(o.mesh.vao);
+    gl.drawElements(gl.TRIANGLES,o.mesh.count,o.mesh.type,0);
+  }
+  gl.uniformMatrix4fv(progMain.u.uModel,false,mIdent());
+
+  /* 海面 */
+  gl.useProgram(progWater.p);
+  gl.uniformMatrix4fv(progWater.u.uVP,false,vp);
+  gl.uniform3fv(progWater.u.uSunDir,SUN_DIR);
+  gl.uniform3fv(progWater.u.uSunColor,SUN_COLOR);
+  gl.uniform3fv(progWater.u.uCamPos,camPos);
+  gl.uniform3fv(progWater.u.uCamFwd,camFwd);
+  gl.uniform3fv(progWater.u.uFogColor,FOG_COLOR);
+  gl.uniform3fv(progWater.u.uFogSunColor,FOG_SUN);
+  gl.uniform1f(progWater.u.uFogDensity,FOG_DENSITY);
+  gl.uniform1f(progWater.u.uTime,t);
+  gl.uniform1f(progWater.u.uExposure,EXPOSURE);
+  gl.bindVertexArray(waterMesh.vao);
+  gl.drawElements(gl.TRIANGLES, waterMesh.count, waterMesh.type, 0);
+
+  /* 粒子 */
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.useProgram(progPart.p);
+  gl.uniformMatrix4fv(progPart.u.uVP,false,vp);
+  gl.uniform3fv(progPart.u.uCamRight,camRight);
+  gl.uniform3fv(progPart.u.uCamUp,camUp);
+  gl.uniform3fv(progPart.u.uSunDir,SUN_DIR);
+  gl.uniform3fv(progPart.u.uCamPos,camPos);
+  gl.uniform1f(progPart.u.uTime,t);
+  gl.uniform1f(progPart.u.uExposure,EXPOSURE);
+  gl.bindVertexArray(partMesh.vao);
+  gl.drawElements(gl.TRIANGLES, partMesh.count, gl.UNSIGNED_SHORT, 0);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+
+  /* --- 解析 MSAA --- */
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, sceneRT.fbo);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveRT.fbo);
+  gl.blitFramebuffer(0,0,RW,RH, 0,0,RW,RH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+  /* --- 亮部提取 + 模糊 --- */
+  gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(quadVAO);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bloomRT[0].fbo);
+  gl.viewport(0,0,bloomRT[0].w,bloomRT[0].h);
+  gl.useProgram(progBright.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, resolveRT.color);
+  gl.uniform1i(progBright.u.uTex,0);
+  gl.uniform1f(progBright.u.uThreshold, 1.05);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  gl.useProgram(progBlur.p);
+  gl.uniform1i(progBlur.u.uTex,0);
+  for(var pass=0;pass<2;pass++){
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomRT[1].fbo);
+    gl.viewport(0,0,bloomRT[1].w,bloomRT[1].h);
+    gl.bindTexture(gl.TEXTURE_2D, bloomRT[0].tex);
+    gl.uniform2f(progBlur.u.uDir,(1.0+pass*1.5)/bloomRT[0].w, 0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomRT[0].fbo);
+    gl.viewport(0,0,bloomRT[0].w,bloomRT[0].h);
+    gl.bindTexture(gl.TEXTURE_2D, bloomRT[1].tex);
+    gl.uniform2f(progBlur.u.uDir, 0, (1.0+pass*1.5)/bloomRT[1].h);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+
+  /* --- 光柱 --- */
+  var sunWorld=vadd(camPos, vscale(SUN_DIR, 60.0));
+  var sp=xfP(vp, sunWorld);
+  var sunVisible = sp[2] > 0.001;
+  var sunUV=[(sp[0]/sp[2])*0.5+0.5, (sp[1]/sp[2])*0.5+0.5];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, rayRT.fbo);
+  gl.viewport(0,0,rayRT.w,rayRT.h);
+  gl.useProgram(progRay.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bloomRT[0].tex);
+  gl.uniform1i(progRay.u.uTex,0);
+  gl.uniform2f(progRay.u.uSunUV, sunUV[0], sunUV[1]);
+  gl.uniform1f(progRay.u.uDensity, sunVisible?0.80:0.0);
+  gl.uniform1f(progRay.u.uDecay,0.958);
+  gl.uniform1f(progRay.u.uWeight,0.66);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  /* --- 合成 --- */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,RW,RH);
+  gl.useProgram(progComp.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, resolveRT.color);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloomRT[0].tex);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rayRT.tex);
+  gl.uniform1i(progComp.u.uScene,0);
+  gl.uniform1i(progComp.u.uBloom,1);
+  gl.uniform1i(progComp.u.uRays,2);
+  gl.uniform1f(progComp.u.uExposure,1.0);
+  gl.uniform1f(progComp.u.uBloomAmt,0.34);
+  gl.uniform1f(progComp.u.uRayAmt, sunVisible?0.40:0.0);
+  var fp=[-1.55, 0.95, 0.80];
+  var fz=Math.max(0.2, vdot(vsub(fp,camPos), camFwd));
+  gl.uniform1f(progComp.u.uFocus, fz);
+  gl.uniform1f(progComp.u.uFocusRange, 3.6);
+  gl.uniform1f(progComp.u.uMaxCoC, 12.0);
+  gl.uniform1f(progComp.u.uTime,t);
+  gl.uniform1f(progComp.u.uVignette,0.60);
+  gl.uniform1f(progComp.u.uGrain,0.016);
+  gl.uniform2f(progComp.u.uRes,RW,RH);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);
+}
+
+/* 同步渲染一帧（供验收脚本使用） */
+function renderNow(t){
+  if(t!==undefined) simTime=t;
+  simLocked=true;
+  renderFrame(performance.now());
+  simLocked=false;
+}
+
+/* ================================================================
+   交互：拖拽环绕 / 滚轮缩放 / 双指缩放 / 双击复位 / 空闲自转
+   ================================================================ */
+var dragState = null;
+var pinchDist = 0, pinchStartDist = 0, pinchStartDistCam = 0;
+var lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+function onPointerDown(e){
+  canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  if(e.pointerType==='touch' && e.isPrimary===false) return;
+  dragState = {x:e.clientX, y:e.clientY, moved:0, id:e.pointerId, button:e.button};
+  canvas.classList.add('drag');
+  cam.idle = 0;
+}
+function onPointerMove(e){
+  if(!dragState) return;
+  var dx=e.clientX-dragState.x, dy=e.clientY-dragState.y;
+  dragState.x=e.clientX; dragState.y=e.clientY;
+  dragState.moved += Math.abs(dx)+Math.abs(dy);
+  var rect=canvas.getBoundingClientRect();
+  cam.tYaw -= dx/rect.width*3.6;
+  cam.tPitch = clamp(cam.tPitch + dy/rect.height*2.4, -0.08, 1.24);
+  cam.idle = 0;
+}
+function onPointerUp(e){
+  if(dragState && dragState.moved < 8){
+    var now=performance.now();
+    if(now-lastTapTime < 320 &&
+       Math.abs(e.clientX-lastTapX)<24 && Math.abs(e.clientY-lastTapY)<24){
+      resetCamera();
+      lastTapTime=0;
+    } else {
+      lastTapTime=now; lastTapX=e.clientX; lastTapY=e.clientY;
+    }
+  }
+  dragState=null;
+  canvas.classList.remove('drag');
+}
+function onWheel(e){
+  e.preventDefault();
+  var k=Math.exp(e.deltaY*0.0013);
+  cam.tDist = clamp(cam.tDist*k, 5.4, 24.0);
+  cam.idle=0;
+}
+function onTouchStart(e){
+  if(e.touches.length===2){
+    var a=e.touches[0], b=e.touches[1];
+    pinchDist=Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    pinchStartDist=pinchDist;
+    pinchStartDistCam=cam.tDist;
+    dragState=null;
+  }
+}
+function onTouchMove(e){
+  if(e.touches.length===2 && pinchStartDist>0){
+    e.preventDefault();
+    var a=e.touches[0], b=e.touches[1];
+    var d=Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    if(pinchStartDist>0){
+      cam.tDist=clamp(pinchStartDistCam*(pinchStartDist/Math.max(d,1)), 5.4, 24.0);
+    }
+    cam.idle=0;
+  }
+}
+function onTouchEnd(e){
+  if(e.touches.length<2) pinchStartDist=0;
+}
+
+function bindInput(){
+  canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('wheel', onWheel, {passive:false});
+  canvas.addEventListener('touchstart', onTouchStart, {passive:true});
+  canvas.addEventListener('touchmove', onTouchMove, {passive:false});
+  canvas.addEventListener('touchend', onTouchEnd, {passive:true});
+  canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  window.addEventListener('resize', function(){ resize(); });
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
+}
+
+/* ================================================================
+   启动
+   ================================================================ */
+function boot(){
+  try{
+    initGL();
+    buildScene();
+    resize();
+    cam.tDist = baseDist(); cam.dist = baseDist();
+    bindInput();
+    tStart = performance.now();
+    document.documentElement.setAttribute('data-diag','ok');
+    /* 立即绘制首帧，避免首屏空白 */
+    updateCamera(0.016);
+    renderFrame(performance.now());
+    function loop(now){
+      renderFrame(now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }catch(err){
+    document.documentElement.setAttribute('data-diag','ERR: '+(err && err.message ? err.message : String(err)));
+    throw err;
+  }
+}
+boot();
+</script>
+</body>
+</html>

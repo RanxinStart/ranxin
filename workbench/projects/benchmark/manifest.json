@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-24T10:54:04.977Z",
+  "updatedAt": "2026-12-24T13:03:56.803Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -247,6 +247,17 @@
       "updatedAt": "2026-12-24T10:54:04.977Z",
       "sha256": "ee8390b7d477937d8ad060963ba2c045fcfac2b232fbaabf461fe6ffe47c6226",
       "bytes": 83884
+    },
+    {
+      "id": "a-0aacb937-43cf-419c-977a-cee8fe03754d",
+      "path": "html/Space-Bunny-夏日海边旧车站-v1.html",
+      "title": "夏日海边旧车站 Space-Bunny v1",
+      "note": "单文件自包含原生 WebGL2 三维微缩场景（程序化 32 层贴图数组、平行光阴影、4×MSAA HDR、两级 Bloom、ACES 色调映射、程序化天空与动态海面着色器、景深与光柱后处理、GPU 粒子），零外部依赖、无 UI。正方形胡桃木纹与黄铜包边展台底座上的夏日海边旧车站与坡道：木造无人小站的月台与候车棚、褪色站名牌、长椅上并排的两只书包与一封未寄出的信、被风吹起的草帽与冰棍包装纸、遮阳伞下随意搁着的凉鞋与汽水瓶、坡道两旁爬满牵牛花的石墙、随风轻摆的风铃、晒着白床单的院落与慵懒橘猫、远海碎光海面与防波堤、椰树、缓缓驶过的单节电车，午后斜阳逆光镀金边，樱瓣与蒲公英在光柱中打转。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-24T13:03:56.802Z",
+      "sha256": "1b5f5840bf86f93dbbb686e5b0bce1217fd487636b7c09a73c589570cd8b6d13",
+      "bytes": 131778
     }
   ],
   "events": [
@@ -546,6 +557,15 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "ee8390b7d477937d8ad060963ba2c045fcfac2b232fbaabf461fe6ffe47c6226"
+    },
+    {
+      "at": "2026-12-24T13:03:56.803Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0aacb937-43cf-419c-977a-cee8fe03754d",
+      "path": "html/Space-Bunny-夏日海边旧车站-v1.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1b5f5840bf86f93dbbb686e5b0bce1217fd487636b7c09a73c589570cd8b6d13"
     }
   ]
 }
