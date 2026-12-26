@@ -147,7 +147,7 @@ bun $tool tasks
 
 ### 自动化脚本
 
-在仓库根目录用 `bun workbench/scripts/automation.ts list` 查看脚本 ID、版本、参数名、连接 ID 和运行状态。此工具默认连接日常版端口 23600，开发实例按来源设置 `WORKBENCH_PORT`。命令会核对服务所属的仓库。除 `list` 外，每个操作从标准输入接收一个 JSON 对象。
+在仓库根目录用 `bun workbench/scripts/automation.ts list` 查看脚本 ID、版本、参数名、连接 ID 和运行状态。此工具和缓存工具默认连接日常版端口 23600，开发实例按来源设置 `WORKBENCH_PORT`。命令会核对服务所属的仓库。除 `list` 外，每个操作从标准输入接收一个 JSON 对象。
 
 | 操作 | 输入与行为 |
 | --- | --- |
@@ -184,6 +184,10 @@ bun $tool tasks
 - `extract` 从标准输出取值。空路径读取单行文本，JSON 只取指定标量，如 `items.0.name`。字段名跨步骤唯一，共最多 32 个，每值最多 1000 字符。后续步骤以 `$env:RX_id`（PowerShell）或 `"$RX_id"`（Bash / SSH）读取值。不要把输出作为代码再次求值。多步运行仅展示进度与 `show: true` 的脱敏结果，不回放原始输出。
 - 输入占位符如 `{{env}}`，在 `params` 配置 `{"name":"env","label":"环境","defaultValue":"","required":true,"secret":false,"pattern":"","options":[]}`。普通 `env` 仅表示非敏感的环境标签。明确要沿用上次标签时在运行请求传 `useCachedEnv: true`，不同时传 `values.env`。不要默认使用上次环境。
 - 凭证参数标记 `secret: true`，默认值和候选项均留空。由授权的本机进程在运行时提供对应的 `RX_INPUT_<参数名>`，缺少时报告变量名即可。不得把敏感值写入脚本、参数 JSON、任务、日志、提示词或命令行。脚本及输出由本机用户权限执行，不要运行未核对的第三方命令，脱敏无法识别脚本自行变换后的所有数据。
+
+### 全局缓存
+
+用 `bun workbench/scripts/cache.ts list` 复核当前工作台缓存项及体积。用户明确授权后，用 `bun workbench/scripts/cache.ts clear <缓存ID...>` 仅处理指定 ID，不接受路径或通配符。先核对已清理、已安排和失败三类结果，再复查。WebView2 资源在下次正常启动时处理，不因此重启。保留历史记录、窗口会话、登录数据、脚本及运行记录。
 
 ## 复核与边界
 

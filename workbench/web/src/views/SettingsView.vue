@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { ChevronRight, MessageSquareText, Monitor, PanelsTopLeft, RefreshCw } from "@lucide/vue";
+import {
+  ChevronRight,
+  HardDrive,
+  MessageSquareText,
+  Monitor,
+  PanelsTopLeft,
+  RefreshCw,
+} from "@lucide/vue";
 import { ref } from "vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SettingsAppearance from "@/components/desktop/SettingsAppearance.vue";
 import SettingsApps from "@/components/desktop/SettingsApps.vue";
+import SettingsCache from "@/components/desktop/SettingsCache.vue";
 import SettingsPrompts from "@/components/desktop/SettingsPrompts.vue";
 import SettingsRuntime from "@/components/desktop/SettingsRuntime.vue";
 
@@ -11,6 +19,7 @@ const sections = [
   { id: "appearance", label: "外观与桌面", icon: Monitor, color: "bg-sky-600" },
   { id: "apps", label: "应用显示", icon: PanelsTopLeft, color: "bg-violet-600" },
   { id: "runtime", label: "运行与更新", icon: RefreshCw, color: "bg-teal-600" },
+  { id: "cache", label: "缓存管理", icon: HardDrive, color: "bg-amber-600" },
   { id: "prompts", label: "提示词管理", icon: MessageSquareText, color: "bg-indigo-600" },
 ] as const;
 type Section = (typeof sections)[number]["id"];
@@ -64,6 +73,7 @@ function select(id: Section) {
             <SettingsAppearance v-show="section === 'appearance'" />
             <SettingsApps v-if="visited.includes('apps')" v-show="section === 'apps'" />
             <SettingsRuntime v-if="visited.includes('runtime')" v-show="section === 'runtime'" />
+            <SettingsCache v-if="section === 'cache'" />
           </div>
         </div>
         <SettingsPrompts v-if="visited.includes('prompts')" v-show="section === 'prompts'" />

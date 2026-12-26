@@ -3,6 +3,7 @@ import type { ViteDevServer } from "vite";
 import { DESKTOP_PORT } from "../../shared/ports.ts";
 import { createWorkbenchServer } from "./app.ts";
 import { loadConfig } from "./config.ts";
+import { runPendingWebviewCacheCleanup } from "./modules/cache/service.ts";
 
 const config = loadConfig();
 const desktop = process.argv.includes("--desktop");
@@ -27,6 +28,14 @@ if (
   /^[a-z]:[\\/]/i.test(local)
 ) {
   config.desktopProfileBase = local;
+}
+// 主窗口由 Tauri 在本服务就绪后创建；此时执行上次安排的 WebView2 资源缓存清理。
+if (config.desktopProfileBase) {
+  try {
+    runPendingWebviewCacheCleanup(config);
+  } catch (error) {
+    console.warn("[workbench] 清理待处理的 WebView 缓存失败", error);
+  }
 }
 let vite: ViteDevServer | undefined;
 const server = createWorkbenchServer(

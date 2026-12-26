@@ -9,6 +9,7 @@ import { contentTypeOf } from "./lib/mime.ts";
 import { runtimeVersionRoute } from "./lib/runtime-version.ts";
 import { automationRoutes } from "./modules/automation/mod.ts";
 import { baselineRoutes } from "./modules/baselines/mod.ts";
+import { cacheRoutes } from "./modules/cache/mod.ts";
 import { dependencyOverview } from "./modules/dependencies/service.ts";
 import { fileRoutes } from "./modules/files/mod.ts";
 import type { RevealFile } from "./modules/files/service.ts";
@@ -107,6 +108,7 @@ function routesOf(
     ...gitRoutes(config),
     ...jobsRoutes(config, signal),
     ...automationRoutes(config, signal),
+    ...cacheRoutes(config),
     ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),
