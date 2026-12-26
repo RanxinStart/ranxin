@@ -4,7 +4,7 @@
   "title": "服饰素材库",
   "status": "draft",
   "createdAt": "2026-12-11T02:21:16.024Z",
-  "updatedAt": "2026-12-18T10:18:10.496Z",
+  "updatedAt": "2026-12-24T12:38:09.464Z",
   "artifacts": [
     {
       "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
@@ -90,7 +90,7 @@
       "note": "用户提供的魔法少女·鸢尾花概念板，使用内置 ImageGen 提取。背领原图受头发遮挡，当前背领为候选；原图露肩，重绘肩部包覆待校对。",
       "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-12-13T21:51:09.11Z",
+      "updatedAt": "2026-12-24T12:38:08.284Z",
       "sha256": "92d79a93642ade393bf3439df630ced800822953bb03b3335c573b1521c5ee1b",
       "bytes": 1843878
     },
@@ -101,7 +101,7 @@
       "note": "内置 ImageGen 以 v1 为底修正长袜，补齐袜跟、袜底和袜尖。完整提示词见 brief.md。",
       "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-12-13T21:53:15.54Z",
+      "updatedAt": "2026-12-24T12:38:08.702Z",
       "sha256": "39597eb91bf16d820789d6340032aecb072bd59fbaf411de3a8341a8bde5841e",
       "bytes": 1930762
     },
@@ -112,7 +112,7 @@
       "note": "内置 ImageGen 以 v2 为底，参照原概念图将长袜修正为膝上，保留完整袜脚。提示词见 brief.md。",
       "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-12-13T22:18:31.606Z",
+      "updatedAt": "2026-12-24T12:38:09.103Z",
       "sha256": "a2952a17cbbf72c7a33b26e5c5a9375bce805c4f7777a28156299aff77730e06",
       "bytes": 1959806
     },
@@ -134,7 +134,7 @@
       "note": "内置 ImageGen 直接以 v4 展示板为底细化袜脚。生成提示词见 brief.md。",
       "status": "discarded",
       "storage": "saved",
-      "updatedAt": "2026-12-13T23:12:26.215Z",
+      "updatedAt": "2026-12-24T12:38:09.464Z",
       "sha256": "ddf11bb7f0522df5dd77c718393dffa3700065f99cd3c843700a9de72d9ad629",
       "bytes": 1804389
     },
@@ -391,6 +391,62 @@
         "sha256": "e4ef2e153ab8bfe39edfc9fd8b8bbe6c239c1080e52e27496d92408e1e9f45e8",
         "bytes": 1313850
       }
+    },
+    {
+      "at": "2026-12-24T12:04:53.757Z",
+      "action": "status-changed",
+      "target": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-24T12:04:54.093Z",
+      "action": "status-changed",
+      "target": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-24T12:04:54.359Z",
+      "action": "status-changed",
+      "target": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-24T12:04:54.586Z",
+      "action": "status-changed",
+      "target": "a-d0d63823-6257-4c98-a336-3d916e44875d",
+      "from": "discarded",
+      "to": "draft"
+    },
+    {
+      "at": "2026-12-24T12:38:08.284Z",
+      "action": "status-changed",
+      "target": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-24T12:38:08.702Z",
+      "action": "status-changed",
+      "target": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-24T12:38:09.103Z",
+      "action": "status-changed",
+      "target": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+      "from": "draft",
+      "to": "discarded"
+    },
+    {
+      "at": "2026-12-24T12:38:09.464Z",
+      "action": "status-changed",
+      "target": "a-d0d63823-6257-4c98-a336-3d916e44875d",
+      "from": "draft",
+      "to": "discarded"
     }
   ]
 }
