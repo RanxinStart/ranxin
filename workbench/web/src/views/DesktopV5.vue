@@ -15,6 +15,7 @@ import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import BackgroundRing from "@/components/desktop/BackgroundRing.vue";
 import BreathingPortrait from "@/components/desktop/BreathingPortrait.vue";
 import DeskActivity from "@/components/desktop/DeskActivity.vue";
+import { portraits, useDesktopPortrait } from "@/components/desktop/desktopPortraits";
 import NightSky from "@/components/desktop/NightSky.vue";
 import PortraitOrbit from "@/components/desktop/PortraitOrbit.vue";
 import QuickLaunch from "@/components/desktop/QuickLaunch.vue";
@@ -43,10 +44,13 @@ function openDesktopMenuFromKeyboard(event: MouseEvent) {
 const project = inject<Ref<string>>("v5Project", ref(""));
 const map = inject<Ref<ProjectMap | undefined>>("v5Map", ref());
 const art = usePreference("ranxin:v5:desktop:illustration", true);
+const portrait = useDesktopPortrait();
 const failed = ref(false);
+watch([art, portrait], () => {
+  failed.value = false;
+});
 function toggleIllustration() {
   art.value = !art.value;
-  failed.value = false;
 }
 const desktopMenu = computed(() => [
   {
@@ -138,6 +142,7 @@ const primaryAction =
   <div
     class="desk @container relative isolate flex h-full min-h-0 w-full flex-col overflow-hidden bg-paper text-ink"
     :class="{ 'with-art': art && !failed }"
+    :style="{ '--portrait-ratio': portraits[portrait].ratio }"
   >
     <div
       v-if="art && !failed"
@@ -148,9 +153,10 @@ const primaryAction =
       <BackgroundRing />
       <div class="portrait" data-desktop-portrait>
         <PortraitOrbit
-          class="portrait-orbit absolute top-[28%] left-[57%] aspect-square -translate-x-1/2 -translate-y-1/2"
+          class="portrait-orbit absolute top-[28%] aspect-square -translate-x-1/2 -translate-y-1/2"
+          :style="{ left: portraits[portrait].orbit }"
         />
-        <BreathingPortrait @error="failed = true" />
+        <BreathingPortrait :key="portrait" :portrait="portrait" @error="failed = true" />
       </div>
     </div>
 
@@ -285,7 +291,7 @@ html.dark .scene {
     .with-art .desk-scroll,
     .portrait {
       /* 原图人物几乎占满画布高度，按可见人物约 2/3 屏高反推宽度。 */
-      --portrait-target: calc(100vh * 2 / 3 * 4 / 3);
+      --portrait-target: calc(100vh * 2 / 3 * var(--portrait-ratio));
       --desk-gap: clamp(16px, 2cqw, 40px);
       --desk-composition: max(2180px, calc(980px + var(--desk-gap) + var(--portrait-target)));
       --desk-side: max(clamp(26px, 6cqw, 126px), calc((100% - var(--desk-composition)) / 2));
@@ -311,7 +317,7 @@ html.dark .scene {
       inset-inline-end: var(--desk-side);
       /* 装饰与实际人物共用插画比例，不按整块屏幕高度定位。 */
       inline-size: var(--portrait-width);
-      aspect-ratio: 4 / 3;
+      aspect-ratio: var(--portrait-ratio);
     }
     .portrait-orbit {
       inline-size: min(79%, 73vh);

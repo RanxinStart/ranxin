@@ -104,6 +104,7 @@ test("偏好逐键合并、幂等、删除；换端口重启后仍能读取，�
     "ranxin:v5:dock:pins:1": "[]",
     "ranxin:v5:desktop:position:1": "bottom",
     "ranxin:v5:desktop:illustration": "false",
+    "ranxin:v5:desktop:portrait:1": "silver",
     "ranxin:v5:git:split": "true",
     "ranxin:v5:git:tree": "false",
     "ranxin:v5:overview:grid": "true",
@@ -112,7 +113,7 @@ test("偏好逐键合并、幂等、删除；换端口重启后仍能读取，�
   };
   const set = await patch(preferences);
   expect(await set.json()).toEqual({ preferences });
-  const changes = { "ranxin:theme": "auto" };
+  const changes = { "ranxin:theme": "auto", "ranxin:v5:desktop:portrait:1": "reader" };
   const remove = { "ranxin:v5:dock:pins:1": null };
   for (const result of await Promise.all([patch(changes), patch(remove), patch(changes)])) {
     expect(result.status).toBe(200);
@@ -144,6 +145,7 @@ test("拒绝任意键、任务路径、浏览记录、重复图标和超大数�
     { "ranxin:v5:dock:pins:1": '["https://example.org"]' },
     { "ranxin:v5:desktop:pins:1": '["/git","/git"]' },
     { "ranxin:v5:desktop:pins:1": '["/projects/private"]' },
+    { "ranxin:v5:desktop:portrait:1": "unknown" },
   ]) {
     expect((await patch(payload)).status).toBe(400);
   }

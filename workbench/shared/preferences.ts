@@ -90,6 +90,8 @@ export function rememberWindowBox(
 
 const oneOf = (...allowed: string[]) => (value: string) => allowed.includes(value);
 const flag = oneOf("true", "false");
+export const desktopPortraitIds = ["silver", "reader"] as const;
+export type DesktopPortraitId = (typeof desktopPortraitIds)[number];
 const validators = {
   [windowGeometryKey]: geometry,
   "ranxin:theme": oneOf("light", "dark", "auto"),
@@ -97,6 +99,7 @@ const validators = {
   "ranxin:v5:dock:pins:1": pins,
   "ranxin:v5:desktop:position:1": oneOf("top", "center", "bottom"),
   "ranxin:v5:desktop:illustration": flag,
+  "ranxin:v5:desktop:portrait:1": oneOf(...desktopPortraitIds),
   "ranxin:v5:git:split": flag,
   "ranxin:v5:git:tree": flag,
   "ranxin:v5:overview:grid": flag,

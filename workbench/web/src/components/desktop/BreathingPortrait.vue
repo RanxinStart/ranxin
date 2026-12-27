@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DesktopPortraitId } from "@shared/preferences";
 import {
   useDevicePixelRatio,
   useDocumentVisibility,
@@ -7,9 +8,10 @@ import {
   useRafFn,
 } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
-import portrait from "./desktop-character.png";
+import { portraits } from "./desktopPortraits";
 import { createPortraitBreath } from "./portraitBreath";
 
+const props = defineProps<{ portrait: DesktopPortraitId }>();
 defineEmits<{ error: [] }>();
 const image = ref<HTMLImageElement>();
 const canvas = ref<HTMLCanvasElement>();
@@ -42,7 +44,7 @@ const { resume, pause } = useRafFn(
 
 watch(enabled, (active, _, onCleanup) => {
   if (!active || !canvas.value || !image.value) return;
-  renderer = createPortraitBreath(canvas.value, image.value);
+  renderer = createPortraitBreath(canvas.value, image.value, props.portrait);
   if (!renderer) return;
   renderer.draw(seconds);
   animated.value = true;
@@ -69,7 +71,7 @@ watch([width, height, pixelRatio], () => {
     <img
       v-show="!animated"
       ref="image"
-      :src="portrait"
+      :src="portraits[portrait].src"
       alt=""
       draggable="false"
       fetchpriority="high"

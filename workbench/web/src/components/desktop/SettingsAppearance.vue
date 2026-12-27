@@ -3,10 +3,12 @@ import {
   AlignCenterVertical,
   AlignEndVertical,
   AlignStartVertical,
+  Check,
   Monitor,
   Moon,
   Sun,
 } from "@lucide/vue";
+import { desktopPortraitIds } from "@shared/preferences";
 import AppButton from "@/components/base/AppButton.vue";
 import {
   type DesktopPosition,
@@ -14,6 +16,7 @@ import {
   normalizeDesktopPosition,
 } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
+import { portraits, useDesktopPortrait } from "./desktopPortraits";
 import SettingsToggle from "./SettingsToggle.vue";
 
 const theme = usePreference<"light" | "dark" | "auto">("ranxin:theme", "auto");
@@ -21,6 +24,7 @@ const position = usePreference<DesktopPosition>("ranxin:v5:desktop:position:1", 
   serializer: { read: normalizeDesktopPosition, write: (value) => value },
 });
 const art = usePreference("ranxin:v5:desktop:illustration", true);
+const portrait = useDesktopPortrait();
 const themes = [
   { value: "light", label: "浅色", icon: Sun },
   { value: "dark", label: "深色", icon: Moon },
@@ -110,6 +114,40 @@ const positionIcons = {
           </div>
           <SettingsToggle v-model="art" label="桌面插画" />
         </div>
+        <fieldset v-if="art" aria-label="选择桌面立绘" class="flex min-w-0 flex-wrap gap-2 p-3">
+          <button
+            v-for="id in desktopPortraitIds"
+            :key="id"
+            type="button"
+            :aria-pressed="portrait === id"
+            class="relative flex min-w-[min(8rem,100%)] max-w-sm flex-1 flex-col items-center overflow-hidden rounded-lg border text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent"
+            :class="
+              portrait === id
+                ? 'border-accent bg-accent-soft/45 text-accent'
+                : 'border-line text-ink-soft hover:bg-paper'
+            "
+            @click="portrait = id"
+          >
+            <span
+              class="relative block h-20 w-full overflow-hidden bg-linear-to-br from-indigo-100 to-rose-50 dark:from-slate-700 dark:to-indigo-950"
+            >
+              <img
+                :src="portraits[id].src"
+                alt=""
+                draggable="false"
+                class="absolute top-1 left-1/2 h-44 max-w-none"
+                :style="{ transform: `translateX(-${portraits[id].focus})` }"
+              >
+            </span>
+            <span class="py-2">{{ portraits[id].label }}</span>
+            <span
+              v-if="portrait === id"
+              class="absolute top-2 right-2 rounded-full bg-accent p-1 text-paper"
+            >
+              <Check :size="12" :stroke-width="3" aria-hidden="true" />
+            </span>
+          </button>
+        </fieldset>
       </div>
     </section>
     <p class="px-1 text-xs text-ink-soft">更改自动保存，并立即应用到工作台。</p>
