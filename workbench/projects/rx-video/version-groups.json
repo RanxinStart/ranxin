@@ -1,0 +1,40 @@
+{
+  "defaultVersion": "codex",
+  "labels": {
+    "codex": "Codex 主题版 · 02:02",
+    "recut": "双片尾新剪版 · 02:04",
+    "story": "两像素完整版 · 02:26",
+    "short": "实测短版 · 01:00",
+    "source": "制作资料",
+    "island-comparison": "方寸海眼与潮汐油港"
+  },
+  "assignments": {
+    "a-0379b694-0942-42fa-9d4e-e99836bde4cc": "codex",
+    "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d": "codex",
+    "a-2f77ca9b-04d4-41f7-822b-63e008218e3a": "codex",
+    "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b": "codex",
+    "a-90e59723-c833-4517-9d04-341de62be219": "codex",
+    "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c": "recut",
+    "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca": "recut",
+    "a-9645b513-a724-4f39-b6d1-f0c02fd2a346": "recut",
+    "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a": "recut",
+    "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b": "recut",
+    "a-d7e53154-a3dd-4017-974d-5283bafa85e0": "story",
+    "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2": "story",
+    "a-78e3b565-b3fa-41b3-a6c7-356bc643d334": "story",
+    "a-55469df9-f458-4a5c-b4ef-d61b31b9b559": "story",
+    "a-5443f4d9-1b72-4601-bbce-9a6a54e84349": "story",
+    "a-53b56c7f-094e-4353-b627-6c1dd8a3823a": "short",
+    "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd": "short",
+    "a-1907ac36-daae-401f-9b37-1667e04e668b": "short",
+    "a-79097a66-519e-49ad-aec6-cea926837994": "short",
+    "a-7709e2f6-26a6-4165-8495-17344155c825": "short",
+    "a-9899536a-00e9-4a30-b646-efefb07ce810": "source",
+    "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5": "island-comparison",
+    "a-b28d9c5d-1d29-440e-b082-eb2a5df1c74e": "island-comparison",
+    "a-8282be0e-783d-43b6-8536-988f2971a1f6": "island-comparison",
+    "a-644a348b-3837-4384-913f-895f0dabf431": "island-comparison",
+    "a-c54f959a-b656-410b-acee-4551c71cfc9f": "island-comparison",
+    "a-9f0ee864-03a6-4ec0-adc1-4bb909038f45": "island-comparison"
+  }
+}

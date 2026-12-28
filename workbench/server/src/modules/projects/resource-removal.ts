@@ -31,6 +31,7 @@ export interface RemovalPreview {
   path: string;
   title: string;
   selected: boolean;
+  historicalReferences: string[];
   mode: RemovalMode;
   revision: string;
 }
@@ -48,6 +49,7 @@ type Plan = {
   targets: Target[];
   documents: Document[];
   updates: Update[];
+  historicalReferences: string[];
   revision: string;
 };
 
@@ -194,13 +196,40 @@ function buildPlan(
     }
     return target;
   });
-  for (const { artifact } of targets) {
-    const refs = referencesTo(dir, projectId, keep, artifact, removedPaths);
-    if (refs.length) {
-      throw new AppError(409, "仍被项目内资料引用，未删除：" + refs.join("、"));
+  const view = getDocument(dir, "creative-view.json");
+  const historicalIds = new Set<string>();
+  if (view.before) {
+    try {
+      const parsed = parseView(
+        decode(view.before),
+        new Set(reloaded.artifacts.map(({ id }) => id)),
+      );
+      const groups = new Set(
+        parsed.groups.filter((group) => group.referenceMode === "historical").map(({ id }) => id),
+      );
+      for (const resource of parsed.resources)
+        if (groups.has(resource.groupId)) historicalIds.add(resource.artifactId);
+    } catch {
+      throw new AppError(409, "创作视图配置无效，请先修复资源引用；未修改文件");
     }
   }
-  const view = getDocument(dir, "creative-view.json");
+  const historical = new Set<string>();
+  for (const { artifact } of targets) {
+    const refs = referencesTo(
+      dir,
+      projectId,
+      keep,
+      artifact,
+      removedPaths,
+      undefined,
+      historicalIds,
+    );
+    if (refs.blocking.length) {
+      throw new AppError(409, "仍被当前资料或配套入口引用，未删除：" + refs.blocking.join("、"));
+    }
+    for (const path of refs.historical) historical.add(path);
+  }
+  const historicalReferences = [...historical].sort();
   const versions = getDocument(dir, "version-groups.json");
   const documents = [view, versions, saved];
   const updates: Update[] = [];
@@ -237,7 +266,7 @@ function buildPlan(
   stage(saved, data);
 
   const fingerprint = createHash("sha256");
-  fingerprint.update(JSON.stringify([projectId, mode, ids]));
+  fingerprint.update(JSON.stringify([projectId, mode, ids, historicalReferences]));
   for (const doc of documents)
     fingerprint.update(JSON.stringify([doc.name, doc.before?.toString("base64") ?? null]));
   for (const { stat } of targets) {
@@ -251,6 +280,7 @@ function buildPlan(
     targets,
     documents,
     updates,
+    historicalReferences,
     revision: fingerprint.digest("hex"),
   };
 }
@@ -437,6 +467,7 @@ export function previewArtifactRemoval(
       path: artifact.path,
       title: artifact.title,
       selected: artifact.status === "selected",
+      historicalReferences: plan.historicalReferences,
       mode,
       revision: plan.revision,
     };

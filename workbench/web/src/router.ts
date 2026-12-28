@@ -40,6 +40,8 @@ const routes: RouteRecordRaw[] = [
   { path: "/browser", name: "browser", component: () => import("@/views/BrowserView.vue") },
   { path: "/video", name: "video", component: () => import("@/views/MediaViewerView.vue") },
   { path: "/images", name: "images", component: () => import("@/views/MediaViewerView.vue") },
+  { path: "/yande", name: "yande", component: () => import("@/views/YandeView.vue") },
+  { path: "/text", name: "text", component: () => import("@/views/TextViewerView.vue") },
   {
     path: "/services",
     name: "services",

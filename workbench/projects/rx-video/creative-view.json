@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "summary": "从 RX 视频的不同开场和叙事节奏找灵感，或并排参考《方寸海眼与潮汐油港》的分屏、轻配乐和双声线配音。",
+  "groups": [
+    {
+      "id": "rx",
+      "title": "RX 视频｜让 Codex 少用 Token",
+      "description": "从一次 489 行测试讲起。收录 02:02 Codex 主题版、历次剪辑和制作源文件。"
+    },
+    {
+      "id": "codex",
+      "title": "Codex 主题版 · 02:02",
+      "description": "B 站上传用的剪辑。只在结尾出现一次片尾，01:24 起演示安装和配置。",
+      "parentId": "rx"
+    },
+    {
+      "id": "history",
+      "title": "历次剪辑",
+      "description": "按不同开场与叙事节奏查找之前的成片和配套文件。",
+      "parentId": "rx"
+    },
+    {
+      "id": "recut",
+      "title": "双片尾新剪版 · 02:04",
+      "description": "用两次片尾呼应“白写了？”，再倒回测试第 55 行。",
+      "parentId": "history"
+    },
+    {
+      "id": "story",
+      "title": "两像素完整版 · 02:26",
+      "description": "从移动按钮两像素讲到日志、安装和 Codex 配置。",
+      "parentId": "history"
+    },
+    {
+      "id": "short",
+      "title": "实测短版 · 01:00",
+      "description": "只看测试和追问，比较命令输出量。",
+      "parentId": "history"
+    },
+    {
+      "id": "source",
+      "title": "制作资料",
+      "description": "四版共用的脚本、着色器、配音及配乐素材。",
+      "parentId": "rx"
+    },
+    {
+      "id": "island-comparison",
+      "title": "方寸海眼与潮汐油港",
+      "description": "四版对比视频和两份配音时间轴。可对照分屏与镜头切换、配乐留白和双人接话。"
+    }
+  ],
+  "resources": [
+    {
+      "artifactId": "a-0379b694-0942-42fa-9d4e-e99836bde4cc",
+      "groupId": "codex",
+      "title": "Codex 主题版 · 投稿视频",
+      "description": "我写的工具，白写了？｜让 Codex 少用 Token"
+    },
+    {
+      "artifactId": "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+      "groupId": "codex",
+      "title": "Codex 主题版 · 封面",
+      "description": "我写的工具，白写了？｜让 Codex 少用 Token · 封面"
+    },
+    {
+      "artifactId": "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+      "groupId": "codex",
+      "title": "Codex 主题版 · 中文字幕",
+      "description": "让 Codex 少用 Token · 中文字幕"
+    },
+    {
+      "artifactId": "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b",
+      "groupId": "codex",
+      "title": "Codex 主题版 · 高码率版",
+      "description": "我写的工具，白写了？｜让 Codex 少用 Token · 高码率版"
+    },
+    {
+      "artifactId": "a-90e59723-c833-4517-9d04-341de62be219",
+      "groupId": "codex",
+      "title": "Codex 主题版 · 茉莉旁白",
+      "description": "让 Codex 少用 Token · 茉莉旁白"
+    },
+    {
+      "artifactId": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c",
+      "groupId": "recut",
+      "title": "双片尾新剪版 · 分享版",
+      "description": "我写的工具，白写了？ · RX 新剪版"
+    },
+    {
+      "artifactId": "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca",
+      "groupId": "recut",
+      "title": "双片尾新剪版 · 封面",
+      "description": "新剪版海报 · 我写的工具，白写了？"
+    },
+    {
+      "artifactId": "a-9645b513-a724-4f39-b6d1-f0c02fd2a346",
+      "groupId": "recut",
+      "title": "双片尾新剪版 · 中文字幕",
+      "description": "新剪版 · 中文字幕"
+    },
+    {
+      "artifactId": "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a",
+      "groupId": "recut",
+      "title": "双片尾新剪版 · 高码率版",
+      "description": "我写的工具，白写了？ · 高码率版"
+    },
+    {
+      "artifactId": "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b",
+      "groupId": "recut",
+      "title": "双片尾新剪版 · 茉莉旁白",
+      "description": "新剪版 · 茉莉旁白"
+    },
+    {
+      "artifactId": "a-d7e53154-a3dd-4017-974d-5283bafa85e0",
+      "groupId": "story",
+      "title": "两像素完整版 · 分享版",
+      "description": "RX 完整版 · 只改两个像素，Token 去哪了？"
+    },
+    {
+      "artifactId": "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2",
+      "groupId": "story",
+      "title": "两像素完整版 · 封面",
+      "description": "完整版封面 · 只改两个像素，Token 去哪了？"
+    },
+    {
+      "artifactId": "a-78e3b565-b3fa-41b3-a6c7-356bc643d334",
+      "groupId": "story",
+      "title": "两像素完整版 · 中文字幕",
+      "description": "完整版 · 独立中文字幕"
+    },
+    {
+      "artifactId": "a-55469df9-f458-4a5c-b4ef-d61b31b9b559",
+      "groupId": "story",
+      "title": "两像素完整版 · 高码率版",
+      "description": "RX 完整版 · 1080p 高码率"
+    },
+    {
+      "artifactId": "a-5443f4d9-1b72-4601-bbce-9a6a54e84349",
+      "groupId": "story",
+      "title": "两像素完整版 · 茉莉旁白",
+      "description": "完整版 · 茉莉旁白分轨"
+    },
+    {
+      "artifactId": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a",
+      "groupId": "short",
+      "title": "实测短版 · 分享版",
+      "description": "RX 实测短片 · 1080p 分享版"
+    },
+    {
+      "artifactId": "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd",
+      "groupId": "short",
+      "title": "实测短版 · 封面",
+      "description": "RX 短片封面 · 489 行只看 5 行"
+    },
+    {
+      "artifactId": "a-1907ac36-daae-401f-9b37-1667e04e668b",
+      "groupId": "short",
+      "title": "实测短版 · 中文字幕",
+      "description": "RX 短片 · 中文字幕"
+    },
+    {
+      "artifactId": "a-79097a66-519e-49ad-aec6-cea926837994",
+      "groupId": "short",
+      "title": "实测短版 · 高码率版",
+      "description": "RX 实测短片 · 1080p 高码率版"
+    },
+    {
+      "artifactId": "a-7709e2f6-26a6-4165-8495-17344155c825",
+      "groupId": "short",
+      "title": "实测短版 · 茉莉旁白",
+      "description": "RX 短片 · 茉莉旁白分轨"
+    },
+    {
+      "artifactId": "a-9899536a-00e9-4a30-b646-efefb07ce810",
+      "groupId": "source",
+      "title": "RX 四版制作资料 · 画面脚本、音轨与文稿",
+      "description": "保留制作时的文件名及引用。复剪需结合分版交付文件和本地工具环境。"
+    },
+    {
+      "artifactId": "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+      "groupId": "island-comparison",
+      "title": "方寸海眼与潮汐油港 · 双声线配音版 r04",
+      "description": "96 秒。方寸海眼用冰糖音色，潮汐油港用茉莉音色，片尾两人依次接话。"
+    },
+    {
+      "artifactId": "a-b28d9c5d-1d29-440e-b082-eb2a5df1c74e",
+      "groupId": "island-comparison",
+      "title": "方寸海眼与潮汐油港 · 轻配乐版 r03",
+      "description": "96 秒。沿用 r02 的画面和字幕，降低钢琴和低弦音量，自评段为人声留出空间。"
+    },
+    {
+      "artifactId": "a-8282be0e-783d-43b6-8536-988f2971a1f6",
+      "groupId": "island-comparison",
+      "title": "方寸海眼与潮汐油港 · AI 娘自评版 r02",
+      "description": "96 秒。参考分屏进出、第一人称穿行、海底和屋内特写，以及两位角色的自评。"
+    },
+    {
+      "artifactId": "a-644a348b-3837-4384-913f-895f0dabf431",
+      "groupId": "island-comparison",
+      "title": "方寸海眼与潮汐油港 · 44 秒实录对比",
+      "description": "对照两件作品的分屏、第一人称镜头和特写。"
+    },
+    {
+      "artifactId": "a-c54f959a-b656-410b-acee-4551c71cfc9f",
+      "groupId": "island-comparison",
+      "title": "方寸海眼 · Kimi 娘配音时间轴",
+      "description": "SRT，11 句。片尾安排 Kimi 娘先开口。"
+    },
+    {
+      "artifactId": "a-9f0ee864-03a6-4ec0-adc1-4bb909038f45",
+      "groupId": "island-comparison",
+      "title": "潮汐油港 · GPT 娘配音时间轴",
+      "description": "SRT，11 句。片尾由 GPT 娘接话。"
+    }
+  ],
+  "highlights": [
+    "a-0379b694-0942-42fa-9d4e-e99836bde4cc",
+    "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+    "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+    "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+    "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b"
+  ],
+  "relationTypes": [
+    {
+      "id": "cover",
+      "label": "封面"
+    },
+    {
+      "id": "subtitle",
+      "label": "独立字幕"
+    },
+    {
+      "id": "hq",
+      "label": "高码率版"
+    },
+    {
+      "id": "voice",
+      "label": "旁白"
+    },
+    {
+      "id": "voice-timing",
+      "label": "配音时间轴"
+    }
+  ],
+  "relations": [
+    {
+      "typeId": "voice-timing",
+      "from": "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+      "to": "a-c54f959a-b656-410b-acee-4551c71cfc9f"
+    },
+    {
+      "typeId": "voice-timing",
+      "from": "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+      "to": "a-9f0ee864-03a6-4ec0-adc1-4bb909038f45"
+    },
+    {
+      "typeId": "cover",
+      "to": "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+      "from": "a-0379b694-0942-42fa-9d4e-e99836bde4cc"
+    },
+    {
+      "typeId": "subtitle",
+      "to": "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+      "from": "a-0379b694-0942-42fa-9d4e-e99836bde4cc"
+    },
+    {
+      "typeId": "hq",
+      "to": "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b",
+      "from": "a-0379b694-0942-42fa-9d4e-e99836bde4cc"
+    },
+    {
+      "typeId": "voice",
+      "to": "a-90e59723-c833-4517-9d04-341de62be219",
+      "from": "a-0379b694-0942-42fa-9d4e-e99836bde4cc"
+    },
+    {
+      "typeId": "cover",
+      "to": "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca",
+      "from": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c"
+    },
+    {
+      "typeId": "subtitle",
+      "to": "a-9645b513-a724-4f39-b6d1-f0c02fd2a346",
+      "from": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c"
+    },
+    {
+      "typeId": "hq",
+      "to": "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a",
+      "from": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c"
+    },
+    {
+      "typeId": "voice",
+      "to": "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b",
+      "from": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c"
+    },
+    {
+      "typeId": "cover",
+      "to": "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2",
+      "from": "a-d7e53154-a3dd-4017-974d-5283bafa85e0"
+    },
+    {
+      "typeId": "subtitle",
+      "to": "a-78e3b565-b3fa-41b3-a6c7-356bc643d334",
+      "from": "a-d7e53154-a3dd-4017-974d-5283bafa85e0"
+    },
+    {
+      "typeId": "hq",
+      "to": "a-55469df9-f458-4a5c-b4ef-d61b31b9b559",
+      "from": "a-d7e53154-a3dd-4017-974d-5283bafa85e0"
+    },
+    {
+      "typeId": "voice",
+      "to": "a-5443f4d9-1b72-4601-bbce-9a6a54e84349",
+      "from": "a-d7e53154-a3dd-4017-974d-5283bafa85e0"
+    },
+    {
+      "typeId": "cover",
+      "to": "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd",
+      "from": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a"
+    },
+    {
+      "typeId": "subtitle",
+      "to": "a-1907ac36-daae-401f-9b37-1667e04e668b",
+      "from": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a"
+    },
+    {
+      "typeId": "hq",
+      "to": "a-79097a66-519e-49ad-aec6-cea926837994",
+      "from": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a"
+    },
+    {
+      "typeId": "voice",
+      "to": "a-7709e2f6-26a6-4165-8495-17344155c825",
+      "from": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a"
+    }
+  ]
+}

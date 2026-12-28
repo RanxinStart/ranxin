@@ -11,9 +11,7 @@
     "magic-bookshop": "魔法书店微缩场景",
     "school-rooftop": "放学后学园天台微缩场景",
     "free-diorama": "自由3D底座",
-    "whale-library": "鲸骨浮空图书馆",
-    "tidemark": "潮汐油港",
-    "ocean-eye": "方寸海眼"
+    "kitchen-power-model": "厨房配电微缩模型"
   },
   "assignments": {
     "a-5a2560d4-e775-4b99-a0b6-8096c8057bb9": "convenience-store",
@@ -42,9 +40,11 @@
     "a-5ca5dba6-bfac-46dc-a1ab-e3308a444fc6": "school-rooftop",
     "a-a68ea828-f757-40fd-b07f-7b7f056f0227": "coastal-station",
     "a-467803b2-7f6a-4ea8-ae39-dd49387557cb": "free-diorama",
-    "a-ff14abab-a2a7-4c59-a478-944e461a73cd": "whale-library",
-    "a-ac718a00-4ed7-4606-83c5-3f619de13e14": "tidemark",
-    "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f": "ocean-eye",
-    "a-6c341eb8-9ec6-4a0a-a741-f9689f31b4a7": "convenience-store"
+    "a-ff14abab-a2a7-4c59-a478-944e461a73cd": "free-diorama",
+    "a-ac718a00-4ed7-4606-83c5-3f619de13e14": "free-diorama",
+    "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f": "free-diorama",
+    "a-6c341eb8-9ec6-4a0a-a741-f9689f31b4a7": "convenience-store",
+    "a-44d2ffaf-f7ad-4fb1-b0aa-89c05fbd0890": "free-diorama",
+    "a-dc02235d-7697-45c5-9ceb-1f358367120d": "kitchen-power-model"
   }
 }

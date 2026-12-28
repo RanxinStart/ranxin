@@ -121,6 +121,8 @@ function scan(file: string, stat: BigIntStats, pattern: RegExp) {
   }
 }
 
+// 已登记为归档/废稿的静态资料可保留为历史记录；不能仅凭目录名猜测。
+// 仍有当前资料或可执行入口引用它们时，沿反向引用链保留硬拦截。
 export function referencesTo(
   dir: string,
   projectId: string,
@@ -128,31 +130,60 @@ export function referencesTo(
   target: Artifact,
   removedPaths: Set<string>,
   sources = runtimeSources(dir),
-): string[] {
-  const references: string[] = [];
+  historicalIds: ReadonlySet<string> = new Set(),
+): { blocking: string[]; historical: string[] } {
   const candidates = new Set([
     ...sources,
     ...retained
       .filter((entry) => entry.storage === "saved" && sourceExtension.test(entry.path))
       .map(({ path }) => path),
   ]);
+  const isHistorical = (entry: Artifact) =>
+    historicalIds.has(entry.id) || entry.status === "archived" || entry.status === "discarded";
+  const archived = new Set(
+    retained
+      .filter(
+        (entry) =>
+          entry.storage === "saved" &&
+          isHistorical(entry) &&
+          /\.(?:jsonc?|ya?ml)$/i.test(entry.path) &&
+          !retained.some((other) => other.path === entry.path && !isHistorical(other)),
+      )
+      .map(({ path }) => path),
+  );
+  const blocking = new Set<string>();
+  const historical = new Set<string>();
+  const checked = new Set<string>();
+  const queue = [target.path];
   let scanned = 0n;
-  for (const source of candidates) {
-    if (removedPaths.has(source.toLowerCase())) continue;
-    const file = safePath(dir, source);
-    const stat = statEntry(file);
-    if (!stat) continue;
-    if (!stat.isFile() || stat.isSymbolicLink()) {
-      throw new AppError(409, "无法安全检查项目的配套资料");
+  for (const next of queue) {
+    if (checked.has(next)) continue;
+    checked.add(next);
+    for (const source of candidates) {
+      if (source === next || removedPaths.has(source.toLowerCase())) continue;
+      const file = safePath(dir, source);
+      const stat = statEntry(file);
+      if (!stat) continue;
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        throw new AppError(409, "无法安全检查项目的配套资料");
+      }
+      scanned += stat.size;
+      if (scanned > BigInt(maxScanBytes)) {
+        throw new AppError(409, "配套资料超过本机引用检查上限，未删除资源");
+      }
+      if (!scan(file, stat, pathPattern(projectId, source, next))) continue;
+      if (archived.has(source)) {
+        if (!historical.has(source)) {
+          historical.add(source);
+          queue.push(source);
+        }
+      } else {
+        blocking.add(source);
+        if (blocking.size >= 3) break;
+      }
     }
-    scanned += stat.size;
-    if (scanned > BigInt(maxScanBytes)) {
-      throw new AppError(409, "配套资料超过本机引用检查上限，未删除资源");
-    }
-    if (scan(file, stat, pathPattern(projectId, source, target.path))) {
-      references.push(source);
-      if (references.length >= 3) break;
-    }
+    // 当前依赖已足以拒绝，历史链不再扩大扫描。
+    if (blocking.size) break;
   }
-  return references;
+  return { blocking: [...blocking], historical: [...historical].sort() };
 }

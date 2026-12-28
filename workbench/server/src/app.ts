@@ -27,10 +27,12 @@ import type { RecycleFile } from "./modules/projects/recycle.ts";
 import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
 import { snapshotRoutes } from "./modules/snapshots/mod.ts";
+import { yandeRoutes } from "./modules/yande/mod.ts";
 import { createRouter, type Route } from "./router.ts";
 
 const APP_CSP =
-  "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
+  "default-src 'self'; img-src 'self' data: blob: https://assets.yande.re https://files.yande.re; " +
+  "style-src 'self' 'unsafe-inline'; " +
   "script-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'";
 
 function isInside(base: string, target: string): boolean {
@@ -114,6 +116,7 @@ function routesOf(
     ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),
+    ...yandeRoutes(signal),
     ...fileRoutes(config, reveal),
   ];
 }
@@ -129,11 +132,14 @@ export function createWorkbenchServer(
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
-      if (
-        url.pathname.startsWith("/api/") &&
-        !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")
-      ) {
-        throw new AppError(403, "仅接受工作台本地地址");
+      if (url.pathname.startsWith("/api/")) {
+        if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")) {
+          throw new AppError(403, "仅接受工作台本地地址");
+        }
+        // 网页版没有 WebView2 过滤器。沙箱的 Origin 为 null，资源请求可能只带 Fetch Metadata。
+        if (req.headers.origin === "null" || req.headers["sec-fetch-site"] === "cross-site") {
+          throw new AppError(403, "预览和外部页面不能访问工作台接口");
+        }
       }
       const head = req.method === "HEAD";
       const method = head ? "GET" : (req.method ?? "GET");

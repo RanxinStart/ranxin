@@ -71,7 +71,11 @@ async function copyPath() {
     >
       <Eye :size="14" aria-hidden="true" />
       {{
-        artifact.kind === "video" ? "播放视频" : artifact.kind === "json" ? "预览 JSON" : "查看图片"
+        artifact.kind === "video"
+          ? "播放视频"
+          : artifact.kind === "image" || artifact.kind === "svg"
+            ? "查看图片"
+            : "预览文本"
       }}
     </AppButton>
     <AppButton

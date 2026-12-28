@@ -1,251 +1,156 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { detectBorder, type Frame, type Region } from "../screenshotRecovery";
+import { Crop, Expand, Scan, ZoomIn } from "@lucide/vue";
+import { useElementSize } from "@vueuse/core";
+import { computed, onMounted, ref } from "vue";
+import { dragRegion } from "@/tools/GilbertObfuscator/composables/useScreenshotSearch";
+import { detectBorder, type Region } from "@/tools/GilbertObfuscator/screenshotRecovery";
 
 const props = defineProps<{ source: ImageData; region: Region; active: boolean }>();
 const emit = defineEmits<{ "update:region": [region: Region] }>();
-
-const original: Frame = {
-  width: props.source.width,
-  height: props.source.height,
-  data: props.source.data,
-};
-const canvasRef = ref<HTMLCanvasElement | null>(null),
-  zoom = ref(false),
-  draft = ref<Region | null>(null);
-let gesture:
-  | { kind: "draw"; sx: number; sy: number; pointerId: number }
-  | { kind: "move"; ox: number; oy: number; pointerId: number }
-  | undefined;
-
+const viewport = ref<HTMLDivElement | null>(null);
+const canvas = ref<HTMLCanvasElement | null>(null);
+const { width, height } = useElementSize(viewport);
+const zoom = ref(false);
+const draft = ref<Region | null>(null);
+let gesture: { x: number; y: number; pointerId: number } | undefined;
 const fields = [
   { key: "x", label: "X" },
   { key: "y", label: "Y" },
   { key: "width", label: "宽" },
   { key: "height", label: "高" },
 ] as const;
-
-const activeRect = computed(() => draft.value || props.region);
-const summary = computed(() => {
-  const r = props.region;
-  return `有效区 ${r.x},${r.y} · ${r.width}×${r.height}`;
+const selection = computed(() => draft.value || props.region);
+const canvasStyle = computed(() => {
+  const s = props.source;
+  const factor = zoom.value ? 1 : Math.min(width.value / s.width, height.value / s.height);
+  return { width: `${s.width * factor}px`, height: `${s.height * factor}px` };
+});
+const selectionStyle = computed(() => {
+  const { x, y, width, height } = selection.value;
+  return {
+    left: `${(100 * x) / props.source.width}%`,
+    top: `${(100 * y) / props.source.height}%`,
+    width: `${(100 * width) / props.source.width}%`,
+    height: `${(100 * height) / props.source.height}%`,
+  };
 });
 
-function drawScene() {
-  const c = canvasRef.value;
-  if (!c) return;
-  c.width = original.width;
-  c.height = original.height;
-  const ctx = c.getContext("2d");
-  if (!ctx) return;
-  ctx.putImageData(new ImageData(original.data, original.width, original.height), 0, 0);
-
-  const paintDim = (r: Region) => {
-    ctx.fillStyle = "rgba(15, 23, 42, 0.46)";
-    ctx.fillRect(0, 0, c.width, r.y);
-    ctx.fillRect(0, r.y + r.height, c.width, c.height - r.y - r.height);
-    ctx.fillRect(0, r.y, r.x, r.height);
-    ctx.fillRect(r.x + r.width, r.y, c.width - r.x - r.width, r.height);
-  };
-  paintDim(activeRect.value);
-  if (draft.value) {
-    const d = draft.value;
-    ctx.save();
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = "rgba(139, 92, 246, 0.85)";
-    ctx.lineWidth = Math.max(1.5, c.width / 450);
-    ctx.strokeRect(d.x, d.y, d.width, d.height);
-    ctx.restore();
-  }
-  const r = props.region,
-    lw = Math.max(1.6, c.width / 380);
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = lw * 2.2;
-  ctx.strokeRect(r.x, r.y, r.width, r.height);
-  ctx.strokeStyle = "#7c3aed";
-  ctx.lineWidth = lw;
-  ctx.strokeRect(r.x, r.y, r.width, r.height);
-
-  const hs = Math.max(3, c.width / 160);
-  ctx.fillStyle = "#7c3aed";
-  for (const [hx, hy] of [
-    [r.x, r.y],
-    [r.x + r.width, r.y],
-    [r.x, r.y + r.height],
-    [r.x + r.width, r.y + r.height],
-  ])
-    ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
-}
-
-watch([canvasRef, () => props.region, draft], drawScene, { deep: true, flush: "post" });
-onMounted(drawScene);
-
+onMounted(() => canvas.value?.getContext("2d")?.putImageData(props.source, 0, 0));
 function position(event: PointerEvent) {
-  const rect = canvasRef.value?.getBoundingClientRect();
+  const rect = canvas.value?.getBoundingClientRect();
   if (!rect?.width || !rect?.height) return null;
+  const { width: w, height: h } = props.source;
   return {
-    x: Math.max(
-      0,
-      Math.min(
-        original.width,
-        Math.round(((event.clientX - rect.left) * original.width) / rect.width),
-      ),
-    ),
-    y: Math.max(
-      0,
-      Math.min(
-        original.height,
-        Math.round(((event.clientY - rect.top) * original.height) / rect.height),
-      ),
-    ),
+    x: Math.max(0, Math.min(w, Math.round(((event.clientX - rect.left) * w) / rect.width))),
+    y: Math.max(0, Math.min(h, Math.round(((event.clientY - rect.top) * h) / rect.height))),
   };
 }
 function onDown(event: PointerEvent) {
-  if (props.active || event.button !== 0) return;
+  if (props.active || gesture || event.button !== 0) return;
   const p = position(event);
   if (!p) return;
-  const r = props.region,
-    inside = p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-  gesture = inside
-    ? { kind: "move", ox: p.x - r.x, oy: p.y - r.y, pointerId: event.pointerId }
-    : { kind: "draw", sx: p.x, sy: p.y, pointerId: event.pointerId };
-  if (gesture.kind === "draw") draft.value = { x: p.x, y: p.y, width: 0, height: 0 };
-  else draft.value = { ...r };
-  canvasRef.value?.setPointerCapture(event.pointerId);
+  gesture = { ...p, pointerId: event.pointerId };
+  canvas.value?.setPointerCapture(event.pointerId);
   event.preventDefault();
 }
 function onMove(event: PointerEvent) {
-  if (!gesture || !draft.value) return;
+  if (props.active || gesture?.pointerId !== event.pointerId) return;
   const p = position(event);
-  if (!p) return;
-  if (gesture.kind === "draw") {
-    const { sx, sy } = gesture;
-    draft.value = {
-      x: Math.min(sx, p.x),
-      y: Math.min(sy, p.y),
-      width: Math.abs(p.x - sx),
-      height: Math.abs(p.y - sy),
-    };
-  } else {
-    const { width, height } = props.region;
-    draft.value = {
-      x: Math.max(0, Math.min(original.width - width, p.x - gesture.ox)),
-      y: Math.max(0, Math.min(original.height - height, p.y - gesture.oy)),
-      width,
-      height,
-    };
-  }
+  if (p) draft.value = dragRegion(props.source, props.region, gesture, p);
 }
 function onUp(event: PointerEvent) {
-  if (!gesture) return;
+  if (gesture?.pointerId !== event.pointerId) return;
   onMove(event);
-  if (draft.value && draft.value.width >= 2 && draft.value.height >= 2)
+  if (!props.active && draft.value && draft.value.width >= 2 && draft.value.height >= 2)
     emit("update:region", { ...draft.value });
-  gesture = undefined;
-  draft.value = null;
-  canvasRef.value?.releasePointerCapture(event.pointerId);
+  onCancel(event);
+  canvas.value?.releasePointerCapture(event.pointerId);
 }
-function onCancel() {
+function onCancel(event: PointerEvent) {
+  if (gesture?.pointerId !== event.pointerId) return;
   gesture = undefined;
   draft.value = null;
 }
 function onFieldChange(key: keyof Region, event: Event) {
-  const raw = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(raw)) return;
-  const next = { ...props.region, [key]: Math.round(raw) };
-  next.x = Math.max(0, Math.min(original.width - 2, next.x));
-  next.y = Math.max(0, Math.min(original.height - 2, next.y));
-  next.width = Math.max(2, Math.min(original.width - next.x, next.width));
-  next.height = Math.max(2, Math.min(original.height - next.y, next.height));
+  const field = event.target as HTMLInputElement;
+  const raw = field.valueAsNumber;
+  const next = { ...props.region };
+  if (Number.isFinite(raw)) next[key] = Math.round(raw);
+  next.x = Math.max(0, Math.min(props.source.width - 2, next.x));
+  next.y = Math.max(0, Math.min(props.source.height - 2, next.y));
+  next.width = Math.max(2, Math.min(props.source.width - next.x, next.width));
+  next.height = Math.max(2, Math.min(props.source.height - next.y, next.height));
+  field.value = String(next[key]);
   emit("update:region", next);
 }
 function autoCrop() {
-  emit("update:region", detectBorder(original));
+  const { width, height, data } = props.source;
+  emit("update:region", detectBorder({ width, height, data }));
 }
 function resetCrop() {
-  emit("update:region", { x: 0, y: 0, width: original.width, height: original.height });
+  emit("update:region", { x: 0, y: 0, width: props.source.width, height: props.source.height });
 }
 </script>
 
 <template>
-  <div class="space-y-2.5">
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-      <span class="font-medium text-ink">{{ summary }}</span>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          class="px-2 py-1 rounded border border-gold-line bg-white/70 text-ink hover:border-violet-400 disabled:opacity-50"
-          :disabled="active"
-          @click="autoCrop"
-        >
-          检测留边
-        </button>
-        <button
-          type="button"
-          class="px-2 py-1 rounded border border-gold-line bg-white/70 text-ink hover:border-violet-400 disabled:opacity-50"
-          :disabled="active"
-          @click="resetCrop"
-        >
-          全图
-        </button>
-        <button
-          type="button"
-          class="px-2 py-1 rounded border transition-colors"
-          :class="
-            zoom
-              ? 'border-violet-500 bg-violet-50 text-violet-700'
-              : 'border-gold-line bg-white/70 text-ink hover:border-violet-400'
-          "
-          @click="zoom = !zoom"
-        >
-          {{ zoom ? "适应宽度" : "1:1 放大" }}
-        </button>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <div class="g-stage relative min-h-[256px] flex-1 @min-[760px]:min-h-[340px]">
+      <div ref="viewport" class="absolute inset-4 flex overflow-auto">
+        <div class="relative m-auto shrink-0 overflow-hidden" :style="canvasStyle">
+          <canvas
+            ref="canvas"
+            :width="source.width"
+            :height="source.height"
+            class="block size-full touch-none select-none"
+            :class="active ? 'cursor-wait' : 'cursor-crosshair'"
+            aria-label="混淆图有效区域，可拖动框选或在下方输入坐标"
+            @pointerdown="onDown"
+            @pointermove="onMove"
+            @pointerup="onUp"
+            @pointercancel="onCancel"
+            @lostpointercapture="onCancel"
+          ></canvas>
+          <div
+            class="pointer-events-none absolute border-2 border-[var(--g-accent)] ring-1 ring-inset ring-white/90 shadow-[0_0_0_100vmax_rgb(8_23_39_/_0.52)]"
+            :style="selectionStyle"
+          ></div>
+        </div>
       </div>
     </div>
-
     <div
-      class="relative border border-gold-line rounded-lg bg-slate-900/5 overflow-auto flex"
-      :class="
-        zoom
-          ? 'h-[clamp(200px,30vh,360px)] justify-start items-start'
-          : 'h-[clamp(180px,25vh,300px)] justify-center items-center'
-      "
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--g-line)] px-3 py-3"
     >
-      <canvas
-        ref="canvasRef"
-        class="touch-none select-none cursor-crosshair"
-        :class="zoom ? 'max-w-none max-h-none' : 'max-w-full max-h-full object-contain'"
-        :style="
-          zoom
-            ? {
-                width: `${source.width}px`,
-                height: `${source.height}px`,
-                imageRendering: 'pixelated',
-              }
-            : undefined
-        "
-        @pointerdown="onDown"
-        @pointermove="onMove"
-        @pointerup="onUp"
-        @pointercancel="onCancel"
-      ></canvas>
-    </div>
-
-    <div class="grid grid-cols-4 gap-2">
-      <label v-for="f in fields" :key="f.key" class="text-xs text-ink-dim">
-        {{ f.label }}
-        <input
-          type="number"
-          step="1"
-          :value="region[f.key]"
-          :disabled="active"
-          class="mt-0.5 block w-full px-2 py-1 border border-gold-line rounded bg-white/80 text-ink disabled:opacity-50"
-          @change="onFieldChange(f.key, $event)"
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="g-btn" :disabled="active" @click="autoCrop">
+          <Crop />检测留边
+        </button>
+        <button type="button" class="g-btn" :disabled="active" @click="resetCrop">
+          <Expand />全图
+        </button>
+        <button type="button" class="g-btn" :aria-pressed="zoom" @click="zoom = !zoom">
+          <Scan v-if="zoom" /><ZoomIn v-else />{{ zoom ? "适应" : "1:1" }}
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <label
+          v-for="field in fields"
+          :key="field.key"
+          class="flex items-center gap-1.5 text-xs text-[var(--g-muted)]"
         >
-      </label>
+          {{ field.label }}
+          <input
+            type="number"
+            step="1"
+            :value="selection[field.key]"
+            :disabled="active"
+            class="g-field !w-14 !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            @change="onFieldChange(field.key, $event)"
+          >
+        </label>
+      </div>
     </div>
-    <p class="text-[11px] leading-relaxed text-ink-dim">
-      压暗区默认按缺失补白。拖空白处重画范围，拖框内移动位置；不用卡像素边界，容差会自动微调。
+    <p class="px-3 pb-3 text-xs leading-5 text-[var(--g-muted)]">
+      已裁好的图片保留全图。拖动框选混淆图，拖框内移动，拖框外重画。
     </p>
   </div>
 </template>

@@ -81,8 +81,8 @@ defineExpose({ focusTitle: () => title.value?.focus() });
       >
         <component :is="artifact.kind === 'json' ? Braces : Eye" :size="15" aria-hidden="true" />
         {{
-          artifact.kind === "json"
-            ? "预览 JSON"
+          artifact.kind === "file" || artifact.kind === "json" || artifact.kind === "html"
+            ? "预览文本"
             : artifact.kind === "svg"
               ? "预览 SVG"
               : artifact.kind === "video"

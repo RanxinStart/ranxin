@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
 import axios, { type AxiosAdapter } from "axios";
+import { effectScope } from "vue";
 import { login, logout, sessionVersion } from "../src/auth/useAuth";
 import { apiClient } from "../src/composables/useApi";
+import { fetchSavedPng } from "../src/tools/GilbertObfuscator/api";
 import {
+  filterSavedImages,
   isGalleryPreviewUnavailable,
   parseSavedImage,
   parseSavedImages,
   parseSavedImageUpload,
   requireSavedImageRemoval,
+  savedImageTime,
 } from "../src/tools/GilbertObfuscator/composables/savedImageRecords";
 import { useGilbertImages } from "../src/tools/GilbertObfuscator/composables/useGilbertImages";
 
@@ -71,6 +75,91 @@ test("非法图片字段、危险URL和错误日期均被拒绝", () => {
   expect(() => parseSavedImage({ ...record, cos_url: "javascript:alert(1)" })).toThrow();
   expect(() => parseSavedImages([{ ...record, size_bytes: undefined }])).toThrow();
   expect(() => parseSavedImage({ ...record, created_at: "Invalid Date" })).toThrow();
+});
+
+test("图库支持文件名、常用尺寸写法与本地显示时间搜索", () => {
+  const list = [record, { ...record, filename: "B.png", width: 320 }];
+  for (const query of ["A.PNG", "160 × 120", "160x120", " 160 X 120 "])
+    expect(filterSavedImages(list, query)).toEqual([record]);
+  expect(filterSavedImages(list, savedImageTime(record.created_at))).toEqual(list);
+  expect(filterSavedImages(list, "  ")).toBe(list);
+  expect(filterSavedImages(list, "missing")).toEqual([]);
+});
+
+test("打开与下载使用 PNG 原始字节，不携带凭证，拒绝异常响应与过期会话", async () => {
+  const oldFetch = globalThis.fetch;
+  const bytes = Uint8Array.fromBase64(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7ZkAAAAASUVORK5CYII=",
+  );
+  let response = new Response(bytes);
+  const controller = new AbortController();
+  globalThis.fetch = Object.assign(
+    async (url: string | URL | Request, init?: RequestInit) => {
+      expect(url).toBe(record.cos_url);
+      expect(init?.credentials).toBe("omit");
+      expect(init?.redirect).toBe("error");
+      expect(init?.signal).toBe(controller.signal);
+      return response;
+    },
+    { preconnect: oldFetch.preconnect },
+  );
+  try {
+    const file = await fetchSavedPng(record, controller.signal);
+    expect(file.name).toBe(record.filename);
+    expect(file.type).toBe("image/png");
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+    response = new Response("<html>", { headers: { "Content-Type": "image/png" } });
+    await expect(fetchSavedPng(record, controller.signal)).rejects.toThrow("PNG");
+    response = new Response(null, { status: 404 });
+    await expect(fetchSavedPng(record, controller.signal)).rejects.toThrow("404");
+    response = new Response(null, { headers: { "Content-Length": String(61 * 1024 * 1024) } });
+    await expect(fetchSavedPng(record, controller.signal)).rejects.toThrow("60 MB");
+    response = new Response(bytes);
+    const pending = fetchSavedPng(record, controller.signal);
+    logout();
+    await expect(pending).rejects.toThrow("身份已改变");
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test("会话切换会清空图库，过期请求不能覆盖新列表", async () => {
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const oldAdapter = apiClient.defaults.adapter;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location: { origin: "https://fixture.invalid" } },
+  });
+  const scope = effectScope();
+  const gallery = scope.run(useGilbertImages);
+  const pending = Promise.withResolvers<(typeof record)[]>();
+  const started = Promise.withResolvers<void>();
+  let data = Promise.resolve([record]);
+  apiClient.defaults.adapter = async (config) => {
+    if (data === pending.promise) started.resolve();
+    return { config, status: 200, statusText: "OK", headers: {}, data: await data };
+  };
+  try {
+    if (!gallery) throw new Error("创建图库失败");
+    await gallery.refresh();
+    expect(gallery.images.value).toEqual([record]);
+    data = pending.promise;
+    const oldRefresh = gallery.refresh();
+    await started.promise;
+    const next = { ...record, id: "new" };
+    data = Promise.resolve([next]);
+    logout();
+    expect(gallery.images.value).toEqual([]);
+    await gallery.refresh();
+    pending.resolve([record]);
+    await oldRefresh;
+    expect(gallery.images.value).toEqual([next]);
+  } finally {
+    scope.stop();
+    apiClient.defaults.adapter = oldAdapter;
+    if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
 
 test("隔离预览重试不能瞬时解禁；只有取得有效云端列表才启用保存", async () => {

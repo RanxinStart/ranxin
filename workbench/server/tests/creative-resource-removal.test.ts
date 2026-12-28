@@ -343,3 +343,101 @@ test.skipIf(process.platform !== "win32")(
     expect(readFileSync(f.artifact, "utf8")).toBe("replaced bytes");
   },
 );
+function registerHistoricalYaml(f: ReturnType<typeof setup>) {
+  const m = f.metadata();
+  const paths = ["attachments/old-1.yaml", "attachments/old-2.yaml", "attachments/old-3.yaml"];
+  mkdirSync(join(f.dir, "attachments"), { recursive: true });
+  for (const [i, path] of paths.entries()) {
+    writeFileSync(join(f.dir, path), 'reference: "../images/花饰 大图.png"');
+    m.artifacts.push({ ...main, id: `a-9${i}`, path, status: "archived" });
+  }
+  writeFileSync(f.manifestFile, JSON.stringify(m));
+  return paths;
+}
+
+test("historical YAML references are warnings rather than live dependencies", async () => {
+  const f = setup();
+  const paths = registerHistoricalYaml(f);
+  unlinkSync(f.artifact);
+  const plan = await previewArtifactRemoval(f.root, "home", main.id, "missing");
+  expect(plan.historicalReferences).toEqual(paths);
+  await applyArtifactRemoval(f.root, "home", main.id, "missing", plan.revision);
+  expect(f.metadata().artifacts.map(({ id }) => id)).not.toContain(main.id);
+  for (const path of paths) {
+    expect(readFileSync(join(f.dir, path), "utf8")).toBe('reference: "../images/花饰 大图.png"');
+  }
+});
+
+test("three historical references never hide a current direct or indirect dependency", async () => {
+  const f = setup();
+  const paths = registerHistoricalYaml(f);
+  unlinkSync(f.artifact);
+  const plan = await previewArtifactRemoval(f.root, "home", main.id, "missing");
+  expect(plan.historicalReferences).toEqual(paths);
+  // A current HTML page using a historical configuration keeps its asset live.
+  writeFileSync(f.page, '<script>fetch("../../attachments/old-1.yaml")</script>');
+  await expect(
+    applyArtifactRemoval(f.root, "home", main.id, "missing", plan.revision),
+  ).rejects.toThrow(/正式展示\.html/);
+  writeFileSync(f.page, '<img src="../../images/花饰%20大图.png">');
+  await expect(previewArtifactRemoval(f.root, "home", main.id, "missing")).rejects.toThrow(
+    /正式展示\.html/,
+  );
+  expect(f.metadata().artifacts.map(({ id }) => id)).toContain(main.id);
+});
+
+test("an unregistered or currently selected YAML source remains protected", async () => {
+  const f = setup();
+  const paths = registerHistoricalYaml(f);
+  unlinkSync(f.artifact);
+  const extra = join(f.dir, "live.yaml");
+  writeFileSync(extra, 'file: "images/花饰 大图.png"');
+  await expect(previewArtifactRemoval(f.root, "home", main.id, "missing")).rejects.toThrow(
+    /live\.yaml/,
+  );
+  unlinkSync(extra);
+  const m = f.metadata();
+  const path = paths[0]!;
+  m.artifacts.find((entry) => entry.path === path)!.status = "selected";
+  writeFileSync(f.manifestFile, JSON.stringify(m));
+  await expect(previewArtifactRemoval(f.root, "home", main.id, "missing")).rejects.toThrow(
+    /old-1\.yaml/,
+  );
+});
+
+test.skipIf(process.platform !== "win32")(
+  "historical references permit explicitly confirmed recycle and preserve history",
+  async () => {
+    const f = setup();
+    const paths = registerHistoricalYaml(f);
+    const plan = await previewArtifactRemoval(f.root, "home", main.id, "recycle");
+    expect(plan.historicalReferences).toEqual(paths);
+    expect(existsSync(f.artifact)).toBe(true);
+    await applyArtifactRemoval(f.root, "home", main.id, "recycle", plan.revision, async (file) => {
+      renameSync(file, f.recycle);
+    });
+    expect(readFileSync(f.recycle, "utf8")).toBe("picture bytes");
+    expect(f.metadata().events.at(-1)?.action).toBe("artifact-recycled");
+    for (const path of paths) expect(existsSync(join(f.dir, path))).toBe(true);
+  },
+);
+
+test("explicit historical group permits selected old YAML but preserves live paths", async () => {
+  const f = setup();
+  const paths = registerHistoricalYaml(f);
+  const m = f.metadata();
+  const old = m.artifacts.find((item) => item.path === paths[0])!;
+  old.status = "selected";
+  writeFileSync(f.manifestFile, JSON.stringify(m));
+  const view = JSON.parse(readFileSync(f.view, "utf8"));
+  view.groups.push({ id: "history", title: "历版", referenceMode: "historical" });
+  view.resources.push({ artifactId: old.id, groupId: "history" });
+  writeFileSync(f.view, JSON.stringify(view));
+  unlinkSync(f.artifact);
+  const plan = await previewArtifactRemoval(f.root, "home", main.id, "missing");
+  expect(plan.historicalReferences).toEqual(paths);
+  writeFileSync(f.page, '<script>fetch("../../attachments/old-1.yaml")</script>');
+  await expect(previewArtifactRemoval(f.root, "home", main.id, "missing")).rejects.toThrow(
+    /正式展示\.html/,
+  );
+});

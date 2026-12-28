@@ -172,6 +172,13 @@ export async function revealArtifact(projectId: string, artifactId: string): Pro
   );
 }
 
+export async function revealProjectDirectory(
+  projectId: string,
+  artifactIds: string[],
+): Promise<void> {
+  await client.post(`/projects/${encodeURIComponent(projectId)}/reveal-directory`, { artifactIds });
+}
+
 export async function fetchArtifactSource(url: string, signal: AbortSignal): Promise<string> {
   const limit = 512 * 1024;
   const response = await fetch(url, { signal });
@@ -229,6 +236,7 @@ export interface CreativeRemovalPreview {
   path: string;
   title: string;
   selected: boolean;
+  historicalReferences?: string[];
   mode: CreativeRemovalMode;
   revision: string;
 }

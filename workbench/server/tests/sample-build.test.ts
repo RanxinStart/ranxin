@@ -50,7 +50,9 @@ test("only a successful registered sample build changes its preview status; roll
     const preview = async (path: string) => {
       const r = await fetch(origin + "/files/" + path + "?preview=desktop");
       expect(r.status).toBe(200);
-      expect(r.headers.get("content-security-policy")).toContain("connect-src 'none'");
+      expect(r.headers.get("content-security-policy")).toContain(
+        "connect-src http: https: ws: wss:",
+      );
       return r.text();
     };
     expect(await read()).toBeNull();

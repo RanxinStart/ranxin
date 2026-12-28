@@ -1,19 +1,9 @@
 <script setup lang="ts">
-import { Loader2, ScanSearch } from "@lucide/vue";
-import { computed } from "vue";
-import type { useScreenshotSearch } from "../composables/useScreenshotSearch";
-import type { Region } from "../screenshotRecovery";
-import ScreenshotRegionPicker from "./ScreenshotRegionPicker.vue";
+import { ArrowLeft, ScanSearch, SlidersHorizontal } from "@lucide/vue";
+import type { useScreenshotSearch } from "@/tools/GilbertObfuscator/composables/useScreenshotSearch";
 
-const props = defineProps<{
-  store: ReturnType<typeof useScreenshotSearch>;
-  source: ImageData;
-  region: Region;
-}>();
-const emit = defineEmits<{
-  "update:region": [region: Region];
-  start: [];
-}>();
+const props = defineProps<{ store: ReturnType<typeof useScreenshotSearch> }>();
+const emit = defineEmits<{ start: []; back: [] }>();
 const {
   useScale,
   useCrop,
@@ -26,149 +16,156 @@ const {
   rounds,
   padding,
   busy,
+  candidates,
+  dirty,
 } = props.store;
+const edges = [
+  { key: "left", label: "左" },
+  { key: "top", label: "上" },
+  { key: "right", label: "右" },
+  { key: "bottom", label: "下" },
+] as const;
 
-const fieldCls = "w-full px-2 py-1 border border-gold-line rounded bg-white/85 text-ink text-xs";
-const compactFieldCls =
-  "w-16 shrink-0 px-1.5 py-1 border border-gold-line rounded bg-white/85 text-ink text-xs text-center";
-const labelCls = "text-xs text-ink-dim";
-const numAttrs = (min: number, max: number, compact = false) =>
-  computed(() => ({
-    type: "number" as const,
-    min,
-    max,
-    step: 1,
-    disabled: busy.value,
-    class: compact ? compactFieldCls : fieldCls,
-  }));
-const sizeAttrs = numAttrs(2, 6000),
-  padAttrs = numAttrs(0, 512),
-  maxPadAttrs = numAttrs(0, 64, true),
-  marginAttrs = numAttrs(0, 24, true),
-  roundAttrs = numAttrs(1, 50, true);
-
-const targetDims = [
-  { label: "原始宽", model: targetWidth },
-  { label: "原始高", model: targetHeight },
-];
-const edges = ["left", "top", "right", "bottom"] as const;
-const edgeLabels: Record<(typeof edges)[number], string> = {
-  left: "左",
-  top: "上",
-  right: "右",
-  bottom: "下",
-};
-const trackCls = (on: boolean) =>
-  `relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${on ? "bg-violet-600" : "bg-slate-300"}`;
-const thumbCls = (on: boolean) =>
-  `inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${on ? "translate-x-4" : "translate-x-0.5"}`;
-
-function onEdgeInput(key: (typeof edges)[number], event: Event) {
-  const v = Number((event.target as HTMLInputElement).value);
-  if (Number.isFinite(v))
-    padding.value = { ...padding.value, [key]: Math.max(0, Math.min(512, Math.round(v))) };
+function onEdgeChange(key: (typeof edges)[number]["key"], event: Event) {
+  const field = event.target as HTMLInputElement;
+  const value = Math.max(0, Math.min(512, Math.round(field.valueAsNumber || 0)));
+  field.value = String(value);
+  padding.value[key] = value;
 }
-function onRegion(region: Region) {
-  emit("update:region", region);
+function limit(field: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, Math.round(field || min)));
 }
 </script>
 
 <template>
-  <div class="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3 items-stretch">
-    <div class="rounded-xl border border-gold-line bg-white/60 p-2.5">
-      <ScreenshotRegionPicker
-        :source="source"
-        :region="region"
-        :active="busy"
-        @update:region="onRegion"
-      />
-    </div>
-
-    <div class="flex flex-col justify-between gap-2.5 text-sm text-ink">
-      <div class="grid sm:grid-cols-2 gap-2.5 items-start">
-        <div class="rounded-xl border border-gold-line bg-white/65 p-3 space-y-2">
-          <label class="flex items-center justify-between gap-2 cursor-pointer">
-            <span class="font-medium text-xs sm:text-sm">缩放还原</span>
-            <input v-model="useScale" type="checkbox" class="sr-only" :disabled="busy">
-            <span :class="trackCls(useScale)"><span :class="thumbCls(useScale)"></span></span>
-          </label>
-          <p class="text-[11px] text-ink-dim">自动识别缩放并逆采样，可与缺边同时开。</p>
-          <label class="flex items-center gap-2 text-xs text-ink-dim">
-            <input v-model="manualTarget" type="checkbox" :disabled="busy">
-            指定原始宽高（选填）
-          </label>
-          <div v-if="manualTarget" class="grid grid-cols-2 gap-2">
-            <label v-for="d in targetDims" :key="d.label" :class="labelCls">
-              {{ d.label }}
-              <input v-model.number="d.model.value" v-bind="sizeAttrs">
-            </label>
-          </div>
+  <header
+    class="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[var(--g-line)] px-4 py-2"
+  >
+    <h3 class="flex items-center gap-2 text-[15px] font-semibold">
+      <SlidersHorizontal class="size-4 text-[var(--g-accent)]" />搜寻参数
+    </h3>
+    <button v-if="candidates.length" type="button" class="g-btn" @click="emit('back')">
+      <ArrowLeft />返回候选
+    </button>
+  </header>
+  <form class="flex flex-1 flex-col text-[13px]" @submit.prevent="emit('start')">
+    <fieldset :disabled="busy" class="min-w-0 divide-y divide-[var(--g-line)]">
+      <section class="space-y-3 p-4">
+        <label class="flex cursor-pointer items-center justify-between gap-2 font-medium">
+          缩放还原
+          <input v-model="useScale" type="checkbox" class="size-4 accent-[var(--g-accent)]">
+        </label>
+        <p class="text-xs leading-5 text-[var(--g-muted)]">仅裁剪时可关闭，截图缩放过时开启。</p>
+        <label class="flex cursor-pointer items-center gap-2">
+          <input v-model="manualTarget" type="checkbox" class="size-4 accent-[var(--g-accent)]">
+          指定原始尺寸
+        </label>
+        <div v-if="manualTarget" class="flex items-center gap-2">
+          <input
+            v-model.number="targetWidth"
+            type="number"
+            min="2"
+            max="6000"
+            required
+            aria-label="原始宽度"
+            class="g-field min-w-0 flex-1"
+          >
+          <span class="text-[var(--g-muted)]">×</span>
+          <input
+            v-model.number="targetHeight"
+            type="number"
+            min="2"
+            max="6000"
+            required
+            aria-label="原始高度"
+            class="g-field min-w-0 flex-1"
+          >
+          <span class="text-xs text-[var(--g-muted)]">px</span>
         </div>
+      </section>
 
-        <div class="rounded-xl border border-gold-line bg-white/65 p-3 space-y-2">
-          <label class="flex items-center justify-between gap-2 cursor-pointer">
-            <span class="font-medium text-xs sm:text-sm">缺边补偿（补白点）</span>
-            <input v-model="useCrop" type="checkbox" class="sr-only" :disabled="busy">
-            <span :class="trackCls(useCrop)"><span :class="thumbCls(useCrop)"></span></span>
+      <section class="space-y-3 p-4">
+        <label class="flex cursor-pointer items-center justify-between gap-2 font-medium">
+          缺边补偿
+          <input v-model="useCrop" type="checkbox" class="size-4 accent-[var(--g-accent)]">
+        </label>
+        <template v-if="useCrop">
+          <label class="flex cursor-pointer items-center gap-2">
+            <input v-model="fixedPadding" type="checkbox" class="size-4 accent-[var(--g-accent)]">
+            手动填写四边缺失像素
           </label>
-          <template v-if="useCrop">
-            <label class="flex items-center gap-2 text-xs text-ink-dim">
-              <input v-model="fixedPadding" type="checkbox" :disabled="busy">
-              固定四边缺失像素（大缺边推荐）
-            </label>
-            <div v-if="fixedPadding" class="grid grid-cols-4 gap-1.5">
-              <label v-for="e in edges" :key="e" :class="labelCls">
-                {{ edgeLabels[e] }}
-                <input :value="padding[e]" v-bind="padAttrs" @input="onEdgeInput(e, $event)">
-              </label>
-            </div>
-            <label v-else class="flex items-center gap-2 text-xs text-ink-dim">
-              <span class="shrink-0">每轴最多缺失</span>
-              <input v-model.number="maxPadding" v-bind="maxPadAttrs">
-              <span class="shrink-0">px</span>
-            </label>
-            <p class="text-[11px] text-ink-dim">自动建议 16px 内；缺失处默认补不透明白色。</p>
-          </template>
-          <p v-else class="text-[11px] text-ink-dim">已关闭缺边补偿，按框选范围直接还原。</p>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-gold-line bg-white/70 px-3 py-2.5 space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div class="flex flex-wrap items-center gap-4 text-xs text-ink-dim">
-            <label class="flex items-center gap-2">
-              <span class="shrink-0">边缘容差</span>
-              <input v-model.number="margin" v-bind="marginAttrs">
-              <span>px</span>
-            </label>
-            <label class="flex items-center gap-2">
-              <span class="shrink-0">搜寻轮数</span>
-              <input v-model.number="rounds" v-bind="roundAttrs">
-            </label>
-            <span class="text-[11px] text-ink-dim/90">容差允许框多/框少几像素</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              v-if="busy"
-              type="button"
-              class="px-3 py-2 rounded-lg border border-gold-line bg-white text-xs text-ink hover:bg-slate-50"
-              @click="store.stop(false)"
+          <div v-if="fixedPadding" class="flex items-center gap-2">
+            <label
+              v-for="edge in edges"
+              :key="edge.key"
+              class="flex min-w-0 flex-1 flex-col gap-1 text-xs text-[var(--g-muted)]"
             >
-              停止
-            </button>
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50 transition-colors"
-              :disabled="busy"
-              @click="emit('start')"
-            >
-              <Loader2 v-if="busy" class="w-4 h-4 animate-spin" />
-              <ScanSearch v-else class="w-4 h-4" />
-              {{ busy ? "搜寻中…" : "开始截图搜寻" }}
-            </button>
+              {{ edge.label }}
+              <input
+                type="number"
+                min="0"
+                max="512"
+                :value="padding[edge.key]"
+                class="g-field w-full !px-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                @change="onEdgeChange(edge.key, $event)"
+              >
+            </label>
           </div>
+          <label v-else class="flex items-center justify-between gap-2">
+            每轴两侧合计上限
+            <span class="flex items-center gap-2">
+              <input
+                v-model.number="maxPadding"
+                type="number"
+                min="0"
+                max="64"
+                class="g-field !w-18"
+                @change="maxPadding = limit(maxPadding, 0, 64)"
+              >
+              <span class="text-xs text-[var(--g-muted)]">px</span>
+            </span>
+          </label>
+          <p class="text-xs leading-5 text-[var(--g-muted)]">
+            <template v-if="!fixedPadding">左右、上下分别合计，默认 16，最高 64 px。</template>
+            裁掉的像素无法找回，可补白或插值。
+          </p>
+        </template>
+      </section>
+      <section class="space-y-3 p-4">
+        <div class="flex gap-3">
+          <label class="flex min-w-0 flex-1 flex-col gap-1.5">
+            边缘容差 (px)
+            <input
+              v-model.number="margin"
+              type="number"
+              min="0"
+              max="24"
+              class="g-field w-full"
+              @change="margin = limit(margin, 0, 24)"
+            >
+          </label>
+          <label class="flex min-w-0 flex-1 flex-col gap-1.5">
+            搜寻轮数
+            <input
+              v-model.number="rounds"
+              type="number"
+              min="1"
+              max="50"
+              class="g-field w-full"
+              @change="rounds = limit(rounds, 1, 50)"
+            >
+          </label>
         </div>
-      </div>
+        <p class="text-xs leading-5 text-[var(--g-muted)]">
+          容差用于微调选区边缘，轮数按正反双向计算。
+        </p>
+      </section>
+    </fieldset>
+    <div v-if="!busy" class="mt-auto space-y-2 px-4 pb-4">
+      <p v-if="dirty" class="text-xs text-[var(--g-warn)]">参数已修改，重新搜寻后更新候选。</p>
+      <button type="submit" class="g-btn g-primary w-full">
+        <ScanSearch />{{ candidates.length ? "重新搜寻" : "开始截图搜寻" }}
+      </button>
     </div>
-  </div>
+  </form>
 </template>

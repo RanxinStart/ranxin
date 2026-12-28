@@ -6,7 +6,12 @@ use tauri::{
 const LABEL: &str = "web-browser";
 
 fn allowed(url: &Url) -> bool {
-    if !matches!(url.scheme(), "http" | "https")
+    matches!(url.scheme(), "http" | "https") && allowed_network_request(url)
+}
+
+// 网页导航只接收 HTTP(S)，预览发起的网络请求也可以使用 WebSocket。
+pub(super) fn allowed_network_request(url: &Url) -> bool {
+    if !matches!(url.scheme(), "http" | "https" | "ws" | "wss")
         || !url.username().is_empty()
         || url.password().is_some()
     {

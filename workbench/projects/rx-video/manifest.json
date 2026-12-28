@@ -1,0 +1,716 @@
+{
+  "schemaVersion": 1,
+  "id": "rx-video",
+  "title": "视频制作",
+  "status": "draft",
+  "createdAt": "2026-12-26T21:02:50.679Z",
+  "updatedAt": "2026-12-27T13:27:03.269Z",
+  "artifacts": [
+    {
+      "id": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-60s.mp4",
+      "title": "RX 实测短片 · 1080p 分享版",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:20:56.949Z",
+      "sha256": "499bf72e4ee296a01ccf9666fbde0fde5134b7f7a4ff949e3c9efde21ee7bcd9",
+      "bytes": 37930528
+    },
+    {
+      "id": "a-79097a66-519e-49ad-aec6-cea926837994",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-demo.mp4",
+      "title": "RX 实测短片 · 1080p 高码率版",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:20:57.569Z",
+      "sha256": "897af464eee046c1fff4f8ce66e65ae96c458cbd8950d0fb97030b27a11af5c4",
+      "bytes": 158915667
+    },
+    {
+      "id": "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd",
+      "path": "images/历史剪辑/实测短版-60秒/rx-cover.jpg",
+      "title": "RX 短片封面 · 489 行只看 5 行",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:20:58.901Z",
+      "sha256": "a25e57b9f280f5101ed9574f925eafff7abb8df34f2a00fe51121f1b32a6e418",
+      "bytes": 762240
+    },
+    {
+      "id": "a-1907ac36-daae-401f-9b37-1667e04e668b",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-zh.srt",
+      "title": "RX 短片 · 中文字幕",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:20:59.141Z",
+      "sha256": "d265d39e2eaa2b179144adf2133c75ea449b61977ccc785ee0ca6b726707e251",
+      "bytes": 1466
+    },
+    {
+      "id": "a-7709e2f6-26a6-4165-8495-17344155c825",
+      "path": "attachments/历史剪辑/实测短版-60秒/voice-edit.wav",
+      "title": "RX 短片 · 茉莉旁白分轨",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:20:59.372Z",
+      "sha256": "4959b5d75194eca1e1be6b2ca1beb76d816af006a2e8a6ff32cae50393f99b48",
+      "bytes": 5760044
+    },
+    {
+      "id": "a-5443f4d9-1b72-4601-bbce-9a6a54e84349",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-voice.wav",
+      "title": "完整版 · 茉莉旁白分轨",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:37:30.774Z",
+      "sha256": "d4e48adc228ac3d733954d124244179d3f0d0235151f2083a89e4166bbf8cbda",
+      "bytes": 14054444
+    },
+    {
+      "id": "a-78e3b565-b3fa-41b3-a6c7-356bc643d334",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-zh.srt",
+      "title": "完整版 · 独立中文字幕",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:37:31.197Z",
+      "sha256": "5fb74547526dba425a642635355ed0b59dff49ad1c87ed9c815523009144459c",
+      "bytes": 3892
+    },
+    {
+      "id": "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2",
+      "path": "images/历史剪辑/两像素完整版-146秒/rx-story-cover.jpg",
+      "title": "完整版封面 · 只改两个像素，Token 去哪了？",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:37:31.419Z",
+      "sha256": "04cd3940953385ae095548d7776100b2940b223e26a636c3e6b511854e3e077d",
+      "bytes": 876743
+    },
+    {
+      "id": "a-55469df9-f458-4a5c-b4ef-d61b31b9b559",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-hq.mp4",
+      "title": "RX 完整版 · 1080p 高码率",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:37:32.261Z",
+      "sha256": "39686e1770b6bf4ec9277200e7bb041d70e39d8d945e2334fa5d287e2290a793",
+      "bytes": 407481383
+    },
+    {
+      "id": "a-d7e53154-a3dd-4017-974d-5283bafa85e0",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story.mp4",
+      "title": "RX 完整版 · 只改两个像素，Token 去哪了？",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-26T21:37:37.417Z",
+      "sha256": "511ab19c9816ccbe13f963efa230cab5a90b1cf450fb9cdc2b49c5840539d722",
+      "bytes": 96014540
+    },
+    {
+      "id": "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/labvoice.wav",
+      "title": "新剪版 · 茉莉旁白",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:20:53.549Z",
+      "sha256": "7027e1d35a6fa65454d37dae4a9927dfe05aaf83c3d9b4befc1676536abdaa84",
+      "bytes": 11904044
+    },
+    {
+      "id": "a-9645b513-a724-4f39-b6d1-f0c02fd2a346",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-lab-zh.srt",
+      "title": "新剪版 · 中文字幕",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:20:53.819Z",
+      "sha256": "627dfd1ce2a411e4f97f7b588742706d4d26993345cd45faeb3eda0bb6ad2ce4",
+      "bytes": 4076
+    },
+    {
+      "id": "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca",
+      "path": "images/历史剪辑/双片尾新剪版-124秒/rx-lab-cover.jpg",
+      "title": "新剪版海报 · 我写的工具，白写了？",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:20:53.977Z",
+      "sha256": "e13f3bcd5d95766f4b4225244268497e0ca51e34a38ba65d18ab6093f2a18f0c",
+      "bytes": 998402
+    },
+    {
+      "id": "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-lab-hq.mp4",
+      "title": "我写的工具，白写了？ · 高码率版",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:20:54.288Z",
+      "sha256": "ae14b701bb23d93ccaf35f401f1fe547371f1ed6725933e1b05593f812d5b711",
+      "bytes": 435749794
+    },
+    {
+      "id": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-recut.mp4",
+      "title": "我写的工具，白写了？ · RX 新剪版",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:20:58.110Z",
+      "sha256": "e1f86f6b35bc414ada637a24ea27286cef8b74ea91a46c15056d439d462960c4",
+      "bytes": 78644347
+    },
+    {
+      "id": "a-90e59723-c833-4517-9d04-341de62be219",
+      "path": "attachments/Codex主题版-122秒/rx-codex-voice.wav",
+      "title": "让 Codex 少用 Token · 茉莉旁白",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:40:26.877Z",
+      "sha256": "b0ecad8796ae0bcf76d5b4558cc1cc78ec0ad0c84b89ba6662bcf4d6315ce6ab",
+      "bytes": 11712044
+    },
+    {
+      "id": "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+      "path": "attachments/Codex主题版-122秒/rx-codex-zh.srt",
+      "title": "让 Codex 少用 Token · 中文字幕",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:40:27.177Z",
+      "sha256": "8257224d7468522d50c91ecf8c832a559e427e1331e8402d6ccc7fafc85e4fce",
+      "bytes": 4031
+    },
+    {
+      "id": "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+      "path": "images/Codex主题版-122秒/rx-codex-cover.jpg",
+      "title": "我写的工具，白写了？｜让 Codex 少用 Token · 封面",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:40:27.353Z",
+      "sha256": "4835f2f331dbd7caa0d578339722aaebeed8f99e8d15a1a9f4b1ccba9b0a1e55",
+      "bytes": 1017852
+    },
+    {
+      "id": "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b",
+      "path": "attachments/Codex主题版-122秒/rx-codex-hq.mp4",
+      "title": "我写的工具，白写了？｜让 Codex 少用 Token · 高码率版",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:40:27.834Z",
+      "sha256": "abd1fba5f01b490dc36465d66dbbf5a38124cc2d76e24ef2df54a9e4a22c503b",
+      "bytes": 376759836
+    },
+    {
+      "id": "a-0379b694-0942-42fa-9d4e-e99836bde4cc",
+      "path": "attachments/Codex主题版-122秒/rx-codex.mp4",
+      "title": "我写的工具，白写了？｜让 Codex 少用 Token",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T06:40:32.285Z",
+      "sha256": "7da56acf35c178f1fbf84940a264faf59cc4e113fe0686e9a20af5a499217621",
+      "bytes": 78425086
+    },
+    {
+      "id": "a-9899536a-00e9-4a30-b646-efefb07ce810",
+      "path": "attachments/制作资料/RX-制作源文件.zip",
+      "title": "RX 四版制作资料 · 画面脚本、音轨与文稿",
+      "note": "保留制作时的文件名及引用。复剪需结合分版交付文件和本地工具环境。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T08:03:31.865Z",
+      "sha256": "eb5ad2183051d6b6e536a5debb358c6ff61d1973cda9a19ac68e568a6d0da5f5",
+      "bytes": 126003487
+    },
+    {
+      "id": "a-644a348b-3837-4384-913f-895f0dabf431",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High.mp4",
+      "title": "两座 HTML 海岛 · Kimi K3.2f 与 GPT-6.3 Astra 实录对比",
+      "note": "同一提示词的两件作品展示，按用户指定读取并录制方寸海眼和潮汐油港两份 HTML。用临时副本控制镜头和逐帧取景，剪入分屏、第一人称、特写和原创配乐，44 秒，1080p30。用量由用户提供，Kimi K3.2f 高强度 / WorkBuddy 150 积分，GPT-6.3 Astra High / Codex Plus 5 小时额度的 60%。片名沿用题面潮汐油港，页面标题为潮汐邮港。未改原作，不作评分。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:01.826Z",
+      "sha256": "671e1b2d32cae3e1ff6b773216ef671c15b1b99f2a668e69e4c3044785625304",
+      "bytes": 80216900
+    },
+    {
+      "id": "a-8282be0e-783d-43b6-8536-988f2971a1f6",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-r02.mp4",
+      "title": "同一段提示词，怎么都选了灯塔？｜Kimi 娘 × GPT 娘自评",
+      "note": "原 44 秒海岛对比视频的同题长版，1 分 36 秒，1080p30。以用户提供的图一 Kimi、图二 GPT 为立绘及头像，第一人称自评根据场景细节拟写，收信船班是创作想象。以两份原 HTML 的临时副本逐帧取景，含分屏进出、台阶穿行、海底与屋内特写。原创钢琴、弦乐和水声。Kimi K3.2f 高强度，WorkBuddy 150 积分。GPT-6.3 Astra High，Codex Plus 5 小时额度的 60%。题名沿用潮汐油港，HTML 内标题为潮汐邮港。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:02.094Z",
+      "sha256": "c608b33f7d552a2f2e93439fcda419ea262112b459eccc9df6840c42d628b10f",
+      "bytes": 150273997
+    },
+    {
+      "id": "a-b28d9c5d-1d29-440e-b082-eb2a5df1c74e",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-轻配乐-r03.mp4",
+      "title": "两座海岛 · AI 娘自评轻配乐版（无配音）",
+      "note": "源自 r02，原画面和字幕保持一致，钢琴与低弦降低音量、减轻低频，自评段进一步让出人声空间。96 秒，未含人声。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:02.447Z",
+      "sha256": "60f9babceb08dbe8bf334cd337b8a9f594342cda376b991af9f08e8671264e2f",
+      "bytes": 150274945
+    },
+    {
+      "id": "a-c54f959a-b656-410b-acee-4551c71cfc9f",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼-Kimi娘自评-配音时间轴-r03.srt",
+      "title": "方寸海眼 · Kimi 娘配音时间轴",
+      "note": "r03 自评原文共 11 句。结尾同屏问句建议 Kimi 先说。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:02.715Z",
+      "sha256": "b349912fe9c9102e9ac4759add13ee895e61df120ea6b1f563ca13784e41ecdc",
+      "bytes": 921
+    },
+    {
+      "id": "a-9f0ee864-03a6-4ec0-adc1-4bb909038f45",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/潮汐油港-GPT娘自评-配音时间轴-r03.srt",
+      "title": "潮汐油港 · GPT 娘配音时间轴",
+      "note": "r03 自评原文共 11 句。结尾同屏问句建议 GPT 后说。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:02.837Z",
+      "sha256": "01203174d3d16f30d3cff908dd985e7938bdb4bf16a2f6362ccaab899455fe4f",
+      "bytes": 903
+    },
+    {
+      "id": "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-双声线配音-r04.mp4",
+      "title": "同一段提示词，怎么都选了灯塔？｜Kimi 娘 × GPT 娘双声线配音",
+      "note": "在 r03 轻配乐版上加入小米 MiMo 预置音色自评，Kimi 娘用冰糖，GPT 娘用茉莉。按双方各 11 条自评时间轴剪辑，片尾两人依次接话。沿用原始视频流、两张指定立绘与较轻的背景音乐。自评为依据画面拟写的角色台词。96 秒，1080p30。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T13:27:03.082Z",
+      "sha256": "3f8d4e17021edc81f28f3aaeaa0f70f2e7da525a34b27e76de9ef15cbb7f1fe6",
+      "bytes": 150266489
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-26T21:02:50.679Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-26T21:20:56.998Z",
+      "action": "artifact-registered",
+      "artifactId": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a",
+      "path": "attachments/rx-60s.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "499bf72e4ee296a01ccf9666fbde0fde5134b7f7a4ff949e3c9efde21ee7bcd9"
+    },
+    {
+      "at": "2026-12-26T21:20:57.762Z",
+      "action": "artifact-registered",
+      "artifactId": "a-79097a66-519e-49ad-aec6-cea926837994",
+      "path": "attachments/rx-demo.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "897af464eee046c1fff4f8ce66e65ae96c458cbd8950d0fb97030b27a11af5c4"
+    },
+    {
+      "at": "2026-12-26T21:20:58.902Z",
+      "action": "artifact-registered",
+      "artifactId": "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd",
+      "path": "images/rx-cover.jpg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "a25e57b9f280f5101ed9574f925eafff7abb8df34f2a00fe51121f1b32a6e418"
+    },
+    {
+      "at": "2026-12-26T21:20:59.142Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1907ac36-daae-401f-9b37-1667e04e668b",
+      "path": "attachments/rx-zh.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "d265d39e2eaa2b179144adf2133c75ea449b61977ccc785ee0ca6b726707e251"
+    },
+    {
+      "at": "2026-12-26T21:20:59.381Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7709e2f6-26a6-4165-8495-17344155c825",
+      "path": "attachments/voice-edit.wav",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4959b5d75194eca1e1be6b2ca1beb76d816af006a2e8a6ff32cae50393f99b48"
+    },
+    {
+      "at": "2026-12-26T21:37:30.789Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5443f4d9-1b72-4601-bbce-9a6a54e84349",
+      "path": "attachments/rx-story-voice.wav",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "d4e48adc228ac3d733954d124244179d3f0d0235151f2083a89e4166bbf8cbda"
+    },
+    {
+      "at": "2026-12-26T21:37:31.198Z",
+      "action": "artifact-registered",
+      "artifactId": "a-78e3b565-b3fa-41b3-a6c7-356bc643d334",
+      "path": "attachments/rx-story-zh.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "5fb74547526dba425a642635355ed0b59dff49ad1c87ed9c815523009144459c"
+    },
+    {
+      "at": "2026-12-26T21:37:31.420Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2",
+      "path": "images/rx-story-cover.jpg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "04cd3940953385ae095548d7776100b2940b223e26a636c3e6b511854e3e077d"
+    },
+    {
+      "at": "2026-12-26T21:37:33.131Z",
+      "action": "artifact-registered",
+      "artifactId": "a-55469df9-f458-4a5c-b4ef-d61b31b9b559",
+      "path": "attachments/rx-story-hq.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "39686e1770b6bf4ec9277200e7bb041d70e39d8d945e2334fa5d287e2290a793"
+    },
+    {
+      "at": "2026-12-26T21:37:37.652Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d7e53154-a3dd-4017-974d-5283bafa85e0",
+      "path": "attachments/rx-story.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "511ab19c9816ccbe13f963efa230cab5a90b1cf450fb9cdc2b49c5840539d722"
+    },
+    {
+      "at": "2026-12-27T06:20:53.560Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b",
+      "path": "attachments/labvoice.wav",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "7027e1d35a6fa65454d37dae4a9927dfe05aaf83c3d9b4befc1676536abdaa84"
+    },
+    {
+      "at": "2026-12-27T06:20:53.819Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9645b513-a724-4f39-b6d1-f0c02fd2a346",
+      "path": "attachments/rx-lab-zh.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "627dfd1ce2a411e4f97f7b588742706d4d26993345cd45faeb3eda0bb6ad2ce4"
+    },
+    {
+      "at": "2026-12-27T06:20:53.979Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca",
+      "path": "images/rx-lab-cover.jpg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e13f3bcd5d95766f4b4225244268497e0ca51e34a38ba65d18ab6093f2a18f0c"
+    },
+    {
+      "at": "2026-12-27T06:20:54.678Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a",
+      "path": "attachments/rx-lab-hq.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ae14b701bb23d93ccaf35f401f1fe547371f1ed6725933e1b05593f812d5b711"
+    },
+    {
+      "at": "2026-12-27T06:20:58.185Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c",
+      "path": "attachments/rx-recut.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e1f86f6b35bc414ada637a24ea27286cef8b74ea91a46c15056d439d462960c4"
+    },
+    {
+      "at": "2026-12-27T06:40:26.889Z",
+      "action": "artifact-registered",
+      "artifactId": "a-90e59723-c833-4517-9d04-341de62be219",
+      "path": "attachments/rx-codex-voice.wav",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b0ecad8796ae0bcf76d5b4558cc1cc78ec0ad0c84b89ba6662bcf4d6315ce6ab"
+    },
+    {
+      "at": "2026-12-27T06:40:27.177Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+      "path": "attachments/rx-codex-zh.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "8257224d7468522d50c91ecf8c832a559e427e1331e8402d6ccc7fafc85e4fce"
+    },
+    {
+      "at": "2026-12-27T06:40:27.355Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+      "path": "images/rx-codex-cover.jpg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4835f2f331dbd7caa0d578339722aaebeed8f99e8d15a1a9f4b1ccba9b0a1e55"
+    },
+    {
+      "at": "2026-12-27T06:40:28.637Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b",
+      "path": "attachments/rx-codex-hq.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "abd1fba5f01b490dc36465d66dbbf5a38124cc2d76e24ef2df54a9e4a22c503b"
+    },
+    {
+      "at": "2026-12-27T06:40:32.465Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0379b694-0942-42fa-9d4e-e99836bde4cc",
+      "path": "attachments/rx-codex.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "7da56acf35c178f1fbf84940a264faf59cc4e113fe0686e9a20af5a499217621"
+    },
+    {
+      "at": "2026-12-27T08:03:32.002Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9899536a-00e9-4a30-b646-efefb07ce810",
+      "path": "attachments/制作资料/RX-制作源文件.zip",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "eb5ad2183051d6b6e536a5debb358c6ff61d1973cda9a19ac68e568a6d0da5f5"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-0379b694-0942-42fa-9d4e-e99836bde4cc",
+      "previousPath": "attachments/rx-codex.mp4",
+      "path": "attachments/Codex主题版-122秒/rx-codex.mp4",
+      "sha256": "7da56acf35c178f1fbf84940a264faf59cc4e113fe0686e9a20af5a499217621"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-9a21ed88-6ed9-4a1d-a94b-4f385ea9bf9d",
+      "previousPath": "images/rx-codex-cover.jpg",
+      "path": "images/Codex主题版-122秒/rx-codex-cover.jpg",
+      "sha256": "4835f2f331dbd7caa0d578339722aaebeed8f99e8d15a1a9f4b1ccba9b0a1e55"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-2f77ca9b-04d4-41f7-822b-63e008218e3a",
+      "previousPath": "attachments/rx-codex-zh.srt",
+      "path": "attachments/Codex主题版-122秒/rx-codex-zh.srt",
+      "sha256": "8257224d7468522d50c91ecf8c832a559e427e1331e8402d6ccc7fafc85e4fce"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-b2c3bcbc-1fd5-4b80-92f7-7a7e292cc71b",
+      "previousPath": "attachments/rx-codex-hq.mp4",
+      "path": "attachments/Codex主题版-122秒/rx-codex-hq.mp4",
+      "sha256": "abd1fba5f01b490dc36465d66dbbf5a38124cc2d76e24ef2df54a9e4a22c503b"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-90e59723-c833-4517-9d04-341de62be219",
+      "previousPath": "attachments/rx-codex-voice.wav",
+      "path": "attachments/Codex主题版-122秒/rx-codex-voice.wav",
+      "sha256": "b0ecad8796ae0bcf76d5b4558cc1cc78ec0ad0c84b89ba6662bcf4d6315ce6ab"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-ed4f8e65-db6e-4a30-b6b6-a9183bdf770c",
+      "previousPath": "attachments/rx-recut.mp4",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-recut.mp4",
+      "sha256": "e1f86f6b35bc414ada637a24ea27286cef8b74ea91a46c15056d439d462960c4"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-4d1b93fa-1ace-4aad-8512-b8f444c3d6ca",
+      "previousPath": "images/rx-lab-cover.jpg",
+      "path": "images/历史剪辑/双片尾新剪版-124秒/rx-lab-cover.jpg",
+      "sha256": "e13f3bcd5d95766f4b4225244268497e0ca51e34a38ba65d18ab6093f2a18f0c"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-9645b513-a724-4f39-b6d1-f0c02fd2a346",
+      "previousPath": "attachments/rx-lab-zh.srt",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-lab-zh.srt",
+      "sha256": "627dfd1ce2a411e4f97f7b588742706d4d26993345cd45faeb3eda0bb6ad2ce4"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-d276c290-55f5-4019-bf85-f6e9eedf1f0a",
+      "previousPath": "attachments/rx-lab-hq.mp4",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/rx-lab-hq.mp4",
+      "sha256": "ae14b701bb23d93ccaf35f401f1fe547371f1ed6725933e1b05593f812d5b711"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-1eda3f60-9c8e-472e-8d9d-07322190dc5b",
+      "previousPath": "attachments/labvoice.wav",
+      "path": "attachments/历史剪辑/双片尾新剪版-124秒/labvoice.wav",
+      "sha256": "7027e1d35a6fa65454d37dae4a9927dfe05aaf83c3d9b4befc1676536abdaa84"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-d7e53154-a3dd-4017-974d-5283bafa85e0",
+      "previousPath": "attachments/rx-story.mp4",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story.mp4",
+      "sha256": "511ab19c9816ccbe13f963efa230cab5a90b1cf450fb9cdc2b49c5840539d722"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-b3d613b4-2fdc-4b8c-8816-cb9c8c674ba2",
+      "previousPath": "images/rx-story-cover.jpg",
+      "path": "images/历史剪辑/两像素完整版-146秒/rx-story-cover.jpg",
+      "sha256": "04cd3940953385ae095548d7776100b2940b223e26a636c3e6b511854e3e077d"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-78e3b565-b3fa-41b3-a6c7-356bc643d334",
+      "previousPath": "attachments/rx-story-zh.srt",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-zh.srt",
+      "sha256": "5fb74547526dba425a642635355ed0b59dff49ad1c87ed9c815523009144459c"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-55469df9-f458-4a5c-b4ef-d61b31b9b559",
+      "previousPath": "attachments/rx-story-hq.mp4",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-hq.mp4",
+      "sha256": "39686e1770b6bf4ec9277200e7bb041d70e39d8d945e2334fa5d287e2290a793"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-5443f4d9-1b72-4601-bbce-9a6a54e84349",
+      "previousPath": "attachments/rx-story-voice.wav",
+      "path": "attachments/历史剪辑/两像素完整版-146秒/rx-story-voice.wav",
+      "sha256": "d4e48adc228ac3d733954d124244179d3f0d0235151f2083a89e4166bbf8cbda"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-53b56c7f-094e-4353-b627-6c1dd8a3823a",
+      "previousPath": "attachments/rx-60s.mp4",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-60s.mp4",
+      "sha256": "499bf72e4ee296a01ccf9666fbde0fde5134b7f7a4ff949e3c9efde21ee7bcd9"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-76fbfe79-d388-4863-8c9b-1fd24bd058bd",
+      "previousPath": "images/rx-cover.jpg",
+      "path": "images/历史剪辑/实测短版-60秒/rx-cover.jpg",
+      "sha256": "a25e57b9f280f5101ed9574f925eafff7abb8df34f2a00fe51121f1b32a6e418"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-1907ac36-daae-401f-9b37-1667e04e668b",
+      "previousPath": "attachments/rx-zh.srt",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-zh.srt",
+      "sha256": "d265d39e2eaa2b179144adf2133c75ea449b61977ccc785ee0ca6b726707e251"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-79097a66-519e-49ad-aec6-cea926837994",
+      "previousPath": "attachments/rx-demo.mp4",
+      "path": "attachments/历史剪辑/实测短版-60秒/rx-demo.mp4",
+      "sha256": "897af464eee046c1fff4f8ce66e65ae96c458cbd8950d0fb97030b27a11af5c4"
+    },
+    {
+      "at": "2026-12-27T08:04:16.023Z",
+      "action": "artifact-moved",
+      "artifactId": "a-7709e2f6-26a6-4165-8495-17344155c825",
+      "previousPath": "attachments/voice-edit.wav",
+      "path": "attachments/历史剪辑/实测短版-60秒/voice-edit.wav",
+      "sha256": "4959b5d75194eca1e1be6b2ca1beb76d816af006a2e8a6ff32cae50393f99b48"
+    },
+    {
+      "at": "2026-12-27T13:27:01.911Z",
+      "action": "artifact-registered",
+      "artifactId": "a-644a348b-3837-4384-913f-895f0dabf431",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "671e1b2d32cae3e1ff6b773216ef671c15b1b99f2a668e69e4c3044785625304"
+    },
+    {
+      "at": "2026-12-27T13:27:02.249Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8282be0e-783d-43b6-8536-988f2971a1f6",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-r02.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c608b33f7d552a2f2e93439fcda419ea262112b459eccc9df6840c42d628b10f"
+    },
+    {
+      "at": "2026-12-27T13:27:02.596Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b28d9c5d-1d29-440e-b082-eb2a5df1c74e",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-轻配乐-r03.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "60f9babceb08dbe8bf334cd337b8a9f594342cda376b991af9f08e8671264e2f"
+    },
+    {
+      "at": "2026-12-27T13:27:02.715Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c54f959a-b656-410b-acee-4551c71cfc9f",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼-Kimi娘自评-配音时间轴-r03.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b349912fe9c9102e9ac4759add13ee895e61df120ea6b1f563ca13784e41ecdc"
+    },
+    {
+      "at": "2026-12-27T13:27:02.838Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9f0ee864-03a6-4ec0-adc1-4bb909038f45",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/潮汐油港-GPT娘自评-配音时间轴-r03.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "01203174d3d16f30d3cff908dd985e7938bdb4bf16a2f6362ccaab899455fe4f"
+    },
+    {
+      "at": "2026-12-27T13:27:03.269Z",
+      "action": "artifact-registered",
+      "artifactId": "a-8bc961a7-8b1b-42a0-8059-42eb38bd20d5",
+      "path": "attachments/灵感参考/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-双声线配音-r04.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3f8d4e17021edc81f28f3aaeaa0f70f2e7da525a34b27e76de9ef15cbb7f1fe6"
+    }
+  ]
+}

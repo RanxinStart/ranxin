@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { useElementSize, usePreferredReducedMotion } from "@vueuse/core";
+import { useElementSize, useEventListener, usePreferredReducedMotion } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import AppFolderItemMenu from "./AppFolderItemMenu.vue";
 import AppIcon from "./AppIcon.vue";
 import type { DesktopApp } from "./desktopApps";
+import { folderDragPage, folderPagination } from "./folderPagination";
 
 // 只按调用方给出的顺序分页，条目身份和启动目标均使用 App 路径。
 type FolderItem = DesktopApp & {
@@ -24,12 +25,11 @@ const folder = ref<HTMLElement>();
 const strip = ref<HTMLElement>();
 const { width } = useElementSize(strip);
 const { height } = useElementSize(folder);
-const columns = computed(() => Math.max(1, Math.floor((width.value + 8) / 106)));
-// 留出页码提示，并为最大图标高度、标题和行间距预留空间。
-const rows = computed(() => Math.max(1, Math.min(3, Math.floor((height.value - 40 + 8) / 114))));
-const capacity = computed(() => columns.value * rows.value);
+const pagination = computed(() => folderPagination(props.items.length, width.value, height.value));
+const columns = computed(() => pagination.value.columns);
+const capacity = computed(() => pagination.value.capacity);
 const pages = computed(() =>
-  Array.from({ length: Math.ceil(props.items.length / capacity.value) }, (_, i) =>
+  Array.from({ length: pagination.value.pageCount }, (_, i) =>
     props.items.slice(i * capacity.value, (i + 1) * capacity.value),
   ),
 );
@@ -45,12 +45,104 @@ function move(index: number) {
 }
 function syncPage() {
   const el = strip.value;
-  if (el?.clientWidth) page.value = Math.round(el.scrollLeft / el.clientWidth);
+  if (el?.clientWidth)
+    page.value = Math.max(
+      0,
+      Math.min(pages.value.length - 1, Math.round(el.scrollLeft / el.clientWidth)),
+    );
 }
 watch([() => props.items, capacity], () => {
+  finishDrag(undefined, true);
   page.value = 0;
   if (strip.value) strip.value.scrollLeft = 0;
 });
+// 鼠标按住页面内容拖动；触控与触控板继续使用原生滚动。
+type Drag = { id: number; x: number; y: number; left: number; page: number };
+let drag: Drag | undefined;
+const dragging = ref(false);
+let suppressClick = false;
+
+function startDrag(event: PointerEvent) {
+  const el = strip.value;
+  if (!el || event.pointerType !== "mouse" || event.button !== 0) return;
+  drag = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    left: el.scrollLeft,
+    page: page.value,
+  };
+}
+
+function dragMove(event: PointerEvent) {
+  const el = strip.value;
+  if (!el || !drag || event.pointerId !== drag.id) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!dragging.value) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      drag = undefined;
+      return;
+    }
+    dragging.value = true;
+    suppressClick = true;
+    el.style.scrollSnapType = "none";
+    el.setPointerCapture(event.pointerId);
+  }
+  event.preventDefault();
+  el.scrollLeft = drag.left - dx;
+}
+
+function finishDrag(event?: PointerEvent, cancelled = false) {
+  const el = strip.value;
+  if (!drag || (event && event.pointerId !== drag.id)) return;
+  const start = drag;
+  drag = undefined;
+  if (!el || !dragging.value) return;
+  dragging.value = false;
+  el.style.removeProperty("scroll-snap-type");
+  if (el.hasPointerCapture(start.id)) el.releasePointerCapture(start.id);
+  move(
+    cancelled || !event
+      ? start.page
+      : folderDragPage(start.page, event.clientX - start.x, el.clientWidth, pages.value.length),
+  );
+}
+
+useEventListener(
+  window,
+  "pointerdown",
+  () => {
+    suppressClick = false;
+  },
+  { capture: true },
+);
+useEventListener(strip, "pointerdown", startDrag);
+useEventListener(strip, "dragstart", (event) => event.preventDefault());
+useEventListener(window, "pointermove", dragMove, { passive: false });
+useEventListener(window, "pointerup", finishDrag);
+useEventListener(window, "pointercancel", (event) => finishDrag(event, true));
+useEventListener(window, "blur", () => finishDrag(undefined, true));
+// 必须在文件夹外壳的链接捕获之前阻止拖动结束产生的点击。
+useEventListener(
+  window,
+  "click",
+  (event) => {
+    if (
+      !suppressClick ||
+      event.detail === 0 ||
+      !(event.target instanceof Node) ||
+      !folder.value?.contains(event.target)
+    )
+      return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },
+  { capture: true },
+);
+
 function iconEntries() {
   return Array.from(strip.value?.querySelectorAll<HTMLElement>("[data-app-folder-item]") ?? []);
 }
@@ -85,18 +177,19 @@ function keys(event: KeyboardEvent) {
     v-if="items.length"
     :aria-label="label"
     data-app-folder-grid
-    class="flex min-h-32 flex-1 flex-col"
+    class="flex min-h-[160px] flex-1 flex-col"
   >
     <div
       ref="strip"
-      class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+      class="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none [scrollbar-width:none]"
+      :class="dragging ? 'cursor-grabbing' : pages.length > 1 ? 'cursor-grab' : undefined"
       @scroll="syncPage"
     >
       <div
         v-for="(entries, index) in pages"
         :key="index"
-        class="grid w-full shrink-0 snap-center content-start gap-2"
-        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))` }"
+        class="grid w-full shrink-0 snap-center content-start justify-center gap-x-4 gap-y-2.5 py-2.5"
+        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 124px))` }"
       >
         <AppFolderItemMenu
           v-for="app in entries"
@@ -114,15 +207,15 @@ function keys(event: KeyboardEvent) {
             :title="app.label"
             :aria-label="`打开 ${app.label}`"
             :aria-description="app.hint"
-            class="group flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-1 hover:bg-surface/55 focus-visible:bg-surface/55 focus-visible:-outline-offset-2"
+            class="group flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl px-2 py-1 hover:bg-surface/55 focus-visible:bg-surface/55 focus-visible:-outline-offset-2"
           >
             <AppIcon
               :app="app"
               :data-desktop-app="app.path"
-              class="[--rx-app-icon-size:clamp(45px,13vw,58px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
+              class="[--rx-app-icon-size:clamp(44px,14vw,56px)] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 motion-safe:group-active:scale-90"
             />
             <span
-              class="line-clamp-2 h-8 max-w-full text-center text-xs leading-4 font-medium wrap-anywhere"
+              class="line-clamp-2 h-7 max-w-full text-center text-xs leading-[14px] font-medium wrap-anywhere"
               >{{
                 app.label
               }}</span

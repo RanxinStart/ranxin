@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "yandere-gallery",
   "title": "Yande 图集浏览器",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-12-16T05:29:52.489Z",
-  "updatedAt": "2026-12-26T11:04:09.894Z",
+  "updatedAt": "2026-12-27T18:26:18.618Z",
   "artifacts": [
     {
       "id": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
@@ -38,6 +38,39 @@
       "updatedAt": "2026-12-24T12:47:32.509Z",
       "sha256": "b554a5405ef59365d08e25927a7d1a64a393dcf944615bb2b9125d134898ef6e",
       "bytes": 89
+    },
+    {
+      "id": "a-f998e2b5-f8db-44a9-80a2-4fc6648b1fed",
+      "path": "html/gallery-browser/Yande图集浏览器-浏览器查询版.html",
+      "title": "Yande 图集 · 浏览器查询版",
+      "note": "本机服务提供全宽平铺相册，支持调节缩略图、点开大图、左右切换和标签搜索。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T15:38:06.343Z",
+      "sha256": "dad3175e334d3bf145000ed745ad7e173f31cd193348fa16349ef897c413e399",
+      "bytes": 20694
+    },
+    {
+      "id": "a-b020dfcc-3677-4347-b882-943b293583ec",
+      "path": "html/gallery-browser/gallery-browser.js",
+      "title": "Yande 图集 · Chrome 查询服务",
+      "note": "通过独立临时 Chrome 会话读取公开接口，只在本机提供图集页面。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T15:24:24.047Z",
+      "sha256": "ef5c2aff829de02f82c121141b9b9ce0052ffd2103e7327369a11fc8d8460238",
+      "bytes": 5038
+    },
+    {
+      "id": "a-94293ddf-d3b0-4e97-86f1-efce07be6ba6",
+      "path": "html/gallery-browser/启动-Yande浏览器查询版.bat",
+      "title": "启动 Yande 浏览器查询版 · Windows",
+      "note": "双击启动或打开已运行的浏览器查询版。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T15:24:24.212Z",
+      "sha256": "ae19580ac4d6a9b204eb81426dd4fa6d8a5a431a8f59eda96bd98d9fd387a982",
+      "bytes": 391
     }
   ],
   "events": [
@@ -135,6 +168,49 @@
         }
       ],
       "displayRegrouped": true
+    },
+    {
+      "at": "2026-12-27T15:24:23.889Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f998e2b5-f8db-44a9-80a2-4fc6648b1fed",
+      "path": "html/gallery-browser/Yande图集浏览器-浏览器查询版.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ac01500dd7b9952a252557c31f03a3f06a3acefa56e106c8ee1c156f7b6a16d1"
+    },
+    {
+      "at": "2026-12-27T15:24:24.047Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b020dfcc-3677-4347-b882-943b293583ec",
+      "path": "html/gallery-browser/gallery-browser.js",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ef5c2aff829de02f82c121141b9b9ce0052ffd2103e7327369a11fc8d8460238"
+    },
+    {
+      "at": "2026-12-27T15:24:24.212Z",
+      "action": "artifact-registered",
+      "artifactId": "a-94293ddf-d3b0-4e97-86f1-efce07be6ba6",
+      "path": "html/gallery-browser/启动-Yande浏览器查询版.bat",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ae19580ac4d6a9b204eb81426dd4fa6d8a5a431a8f59eda96bd98d9fd387a982"
+    },
+    {
+      "at": "2026-12-27T15:38:06.344Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f998e2b5-f8db-44a9-80a2-4fc6648b1fed",
+      "path": "html/gallery-browser/Yande图集浏览器-浏览器查询版.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "dad3175e334d3bf145000ed745ad7e173f31cd193348fa16349ef897c413e399"
+    },
+    {
+      "at": "2026-12-27T18:26:18.618Z",
+      "action": "status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

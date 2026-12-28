@@ -902,14 +902,264 @@ function integerGrid(max: number, step: number) {
   return out;
 }
 
+// 纯裁剪时，原宽高和左上偏移都是整数。按尺寸复用置换表，逐个检查缺边分配，
+// 不让频谱尺寸池或缩放微调淘汰精确的 1:1 映射。
+function integerCandidates(
+  input: Frame,
+  region: Region,
+  opts: RecoveryOptions,
+  scorer: GeoScorer,
+  progress: PhaseProgress,
+  steps: number[],
+): Candidate[] {
+  const crop = opts.crop !== false,
+    fixed = crop ? opts.padding : undefined,
+    max = crop ? Math.max(0, Math.min(64, Math.floor(opts.maxPadding ?? 16))) : 0;
+  const totals = (length: number, target?: number, known?: number) => {
+    if (known !== undefined) return !target || target === length + known ? [known] : [];
+    if (!target) return integerGrid(max, 1);
+    const delta = target - length;
+    return delta >= 0 && delta <= max ? [delta] : [];
+  };
+  const widths = totals(region.width, opts.target?.width, fixed && fixed.left + fixed.right),
+    heights = totals(region.height, opts.target?.height, fixed && fixed.top + fixed.bottom),
+    total = widths.length * heights.length * steps.length;
+  if (!total) return [];
+  type Alignment = { size: Size; round: number; left: number; top: number; key: number };
+  const best: Alignment[] = [];
+  let checked = 0,
+    last = performance.now();
+  const { width: w, height: h, x, y } = region;
+  const samples = total > 2000 ? 96 : 256;
+  for (const dw of widths)
+    for (const dh of heights) {
+      const size = { width: w + dw, height: h + dh };
+      if (!valid(size)) continue;
+      for (const round of steps) {
+        const table = pairTable(size, round, samples);
+        let key = Infinity,
+          left = 0,
+          top = 0;
+        for (let l = fixed?.left ?? 0; l <= (fixed?.left ?? dw); l++)
+          for (let t = fixed?.top ?? 0; t <= (fixed?.top ?? dh); t++) {
+            let sum = 0,
+              count = 0;
+            for (let i = 4; i < table.length; i += 8) {
+              const ax = table[i] - l,
+                ay = table[i + 1] - t,
+                bx = table[i + 2] - l,
+                by = table[i + 3] - t;
+              if (ax < 0 || ax >= w || ay < 0 || ay >= h || bx < 0 || bx >= w || by < 0 || by >= h)
+                continue;
+              const a = ((ay + y) * input.width + ax + x) * 4,
+                b = ((by + y) * input.width + bx + x) * 4;
+              sum += rgbDiff(input.data, a, b);
+              count++;
+              // 即使剩余像素对的色差全为零，这个偏移也无法胜出。
+              if (sum >= key * (count + (table.length - i - 4) / 8)) break;
+            }
+            if (count < samples / 4 || sum >= key * count) continue;
+            key = sum / count;
+            left = l;
+            top = t;
+          }
+        if (Number.isFinite(key)) best.push({ size, round, left, top, key });
+        checked++;
+        if (checked === total || performance.now() - last > 120) {
+          progress(checked / total, `${id(region)} · 已检查 ${checked}/${total} 组尺寸与轮次`);
+          last = performance.now();
+        }
+      }
+    }
+
+  // 粗筛只测还原后的色差。复评加入原始色差和有效覆盖率，最后用大样本与缩放候选同口径排序。
+  const evaluate = ({ size, round, left, top }: Alignment, tier: "r" | "f") => {
+    const geom = { scaleX: 1, scaleY: 1, offsetX: x - left, offsetY: y - top };
+    const padding = { left, top, right: size.width - w - left, bottom: size.height - h - top };
+    const g = makeGeo(geom, region, size.width, size.height);
+    const stats = scorer.score(input, size, g, scorer.table(size.width, size.height, round, tier));
+    return candidate(
+      { sizes: [size], round, geom, ...(size.width !== w || size.height !== h ? { padding } : {}) },
+      stats,
+    );
+  };
+  const shortlist = best.sort((a, b) => a.key - b.key).slice(0, 48);
+  for (const item of shortlist) item.key = rankValue(evaluate(item, "r"));
+  return shortlist
+    .sort((a, b) => a.key - b.key)
+    .slice(0, 16)
+    .map((item) => evaluate(item, "f"));
+}
+
+/** 原图像素中心必须落在截图的首末采样点之间，与渲染掩码共用边界。 */
+function sampleBounds(size: Size, box: Region, geom: Geometry) {
+  const { width: w, height: h } = size;
+  const { scaleX, scaleY } = geom,
+    ox = geom.offsetX - box.x,
+    oy = geom.offsetY - box.y;
+  const left = Math.max(0, Math.ceil((0.5 - ox - 1e-4) / scaleX - 0.5));
+  const top = Math.max(0, Math.ceil((0.5 - oy - 1e-4) / scaleY - 0.5));
+  const right = Math.max(0, w - 1 - Math.floor((box.width - 0.5 - ox + 1e-4) / scaleX - 0.5));
+  const bottom = Math.max(0, h - 1 - Math.floor((box.height - 0.5 - oy + 1e-4) / scaleY - 0.5));
+  return {
+    padding: left || top || right || bottom ? { left, top, right, bottom } : undefined,
+    coverage: ((w - left - right) * (h - top - bottom)) / (w * h),
+  };
+}
+
+// 恰好两倍时二阶差分的基频落在奈奎斯特频率。用相邻像素差的奇偶性识别半像素偏移。
+function doubleAxis(frame: Frame, horizontal: boolean) {
+  const { width, height, data } = frame;
+  const n = horizontal ? width : height,
+    other = horizontal ? height : width;
+  const stride = horizontal ? 4 : width * 4;
+  let even = 0,
+    odd = 0;
+  for (let j = 0; j < other; j += Math.max(1, Math.floor(other / 128))) {
+    const start = horizontal ? j * width * 4 : j * 4;
+    for (let i = 0; i < n - 2; i += 2) {
+      const a = start + i * stride;
+      even += rgbDiff(data, a, a + stride);
+      odd += rgbDiff(data, a + stride, a + 2 * stride);
+    }
+  }
+  if (Math.abs(odd - even) <= (odd + even) * 0.06) return;
+  const start = even > odd ? 1 : 0;
+  return { scale: 2, start, length: Math.floor((n - start) / 2) };
+}
+
+/** 放大后再截屏：频率给出可见原像素跨度，二阶差分的相位给出首个像素中心。
+ * 裁切落在插值像素中间时，不能把截图宽高除以倍率后直接取整。 */
+function enlargedAxis(profile: Float64Array, peak: Peak, folded: boolean) {
+  const n = profile.length;
+  const frequency = folded ? 1 - peak.cycles / n : peak.cycles / n;
+  if (frequency < 0.2 || frequency > 0.99) return;
+  const mean = profile.reduce((sum, v) => sum + v, 0) / n;
+  let re = 0,
+    im = 0;
+  for (let i = 0; i < n; i++) {
+    const angle = 2 * Math.PI * ((i + 0.5) * frequency - 0.5);
+    re += (profile[i] - mean) * Math.cos(angle);
+    im -= (profile[i] - mean) * Math.sin(angle);
+  }
+  const phase = Math.atan2(im, re) / (2 * Math.PI);
+  const first = Math.ceil(phase + frequency / 2 - 0.5);
+  const last = Math.floor(phase + (n - 0.5) * frequency - 0.5);
+  return { scale: 1 / frequency, start: (first - phase) / frequency, length: last - first + 1 };
+}
+
+// 低对比度照片可能达不到成功提示所需的绝对色差，若优势明显也可省去昂贵的多段缩放回退。
+function clearAlignment(ordered: Candidate[]) {
+  const [best, runner] = ordered;
+  return (
+    best &&
+    (best.likely ||
+      (best.ratio < 0.45 &&
+        best.pairs >= 400 &&
+        best.coverage > 0.7 &&
+        runner &&
+        runner.ratio - best.ratio > 0.15))
+  );
+}
+
+function* enlargementGrids(source: Frame) {
+  const horizontal = samplingProfile(source, true),
+    vertical = samplingProfile(source, false);
+  // 采样频谱的两个镜像分别对应 1–2 倍和 2 倍以上。要求两轴能解释为同一次等比放大。
+  const axes = [[doubleAxis(source, true), doubleAxis(source, false)]];
+  const peaks = (profile: Float64Array) =>
+    spectrumPeaks(profile, 4).filter(
+      (p, _, list) => p.strength >= Math.max(profile.length * 0.012, list[0].strength * 0.5),
+    );
+  // 重复纹理可能盖过一条轴的缩放信号，保留能与另一轴倍率吻合的次峰。
+  const peaksX = peaks(horizontal),
+    peaksY = peaks(vertical);
+  for (const folded of [true, false])
+    for (const px of peaksX)
+      for (const py of peaksY)
+        axes.push([enlargedAxis(horizontal, px, folded), enlargedAxis(vertical, py, folded)]);
+  for (const [x, y] of axes) {
+    if (!x || !y || Math.abs(x.scale - y.scale) > 3 / Math.min(x.length, y.length)) continue;
+    if (valid({ width: x.length, height: y.length })) yield { x, y };
+  }
+}
+
+function enlargedCandidates(
+  source: Frame,
+  region: Region,
+  opts: RecoveryOptions,
+  scorer: GeoScorer,
+  progress: Progress,
+  steps: number[],
+  batchSize: number,
+) {
+  const candidates: Candidate[] = [];
+  for (const { x, y } of enlargementGrids(source)) {
+    const width = x.length,
+      height = y.length;
+    const visible = gatherAffine(
+      source,
+      width,
+      height,
+      {
+        scaleX: x.scale,
+        scaleY: y.scale,
+        offsetX: x.start,
+        offsetY: y.start,
+      },
+      0,
+      width,
+      0,
+      height,
+      3,
+    );
+    const aligned: Candidate[] = [];
+    for (let i = 0; i < steps.length; i += batchSize) {
+      const batch = steps.slice(i, i + batchSize);
+      aligned.push(
+        ...integerCandidates(
+          visible,
+          { x: 0, y: 0, width, height },
+          opts,
+          scorer,
+          (fraction, detail) =>
+            progress(
+              "定位放大截图的像素中心",
+              30 + (8 * (i + batch.length * fraction)) / steps.length,
+              detail,
+            ),
+          batch,
+        ),
+      );
+      if (clearAlignment(markLikely(aligned, 0.5))) break;
+    }
+    for (const c of aligned) {
+      const size = c.plan.sizes[0];
+      const left = c.plan.padding?.left ?? 0,
+        top = c.plan.padding?.top ?? 0;
+      // 浏览器绘图目标宽高和截图边界为整数，以完整尺寸消除频率估计积累的亚像素误差。
+      const scaleX = Math.round(size.width * x.scale) / size.width;
+      const scaleY = Math.round(size.height * y.scale) / size.height;
+      const offsetX = region.x + Math.round(x.start - left * scaleX);
+      const offsetY = region.y + Math.round(y.start - top * scaleY);
+      c.plan.geom = { scaleX, scaleY, offsetX, offsetY };
+      const bounds = sampleBounds(size, region, c.plan.geom);
+      c.plan.padding = bounds.padding;
+      c.coverage = bounds.coverage;
+      candidates.push(c);
+    }
+    if (clearAlignment(markLikely(candidates, 0.5))) break;
+  }
+  return candidates;
+}
+
 function coarseGeometries(
   input: Frame,
   source: Frame,
   region: Region,
   opts: RecoveryOptions,
 ): { W: number; H: number; g: Geo }[] {
-  const scaleOn = opts.scale !== false,
-    cropOn = opts.crop !== false,
+  const cropOn = opts.crop !== false,
     fixed = cropOn ? opts.padding : undefined;
   const maxP = Math.max(0, Math.min(64, Math.floor(opts.maxPadding ?? 16)));
   const margin = Math.max(0, Math.min(24, Math.floor(opts.margin ?? 6)));
@@ -960,112 +1210,7 @@ function coarseGeometries(
     }))
     .filter((w) => w.width >= 8 && w.height >= 8 && w.x >= 0 && w.y >= 0);
 
-  const pairsForMax = (limit: number, stepTotal: number, stepLeft: number) => {
-    const list: [number, number][] = [];
-    for (const tw of integerGrid(limit, stepTotal))
-      for (let L = 0; L <= tw; L += stepLeft) list.push([tw, L]);
-    return list;
-  };
-
-  if (!scaleOn) {
-    if (!cropOn) {
-      for (const w of windows) {
-        const W = opts.target ? opts.target.width : w.width,
-          H = opts.target ? opts.target.height : w.height;
-        push(W, H, {
-          scaleX: 1,
-          scaleY: 1,
-          offsetX: w.x,
-          offsetY: w.y,
-          x0: 0,
-          x1: W,
-          y0: 0,
-          y1: H,
-        });
-      }
-      return finish(2_000);
-    }
-    if (fixed) {
-      for (const w of windows) {
-        const W = opts.target ? opts.target.width : w.width + fixed.left + fixed.right;
-        const H = opts.target ? opts.target.height : w.height + fixed.top + fixed.bottom;
-        const uw = W - fixed.left - fixed.right,
-          uh = H - fixed.top - fixed.bottom;
-        if (uw >= 8 && uh >= 8) {
-          const sx = w.width / uw,
-            sy = w.height / uh;
-          push(W, H, {
-            scaleX: sx,
-            scaleY: sy,
-            offsetX: w.x - fixed.left * sx,
-            offsetY: w.y - fixed.top * sy,
-            x0: fixed.left,
-            x1: fixed.left + uw,
-            y0: fixed.top,
-            y1: fixed.top + uh,
-          });
-        }
-      }
-      return finish(8_000);
-    }
-    if (opts.target) {
-      const W = opts.target.width,
-        H = opts.target.height;
-      for (const w of windows) {
-        const tw = Math.max(0, Math.round(W - w.width)),
-          th = Math.max(0, Math.round(H - w.height));
-        if (W - tw <= 8 || H - th <= 8) continue;
-        const wl = pairsForMax(
-          tw,
-          Math.max(1, Math.ceil(tw / 16)),
-          Math.max(1, Math.ceil(tw / 40)),
-        );
-        const hl = pairsForMax(
-          th,
-          Math.max(1, Math.ceil(th / 16)),
-          Math.max(1, Math.ceil(th / 40)),
-        );
-        for (const [twx, L] of wl)
-          for (const [thx, T] of hl) {
-            const uw = W - twx,
-              uh = H - thx;
-            if (uw < 8 || uh < 8) continue;
-            push(W, H, {
-              scaleX: 1,
-              scaleY: 1,
-              offsetX: w.x - L,
-              offsetY: w.y - T,
-              x0: L,
-              x1: L + uw,
-              y0: T,
-              y1: T + uh,
-            });
-          }
-      }
-      return finish(20_000);
-    }
-    const stepTotal = maxP <= 16 ? 1 : 2;
-    const wl = pairsForMax(maxP, stepTotal, 1);
-    for (const w of windows.slice(0, 1)) {
-      for (const [tw, L] of wl)
-        for (const [th, T] of wl) {
-          const W = w.width + tw,
-            H = w.height + th;
-          push(W, H, {
-            scaleX: 1,
-            scaleY: 1,
-            offsetX: w.x - L,
-            offsetY: w.y - T,
-            x0: L,
-            x1: L + w.width,
-            y0: T,
-            y1: T + w.height,
-          });
-        }
-    }
-    return finish(32_000);
-  }
-
+  if (!windows.length) return [];
   // scale 开启：尺寸池 = 手动目标 + 全图频谱尺寸 + 轴可见跨度加缺边总量推导出的尺寸
   const fullSizes = [...(opts.target ? [opts.target] : []), ...inferSizes(source, 20)];
   const xw = axisSizes(source.width, spectrumPeaks(samplingProfile(source, true)))
@@ -1092,11 +1237,13 @@ function coarseGeometries(
           addSize(xw[i] + tw, yh[j] + th, i + j + tw / Math.max(1, maxP) + th / Math.max(1, maxP));
   if (opts.target) addSize(opts.target.width, opts.target.height, -1000);
   addSize(source.width, source.height, -500);
-  const sizeLimit = !cropOn ? 28 : opts.target ? 40 : 36;
-  const sizes = [...sizeMap.values()]
-    .sort((a, b) => a.pri - b.pri)
-    .slice(0, sizeLimit)
-    .map((s) => ({ width: s.W, height: s.H }));
+  const sizeLimit = !cropOn ? 28 : 36;
+  const sizes = opts.target
+    ? [opts.target]
+    : [...sizeMap.values()]
+        .sort((a, b) => a.pri - b.pri)
+        .slice(0, sizeLimit)
+        .map((s) => ({ width: s.W, height: s.H }));
 
   if (!cropOn) {
     for (const w of windows)
@@ -1160,7 +1307,7 @@ function coarseGeometries(
     // 指定原始尺寸时，对该尺寸做细密的整数缺边分配（作为锚点优先保留）。
     const s = opts.target,
       w = windows[0],
-      stepOne = maxP <= 16 ? 1 : 2,
+      stepOne = Math.ceil(Math.max(1, maxP) / 16),
       lVals = integerGrid(maxP, stepOne);
     for (const L of lVals)
       for (const R of lVals) {
@@ -1216,27 +1363,6 @@ function coarseGeometries(
           }
       }
   }
-  // 针对前 8 个最可能尺寸补充 1:1 整数细分缺边，避免纯裁切在默认双开时被粗网格跳过。
-  for (const s of sizes.slice(0, 8)) {
-    if (s.width < source.width || s.height < source.height) continue;
-    const tw = s.width - source.width,
-      th = s.height - source.height;
-    if (tw > maxP || th > maxP) continue;
-    const wl = pairsForMax(tw, Math.max(1, Math.ceil(tw / 12)), Math.max(1, Math.ceil(tw / 24)));
-    const hl = pairsForMax(th, Math.max(1, Math.ceil(th / 12)), Math.max(1, Math.ceil(th / 24)));
-    for (const [, L] of wl)
-      for (const [, T] of hl)
-        push(s.width, s.height, {
-          scaleX: 1,
-          scaleY: 1,
-          offsetX: region.x - L,
-          offsetY: region.y - T,
-          x0: L,
-          x1: L + source.width,
-          y0: T,
-          y1: T + source.height,
-        });
-  }
   return finish(22_000);
 }
 
@@ -1246,7 +1372,6 @@ function refineGeometry(
   H: number,
   g0: Geo,
   round: number,
-  scaleOn: boolean,
   margin: number,
   scorer: GeoScorer,
   fixedPadding?: Padding,
@@ -1288,7 +1413,6 @@ function refineGeometry(
       : makeGeo(t, nextBox, W, H);
     if (ng.x1 - ng.x0 < 8 || ng.y1 - ng.y0 < 8 || ng.x0 < 0 || ng.x1 > W || ng.y0 < 0 || ng.y1 > H)
       return;
-    if (!scaleOn && (ng.scaleX !== 1 || ng.scaleY !== 1)) return;
     const s = scorer.score(input, size, ng, table);
     if (s.pairs < 80) return;
     if (rankValue({ ratio: s.ratio, coverage: s.coverage }) < rankValue(best) - minGain) {
@@ -1307,15 +1431,10 @@ function refineGeometry(
 
   // 1) 二维联合偏移扫描，落入精确对齐盆地
   const radius = Math.min(3, Math.max(2, margin * 0.5));
-  for (const [rad, st] of scaleOn
-    ? ([
-        [radius, 1],
-        [0.5, 0.25],
-      ] as const)
-    : ([
-        [radius, 1],
-        [1, 1],
-      ] as const)) {
+  for (const [rad, st] of [
+    [radius, 1],
+    [0.5, 0.25],
+  ] as const) {
     const baseOffsetX = g.offsetX,
       baseOffsetY = g.offsetY;
     for (let dx = -rad; dx <= rad + 1e-9; dx += st)
@@ -1324,22 +1443,35 @@ function refineGeometry(
   }
 
   // 2) 缩放微调（先试等比缩放补偿整体比例偏差，再试分轴微调，围绕中心缩放补偿偏移）
-  if (scaleOn) {
-    for (const rel of [0.004, 0.0015, 0.0005]) {
-      const cx = (g.x0 + g.x1) / 2,
-        cy = (g.y0 + g.y1) / 2,
-        baseScaleX = g.scaleX,
-        baseScaleY = g.scaleY,
-        baseOffsetX = g.offsetX,
-        baseOffsetY = g.offsetY,
-        midX = baseOffsetX + (cx + 0.5) * baseScaleX,
-        midY = baseOffsetY + (cy + 0.5) * baseScaleY;
-      for (const k of [-2, -1, 1, 2]) {
-        const f = 1 + k * rel,
-          nsx = baseScaleX * f,
-          nsy = baseScaleY * f;
-        evalG(transform({ scaleX: nsx, offsetX: midX - (cx + 0.5) * nsx }), box);
-        evalG(transform({ scaleY: nsy, offsetY: midY - (cy + 0.5) * nsy }), box);
+  for (const rel of [0.004, 0.0015, 0.0005]) {
+    const cx = (g.x0 + g.x1) / 2,
+      cy = (g.y0 + g.y1) / 2,
+      baseScaleX = g.scaleX,
+      baseScaleY = g.scaleY,
+      baseOffsetX = g.offsetX,
+      baseOffsetY = g.offsetY,
+      midX = baseOffsetX + (cx + 0.5) * baseScaleX,
+      midY = baseOffsetY + (cy + 0.5) * baseScaleY;
+    for (const k of [-2, -1, 1, 2]) {
+      const f = 1 + k * rel,
+        nsx = baseScaleX * f,
+        nsy = baseScaleY * f;
+      evalG(transform({ scaleX: nsx, offsetX: midX - (cx + 0.5) * nsx }), box);
+      evalG(transform({ scaleY: nsy, offsetY: midY - (cy + 0.5) * nsy }), box);
+      evalG(
+        transform({
+          scaleX: nsx,
+          scaleY: nsy,
+          offsetX: midX - (cx + 0.5) * nsx,
+          offsetY: midY - (cy + 0.5) * nsy,
+        }),
+        box,
+      );
+    }
+    for (const kx of [-1, 1])
+      for (const ky of [-1, 1]) {
+        const nsx = baseScaleX * (1 + kx * rel),
+          nsy = baseScaleY * (1 + ky * rel);
         evalG(
           transform({
             scaleX: nsx,
@@ -1350,27 +1482,11 @@ function refineGeometry(
           box,
         );
       }
-      for (const kx of [-1, 1])
-        for (const ky of [-1, 1]) {
-          const nsx = baseScaleX * (1 + kx * rel),
-            nsy = baseScaleY * (1 + ky * rel);
-          evalG(
-            transform({
-              scaleX: nsx,
-              scaleY: nsy,
-              offsetX: midX - (cx + 0.5) * nsx,
-              offsetY: midY - (cy + 0.5) * nsy,
-            }),
-            box,
-          );
-        }
-      const cur = { offsetX: g.offsetX, offsetY: g.offsetY };
-      for (const dx of [-0.2, 0, 0.2])
-        for (const dy of [-0.2, 0, 0.2])
-          evalG(transform({ offsetX: cur.offsetX + dx, offsetY: cur.offsetY + dy }), box);
-    }
+    const cur = { offsetX: g.offsetX, offsetY: g.offsetY };
+    for (const dx of [-0.2, 0, 0.2])
+      for (const dy of [-0.2, 0, 0.2])
+        evalG(transform({ offsetX: cur.offsetX + dx, offsetY: cur.offsetY + dy }), box);
   }
-
   // 3) 可见窗口矩形在单次精修内保持固定（避免贪心啃掉边缘真实像素），只做末尾轻抛光偏移。
   const lastX = g.offsetX,
     lastY = g.offsetY;
@@ -1428,8 +1544,43 @@ async function searchUnified(
     2,
     `${id(source)} · 缩放${scaleOn ? "开" : "关"} 缺边${cropOn ? "开" : "关"}`,
   );
-  const geoList = coarseGeometries(input, source, region, opts);
   const scorer = new GeoScorer();
+  const finals: Candidate[] = [];
+  const windows = [region];
+  if (margin && cropOn) {
+    const box = detectBorder(source);
+    const insets = [
+      box.x,
+      box.y,
+      source.width - box.x - box.width,
+      source.height - box.y - box.height,
+    ];
+    if (insets.some(Boolean) && Math.max(...insets) <= margin)
+      windows.push({ ...box, x: region.x + box.x, y: region.y + box.y });
+  }
+  // 大范围按轮次分批，避免一次存放几十万组结果。强信号命中后直接保留整数像素。
+  const steps = rounds(opts.rounds);
+  const batchSize =
+    !cropOn || opts.target || opts.padding ? steps.length : (opts.maxPadding ?? 16) > 24 ? 2 : 6;
+  for (let i = 0; i < steps.length; i += batchSize) {
+    const batch = steps.slice(i, i + batchSize);
+    for (const [j, box] of windows.entries()) {
+      const update: PhaseProgress = (fraction, detail) => {
+        const done = i + batch.length * ((j + fraction) / windows.length);
+        progress("检查原比例裁剪", 2 + (28 * done) / steps.length, detail);
+      };
+      finals.push(...integerCandidates(input, box, opts, scorer, update, batch));
+    }
+    const exact = markLikely(finals, minCoverage, 16);
+    if (exact[0]?.likely && exact[0].ratio <= 0.5) return exact;
+  }
+  if (!scaleOn) return markLikely(finals, minCoverage, 16);
+  if (cropOn && !opts.padding) {
+    finals.push(...enlargedCandidates(source, region, opts, scorer, progress, steps, batchSize));
+    const enlarged = markLikely(finals, minCoverage, 24);
+    if (clearAlignment(enlarged)) return enlarged;
+  }
+  const geoList = coarseGeometries(input, source, region, opts);
   const stepRounds = rounds(Math.min(opts.rounds, 2));
   type Rough = { W: number; H: number; g: Geo; r: number; key: number };
   const rough: Rough[] = [];
@@ -1454,7 +1605,7 @@ async function searchUnified(
       lastReport = now;
       progress(
         "粗筛几何候选",
-        5 + (45 * done) / Math.max(1, total),
+        38 + (12 * done) / Math.max(1, total),
         `${id(source)} · 已检查 ${done}/${total} 组`,
       );
     }
@@ -1480,7 +1631,7 @@ async function searchUnified(
   const refined: { W: number; H: number; g: Geo; round: number; key: number }[] = [];
   for (let i = 0; i < seeds.length; i++) {
     const s = seeds[i];
-    refined.push(refineGeometry(input, s.W, s.H, s.g, s.r, scaleOn, margin, scorer, fixedPad));
+    refined.push(refineGeometry(input, s.W, s.H, s.g, s.r, margin, scorer, fixedPad));
     if (i % 6 === 0) {
       const cur = refined[refined.length - 1];
       progress(
@@ -1493,7 +1644,7 @@ async function searchUnified(
 
   // 最优结果附近的尺寸 ±1 邻域补查，避免整数宽高差 1 像素导致曲线置换错位。
   const prelim = [...refined].sort((a, b) => a.key - b.key);
-  if (scaleOn) {
+  if (!opts.target) {
     for (const b of prelim.slice(0, 4))
       for (const [dW, dH] of [
         [1, 0],
@@ -1505,7 +1656,7 @@ async function searchUnified(
           H = b.H + dH;
         if (!valid({ width: W, height: H })) continue;
         const g = makeGeo(b.g, b.g.box, W, H);
-        refined.push(refineGeometry(input, W, H, g, b.round, scaleOn, margin, scorer, fixedPad));
+        refined.push(refineGeometry(input, W, H, g, b.round, margin, scorer, fixedPad));
       }
   }
 
@@ -1549,7 +1700,6 @@ async function searchUnified(
     fineItems.push(item);
     if (fineItems.length >= 80) break;
   }
-  const finals: Candidate[] = [];
   // 按尺寸和轮次组织 pair 表，避免大轮数范围缓存膨胀
   for (let index = 0; index < fineItems.length; index++) {
     const { u, r } = fineItems[index];
@@ -1587,7 +1737,7 @@ async function searchUnified(
       ),
     );
   }
-  progress("几何候选排序完成", 75, `已精评 ${finals.length} 组`);
+  progress("几何候选排序完成", 99, `已精评 ${finals.length} 组`);
   // 先按 (尺寸, 轮次) 归并最优几何判信，避免同一尺寸近似偏移的孪生候选挤占亚军位置导致领先差失效；
   // 展示列表保留更多不同几何候选（最多 36 项），供用户直接看图挑选方向。
   const bestByShape = new Map<string, Candidate>();
@@ -1612,13 +1762,15 @@ async function searchScaleChain(
   progress("分析采样频谱", 3, id(source));
   const dimensions = inferSizes(source);
   const manual = opts.target ? [opts.target] : [];
-  const initial = [...manual, ...dimensions];
+  const initial = opts.target ? manual : dimensions;
   const stepRounds = rounds(Math.min(opts.rounds, 2));
   const phase =
     (stage: string, from: number, to: number, context?: string): PhaseProgress =>
     (fraction, detail) =>
       progress(stage, from + (to - from) * fraction, [context, detail].filter(Boolean).join(" · "));
-  const direct = coarse(source, initial, stepRounds, [], phase("筛选可能尺寸", 6, 26));
+  const direct = opts.target
+    ? []
+    : coarse(source, initial, stepRounds, [], phase("筛选可能尺寸", 6, 26));
   progress("准备精评", 26);
   const instance = await factory();
   const scratch = inverseScratch(),
@@ -1659,18 +1811,22 @@ async function searchScaleChain(
       (done, total) => invert(done / total, `逆采样 ${done}/${total}`),
     );
     progress("分析中间尺寸", from + span * 0.25, context);
-    const stageSizes = [...manual, ...inferSizes(stage, 12), ...dimensions.slice(0, 5)].filter(
-      (s) =>
-        (s.width !== source.width || s.height !== source.height) &&
-        (s.width !== intermediate.width || s.height !== intermediate.height),
-    );
-    const coarseResults = coarse(
-      stage,
-      stageSizes,
-      stepRounds,
-      [intermediate],
-      phase("筛选中间尺寸候选", from + span * 0.27, from + span * 0.55, context),
-    );
+    const stageSizes = opts.target
+      ? manual
+      : [...inferSizes(stage, 12), ...dimensions.slice(0, 5)].filter(
+          (s) =>
+            (s.width !== source.width || s.height !== source.height) &&
+            (s.width !== intermediate.width || s.height !== intermediate.height),
+        );
+    const coarseResults = opts.target
+      ? []
+      : coarse(
+          stage,
+          stageSizes,
+          stepRounds,
+          [intermediate],
+          phase("筛选中间尺寸候选", from + span * 0.27, from + span * 0.55, context),
+        );
     results.push(
       ...fine(
         stage,
@@ -1713,17 +1869,20 @@ export async function recoverScreenshot(
   if (opts.rounds !== undefined && (!Number.isFinite(opts.rounds) || opts.rounds < 1))
     throw new Error("搜索轮数须为不小于 1 的整数");
 
-  const unified = await searchUnified(input, source, opts.region, opts, report);
+  const canChain = opts.scale !== false && !(opts.crop !== false && opts.padding);
+  const unified = await searchUnified(input, source, opts.region, opts, (stage, value, detail) =>
+    report(stage, canChain ? value * 0.75 : value, detail),
+  );
   const top = unified[0];
-  const scaleOn = opts.scale !== false;
   let result = unified;
   // 缩放开启且几何搜索未找到较可信候选时，回退多段缩放链搜寻，兼容纯多次缩放截图。
-  if (scaleOn && !top?.likely) {
+  if (canChain && !clearAlignment(unified)) {
     const chained = await searchScaleChain(source, opts, factory, (stage, value, detail) =>
-      report(stage, 55 + value * 0.44, detail),
+      report(stage, 75 + value * 0.24, detail),
     );
     const cBest = chained[0];
-    if (cBest?.likely && !top?.likely) result = chained;
+    if (cBest?.likely && (!top || rankValue(cBest) < rankValue(top)))
+      result = ranked([...chained, ...unified], true).slice(0, 36);
     else {
       const byPlan = new Map<string, Candidate>();
       for (const c of [...unified, ...chained]) {
@@ -1906,8 +2065,7 @@ export async function renderRecovery(
     fh = frame.height,
     n = fw * fh;
   if (fw !== size.width || fh !== size.height) return result;
-  const mask = blank(frame),
-    present = new Uint8Array(n);
+  const mask = blank(frame);
   let missing = 0;
   for (let y = 0; y < fh; y++)
     for (let x = 0; x < fw; x++) {
@@ -1919,7 +2077,6 @@ export async function renderRecovery(
           ok = false;
       }
       const i = y * fw + x;
-      present[i] = ok ? 1 : 0;
       if (ok) mask.data[i * 4 + 3] = 255;
       else missing++;
     }
@@ -2008,13 +2165,29 @@ export async function refineCandidate(
     Hb = lastSize.height,
     round = base.round,
     span = Math.max(0, Math.min(24, Math.round(opts.span ?? 16))),
-    scaleX = base.geom ? base.geom.scaleX : 1,
-    scaleY = base.geom ? base.geom.scaleY : 1,
+    initialX = base.geom?.scaleX ?? region.width / Wb,
+    initialY = base.geom?.scaleY ?? region.height / Hb,
     originX = base.geom ? base.geom.offsetX : region.x,
     originY = base.geom ? base.geom.offsetY : region.y,
     // 以候选估计的原图左上角与实际宽高为基准，四边在 ±span 内逐像素遍历
     oxBaseInt = Math.round(originX),
     oyBaseInt = Math.round(originY);
+
+  // 首批尺寸可能本身有误，尤其是手填尺寸。锁定轮次，但从输入图复核附近的放大倍率。
+  let scaleX = initialX,
+    scaleY = initialY,
+    measured = false;
+  if (initialX > 1 && initialY > 1 && span > 0) {
+    let best = 0.03;
+    for (const { x, y } of enlargementGrids(cropFrame(input, region))) {
+      const distance = Math.max(Math.abs(x.scale / initialX - 1), Math.abs(y.scale / initialY - 1));
+      if (distance >= best) continue;
+      best = distance;
+      scaleX = x.scale;
+      scaleY = y.scale;
+      measured = true;
+    }
+  }
 
   const iw = input.width,
     ih = input.height,
@@ -2085,25 +2258,29 @@ export async function refineCandidate(
     v0: number;
   };
 
-  let colStart = -1,
-    rowStart = -1;
-  const prepCols = (ox: number) => {
+  let colStart = Number.NaN,
+    rowStart = Number.NaN,
+    colScale = Number.NaN,
+    rowScale = Number.NaN;
+  const prepCols = (ox: number, sx: number) => {
     colBuf.fill(-1);
     for (let x = 0; x < MAX_SIDE && x < 8192; x++) {
-      const ix = Math.round(ox + x * scaleX);
-      if (ix >= 0 && ix < iw) colBuf[x] = ix;
-      else if (ix >= iw) break;
+      const u = ox + (x + 0.5) * sx - 0.5;
+      if (u > iw - 1 + 1e-4) break;
+      if (u >= -1e-4) colBuf[x] = Math.round(u);
     }
     colStart = ox;
+    colScale = sx;
   };
-  const prepRows = (oy: number) => {
+  const prepRows = (oy: number, sy: number) => {
     rowBuf.fill(-1);
     for (let y = 0; y < MAX_SIDE && y < 8192; y++) {
-      const iy = Math.round(oy + y * scaleY);
-      if (iy >= 0 && iy < ih) rowBuf[y] = iy;
-      else if (iy >= ih) break;
+      const v = oy + (y + 0.5) * sy - 0.5;
+      if (v > ih - 1 + 1e-4) break;
+      if (v >= -1e-4) rowBuf[y] = Math.round(v);
     }
     rowStart = oy;
+    rowScale = sy;
   };
 
   const evalDim = (
@@ -2113,6 +2290,8 @@ export async function refineCandidate(
     H: number,
     K: number,
     full: boolean,
+    sx = scaleX,
+    sy = scaleY,
   ): EvalRes | null => {
     if (
       W < 8 ||
@@ -2124,8 +2303,8 @@ export async function refineCandidate(
       H > 8192
     )
       return null;
-    if (colStart !== ox) prepCols(ox);
-    if (rowStart !== oy) prepRows(oy);
+    if (colStart !== ox || colScale !== sx) prepCols(ox, sx);
+    if (rowStart !== oy || rowScale !== sy) prepRows(oy, sy);
     const entry = getMap(W, H, K),
       src = entry.src;
     let sSum = 0,
@@ -2253,23 +2432,38 @@ export async function refineCandidate(
   const baseKey = `${oxBaseInt},${oyBaseInt},${Wb},${Hb}`;
   if (!seen.has(baseKey)) chosen.push([oxBaseInt, oyBaseInt, Wb, Hb]);
 
+  // 首轮按整数宽高放大的候选，精修改变原图宽高后要重新对齐到放大网格。
+  // 保留任意仿射缩放的相位，不把它强制吸附到整数尺寸。
+  const adjustedScale = (scale: number, before: number, after: number) =>
+    scale > 1 && (measured || Math.abs(scale * before - Math.round(scale * before)) < 1e-6)
+      ? Math.round(scale * after) / after
+      : scale;
   const scored: Candidate[] = [];
   for (let i = 0; i < chosen.length; i++) {
     const [ox, oy, W, H] = chosen[i],
-      r = evalDim(ox, oy, W, H, 2000, true);
+      sx = adjustedScale(scaleX, Wb, W),
+      sy = adjustedScale(scaleY, Hb, H),
+      r = evalDim(ox, oy, W, H, 2000, true, sx, sy);
     if (r && Number.isFinite(r.ratio)) {
+      const geom = { scaleX: sx, scaleY: sy, offsetX: r.u0, offsetY: r.v0 };
+      const { padding, coverage } = sampleBounds(
+        { width: W, height: H },
+        { x: 0, y: 0, width: iw, height: ih },
+        geom,
+      );
       scored.push(
         candidate(
           {
             sizes: [{ width: r.W, height: r.H }],
             round,
-            geom: { scaleX, scaleY, offsetX: r.u0, offsetY: r.v0 },
+            geom,
+            ...(coverage < 1 ? { padding } : {}),
           },
           {
             score: r.score,
             baseline: r.baseline,
             ratio: r.ratio,
-            coverage: r.coverage,
+            coverage,
             pairs: r.pairs,
           },
         ),
@@ -2287,7 +2481,7 @@ export async function refineCandidate(
     progress("定向精修完成", 100, "未找到有效精修几何，保留原候选");
     return [candidate(base, { score: 0, baseline: 0, ratio: Infinity, coverage: 0, pairs: 0 })];
   }
-  const bestLikely = markLikely(ordered, 0.4, 1)[0]?.likely ?? false;
+  const bestLikely = markLikely(ordered, 0.4, 2)[0]?.likely ?? false;
   progress("定向精修完成", 100, `锁定轮次 ${round}，四边遍历完成，共 ${ordered.length} 项候选`);
   return ordered.map((c, index) => ({ ...c, likely: index === 0 && bestLikely }));
 }

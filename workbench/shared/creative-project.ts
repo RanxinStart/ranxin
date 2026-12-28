@@ -4,6 +4,8 @@ export interface CreativeGroup {
   title: string;
   description?: string;
   parentId?: string;
+  /** 仅声明此分组内登记的静态结构化历史资料。 */
+  referenceMode?: "historical";
 }
 
 export interface CreativeResource {

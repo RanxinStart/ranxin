@@ -1,11 +1,17 @@
 {
   "schemaVersion": 1,
-  "summary": "两组各 16 张，第一组白底、第二组透明，新动作不覆盖旧组。先看各组裁后总览，再从带顺序和配文的文件名打开单张；工程与批量包另列。",
+  "summary": "按角色查看 16 格 Q 版表情包。先看裁后总览，再按阅读号查看单张或取用 ZIP。",
   "groups": [
+    {
+      "id": "elysia",
+      "title": "爱莉希雅",
+      "description": "白底与透明两组独立表情包，各 16 张。"
+    },
     {
       "id": "batch-1",
       "title": "第一组 · 白底",
-      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。"
+      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。",
+      "parentId": "elysia"
     },
     {
       "id": "batch-1-overview",
@@ -28,7 +34,8 @@
     {
       "id": "batch-2",
       "title": "第二组 · 透明",
-      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。"
+      "description": "独立一组表情：原始整版、裁后总览、16 张单张与制作记录。",
+      "parentId": "elysia"
     },
     {
       "id": "batch-2-overview",
@@ -47,6 +54,51 @@
       "title": "批量包与制作记录",
       "description": "ZIP 和裁切复现材料，批量包保留原始内文件名。",
       "parentId": "batch-2"
+    },
+    {
+      "id": "wuzhi",
+      "title": "雾枝",
+      "description": "银白发正式稿 × 白蓝粉学院披风。含白底历史组和手绘风透明组。"
+    },
+    {
+      "id": "wuzhi-overview",
+      "title": "原始整版与裁后总览",
+      "parentId": "wuzhi-white"
+    },
+    {
+      "id": "wuzhi-tiles",
+      "title": "单张表情",
+      "parentId": "wuzhi-white"
+    },
+    {
+      "id": "wuzhi-technical",
+      "title": "批量包与制作记录",
+      "parentId": "wuzhi-white"
+    },
+    {
+      "id": "wuzhi-white",
+      "title": "白底组",
+      "parentId": "wuzhi"
+    },
+    {
+      "id": "wuzhi-soft-line",
+      "title": "手绘风 · 透明组",
+      "parentId": "wuzhi"
+    },
+    {
+      "id": "wuzhi-soft-line-overview",
+      "title": "原始整版与裁后总览",
+      "parentId": "wuzhi-soft-line"
+    },
+    {
+      "id": "wuzhi-soft-line-tiles",
+      "title": "单张表情",
+      "parentId": "wuzhi-soft-line"
+    },
+    {
+      "id": "wuzhi-soft-line-technical",
+      "title": "批量包与制作记录",
+      "parentId": "wuzhi-soft-line"
     }
   ],
   "resources": [
@@ -285,13 +337,221 @@
       "artifactId": "a-ef124294-4579-4d24-a2c8-e822f2c668fc",
       "groupId": "batch-2-technical",
       "title": "第二组 · 透明 · 透明分区算法"
+    },
+    {
+      "artifactId": "a-f0baae22-4b57-4b1f-a79b-4105e29e13fa",
+      "title": "雾枝-4x4原始整版",
+      "groupId": "wuzhi-overview"
+    },
+    {
+      "artifactId": "a-1561e84f-13a7-4dc8-990b-931cfb51b928",
+      "title": "雾枝-16张裁后总览",
+      "groupId": "wuzhi-overview"
+    },
+    {
+      "artifactId": "a-044ed326-f813-41d1-87c7-039f17cec3c4",
+      "title": "雾枝-16张表情包",
+      "groupId": "wuzhi-technical"
+    },
+    {
+      "artifactId": "a-0b39926e-4bba-4f92-a89d-0da8fde0386d",
+      "title": "裁切与配文",
+      "groupId": "wuzhi-technical"
+    },
+    {
+      "artifactId": "a-de047c5d-f6c7-4a63-94b7-26c5171a22dd",
+      "title": "01-早呀",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-03b96e2e-0bec-4079-9197-cbfe249ba9ff",
+      "title": "02-收到",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-0a9e9979-3589-4695-a5a2-22cc6627f39f",
+      "title": "03-谢谢你",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-737526dc-8498-4718-8181-c1513f5ce908",
+      "title": "04-回头见",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-9735e72d-a8c6-4e75-a807-81ddf4ab5170",
+      "title": "05-害羞",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-224c9798-0914-442c-acfc-0db6b757a5bb",
+      "title": "06-怎么啦",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-a17d94fa-6e17-4a59-8285-47274387e390",
+      "title": "07-哇",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-c74ebc25-3d83-4954-abaa-4146ba2a3719",
+      "title": "08-等我想想",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-43dcec0b-312c-41bd-a583-571f91644136",
+      "title": "09-好耶",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-a52b8b5c-6c58-4c6c-9370-fceed5dfa3d7",
+      "title": "10-哼",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-bfa172e2-7e41-4cc7-be9a-35c5b992eaf5",
+      "title": "11-委屈",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-72942132-4cf4-45be-b607-d9d7a70321e9",
+      "title": "12-看书中",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-7130b949-af23-4890-8994-5dab97e90a64",
+      "title": "13-没问题",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-60439936-940d-4857-8b4f-aadd3c37b776",
+      "title": "14-加油",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-56d2a0e3-c21b-4a1c-be01-0fb4aa85fed2",
+      "title": "15-困啦",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-056a98d6-259e-4f85-886a-776876820f39",
+      "title": "16-晚安",
+      "groupId": "wuzhi-tiles"
+    },
+    {
+      "artifactId": "a-c9c2efff-d3ea-4863-af74-5a72b2518721",
+      "title": "雾枝-4x4原始整版",
+      "groupId": "wuzhi-soft-line-overview"
+    },
+    {
+      "artifactId": "a-aa0a43b1-338c-4abf-8e1f-de4a7ae0e1bd",
+      "title": "雾枝-16张裁后总览",
+      "groupId": "wuzhi-soft-line-overview"
+    },
+    {
+      "artifactId": "a-bcc74976-5c6b-40a2-a1a0-08e9eb7111a4",
+      "title": "雾枝-16张透明表情包",
+      "groupId": "wuzhi-soft-line-technical"
+    },
+    {
+      "artifactId": "a-5eb0f827-2f32-480b-ba1c-8732fb84382b",
+      "title": "裁切与配文",
+      "groupId": "wuzhi-soft-line-technical"
+    },
+    {
+      "artifactId": "a-7ebf0f7d-73ae-4680-aa71-a654ca49639d",
+      "title": "画风参考",
+      "groupId": "wuzhi-soft-line-technical"
+    },
+    {
+      "artifactId": "a-205a337d-809c-4d9a-9b3c-f883001e6fb1",
+      "title": "01-嗨呀",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-e88897a5-04a3-4bec-91ce-6d421e7153d8",
+      "title": "02-送你花",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-7c800b48-9ce8-4fa9-9eb6-7d28060637e4",
+      "title": "03-喝口茶",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-c1085bd8-3907-4eaf-ac77-b901cbcd28ce",
+      "title": "04-偷偷看",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-5a9217ba-80fb-45db-a62d-cab4c53ac384",
+      "title": "05-太棒啦",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-9613cb96-51ea-4611-bdec-b0a08944a073",
+      "title": "06-对不起",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-7791eaed-e3fb-43be-ae14-5723559456c0",
+      "title": "07-让我看看",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-d911bb68-7718-4421-bccf-9b434b93b9ec",
+      "title": "08-记下来",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-77f7e228-ba81-4990-8d65-6e802c63a171",
+      "title": "09-笑倒了",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-9323d038-4b26-4dd7-989c-ac3fb1973942",
+      "title": "10-慌了",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-d5e1da57-ba81-4b60-a3f2-09b8f67ad265",
+      "title": "11-好吃",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-de4ea6cb-6218-4a4d-b394-01c31c26ab5e",
+      "title": "12-躲躲雨",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-ae39574d-aca2-4648-b0ca-9325d20ce9b6",
+      "title": "13-抱紧紧",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-0f64285d-efea-461a-92ef-54a615793970",
+      "title": "14-出发",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-40258a00-6b28-4cb5-9024-e5fc46633a0a",
+      "title": "15-困到啦",
+      "groupId": "wuzhi-soft-line-tiles"
+    },
+    {
+      "artifactId": "a-3c24311d-04ab-4f4e-b6fe-78fdcc53aac6",
+      "title": "16-睡着啦",
+      "groupId": "wuzhi-soft-line-tiles"
     }
   ],
   "highlights": [
+    "a-aa0a43b1-338c-4abf-8e1f-de4a7ae0e1bd",
     "a-6a4a9b60-4450-45d2-baa9-cc2dc1da8444",
     "a-e699ac73-2bab-40f4-af86-3f686fe47835",
     "a-f6a761f1-9c0c-47f2-a5e4-e076afdcb2bd",
-    "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2"
+    "a-116b2248-f495-4f0f-8c22-c8ba55e63aa2",
+    "a-1561e84f-13a7-4dc8-990b-931cfb51b928",
+    "a-de047c5d-f6c7-4a63-94b7-26c5171a22dd"
   ],
   "relationTypes": [
     {
@@ -308,6 +568,16 @@
     {
       "from": "batch-2-tiles",
       "to": "a-677a7ad3-2aa7-4aa5-a37f-31ca88b4b96e",
+      "typeId": "cropped-from"
+    },
+    {
+      "to": "a-f0baae22-4b57-4b1f-a79b-4105e29e13fa",
+      "typeId": "cropped-from",
+      "from": "wuzhi-tiles"
+    },
+    {
+      "from": "wuzhi-soft-line-tiles",
+      "to": "a-c9c2efff-d3ea-4863-af74-5a72b2518721",
       "typeId": "cropped-from"
     }
   ]

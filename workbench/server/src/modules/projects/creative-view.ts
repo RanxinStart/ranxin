@@ -58,14 +58,20 @@ export function parseView(raw: unknown, artifactIds: ReadonlySet<string>): Creat
   check(view.schemaVersion === 1, "不支持该展示配置版本");
   const groupIds = new Map<string, CreativeGroup>();
   const groups = entries(view.groups, 512, "分组").map((entry): CreativeGroup => {
-    const group = record(entry, ["id", "title", "description", "parentId"], "分组");
+    const group = record(
+      entry,
+      ["id", "title", "description", "parentId", "referenceMode"],
+      "分组",
+    );
     const id = identifier(group.id, "分组 ID");
     check(!groupIds.has(id) && !artifactIds.has(id), "分组 ID 重复或与资源 ID 冲突");
     const title = displayText(group.title, 160, "分组标题");
     const description = optionalText(group.description, 1200, "分组说明");
     const parentId =
       group.parentId === undefined ? undefined : identifier(group.parentId, "父分组 ID");
-    const result = { id, title, description, parentId };
+    const referenceMode = group.referenceMode;
+    check(referenceMode === undefined || referenceMode === "historical", "分组引用模式不合法");
+    const result: CreativeGroup = { id, title, description, parentId, referenceMode };
     groupIds.set(id, result);
     return result;
   });

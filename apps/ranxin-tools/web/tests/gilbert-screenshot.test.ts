@@ -240,6 +240,69 @@ test("纯裁切关闭缩放开关后，手动四边缺失支持大缺边精确�
   const result = await renderRecovery(partial, opts.region, best.plan, factory);
   assertKnownExactMissingWhite(result, original, 152 * 128);
 });
+test("缩放默认开启，固定大缺边仍优先按原比例还原", async () => {
+  const original = fixture(200, 160);
+  const cut = cropFrame(mixed(original), { x: 26, y: 18, width: 152, height: 128 });
+  const padding = { left: 26, top: 18, right: 22, bottom: 14 };
+  const [best] = await recoverScreenshot(cut, options(cut, { padding }), factory);
+  expect(best.plan.geom).toEqual({ scaleX: 1, scaleY: 1, offsetX: -26, offsetY: -18 });
+  expect(best.plan.padding).toEqual(padding);
+  const result = await renderRecovery(cut, fullRegion(cut), best.plan, factory);
+  assertKnownExactMissingWhite(result, original, 152 * 128);
+});
+
+test("第三轮混淆在非零框选坐标下精确还原，保留奇数缺边", async () => {
+  const original = fixture(167, 121);
+  const input = mixed(mixed(mixed(original)));
+  const region = { x: 4, y: 1, width: 162, height: 118 };
+  const [best] = await recoverScreenshot(
+    input,
+    { region, scale: false, crop: true, rounds: 3, maxPadding: 5 },
+    factory,
+  );
+  expect(best.plan.round).toBe(-3);
+  expect(best.plan.padding).toEqual({ left: 4, top: 1, right: 1, bottom: 2 });
+  const result = await renderRecovery(input, region, best.plan, factory);
+  assertKnownExactMissingWhite(result, original, 162 * 118);
+});
+
+test("精修左上各缺 1 px 的候选，坐标 -1 不会误用初始缓存", async () => {
+  const original = fixture(121, 87);
+  const cut = cropFrame(mixed(original), { x: 1, y: 1, width: 118, height: 86 });
+  const [best] = await refineCandidate(
+    cut,
+    fullRegion(cut),
+    {
+      sizes: [{ width: 121, height: 87 }],
+      round: -1,
+      geom: { scaleX: 1, scaleY: 1, offsetX: -1, offsetY: -1 },
+    },
+    { span: 0 },
+  );
+  expect(best.plan.padding).toEqual({ left: 1, top: 1, right: 2, bottom: 0 });
+  expect(best.coverage).toBeCloseTo((118 * 86) / (121 * 87), 6);
+  expect(best.ratio).toBeLessThan(0.5);
+  const result = await renderRecovery(cut, fullRegion(cut), best.plan, factory);
+  assertKnownExactMissingWhite(result, original, 118 * 86);
+});
+
+test("框选多带不对称纯色背景时，容差内恢复精确原比例", async () => {
+  const original = fixture(153, 112);
+  const encoded = mixed(original);
+  const frame = { width: 158, height: 117, data: new Uint8ClampedArray(158 * 117 * 4).fill(255) };
+  for (let y = 0; y < original.height; y++) {
+    frame.data.set(encoded.data.subarray(y * 153 * 4, (y + 1) * 153 * 4), ((y + 1) * 158 + 3) * 4);
+  }
+  const [best] = await recoverScreenshot(
+    frame,
+    options(frame, { scale: false, margin: 4, maxPadding: 2 }),
+    factory,
+  );
+  expect(best.plan.geom).toEqual({ scaleX: 1, scaleY: 1, offsetX: 3, offsetY: 1 });
+  const result = await renderRecovery(frame, fullRegion(frame), best.plan, factory);
+  expect(result.data).toEqual(original.data);
+});
+
 test("可靠的纯色外框可检测，纯色图片不擅自裁切", () => {
   const src = fixture(80, 60),
     outer = { width: 90, height: 70, data: new Uint8ClampedArray(90 * 70 * 4) };
@@ -326,6 +389,65 @@ test("未知宽高的两次缩放无需手动提示即可从频谱命中原始�
   expect(best.plan.sizes[best.plan.sizes.length - 1]).toEqual({ width: W, height: H });
   expect(best.plan.round).toBe(-1);
   expect(best.likely).toBe(true);
+});
+
+for (const [scale, round] of [
+  [1.4, -1],
+  [2, 1],
+  [2.37, -1],
+]) {
+  test(`放大 ${scale} 倍后非对称截取，未指定原始尺寸能找到第 ${round} 轮`, async () => {
+    const w = 347,
+      h = 251;
+    const original = fixture(w, h);
+    const data = permutePixels(
+      new Uint32Array(original.data.buffer),
+      buildPermutation(w, h),
+      round > 0,
+    );
+    const sw = Math.round(w * scale),
+      sh = Math.round(h * scale);
+    const scaled = inverseResize(
+      { width: w, height: h, data: new Uint8ClampedArray(data.buffer) },
+      { width: sw, height: sh },
+      0,
+    );
+    const cut = cropFrame(scaled, { x: 5, y: 6, width: sw - 8, height: sh - 11 });
+    const [best] = await recoverScreenshot(cut, options(cut, { maxPadding: 10 }), factory);
+    expect(best.plan.sizes.at(-1)).toEqual({ width: w, height: h });
+    expect(best.plan.round).toBe(round);
+    expect(best.plan.geom).toEqual({ scaleX: sw / w, scaleY: sh / h, offsetX: -5, offsetY: -6 });
+    const out = await renderRecovery(cut, fullRegion(cut), best.plan, factory);
+    let sum = 0,
+      count = 0;
+    for (let i = 0; i < out.data.length; i += 4) {
+      if (out.data[i] === 255 && out.data[i + 1] === 255 && out.data[i + 2] === 255) continue;
+      for (let c = 0; c < 3; c++) sum += Math.abs(out.data[i + c] - original.data[i + c]);
+      count++;
+    }
+    expect(count).toBeGreaterThan(w * h * 0.9);
+    expect(sum / (count * 3)).toBeLessThan(3);
+  }, 15000);
+}
+
+test("二次搜寻从错误宽高和偏移恢复完整的放大网格", async () => {
+  const original = fixture(347, 251);
+  const scaled = inverseResize(mixed(original), { width: 486, height: 351 }, 0);
+  const cut = cropFrame(scaled, { x: 5, y: 6, width: 478, height: 340 });
+  const near: Plan = {
+    sizes: [{ width: 348, height: 250 }],
+    round: -1,
+    geom: { scaleX: 1.3914, scaleY: 1.4085, offsetX: -6, offsetY: -4 },
+  };
+  const refined = await refineCandidate(cut, fullRegion(cut), near, { span: 3 });
+  expect(refined.every((c) => c.plan.round === -1)).toBe(true);
+  expect(refined[0].plan.sizes[0]).toEqual({ width: 347, height: 251 });
+  expect(refined[0].plan.geom).toEqual({
+    scaleX: 486 / 347,
+    scaleY: 351 / 251,
+    offsetX: -5,
+    offsetY: -6,
+  });
 });
 
 test("缩放与裁切同时发生时，开启两个开关并指定原始尺寸可联合还原", async () => {

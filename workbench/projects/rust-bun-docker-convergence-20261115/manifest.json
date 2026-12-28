@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "rust-bun-docker-convergence-20261115",
   "title": "Rust + Bun 双栈收敛与 Docker 构建验证",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-11-14T16:05:40.434Z",
-  "updatedAt": "2026-11-14T16:08:52.422Z",
+  "updatedAt": "2026-12-27T08:51:32.547Z",
   "artifacts": [
     {
       "id": "a-e614f564-e141-452e-99e3-c44b6c4c099d",
@@ -96,6 +96,13 @@
           "sha256After": "1b14eb89af7853ba58e76bbef843e26fa982f5f3876d2c7a2bd2ee4f4050336d"
         }
       ]
+    },
+    {
+      "at": "2026-12-27T08:51:32.547Z",
+      "action": "status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

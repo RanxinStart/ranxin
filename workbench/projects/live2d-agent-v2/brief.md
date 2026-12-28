@@ -1,10 +1,10 @@
 # Live2D Agent · 素材生产协议
 
-## 当前入口
+## 归档资料
 
-主方案为 [Live2D_Agent_Protocol_v2.md](attachments/material-production/Live2D_Agent_Protocol_v2.md)，文件名沿用用户要求，内容为审查后的 v2.1。先阅读协议与[审查结论](attachments/material-production/Live2D_Agent_Review_v2.md)；任务与产物均为 draft。
+项目已归档。仓内现有制作流程未引用这套协议，生图计划没有可执行任务。保留 [Live2D_Agent_Protocol_v2.md](attachments/material-production/Live2D_Agent_Protocol_v2.md) 和[审查结论](attachments/material-production/Live2D_Agent_Review_v2.md)供日后参考。协议内容为审查后的 v2.1。
 
-本方案仍是规划模板：175 个候选部件尚未确认角色适用性与几何。159 个栅格候选预留 27 页格位，另有 16 个 SVG 候选；可执行生图队列为空。取得角色母图、已有素材和实测锚点后，才能进入生产及接缝验收。
+当时只规划了通用 Live2D 全身角色的拆件流程。讨论中没有提供具体角色母图或素材目录，没有实际拆过图，也没有产出角色图层、PSD 或 Cubism 工程。175 项都是候选部件，其中 159 个栅格候选预留了 27 页格位，另有 16 个 SVG 候选。开始制作前需要取得角色母图、已有素材和实测锚点，再确认要拆哪些部件。
 
 ## 保留文件
 
@@ -21,7 +21,9 @@
 
 ## 来源与清理
 
-来源为 ChatGPT 对话 [Live2D质量调研审查](https://chatgpt.com/c/6ae878d8-2688-83ec-bad9-62cef60a66dd) 及其 [分支](https://chatgpt.com/c/6ae8b677-4ea4-83ec-8b32-0efa2052e31c)，以及用户在 2026-11-03 提供的 `live2d_agent_spec_v2.zip` 和粘贴上下文。原始 ZIP 来源仍在用户下载目录；原素材清单的来源哈希保留在当前 JSON 的 origin 中。
+2026 年 11 月 3 日审查所用资料来自 ChatGPT 对话 [Live2D质量调研审查](https://chatgpt.com/c/6ae878d8-2688-83ec-bad9-62cef60a66dd) 及其 [分支](https://chatgpt.com/c/6ae8b677-4ea4-83ec-8b32-0efa2052e31c)，以及用户当时提供的 [讨论原文](attachments/material-production/Live2D_Agent_Context_v2.md)和 `live2d_agent_spec_v2.zip`。
+
+2026 年 12 月 27 日核对时，原始 ZIP 仍在本机「下载」目录，文件名为 `live2d_agent_spec_v2.zip`。包内是协议、候选清单、格位计划、扫描脚本和示例报告。包内原始 JSON 清单的 SHA-256 与当前清单的 `origin.sha256` 一致。
 
 按用户要求，工作台附件从 17 份精简为 8 份：移除被修订内容替代的旧版重复文件、原包副本、空示例扫描报告、一次性转换脚本和独立测试结果 JSON，当前 8 项同属 `attachments/material-production/` 自校验包；协议、数据、脚本按浏览用途分组。manifest.json 保留清理和路径调整事件；浏览页仅登记现存文件。
 

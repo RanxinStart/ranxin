@@ -1,6 +1,40 @@
-import { computed, onScopeDispose, type Ref, ref, shallowRef, watch } from "vue";
+import { computed, onScopeDispose, type Ref, ref, shallowRef, toRaw, watch } from "vue";
 import type { ScreenshotRequest, ScreenshotResponse } from "../screenshot.worker";
 import type { Candidate, Frame, Padding, RecoveryOptions, Region } from "../screenshotRecovery";
+
+type Point = Pick<Region, "x" | "y">;
+type BatchSnapshot = {
+  batch: number;
+  candidates: Candidate[];
+  thumbs: (Frame | null)[];
+  index: number;
+  repair: boolean;
+};
+
+/** 全图没有可平移的余量，直接拖动即可首次框选。 */
+export function dragRegion(
+  image: Pick<Frame, "width" | "height">,
+  region: Region,
+  start: Point,
+  end: Point,
+): Region {
+  const { x, y, width, height } = region;
+  const movable = width < image.width || height < image.height;
+  if (movable && start.x >= x && start.x <= x + width && start.y >= y && start.y <= y + height) {
+    return {
+      x: Math.max(0, Math.min(image.width - width, x + end.x - start.x)),
+      y: Math.max(0, Math.min(image.height - height, y + end.y - start.y)),
+      width,
+      height,
+    };
+  }
+  return {
+    x: Math.min(start.x, end.x),
+    y: Math.min(start.y, end.y),
+    width: Math.abs(end.x - start.x),
+    height: Math.abs(end.y - start.y),
+  };
+}
 
 /** 截图搜寻 Worker 与交互状态：参数改动保留旧候选并标记 dirty，预览渲染不锁候选卡片。 */
 export function useScreenshotSearch(
@@ -38,9 +72,10 @@ export function useScreenshotSearch(
     preview = shallowRef<ImageData | null>(null),
     selected = ref(-1),
     repaired = ref(false),
-    batchHistory = ref<number[]>([]);
+    batchHistory = ref<BatchSnapshot[]>([]);
 
   let worker: Worker | undefined,
+    searchOptions: RecoveryOptions | undefined,
     currentBatch = 0;
   const active = computed(() => busy.value),
     canGoBack = computed(() => batchHistory.value.length > 0);
@@ -50,9 +85,11 @@ export function useScreenshotSearch(
     worker = undefined;
     busy.value = false;
     refineBusy.value = false;
+    if (previewBusy.value) preview.value = null;
     previewBusy.value = false;
     detail.value = "";
     if (clear) {
+      searchOptions = undefined;
       candidates.value = [];
       thumbs.value = [];
       batchHistory.value = [];
@@ -118,18 +155,22 @@ export function useScreenshotSearch(
       if (msg.kind === "search") {
         batchHistory.value = [];
         dirty.value = false;
-      } else if (msg.kind === "refine" && typeof msg.prevBatch === "number")
-        batchHistory.value.push(msg.prevBatch);
-      else if (
-        msg.kind === "batch" &&
-        batchHistory.value[batchHistory.value.length - 1] === msg.batch
-      )
-        batchHistory.value.pop();
+      } else {
+        batchHistory.value.push({
+          batch: currentBatch,
+          candidates: candidates.value,
+          thumbs: thumbs.value,
+          index: selected.value,
+          repair: repaired.value,
+        });
+        if (batchHistory.value.length > 7) batchHistory.value.shift();
+      }
       currentBatch = msg.batch;
       candidates.value = msg.candidates;
       thumbs.value = [...msg.thumbs];
       busy.value = false;
       refineBusy.value = false;
+      preview.value = null;
       previewBusy.value = false;
       progress.value = 100;
       stage.value = msg.candidates[0]?.likely
@@ -138,11 +179,16 @@ export function useScreenshotSearch(
           ? `定向精修完成，共 ${msg.candidates.length} 项候选`
           : "未达到自动判定线，可直接看图挑选有轮廓的方向做定向精修";
       if (msg.candidates.length) requestPreview(0, false);
-      else preview.value = null;
+      else selected.value = -1;
     } else if (msg.type === "thumb") {
       if (msg.batch === currentBatch && msg.index >= 0) thumbs.value[msg.index] = msg.image;
     } else if (msg.type === "preview") {
-      if (msg.batch !== currentBatch || msg.index !== selected.value) return;
+      if (
+        msg.batch !== currentBatch ||
+        msg.index !== selected.value ||
+        !!msg.repair !== repaired.value
+      )
+        return;
       preview.value = new ImageData(msg.image.data, msg.image.width, msg.image.height);
       previewBusy.value = false;
     } else {
@@ -185,20 +231,26 @@ export function useScreenshotSearch(
 
   function start(currentRegion: Region) {
     if (busy.value) return;
-    stop(true);
     error.value = "";
     let options: RecoveryOptions;
     try {
       if (!validRegion(currentRegion)) throw new Error("有效范围超出图片边界或宽高无效");
       options = buildOptions(currentRegion);
-      if (options.target && (!validSize(options.target.width) || !validSize(options.target.height)))
-        throw new Error("指定原始宽高无效");
+      if (
+        options.target &&
+        (!validSize(options.target.width) ||
+          !validSize(options.target.height) ||
+          options.target.width * options.target.height > 10_000_000)
+      )
+        throw new Error("指定原始宽高须在 2–6000 之间且不超过 1000 万像素");
     } catch (e) {
       error.value = e instanceof Error ? e.message : "参数无效";
       return;
     }
 
+    stop(true);
     const instance = ensureWorker();
+    searchOptions = options;
     currentBatch = 0;
     busy.value = true;
     dirty.value = false;
@@ -216,8 +268,24 @@ export function useScreenshotSearch(
     return Number.isInteger(v) && v >= 2 && v <= 6000;
   }
 
+  // 停止精修会终止线程。再次操作时按这批候选原来的框选和参数恢复，不读取已改动的表单。
+  function restoreBatch() {
+    if (!searchOptions) return;
+    const bytes = worker ? undefined : original.data.slice();
+    const instance = worker ?? ensureWorker();
+    const request: ScreenshotRequest = {
+      type: "restore",
+      batch: currentBatch,
+      candidates: toRaw(candidates.value),
+      missingThumbs: thumbs.value.flatMap((thumb, i) => (thumb ? [] : [i])),
+    };
+    if (bytes) request.source = { image: { ...original, data: bytes }, options: searchOptions };
+    instance.postMessage(request, bytes ? [bytes.buffer] : []);
+    return instance;
+  }
+
   function requestPreview(index: number, repair = false) {
-    if (!worker || !candidates.value[index]) return;
+    if (busy.value || !candidates.value[index]) return;
     if (
       index === selected.value &&
       repair === repaired.value &&
@@ -225,11 +293,13 @@ export function useScreenshotSearch(
       !previewBusy.value
     )
       return;
+    const instance = worker ?? restoreBatch();
+    if (!instance) return;
     selected.value = index;
     repaired.value = repair;
     previewBusy.value = true;
     const request: ScreenshotRequest = { type: "preview", index, repair };
-    worker.postMessage(request);
+    instance.postMessage(request);
   }
 
   function stepCandidate(delta: number) {
@@ -244,7 +314,9 @@ export function useScreenshotSearch(
   }
 
   function refineSelected() {
-    if (!worker || busy.value || !candidates.value.length) return;
+    if (busy.value || !candidates.value.length) return;
+    const instance = worker ?? restoreBatch();
+    if (!instance) return;
     const target = candidates.value[selected.value] ? selected.value : 0;
     error.value = "";
     busy.value = true;
@@ -257,17 +329,25 @@ export function useScreenshotSearch(
       index: target,
       options: { span: Math.max(0, Math.min(24, Math.round(refineSpan.value || 0))) },
     };
-    worker.postMessage(request);
+    instance.postMessage(request);
   }
 
   function goBackBatch() {
-    const prev = batchHistory.value[batchHistory.value.length - 1];
-    if (!worker || busy.value || prev === undefined) return;
-    worker.postMessage({ type: "batch", index: prev });
+    if (busy.value) return;
+    const prev = batchHistory.value.pop();
+    if (!prev) return;
+    currentBatch = prev.batch;
+    candidates.value = prev.candidates;
+    thumbs.value = prev.thumbs;
+    error.value = "";
+    stage.value = "已返回上一批候选";
+    preview.value = null;
+    restoreBatch();
+    requestPreview(prev.index, prev.repair);
   }
 
   function downloadPreview(canvas: HTMLCanvasElement | null) {
-    if (!preview.value || !canvas) return;
+    if (!preview.value || previewBusy.value || busy.value || !canvas) return;
     const width = preview.value.width,
       height = preview.value.height,
       variant = repaired.value ? "插值候选" : "白色补点候选";
@@ -286,7 +366,7 @@ export function useScreenshotSearch(
   }
 
   function apply() {
-    if (preview.value) onApply(preview.value);
+    if (preview.value && !previewBusy.value && !busy.value) onApply(preview.value);
   }
 
   return {

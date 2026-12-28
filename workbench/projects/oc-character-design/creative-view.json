@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "summary": "雾枝角色资料台。先开角色图册、当前 v2.28 主设或银白发正式视觉稿；再按需要看三视图、脸与眼、发型、头饰、学院制服或不同常服。专项探索、用户原图、成品与撤下的旧设定各有独立入口。",
+  "summary": "当前设定与主参考是唯一现行人物视觉入口：银白发正式稿、小百合、独立服装和校徽。独立作品、用户来源及历史文字记录分开，旧设计图已清理，不作人物设定。",
   "groups": [
     {
       "id": "current",
@@ -38,53 +38,6 @@
       "parentId": "current"
     },
     {
-      "id": "studies",
-      "title": "专项探索",
-      "description": "按实际部位找相近文件；候选不改变设定。"
-    },
-    {
-      "id": "face",
-      "title": "脸型、表情与头身",
-      "description": "整脸、表情、年龄或比例相关探索。",
-      "parentId": "studies"
-    },
-    {
-      "id": "eyes",
-      "title": "眼型、睫线与瞳色",
-      "description": "眼睛截图、拆解、重绘与不同金瞳处理。",
-      "parentId": "studies"
-    },
-    {
-      "id": "hair",
-      "title": "发型、发色与色卡",
-      "description": "按发型、发色或参考色卡区分。",
-      "parentId": "studies"
-    },
-    {
-      "id": "ornament",
-      "title": "百合头饰与部件",
-      "description": "部件之形制与佩戴效果不是同一判断。",
-      "parentId": "studies"
-    },
-    {
-      "id": "uniform",
-      "title": "学院制服与徽章拆解",
-      "description": "学院制服各角度与校徽校准素材，参考范围见 brief。",
-      "parentId": "studies"
-    },
-    {
-      "id": "clothing",
-      "title": "深蓝常服与试穿",
-      "description": "衣长、腰线、各角度与服装部件探索。",
-      "parentId": "studies"
-    },
-    {
-      "id": "layout",
-      "title": "角色设定板与拼版",
-      "description": "绘制复核、排版稿与拼版组件，等距视图并列而非版本。",
-      "parentId": "studies"
-    },
-    {
       "id": "works",
       "title": "立绘与桌面作品",
       "description": "独立成品与桌面方案，不替代角色视觉设定。"
@@ -97,8 +50,8 @@
     },
     {
       "id": "wallpaper",
-      "title": "桌面壁纸与透明素材",
-      "description": "4K壁纸、透明人物、背景和历史合成脚本。",
+      "title": "服饰场景桌面壁纸",
+      "description": "近期独立桌面作品，不作为人物造型设定。",
       "parentId": "works"
     },
     {
@@ -132,26 +85,15 @@
     },
     {
       "id": "history",
-      "title": "历史设定与旧作品",
-      "description": "保留原有认定和演进记录，不等于当前定稿。"
+      "title": "历史文字与制作留痕",
+      "description": "历版设定与制作记录仅作追溯，不作为现行视觉参考。"
     },
     {
       "id": "history-profile",
-      "title": "历版主设与早期审核清单",
-      "description": "只有主设文档本身沿用真实历史版本号。",
-      "parentId": "history"
-    },
-    {
-      "id": "history-draft",
-      "title": "早期设计板与场景",
-      "description": "按可见内容命名，无法辨识采用范围时标为历史。",
-      "parentId": "history"
-    },
-    {
-      "id": "history-board",
-      "title": "撤下的旧设计稿和部件",
-      "description": "可查自然收眼旧版与上一代三视图，不能覆盖当前银白发修正版。",
-      "parentId": "history"
+      "title": "末次早期审核清单",
+      "description": "只保留最后一版历史审核文字；当前唯一主设位于当前设定与主参考。",
+      "parentId": "history",
+      "referenceMode": "historical"
     },
     {
       "id": "history-tools",
@@ -161,66 +103,6 @@
     }
   ],
   "resources": [
-    {
-      "artifactId": "a-86f649fe-77f7-48c6-8db5-28a875c3d75d",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-2beb583d-f2cf-43f9-a74e-154e08e04753",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-a565c5e0-ddef-45e4-a6bf-6a5c432ced80",
-      "groupId": "source-record"
-    },
-    {
-      "artifactId": "a-1c58dd4b-9ee8-4ce6-a5fe-177f02ffed65",
-      "groupId": "source-record"
-    },
-    {
-      "artifactId": "a-d2bd2f93-0faf-45a4-a999-ff998fff57bc",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-ce727245-76e7-4380-b134-3fdf3a73491a",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-cd90c498-2514-48fe-b5c1-fc012439857f",
-      "groupId": "source-record"
-    },
-    {
-      "artifactId": "a-f1aa8500-430b-470f-81c5-022e76068da6",
-      "groupId": "source-record"
-    },
-    {
-      "artifactId": "a-909638f6-7f0a-45fc-98e5-068808efba6c",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-f1f01ed2-c56b-4f17-963a-ba772c687922",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-c1592583-478b-4730-b3c3-7ca486705c6a",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-d615243c-a1f2-420b-9dab-a5f8e7504a51",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-9262669e-9435-4cab-bdcd-d1eb6076161e",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-50491433-b322-4eb1-9a20-965c46a5b438",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-0b6f8c7a-ee54-4e5e-88b0-511c8b7a1d79",
-      "groupId": "history-profile"
-    },
     {
       "artifactId": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
       "groupId": "source-face"
@@ -242,30 +124,10 @@
       "groupId": "source-face"
     },
     {
-      "artifactId": "a-12788b93-6c9f-46e4-990b-8efa7bc8ff72",
-      "groupId": "uniform"
-    },
-    {
-      "artifactId": "a-ecd073c0-398d-4ce1-aa87-519fb8db5e85",
-      "groupId": "uniform"
-    },
-    {
       "artifactId": "a-a8ef5bba-9ebe-46ab-9716-440ba00926b8",
       "groupId": "current-uniform",
       "title": "星澄校徽 · 指定形状原图",
       "description": "校徽形状的唯一依据，重绘放大稿不可替代。"
-    },
-    {
-      "artifactId": "a-35456c7e-c8e2-482d-8b05-f828a543397b",
-      "groupId": "uniform"
-    },
-    {
-      "artifactId": "a-b25e6d80-51d8-4abf-818e-86cde45b6856",
-      "groupId": "uniform"
-    },
-    {
-      "artifactId": "a-69204476-d9ff-4b2d-83b0-87ffd78850b3",
-      "groupId": "uniform"
     },
     {
       "artifactId": "a-e0b86d45-ce43-4368-b25d-2fcd14af87f5",
@@ -277,200 +139,20 @@
       "groupId": "source-clothing"
     },
     {
-      "artifactId": "a-9d07c50a-77e2-477e-b988-654ae7cf1424",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-5884465a-81af-4aef-ac0a-8e54d5e7def4",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-3a8fd531-4536-4b32-9dd3-d365a65fc00e",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-1fda1cc0-10df-4b9d-9e2b-f9d6c7412489",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-2b796196-2fb4-432a-843d-b4b1f0b7ad82",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-25174193-f299-4311-9961-19571d24a6d8",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-65cbff3f-3d8c-42b5-b922-b11cfb6bedcb",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-7ee98a54-44d7-4b72-96b1-f2971720ab73",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-a6731fc3-92c7-419b-844f-0e2cc49db862",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-f943cdda-244a-46c1-96e0-d55ef441f2f9",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-439e1df3-a1ca-4ea7-8443-ab6407995b84",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-3b762c15-78c9-47f7-ba94-990abfaa3d07",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-dbe37112-4aca-468a-aee8-2094694a231a",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-b864c9a0-063b-46b2-8bea-c98ea60519cf",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-282aa40b-1818-4669-a7c3-218926c0eb4b",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-02695077-15fb-4b0a-a8a6-9d6424582493",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-e30b1d46-cb36-44f6-add7-e3e2500fabbb",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-8eb44043-72f6-456b-852c-015e6d7e5eb9",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-dadcd7cd-e022-45cb-9b86-23cee34622b7",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-120769e5-a995-4360-b65c-c74908ddfe40",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-56c8e9bc-8dd1-44fe-9f5c-4242f7aaa36a",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-ddd0240b-a7a9-49a0-8866-df2e7993a410",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-ba9f5a30-a662-4c39-89ed-4630f8dee354",
-      "groupId": "history-draft"
-    },
-    {
-      "artifactId": "a-204e693c-abb3-43d6-8bfe-0f77eab92b5a",
-      "groupId": "uniform"
-    },
-    {
       "artifactId": "a-c10da4ef-ed29-4200-afaa-9eaeba516cff",
       "groupId": "current-uniform"
-    },
-    {
-      "artifactId": "a-e7d1d687-691a-40a2-913f-845aaacf1a8e",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-3d8a6b2f-9132-476d-9e80-e87b63ddbd52",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-fed20b63-e2be-4873-b765-9fd82fe78a15",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-aca005d7-8d89-45e1-b77f-acda371464ad",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-03914416-36b6-4168-9ae1-710b603ba67e",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-1f095641-b52c-4dc6-8535-b55db53fa44b",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-aac132f0-786a-4812-88f1-378cc10ac0ff",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-a68cf815-09ca-407c-b1db-fa52c92695bc",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-312c78bf-f025-4aac-987f-5e8ace08346d",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-2e140c1a-03cc-426d-9945-a87860eb5c87",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-bade26c4-cdf8-48ea-9957-947c8e0192f6",
-      "groupId": "uniform"
-    },
-    {
-      "artifactId": "a-0e8bfc7d-b617-4e55-bb2d-109e967a58bf",
-      "groupId": "uniform"
     },
     {
       "artifactId": "a-74bd409d-67bd-4f4b-b98a-e9fce5ae1e4e",
       "groupId": "source-hair"
     },
     {
-      "artifactId": "a-c398e99d-82b7-4bff-9293-bea4ca71d9cd",
-      "groupId": "uniform"
-    },
-    {
-      "artifactId": "a-20cad20e-b552-4117-aee0-82991d72d92d",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-b61d50cf-c67a-43fc-a3c5-4c955f6114bd",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-7f5ec10a-7521-42bd-ac1a-ecc86bc85a21",
-      "groupId": "face"
-    },
-    {
       "artifactId": "a-99659cd2-68eb-4099-9b41-00f733eda2c9",
       "groupId": "source-face"
     },
     {
-      "artifactId": "a-ed8ba5c3-cee4-4ebf-a427-bc099f64c199",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-bf3d75f3-af4a-4fe1-93bb-c7b2510f944a",
-      "groupId": "eyes"
-    },
-    {
       "artifactId": "a-aa6d4754-0fd0-4af6-82c5-62cc99f46345",
       "groupId": "source-face"
-    },
-    {
-      "artifactId": "a-bde0e02c-1b97-4a23-96d0-98c39be25a6b",
-      "groupId": "current-detail"
-    },
-    {
-      "artifactId": "a-732b7490-8429-43e2-a358-38bf36b44249",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-5e725b25-57a9-4724-819c-d7132a8c9d93",
-      "groupId": "history-profile"
     },
     {
       "artifactId": "a-afd4a12c-faec-4870-bb94-2d9a840d0664",
@@ -481,214 +163,26 @@
       "groupId": "current-detail"
     },
     {
-      "artifactId": "a-547c3557-1e6b-48a0-9287-1912781115ef",
-      "groupId": "history-profile"
-    },
-    {
       "artifactId": "a-e3bae54e-be11-4428-8cb8-f5d37a4f178e",
       "groupId": "profile",
       "title": "雾枝角色图册 · 可交互预览",
       "description": "从全身、学院制服、金枝系带裙和校徽四处进入；图册按主设内容生成。"
     },
     {
-      "artifactId": "a-25c329ba-d54f-47c2-a595-8a2c1642d056",
-      "groupId": "history-profile"
-    },
-    {
       "artifactId": "a-464fe9c2-3715-4877-890a-83ae8c7f2d75",
       "groupId": "profile"
-    },
-    {
-      "artifactId": "a-cb60c485-5297-47e3-bb35-b28e319b9f5c",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-b38799fa-9eb2-4e64-b919-8ab9b39f5d35",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-03e6c6f7-1151-4fd5-bc48-0519a5c12df1",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-70acb989-5c8d-4397-8c32-b503afd78ce2",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-53294f43-1e0f-4eee-8a2d-9a442a24b886",
-      "groupId": "ornament"
-    },
-    {
-      "artifactId": "a-f537c5d5-374a-4d3c-b6f1-1c2d5bcb35ee",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-585dba75-cbbf-4676-a7b1-f0ca09dda718",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-c1ec62dd-7639-4a04-8fdf-dbdeda693620",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-3e31b20d-afe8-4ee6-90e6-a8aa26d12045",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-ea25b64b-ebec-40d4-b1a5-8e68dc27cd16",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-a98c8d82-e4ea-4fd1-a268-cfdad88f5247",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-1de75f38-a707-44c7-9895-ccaeb79c52f6",
-      "groupId": "hair"
     },
     {
       "artifactId": "a-b965dec7-6d67-4984-a85c-97c2219333a2",
       "groupId": "source-hair"
     },
     {
-      "artifactId": "a-da06ef47-e8e4-49b2-8364-72f550a717d3",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-088b831c-f0c8-428f-b309-03724bb22b2c",
-      "groupId": "hair"
-    },
-    {
       "artifactId": "a-d574cba3-d414-406e-819e-07279c2c9664",
       "groupId": "source-hair"
     },
     {
-      "artifactId": "a-e6735ce7-34be-4b67-89b6-268221c2dc9e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-8541286a-212e-4a14-ac24-9035f312d536",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-8fa816bc-fa62-4a2e-8cd2-7d91da268da1",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-7d138143-587b-4073-b198-0857ba737026",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-04fe49cd-c8fd-4cf1-af3c-a10e79b72bbb",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-ae8f2d96-319b-4c38-8df6-5ca677531b30",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-17390313-dae4-4dcb-ae7f-529064ee7d2e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-91a54acf-6460-4a92-8801-cf50b30458fb",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-44818ead-d7bb-44b7-9b26-2a4b96ca4ba9",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-fdbba531-b593-46ea-994e-45bad25072a5",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-10e64338-0a2f-4649-a120-4cb2530b8ad9",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-fa905521-f979-4abb-8e31-ae623ab4df40",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-722df5bb-7773-4f6a-8ad1-a0de944f1fe6",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-107476f9-9560-42a5-9749-922ee38f1a25",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-62fbd6d9-a0fb-4af6-b94f-6d2afdb61948",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-d0261fc4-a15e-4d61-b097-7a7696678ebd",
-      "groupId": "history-profile"
-    },
-    {
       "artifactId": "a-3ce86e51-1552-4a28-8d48-cbbdf587022f",
       "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-9a3800fa-7a2b-43ff-bbeb-dd83d21b5f48",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-a1d14b96-f654-4091-b358-acc424f1efb3",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-4ba43d08-12d6-4c95-bd60-562d9cbe4a1d",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-b9500193-5afc-4ee6-a752-413bc98fee52",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-22f9b11e-a098-4a87-ab47-8c8d45b4b029",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-640c23a8-f7cf-461a-8fa6-3196f416fcb3",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-6c73cfb5-bf54-4670-9dc4-5e4b2dc42f3e",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-a66c1c66-1d69-4547-9d10-e3b6486bd96e",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-16b14299-6820-49b5-89c3-719a8b298778",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-a4112493-ff7d-40e7-94c4-79c13beac3a0",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-015ce919-1648-456e-a63a-607274f68da4",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-6155668a-e218-44cd-ab2c-af07578f0402",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-d0000b3c-7694-4aa7-b1db-d62b5e826bc7",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-c6e4c5af-94ba-46a3-981a-eb0776d1b1d5",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-fc26c4e4-6166-45d2-8cf8-dd064038ea8d",
-      "groupId": "history-board"
     },
     {
       "artifactId": "a-6a4f72cc-422a-4b3c-85ec-1ddcde9d5012",
@@ -697,262 +191,26 @@
       "description": "与银枝叠裾裙独立的常服方向，只按当前参考的视角判断细节。"
     },
     {
-      "artifactId": "a-27e22247-267d-4af9-95f8-9d6df812f86e",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-6add49a0-4d50-4819-9231-af013b7a0c45",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-c56ed207-09ff-435a-b03d-ff1cadfbe57c",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-c873bde6-c25d-41f5-b2c3-ba45bd809d23",
-      "groupId": "face"
-    },
-    {
-      "artifactId": "a-f73526c0-e096-4f54-9b61-9d3ef3e60b4b",
-      "groupId": "clothing"
-    },
-    {
-      "artifactId": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-99070e76-431f-4525-931f-35af163be595",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-3c896715-27e4-4071-b056-1858fa745c0a",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-5c1d4c19-9b28-47c8-9b8d-2476aa9327ec",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-93900d31-a50a-430a-bfd3-d8f881beda54",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-2ab1275d-de1e-4652-a184-682a39e564a8",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-fbae254f-ec58-4c47-822a-3d67a1db0853",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-70337443-9dbc-40d6-a342-15fa8c460213",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-5e5b70a2-cf11-471c-894f-1a15def4765e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-b0c74ba8-e4a0-476d-b276-021e83524c2e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-0fd168df-368c-41c3-88e1-74e6aeebe313",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-65990dcc-1fd8-47b9-8283-f3696263f4f0",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-844e64a8-d72b-4207-af6b-546e5876f1c9",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-ead9daf1-153c-4b83-90c8-1e0a4fcad80d",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-56d62524-720d-4551-a837-7f6c1826959c",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-a564d638-d1ff-4149-968c-81ddf203992e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-b6a49a07-9595-4127-94ac-1f0ef165e24f",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-8bb0031a-642d-41bf-ab63-7f28caa0a8a2",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-07679e8d-34e7-46df-9b3d-9fe1ac53bca2",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-ee3ea9b7-67a4-44d7-a8b6-5c884f229183",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-4f2a46d5-0805-48cf-bedf-ca14f9be471e",
-      "groupId": "hair"
-    },
-    {
-      "artifactId": "a-5d4c9258-f4d9-40d8-adb9-a157f332c4fc",
-      "groupId": "current-detail"
-    },
-    {
       "artifactId": "a-160fba43-f16b-49d1-90a5-9fc08a08eeb9",
       "groupId": "current-detail",
       "title": "雾枝 · 小百合标准佩戴参考",
       "description": "原露出的小百合大小与佩戴效果，细枝和短带另查细枝参考。"
     },
     {
-      "artifactId": "a-fe4b9c5d-598f-4867-8ac5-68c351410f71",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-2d973855-c889-4597-bc58-33e774572d68",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-8060d2c7-978d-4e2d-947c-54703a758404",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-ddd35a8c-333a-42ad-b521-26e33fb71595",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-ddc8ec47-2bfb-4b7f-ad9a-1e93a1b4b9b9",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-ca5a2138-e654-4a17-9d75-331c13ecd696",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-abfd92a6-ce1b-46d8-a365-3b19353948c2",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-29516dac-f87f-4913-a0a6-5674e469e7b6",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-28d5a5a3-4c1d-42da-9495-347c1314b652",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-3228322d-60b3-4198-8f7f-7da52a010ea3",
-      "groupId": "layout"
-    },
-    {
       "artifactId": "a-b299be42-d9d6-430c-8da5-d8c43165e82f",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-003c8f27-aaf7-40b8-8763-0df66e48d948",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-9a3aead9-d97e-4876-94e0-3bf97323054d",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-57566c3a-356b-42d1-ae36-7f6948930eb0",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-027990ca-eeaf-4a9c-b0a3-c2283bf75b61",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-a14bc2e1-e413-4aa9-9bc8-19c46bf73482",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-fc2dd5d8-1bbd-4662-a896-ff3367a3d2fb",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-b12591b9-0fa3-443f-95e1-ccf6d019b047",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-a3b823e8-3297-4b21-9528-784f630162ea",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-0e9c2766-e2a4-42c0-9489-4dd345dbdb24",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-0c470aa9-1827-4189-9f75-8b8b4974853b",
-      "groupId": "layout"
+      "groupId": "history-tools"
     },
     {
       "artifactId": "a-fc5760f0-8dcc-4c6b-9417-f4ea7b535805",
       "groupId": "history-tools"
     },
     {
-      "artifactId": "a-009dc5bd-57a0-491c-aa90-22fbb9906592",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-273d8f67-a5f4-4f62-955b-7852970e64e8",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-a1f1dded-7c0e-48c7-82c4-dc35a9a47925",
-      "groupId": "layout"
-    },
-    {
       "artifactId": "a-a424a54c-d06a-4b6c-a11e-b5069fe3b34b",
       "groupId": "history-tools"
     },
     {
-      "artifactId": "a-9ad8b5bd-a75d-4003-9923-27df4e373935",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-098ba2d1-d0f2-45af-a9f2-94b3cb535db3",
-      "groupId": "layout"
-    },
-    {
       "artifactId": "a-6c6715ed-b1b0-49b3-86b1-e9ab87ad2096",
       "groupId": "history-tools"
-    },
-    {
-      "artifactId": "a-bb06e6aa-a89c-42bc-90aa-c801411ce9bd",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-a3e8b283-464d-4a45-bd9c-3ca403d90cf6",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-d6e0df16-ede0-4a01-b6d5-b2c4857a5db1",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-a77d0dee-b18f-4d19-af8b-a0ce740d1f1c",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-85a24a2f-1c53-40c7-a37c-deab7f10d442",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-98bd272b-9462-4020-b0c0-f726868bbe3b",
-      "groupId": "history-board"
-    },
-    {
-      "artifactId": "a-1b36bb16-72f7-440f-a11f-aec6d434eafd",
-      "groupId": "history-board"
     },
     {
       "artifactId": "a-0528cd34-74e8-4347-8647-1e6de9851af9",
@@ -961,85 +219,21 @@
       "description": "当前设计稿配套的无人物服装结构分解。"
     },
     {
-      "artifactId": "a-6715fff2-d540-4cb4-b426-897aaf3f9102",
-      "groupId": "history-profile"
-    },
-    {
-      "artifactId": "a-8aaaea90-6366-4ee1-a42f-d1ba2b7cb8c2",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-4e8d29a5-a321-49e4-91c3-f4606540e70c",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-28c557f7-24a9-4138-8bf4-7dfa91698de3",
-      "groupId": "eyes"
-    },
-    {
-      "artifactId": "a-911e45fb-5d4b-4a00-8426-cc750d3bb9ec",
-      "groupId": "history-profile"
-    },
-    {
       "artifactId": "a-fdc6a166-d182-4557-892f-63bc004d4769",
       "groupId": "standing",
       "description": "金枝系带裙独立站立成品，不作为新的全身标准。"
     },
     {
-      "artifactId": "a-7e19536f-9699-4bd0-ba80-ea1219505490",
-      "groupId": "wallpaper"
-    },
-    {
-      "artifactId": "a-eccfc171-d904-4b1f-af6e-8ef2b945f335",
-      "groupId": "wallpaper"
-    },
-    {
-      "artifactId": "a-03d8b89d-ed9d-475b-a360-e4a33f03104b",
-      "groupId": "wallpaper"
-    },
-    {
       "artifactId": "a-41f107f7-d496-4ec0-afaa-49bc47a0ee28",
-      "groupId": "wallpaper"
-    },
-    {
-      "artifactId": "a-93bdb61b-4a54-4331-a2fe-c63da0300586",
-      "groupId": "wallpaper"
+      "groupId": "history-tools"
     },
     {
       "artifactId": "a-774b849f-6c19-4b16-a90c-ec93e421ce2d",
       "groupId": "current-detail"
     },
     {
-      "artifactId": "a-b9dec4ed-3802-4dbf-ac7a-0ebf46fff2e4",
-      "groupId": "wallpaper"
-    },
-    {
       "artifactId": "a-e5171347-af56-4f6e-a0b9-fb50e42c0e01",
-      "groupId": "wallpaper"
-    },
-    {
-      "artifactId": "a-8fa64186-f2e4-4d2a-a386-9bd09bec667b",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-e4aaf62f-0cd0-4b9c-9ad7-c7efbb4d3bfb",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-dd6245f8-73e4-4d4e-8e4a-fe3178635e4e",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-7bf8d999-5700-463b-87e7-1cce44c69ff8",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-45563fef-fa59-47ab-bf53-b35b682d4c02",
-      "groupId": "layout"
-    },
-    {
-      "artifactId": "a-6cc02e5d-2098-496c-b0a1-e029ca22faf7",
-      "groupId": "layout"
+      "groupId": "history-tools"
     },
     {
       "artifactId": "a-1b7a68c0-e787-4bab-b42f-a430312ed6f1",
@@ -1078,12 +272,36 @@
       "groupId": "current-board"
     },
     {
-      "artifactId": "a-07e6b627-b7f8-4580-a027-bc48188cc35a",
-      "groupId": "layout"
+      "artifactId": "a-ccd45072-335a-4bad-8829-bf7a2972e429",
+      "groupId": "wallpaper"
     },
     {
-      "artifactId": "a-3ec05ea2-0fc7-4994-8cc1-294afd778e66",
-      "groupId": "history-board"
+      "artifactId": "a-5c22b62e-bb27-44bc-8f5d-060fa71f5c51",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-55d53b9a-8368-4e13-ad32-2d8a17e24ef6",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-8bed570c-d2ef-43c9-82cf-6257449e0681",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-aedb5ebf-5f30-40da-8a96-826e086bf160",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-08ea3bd8-106a-460b-a2c2-979682476357",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-8350fa4e-a097-4093-96d6-0e4b261abf38",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-4ac73739-4b7c-4698-be55-f17152803ab6",
+      "groupId": "wallpaper"
     }
   ],
   "highlights": [
@@ -1141,16 +359,6 @@
       "from": "a-0528cd34-74e8-4347-8647-1e6de9851af9",
       "to": "a-83c3e268-9f28-43e5-af0a-c778faa8840e",
       "typeId": "part"
-    },
-    {
-      "from": "a-bb06e6aa-a89c-42bc-90aa-c801411ce9bd",
-      "to": "a-83c3e268-9f28-43e5-af0a-c778faa8840e",
-      "typeId": "history"
-    },
-    {
-      "from": "a-aa1a4091-c03d-434c-aa14-dbbde3d37407",
-      "to": "a-83c3e268-9f28-43e5-af0a-c778faa8840e",
-      "typeId": "history"
     },
     {
       "from": "a-cefda849-fce1-4bcc-8069-a77601f2015e",

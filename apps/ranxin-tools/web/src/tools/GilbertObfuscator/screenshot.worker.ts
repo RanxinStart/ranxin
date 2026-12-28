@@ -13,7 +13,13 @@ import {
 export type ScreenshotRequest =
   | { type: "search"; image: Frame; options: RecoveryOptions }
   | { type: "refine"; index: number; options: RefineOptions }
-  | { type: "batch"; index: number }
+  | {
+      type: "restore";
+      batch: number;
+      candidates: Candidate[];
+      missingThumbs: number[];
+      source?: { image: Frame; options: RecoveryOptions };
+    }
   | { type: "preview"; index: number; repair?: boolean };
 
 export type ScreenshotResponse =
@@ -21,16 +27,13 @@ export type ScreenshotResponse =
   | {
       type: "results";
       batch: number;
-      kind: "search" | "refine" | "batch";
-      prevBatch?: number;
+      kind: "search" | "refine";
       candidates: Candidate[];
       thumbs: (Frame | null)[];
     }
   | { type: "thumb"; batch: number; index: number; image: Frame }
-  | { type: "preview"; batch: number; index: number; image: Frame }
+  | { type: "preview"; batch: number; index: number; repair: boolean; image: Frame }
   | { type: "error"; message: string };
-
-type Batch = { candidates: Candidate[]; thumbs: (Frame | null)[] };
 
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<ScreenshotRequest>) => void) | null;
@@ -38,40 +41,41 @@ const scope = self as unknown as {
 };
 
 let source: Frame | undefined, options: RecoveryOptions | undefined;
-const batches: Batch[] = [];
+let activeCandidates: Candidate[] = [];
 let currentBatch = -1,
   job = 0;
 
 const idle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-function pushBatch(candidates: Candidate[]): number {
-  batches.push({ candidates, thumbs: new Array(candidates.length).fill(null) });
-  if (batches.length > 8) batches.shift();
-  currentBatch = batches.length - 1;
-  return currentBatch;
+function publish(kind: "search" | "refine", candidates: Candidate[], myJob: number) {
+  activeCandidates = candidates;
+  currentBatch++;
+  scope.postMessage({
+    type: "results",
+    batch: currentBatch,
+    kind,
+    candidates,
+    thumbs: new Array(candidates.length).fill(null),
+  });
+  return streamThumbs(candidates.keys(), myJob);
 }
 
-/** 后台逐个渲染候选缩略图；不 transfer 缓存数组以便切回旧批次时直接复用，每项之间让出事件循环处理预览请求。 */
-async function streamThumbs(batchIndex: number, myJob: number) {
-  const batch = batches[batchIndex];
-  if (!batch || !source || !options) return;
+/** 缩略图由主线程按批次缓存，切回时只渲染缺项。 */
+async function streamThumbs(indices: Iterable<number>, myJob: number) {
+  if (!source || !options) return;
   const region = options.region;
-  for (let i = 0; i < batch.candidates.length; i++) {
+  for (const index of indices) {
     if (myJob !== job) return;
-    let thumb = batch.thumbs[i];
-    if (!thumb) {
-      const full = await renderRecovery(
-        source,
-        region,
-        batch.candidates[i].plan,
-        () => initWasm(),
-        false,
-      );
-      if (myJob !== job) return;
-      thumb = makeThumbnail(full, 256);
-      batch.thumbs[i] = thumb;
-    }
-    scope.postMessage({ type: "thumb", batch: batchIndex, index: i, image: thumb });
+    const full = await renderRecovery(
+      source,
+      region,
+      activeCandidates[index].plan,
+      () => initWasm(),
+      false,
+    );
+    if (myJob !== job) return;
+    const image = makeThumbnail(full, 256);
+    scope.postMessage({ type: "thumb", batch: currentBatch, index, image }, [image.data.buffer]);
     await idle();
   }
 }
@@ -82,7 +86,6 @@ scope.onmessage = async ({ data }) => {
       const myJob = ++job;
       source = data.image;
       options = data.options;
-      batches.length = 0;
       currentBatch = -1;
       let lastStage = "",
         lastSent = 0;
@@ -99,21 +102,10 @@ scope.onmessage = async ({ data }) => {
         },
       );
       if (myJob !== job) return;
-      const index = pushBatch(candidates);
-      const batch = batches[index];
-      scope.postMessage({
-        type: "results",
-        batch: index,
-        kind: "search",
-        candidates: batch.candidates,
-        thumbs: batch.thumbs,
-      });
-      await streamThumbs(index, myJob);
+      await publish("search", candidates, myJob);
     } else if (data.type === "refine") {
-      const batch = batches[currentBatch];
-      if (!source || !options || !batch?.candidates[data.index]) return;
+      if (!source || !options || !activeCandidates[data.index]) return;
       const myJob = ++job;
-      const prevBatch = currentBatch;
       scope.postMessage({
         type: "progress",
         stage: "准备定向精修",
@@ -123,48 +115,39 @@ scope.onmessage = async ({ data }) => {
       const candidates = await refineCandidate(
         source,
         options.region,
-        batch.candidates[data.index].plan,
+        activeCandidates[data.index].plan,
         data.options,
         (stage, value, detail) => scope.postMessage({ type: "progress", stage, value, detail }),
       );
       if (myJob !== job) return;
-      const index = pushBatch(candidates);
-      const created = batches[index];
-      scope.postMessage({
-        type: "results",
-        batch: index,
-        kind: "refine",
-        prevBatch,
-        candidates: created.candidates,
-        thumbs: created.thumbs,
-      });
-      await streamThumbs(index, myJob);
-    } else if (data.type === "batch") {
-      if (data.index < 0 || data.index >= batches.length) return;
-      const myJob = ++job;
-      currentBatch = data.index;
-      const batch = batches[currentBatch];
-      scope.postMessage({
-        type: "results",
-        batch: currentBatch,
-        kind: "batch",
-        candidates: batch.candidates,
-        thumbs: [...batch.thumbs],
-      });
-      await streamThumbs(currentBatch, myJob);
-    } else if (source && options && batches[currentBatch]?.candidates[data.index]) {
+      await publish("refine", candidates, myJob);
+    } else if (data.type === "restore") {
+      if (data.source) {
+        source = data.source.image;
+        options = data.source.options;
+      }
+      activeCandidates = data.candidates;
+      currentBatch = data.batch;
+      await streamThumbs(data.missingThumbs, ++job);
+    } else if (source && options && activeCandidates[data.index]) {
       const batchAtStart = currentBatch,
         myJob = job;
       const result = await renderRecovery(
         source,
         options.region,
-        batches[batchAtStart].candidates[data.index].plan,
+        activeCandidates[data.index].plan,
         () => initWasm(),
         !!data.repair,
       );
       if (myJob !== job || currentBatch !== batchAtStart) return;
       scope.postMessage(
-        { type: "preview", batch: batchAtStart, index: data.index, image: result },
+        {
+          type: "preview",
+          batch: batchAtStart,
+          index: data.index,
+          repair: !!data.repair,
+          image: result,
+        },
         [result.data.buffer],
       );
     }

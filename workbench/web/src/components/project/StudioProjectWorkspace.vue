@@ -2,7 +2,13 @@
 import { FileText, Layers3, LayoutGrid, List, Network, RefreshCw, Search } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { computed, markRaw, nextTick, provide, ref, watch } from "vue";
-import { applyCreativeRemoval, errorMessage, previewCreativeRemoval } from "@/api";
+import {
+  applyCreativeRemoval,
+  errorMessage,
+  previewCreativeRemoval,
+  revealArtifact,
+  revealProjectDirectory,
+} from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
@@ -20,7 +26,12 @@ import {
 import StudioProjectOverview from "./StudioProjectOverview.vue";
 import StudioProjectTopology from "./StudioProjectTopology.vue";
 import StudioResourceCollection from "./StudioResourceCollection.vue";
-import { requestStudioRemoval, studioRemovalMode } from "./studioResourceManagement";
+import {
+  requestStudioLocation,
+  requestStudioRemoval,
+  type StudioLocation,
+  studioRemovalMode,
+} from "./studioResourceManagement";
 
 type Mode = "overview" | "graph" | "cards" | "list" | "brief";
 const props = defineProps<{ project: ProjectDetail; refreshing?: boolean }>();
@@ -130,6 +141,7 @@ async function requestRemoval(artifact: ArtifactView) {
     if (projectId !== props.project.id) return;
     const missing = plan.mode === "missing";
     const confirmText = missing ? "清理缺失登记" : "移至回收站";
+    const historical = plan.historicalReferences ?? [];
     let confirmed: unknown;
     try {
       confirmed = await useFunctionComponent({
@@ -140,7 +152,18 @@ async function requestRemoval(artifact: ArtifactView) {
           description: missing
             ? "文件已不在原位置。仅移除当前登记和展示引用，保留历史与快照。"
             : "文件将移至 Windows 回收站，并从当前清单、拓扑和版本分组移除。历史与快照保留。",
-          lines: [plan.title, plan.path, ...(plan.selected ? ["此文件当前登记为已选用。"] : [])],
+          lines: [
+            plan.title,
+            plan.path,
+            ...(plan.selected ? ["此文件当前登记为已选用。"] : []),
+            ...(historical.length
+              ? [
+                  "有历史资料引用此资源，删除后历史记录仍保留，但其中原路径可能无法打开。",
+                  ...historical.slice(0, 8),
+                  ...(historical.length > 8 ? [`另有 ${historical.length - 8} 项历史引用`] : []),
+                ]
+              : []),
+          ],
           confirmText,
           tone: "danger",
         },
@@ -163,6 +186,16 @@ async function requestRemoval(artifact: ArtifactView) {
 }
 
 provide(requestStudioRemoval, requestRemoval);
+provide(requestStudioLocation, async (location: StudioLocation) => {
+  const projectId = props.project.id;
+  previewError.value = "";
+  try {
+    if ("artifactId" in location) await revealArtifact(projectId, location.artifactId);
+    else await revealProjectDirectory(projectId, location.artifactIds);
+  } catch (error) {
+    if (projectId === props.project.id) previewError.value = errorMessage(error);
+  }
+});
 </script>
 
 <template>

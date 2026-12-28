@@ -57,9 +57,19 @@ fn same_page(expected: &Url, candidate: &Url) -> bool {
     candidate == *expected
 }
 
-fn allowed_request(expected: &Url, candidate: &Url, document: bool) -> bool {
+fn allowed_request(expected: &Url, candidate: &Url, method: &str, document: bool) -> bool {
+    // 外部资源、跨域预检和 API 请求交给浏览器处理。主窗口导航仍由 on_navigation 锁定。
+    if super::browser::allowed_network_request(candidate) {
+        return true;
+    }
+    if method != "GET" {
+        return false;
+    }
     if document {
         return same_page(expected, candidate);
+    }
+    if matches!(candidate.scheme(), "blob" | "data") {
+        return true;
     }
     let Some(project) = expected.path().split('/').nth(3) else {
         return false;
@@ -106,9 +116,7 @@ fn install_filter(
                     let request = args.Request().ok()?;
                     let mut raw = Default::default();
                     request.Method(&mut raw).ok()?;
-                    if take_pwstr(raw) != "GET" {
-                        return None;
-                    }
+                    let method = take_pwstr(raw);
                     let mut uri = Default::default();
                     request.Uri(&mut uri).ok()?;
                     let url = Url::parse(&take_pwstr(uri)).ok()?;
@@ -117,6 +125,7 @@ fn install_filter(
                     Some(allowed_request(
                         &expected,
                         &url,
+                        &method,
                         context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
                     ))
                 };
@@ -292,18 +301,38 @@ mod tests {
     }
 
     #[test]
-    fn filter_limits_requests_to_the_document_and_registered_project_route() {
+    fn preview_allows_network_requests_and_preflight_without_unlocking_navigation() {
         let expected = target(&Url::parse(LINK).unwrap(), BACKEND_PORT).unwrap();
-        assert!(allowed_request(&expected, &expected, true));
-        assert!(!allowed_request(&expected, &expected, false));
+        for name in [
+            "https://cdn.example.org/lib.js",
+            "http://other.test/files/projects/task-1/html/other.js",
+            "http://127.0.0.1:4388/api/posts",
+            "ws://localhost:8080/events",
+            "wss://example.org/stream",
+        ] {
+            let url = Url::parse(name).unwrap();
+            for method in ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] {
+                assert!(allowed_request(&expected, &url, method, false), "{name}");
+            }
+            assert!(!same_page(&expected, &url));
+        }
+    }
+
+    #[test]
+    fn workbench_requests_stay_scoped_to_the_document_and_registered_project_route() {
+        let expected = target(&Url::parse(LINK).unwrap(), BACKEND_PORT).unwrap();
+        assert!(allowed_request(&expected, &expected, "GET", true));
+        assert!(!allowed_request(&expected, &expected, "POST", true));
+        assert!(!allowed_request(&expected, &expected, "GET", false));
         for name in [
             "style.css",
             "app.js?v=3",
             "/files/projects/task-1/images/图.png",
         ] {
             let asset = expected.join(name).unwrap();
-            assert!(allowed_request(&expected, &asset, false));
-            assert!(!allowed_request(&expected, &asset, true));
+            assert!(allowed_request(&expected, &asset, "GET", false));
+            assert!(!allowed_request(&expected, &asset, "POST", false));
+            assert!(!allowed_request(&expected, &asset, "GET", true));
         }
         for name in [
             "?preview=other",
@@ -311,11 +340,19 @@ mod tests {
             "/files/projects/task-12/html/app.js",
             "/files/projects/task-1/html/other.html",
             "/files/projects/task-1/html/sub%2fapp.js",
-            "http://other.test/files/projects/task-1/html/other.js",
+            "http://localhost:23600/api/services",
+            "ws://[::1]:23602/api/events",
+            "http://ipc.localhost/run",
+            "https://tauri.localhost/",
+            "file:///C:/windows/",
         ] {
             let denied = expected.join(name).unwrap();
-            assert!(!allowed_request(&expected, &denied, true), "{name}");
-            assert!(!allowed_request(&expected, &denied, false), "{name}");
+            assert!(!allowed_request(&expected, &denied, "GET", true), "{name}");
+            assert!(!allowed_request(&expected, &denied, "GET", false), "{name}");
+            assert!(
+                !allowed_request(&expected, &denied, "POST", false),
+                "{name}"
+            );
         }
         let other_port = if tauri::is_dev() {
             DESKTOP_PORT
@@ -327,6 +364,7 @@ mod tests {
         assert!(!allowed_request(
             &expected,
             &Url::parse(&other_origin).unwrap(),
+            "GET",
             false
         ));
     }

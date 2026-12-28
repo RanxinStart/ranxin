@@ -38,3 +38,42 @@ test("keeps the rest of large source after reaching the highlight limit", () => 
   expect(tokens.at(-1)?.tone).toBe("plain");
   expect(tokens.map((token) => token.text).join("")).toBe(source);
 });
+
+test("Markdown headings, links and inline code remain literal and code syntax is readable", () => {
+  const markdown =
+    "# 标题\r\n**强调** [链接](https://example.invalid) " +
+    String.fromCharCode(96) +
+    "func" +
+    String.fromCharCode(96) +
+    "\n<script>none</script>";
+  const md = highlightSource(markdown, "markdown").tokens;
+  expect(md.map((token) => token.text).join("")).toBe(markdown);
+  expect(md).toContainEqual(expect.objectContaining({ text: "# 标题", tone: "heading" }));
+  expect(md).toContainEqual(
+    expect.objectContaining({ text: "[链接](https://example.invalid)", tone: "tag" }),
+  );
+  const code = 'export const foo = "中文"; // comment\nreturn 123;';
+  const tokens = highlightSource(code, "code").tokens;
+  expect(tokens.map((token) => token.text).join("")).toBe(code);
+  for (const [text, tone] of [
+    ["export", "keyword"],
+    ['"中文"', "string"],
+    ["// comment", "comment"],
+    ["123", "number"],
+  ])
+    expect(tokens).toContainEqual(expect.objectContaining({ text, tone }));
+});
+test("configuration, script and plain text preserve indentation and content", () => {
+  const yaml = 'name: "测试"\ncount: 5 # 注释\nflag: true';
+  const tokens = highlightSource(yaml, "config").tokens;
+  expect(tokens.map((token) => token.text).join("")).toBe(yaml);
+  expect(tokens).toContainEqual(expect.objectContaining({ text: "name", tone: "key" }));
+  expect(tokens).toContainEqual(expect.objectContaining({ text: "# 注释", tone: "comment" }));
+  const python = "def hello():\n    return 2 # hi";
+  const script = highlightSource(python, "script").tokens;
+  expect(script.map((token) => token.text).join("")).toBe(python);
+  expect(script).toContainEqual(expect.objectContaining({ text: "def", tone: "keyword" }));
+  expect(highlightSource("<svg> text", "plain").tokens).toEqual([
+    { text: "<svg> text", offset: 0, tone: "plain" },
+  ]);
+});

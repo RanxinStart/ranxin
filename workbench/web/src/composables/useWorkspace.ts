@@ -14,6 +14,7 @@ import { desktopApps, findWindowApp, studioProjectId } from "@/components/deskto
 import { usePreference } from "@/lib/desktopPreferences";
 import { forgetMediaWindow } from "@/lib/mediaViewer";
 import { canonicalProjectPath } from "@/lib/projectNavigation";
+import { forgetTextWindow } from "@/lib/textViewer";
 import { forgetPreview, previewByPath } from "@/lib/webTargets";
 import { createWindowDispatcher } from "@/lib/windowCommands";
 import {
@@ -312,6 +313,7 @@ export function useWorkspace() {
     }
     frames.value = frames.value.filter((w) => w !== item);
     forgetMediaWindow(id);
+    forgetTextWindow(id);
     forgetPreview(id);
     leave();
   }

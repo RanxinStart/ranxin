@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-26T14:30:18.718Z",
+  "updatedAt": "2026-12-27T15:20:59.518Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -294,45 +294,45 @@
     },
     {
       "id": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
-      "path": "html/自由3D底座/自由3D底座-hy4.1f.html",
-      "title": "自由3D底座 · hy4.1f",
+      "path": "html/自由3D底座/双月星廊-hy4.1f.html",
+      "title": "双月星廊 · hy4.1f",
       "note": "单文件自包含原生 WebGL2 三维微缩场景（程序化 16 层 2D 纹理数组、2048 PCF 平行光阴影、4×MSAA HDR、两级 Bloom、ACES 色调映射、景深与色散、程序化夜空与月轮、GPU 加色粒子与辉光），零外部依赖、无 UI。正方形分层胡桃木与黄铜包边展台（地质剖面、护角铆钉、双面黄铜铭牌、罗盘星盘镶嵌）上的「星象修道院 · 逆流雨的浑天仪中庭」：中央八角柱廊与旋转黄铜浑天仪/星核、铜绿肋穹顶与新月尖顶、螺旋石阶、北侧双层回廊与彩窗玫瑰窗、钟楼（钟面、摆钟、铜绿尖顶）、西侧藏书回廊（数百册立体书脊、阅读桌、烛台与悬吊星象仪）、月泉蓄水池与浮盘、石桥、吐水石像、石像守卫、黄铜望远镜、星盘台、炼金箱与玻璃瓶、锻铁门、日晷、水漏、地砖齿轮、鸟巢、常春藤、苔藓与烛灯；逆流雨滴、循迹光灵、余烬与烟囱烟雾、悬浮符文石与星图玻璃片持续运动。第三人称环绕视角，左拖旋转带阻尼、右键或 Shift 平移、滚轮与双指缩放、双击复位、闲置缓慢自转，竖屏自适应视距与视场角。Chromium 1400×900 默认/环绕/缩放视角与 390×844 竖屏验收通过，GL 与控制台错误均为 0，连续帧像素变化确认动画生效，内联脚本 node --check 通过；真机触摸与移动端未实测。独立性说明：仅读题目提示词、brief.md（含样本表文字）与工作台/仓库通用规则，以及 manifest.json 顶层结构与字段键，未打开、查看、搜索、截图或分析 `html/`、`images/`、`attachments/` 下任何其他样本文件本体及其 note 字段，实现依据题目提示词从零编写，不声明严格盲测独立完成。用户指定标识 `hy4.1f-自由3D底座`，2026-12-25 登记。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-25T03:27:56.337Z",
+      "updatedAt": "2026-12-27T15:12:27.972Z",
       "sha256": "44f0724423b9cb1b387703a0b339952195ab3dcf07a8426c1d75a417281552b7",
       "bytes": 92834
     },
     {
       "id": "a-ff14abab-a2a7-4c59-a478-944e461a73cd",
-      "path": "html/鲸骨浮空图书馆/鲸骨浮空图书馆-mimo-2.6pus.html",
+      "path": "html/自由3D底座/鲸骨浮空图书馆-mimo-2.6pus.html",
       "title": "鲸骨浮空图书馆 · mimo-2.6pus",
       "note": "用户提供作品，原文件 code.html，2026-12-25 改名登记。单文件自包含原生 WebGL2 三维微缩场景（程序化几何与材质、实时阴影、MSAA HDR、两级 Bloom、ACES 色调映射、倾斜景深后处理），零外部依赖、无 UI。方形底座上的鲸骨浮空图书馆：木质甲板与台阶、鲸骨脊柱/肋骨/头骨/尾鳍、书架与藏书、灯柱与玻璃罐等陈设、漂浮书页与钥匙、发光藤蔓、碎岩，尘埃与萤火粒子持续运动。左拖旋转、滚轮与双指缩放，闲置约 4 秒后缓慢自转。已知现象：尘埃粒子点径按 size*H*0.62/距离 计算量纲过大，900px 高度下单颗可达 100px 以上，叠加泛光后形成巨型 bokeh 光斑遮挡主体；按收录要求未做修改。验收：Chromium 1400×900 无头 SwiftShader 单帧渲染出图正常，内联脚本 node --check 通过；未做多视角、竖屏与指针交互验收，真机触摸未测。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-25T05:53:07.891Z",
+      "updatedAt": "2026-12-27T15:20:59.518Z",
       "sha256": "13e9e76081d1aa8da4c697fe2afb9324b54c6e026bef317f7fd4c515df384416",
       "bytes": 70813
     },
     {
       "id": "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f",
-      "path": "html/方寸海眼/方寸海眼-kimi-k3.2f.html",
+      "path": "html/自由3D底座/方寸海眼-kimi-k3.2f.html",
       "title": "方寸海眼 · kimi-k3.2f",
       "note": "来源：kimi-k3.2f（用户指定标识 kimi-k3.2f-方寸海眼，按约定文件名 方寸海眼-kimi-k3.2f-v1.html）。状态 draft。\n题材《方寸海眼》：正方形胡桃木黄铜包边分层底座与铭牌之上，是一座黄昏时分的微缩灯塔海港石砌山城（三段台阶巷道、石拱桥、小馆室内壁炉海图书架吧台、船坞与船只、45级螺旋楼梯登顶灯塔外环廊、海鸥与暖灯窗火），下方由抛光树脂切面封存的透明深海水缸（珊瑚礁、海草丛、粉紫/浅青发光水母群、上升气泡、体积光柱与海底裂隙霓虹门），呼应「方寸之间，藏着一个不该被装下的世界」。\n技术：原生 WebGL2 单文件零外部库/图片/CDN 依赖；32 层 512² sRGB 程序化纹理数组+法线贴图、Canvas 铭牌/海图/招牌；4096² PCF 阴影、法线深度预通道+半分辨率 SSAO、4×MSAA RGBA16F HDR 主通道、4级 Bloom、景深 DOF、ACES 色调映射；水下光吸收/散射/焦散/斯涅尔亮窗顶盖与树脂切面菲涅尔抛光反射；GPU 实例化与骨骼式顶点动画。约 44.1 万主场景三角形、927 碰撞体、36 点光源。\n双视角与 UI：全画面唯一 UI 为右上角 38px 半透明圆形 SVG 开关（无文字/HUD/水印/边框装饰）。点击后 1.15s 余弦缓动平滑往返（端点速度 0，不重置场景与 FP 位置记忆）。环绕视角支持拖拽旋转、滚轮阻尼缩放、双击复位、竖屏完整入画；第一人称支持 WASD/方向键、Space 上升/跳跃、C/Ctrl 下潜（水中自动游泳）、鼠标拖拽或点击画布指针锁定转向、上下观察，含重力/台阶步高/天花板/墙体/护栏/旋梯解析坡面碰撞与底座边界钳制。\n验证（无头 Chrome + 真实 RTX 3080 GPU）：WebGL2 渲染器确认；前 8 帧逐调用与全流程逐帧 getError 均为 0、无未捕获异常；DOM 审查仅 1 个 button、无文字节点；真实 CDP 鼠标拖拽/滚轮/按钮点击往返/KeyW/FP 拖拽转向/390×844 竖屏通过；三段台阶巷道（抵达 y=17.6）、小馆门洞入室、灯塔底门入室、45 级旋梯连续登顶（y=30.2）并穿出环台门洞、内外护栏防坠均实测通过；小馆室内陈设与水下深海视角截图目视确认。\n未验证项：未在真机触摸/移动设备实测（仅模拟鼠标键盘与竖屏视口）；未在工作台内窗 WebView2 预览（本机 23602 服务未启动）。\n独立性与接触声明：全程未打开、读取代码、查看图片或预览 html/、images/、attachments/ 下任何其他样本文件，所有代码与场景从零独立编写，截图只查看本产物自身渲染结果。但存在以下文字接触，如实披露且不声明「严格盲测独立完成」：(1) 动手前阅读 brief.md 全文时接触了当时样本表文字；(2) 全部实现与多轮验收完成后的收尾登记查询中，脚本两次意外打印了文字说明——一次宽过滤 kimi-k3.2f 命中并输出旧前作《雨夜便利店-kimi-k3.2f》的 manifest note 文字，一次提取表头条件误匹配并输出 brief 样本表大部分行文字（如蒸汽朋克飞艇、鲸骨浮空图书馆等）。上述接触均未读取对应文件/代码/图片，未借鉴其结构、配色或构图。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-25T07:47:31.617Z",
+      "updatedAt": "2026-12-27T15:20:59.518Z",
       "sha256": "90e923477c4ea2030c4f6d8ce323f33ec1b52b4e2151571726aaeaf707593baa",
       "bytes": 318387
     },
     {
       "id": "a-ac718a00-4ed7-4606-83c5-3f619de13e14",
-      "path": "html/潮汐油港/潮汐油港-GPT-6.3-Astra-High.html",
+      "path": "html/自由3D底座/潮汐油港-GPT-6.3-Astra-High.html",
       "title": "潮汐油港 · GPT-6.3 Astra · High",
       "note": "用户提供作品，原文件 Tidemark.html，2026-12-25 改名登记。单文件自包含 Three.js（内联 MIT 版库，无外链脚本与 CDN）三维微缩场景，画面无 HUD、仅右上角一个视角切换按钮。正方形海面底座上的灯塔码头微缩岛：红白条纹灯塔（暖绿灯室）、红顶邮局小屋、绿顶库房与红白条纹遮阳篷售卖亭、木栈桥与系缆桩、汽笛船、救生圈浮标木桶渔网、松树盆栽岩石、海鸥与暖串灯；海面为自写 GLSL 波纹着色器加屏幕空间反射，另有泡沫高光与浮标随潮位起伏。技术：PCF 阴影与点光源阴影、指数雾、程序化 canvas 纹理（wood/stone/paint/metal/lit）、InstancedMesh 批绘、MSAA×4 RT 加自写后期合成（12 抽样景深 + AO + Bloom + 暗角 + 色调映射 + gamma）。交互：右上角按钮在环绕视角与第一人称间切换，第一人称用 pointer lock 与 WASD、空格跳跃；含昼夜潮汐明暗循环（dusk 插值驱动天空渐变、星空与灯光强度）。验收：Chromium 1440×900 无头 SwiftShader 单帧渲染出图正常，内联脚本 node --check 通过；未做多视角、第一人称交互与竖屏验收，真机触摸未测。文件内 title 为「潮汐邮港 · Tidemark」、画面亦为邮局灯塔题材，与题面用词不一致，按用户指定题面登记。",
       "status": "draft",
       "storage": "saved",
-      "updatedAt": "2026-12-25T10:18:58.146Z",
+      "updatedAt": "2026-12-27T15:20:59.518Z",
       "sha256": "0798e820a231921fe59c5111ad3cb39e31f6d9250ffc1ad92aac3af39bd1b234",
       "bytes": 606796
     },
@@ -346,6 +346,17 @@
       "updatedAt": "2026-12-26T14:30:18.716Z",
       "sha256": "123ed06c16a17a1861ae942aa9009eaac6f36201952e24ead381c048fe75a90b",
       "bytes": 610672
+    },
+    {
+      "id": "a-44d2ffaf-f7ad-4fb1-b0aa-89c05fbd0890",
+      "path": "html/自由3D底座/GPT-6.3-Astra-high-月渡千灯.html",
+      "title": "月渡千灯 · GPT-6.3-Astra-high",
+      "note": "用户指定来源标识 GPT-6.3-Astra-high。月渡千灯以追月送别为题，单文件离线 WebGL2，含水面反射、动态天灯、实时阴影、环境光遮蔽与辉光，可切换环绕和步行视角。接触范围说明：定位规则时检索意外显示 brief 内雨夜便利店一行和另一段海滨场景说明的末尾，未查看其他作品文件、源码、预览或清单备注，未据此设计或复用实现。本作不标记为独立完成，保留草稿。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T15:02:53.563Z",
+      "sha256": "c2530dd037d6db81e629600d2110256d79d4653c64467c9cd6784b9aa24d422a",
+      "bytes": 44995
     }
   ],
   "events": [
@@ -926,6 +937,211 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "123ed06c16a17a1861ae942aa9009eaac6f36201952e24ead381c048fe75a90b"
+    },
+    {
+      "at": "2026-12-27T07:31:45.894Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e18da5c4-5f82-4512-9db8-135ac61cca24",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "671e1b2d32cae3e1ff6b773216ef671c15b1b99f2a668e69e4c3044785625304"
+    },
+    {
+      "at": "2026-12-27T08:18:26.638Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e18da5c4-5f82-4512-9db8-135ac61cca24",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "671e1b2d32cae3e1ff6b773216ef671c15b1b99f2a668e69e4c3044785625304"
+    },
+    {
+      "at": "2026-12-27T08:22:44.551Z",
+      "action": "artifact-registered",
+      "artifactId": "a-257d05af-4bd8-42a5-bc14-ed0d0a692809",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-r02.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c608b33f7d552a2f2e93439fcda419ea262112b459eccc9df6840c42d628b10f"
+    },
+    {
+      "at": "2026-12-27T08:30:33.116Z",
+      "action": "artifact-registered",
+      "artifactId": "a-43797b2a-ba33-42e6-8fb5-4ea46794d348",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-轻配乐-r03.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "60f9babceb08dbe8bf334cd337b8a9f594342cda376b991af9f08e8671264e2f"
+    },
+    {
+      "at": "2026-12-27T08:30:33.351Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3b1034e4-24a0-40d4-8150-a5deb17f7062",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼-Kimi娘自评-配音时间轴-r03.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b349912fe9c9102e9ac4759add13ee895e61df120ea6b1f563ca13784e41ecdc"
+    },
+    {
+      "at": "2026-12-27T08:30:33.544Z",
+      "action": "artifact-registered",
+      "artifactId": "a-76d6e8c4-3d38-4bbc-85dd-14b655013930",
+      "path": "attachments/方寸海眼与潮汐油港/潮汐油港-GPT娘自评-配音时间轴-r03.srt",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "01203174d3d16f30d3cff908dd985e7938bdb4bf16a2f6362ccaab899455fe4f"
+    },
+    {
+      "at": "2026-12-27T08:45:39.155Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1cd06ed9-7681-41b3-9bc4-3116f77bba2e",
+      "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-双声线配音-r04.mp4",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3f8d4e17021edc81f28f3aaeaa0f70f2e7da525a34b27e76de9ef15cbb7f1fe6"
+    },
+    {
+      "at": "2026-12-27T13:47:14.957Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-e18da5c4-5f82-4512-9db8-135ac61cca24",
+        "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High.mp4",
+        "title": "两座 HTML 海岛 · Kimi K3.2f 与 GPT-6.3 Astra 实录对比",
+        "note": "同一提示词的两件作品展示，按用户指定读取并录制方寸海眼和潮汐油港两份 HTML。用临时副本控制镜头和逐帧取景，剪入分屏、第一人称、特写和原创配乐，44 秒，1080p30。用量由用户提供，Kimi K3.2f 高强度 / WorkBuddy 150 积分，GPT-6.3 Astra High / Codex Plus 5 小时额度的 60%。片名沿用题面潮汐油港，页面标题为潮汐邮港。未改原作，不作评分。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:18:26.499Z",
+        "sha256": "671e1b2d32cae3e1ff6b773216ef671c15b1b99f2a668e69e4c3044785625304",
+        "bytes": 80216900
+      }
+    },
+    {
+      "at": "2026-12-27T13:47:17.334Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-257d05af-4bd8-42a5-bc14-ed0d0a692809",
+        "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-r02.mp4",
+        "title": "同一段提示词，怎么都选了灯塔？｜Kimi 娘 × GPT 娘自评",
+        "note": "原 44 秒海岛对比视频的同题长版，1 分 36 秒，1080p30。以用户提供的图一 Kimi、图二 GPT 为立绘及头像，第一人称自评根据场景细节拟写，收信船班是创作想象。以两份原 HTML 的临时副本逐帧取景，含分屏进出、台阶穿行、海底与屋内特写。原创钢琴、弦乐和水声。Kimi K3.2f 高强度，WorkBuddy 150 积分。GPT-6.3 Astra High，Codex Plus 5 小时额度的 60%。题名沿用潮汐油港，HTML 内标题为潮汐邮港。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:22:44.388Z",
+        "sha256": "c608b33f7d552a2f2e93439fcda419ea262112b459eccc9df6840c42d628b10f",
+        "bytes": 150273997
+      }
+    },
+    {
+      "at": "2026-12-27T13:47:19.287Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-43797b2a-ba33-42e6-8fb5-4ea46794d348",
+        "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-轻配乐-r03.mp4",
+        "title": "两座海岛 · AI 娘自评轻配乐版（无配音）",
+        "note": "源自 r02，原画面和字幕保持一致，钢琴与低弦降低音量、减轻低频，自评段进一步让出人声空间。96 秒，未含人声。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:30:32.943Z",
+        "sha256": "60f9babceb08dbe8bf334cd337b8a9f594342cda376b991af9f08e8671264e2f",
+        "bytes": 150274945
+      }
+    },
+    {
+      "at": "2026-12-27T13:47:21.409Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-3b1034e4-24a0-40d4-8150-a5deb17f7062",
+        "path": "attachments/方寸海眼与潮汐油港/方寸海眼-Kimi娘自评-配音时间轴-r03.srt",
+        "title": "方寸海眼 · Kimi 娘配音时间轴",
+        "note": "r03 自评原文共 11 句。结尾同屏问句建议 Kimi 先说。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:30:33.350Z",
+        "sha256": "b349912fe9c9102e9ac4759add13ee895e61df120ea6b1f563ca13784e41ecdc",
+        "bytes": 921
+      }
+    },
+    {
+      "at": "2026-12-27T13:47:23.707Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-76d6e8c4-3d38-4bbc-85dd-14b655013930",
+        "path": "attachments/方寸海眼与潮汐油港/潮汐油港-GPT娘自评-配音时间轴-r03.srt",
+        "title": "潮汐油港 · GPT 娘配音时间轴",
+        "note": "r03 自评原文共 11 句。结尾同屏问句建议 GPT 后说。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:30:33.544Z",
+        "sha256": "01203174d3d16f30d3cff908dd985e7938bdb4bf16a2f6362ccaab899455fe4f",
+        "bytes": 903
+      }
+    },
+    {
+      "at": "2026-12-27T13:47:25.729Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-1cd06ed9-7681-41b3-9bc4-3116f77bba2e",
+        "path": "attachments/方寸海眼与潮汐油港/方寸海眼与潮汐油港-Kimi-K3.2f-High-vs-GPT-6.3-Astra-High-AI娘自评-双声线配音-r04.mp4",
+        "title": "同一段提示词，怎么都选了灯塔？｜Kimi 娘 × GPT 娘双声线配音",
+        "note": "在 r03 轻配乐版上加入小米 MiMo 预置音色自评，Kimi 娘用冰糖，GPT 娘用茉莉。按双方各 11 条自评时间轴剪辑，片尾两人依次接话。沿用原始视频流、两张指定立绘与较轻的背景音乐。自评为依据画面拟写的角色台词。96 秒，1080p30。",
+        "status": "draft",
+        "storage": "saved",
+        "updatedAt": "2026-12-27T08:45:38.991Z",
+        "sha256": "3f8d4e17021edc81f28f3aaeaa0f70f2e7da525a34b27e76de9ef15cbb7f1fe6",
+        "bytes": 150266489
+      }
+    },
+    {
+      "at": "2026-12-27T15:02:53.564Z",
+      "action": "artifact-registered",
+      "artifactId": "a-44d2ffaf-f7ad-4fb1-b0aa-89c05fbd0890",
+      "path": "html/自由3D底座/GPT-6.3-Astra-high-月渡千灯.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c2530dd037d6db81e629600d2110256d79d4653c64467c9cd6784b9aa24d422a"
+    },
+    {
+      "at": "2026-12-27T15:12:20.714Z",
+      "action": "artifact-layout-reorganized",
+      "count": 1,
+      "moves": [
+        {
+          "artifactId": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
+          "from": "html/自由3D底座/自由3D底座-hy4.1f.html",
+          "to": "html/自由3D底座/双月星廊-hy4.1f.html"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T15:12:27.972Z",
+      "action": "artifact-registered",
+      "artifactId": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
+      "path": "html/自由3D底座/双月星廊-hy4.1f.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "44f0724423b9cb1b387703a0b339952195ab3dcf07a8426c1d75a417281552b7"
+    },
+    {
+      "at": "2026-12-27T15:20:59.518Z",
+      "action": "artifact-layout-reorganized",
+      "count": 3,
+      "moves": [
+        {
+          "artifactId": "a-ff14abab-a2a7-4c59-a478-944e461a73cd",
+          "from": "html/鲸骨浮空图书馆/鲸骨浮空图书馆-mimo-2.6pus.html",
+          "to": "html/自由3D底座/鲸骨浮空图书馆-mimo-2.6pus.html"
+        },
+        {
+          "artifactId": "a-ac718a00-4ed7-4606-83c5-3f619de13e14",
+          "from": "html/潮汐油港/潮汐油港-GPT-6.3-Astra-High.html",
+          "to": "html/自由3D底座/潮汐油港-GPT-6.3-Astra-High.html"
+        },
+        {
+          "artifactId": "a-d89f9383-b619-4eca-88b2-7d09cb6d1a7f",
+          "from": "html/方寸海眼/方寸海眼-kimi-k3.2f.html",
+          "to": "html/自由3D底座/方寸海眼-kimi-k3.2f.html"
+        }
+      ]
     }
   ]
 }

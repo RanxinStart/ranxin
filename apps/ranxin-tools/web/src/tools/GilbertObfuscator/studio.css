@@ -1,0 +1,145 @@
+.gilbert-studio {
+  --g-bg: #17191d;
+  --g-surface: #22252b;
+  --g-soft: #2c3037;
+  --g-ink: #f2f3f5;
+  --g-muted: #b1b6c0;
+  --g-line: #41454d;
+  --g-accent: #efbb68;
+  --g-tint: #443722;
+  --g-good: #9dd5ae;
+  --g-warn: #f0c88a;
+  --g-bad: #ffaaa9;
+  color-scheme: dark;
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font-family: Inter, "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  container: studio / inline-size;
+}
+.gilbert-studio :where(button, input, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 3px;
+}
+.gilbert-studio :where(button:enabled) {
+  cursor: pointer;
+}
+.gilbert-studio :where(button:disabled, input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.gilbert-studio .g-panel {
+  min-width: 0;
+  border: 1px solid var(--g-line);
+  background: var(--g-surface);
+  border-radius: 12px;
+}
+.gilbert-studio .g-stage {
+  background-color: color-mix(in srgb, var(--g-soft) 70%, var(--g-surface));
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--g-muted) 20%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  background-position: center;
+}
+.gilbert-studio :where(.g-btn, .g-field) {
+  border: 1px solid var(--g-line);
+  background-color: var(--g-surface);
+  color: var(--g-ink);
+  border-radius: 8px;
+  padding: 0 12px;
+  min-height: 36px;
+  min-width: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+.gilbert-studio :where(.g-field) {
+  width: 100%;
+  padding: 0 8px;
+}
+.gilbert-studio :where(.g-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.gilbert-studio :where(.g-btn svg) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.gilbert-studio :where(.g-icon) {
+  padding: 0;
+  width: 36px;
+  flex-shrink: 0;
+}
+.gilbert-studio :where(.g-quiet) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--g-muted);
+}
+.gilbert-studio .g-btn:enabled:hover {
+  color: var(--g-accent);
+  border-color: color-mix(in srgb, var(--g-accent) 40%, var(--g-line));
+  background-color: var(--g-tint);
+}
+.gilbert-studio .g-primary {
+  background-color: var(--g-accent);
+  border-color: var(--g-accent);
+  color: var(--g-surface);
+}
+.gilbert-studio .g-btn.g-primary:enabled:hover {
+  background-color: color-mix(in srgb, var(--g-accent) 82%, var(--g-ink));
+  color: var(--g-surface);
+}
+.gilbert-studio :where(input) {
+  accent-color: var(--g-accent);
+}
+.gilbert-studio :where(button) {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gilbert-studio *,
+  .gilbert-studio *::before,
+  .gilbert-studio *::after {
+    transition: none;
+    animation-duration: 0.01ms;
+  }
+}
+
+.gilbert-studio .g-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gilbert-studio .g-sidebar {
+  min-width: 0;
+  border-top: 1px solid var(--g-line);
+}
+.gilbert-studio .g-main-stage {
+  height: clamp(280px, 58vh, 780px);
+}
+.gilbert-studio .g-stage {
+  background-color: #111316;
+  background-image: radial-gradient(circle, #30343a 0.8px, transparent 1px);
+}
+.gilbert-studio .g-btn[aria-pressed="true"] {
+  border-color: var(--g-accent);
+}
+@container studio (min-width: 760px) {
+  .gilbert-studio .g-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 320px);
+  }
+  .gilbert-studio .g-sidebar {
+    border-top: 0;
+    border-left: 1px solid var(--g-line);
+  }
+}

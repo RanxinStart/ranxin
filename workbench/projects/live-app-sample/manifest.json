@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "live-app-sample",
   "title": "实时构建 App 样板",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-12-19T06:03:57.189Z",
-  "updatedAt": "2026-12-26T11:04:09.894Z",
+  "updatedAt": "2026-12-27T10:38:49.475Z",
   "artifacts": [
     {
       "id": "a-68e71fb3-673b-458e-bc10-6d8dffcd86a3",
@@ -55,6 +55,13 @@
       "action": "artifact-layout-reorganized",
       "moves": [],
       "displayRegrouped": true
+    },
+    {
+      "at": "2026-12-27T10:38:49.475Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

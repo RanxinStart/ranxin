@@ -31,7 +31,12 @@ const icons = { image: Image, svg: Image, html: Code2, json: Braces, video: Vide
     v-else
     :class="cards ? 'flex flex-wrap items-stretch gap-3 p-3' : 'divide-y divide-line px-3'"
   >
-    <StudioResourceMenu v-for="entry in assets" :key="entry.key" :artifact="entry.artifact">
+    <StudioResourceMenu
+      v-for="entry in assets"
+      :key="entry.key"
+      :artifact="entry.artifact"
+      @open="(asset, trigger) => emit('open', asset, trigger)"
+    >
       <li
         :data-studio-resource="entry.key"
         :class="

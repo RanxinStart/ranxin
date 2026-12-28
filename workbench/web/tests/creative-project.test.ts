@@ -16,6 +16,7 @@ import {
   studioNodeWidth,
   toggleTopology,
 } from "../src/components/project/creativeTopology";
+import { studioFolderLocation } from "../src/components/project/studioResourceManagement";
 import type { ArtifactView, ProjectDetail } from "../src/types/workbench";
 
 function row(id: string, path: string, options: Partial<ArtifactView> = {}): ArtifactView {
@@ -353,4 +354,25 @@ test("图片和 SVG 可共享真实缩略图，待落盘、缺失或不可读取
       artifact: { ...withPreview.artifact, storage: "pending" },
     }),
   ).toBeUndefined();
+});
+
+test("目录定位由集合内可用文件决定，而项目根目录不依赖文件", () => {
+  const model = buildStudioModel(project);
+  expect(studioFolderLocation(model.root)).toEqual({ artifactIds: [] });
+  const work = model.works[0]!;
+  expect(studioFolderLocation(work)).toEqual({ artifactIds: ["first", "other"] });
+  const demo = work.children[0]!;
+  expect(studioFolderLocation(demo)).toEqual({ artifactIds: ["first", "other"] });
+  expect(studioFolderLocation(demo.children[0]!)).toBeUndefined();
+  const missing = buildStudioModel({
+    ...project,
+    artifacts: project.artifacts.map((asset) =>
+      asset.id === "first"
+        ? { ...asset, storage: "pending" }
+        : asset.id === "other"
+          ? { ...asset, fileState: "missing" }
+          : asset,
+    ),
+  });
+  expect(studioFolderLocation(missing.works[0]!)).toBeUndefined();
 });

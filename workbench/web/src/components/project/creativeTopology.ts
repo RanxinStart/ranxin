@@ -36,7 +36,7 @@ export function layoutTopology(
     nodeWidth: studioNodeWidth,
     headHeight: studioHeadHeight,
     groupLeaf: (node) => node.kind === "resource",
-    expandedHeight: (node) => (node.asset ? 223 : 133),
+    expandedHeight: (node) => (node.asset ? 223 : 175),
   });
   const fileGroups = leafGroups.map(({ members, ...group }) => ({ ...group, files: members }));
   return { ...scene, fileGroups };

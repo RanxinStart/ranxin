@@ -7,6 +7,7 @@ import {
   Box,
   Brush,
   Code2,
+  FileCode2,
   Film,
   Flower2,
   FolderOpen,
@@ -15,6 +16,7 @@ import {
   GitBranch,
   Globe2,
   Image,
+  Images,
   LayoutGrid,
   Network,
   Palette,
@@ -125,6 +127,13 @@ export const desktopApps = [
     compactSize: { w: 740, h: 500 },
   },
   {
+    path: "/yande",
+    label: "Yande 图集",
+    icon: Images,
+    colors: "from-[#bb93ec] to-[#6452b7]",
+    compactSize: { w: 720, h: 520 },
+  },
+  {
     path: "/images",
     label: "图片查看器",
     icon: Image,
@@ -137,6 +146,13 @@ export const desktopApps = [
     icon: Film,
     colors: "from-[#d991e7] to-[#7250a7]",
     compactSize: { w: 640, h: 460 },
+  },
+  {
+    path: "/text",
+    label: "文本查看器",
+    icon: FileCode2,
+    colors: "from-[#739fc0] to-[#365677]",
+    compactSize: { w: 680, h: 460 },
   },
   {
     path: "/settings",
@@ -171,7 +187,10 @@ export const groups = [
       "/component-lab",
     ],
   },
-  { name: "创作与知识", paths: ["/studio", "/rules", "/browser", "/images", "/video"] },
+  {
+    name: "创作与知识",
+    paths: ["/studio", "/rules", "/yande", "/browser", "/images", "/video", "/text"],
+  },
   { name: "系统", paths: ["/settings"] },
 ];
 

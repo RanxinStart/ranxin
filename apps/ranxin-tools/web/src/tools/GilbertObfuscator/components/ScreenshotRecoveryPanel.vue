@@ -1,283 +1,218 @@
 <script setup lang="ts">
-import { Maximize2, Minimize2, ScanSearch, X } from "@lucide/vue";
+import { ArrowLeft, ArrowRight, Loader2, ScanSearch, X } from "@lucide/vue";
 import { onKeyStroke } from "@vueuse/core";
-import { computed, onScopeDispose, ref, watch } from "vue";
-import { useScreenshotSearch } from "../composables/useScreenshotSearch";
-import type { Region } from "../screenshotRecovery";
+import { ref, watch } from "vue";
+import { useScreenshotSearch } from "@/tools/GilbertObfuscator/composables/useScreenshotSearch";
+import type { Region } from "@/tools/GilbertObfuscator/screenshotRecovery";
+import ImageViewport from "./ImageViewport.vue";
 import ScreenshotCandidateCard from "./ScreenshotCandidateCard.vue";
 import ScreenshotCandidateDetail from "./ScreenshotCandidateDetail.vue";
 import ScreenshotRecoverySettings from "./ScreenshotRecoverySettings.vue";
+import ScreenshotRegionPicker from "./ScreenshotRegionPicker.vue";
 
 const props = defineProps<{ source: ImageData }>();
 const emit = defineEmits<{ close: []; apply: [ImageData] }>();
-
 const region = ref<Region>({ x: 0, y: 0, width: props.source.width, height: props.source.height });
 const store = useScreenshotSearch(props.source, region, (img) => emit("apply", img));
-const { busy, progress, stage, detail, error, candidates, thumbs, selected, dirty } = store;
-
-const inlineSettingsOpen = ref(true);
-const overlaySettingsOpen = ref(false);
-const immersive = ref(false);
-const savedBodyOverflow = document.body.style.overflow;
-
-watch(immersive, (on) => {
-  document.body.style.overflow = on ? "hidden" : savedBodyOverflow;
-  if (on) overlaySettingsOpen.value = false;
-});
-onScopeDispose(() => {
-  document.body.style.overflow = savedBodyOverflow;
-});
-
-const summaryText = computed(() => {
-  const parts = [
-    `${region.value.width}×${region.value.height}`,
-    `缩放${store.useScale.value ? "开" : "关"}`,
-    `缺边${store.useCrop.value ? "开" : "关"}`,
-    `容差${store.margin.value}px`,
-  ];
-  if (store.manualTarget.value)
-    parts.push(`目标 ${store.targetWidth.value}×${store.targetHeight.value}`);
-  return parts.join(" · ");
-});
-const settingsOpen = computed(() =>
-  immersive.value ? overlaySettingsOpen.value : inlineSettingsOpen.value,
-);
-const showSettings = computed(() => settingsOpen.value || !candidates.value.length);
-const settingsOverlay = computed(
-  () => immersive.value && candidates.value.length > 0 && settingsOpen.value,
-);
-
-function toggleSettings() {
-  if (immersive.value) overlaySettingsOpen.value = !overlaySettingsOpen.value;
-  else inlineSettingsOpen.value = !inlineSettingsOpen.value;
-}
+const {
+  busy,
+  progress,
+  stage,
+  detail,
+  error,
+  candidates,
+  thumbs,
+  selected,
+  dirty,
+  preview,
+  previewBusy,
+} = store;
+const settings = ref(true);
+const panel = ref<HTMLElement | null>(null);
+const viewport = ref<InstanceType<typeof ImageViewport> | null>(null);
 function startSearch() {
-  inlineSettingsOpen.value = false;
-  overlaySettingsOpen.value = false;
   store.start(region.value);
+  if (busy.value) settings.value = false;
 }
-const pick = (i: number) => store.requestPreview(i, store.repaired.value);
-
+function pick(index: number) {
+  store.requestPreview(index, store.repaired.value);
+  settings.value = false;
+}
 watch(
   () => props.source,
   () => emit("close"),
 );
-onKeyStroke("Escape", () => {
-  if (!immersive.value) return;
-  if (overlaySettingsOpen.value) overlaySettingsOpen.value = false;
-  else immersive.value = false;
+watch(candidates, (list) => {
+  if (!list.length && !busy.value) settings.value = true;
+});
+watch(busy, (value) => {
+  if (!value && !candidates.value.length) settings.value = true;
 });
 onKeyStroke(["ArrowLeft", "ArrowRight"], (event) => {
-  if (!candidates.value.length || event.metaKey || event.ctrlKey || event.altKey) return;
-  const tag = (event.target as HTMLElement | null)?.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (
+    !panel.value?.contains(event.target as Node) ||
+    !candidates.value.length ||
+    settings.value ||
+    busy.value ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey
+  )
+    return;
+  if (
+    (event.target as HTMLElement)?.closest(
+      "input,textarea,select,[contenteditable=true],[role=application],[role=slider]",
+    )
+  )
+    return;
   event.preventDefault();
   store.stepCandidate(event.key === "ArrowLeft" ? -1 : 1);
 });
-
-const chipBtn =
-  "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gold-line bg-white/85 text-xs text-ink hover:border-violet-400 disabled:opacity-50";
-const iconBtn =
-  "p-1.5 rounded-lg text-ink-dim hover:text-ink hover:bg-slate-200/50 transition-colors";
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!immersive">
-    <section
-      :class="[
-        'flex flex-col',
-        immersive
-          ? 'fixed inset-0 z-[100] h-screen w-screen overflow-hidden p-3 gap-2'
-          : 'glass-card !hover:translate-y-0 relative p-3.5 space-y-3',
-      ]"
-      :style="
-        immersive
-          ? {
-              background: 'var(--color-paper)',
-              '--detail-img-max-h': 'max(200px, calc(100dvh - 405px))',
-            }
-          : undefined
-      "
+  <section ref="panel" class="min-w-0" aria-label="截图搜寻">
+    <header class="flex flex-wrap items-center gap-2 border-b border-[var(--g-line)] px-3 py-2">
+      <button type="button" class="g-btn g-quiet" @click="emit('close')">
+        <ArrowLeft />返回编辑
+      </button>
+      <h3 class="mr-auto flex items-center gap-2 text-sm font-semibold">
+        <ScanSearch class="size-4 text-[var(--g-accent)]" />截图搜寻
+      </h3>
+      <span class="font-mono text-xs text-[var(--g-muted)]"
+        >{{ region.width }} × {{ region.height }} px</span
+      >
+      <button
+        v-if="candidates.length"
+        type="button"
+        class="g-btn"
+        :aria-pressed="settings"
+        @click="settings = !settings"
+      >
+        {{ settings ? "查看候选" : "参数设置" }}
+      </button>
+      <button v-if="busy" type="button" class="g-btn" @click="store.stop()"><X />停止搜寻</button>
+    </header>
+    <div
+      v-if="busy || stage"
+      class="space-y-1 border-b border-[var(--g-line)] bg-[var(--g-soft)] px-3 py-2"
     >
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0 flex-wrap">
-          <h3 class="text-ink font-bold flex items-center gap-2 text-sm shrink-0">
-            <ScanSearch class="w-4 h-4 text-violet-600" />
-            截图搜寻
-          </h3>
-          <p v-if="!candidates.length && !immersive" class="text-xs text-ink-dim hidden xl:block">
-            只还原像素排列，缺失默认补白；框多框少几像素都能自动微调。
-          </p>
-          <span v-if="candidates.length" class="text-xs text-ink-dim tabular-nums truncate">
-            {{ summaryText }} · 候选 {{ candidates.length }} 项
-          </span>
-          <span
-            v-if="immersive && (stage || busy)"
-            class="text-xs text-ink-dim truncate max-w-[38vw]"
-          >
-            · {{ stage }}<template v-if="busy">（{{ Math.floor(progress) }}%）</template>
-          </span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button v-if="candidates.length" type="button" :class="chipBtn" @click="toggleSettings">
-            {{ settingsOpen ? "收起参数" : "参数设置" }}
-          </button>
-          <button
-            v-if="candidates.length && (!immersive || !settingsOpen)"
-            type="button"
-            :class="chipBtn"
-            :disabled="busy"
-            @click="startSearch"
-          >
-            {{ busy ? "任务中…" : immersive ? "重搜" : "重新搜寻" }}
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-medium transition-colors"
-            :class="
-              immersive
-                ? 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100'
-                : 'border-violet-300 bg-white text-violet-700 hover:bg-violet-50'
-            "
-            :title="immersive ? '退出全屏工作台（Esc）' : '铺满整块屏幕对比候选（Esc 退出）'"
-            @click="immersive = !immersive"
-          >
-            <Minimize2 v-if="immersive" class="w-3.5 h-3.5" />
-            <Maximize2 v-else class="w-3.5 h-3.5" />
-            {{ immersive ? "退出全屏 Esc" : "全屏工作台" }}
-          </button>
-          <button type="button" :class="iconBtn" aria-label="关闭截图搜寻" @click="emit('close')">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-      </header>
-
+      <div class="flex items-center justify-between gap-3 text-xs">
+        <span role="status" class="flex items-center gap-2"
+          ><Loader2 v-if="busy" class="size-3.5 animate-spin" />{{ stage }}</span
+        >
+        <span v-if="busy" class="font-mono text-[var(--g-accent)]"
+          >{{ Math.floor(progress) }}%</span
+        >
+      </div>
       <progress
-        v-if="immersive && busy"
-        aria-label="任务进度"
-        class="block w-full h-1 accent-violet-600 shrink-0"
+        v-if="busy"
+        class="block h-2 w-full accent-[var(--g-accent)]"
         :value="progress"
         max="100"
+        aria-label="搜寻进度"
       />
-
-      <div
-        v-if="!immersive && (busy || (stage && !candidates.length))"
-        class="rounded-lg border border-gold-line/70 bg-white/70 px-3 py-1.5 space-y-1 text-xs"
-      >
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-ink font-medium truncate" role="status">{{ stage }}</span>
-          <span v-if="busy" class="tabular-nums text-ink-dim shrink-0"
-            >{{ Math.floor(progress) }}%</span
-          >
+      <p v-if="detail && busy" class="break-words text-xs text-[var(--g-muted)]">{{ detail }}</p>
+    </div>
+    <p v-if="error" role="alert" class="px-3 py-2 text-sm text-[var(--g-bad)]">{{ error }}</p>
+    <div
+      v-if="dirty && candidates.length"
+      class="flex flex-wrap items-center justify-between gap-2 bg-[var(--g-tint)] px-3 py-2 text-xs text-[var(--g-warn)]"
+    >
+      <span>参数或框选已改动，当前仍为上一批候选。</span>
+      <button type="button" class="g-btn" :disabled="busy" @click="startSearch">
+        按新参数重新搜寻
+      </button>
+    </div>
+    <div class="g-workspace">
+      <div v-if="settings" class="flex min-w-0 flex-col p-3">
+        <div class="mb-2 flex items-center justify-between text-xs text-[var(--g-muted)]">
+          <span>有效图片区域</span><span>拖动框选 · 原始像素坐标</span>
         </div>
-        <progress
-          v-if="busy"
-          aria-label="搜寻进度"
-          class="block w-full h-1 accent-violet-600"
-          :value="progress"
-          max="100"
-        />
-        <p v-if="busy && detail" class="text-[11px] text-ink-dim tabular-nums truncate">
-          {{ detail }}
-        </p>
+        <ScreenshotRegionPicker v-model:region="region" :source="source" :active="busy" />
       </div>
-      <p v-if="error" class="text-xs text-red-600 px-1 shrink-0" role="alert">{{ error }}</p>
-
-      <div
-        v-if="dirty && candidates.length && (immersive || !settingsOpen)"
-        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900 shrink-0"
-      >
-        <span>参数或框选已改动，当前显示上一批候选，可继续对比或定向精修。</span>
-        <button
-          type="button"
-          class="font-medium text-violet-700 hover:underline disabled:opacity-50"
-          :disabled="busy"
-          @click="startSearch"
-        >
-          按新参数重新搜寻
-        </button>
-      </div>
-
-      <div
-        v-if="showSettings"
-        :class="
-          settingsOverlay
-            ? 'absolute left-3 top-14 z-20 max-h-[calc(100%-4rem)] w-[min(1120px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-gold-line bg-[#faf7f0] p-3 shadow-2xl'
-            : immersive && !candidates.length
-              ? 'flex-1 min-h-0 overflow-y-auto space-y-2'
-              : ''
-        "
-      >
-        <ScreenshotRecoverySettings
-          v-model:region="region"
-          :store="store"
-          :source="source"
-          @start="startSearch"
-        />
-      </div>
-
-      <div
-        v-if="candidates.length"
-        class="workspace-grid"
-        :class="immersive ? 'immersive flex-1' : ''"
-      >
-        <div
-          class="wall-pane order-2 lg:order-1 min-w-0 space-y-1.5"
-          :class="immersive ? 'lg:h-full lg:overflow-y-auto lg:pr-1.5' : ''"
-        >
-          <p class="text-[11px] text-ink-dim px-0.5">
-            候选 {{ candidates.length }} 项 · 点卡片切换大图，← → 快速翻阅
-          </p>
-          <div class="card-grid">
-            <ScreenshotCandidateCard
-              v-for="(c, index) in candidates"
-              :key="index"
-              :candidate="c"
-              :image="thumbs[index]"
-              :index="index"
-              :selected="selected === index"
-              :disabled="busy"
-              @select="pick(index)"
-            />
+      <div v-else class="flex min-w-0 flex-col gap-2 p-3">
+        <div class="flex items-center justify-between gap-2 text-xs text-[var(--g-muted)]">
+          <span>{{
+            selected >= 0 ? `候选 ${selected + 1} / ${candidates.length}` : "等待搜寻结果"
+          }}</span>
+          <div class="flex gap-1">
+            <button
+              type="button"
+              class="g-btn g-icon"
+              aria-label="上一候选"
+              :disabled="busy || !candidates.length"
+              @click="store.stepCandidate(-1)"
+            >
+              <ArrowLeft />
+            </button>
+            <button
+              type="button"
+              class="g-btn g-icon"
+              aria-label="下一候选"
+              :disabled="busy || !candidates.length"
+              @click="store.stepCandidate(1)"
+            >
+              <ArrowRight />
+            </button>
           </div>
         </div>
-        <div
-          class="detail-pane order-1 lg:order-2 min-w-0"
-          :class="immersive ? 'lg:h-full lg:overflow-y-auto' : 'lg:sticky lg:top-3'"
-        >
-          <ScreenshotCandidateDetail :store="store" />
+        <div class="relative">
+          <ImageViewport
+            v-if="preview"
+            ref="viewport"
+            :image="preview"
+            :original="source"
+            class="g-main-stage border border-[var(--g-line)]"
+          />
+          <div
+            v-else
+            class="g-main-stage g-stage grid place-items-center rounded-md border border-[var(--g-line)] text-sm text-[var(--g-muted)]"
+          >
+            {{ busy || previewBusy ? "正在生成候选预览…" : "尚无候选，请调整参数重新搜寻" }}
+          </div>
+          <div
+            v-if="previewBusy"
+            class="pointer-events-none absolute inset-0 grid place-items-center bg-[var(--g-bg)]/60"
+          >
+            <Loader2 class="size-8 animate-spin text-[var(--g-accent)]" />
+          </div>
         </div>
       </div>
+      <aside class="g-sidebar bg-[var(--g-surface)]">
+        <ScreenshotRecoverySettings
+          v-if="settings || !candidates.length"
+          :store="store"
+          @start="startSearch"
+          @back="settings = false"
+        />
+        <ScreenshotCandidateDetail
+          v-else
+          :store="store"
+          @configure="settings = true"
+          @download="store.downloadPreview(viewport?.canvas ?? null)"
+        />
+      </aside>
+    </div>
+    <section
+      v-if="candidates.length"
+      class="border-t border-[var(--g-line)] bg-[var(--g-surface)] p-3"
+    >
+      <div class="mb-2 flex items-center justify-between gap-1 text-xs text-[var(--g-muted)]">
+        <span>候选胶片 · {{ candidates.length }} 项</span><span>点击切换，← → 翻阅</span>
+      </div>
+      <div class="flex gap-2 overflow-x-auto pb-2">
+        <ScreenshotCandidateCard
+          v-for="(c, index) in candidates"
+          :key="index"
+          :candidate="c"
+          :image="thumbs[index] ?? null"
+          :index="index"
+          :selected="selected === index"
+          :disabled="busy"
+          @select="pick(index)"
+        />
+      </div>
     </section>
-  </Teleport>
+  </section>
 </template>
-
-<style scoped>
-.card-grid {
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(158px, 12vw, 205px)), 1fr));
-}
-.workspace-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-@media (min-width: 1024px) {
-  .workspace-grid {
-    grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 620px);
-  }
-  .workspace-grid.immersive {
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-  }
-}
-@media (max-width: 1023.9px) {
-  .workspace-grid.immersive {
-    overflow-y: auto;
-    min-height: 0;
-  }
-}
-</style>

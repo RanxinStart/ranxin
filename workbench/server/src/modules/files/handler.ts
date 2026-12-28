@@ -3,24 +3,33 @@ import type { WorkbenchConfig } from "../../config.ts";
 import { AppError } from "../../error.ts";
 import { fileResult, jsonResult, textResult, videoResult } from "../../http/response.ts";
 import { param, type RequestContext, readJsonBody } from "../../router.ts";
-import { type RevealFile, resolveRegisteredFile, revealArtifact } from "./service.ts";
+import {
+  type RevealFile,
+  resolveRegisteredFile,
+  revealArtifact,
+  revealProjectDirectory,
+} from "./service.ts";
+
+function assertTrustedReveal(ctx: RequestContext) {
+  const host = ctx.req.headers.host ?? "";
+  const origin = ctx.req.headers.origin ?? "";
+  const address = ctx.req.socket.localPort;
+  const allowedHosts = [`127.0.0.1:${address}`, `localhost:${address}`];
+  if (address === DEV_API_PORT) {
+    allowedHosts.push(`127.0.0.1:${DEV_UI_PORT}`, `localhost:${DEV_UI_PORT}`);
+  }
+  if (
+    !allowedHosts.includes(host) ||
+    origin !== `http://${host}` ||
+    ctx.req.headers["sec-fetch-site"] === "cross-site"
+  ) {
+    throw new AppError(403, "仅允许本机工作台页面打开文件位置");
+  }
+}
 
 export function revealHandler(config: WorkbenchConfig, reveal: RevealFile) {
   return async (ctx: RequestContext) => {
-    const host = ctx.req.headers.host ?? "";
-    const origin = ctx.req.headers.origin ?? "";
-    const address = ctx.req.socket.localPort;
-    const allowedHosts = [`127.0.0.1:${address}`, `localhost:${address}`];
-    if (address === DEV_API_PORT) {
-      allowedHosts.push(`127.0.0.1:${DEV_UI_PORT}`, `localhost:${DEV_UI_PORT}`);
-    }
-    if (
-      !allowedHosts.includes(host) ||
-      origin !== `http://${host}` ||
-      ctx.req.headers["sec-fetch-site"] === "cross-site"
-    ) {
-      throw new AppError(403, "仅允许本机工作台页面打开文件位置");
-    }
+    assertTrustedReveal(ctx);
     const body = await readJsonBody(ctx.req);
     if (
       typeof body !== "object" ||
@@ -35,6 +44,26 @@ export function revealHandler(config: WorkbenchConfig, reveal: RevealFile) {
   };
 }
 
+export function revealDirectoryHandler(config: WorkbenchConfig, reveal: RevealFile) {
+  return async (ctx: RequestContext) => {
+    assertTrustedReveal(ctx);
+    const body = await readJsonBody(ctx.req);
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      !("artifactIds" in body) ||
+      !Array.isArray(body.artifactIds) ||
+      !body.artifactIds.every((id: unknown) => typeof id === "string" && id.length > 0)
+    ) {
+      throw new AppError(400, "请求必须提供登记资源 ID 列表");
+    }
+    await revealProjectDirectory(config.root, param(ctx, "id"), body.artifactIds, reveal);
+    return jsonResult({ requested: true });
+  };
+}
+
 export function fileHandler(config: WorkbenchConfig) {
   return (ctx: RequestContext) => {
     const project = param(ctx, "id");
@@ -44,7 +73,7 @@ export function fileHandler(config: WorkbenchConfig) {
       param(ctx, "path"),
     );
     const destination = ctx.req.headers["sec-fetch-dest"];
-    // An iframe navigating to the same artifact without its query keeps the strict policy.
+    // 刷新或丢失查询参数的 iframe 也使用同一份预览策略。
     if (
       (ctx.url.search === "?preview=desktop" ||
         destination === "iframe" ||
@@ -53,16 +82,17 @@ export function fileHandler(config: WorkbenchConfig) {
     ) {
       // Fixed loopback host + the actual listener port; never trust the Host header.
       const origin = previewOrigin(ctx);
-      const resource = `${origin}/files/projects/${encodeURIComponent(project)}/`;
       headers["content-security-policy"] = [
         "sandbox allow-scripts",
         "default-src 'none'",
-        `script-src 'unsafe-inline' ${resource}`,
-        `style-src 'unsafe-inline' ${resource}`,
-        `img-src data: ${resource}`,
-        `font-src data: ${resource}`,
-        `media-src ${resource}`,
-        "connect-src 'none'",
+        "script-src 'unsafe-inline' http: https: blob: data:",
+        "style-src 'unsafe-inline' http: https: data:",
+        "img-src http: https: data: blob:",
+        "font-src http: https: data: blob:",
+        "media-src http: https: data: blob:",
+        "worker-src http: https: blob:",
+        "frame-src http: https: blob: data:",
+        "connect-src http: https: ws: wss: blob: data:",
         "form-action 'none'",
         "base-uri 'none'",
         `frame-ancestors ${origin}`,

@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "ranxin-blog-home",
   "title": "燃芯博客首页",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-10-29T03:13:41.895Z",
-  "updatedAt": "2026-12-26T11:04:05.288Z",
+  "updatedAt": "2026-12-27T13:22:22.270Z",
   "artifacts": [
     {
       "id": "a-6827969f-f41b-4a95-9213-fea8967db078",
@@ -50,6 +50,13 @@
           "to": "html/地雷漫画/燃芯博客首页-私人小志.html"
         }
       ]
+    },
+    {
+      "at": "2026-12-27T13:22:22.270Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }

@@ -72,7 +72,7 @@ function writeManifest(dir: string, artifacts: Artifact[], title = "首页"): vo
 async function serve(
   root: string,
   webDist = join(root, "missing-dist"),
-  reveal?: (file: string) => Promise<void>,
+  reveal?: (file: string, directory?: boolean) => Promise<void>,
 ): Promise<string> {
   const repositoryRoot = resolve(import.meta.dir, "../../../");
   const server = createWorkbenchServer(
@@ -348,7 +348,17 @@ describe("file api", () => {
     expect((await fetch(`${base}/files/projects/home/attachments/wait.json`)).status).toBe(404);
   });
 
-  test("desktop HTML preview scopes resources to its project and disables other capabilities", async () => {
+  test("sandbox and cross-site requests cannot access workbench APIs", async () => {
+    const { root } = workspace();
+    const base = await serve(root);
+    const url = base + "/api/health";
+    expect((await fetch(url)).status).toBe(200);
+    expect((await fetch(url, { headers: { origin: "null" } })).status).toBe(403);
+    expect((await fetch(url, { headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
+    expect((await postSnapshot(base, {}, { origin: "null" })).status).toBe(403);
+  });
+
+  test("HTML previews allow network resources and requests while keeping the sandbox", async () => {
     const { root, dir } = workspace();
     writeManifest(dir, [
       saved(dir, "html/preview.htm", "<!doctype html><link rel=stylesheet href=style.css>"),
@@ -364,9 +374,15 @@ describe("file api", () => {
     for (const directive of [
       "sandbox allow-scripts;",
       "default-src 'none';",
-      "connect-src 'none';",
+      "connect-src http: https: ws: wss: blob: data:;",
       "form-action 'none';",
-      `script-src 'unsafe-inline' ${base}/files/projects/home/;`,
+      "script-src 'unsafe-inline' http: https:",
+      "style-src 'unsafe-inline' http: https:",
+      "img-src http: https:",
+      "font-src http: https:",
+      "media-src http: https:",
+      "worker-src http: https:",
+      "frame-src http: https:",
     ])
       expect(csp).toContain(directive);
     expect(csp).not.toMatch(/allow-same-origin|allow-downloads|allow-popups|untrusted.invalid/);
@@ -383,7 +399,7 @@ describe("file api", () => {
     const reloaded = await fetch(`${base}/files/projects/home/html/preview.htm`, {
       headers: { "sec-fetch-dest": "iframe" },
     });
-    expect(reloaded.headers.get("content-security-policy")).toContain("connect-src 'none'");
+    expect(reloaded.headers.get("content-security-policy")).toBe(csp);
     const normal = await fetch(`${base}/files/projects/home/html/preview.htm`);
     expect(normal.headers.get("content-security-policy")).toContain("allow-downloads");
     const pendingWrapper = await fetch(`${base}/files/desktop/home/html/pending.html`);
@@ -470,6 +486,46 @@ describe("reveal file", () => {
     unlinkSync(join(dir, item.path));
     expect((await post(item.id, valid)).status).toBe(404);
     expect(seen).toHaveLength(1);
+  });
+
+  test("opens the physical common directory for registered resources and rejects unsafe requests", async () => {
+    const { root, dir } = workspace();
+    const first = saved(dir, "attachments/同一目录/one.txt");
+    const second = saved(dir, "attachments/同一目录/sub/two.txt");
+    const third = saved(dir, "images/three.png");
+    const waiting = pending("attachments/wait.txt");
+    writeManifest(dir, [first, second, third, waiting]);
+    const seen: Array<[string, boolean | undefined]> = [];
+    const base = await serve(root, undefined, async (file, directory) => {
+      seen.push([file, directory]);
+    });
+    const valid = { origin: base, "content-type": "application/json" };
+    const post = (body: unknown, headers = valid) =>
+      fetch(`${base}/api/projects/home/reveal-directory`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+    expect((await post({ artifactIds: [second.id, first.id] })).status).toBe(200);
+    expect((await post({ artifactIds: [first.id, third.id] })).status).toBe(200);
+    expect((await post({ artifactIds: [second.id] })).status).toBe(200);
+    expect((await post({ artifactIds: [] })).status).toBe(200);
+    expect(seen).toEqual([
+      [join(dir, "attachments/同一目录"), true],
+      [dir, true],
+      [join(dir, "attachments/同一目录/sub"), true],
+      [dir, true],
+    ]);
+    expect((await post({ artifactIds: [first.id], path: "C:/" })).status).toBe(400);
+    expect((await post({ artifactIds: [123] })).status).toBe(400);
+    expect((await post({ artifactIds: ["../outside"] })).status).toBe(404);
+    expect((await post({ artifactIds: [waiting.id] })).status).toBe(404);
+    expect(
+      (await post({ artifactIds: [first.id] }, { ...valid, origin: "http://evil.example" })).status,
+    ).toBe(403);
+    unlinkSync(join(dir, first.path));
+    expect((await post({ artifactIds: [first.id] })).status).toBe(404);
+    expect(seen).toHaveLength(4);
   });
 
   test("surfaces file manager failures", async () => {

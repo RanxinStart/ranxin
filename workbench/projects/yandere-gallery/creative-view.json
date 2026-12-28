@@ -1,7 +1,12 @@
 {
   "schemaVersion": 1,
-  "summary": "这是历史原型。先看图集界面需要哪类搜索；实时查询依赖原本机 Bun 服务及外网，不是工作台静态预览的能力。",
+  "summary": "图集已迁入工作台「创作与知识 → Yande 图集」。这里保留独立浏览器查询版与早期原型，内置 App 不依赖这些文件或脚本。",
   "groups": [
+    {
+      "id": "browser",
+      "title": "浏览器查询版",
+      "description": "本机运行期间可搜索标签、加载缩略图和翻页。需要 Bun 和 Google Chrome。"
+    },
     {
       "id": "prototype",
       "title": "历史原型",
@@ -9,6 +14,24 @@
     }
   ],
   "resources": [
+    {
+      "artifactId": "a-94293ddf-d3b0-4e97-86f1-efce07be6ba6",
+      "groupId": "browser",
+      "title": "启动 Yande 浏览器查询版 · Windows",
+      "description": "在文件夹中双击启动脚本，自动打开本机图集页面。"
+    },
+    {
+      "artifactId": "a-f998e2b5-f8db-44a9-80a2-4fc6648b1fed",
+      "groupId": "browser",
+      "title": "Yande 图集 · 浏览器查询版",
+      "description": "全宽平铺相册，滑块调节缩略图大小。点开图片查看完整构图、标签和原图链接。静态预览提供本机服务入口说明。"
+    },
+    {
+      "artifactId": "a-b020dfcc-3677-4347-b882-943b293583ec",
+      "groupId": "browser",
+      "title": "Yande 图集 · Chrome 查询服务",
+      "description": "通过独立临时浏览器会话查询公开接口，不修改系统网络设置。"
+    },
     {
       "artifactId": "a-a8a62d49-b868-4248-ba82-2a43f09d0fe9",
       "groupId": "prototype",
@@ -19,7 +42,7 @@
       "artifactId": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",
       "groupId": "prototype",
       "title": "Yande 图集 · 本机转发服务",
-      "description": "保留根路径与 /index.html HTTP 入口，未启动实际联网服务。"
+      "description": "旧版使用 4388 端口，通过 Bun 直接请求上游。"
     },
     {
       "artifactId": "a-37596e9d-f37c-434e-baba-0225adb72870",
@@ -42,6 +65,16 @@
     }
   ],
   "relations": [
+    {
+      "from": "a-94293ddf-d3b0-4e97-86f1-efce07be6ba6",
+      "to": "a-b020dfcc-3677-4347-b882-943b293583ec",
+      "typeId": "launches"
+    },
+    {
+      "from": "a-b020dfcc-3677-4347-b882-943b293583ec",
+      "to": "a-f998e2b5-f8db-44a9-80a2-4fc6648b1fed",
+      "typeId": "serves"
+    },
     {
       "from": "a-37596e9d-f37c-434e-baba-0225adb72870",
       "to": "a-49390f78-a06f-4ffa-a13a-1387a95d2247",

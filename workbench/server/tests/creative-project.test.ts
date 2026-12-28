@@ -233,3 +233,14 @@ test("oversize, malformed, non-regular and linked sidecars degrade without expos
     message: "展示配置无法读取或解析",
   });
 });
+
+test("creative view accepts only explicit historical reference mode", () => {
+  const view = valid();
+  view.groups[0]!.referenceMode = "historical";
+  const { root, sidecar } = fixture();
+  writeFileSync(sidecar, JSON.stringify(view));
+  expect(getProjectDetail(root, "home").creativeView).toMatchObject({
+    status: "ready",
+    data: { groups: [{ referenceMode: "historical" }, {}] },
+  });
+});

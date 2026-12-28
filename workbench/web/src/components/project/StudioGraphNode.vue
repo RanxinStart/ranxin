@@ -5,12 +5,14 @@ import {
   Code2,
   FileText,
   Folder,
+  FolderOpen,
   Image,
   Layers3,
   Network,
   Video,
 } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, inject } from "vue";
+import AppButton from "@/components/base/AppButton.vue";
 import NodeLinkCard from "@/components/ui/NodeLinkCard.vue";
 import type { ArtifactView } from "@/types/workbench";
 import { type StudioNode, studioKindLabels } from "./creativeProjectModel";
@@ -18,6 +20,7 @@ import { type StudioNodePosition, studioHeadHeight, studioNodeWidth } from "./cr
 import StudioOverviewArtwork from "./StudioOverviewArtwork.vue";
 import StudioResourceActions from "./StudioResourceActions.vue";
 import StudioResourceMenu from "./StudioResourceMenu.vue";
+import { requestStudioLocation, studioFolderLocation } from "./studioResourceManagement";
 
 const props = defineProps<{
   position: StudioNodePosition;
@@ -32,6 +35,11 @@ const emit = defineEmits<{
 }>();
 const icons = { image: Image, svg: Image, html: Code2, json: Braces, video: Video, file: FileText };
 const n = computed(() => props.position.node);
+const location = inject(requestStudioLocation, undefined);
+const folder = computed(() => studioFolderLocation(n.value));
+function revealFolder() {
+  if (folder.value) location?.(folder.value);
+}
 const icon = computed(() => {
   if (n.value.asset) return icons[n.value.asset.artifact.kind];
   return n.value.kind === "project" ? Network : n.value.kind === "work" ? Layers3 : Folder;
@@ -43,7 +51,11 @@ function focusFromTab(event: FocusEvent) {
 </script>
 
 <template>
-  <StudioResourceMenu :artifact="n.asset?.artifact">
+  <StudioResourceMenu
+    :artifact="n.asset?.artifact"
+    :folder="folder"
+    @open="(asset, trigger) => emit('open', asset, trigger)"
+  >
     <NodeLinkCard
       :data-studio-node="n.key"
       :data-focused="focused ? '' : undefined"
@@ -161,7 +173,18 @@ function focusFromTab(event: FocusEvent) {
               @open="(asset, trigger) => emit('open', asset, trigger)"
             />
           </template>
-          <p v-else class="mt-2 text-[11px] text-ink-soft">{{ n.children.length }} 个直接子节点</p>
+          <template v-else>
+            <p class="mt-2 text-[11px] text-ink-soft">{{ n.children.length }} 个直接子节点</p>
+            <AppButton
+              v-if="folder && location"
+              class="mt-2"
+              size="sm"
+              title="打开资源实际所在的共同文件夹"
+              @click="revealFolder"
+            >
+              <FolderOpen :size="14" aria-hidden="true" />打开文件夹位置
+            </AppButton>
+          </template>
         </div>
       </Transition>
     </NodeLinkCard>

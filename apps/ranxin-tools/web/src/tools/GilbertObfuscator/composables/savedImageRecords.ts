@@ -101,3 +101,24 @@ export function parseSavedImages(value: unknown): GilbertImage[] {
   }
   return out;
 }
+
+export function savedImageTime(iso: string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** 允许用户粘贴卡片上的像素尺寸或本地日期时间。 */
+export function filterSavedImages(images: GilbertImage[], query: string): GilbertImage[] {
+  const term = query
+    .trim()
+    .toLowerCase()
+    .replace(/\s*[×x]\s*/g, "x");
+  if (!term) return images;
+  return images.filter(
+    (image) =>
+      image.filename.toLowerCase().includes(term) ||
+      `${image.width}x${image.height}`.includes(term) ||
+      savedImageTime(image.created_at).includes(term),
+  );
+}

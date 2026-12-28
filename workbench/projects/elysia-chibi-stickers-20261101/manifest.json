@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "elysia-chibi-stickers-20261101",
-  "title": "爱莉希雅 · 16格Q版表情包",
+  "title": "16格Q版表情包制作",
   "status": "draft",
   "createdAt": "2026-10-31T17:27:17.199Z",
-  "updatedAt": "2026-12-26T11:04:05.288Z",
+  "updatedAt": "2026-12-27T11:58:17.537Z",
   "artifacts": [
     {
       "id": "a-cfa63606-abd9-48cc-bfe5-5d8dbd640fee",
@@ -522,6 +522,457 @@
       "updatedAt": "2026-10-31T18:47:31.829Z",
       "sha256": "59d771bdc85103e9c77ac5dc9fa9e59c2b0347d1b3a120c7921fb0fe3258b56c",
       "bytes": 2974576
+    },
+    {
+      "id": "a-f0baae22-4b57-4b1f-a79b-4105e29e13fa",
+      "path": "images/雾枝-白底/雾枝-4x4原始整版.png",
+      "title": "雾枝-4x4原始整版.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:31.798Z",
+      "sha256": "792330d06f512a3615c8cd1d3f84601802441c98971d920d784bd55caebdf2e0",
+      "bytes": 1766881
+    },
+    {
+      "id": "a-1561e84f-13a7-4dc8-990b-931cfb51b928",
+      "path": "images/雾枝-白底/雾枝-16张裁后总览.png",
+      "title": "雾枝-16张裁后总览.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:31.999Z",
+      "sha256": "6ef81704a9595dbb027aa1b67f8b9083d1ef31fecb34eb1907234fa23f9c44c3",
+      "bytes": 1574756
+    },
+    {
+      "id": "a-044ed326-f813-41d1-87c7-039f17cec3c4",
+      "path": "attachments/雾枝-白底/雾枝-16张表情包.zip",
+      "title": "雾枝-16张表情包.zip",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:32.193Z",
+      "sha256": "cca481b24fc09f72024ca05e46bf453c2b780d10365a1630f6a417eb4cd37a47",
+      "bytes": 1580765
+    },
+    {
+      "id": "a-0b39926e-4bba-4f92-a89d-0da8fde0386d",
+      "path": "attachments/雾枝-白底/裁切与配文.py",
+      "title": "裁切与配文.py",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:32.397Z",
+      "sha256": "f93eb2b12ea7cbb552c60529b47130d68cd804645cf17a47558de0284f235e2c",
+      "bytes": 2181
+    },
+    {
+      "id": "a-de047c5d-f6c7-4a63-94b7-26c5171a22dd",
+      "path": "images/雾枝-白底/单张/01-早呀.png",
+      "title": "01-早呀.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:32.604Z",
+      "sha256": "106614a3b1a9889f279058fdb5f82ca2f23c60b6ddd161a9e5d494cfbf76823a",
+      "bytes": 99852
+    },
+    {
+      "id": "a-03b96e2e-0bec-4079-9197-cbfe249ba9ff",
+      "path": "images/雾枝-白底/单张/02-收到.png",
+      "title": "02-收到.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:32.794Z",
+      "sha256": "9e2a79c5eb032641fdc7c2a538025e6c5a8b38d973c67b1753a5608d59ba2c31",
+      "bytes": 97288
+    },
+    {
+      "id": "a-0a9e9979-3589-4695-a5a2-22cc6627f39f",
+      "path": "images/雾枝-白底/单张/03-谢谢你.png",
+      "title": "03-谢谢你.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:33.035Z",
+      "sha256": "bd34558b40441a46950641b812128b094a56a6c96667b0717196de81a6681b60",
+      "bytes": 94268
+    },
+    {
+      "id": "a-737526dc-8498-4718-8181-c1513f5ce908",
+      "path": "images/雾枝-白底/单张/04-回头见.png",
+      "title": "04-回头见.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:33.336Z",
+      "sha256": "67a80ab4f1762f620e3d4a5cada191afa1230e6671028a59d730f0e22c512825",
+      "bytes": 95248
+    },
+    {
+      "id": "a-9735e72d-a8c6-4e75-a807-81ddf4ab5170",
+      "path": "images/雾枝-白底/单张/05-害羞.png",
+      "title": "05-害羞.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:33.577Z",
+      "sha256": "3cc64f7e6b12e3ea94276ca6903246aea2d9ed50d0556c3a9c1c11066dabcd71",
+      "bytes": 89729
+    },
+    {
+      "id": "a-224c9798-0914-442c-acfc-0db6b757a5bb",
+      "path": "images/雾枝-白底/单张/06-怎么啦.png",
+      "title": "06-怎么啦.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:33.811Z",
+      "sha256": "db23c508e578ad635cf14702b2742070bc1dd0ecc6cafcf68742a00b7a1d6a30",
+      "bytes": 97270
+    },
+    {
+      "id": "a-a17d94fa-6e17-4a59-8285-47274387e390",
+      "path": "images/雾枝-白底/单张/07-哇.png",
+      "title": "07-哇.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:34.031Z",
+      "sha256": "9b476a50fc2e7ec296b9bc67d9f10531d7aa0254638a1e5a01ff3fb85c59b9fb",
+      "bytes": 109823
+    },
+    {
+      "id": "a-c74ebc25-3d83-4954-abaa-4146ba2a3719",
+      "path": "images/雾枝-白底/单张/08-等我想想.png",
+      "title": "08-等我想想.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:34.234Z",
+      "sha256": "51b9d3bebca278aac9e2927ce60cc613b9f39f254b2640e8932b1842cae1fb0a",
+      "bytes": 98822
+    },
+    {
+      "id": "a-43dcec0b-312c-41bd-a583-571f91644136",
+      "path": "images/雾枝-白底/单张/09-好耶.png",
+      "title": "09-好耶.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:34.442Z",
+      "sha256": "615e6a9b27f0e31a8194dd20d4a0864b52aecc74da7930c1b381c65e444ae572",
+      "bytes": 103161
+    },
+    {
+      "id": "a-a52b8b5c-6c58-4c6c-9370-fceed5dfa3d7",
+      "path": "images/雾枝-白底/单张/10-哼.png",
+      "title": "10-哼.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:34.641Z",
+      "sha256": "bab0eed1c781203cd07c349244e461d5238b035febd1ce66e22f3062b894b73c",
+      "bytes": 98516
+    },
+    {
+      "id": "a-bfa172e2-7e41-4cc7-be9a-35c5b992eaf5",
+      "path": "images/雾枝-白底/单张/11-委屈.png",
+      "title": "11-委屈.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:34.832Z",
+      "sha256": "dd6e35944cb813a6f9e0250ab4a96f65fbcb0b2c68d40efa04ddac12e7b188f8",
+      "bytes": 101777
+    },
+    {
+      "id": "a-72942132-4cf4-45be-b607-d9d7a70321e9",
+      "path": "images/雾枝-白底/单张/12-看书中.png",
+      "title": "12-看书中.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:35.043Z",
+      "sha256": "bcb83bb92a8bdaffc6ee44519cfff80ffd08c5346c6e70f7a88ca776eabd92c2",
+      "bytes": 109394
+    },
+    {
+      "id": "a-7130b949-af23-4890-8994-5dab97e90a64",
+      "path": "images/雾枝-白底/单张/13-没问题.png",
+      "title": "13-没问题.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:35.270Z",
+      "sha256": "453182dd453af8b39910ae15cb34127663ff2c8a2271f413e6ae62020f4259ca",
+      "bytes": 96793
+    },
+    {
+      "id": "a-60439936-940d-4857-8b4f-aadd3c37b776",
+      "path": "images/雾枝-白底/单张/14-加油.png",
+      "title": "14-加油.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:35.504Z",
+      "sha256": "8b8339db41288b4cfe0e28befb5d4c787b735d804d306fa9d097b4737fb092d5",
+      "bytes": 106125
+    },
+    {
+      "id": "a-56d2a0e3-c21b-4a1c-be01-0fb4aa85fed2",
+      "path": "images/雾枝-白底/单张/15-困啦.png",
+      "title": "15-困啦.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:35.732Z",
+      "sha256": "7ca7fbe0f9a70f13787ab0345b8c61a711061f12bcec84fafeaaecba17f8aa13",
+      "bytes": 99244
+    },
+    {
+      "id": "a-056a98d6-259e-4f85-886a-776876820f39",
+      "path": "images/雾枝-白底/单张/16-晚安.png",
+      "title": "16-晚安.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T10:44:35.943Z",
+      "sha256": "ff0af2176460735b023e62a2308207ec28b5354d4b8b9e2f756e57b77e801d1b",
+      "bytes": 86477
+    },
+    {
+      "id": "a-c9c2efff-d3ea-4863-af74-5a72b2518721",
+      "path": "images/雾枝-手绘风透明/雾枝-4x4原始整版.png",
+      "title": "雾枝-4x4原始整版.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:11.741Z",
+      "sha256": "8d2e2fec5937519abf7ad94f5c1ad674b566c0324f5e107cb27d1d171d43034c",
+      "bytes": 2474481
+    },
+    {
+      "id": "a-aa0a43b1-338c-4abf-8e1f-de4a7ae0e1bd",
+      "path": "images/雾枝-手绘风透明/雾枝-16张裁后总览.png",
+      "title": "雾枝-16张裁后总览.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:12.046Z",
+      "sha256": "3c2fea32f6daa26965d4d31fa0b397ca6e52b194252c6da56a780a868e01aacf",
+      "bytes": 2013615
+    },
+    {
+      "id": "a-bcc74976-5c6b-40a2-a1a0-08e9eb7111a4",
+      "path": "attachments/雾枝-手绘风透明/雾枝-16张透明表情包.zip",
+      "title": "雾枝-16张透明表情包.zip",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:12.321Z",
+      "sha256": "cc291278253a3798d302caa9942e67821afffee3a296d85aff4a8230e5a4c9ab",
+      "bytes": 2445436
+    },
+    {
+      "id": "a-5eb0f827-2f32-480b-ba1c-8732fb84382b",
+      "path": "attachments/雾枝-手绘风透明/裁切与配文.py",
+      "title": "裁切与配文.py",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:12.596Z",
+      "sha256": "7cd47821fd8a776a8a7096ee311bd62b578ca51225afcacae97873d0627c2d98",
+      "bytes": 2729
+    },
+    {
+      "id": "a-7ebf0f7d-73ae-4680-aa71-a654ca49639d",
+      "path": "attachments/雾枝-手绘风透明/画风参考.png",
+      "title": "画风参考.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:12.887Z",
+      "sha256": "ac0000218bb9b5963b597439307520016a51312ef8bb0aac5ffa46ba4d6fed9e",
+      "bytes": 40202
+    },
+    {
+      "id": "a-205a337d-809c-4d9a-9b3c-f883001e6fb1",
+      "path": "images/雾枝-手绘风透明/单张/01-嗨呀.png",
+      "title": "01-嗨呀.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:13.171Z",
+      "sha256": "2da43963bafa7b812a47405c80118d248a623b6bfbe997702bf096e169a33bf4",
+      "bytes": 158325
+    },
+    {
+      "id": "a-e88897a5-04a3-4bec-91ce-6d421e7153d8",
+      "path": "images/雾枝-手绘风透明/单张/02-送你花.png",
+      "title": "02-送你花.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:13.441Z",
+      "sha256": "925c608e11f553e9fcd9360f33b1907a6563548fd236a710dd29b7c4335cfdda",
+      "bytes": 156251
+    },
+    {
+      "id": "a-7c800b48-9ce8-4fa9-9eb6-7d28060637e4",
+      "path": "images/雾枝-手绘风透明/单张/03-喝口茶.png",
+      "title": "03-喝口茶.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:13.718Z",
+      "sha256": "475caa591a35f78a4132538dcc02b40adb5a48f9e37804c4060828f3490ba603",
+      "bytes": 156474
+    },
+    {
+      "id": "a-c1085bd8-3907-4eaf-ac77-b901cbcd28ce",
+      "path": "images/雾枝-手绘风透明/单张/04-偷偷看.png",
+      "title": "04-偷偷看.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:14.023Z",
+      "sha256": "a3b7cc643de6d478a1a78684c7e5480cf8925f4b6b4a7766ccfa3cd07253281a",
+      "bytes": 149671
+    },
+    {
+      "id": "a-5a9217ba-80fb-45db-a62d-cab4c53ac384",
+      "path": "images/雾枝-手绘风透明/单张/05-太棒啦.png",
+      "title": "05-太棒啦.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:14.286Z",
+      "sha256": "404b9e7e995b05b3443b89b160af8b1e51b6cdc5b958268457bf4a00582f6794",
+      "bytes": 156064
+    },
+    {
+      "id": "a-9613cb96-51ea-4611-bdec-b0a08944a073",
+      "path": "images/雾枝-手绘风透明/单张/06-对不起.png",
+      "title": "06-对不起.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:14.567Z",
+      "sha256": "ebcd36d6c66a59004208323ca19e60a7b4d5f8811c270903462931636fac7812",
+      "bytes": 148906
+    },
+    {
+      "id": "a-7791eaed-e3fb-43be-ae14-5723559456c0",
+      "path": "images/雾枝-手绘风透明/单张/07-让我看看.png",
+      "title": "07-让我看看.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:14.840Z",
+      "sha256": "aca0a88c3082e26718546630cfe5c5d9c1056134f4973f1af0f8ce73d1d3d100",
+      "bytes": 154355
+    },
+    {
+      "id": "a-d911bb68-7718-4421-bccf-9b434b93b9ec",
+      "path": "images/雾枝-手绘风透明/单张/08-记下来.png",
+      "title": "08-记下来.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:15.147Z",
+      "sha256": "0669af536a9d5526de7346c5f104780cf967494839d7b181edc7f6a1e4dcfe1a",
+      "bytes": 152157
+    },
+    {
+      "id": "a-77f7e228-ba81-4990-8d65-6e802c63a171",
+      "path": "images/雾枝-手绘风透明/单张/09-笑倒了.png",
+      "title": "09-笑倒了.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:15.451Z",
+      "sha256": "e43d1e9d33ff4c367903c65bae6b8cdb6f54948d8437152aff1711aab4e28d9f",
+      "bytes": 150896
+    },
+    {
+      "id": "a-9323d038-4b26-4dd7-989c-ac3fb1973942",
+      "path": "images/雾枝-手绘风透明/单张/10-慌了.png",
+      "title": "10-慌了.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:15.776Z",
+      "sha256": "b9c58c1776f36d97d29b957c604a7321b3be1ed5e483b59217f4fca737b9a12d",
+      "bytes": 153753
+    },
+    {
+      "id": "a-d5e1da57-ba81-4b60-a3f2-09b8f67ad265",
+      "path": "images/雾枝-手绘风透明/单张/11-好吃.png",
+      "title": "11-好吃.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:16.090Z",
+      "sha256": "071bbb6e3facf18a90bd471672721a37089b1c39283423ca1914c8c0f7534614",
+      "bytes": 146614
+    },
+    {
+      "id": "a-de4ea6cb-6218-4a4d-b394-01c31c26ab5e",
+      "path": "images/雾枝-手绘风透明/单张/12-躲躲雨.png",
+      "title": "12-躲躲雨.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:16.411Z",
+      "sha256": "29fe83b62d9c264863530c1bba252a2e075344c590edafdca911d706fd67c542",
+      "bytes": 160100
+    },
+    {
+      "id": "a-ae39574d-aca2-4648-b0ca-9325d20ce9b6",
+      "path": "images/雾枝-手绘风透明/单张/13-抱紧紧.png",
+      "title": "13-抱紧紧.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:16.696Z",
+      "sha256": "71b564105fb9f439a7488414f2b2a8316342ea0add4cd0125279784a3b483bf0",
+      "bytes": 153488
+    },
+    {
+      "id": "a-0f64285d-efea-461a-92ef-54a615793970",
+      "path": "images/雾枝-手绘风透明/单张/14-出发.png",
+      "title": "14-出发.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:16.966Z",
+      "sha256": "f96b295579e70e42fd593b4a326de7ba7c8e0df8dc7147ca815e920f348facde",
+      "bytes": 156153
+    },
+    {
+      "id": "a-40258a00-6b28-4cb5-9024-e5fc46633a0a",
+      "path": "images/雾枝-手绘风透明/单张/15-困到啦.png",
+      "title": "15-困到啦.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:17.234Z",
+      "sha256": "437a26c9ebdf12e5c6c60613588c417d62dc05aab39ffdc5796ed4684fa2c28c",
+      "bytes": 151224
+    },
+    {
+      "id": "a-3c24311d-04ab-4f4e-b6fe-78fdcc53aac6",
+      "path": "images/雾枝-手绘风透明/单张/16-睡着啦.png",
+      "title": "16-睡着啦.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-27T11:58:17.536Z",
+      "sha256": "8f5e448f0057ca8c49dbc27f57f8c34f2cbeee6933e1db3974285352c8c29667",
+      "bytes": 142740
     }
   ],
   "events": [
@@ -1146,6 +1597,375 @@
           "to": "attachments/第二组-透明/爱莉希雅-16张表情包.zip"
         }
       ]
+    },
+    {
+      "at": "2026-12-27T10:44:31.800Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f0baae22-4b57-4b1f-a79b-4105e29e13fa",
+      "path": "images/雾枝-白底/雾枝-4x4原始整版.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "792330d06f512a3615c8cd1d3f84601802441c98971d920d784bd55caebdf2e0"
+    },
+    {
+      "at": "2026-12-27T10:44:32.001Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1561e84f-13a7-4dc8-990b-931cfb51b928",
+      "path": "images/雾枝-白底/雾枝-16张裁后总览.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "6ef81704a9595dbb027aa1b67f8b9083d1ef31fecb34eb1907234fa23f9c44c3"
+    },
+    {
+      "at": "2026-12-27T10:44:32.196Z",
+      "action": "artifact-registered",
+      "artifactId": "a-044ed326-f813-41d1-87c7-039f17cec3c4",
+      "path": "attachments/雾枝-白底/雾枝-16张表情包.zip",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "cca481b24fc09f72024ca05e46bf453c2b780d10365a1630f6a417eb4cd37a47"
+    },
+    {
+      "at": "2026-12-27T10:44:32.398Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0b39926e-4bba-4f92-a89d-0da8fde0386d",
+      "path": "attachments/雾枝-白底/裁切与配文.py",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f93eb2b12ea7cbb552c60529b47130d68cd804645cf17a47558de0284f235e2c"
+    },
+    {
+      "at": "2026-12-27T10:44:32.605Z",
+      "action": "artifact-registered",
+      "artifactId": "a-de047c5d-f6c7-4a63-94b7-26c5171a22dd",
+      "path": "images/雾枝-白底/单张/01-早呀.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "106614a3b1a9889f279058fdb5f82ca2f23c60b6ddd161a9e5d494cfbf76823a"
+    },
+    {
+      "at": "2026-12-27T10:44:32.795Z",
+      "action": "artifact-registered",
+      "artifactId": "a-03b96e2e-0bec-4079-9197-cbfe249ba9ff",
+      "path": "images/雾枝-白底/单张/02-收到.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "9e2a79c5eb032641fdc7c2a538025e6c5a8b38d973c67b1753a5608d59ba2c31"
+    },
+    {
+      "at": "2026-12-27T10:44:33.036Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0a9e9979-3589-4695-a5a2-22cc6627f39f",
+      "path": "images/雾枝-白底/单张/03-谢谢你.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "bd34558b40441a46950641b812128b094a56a6c96667b0717196de81a6681b60"
+    },
+    {
+      "at": "2026-12-27T10:44:33.337Z",
+      "action": "artifact-registered",
+      "artifactId": "a-737526dc-8498-4718-8181-c1513f5ce908",
+      "path": "images/雾枝-白底/单张/04-回头见.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "67a80ab4f1762f620e3d4a5cada191afa1230e6671028a59d730f0e22c512825"
+    },
+    {
+      "at": "2026-12-27T10:44:33.578Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9735e72d-a8c6-4e75-a807-81ddf4ab5170",
+      "path": "images/雾枝-白底/单张/05-害羞.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3cc64f7e6b12e3ea94276ca6903246aea2d9ed50d0556c3a9c1c11066dabcd71"
+    },
+    {
+      "at": "2026-12-27T10:44:33.812Z",
+      "action": "artifact-registered",
+      "artifactId": "a-224c9798-0914-442c-acfc-0db6b757a5bb",
+      "path": "images/雾枝-白底/单张/06-怎么啦.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "db23c508e578ad635cf14702b2742070bc1dd0ecc6cafcf68742a00b7a1d6a30"
+    },
+    {
+      "at": "2026-12-27T10:44:34.031Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a17d94fa-6e17-4a59-8285-47274387e390",
+      "path": "images/雾枝-白底/单张/07-哇.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "9b476a50fc2e7ec296b9bc67d9f10531d7aa0254638a1e5a01ff3fb85c59b9fb"
+    },
+    {
+      "at": "2026-12-27T10:44:34.234Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c74ebc25-3d83-4954-abaa-4146ba2a3719",
+      "path": "images/雾枝-白底/单张/08-等我想想.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "51b9d3bebca278aac9e2927ce60cc613b9f39f254b2640e8932b1842cae1fb0a"
+    },
+    {
+      "at": "2026-12-27T10:44:34.443Z",
+      "action": "artifact-registered",
+      "artifactId": "a-43dcec0b-312c-41bd-a583-571f91644136",
+      "path": "images/雾枝-白底/单张/09-好耶.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "615e6a9b27f0e31a8194dd20d4a0864b52aecc74da7930c1b381c65e444ae572"
+    },
+    {
+      "at": "2026-12-27T10:44:34.642Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a52b8b5c-6c58-4c6c-9370-fceed5dfa3d7",
+      "path": "images/雾枝-白底/单张/10-哼.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "bab0eed1c781203cd07c349244e461d5238b035febd1ce66e22f3062b894b73c"
+    },
+    {
+      "at": "2026-12-27T10:44:34.833Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bfa172e2-7e41-4cc7-be9a-35c5b992eaf5",
+      "path": "images/雾枝-白底/单张/11-委屈.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "dd6e35944cb813a6f9e0250ab4a96f65fbcb0b2c68d40efa04ddac12e7b188f8"
+    },
+    {
+      "at": "2026-12-27T10:44:35.044Z",
+      "action": "artifact-registered",
+      "artifactId": "a-72942132-4cf4-45be-b607-d9d7a70321e9",
+      "path": "images/雾枝-白底/单张/12-看书中.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "bcb83bb92a8bdaffc6ee44519cfff80ffd08c5346c6e70f7a88ca776eabd92c2"
+    },
+    {
+      "at": "2026-12-27T10:44:35.271Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7130b949-af23-4890-8994-5dab97e90a64",
+      "path": "images/雾枝-白底/单张/13-没问题.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "453182dd453af8b39910ae15cb34127663ff2c8a2271f413e6ae62020f4259ca"
+    },
+    {
+      "at": "2026-12-27T10:44:35.505Z",
+      "action": "artifact-registered",
+      "artifactId": "a-60439936-940d-4857-8b4f-aadd3c37b776",
+      "path": "images/雾枝-白底/单张/14-加油.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "8b8339db41288b4cfe0e28befb5d4c787b735d804d306fa9d097b4737fb092d5"
+    },
+    {
+      "at": "2026-12-27T10:44:35.733Z",
+      "action": "artifact-registered",
+      "artifactId": "a-56d2a0e3-c21b-4a1c-be01-0fb4aa85fed2",
+      "path": "images/雾枝-白底/单张/15-困啦.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "7ca7fbe0f9a70f13787ab0345b8c61a711061f12bcec84fafeaaecba17f8aa13"
+    },
+    {
+      "at": "2026-12-27T10:44:35.944Z",
+      "action": "artifact-registered",
+      "artifactId": "a-056a98d6-259e-4f85-886a-776876820f39",
+      "path": "images/雾枝-白底/单张/16-晚安.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ff0af2176460735b023e62a2308207ec28b5354d4b8b9e2f756e57b77e801d1b"
+    },
+    {
+      "at": "2026-12-27T11:58:11.746Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c9c2efff-d3ea-4863-af74-5a72b2518721",
+      "path": "images/雾枝-手绘风透明/雾枝-4x4原始整版.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "8d2e2fec5937519abf7ad94f5c1ad674b566c0324f5e107cb27d1d171d43034c"
+    },
+    {
+      "at": "2026-12-27T11:58:12.049Z",
+      "action": "artifact-registered",
+      "artifactId": "a-aa0a43b1-338c-4abf-8e1f-de4a7ae0e1bd",
+      "path": "images/雾枝-手绘风透明/雾枝-16张裁后总览.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3c2fea32f6daa26965d4d31fa0b397ca6e52b194252c6da56a780a868e01aacf"
+    },
+    {
+      "at": "2026-12-27T11:58:12.325Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bcc74976-5c6b-40a2-a1a0-08e9eb7111a4",
+      "path": "attachments/雾枝-手绘风透明/雾枝-16张透明表情包.zip",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "cc291278253a3798d302caa9942e67821afffee3a296d85aff4a8230e5a4c9ab"
+    },
+    {
+      "at": "2026-12-27T11:58:12.597Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5eb0f827-2f32-480b-ba1c-8732fb84382b",
+      "path": "attachments/雾枝-手绘风透明/裁切与配文.py",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "7cd47821fd8a776a8a7096ee311bd62b578ca51225afcacae97873d0627c2d98"
+    },
+    {
+      "at": "2026-12-27T11:58:12.888Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7ebf0f7d-73ae-4680-aa71-a654ca49639d",
+      "path": "attachments/雾枝-手绘风透明/画风参考.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ac0000218bb9b5963b597439307520016a51312ef8bb0aac5ffa46ba4d6fed9e"
+    },
+    {
+      "at": "2026-12-27T11:58:13.171Z",
+      "action": "artifact-registered",
+      "artifactId": "a-205a337d-809c-4d9a-9b3c-f883001e6fb1",
+      "path": "images/雾枝-手绘风透明/单张/01-嗨呀.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "2da43963bafa7b812a47405c80118d248a623b6bfbe997702bf096e169a33bf4"
+    },
+    {
+      "at": "2026-12-27T11:58:13.442Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e88897a5-04a3-4bec-91ce-6d421e7153d8",
+      "path": "images/雾枝-手绘风透明/单张/02-送你花.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "925c608e11f553e9fcd9360f33b1907a6563548fd236a710dd29b7c4335cfdda"
+    },
+    {
+      "at": "2026-12-27T11:58:13.719Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7c800b48-9ce8-4fa9-9eb6-7d28060637e4",
+      "path": "images/雾枝-手绘风透明/单张/03-喝口茶.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "475caa591a35f78a4132538dcc02b40adb5a48f9e37804c4060828f3490ba603"
+    },
+    {
+      "at": "2026-12-27T11:58:14.024Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c1085bd8-3907-4eaf-ac77-b901cbcd28ce",
+      "path": "images/雾枝-手绘风透明/单张/04-偷偷看.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "a3b7cc643de6d478a1a78684c7e5480cf8925f4b6b4a7766ccfa3cd07253281a"
+    },
+    {
+      "at": "2026-12-27T11:58:14.288Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5a9217ba-80fb-45db-a62d-cab4c53ac384",
+      "path": "images/雾枝-手绘风透明/单张/05-太棒啦.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "404b9e7e995b05b3443b89b160af8b1e51b6cdc5b958268457bf4a00582f6794"
+    },
+    {
+      "at": "2026-12-27T11:58:14.568Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9613cb96-51ea-4611-bdec-b0a08944a073",
+      "path": "images/雾枝-手绘风透明/单张/06-对不起.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ebcd36d6c66a59004208323ca19e60a7b4d5f8811c270903462931636fac7812"
+    },
+    {
+      "at": "2026-12-27T11:58:14.841Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7791eaed-e3fb-43be-ae14-5723559456c0",
+      "path": "images/雾枝-手绘风透明/单张/07-让我看看.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "aca0a88c3082e26718546630cfe5c5d9c1056134f4973f1af0f8ce73d1d3d100"
+    },
+    {
+      "at": "2026-12-27T11:58:15.148Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d911bb68-7718-4421-bccf-9b434b93b9ec",
+      "path": "images/雾枝-手绘风透明/单张/08-记下来.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "0669af536a9d5526de7346c5f104780cf967494839d7b181edc7f6a1e4dcfe1a"
+    },
+    {
+      "at": "2026-12-27T11:58:15.452Z",
+      "action": "artifact-registered",
+      "artifactId": "a-77f7e228-ba81-4990-8d65-6e802c63a171",
+      "path": "images/雾枝-手绘风透明/单张/09-笑倒了.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e43d1e9d33ff4c367903c65bae6b8cdb6f54948d8437152aff1711aab4e28d9f"
+    },
+    {
+      "at": "2026-12-27T11:58:15.778Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9323d038-4b26-4dd7-989c-ac3fb1973942",
+      "path": "images/雾枝-手绘风透明/单张/10-慌了.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b9c58c1776f36d97d29b957c604a7321b3be1ed5e483b59217f4fca737b9a12d"
+    },
+    {
+      "at": "2026-12-27T11:58:16.092Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d5e1da57-ba81-4b60-a3f2-09b8f67ad265",
+      "path": "images/雾枝-手绘风透明/单张/11-好吃.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "071bbb6e3facf18a90bd471672721a37089b1c39283423ca1914c8c0f7534614"
+    },
+    {
+      "at": "2026-12-27T11:58:16.412Z",
+      "action": "artifact-registered",
+      "artifactId": "a-de4ea6cb-6218-4a4d-b394-01c31c26ab5e",
+      "path": "images/雾枝-手绘风透明/单张/12-躲躲雨.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "29fe83b62d9c264863530c1bba252a2e075344c590edafdca911d706fd67c542"
+    },
+    {
+      "at": "2026-12-27T11:58:16.696Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ae39574d-aca2-4648-b0ca-9325d20ce9b6",
+      "path": "images/雾枝-手绘风透明/单张/13-抱紧紧.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "71b564105fb9f439a7488414f2b2a8316342ea0add4cd0125279784a3b483bf0"
+    },
+    {
+      "at": "2026-12-27T11:58:16.967Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0f64285d-efea-461a-92ef-54a615793970",
+      "path": "images/雾枝-手绘风透明/单张/14-出发.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f96b295579e70e42fd593b4a326de7ba7c8e0df8dc7147ca815e920f348facde"
+    },
+    {
+      "at": "2026-12-27T11:58:17.234Z",
+      "action": "artifact-registered",
+      "artifactId": "a-40258a00-6b28-4cb5-9024-e5fc46633a0a",
+      "path": "images/雾枝-手绘风透明/单张/15-困到啦.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "437a26c9ebdf12e5c6c60613588c417d62dc05aab39ffdc5796ed4684fa2c28c"
+    },
+    {
+      "at": "2026-12-27T11:58:17.537Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3c24311d-04ab-4f4e-b6fe-78fdcc53aac6",
+      "path": "images/雾枝-手绘风透明/单张/16-睡着啦.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "8f5e448f0057ca8c49dbc27f57f8c34f2cbeee6933e1db3974285352c8c29667"
     }
   ]
 }

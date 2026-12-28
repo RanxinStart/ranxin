@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "skill-library-redesign",
   "title": "技能库界面重设计",
-  "status": "draft",
+  "status": "archived",
   "createdAt": "2026-11-21T09:16:37.136Z",
-  "updatedAt": "2026-12-26T11:04:09.894Z",
+  "updatedAt": "2026-12-27T13:23:07.534Z",
   "artifacts": [
     {
       "id": "a-0a66f257-9487-4a21-b22e-52a495e4f9e1",
@@ -114,6 +114,13 @@
         }
       ],
       "displayRegrouped": true
+    },
+    {
+      "at": "2026-12-27T13:23:07.534Z",
+      "action": "project-status-changed",
+      "target": "project",
+      "from": "draft",
+      "to": "archived"
     }
   ]
 }
