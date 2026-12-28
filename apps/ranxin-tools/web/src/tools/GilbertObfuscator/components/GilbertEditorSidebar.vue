@@ -64,30 +64,45 @@ const maxScore = computed(() => Math.max(1, ...points.value.map((point) => point
       >
         <ScanSearch />裁剪 / 截图搜寻
       </button>
-      <template v-if="autoRunning">
-        <progress
-          class="w-full accent-[var(--g-accent)]"
-          :value="checkedCount"
-          :max="MAX_CANDIDATES"
-          aria-label="自动寻找进度"
-        />
-        <p class="text-xs text-[var(--g-muted)]">{{ checkedCount }} / {{ MAX_CANDIDATES }} 候选</p>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" class="g-btn flex-1" @click="auto.cancelAutoSearch">
-            停止并恢复输入
-          </button>
-          <template v-if="autoPaused">
-            <button type="button" class="g-btn flex-1" @click="auto.continueAutoSearch">
-              误判继续
-            </button>
-            <button type="button" class="g-btn g-primary flex-1" @click="editor.accept">
-              还原成功
-            </button>
-          </template>
-        </div>
-      </template>
-      <p v-if="autoMessage" role="status" class="text-xs leading-5 text-[var(--g-accent)]">
-        {{ autoMessage }}
+      <progress
+        class="w-full accent-[var(--g-accent)]"
+        :value="checkedCount"
+        :max="MAX_CANDIDATES"
+        aria-label="自动寻找进度"
+      />
+      <p class="text-xs text-[var(--g-muted)]">{{ checkedCount }} / {{ MAX_CANDIDATES }} 候选</p>
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          class="g-btn flex-1"
+          :disabled="!autoRunning"
+          @click="auto.cancelAutoSearch"
+        >
+          停止并恢复输入
+        </button>
+        <button
+          type="button"
+          class="g-btn flex-1"
+          :disabled="!autoPaused"
+          @click="auto.continueAutoSearch"
+        >
+          误判继续
+        </button>
+        <button
+          type="button"
+          class="g-btn g-primary flex-1"
+          :disabled="!autoPaused"
+          @click="editor.accept"
+        >
+          还原成功
+        </button>
+      </div>
+      <p
+        role="status"
+        class="truncate text-xs leading-5 text-[var(--g-accent)]"
+        :title="autoMessage"
+      >
+        {{ autoMessage || "等候搜寻" }}
       </p>
     </section>
     <section class="space-y-2 p-3">
@@ -96,11 +111,11 @@ const maxScore = computed(() => Math.max(1, ...points.value.map((point) => point
         {{ difference === null ? "—" : difference.toFixed(2) }}
       </p>
       <div
-        v-if="points.length"
         class="flex h-20 items-end gap-1 rounded-md bg-[var(--g-bg)] p-2"
         role="img"
         aria-label="近期候选色差"
       >
+        <span v-if="!points.length" class="m-auto text-xs text-(--g-muted)">暂无色差记录</span>
         <span
           v-for="(point, index) in points"
           :key="index"
@@ -109,11 +124,13 @@ const maxScore = computed(() => Math.max(1, ...points.value.map((point) => point
           :title="`第 ${point.round} 轮 · 色差 ${point.score.toFixed(2)}`"
         />
       </div>
-      <p v-if="autoSignature" class="break-all font-mono text-[11px] text-[var(--g-muted)]">
-        像素签名 {{ autoSignature }}
+      <p class="truncate font-mono text-[11px] text-[var(--g-muted)]">
+        像素签名 {{ autoSignature || "—" }}
       </p>
       <p class="text-xs text-[var(--g-muted)]">数值越低表示连接越自然，不等于一定还原成功。</p>
     </section>
-    <p v-if="processing" class="p-3 text-xs text-[var(--g-accent)]" role="status">正在置换像素…</p>
+    <p class="p-3 text-xs text-[var(--g-accent)]" role="status">
+      {{ processing ? "正在置换像素…" : " " }}
+    </p>
   </aside>
 </template>

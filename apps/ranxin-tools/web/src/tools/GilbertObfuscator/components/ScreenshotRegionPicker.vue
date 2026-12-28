@@ -93,9 +93,11 @@ function resetCrop() {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col">
-    <div class="g-stage relative min-h-[256px] flex-1 @min-[760px]:min-h-[340px]">
-      <div ref="viewport" class="absolute inset-4 flex overflow-auto">
+  <div
+    class="g-region-picker flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-md border border-(--g-line) p-2"
+  >
+    <div class="g-stage relative min-h-0 flex-1 overflow-hidden rounded-md">
+      <div ref="viewport" class="absolute inset-0 flex overflow-auto">
         <div class="relative m-auto shrink-0 overflow-hidden" :style="canvasStyle">
           <canvas
             ref="canvas"
@@ -117,40 +119,42 @@ function resetCrop() {
         </div>
       </div>
     </div>
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--g-line)] px-3 py-3"
-    >
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="g-btn" :disabled="active" @click="autoCrop">
-          <Crop />检测留边
-        </button>
-        <button type="button" class="g-btn" :disabled="active" @click="resetCrop">
-          <Expand />全图
-        </button>
-        <button type="button" class="g-btn" :aria-pressed="zoom" @click="zoom = !zoom">
-          <Scan v-if="zoom" /><ZoomIn v-else />{{ zoom ? "适应" : "1:1" }}
-        </button>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <label
-          v-for="field in fields"
-          :key="field.key"
-          class="flex items-center gap-1.5 text-xs text-[var(--g-muted)]"
-        >
-          {{ field.label }}
-          <input
-            type="number"
-            step="1"
-            :value="selection[field.key]"
-            :disabled="active"
-            class="g-field !w-14 !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            @change="onFieldChange(field.key, $event)"
+    <div class="g-region-controls shrink-0">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--g-line)] px-3 py-3"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="g-btn" :disabled="active" @click="autoCrop">
+            <Crop />检测留边
+          </button>
+          <button type="button" class="g-btn" :disabled="active" @click="resetCrop">
+            <Expand />全图
+          </button>
+          <button type="button" class="g-btn" :aria-pressed="zoom" @click="zoom = !zoom">
+            <Scan v-if="zoom" /><ZoomIn v-else />{{ zoom ? "适应" : "1:1" }}
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <label
+            v-for="field in fields"
+            :key="field.key"
+            class="flex items-center gap-1.5 text-xs text-[var(--g-muted)]"
           >
-        </label>
+            {{ field.label }}
+            <input
+              type="number"
+              step="1"
+              :value="selection[field.key]"
+              :disabled="active"
+              class="g-field !w-14 !px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              @change="onFieldChange(field.key, $event)"
+            >
+          </label>
+        </div>
       </div>
+      <p class="px-3 pb-3 text-xs leading-5 text-[var(--g-muted)]">
+        已裁好的图片保留全图。拖动框选混淆图，拖框内移动，拖框外重画。
+      </p>
     </div>
-    <p class="px-3 pb-3 text-xs leading-5 text-[var(--g-muted)]">
-      已裁好的图片保留全图。拖动框选混淆图，拖框内移动，拖框外重画。
-    </p>
   </div>
 </template>

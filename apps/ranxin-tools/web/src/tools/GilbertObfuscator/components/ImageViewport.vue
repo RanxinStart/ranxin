@@ -3,8 +3,19 @@ import { ArrowLeftRight, Columns2, Maximize, Minimize, Minus, Plus, Scan } from 
 import { useElementSize, useFullscreen } from "@vueuse/core";
 import { computed, ref, watch, watchPostEffect } from "vue";
 import { useImageViewport } from "@/tools/GilbertObfuscator/composables/useImageViewport";
+import ImagePreviewContextMenu from "./ImagePreviewContextMenu.vue";
 
-const props = defineProps<{ image: ImageData | null; original?: ImageData | null }>();
+const props = withDefaults(
+  defineProps<{
+    image: ImageData | null;
+    reference?: ImageData | null;
+    referenceLabel?: string;
+    comparisonActive?: boolean;
+    copyDisabled?: boolean;
+    emptyMessage?: string;
+  }>(),
+  { comparisonActive: undefined },
+);
 const root = ref<HTMLElement | null>(null);
 const stage = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -19,7 +30,7 @@ function paint(target: HTMLCanvasElement | null, pixels?: ImageData | null) {
   target.getContext("2d")?.putImageData(pixels, 0, 0);
 }
 watchPostEffect(() => paint(canvas.value, props.image));
-watchPostEffect(() => paint(sourceCanvas.value, props.original));
+watchPostEffect(() => paint(sourceCanvas.value, props.reference));
 
 const {
   scale,
@@ -56,12 +67,18 @@ async function toggleFullscreen() {
   }
 }
 
-const comparable = computed(() => props.original && props.image && props.original !== props.image);
+const comparable = computed(() => Boolean(props.reference && props.image !== props.reference));
+const referenceName = computed(() => props.referenceLabel ?? "上一张");
+const compareEnabled = computed(
+  () => comparable.value && (props.comparisonActive ?? comparing.value),
+);
 const comparing = ref(false);
 const split = ref(50);
-const currentClip = computed(() => (comparing.value ? `inset(0 0 0 ${split.value}%)` : undefined));
+const currentClip = computed(() =>
+  compareEnabled.value ? `inset(0 0 0 ${split.value}%)` : undefined,
+);
 const originalClip = computed(() => `inset(0 ${100 - split.value}% 0 0)`);
-watch([comparable, () => props.original], () => {
+watch([comparable, () => props.reference], () => {
   comparing.value = false;
   split.value = 50;
 });
@@ -83,12 +100,12 @@ function moveSplit(event: PointerEvent) {
 
 <template>
   <div ref="root" class="g-stage relative isolate min-w-0 overflow-hidden rounded-md">
-    <div v-if="image" class="absolute inset-0 flex flex-col gap-2 p-2">
+    <div class="absolute inset-0 flex flex-col gap-2 p-2">
       <div
         ref="stage"
         role="application"
         aria-label="图像预览，可拖动或使用方向键平移，双击或按回车适应窗口"
-        :tabindex="pannable ? 0 : -1"
+        :tabindex="image ? 0 : -1"
         class="relative min-h-0 flex-1 overflow-hidden select-none"
         :class="{ 'cursor-grab touch-none': pannable, 'cursor-grabbing!': drag }"
         @pointerdown="startPan"
@@ -101,7 +118,11 @@ function moveSplit(event: PointerEvent) {
         @keydown.enter.stop.prevent="reset()"
         @dblclick="reset()"
       >
-        <div class="pointer-events-none absolute inset-0" :style="{ clipPath: currentClip }">
+        <div
+          v-if="image"
+          class="pointer-events-none absolute inset-0"
+          :style="{ clipPath: currentClip }"
+        >
           <canvas
             ref="canvas"
             aria-label="当前图像"
@@ -109,27 +130,35 @@ function moveSplit(event: PointerEvent) {
             :style="canvasStyle(image)"
           />
         </div>
-        <template v-if="comparing && original">
+        <div
+          v-else
+          class="absolute inset-0 grid place-items-center p-3 text-center text-sm text-(--g-muted)"
+        >
+          <slot name="empty">{{ emptyMessage || "暂无图片" }}</slot>
+        </div>
+        <template v-if="compareEnabled && reference">
           <div class="pointer-events-none absolute inset-0" :style="{ clipPath: originalClip }">
             <canvas
               ref="sourceCanvas"
-              aria-label="原图"
+              :aria-label="referenceName"
               class="block max-w-none"
-              :style="canvasStyle(original)"
+              :style="canvasStyle(reference)"
             />
           </div>
           <div
             class="pointer-events-none absolute inset-x-2 top-2 flex justify-between text-xs text-(--g-ink)"
           >
-            <span class="rounded border border-(--g-line) bg-(--g-surface) px-2 py-1">原图</span>
+            <span class="rounded border border-(--g-line) bg-(--g-surface) px-2 py-1">{{
+              referenceName
+            }}</span>
             <span class="rounded border border-(--g-line) bg-(--g-surface) px-2 py-1">当前</span>
           </div>
           <div
             role="slider"
             tabindex="0"
-            aria-label="原图与当前图分隔线"
+            :aria-label="`${referenceName}与当前图分隔线`"
             :aria-valuenow="Math.round(split)"
-            :aria-valuetext="`原图占 ${Math.round(split)}%`"
+            :aria-valuetext="`${referenceName}占 ${Math.round(split)}%`"
             class="group absolute inset-y-0 flex w-9 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center outline-none"
             :style="{ left: `${split}%` }"
             @pointerdown.stop="startSplit"
@@ -151,89 +180,104 @@ function moveSplit(event: PointerEvent) {
             </span>
           </div>
         </template>
+        <ImagePreviewContextMenu
+          v-if="image"
+          :stage="stage"
+          :canvas="canvas"
+          :image="image"
+          :disabled="copyDisabled"
+        />
       </div>
-      <div
-        class="flex max-w-full shrink-0 flex-wrap items-center justify-center gap-0.5 self-center rounded-md border border-(--g-line) bg-(--g-surface) p-0.5 shadow-md"
-      >
-        <div class="flex items-center">
+      <div class="g-view-controls flex shrink-0 flex-col gap-2">
+        <div
+          class="flex max-w-full shrink-0 flex-wrap items-center justify-center gap-0.5 self-center rounded-md border border-(--g-line) bg-(--g-surface) p-0.5 shadow-md"
+        >
+          <div class="flex items-center">
+            <button
+              class="g-btn g-icon g-quiet"
+              type="button"
+              aria-label="缩小"
+              title="缩小"
+              :disabled="!image || scale <= minScale"
+              @click="zoom(-1)"
+            >
+              <Minus />
+            </button>
+            <button
+              class="g-btn g-quiet min-w-14 tabular-nums"
+              type="button"
+              title="重置为 1:1 像素"
+              :aria-label="`当前缩放 ${percentage}，重置为 1:1`"
+              :disabled="!image"
+              @click="reset(1)"
+            >
+              {{ percentage }}
+            </button>
+            <button
+              class="g-btn g-icon g-quiet"
+              type="button"
+              aria-label="放大"
+              title="放大"
+              :disabled="!image || scale >= maxScale"
+              @click="zoom(1)"
+            >
+              <Plus />
+            </button>
+          </div>
+          <span class="mx-1 h-4 w-px bg-(--g-line)" />
           <button
-            class="g-btn g-icon g-quiet"
+            class="g-btn g-icon"
+            :class="manual === null ? 'g-primary' : 'g-quiet'"
             type="button"
-            aria-label="缩小"
-            title="缩小"
-            :disabled="scale <= minScale"
-            @click="zoom(-1)"
+            aria-label="适应窗口"
+            title="适应窗口"
+            :aria-pressed="manual === null"
+            :disabled="!image"
+            @click="reset()"
           >
-            <Minus />
+            <Scan />
           </button>
           <button
-            class="g-btn g-quiet min-w-14 tabular-nums"
+            class="g-btn tabular-nums"
+            :class="manual === 1 ? 'g-primary' : 'g-quiet'"
             type="button"
-            title="重置为 1:1 像素"
-            :aria-label="`当前缩放 ${percentage}，重置为 1:1`"
+            title="原始像素"
+            :aria-pressed="manual === 1"
+            :disabled="!image"
             @click="reset(1)"
           >
-            {{ percentage }}
+            1:1
           </button>
           <button
+            v-if="comparisonActive === undefined && referenceLabel"
+            class="g-btn"
+            :class="comparing ? 'g-primary' : 'g-quiet'"
+            type="button"
+            :title="comparable ? `对比${referenceName}` : `暂无可对比的${referenceName}`"
+            :disabled="!comparable"
+            :aria-pressed="comparing"
+            @click="comparing = !comparing"
+          >
+            <Columns2 />对比{{ referenceName }}
+          </button>
+          <button
+            v-if="isSupported && !fullscreenError"
             class="g-btn g-icon g-quiet"
             type="button"
-            aria-label="放大"
-            title="放大"
-            :disabled="scale >= maxScale"
-            @click="zoom(1)"
+            :title="fullscreenTitle"
+            :aria-label="fullscreenTitle"
+            :disabled="!image"
+            @click="toggleFullscreen"
           >
-            <Plus />
+            <Minimize v-if="isFullscreen" />
+            <Maximize v-else />
           </button>
         </div>
-        <span class="mx-1 h-4 w-px bg-(--g-line)" />
-        <button
-          class="g-btn g-icon"
-          :class="manual === null ? 'g-primary' : 'g-quiet'"
-          type="button"
-          aria-label="适应窗口"
-          title="适应窗口"
-          :aria-pressed="manual === null"
-          @click="reset()"
-        >
-          <Scan />
-        </button>
-        <button
-          class="g-btn tabular-nums"
-          :class="manual === 1 ? 'g-primary' : 'g-quiet'"
-          type="button"
-          title="原始像素"
-          :aria-pressed="manual === 1"
-          @click="reset(1)"
-        >
-          1:1
-        </button>
-        <button
-          v-if="comparable"
-          class="g-btn"
-          :class="comparing ? 'g-primary' : 'g-quiet'"
-          type="button"
-          title="拖动分隔线对比原图与当前图"
-          :aria-pressed="comparing"
-          @click="comparing = !comparing"
-        >
-          <Columns2 />对比
-        </button>
-        <button
-          v-if="isSupported && !fullscreenError"
-          class="g-btn g-icon g-quiet"
-          type="button"
-          :title="fullscreenTitle"
-          :aria-label="fullscreenTitle"
-          @click="toggleFullscreen"
-        >
-          <Minimize v-if="isFullscreen" />
-          <Maximize v-else />
-        </button>
+        <slot name="actions" />
+        <p v-if="fullscreenError" role="status" class="text-center text-xs text-(--g-warn)">
+          当前窗口不支持全屏，可用加减按钮缩放
+        </p>
       </div>
-      <p v-if="fullscreenError" role="status" class="text-center text-xs text-(--g-warn)">
-        当前窗口不支持全屏，可用加减按钮缩放
-      </p>
     </div>
   </div>
 </template>

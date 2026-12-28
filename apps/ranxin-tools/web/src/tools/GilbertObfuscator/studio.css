@@ -125,7 +125,7 @@
   border-top: 1px solid var(--g-line);
 }
 .gilbert-studio .g-main-stage {
-  height: clamp(280px, 58vh, 780px);
+  height: clamp(250px, 48vh, 550px);
 }
 .gilbert-studio .g-stage {
   background-color: #111316;
@@ -141,5 +141,159 @@
   .gilbert-studio .g-sidebar {
     border-top: 0;
     border-left: 1px solid var(--g-line);
+  }
+}
+
+/* 候选列表、预览、操作是独立工作区；按工具窗口宽度，而不是浏览器宽度折行。 */
+.gilbert-studio .g-results {
+  display: grid;
+  grid-template:
+    "preview" auto
+    "candidates" auto
+    "actions" auto / minmax(0, 1fr);
+}
+.gilbert-studio .g-results-preview {
+  grid-area: preview;
+}
+.gilbert-studio .g-results-candidates {
+  grid-area: candidates;
+  border-top: 1px solid var(--g-line);
+}
+.gilbert-studio .g-results-actions {
+  grid-area: actions;
+  border-top: 1px solid var(--g-line);
+  container: candidate-actions / inline-size;
+}
+.gilbert-studio .g-candidate-sections > section + section {
+  border-top: 1px solid var(--g-line);
+}
+@container candidate-actions (min-width: 570px) {
+  .gilbert-studio .g-candidate-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .gilbert-studio .g-candidate-sections > section + section {
+    border-top: 0;
+    border-left: 1px solid var(--g-line);
+  }
+}
+.gilbert-studio .g-results-scroll {
+  scrollbar-width: thin;
+}
+.gilbert-studio .g-preview-stage {
+  height: clamp(280px, 46vh, 410px);
+}
+.gilbert-studio .g-preview-stage:fullscreen {
+  height: 100%;
+}
+@container studio (min-width: 760px) {
+  .gilbert-studio .g-results {
+    grid-template:
+      "preview candidates" 210px
+      "preview actions" minmax(0, 1fr) / minmax(0, 1fr) minmax(310px, 0.95fr);
+  }
+  .gilbert-studio .g-results-candidates,
+  .gilbert-studio .g-results-actions {
+    border-left: 1px solid var(--g-line);
+  }
+  .gilbert-studio .g-results-candidates {
+    border-top: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .gilbert-studio .g-results-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+@container studio (min-width: 1160px) {
+  .gilbert-studio .g-results {
+    grid-template-columns: minmax(0, min(47%, 48rem)) minmax(0, 1fr);
+    max-width: 112rem;
+    margin-inline: auto;
+  }
+}
+
+/* 窗口使用宿主实际高度；小窗允许内容滚动，操作区自身保持位置。 */
+.gilbert-studio.g-window-fit .g-editor-page,
+.gilbert-studio.g-window-fit .g-recovery-page,
+.gilbert-studio.g-window-fit .g-gallery-page {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.gilbert-studio .g-search-canvas {
+  height: clamp(340px, 60vh, 560px);
+  --g-preview-tools-height: 152px;
+}
+.gilbert-studio .g-search-canvas .g-preview-stage {
+  height: 100%;
+}
+.gilbert-studio .g-search-canvas :is(.g-view-controls, .g-region-controls) {
+  height: var(--g-preview-tools-height);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.gilbert-studio .g-results-scroll {
+  min-height: 123px;
+}
+@container studio (min-width: 760px) {
+  .gilbert-studio .g-search-canvas {
+    --g-preview-tools-height: 138px;
+  }
+  .gilbert-studio.g-window-fit .g-workspace,
+  .gilbert-studio.g-window-fit .g-results {
+    flex: 1 0 0;
+    min-height: 340px;
+  }
+  .gilbert-studio.g-window-fit .g-main-stage,
+  .gilbert-studio.g-window-fit .g-search-canvas {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .gilbert-studio.g-window-fit :is(.g-sidebar, .g-results-action-scroll) {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .gilbert-studio .g-results-scroll {
+    min-height: 0;
+  }
+}
+
+/* 两个操作页面使用同一列宽；宽窗不要因内容变化产生内在宽度重算。 */
+.gilbert-studio .g-results {
+  width: 100%;
+  align-items: stretch;
+}
+.gilbert-studio .g-results-candidates {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 210px;
+}
+.gilbert-studio .g-results-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.gilbert-studio .g-results-actions {
+  min-height: 0;
+  height: 500px;
+}
+@container studio (min-width: 760px) {
+  .gilbert-studio .g-workspace {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 0.95fr);
+  }
+  .gilbert-studio .g-results-actions {
+    height: auto;
+  }
+}
+@container studio (min-width: 1160px) {
+  .gilbert-studio .g-workspace {
+    grid-template-columns: minmax(0, min(47%, 48rem)) minmax(0, 1fr);
+    max-width: 112rem;
+    margin-inline: auto;
   }
 }

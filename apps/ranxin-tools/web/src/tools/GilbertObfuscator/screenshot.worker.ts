@@ -3,8 +3,10 @@ import {
   type Candidate,
   type Frame,
   makeThumbnail,
+  type Plan,
   type RecoveryOptions,
   type RefineOptions,
+  type Region,
   recoverScreenshot,
   refineCandidate,
   renderRecovery,
@@ -13,6 +15,7 @@ import {
 export type ScreenshotRequest =
   | { type: "search"; image: Frame; options: RecoveryOptions }
   | { type: "refine"; index: number; options: RefineOptions }
+  | { type: "thumb"; index: number; batch: number }
   | {
       type: "restore";
       batch: number;
@@ -20,7 +23,16 @@ export type ScreenshotRequest =
       missingThumbs: number[];
       source?: { image: Frame; options: RecoveryOptions };
     }
-  | { type: "preview"; index: number; repair?: boolean };
+  | { type: "preview"; index: number; repair?: boolean }
+  | {
+      type: "background-preview";
+      id: number;
+      key: string;
+      purpose: "warm" | "compare";
+      plan: Plan;
+      region: Region;
+      repair: boolean;
+    };
 
 export type ScreenshotResponse =
   | { type: "progress"; stage: string; value: number; detail?: string }
@@ -33,6 +45,13 @@ export type ScreenshotResponse =
     }
   | { type: "thumb"; batch: number; index: number; image: Frame }
   | { type: "preview"; batch: number; index: number; repair: boolean; image: Frame }
+  | {
+      type: "background-preview";
+      id: number;
+      key: string;
+      purpose: "warm" | "compare";
+      image: Frame | null;
+    }
   | { type: "error"; message: string };
 
 const scope = self as unknown as {
@@ -57,7 +76,8 @@ function publish(kind: "search" | "refine", candidates: Candidate[], myJob: numb
     candidates,
     thumbs: new Array(candidates.length).fill(null),
   });
-  return streamThumbs(candidates.keys(), myJob);
+  // 等比扫描可能有数百档，按胶片可见范围渲染，避免一口气生成所有全尺寸图。
+  if (!candidates[0]?.dimensionFactor) return streamThumbs(candidates.keys(), myJob);
 }
 
 /** 缩略图由主线程按批次缓存，切回时只渲染缺项。 */
@@ -129,6 +149,22 @@ scope.onmessage = async ({ data }) => {
       activeCandidates = data.candidates;
       currentBatch = data.batch;
       await streamThumbs(data.missingThumbs, ++job);
+    } else if (data.type === "thumb") {
+      if (data.batch === currentBatch && activeCandidates[data.index])
+        await streamThumbs([data.index], job);
+    } else if (data.type === "background-preview") {
+      // 背景预览失败不可清空当前搜寻；过期响应由主线程按请求编号丢弃。
+      const { id, key, purpose, plan, region, repair } = data;
+      let image: Frame | null = null;
+      try {
+        if (source) image = await renderRecovery(source, region, plan, () => initWasm(), repair);
+      } catch {
+        // 当前预览仍有独立的前台重试路径。
+      }
+      scope.postMessage(
+        { type: "background-preview", id, key, purpose, image },
+        image ? [image.data.buffer] : [],
+      );
     } else if (source && options && activeCandidates[data.index]) {
       const batchAtStart = currentBatch,
         myJob = job;

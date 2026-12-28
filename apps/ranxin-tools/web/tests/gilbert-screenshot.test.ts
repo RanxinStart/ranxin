@@ -5,6 +5,9 @@ import {
 } from "../src/tools/GilbertObfuscator/composables/useGilbert";
 import {
   type Candidate,
+  candidateRankingScore,
+  comparisonAxis,
+  comparisonTrials,
   cropFrame,
   detectBorder,
   type Frame,
@@ -15,6 +18,8 @@ import {
   type Plan,
   type RecoveryOptions,
   type Region,
+  ratioRadius,
+  ratioSteps,
   recoverScreenshot,
   refineCandidate,
   renderRecovery,
@@ -195,6 +200,11 @@ test("置信度同时要求色差下降、绝对差值、覆盖率和候选领�
   expect(markLikely([make(0.7, -1, 0.7)])[0].likely).toBe(false);
   expect(markLikely([make(0.5, -1, 1, 2)])[0].likely).toBe(false);
   expect(markLikely([make(0.5, -1, 1, 50, 100)])[0].likely).toBe(false);
+  // 几何重复时不能用低覆盖率的原始色差淘汰综合评分更优的项。
+  const deduped = markLikely([make(0.4, -1, 0.4), make(0.45, -1, 1)]);
+  expect(deduped).toHaveLength(1);
+  expect(deduped[0].coverage).toBe(1);
+  expect(candidateRankingScore(deduped[0])).toBe(0.45);
 });
 test("原图尺寸未改变的混淆可正确逆转，不修改原始输入", async () => {
   const original = fixture(123, 87),
@@ -468,6 +478,143 @@ test("同一张截图按 1/4 宽高还原仍有轮廓，精修跨层级找回原
   expect(results[0].plan.sizes[0]).toEqual({ width: 256, height: 256 });
   const restored = await renderRecovery(encoded, box, results[0].plan, factory);
   expect(restored.data).toEqual(original.data);
+});
+
+test("等比递增按小数步长比较，固定位置与轮次，每档最佳不跳档", async () => {
+  for (const factor of [3.8, 5.1]) {
+    const original = fixture(Math.round(100 * factor), Math.round(80 * factor));
+    const input = mixed(original);
+    const results = await refineCandidate(
+      input,
+      fullRegion(input),
+      {
+        sizes: [{ width: 100, height: 80 }],
+        round: -1,
+      },
+      { mode: "ratio", adjustEdges: false, range: { start: 3.7, end: 5.2, step: 0.1 } },
+    );
+    expect(results).toHaveLength(16);
+    const levels = results
+      .filter((c) => c.levelBest)
+      .sort((a, b) => (a.dimensionFactor ?? 0) - (b.dimensionFactor ?? 0));
+    expect(levels).toHaveLength(16);
+    for (const [i, c] of levels.entries()) {
+      expect(c.dimensionFactor).toBe((37 + i) / 10);
+      expect(c.plan.sizes[0]).toEqual({ width: 370 + i * 10, height: 296 + i * 8 });
+      expect(c.plan.round).toBe(-1);
+    }
+    const chosen = results.find((c) => c.preferred);
+    expect(chosen?.dimensionFactor).toBe(factor);
+    if (!chosen) throw new Error("没有推荐项");
+    const restored = await renderRecovery(input, fullRegion(input), chosen.plan, factory);
+    expect(restored.data).toEqual(original.data);
+  }
+});
+
+test("等比递增支持单点、百分位、边界校验和亚像素截图位置", async () => {
+  const base = { width: 101, height: 77 };
+  expect(ratioSteps(base).steps).toHaveLength(56);
+  expect(ratioSteps(base, { start: 1, end: 6, step: 0.01 }).steps).toHaveLength(501);
+  expect(
+    ratioSteps(base, { start: 3.79, end: 3.81, step: 0.01 }).steps.map((s) => s.factor),
+  ).toEqual([3.79, 3.8, 3.81]);
+  for (const range of [
+    { start: 3, end: 2, step: 0.1 },
+    { start: 1, end: 2, step: 0 },
+    { start: 0, end: 6, step: 0.01 },
+  ]) {
+    expect(ratioSteps(base, range).error).toBeTruthy();
+  }
+  expect(ratioSteps({ width: 2000, height: 1000 }).steps.at(-1)?.factor).toBe(2.2);
+  const input = mixed(fixture(384, 293));
+  const [c] = await refineCandidate(
+    input,
+    fullRegion(input),
+    {
+      sizes: [base],
+      round: 1,
+      geom: { scaleX: 3.8, scaleY: 3.8, offsetX: -0.5, offsetY: 1.25 },
+    },
+    { mode: "ratio", adjustEdges: false, range: { start: 3.8, end: 3.8, step: 0.01 } },
+  );
+  expect(c.plan.sizes[0]).toEqual({ width: 384, height: 293 });
+  expect(c.plan.geom).toEqual({
+    scaleX: (3.8 * 101) / 384,
+    scaleY: (3.8 * 77) / 293,
+    offsetX: -0.5,
+    offsetY: 1.25,
+  });
+  expect(c.plan.round).toBe(1);
+});
+
+test("以 1 倍为基准，缩小时保持等比，放大时四边各自移动到倍率对应的边界", async () => {
+  expect([0.5, 1, 1.1, 2, 3.8, 5.1].map(ratioRadius)).toEqual([0, 0, 2, 2, 4, 6]);
+  const base = { width: 100, height: 80 };
+  const input = mixed(fixture(200, 160));
+  const smaller = await refineCandidate(
+    input,
+    fullRegion(input),
+    {
+      sizes: [base],
+      round: -1,
+      geom: { scaleX: 2, scaleY: 2, offsetX: -1, offsetY: 0.5 },
+    },
+    { mode: "ratio", range: { start: 0.5, end: 1, step: 0.25 } },
+  );
+  expect(smaller.map((c) => c.plan.sizes[0]).sort((a, b) => a.width - b.width)).toEqual([
+    { width: 50, height: 40 },
+    { width: 75, height: 60 },
+    base,
+  ]);
+  expect(smaller.every((c) => c.plan.geom?.offsetX === -1 && c.plan.geom.offsetY === 0.5)).toBe(
+    true,
+  );
+  for (const radius of [2, 4]) {
+    const factor = radius === 2 ? 2 : 3.8;
+    const width = 100 * factor,
+      height = 80 * factor;
+    const cut = cropFrame(mixed(fixture(width + radius * 2, height + radius)), {
+      x: radius,
+      y: radius,
+      width,
+      height,
+    });
+    const [c] = await refineCandidate(
+      cut,
+      fullRegion(cut),
+      { sizes: [base], round: -1 },
+      { mode: "ratio", range: { start: factor, end: factor, step: 0.01 } },
+    );
+    expect(c.plan.sizes[0]).toEqual({ width: width + radius * 2, height: height + radius });
+    expect(c.plan.geom).toEqual({ scaleX: 1, scaleY: 1, offsetX: -radius, offsetY: -radius });
+  }
+});
+
+test("全局前 20 不按倍率分配名额，去除重复几何并保留每档第一名", async () => {
+  const input = mixed(fixture(200, 160));
+  const run = (start: number, end: number) =>
+    refineCandidate(
+      input,
+      fullRegion(input),
+      { sizes: [{ width: 100, height: 80 }], round: -1 },
+      { mode: "ratio", range: { start, end, step: 0.1 } },
+    );
+  const only = await run(2, 2);
+  expect(only).toHaveLength(20);
+  expect(only.filter((c) => c.levelBest)).toHaveLength(1);
+  const both = await run(2, 2.1);
+  const top = both.filter((c) => c.globalRank);
+  expect(top.map((c) => c.globalRank)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  expect(new Set(top.map((c) => JSON.stringify(c.plan))).size).toBe(20);
+  expect(both.filter((c) => c.levelBest)).toHaveLength(2);
+  expect(top[0].preferred).toBe(true);
+  const scores = top.map(candidateRankingScore);
+  expect(scores.every(Number.isFinite)).toBe(true);
+  expect(scores).toEqual([...scores].sort((a, b) => a - b));
+  const omitted = both.filter((c) => c.globalRank === undefined && c.rankingScore !== undefined);
+  expect(omitted.every((c) => candidateRankingScore(c) >= scores[scores.length - 1])).toBe(true);
+  expect(top[0].plan).toEqual(only[0].plan);
+  expect(top.filter((c) => c.dimensionFactor === 2).length).toBeGreaterThan(1);
 });
 
 test("倍率优先支持零边距、非二次幂尺寸和缩小的截图，仅调四边固定倍率", async () => {
@@ -816,4 +963,50 @@ test("缩放叠加裁切候选四边遍历仍锁定确认轮次，缩略图按�
   const smallThumb = makeThumbnail(small, 256);
   expect(smallThumb.width).toBe(30);
   expect(smallThumb.height).toBe(20);
+});
+
+test("对比轴保留有符号轮次，双向搜索并包含可达的已知尺寸，不把等比分辨率假定为真值", async () => {
+  const original = fixture(104, 84);
+  const source = mixed(original);
+  const region = fullRegion(source);
+  const make = (width: number, height: number, round: number): Plan => ({
+    sizes: [{ width, height }],
+    round,
+    geom: { scaleX: source.width / width, scaleY: source.height / height, offsetX: 0, offsetY: 0 },
+  });
+  const before = make(100, 80, -1),
+    current = make(102, 82, -1);
+  const rows = comparisonTrials(current, before, region, 3);
+  expect(rows.some((r) => r.size.width === 104 && r.size.height === 84 && r.offset > 0)).toBe(true);
+  expect(rows.some((r) => r.size.width === 100 && r.size.height === 80 && r.offset < 0)).toBe(true);
+  expect(rows.every((r) => Math.abs(r.geom.scaleX * r.size.width - source.width) < 1e-8)).toBe(
+    true,
+  );
+  const backwards = comparisonTrials(current, make(104, 84, -1), region, 3);
+  expect(backwards.some((r) => r.size.width === 104 && r.offset < 0)).toBe(true);
+  expect(comparisonAxis(current, make(100, 80, 1), region).error).toContain("方向");
+  expect(comparisonAxis(current, current, region).error).toContain("相同");
+  const refined = await refineCandidate(source, region, current, {
+    mode: "comparison",
+    reference: before,
+    span: 3,
+  });
+  expect(
+    refined.every((c) => c.plan.round === -1 && Number.isFinite(candidateRankingScore(c))),
+  ).toBe(true);
+  const known = refined.find((c) => c.plan.sizes[0].width === 104 && c.plan.sizes[0].height === 84);
+  expect(known).toBeDefined();
+  if (!known) throw Error("未检验已知尺寸");
+  const restored = await renderRecovery(source, region, known.plan, factory);
+  expect(restored.data).toEqual(original.data);
+  await expect(
+    refineCandidate(source, region, current, {
+      mode: "comparison",
+      reference: make(100, 80, 1),
+      span: 3,
+    }),
+  ).rejects.toThrow("方向");
+  await expect(
+    refineCandidate(source, region, current, { mode: "comparison", span: 3 }),
+  ).rejects.toThrow("基准");
 });

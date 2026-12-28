@@ -33,6 +33,13 @@ export type Plan = {
 };
 export type Candidate = {
   plan: Plan;
+  /** 相对本次选中候选的尺寸倍率。 */
+  dimensionFactor?: number;
+  levelBest?: boolean;
+  globalRank?: number;
+  /** 最终排序代价（越低越好），区别于原始色差 score。 */
+  rankingScore?: number;
+  preferred?: boolean;
   score: number;
   baseline: number;
   ratio: number;
@@ -496,8 +503,14 @@ class GeoScorer {
   private xf = new Float64Array(1024);
   private yf = new Float64Array(1024);
 
-  /** 三级对表缓存：粗筛少量尝试快速过滤，精修中等规模，终评大样本。 */
-  table(w: number, h: number, round: number, tier: "c" | "r" | "f", distance = 1): Int32Array {
+  /** 四边组合先用稀疏点对，进入候选后再用粗筛、精修和终评的样本。 */
+  table(
+    w: number,
+    h: number,
+    round: number,
+    tier: "probe" | "c" | "r" | "f",
+    distance = 1,
+  ): Int32Array {
     const key = `${w}x${h}:${round}:${tier}:${distance}`;
     let table = this.cache.get(key);
     if (!table) {
@@ -507,11 +520,13 @@ class GeoScorer {
       }
       const size = { width: w, height: h };
       table =
-        tier === "c"
-          ? pairTable(size, round, 320, 2800, distance)
-          : tier === "r"
-            ? pairTable(size, round, 2000, 18000, distance)
-            : pairTable(size, round, 8000, 64000, distance);
+        tier === "probe"
+          ? pairTable(size, round, 96, 850, distance)
+          : tier === "c"
+            ? pairTable(size, round, 320, 2800, distance)
+            : tier === "r"
+              ? pairTable(size, round, 2000, 18000, distance)
+              : pairTable(size, round, 8000, 64000, distance);
       this.cache.set(key, table);
     }
     return table;
@@ -712,6 +727,11 @@ function scoreStats(s: {
 function rankValue(c: { ratio: number; coverage: number }) {
   return Number.isFinite(c.ratio) ? c.ratio + (1 - c.coverage) * 0.3 : Number.POSITIVE_INFINITY;
 }
+/** 排行与展示使用同一数值；普通筛选仅使用归一化色差和覆盖率。 */
+export function candidateRankingScore(c: Candidate) {
+  return c.rankingScore ?? rankValue(c);
+}
+
 function ranked(candidates: Candidate[], geomAware = false) {
   const distinct = new Map<string, Candidate>();
   for (const c of candidates) {
@@ -724,7 +744,7 @@ function ranked(candidates: Candidate[], geomAware = false) {
         : "";
     const key = `${id(s)}:${c.plan.round}:${JSON.stringify(c.plan.padding || null)}${geomKey}`;
     const prior = distinct.get(key);
-    if (!prior || prior.ratio > c.ratio) distinct.set(key, c);
+    if (!prior || rankValue(c) < rankValue(prior)) distinct.set(key, c);
   }
   return [...distinct.values()].sort((a, b) => rankValue(a) - rankValue(b));
 }
@@ -2140,9 +2160,16 @@ export function repairMissing(frame: Frame, validity: Uint8ClampedArray): Frame 
 }
 
 export const DEFAULT_REFINE_SPAN = 3;
+export const TOP_CANDIDATES = 20;
+export const DEFAULT_RATIO_RANGE = { start: 0.5, end: 6, step: 0.1 };
+export const ratioRadius = (factor: number) => (factor > 1 ? Math.ceil(factor) : 0);
 export type RefineOptions = {
   /** 只调四边时固定截图倍率。显式选择 scale 可在 span 为零时只比较尺寸。 */
-  mode?: "scale" | "edges";
+  mode?: "scale" | "edges" | "ratio" | "comparison";
+  /** 用户确认两图方向相同时，以此前真实选中精修基准限定几何搜索轴。 */
+  reference?: Plan;
+  range?: typeof DEFAULT_RATIO_RANGE;
+  adjustEdges?: boolean;
   /** 左上偏移及宽高的局部搜索半径（0–24 像素）。 */
   span?: number;
 };
@@ -2269,6 +2296,239 @@ function refinementGrids(
   return [...levels.values()];
 }
 
+/** 用百分之一倍的整数刻度避免累加误差，宽高始终从选中尺寸一次取整。 */
+export function ratioSteps(base: Size, range = DEFAULT_RATIO_RANGE) {
+  const steps: (Size & { factor: number })[] = [];
+  const { start, end, step } = range;
+  if (
+    ![start, end, step].every(
+      (n) => Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-7,
+    ) ||
+    start < 0.01 ||
+    end < start ||
+    step < 0.01
+  ) {
+    return { steps, error: "起点和步长至少 0.01 倍，终点不能小于起点。最多两位小数。" };
+  }
+  for (
+    let tick = Math.round(start * 100);
+    tick <= Math.round(end * 100);
+    tick += Math.round(step * 100)
+  ) {
+    const width = Math.round((base.width * tick) / 100);
+    const height = Math.round((base.height * tick) / 100);
+    if (width < 2 || height < 2) continue;
+    if (!valid({ width, height })) break;
+    const last = steps[steps.length - 1];
+    if (last?.width === width && last.height === height) continue;
+    steps.push({ width, height, factor: tick / 100 });
+  }
+  return {
+    steps,
+    error: steps.length ? "" : "没有可用尺寸。单边须为 2–6000 像素，总像素不超过 1000 万。",
+  };
+}
+
+function scoreRefinementGrid(
+  scorer: GeoScorer,
+  input: Frame,
+  size: Size,
+  geom: Geometry,
+  round: number,
+  tier: "probe" | "c" | "r" | "f",
+  keepLevel = false,
+) {
+  const box = { x: 0, y: 0, width: input.width, height: input.height };
+  const { padding, coverage } = sampleBounds(size, box, geom);
+  if (!keepLevel && (coverage < 0.4 || coverage > 1)) return;
+  const g = makeGeo(geom, box, size.width, size.height);
+  if (padding) {
+    g.x0 = padding.left;
+    g.x1 = size.width - padding.right;
+    g.y0 = padding.top;
+    g.y1 = size.height - padding.bottom;
+  }
+  // 缩小截图的相邻采样点共享插值像素，拉开间距后再比较色差。
+  const distance =
+    Math.min(geom.scaleX, geom.scaleY) < 1 ? Math.min(4, size.width - 1, size.height - 1) : 1;
+  const table = scorer.table(size.width, size.height, round, tier, distance);
+  const stats =
+    geom.scaleX !== 1 ||
+    geom.scaleY !== 1 ||
+    !Number.isInteger(geom.offsetX) ||
+    !Number.isInteger(geom.offsetY)
+      ? scorer.scoreBilinear(input, size, g, table)
+      : scorer.score(input, size, g, table);
+  const minPairs = tier === "probe" ? 16 : tier === "c" ? 50 : 400;
+  if (!keepLevel && (stats.pairs < minPairs || !Number.isFinite(stats.ratio))) return;
+  return candidate({ sizes: [size], round, geom, ...(padding ? { padding } : {}) }, stats);
+}
+
+type EdgeShift = { left: number; top: number; right: number; bottom: number };
+
+function ratioScore(input: Frame, c: Candidate) {
+  const g = c.plan.geom;
+  // 缩小候选使用相同的跨像素评分，避免偏向最接近 1:1 的一档。
+  return rankValue(c) + (g && Math.min(g.scaleX, g.scaleY) < 1 ? 0.25 : projectionError(input, c));
+}
+
+/** 每边独立移动。先比较完整范围，较大半径逐级细化到一个像素。 */
+function adjustRatioEdges(
+  input: Frame,
+  scorer: GeoScorer,
+  center: Candidate,
+  radius: number,
+  measured: Pick<Geometry, "scaleX" | "scaleY">[],
+) {
+  const { geom, round, sizes } = center.plan;
+  if (!geom || !radius) return [center];
+  const base = sizes[0];
+  const initial = { left: 0, top: 0, right: 0, bottom: 0 };
+  const grids = [{ scaleX: geom.scaleX, scaleY: geom.scaleY }];
+  // 对接近截图实测间距的档位同时检查实测网格，避免把缺边误当成二次缩放。
+  for (const grid of measured) {
+    const dx = Math.abs(geom.scaleX / grid.scaleX - 1) * base.width;
+    const dy = Math.abs(geom.scaleY / grid.scaleY - 1) * base.height;
+    if (Math.max(dx, dy) <= 2 * radius && Math.max(dx, dy) > 0.05) grids.push(grid);
+  }
+  type Trial = { shift: EdgeShift; candidate: Candidate; key: number };
+  const trials: Trial[] = [];
+  const shortlist = 32;
+  const seen = new Set<string>();
+  const probe = (shift: EdgeShift) => {
+    const { left, top, right, bottom } = shift;
+    const key = `${left},${top},${right},${bottom}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const width = base.width + right - left;
+    const height = base.height + bottom - top;
+    if (!valid({ width, height }) || width < 8 || height < 8) return;
+    for (const { scaleX, scaleY } of grids) {
+      const trial = scoreRefinementGrid(
+        scorer,
+        input,
+        { width, height },
+        {
+          scaleX,
+          scaleY,
+          offsetX: geom.offsetX + left * scaleX,
+          offsetY: geom.offsetY + top * scaleY,
+        },
+        round,
+        "probe",
+      );
+      if (!trial) continue;
+      const value = rankValue(trial);
+      if (trials.length === shortlist && trials[shortlist - 1].key <= value) continue;
+      trials.push({ shift, candidate: trial, key: value });
+      trials.sort((a, b) => a.key - b.key);
+      if (trials.length > shortlist) trials.pop();
+    }
+  };
+  const scan = (origin: EdgeShift, span: number, stride: number) => {
+    const axis = (v: number) => {
+      const values = [v];
+      for (let d = stride; d <= span; d += stride) {
+        if (v - d >= -radius) values.push(v - d);
+        if (v + d <= radius) values.push(v + d);
+      }
+      if (span === radius && span % stride) values.push(-radius, radius);
+      return values;
+    };
+    const xs = axis(origin.left),
+      ys = axis(origin.top),
+      endsX = axis(origin.right),
+      endsY = axis(origin.bottom);
+    for (const left of xs)
+      for (const right of endsX)
+        for (const top of ys) for (const bottom of endsY) probe({ left, top, right, bottom });
+  };
+  let stride = Math.ceil(radius / 4);
+  scan(initial, radius, stride);
+  while (stride > 1) {
+    stride = Math.ceil(stride / 2);
+    scan(initial, stride, stride);
+    for (const { shift } of trials.slice(0, 6)) scan(shift, stride, stride);
+  }
+  const rescore = (list: Candidate[], tier: "c" | "r" | "f", count: number) => {
+    const checked: Candidate[] = [];
+    for (const c of list) {
+      if (!c.plan.geom) continue;
+      const result = scoreRefinementGrid(scorer, input, c.plan.sizes[0], c.plan.geom, round, tier);
+      if (result) checked.push(result);
+    }
+    return checked.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, count);
+  };
+  // 任一档都可能贡献整个前 20。中心位置单独保留，避免同一几何占用两个名额。
+  const rough = rescore(
+    trials.map((t) => t.candidate),
+    "c",
+    26,
+  );
+  const finalists = rescore(rough, "r", rough.length);
+  // 最终排序还包含回投惩罚，不能只按未加惩罚的分数提前截取前 20。
+  return [center, ...rescore(finalists, "f", finalists.length)];
+}
+
+function ratioIdentity(c: Candidate) {
+  const g = c.plan.geom;
+  // 按实际还原参数去重，名义倍率不参与。同尺寸的不同偏移仍是不同候选。
+  return [
+    id(c.plan.sizes[0]),
+    c.plan.round,
+    g?.offsetX.toFixed(6),
+    g?.offsetY.toFixed(6),
+    g?.scaleX.toFixed(8),
+    g?.scaleY.toFixed(8),
+  ].join(",");
+}
+
+/** 只缓存全局前 20 和各档第一名，切换胶片视图时复用同一批预览。 */
+function ratioRanking(input: Frame) {
+  const top: { c: Candidate; cost: number; key: string }[] = [];
+  const levels: Candidate[] = [];
+  function add(factor: number, candidates: Candidate[]) {
+    let winner = candidates[0];
+    let best = Infinity;
+    for (const c of candidates) {
+      c.dimensionFactor = factor;
+      const limit = top.length < TOP_CANDIDATES ? Infinity : top[top.length - 1].cost;
+      // 投影惩罚非负，已不可能进入两份名单的候选无需再做反向投影。
+      if (rankValue(c) >= Math.max(best, limit)) continue;
+      const cost = ratioScore(input, c);
+      if (!Number.isFinite(cost)) continue;
+      c.rankingScore = cost;
+      if (cost < best) {
+        best = cost;
+        winner = c;
+      }
+      if (cost >= limit) continue;
+      const key = ratioIdentity(c);
+      const duplicate = top.findIndex((item) => item.key === key);
+      if (duplicate >= 0) {
+        if (top[duplicate].cost <= cost) continue;
+        top.splice(duplicate, 1);
+      }
+      top.push({ c, cost, key });
+      top.sort((a, b) => a.cost - b.cost);
+      if (top.length > TOP_CANDIDATES) top.pop();
+    }
+    winner.levelBest = true;
+    levels.push(winner);
+    return winner;
+  }
+  function results() {
+    if (!top.length) return levels;
+    const ranked = top.map(({ c }, i) => {
+      c.globalRank = i + 1;
+      c.preferred = i === 0;
+      return c;
+    });
+    return [...ranked, ...levels.filter((c) => !c.globalRank)];
+  }
+  return { add, results };
+}
+
 function refineGridLevels(
   input: Frame,
   base: Size,
@@ -2280,27 +2540,8 @@ function refineGridLevels(
   progress: Progress,
 ) {
   const scorer = new GeoScorer();
-  const box = { x: 0, y: 0, width: input.width, height: input.height };
-  const compare = (size: Size, geom: Geometry, tier: "c" | "r" | "f") => {
-    const { padding, coverage } = sampleBounds(size, box, geom);
-    if (coverage < 0.4 || coverage > 1) return;
-    const g = makeGeo(geom, box, size.width, size.height);
-    if (padding) {
-      g.x0 = padding.left;
-      g.x1 = size.width - padding.right;
-      g.y0 = padding.top;
-      g.y1 = size.height - padding.bottom;
-    }
-    // 缩小截图的相邻采样点共享插值像素，拉开间距后再比较色差。
-    const distance = Math.min(geom.scaleX, geom.scaleY) < 1 ? 4 : 1;
-    const table = scorer.table(size.width, size.height, round, tier, distance);
-    const stats =
-      geom.scaleX !== 1 || geom.scaleY !== 1
-        ? scorer.scoreBilinear(input, size, g, table)
-        : scorer.score(input, size, g, table);
-    if (stats.pairs < (tier === "c" ? 50 : 400) || !Number.isFinite(stats.ratio)) return;
-    return candidate({ sizes: [size], round, geom, ...(padding ? { padding } : {}) }, stats);
-  };
+  const compare = (size: Size, geom: Geometry, tier: "c" | "r" | "f") =>
+    scoreRefinementGrid(scorer, input, size, geom, round, tier);
   const alternatives: Candidate[] = [];
   const radius = Math.min(2, span);
   const levels = refinementGrids(base, geometry, grids);
@@ -2362,6 +2603,120 @@ function refineGridLevels(
   return [...top.map(({ c }) => c), ...local.slice(6)].slice(0, 30);
 }
 
+type ComparisonGrid = {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
+function comparisonGrid(plan: Plan, region: Region): ComparisonGrid | null {
+  const size = plan.sizes[plan.sizes.length - 1];
+  if (!size || !valid(size)) return null;
+  const g = plan.geom ?? {
+    scaleX: region.width / size.width,
+    scaleY: region.height / size.height,
+    offsetX: region.x,
+    offsetY: region.y,
+  };
+  if (
+    !Object.values(g).every(Number.isFinite) ||
+    g.scaleX <= 0 ||
+    g.scaleY <= 0 ||
+    !Number.isSafeInteger(plan.round)
+  )
+    return null;
+  return {
+    ...size,
+    left: g.offsetX,
+    top: g.offsetY,
+    right: g.offsetX + size.width * g.scaleX,
+    bottom: g.offsetY + size.height * g.scaleY,
+  };
+}
+
+/** 两个已知候选定义的是几何变化轴，而不是真实原图尺寸。双向取样，既插值也外推。 */
+export function comparisonAxis(base: Plan, reference: Plan, region: Region) {
+  if (base.round !== reference.round)
+    return { error: "两个候选的正反方向或轮次不同，不能按该对比轴精修" } as const;
+  const current = comparisonGrid(base, region);
+  const previous = comparisonGrid(reference, region);
+  if (!current || !previous) return { error: "两个候选的几何参数不完整或无效" } as const;
+  const keys = ["width", "height", "left", "top", "right", "bottom"] as const;
+  const deltas = keys.map((key) => current[key] - previous[key]);
+  const sx = (current.right - current.left) / current.width;
+  const sy = (current.bottom - current.top) / current.height;
+  // 源截图边界差换算成当前候选像素单位，与整数宽高差统一归一化。
+  const units = [1, 1, sx, sy, sx, sy];
+  const length = Math.max(...deltas.map((value, index) => Math.abs(value / units[index])));
+  if (!Number.isFinite(length) || length < 1e-6)
+    return { error: "两个候选的几何参数相同，无法得到变化方向" } as const;
+  return { error: "", current, deltas: deltas.map((value) => value / length) } as const;
+}
+
+export function comparisonTrials(base: Plan, reference: Plan, region: Region, radius: number) {
+  const axis = comparisonAxis(base, reference, region);
+  if (axis.error) throw new Error(axis.error);
+  if (!("current" in axis)) throw new Error("对比几何无效");
+  if (!Number.isFinite(radius)) throw new Error("精修范围无效");
+  const span = Math.max(1, Math.min(24, Math.round(radius)));
+  const { current, deltas } = axis;
+  const trials: { size: Size; geom: Geometry; offset: number }[] = [];
+  const seen = new Set<string>();
+  for (let offset = -span; offset <= span; offset++) {
+    const width = Math.round(current.width + deltas[0] * offset);
+    const height = Math.round(current.height + deltas[1] * offset);
+    if (!valid({ width, height })) continue;
+    const left = current.left + deltas[2] * offset;
+    const top = current.top + deltas[3] * offset;
+    const right = current.right + deltas[4] * offset;
+    const bottom = current.bottom + deltas[5] * offset;
+    const geom = {
+      scaleX: (right - left) / width,
+      scaleY: (bottom - top) / height,
+      offsetX: left,
+      offsetY: top,
+    };
+    if (geom.scaleX <= 0 || geom.scaleY <= 0 || !Object.values(geom).every(Number.isFinite))
+      continue;
+    const key = [width, height, ...Object.values(geom).map((n) => n.toFixed(8))].join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    trials.push({ size: { width, height }, geom, offset });
+  }
+  return trials;
+}
+
+async function refineComparisonAxis(
+  input: Frame,
+  region: Region,
+  base: Plan,
+  reference: Plan,
+  span: number,
+  progress: Progress,
+) {
+  const trials = comparisonTrials(base, reference, region, span);
+  const scorer = new GeoScorer();
+  const results: Candidate[] = [];
+  for (const [i, { size, geom }] of trials.entries()) {
+    const c = scoreRefinementGrid(scorer, input, size, geom, base.round, "f");
+    if (c) {
+      c.rankingScore = ratioScore(input, c);
+      if (Number.isFinite(c.rankingScore)) results.push(c);
+    }
+    progress(
+      "沿对比方向精修",
+      (100 * (i + 1)) / trials.length,
+      `根据两候选的几何差双向检查 ${i + 1}/${trials.length}`,
+    );
+    if (i % 4 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+  if (!results.length) throw new Error("对比方向没有满足色差及覆盖率约束的候选，请改用普通精修");
+  return results.sort((a, b) => candidateRankingScore(a) - candidateRankingScore(b)).slice(0, 30);
+}
+
 /**
  * 针对选中方向做局部定向精修：
  * 1. 锁定当前候选已确认的置换轮次，不再搜索其他轮次；
@@ -2391,6 +2746,47 @@ export async function refineCandidate(
     // 关闭边缘微调时保留选中候选的亚像素偏移。
     oxBase = span ? Math.round(originX) : originX,
     oyBase = span ? Math.round(originY) : originY;
+
+  if (opts.mode === "comparison") {
+    if (!opts.reference || !span) throw new Error("需要可比较的已选精修基准及有效范围");
+    return refineComparisonAxis(input, region, base, opts.reference, span, progress);
+  }
+
+  if (opts.mode === "ratio") {
+    const { steps, error } = ratioSteps(lastSize, opts.range);
+    if (error) throw new Error(error);
+    const scorer = new GeoScorer();
+    const ranking = ratioRanking(input);
+    const measured = [{ scaleX: 1, scaleY: 1 }];
+    if (opts.adjustEdges !== false && steps.some((s) => s.factor > 1)) {
+      for (const { x, y } of enlargementGrids(cropFrame(input, region))) {
+        measured.push({ scaleX: x.scale, scaleY: y.scale });
+      }
+    }
+    // 例如 5.1 × 100 的浮点结果略小于 510，不能因此把原尺寸误判成缩小截图。
+    const extent = (n: number) => (Math.abs(n - Math.round(n)) < 1e-7 ? Math.round(n) : n);
+    const extentX = extent(initialX * Wb);
+    const extentY = extent(initialY * Hb);
+    for (const [i, { width, height, factor }] of steps.entries()) {
+      // 固定原截图覆盖范围。用取整后的实际尺寸反算采样间距，不对上档结果连续插值。
+      const geom = {
+        scaleX: extentX / width,
+        scaleY: extentY / height,
+        offsetX: originX,
+        offsetY: originY,
+      };
+      const center = scoreRefinementGrid(scorer, input, { width, height }, geom, round, "f", true);
+      if (!center) continue;
+      const radius = opts.adjustEdges === false ? 0 : ratioRadius(factor);
+      const c = ranking.add(factor, adjustRatioEdges(input, scorer, center, radius, measured));
+      progress(
+        "等比递增",
+        (100 * (i + 1)) / steps.length,
+        `${i + 1}/${steps.length} · ${factor}× · ${id(c.plan.sizes[0])} · 四边 ±${radius}px`,
+      );
+    }
+    return ranking.results();
+  }
 
   // 首批尺寸可能本身有误，尤其是手填尺寸。锁定轮次，但从输入图复核附近的放大倍率。
   let scaleX = initialX,

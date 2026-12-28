@@ -72,7 +72,7 @@ export function useImageViewport(
     move(offset.value.x + x, offset.value.y + y);
   }
   function canvasStyle(size: Size) {
-    // 原图与结果各自等比适应同一画框，再共享相对放大倍数和画面中心。
+    // 对比图与当前图各自等比适应同一画框，再共享相对放大倍数和画面中心。
     const factor = size === image() ? scale.value : (fit(size) / fitted.value) * scale.value;
     const w = size.width * factor;
     const h = size.height * factor;

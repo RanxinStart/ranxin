@@ -32,8 +32,18 @@ const mode = ref<"editor" | "screenshot" | "gallery">("editor");
 const toast = useToast();
 const { images, loading, savedError, canSaveToCos, refresh, savePng, remove } = useGilbertImages();
 const editor = useGilbertEditor();
-const { imageData, original, display, filename, recovered, lastDuration, canUndo, canRedo, auto } =
-  editor;
+const {
+  imageData,
+  original,
+  display,
+  previousDisplay,
+  filename,
+  recovered,
+  lastDuration,
+  canUndo,
+  canRedo,
+  auto,
+} = editor;
 const { autoRunning } = auto;
 const files = useGilbertFiles({
   root,
@@ -82,7 +92,7 @@ onMounted(() => {
     class="gilbert-studio relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-[var(--g-line)]"
   >
     <header
-      class="flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--g-line)] bg-[var(--g-surface)] px-3 py-2"
+      class="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b border-[var(--g-line)] bg-[var(--g-surface)] px-3 py-2"
     >
       <div class="mr-auto flex min-w-0 items-center gap-2">
         <span
@@ -129,7 +139,7 @@ onMounted(() => {
         </button>
       </nav>
     </header>
-    <div v-if="mode === 'editor'" class="flex min-w-0 flex-col">
+    <div v-if="mode === 'editor'" class="g-editor-page flex min-w-0 flex-col">
       <div class="flex flex-wrap items-center gap-1.5 border-b border-[var(--g-line)] px-3 py-2">
         <button type="button" class="g-btn" :disabled="locked" @click="files.choose">
           <Upload />{{ imageData ? "重新选择" : "打开图片" }}
@@ -194,9 +204,9 @@ onMounted(() => {
         </button>
       </div>
       <div class="g-workspace">
-        <div class="flex min-w-0 flex-col gap-2 p-3">
+        <div class="g-editor-preview flex min-w-0 flex-col gap-2 p-3">
           <div
-            class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--g-muted)]"
+            class="flex min-h-9 flex-wrap items-center justify-between gap-2 text-xs text-[var(--g-muted)]"
           >
             <span class="min-w-0 truncate" :title="filename">{{ filename || "未打开图片" }}</span>
             <span v-if="display" class="font-mono"
@@ -205,28 +215,32 @@ onMounted(() => {
             >
           </div>
           <ImageViewport
-            v-if="display"
             ref="viewport"
             :image="display"
-            :original="original"
+            :reference="previousDisplay"
+            reference-label="上一张"
             class="g-main-stage border border-[var(--g-line)]"
-          />
-          <button
-            v-else
-            type="button"
-            class="g-stage g-main-stage flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-[var(--g-line)] p-5 text-center"
-            :disabled="locked"
-            @click="files.choose"
           >
-            <Loader2 v-if="reading" class="size-10 animate-spin text-[var(--g-accent)]" /><Upload
-              v-else
-              class="size-10 text-[var(--g-accent)]"
-            />
-            <strong class="text-base">{{ reading ? "正在读取图片…" : "打开或拖入图片" }}</strong>
-            <span class="text-xs text-[var(--g-muted)]"
-              >支持本地文件、剪贴板、工具坞与参考图库</span
-            >
-          </button>
+            <template #empty>
+              <button
+                type="button"
+                class="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-[var(--g-line)] p-5 text-center"
+                :disabled="locked"
+                @click="files.choose"
+              >
+                <Loader2
+                  v-if="reading"
+                  class="size-10 animate-spin text-[var(--g-accent)]"
+                /><Upload v-else class="size-10 text-[var(--g-accent)]" />
+                <strong class="text-base">{{
+                  reading ? "正在读取图片…" : "打开或拖入图片"
+                }}</strong>
+                <span class="text-xs text-[var(--g-muted)]"
+                  >支持本地文件、剪贴板、工具坞与参考图库</span
+                >
+              </button>
+            </template>
+          </ImageViewport>
           <div
             class="flex flex-wrap justify-between gap-1 rounded-md bg-[var(--g-soft)] px-2 py-1.5 text-xs text-[var(--g-muted)]"
           >
@@ -245,7 +259,7 @@ onMounted(() => {
       @close="mode = 'editor'"
       @apply="applyScreenshot"
     />
-    <div v-else-if="mode === 'gallery'" class="p-3">
+    <div v-else-if="mode === 'gallery'" class="g-gallery-page p-3">
       <SavedImagesPanel
         :images="images"
         :loading="loading"
@@ -265,7 +279,7 @@ onMounted(() => {
       >
     </div>
     <footer
-      class="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--g-line)] px-3 py-2 text-[11px] text-[var(--g-muted)]"
+      class="mt-auto flex shrink-0 flex-wrap gap-x-3 gap-y-1 border-t border-[var(--g-line)] px-3 py-2 text-[11px] text-[var(--g-muted)]"
     >
       <span>图片仅在本地运算，主动保存时才上传。</span
       ><span>已裁掉的像素不能找回；可选择补白或插值。</span>

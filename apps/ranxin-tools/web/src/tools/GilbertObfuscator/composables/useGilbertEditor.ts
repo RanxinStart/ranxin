@@ -15,6 +15,12 @@ export function useGilbertEditor() {
   const imageData = shallowRef<ImageData | null>(null);
   const original = shallowRef<ImageData | null>(null);
   const display = shallowRef<ImageData | null>(null);
+  const previousDisplay = shallowRef<ImageData | null>(null);
+  function show(data: ImageData) {
+    if (data === display.value) return;
+    previousDisplay.value = display.value;
+    display.value = data;
+  }
   const filename = ref("");
   const processing = ref(false);
   const round = ref(0);
@@ -45,9 +51,7 @@ export function useGilbertEditor() {
     prepare,
     nextPaint,
     lastDuration,
-    renderCanvas(data) {
-      display.value = data;
-    },
+    renderCanvas: show,
     onCandidate(position, difference) {
       previewStep.value = position;
       trace.value.push({ round: round.value + position, score: difference });
@@ -86,7 +90,7 @@ export function useGilbertEditor() {
     auto.resetSearch();
     trace.value = [];
     lastDuration.value = null;
-    display.value = state.data;
+    show(state.data);
     imageData.value = state.data;
     round.value = state.round;
     recovered.value = state.recovered;
@@ -111,6 +115,7 @@ export function useGilbertEditor() {
     redoList.value = [];
     engine = undefined;
     setState({ data, round: 0, recovered: false, score: null });
+    previousDisplay.value = null;
   }
   function reset() {
     const previous = capture();
@@ -168,6 +173,7 @@ export function useGilbertEditor() {
     imageData,
     original,
     display,
+    previousDisplay,
     filename,
     processing,
     busy,

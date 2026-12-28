@@ -13,7 +13,7 @@ type Save = (
 ) => Promise<{ filename: string }>;
 type Output = "download" | "tray" | "save";
 
-function png(canvas: HTMLCanvasElement) {
+export function encodeCanvasPng(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("PNG 编码失败"))),
@@ -105,7 +105,7 @@ export function useGilbertFiles(options: {
     const session = sessionVersion.value;
     writing.value = action;
     try {
-      const blob = await png(canvas);
+      const blob = await encodeCanvasPng(canvas);
       if (disposed) return;
       const name = `${filename.replace(/\.[^./]+$/, "") || "gilbert"}-gilbert.png`;
       if (action === "save") {
