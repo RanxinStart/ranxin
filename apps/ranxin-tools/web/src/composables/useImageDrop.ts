@@ -62,7 +62,7 @@ export async function extractImagesFromDrop(e: DragEvent): Promise<File[]> {
   const trayId = dt.getData(TRAY_DRAG_MIME);
   if (trayId) {
     const { getItem } = useClipboardTray();
-    const item = getItem(trayId);
+    const item = await getItem(trayId);
     if (item) return [item.file];
   }
 

@@ -3,6 +3,8 @@ import {
   ChartNoAxesCombined,
   Check,
   Download,
+  Maximize,
+  Scaling,
   ScanLine,
   SlidersHorizontal,
   Undo2,
@@ -12,8 +14,22 @@ import type { useScreenshotSearch } from "@/tools/GilbertObfuscator/composables/
 
 const props = defineProps<{ store: ReturnType<typeof useScreenshotSearch> }>();
 const emit = defineEmits<{ configure: []; download: [] }>();
-const { preview, previewBusy, repaired, selected, candidates, busy, refineSpan, canGoBack, dirty } =
-  props.store;
+const {
+  preview,
+  previewBusy,
+  repaired,
+  selected,
+  candidates,
+  busy,
+  refineMode,
+  refineSpan,
+  canGoBack,
+  dirty,
+} = props.store;
+const modes = [
+  { id: "scale", label: "倍率优先", icon: Scaling },
+  { id: "edges", label: "仅调四边", icon: Maximize },
+] as const;
 const current = computed(() => candidates.value[selected.value]);
 const round = computed(() => current.value.plan.round);
 const pad = computed(() => current.value.plan.padding);
@@ -144,6 +160,30 @@ function setSpan() {
             <Undo2 />返回上批
           </button>
         </div>
+        <fieldset aria-label="精修方式" class="flex gap-1 rounded-md bg-[var(--g-soft)] p-1">
+          <button
+            v-for="mode in modes"
+            :key="mode.id"
+            type="button"
+            class="flex flex-1 items-center justify-center gap-1 rounded-sm py-2 text-xs font-medium disabled:opacity-60"
+            :class="
+              refineMode === mode.id
+                ? 'bg-[var(--g-surface)] text-[var(--g-accent)] shadow-sm'
+                : 'text-[var(--g-muted)]'
+            "
+            :aria-pressed="refineMode === mode.id"
+            :disabled="busy"
+            @click="refineMode = mode.id"
+          >
+            <component :is="mode.icon" class="size-3.5" />{{ mode.label }}
+          </button>
+        </fieldset>
+        <p class="text-xs leading-5 text-[var(--g-muted)]">
+          <template v-if="refineMode === 'scale'"
+            >轮廓正确但模糊时，复核截图缩放和原图尺寸。四边填 0 可只查倍率。</template
+          >
+          <template v-else>画面有错位或缺边时，固定当前倍率，逐像素微调位置和宽高。</template>
+        </p>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="flex items-center gap-1.5 text-xs text-[var(--g-muted)]">
             四边 ±
@@ -158,11 +198,15 @@ function setSpan() {
             >
             px
           </label>
-          <button type="button" class="g-btn" :disabled="busy" @click="store.refineSelected">
+          <button
+            type="button"
+            class="g-btn"
+            :disabled="busy || (refineMode === 'edges' && !refineSpan)"
+            @click="store.refineSelected"
+          >
             <ScanLine />开始精修
           </button>
         </div>
-        <p class="text-xs leading-5 text-[var(--g-muted)]">锁定当前方向与轮数，逐像素微调四边。</p>
       </section>
     </div>
     <div class="mt-auto flex flex-wrap gap-2 border-t border-[var(--g-line)] p-3">

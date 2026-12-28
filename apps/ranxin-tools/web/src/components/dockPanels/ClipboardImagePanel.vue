@@ -3,7 +3,8 @@ import { Clipboard, ImageDown, Trash2, X } from "@lucide/vue";
 import { ref } from "vue";
 import { TRAY_DRAG_MIME, useClipboardTray } from "@/composables/useClipboardTray";
 
-const { items, removeItem, clear, readClipboardImages, addItem } = useClipboardTray();
+const { items, removeItem, clear, readClipboardImages, addItem, loading, storageError, refresh } =
+  useClipboardTray();
 
 const reading = ref(false);
 const readError = ref("");
@@ -17,7 +18,7 @@ async function pasteFromClipboard() {
       readError.value = "剪切板里没有图片";
       return;
     }
-    for (const f of files) addItem(f);
+    for (const f of files) await addItem(f);
   } catch (e) {
     const msg = (e as { message?: string } | null)?.message;
     readError.value = msg || "读取剪切板失败（需 HTTPS / localhost 且授权）";
@@ -35,9 +36,27 @@ function onDragStart(e: DragEvent, id: string) {
   e.dataTransfer.setData("text/plain", id);
 }
 
+function clearImages() {
+  void clear().catch(() => {});
+}
+
+function removeImage(id: string) {
+  void removeItem(id).catch(() => {});
+}
+
+function retryStorage() {
+  void refresh().catch(() => {});
+}
+
 function formatTime(ts: number) {
   const d = new Date(ts);
-  return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}:${d.getSeconds().toString().padStart(2, "0")}`;
+  return d.toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 </script>
 
@@ -61,7 +80,7 @@ function formatTime(ts: number) {
       <button
         v-if="items.length"
         type="button"
-        @click="clear"
+        @click="clearImages"
         class="p-1.5 text-ink-mute hover:text-rose-700 hover:bg-rose-500/10 rounded-[2px] transition-colors"
         title="清空"
       >
@@ -74,6 +93,20 @@ function formatTime(ts: number) {
       {{ readError }}
     </div>
 
+    <!-- 本地存储状态 -->
+    <div class="shrink-0 px-3 py-1.5 text-[10px] text-ink-mute border-b border-gold-line">
+      仅保存在当前浏览器 · 不上传服务器
+      <span v-if="loading"> · 正在读取</span>
+    </div>
+    <div
+      v-if="storageError"
+      role="alert"
+      class="shrink-0 flex items-center gap-2 px-3 py-1.5 text-[10px] text-rose-700 bg-rose-500/10"
+    >
+      <span class="flex-1">{{ storageError }}</span>
+      <button type="button" class="underline" @click="retryStorage">重试</button>
+    </div>
+
     <!-- 列表区 -->
     <div class="flex-1 overflow-y-auto custom-scrollbar p-3">
       <div
@@ -81,7 +114,7 @@ function formatTime(ts: number) {
         class="h-full flex flex-col items-center justify-center text-ink-mute gap-2 px-4 text-center"
       >
         <ImageDown class="w-8 h-8 opacity-40" />
-        <p class="text-xs">暂无图片</p>
+        <p class="text-xs">{{ loading ? "正在读取本地图片" : "暂无图片" }}</p>
         <p class="text-[10px] leading-relaxed opacity-70">
           按
           <kbd class="px-1 py-0.5 bg-ink/[0.05] rounded-[2px] text-[9px]">Ctrl+V</kbd>
@@ -117,7 +150,7 @@ function formatTime(ts: number) {
           <!-- 删除按钮 -->
           <button
             type="button"
-            @click.stop="removeItem(item.id)"
+            @click.stop="removeImage(item.id)"
             class="absolute top-1 right-1 p-1 bg-rose-600 hover:bg-rose-700 rounded-[2px] text-white opacity-0 group-hover:opacity-100 transition-opacity"
             title="移除"
           >
@@ -135,7 +168,7 @@ function formatTime(ts: number) {
 
       <!-- 底部提示 -->
       <p v-if="items.length" class="mt-3 text-[10px] text-ink-mute text-center leading-relaxed">
-        拖拽缩略图到任意图片上传区即可上传
+        拖拽缩略图到图片上传区即可使用；清除站点数据会删除本地图片。
       </p>
     </div>
   </div>

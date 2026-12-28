@@ -280,6 +280,9 @@ test("缩略图流式回传按批次过滤，定向精修发送选中候选参�
   expect(store.thumbs.value[1]?.data[0]).toBe(77);
 
   store.requestPreview(1);
+  expect(store.refineMode.value).toBe("scale");
+  expect(store.refineSpan.value).toBe(3);
+  store.refineMode.value = "edges";
   store.refineSpan.value = 20;
   store.refineSelected();
   expect(store.refineBusy.value).toBe(true);
@@ -287,7 +290,7 @@ test("缩略图流式回传按批次过滤，定向精修发送选中候选参�
   const refineReq = w.sent[w.sent.length - 1];
   expect(refineReq.type).toBe("refine");
   expect(refineReq.index).toBe(1);
-  expect(refineReq.options).toEqual({ span: 20 });
+  expect(refineReq.options).toEqual({ mode: "edges", span: 20 });
 
   // 精修中途报错：保留原来那批候选，停止 worker，而不是清空成空白
   w.emit({ type: "error", message: "模拟精修异常" });
@@ -310,6 +313,12 @@ test("缩略图流式回传按批次过滤，定向精修发送选中候选参�
   expect(resumed.sent[1]?.type).toBe("preview");
   resumed.emit({ type: "preview", batch: 0, index: 1, image: makeFrame(40, 30, 77) });
   expect(store.preview.value?.data[0]).toBe(77);
+  store.refineMode.value = "scale";
+  store.refineSpan.value = 0;
   store.refineSelected();
-  expect(resumed.sent.at(-1)).toMatchObject({ type: "refine", index: 1 });
+  expect(resumed.sent.at(-1)).toMatchObject({
+    type: "refine",
+    index: 1,
+    options: { mode: "scale", span: 0 },
+  });
 });

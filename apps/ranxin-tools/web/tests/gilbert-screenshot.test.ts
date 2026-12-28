@@ -470,6 +470,31 @@ test("同一张截图按 1/4 宽高还原仍有轮廓，精修跨层级找回原
   expect(restored.data).toEqual(original.data);
 });
 
+test("倍率优先支持零边距、非二次幂尺寸和缩小的截图，仅调四边固定倍率", async () => {
+  const original = fixture(288, 216);
+  const mixedFrame = mixed(original);
+  const size = { width: 288, height: 216 };
+  const scaled = inverseResize(mixedFrame, { width: 432, height: 324 }, 0);
+  const cut = cropFrame(scaled, { x: 3, y: 2, width: 425, height: 317 });
+  const base: Plan = {
+    sizes: [{ width: 96, height: 72 }],
+    round: -1,
+    geom: { scaleX: 4.5, scaleY: 4.5, offsetX: -3, offsetY: -2 },
+  };
+  const fixed = await refineCandidate(cut, fullRegion(cut), base, { mode: "edges", span: 2 });
+  expect(fixed.every((c) => c.plan.geom?.scaleX === 4.5 && c.plan.geom.scaleY === 4.5)).toBe(true);
+  const [best] = await refineCandidate(cut, fullRegion(cut), base, { mode: "scale", span: 0 });
+  expect(best.plan.sizes[0]).toEqual(size);
+  expect(best.plan.geom).toEqual({ scaleX: 1.5, scaleY: 1.5, offsetX: -3, offsetY: -2 });
+  const reduced = inverseResize(mixedFrame, { width: 216, height: 162 }, 0);
+  const [larger] = await refineCandidate(reduced, fullRegion(reduced), {
+    sizes: [{ width: 216, height: 162 }],
+    round: -1,
+  });
+  expect(larger.plan.sizes[0]).toEqual(size);
+  expect(larger.plan.geom?.scaleX).toBe(0.75);
+});
+
 test("放大后裁切的截图优先选能解释细节的层级，保留正确尺寸", async () => {
   const original = fixture(256, 256);
   const scaled = inverseResize(mixed(original), { width: 384, height: 384 }, 0);

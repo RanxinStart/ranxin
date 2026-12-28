@@ -1,6 +1,14 @@
 import { computed, onScopeDispose, type Ref, ref, shallowRef, toRaw, watch } from "vue";
 import type { ScreenshotRequest, ScreenshotResponse } from "../screenshot.worker";
-import type { Candidate, Frame, Padding, RecoveryOptions, Region } from "../screenshotRecovery";
+import {
+  type Candidate,
+  DEFAULT_REFINE_SPAN,
+  type Frame,
+  type Padding,
+  type RecoveryOptions,
+  type RefineOptions,
+  type Region,
+} from "../screenshotRecovery";
 
 type Point = Pick<Region, "x" | "y">;
 type BatchSnapshot = {
@@ -57,7 +65,8 @@ export function useScreenshotSearch(
     margin = ref(6),
     rounds = ref(1),
     padding = ref<Padding>({ left: 0, top: 0, right: 0, bottom: 0 }),
-    refineSpan = ref(16);
+    refineMode = ref<NonNullable<RefineOptions["mode"]>>("scale"),
+    refineSpan = ref(DEFAULT_REFINE_SPAN);
 
   const busy = ref(false),
     refineBusy = ref(false),
@@ -327,7 +336,10 @@ export function useScreenshotSearch(
     const request: ScreenshotRequest = {
       type: "refine",
       index: target,
-      options: { span: Math.max(0, Math.min(24, Math.round(refineSpan.value || 0))) },
+      options: {
+        mode: refineMode.value,
+        span: Math.max(0, Math.min(24, Math.round(refineSpan.value || 0))),
+      },
     };
     instance.postMessage(request);
   }
@@ -380,6 +392,7 @@ export function useScreenshotSearch(
     margin,
     rounds,
     padding,
+    refineMode,
     refineSpan,
     busy,
     refineBusy,

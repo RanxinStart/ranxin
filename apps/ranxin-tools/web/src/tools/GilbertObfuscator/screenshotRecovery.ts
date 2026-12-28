@@ -417,6 +417,7 @@ function pairTable(
   round: number,
   maxPairs: number,
   maxAttempts = maxPairs * 50,
+  distance = 1,
 ): Int32Array {
   const { width: w, height: h } = size,
     n = w * h,
@@ -429,11 +430,11 @@ function pairTable(
   const out = new Int32Array(maxPairs * 8);
   let count = 0;
   for (let i = 0; i < maxAttempts && count < maxPairs; i++) {
-    const x = Math.floor(rng() * (w - 1)),
-      y = Math.floor(rng() * (h - 1)),
+    const x = Math.floor(rng() * (w - distance)),
+      y = Math.floor(rng() * (h - distance)),
       axis = rng() < 0.5,
-      xx = x + (axis ? 1 : 0),
-      yy = y + (axis ? 0 : 1),
+      xx = x + (axis ? distance : 0),
+      yy = y + (axis ? 0 : distance),
       a = gilbertXy2d(x, y, w, h),
       b = gilbertXy2d(xx, yy, w, h),
       gap = a > b ? a - b : b - a;
@@ -496,8 +497,8 @@ class GeoScorer {
   private yf = new Float64Array(1024);
 
   /** 三级对表缓存：粗筛少量尝试快速过滤，精修中等规模，终评大样本。 */
-  table(w: number, h: number, round: number, tier: "c" | "r" | "f"): Int32Array {
-    const key = `${w}x${h}:${round}:${tier}`;
+  table(w: number, h: number, round: number, tier: "c" | "r" | "f", distance = 1): Int32Array {
+    const key = `${w}x${h}:${round}:${tier}:${distance}`;
     let table = this.cache.get(key);
     if (!table) {
       if (this.cache.size > 240) {
@@ -507,10 +508,10 @@ class GeoScorer {
       const size = { width: w, height: h };
       table =
         tier === "c"
-          ? pairTable(size, round, 320, 2800)
+          ? pairTable(size, round, 320, 2800, distance)
           : tier === "r"
-            ? pairTable(size, round, 2000, 18000)
-            : pairTable(size, round, 8000, 64000);
+            ? pairTable(size, round, 2000, 18000, distance)
+            : pairTable(size, round, 8000, 64000, distance);
       this.cache.set(key, table);
     }
     return table;
@@ -2138,8 +2139,11 @@ export function repairMissing(frame: Frame, validity: Uint8ClampedArray): Frame 
   return result;
 }
 
+export const DEFAULT_REFINE_SPAN = 3;
 export type RefineOptions = {
-  /** 四边各增删遍历的最大像素数（默认 16，0–24）：对四边在 ±span 内逐像素全遍历 */
+  /** 只调四边时固定截图倍率。显式选择 scale 可在 span 为零时只比较尺寸。 */
+  mode?: "scale" | "edges";
+  /** 左上偏移及宽高的局部搜索半径（0–24 像素）。 */
   span?: number;
 };
 
@@ -2149,7 +2153,11 @@ type SampleMap = { src: Int32Array; dst: Int32Array };
  * 色差相对局部梯度归一化，避免单凭“越平滑越好”误选更低分辨率。 */
 function projectionError(input: Frame, c: Candidate) {
   const g = c.plan.geom;
-  if (!g || g.scaleX <= 1 || g.scaleY <= 1) return 0;
+  if (!g) return 0;
+  // 缩小截图时，扩大原图就能拟合所有截图像素，无法用回投误差判断。
+  // 限制缺失采样的惩罚，让明显缩小的候选主要按轮廓连贯度竞争。
+  if (g.scaleX <= 1 || g.scaleY <= 1)
+    return Math.min(0.25, Math.max(0, 1 - Math.sqrt(g.scaleX * g.scaleY)));
   const { width, height } = c.plan.sizes[0];
   const pad = c.plan.padding ?? { left: 0, top: 0, right: 0, bottom: 0 };
   const w = width - pad.left - pad.right,
@@ -2191,8 +2199,76 @@ function projectionError(input: Frame, c: Candidate) {
   return variation > 0 ? Math.min(1, error / variation) : 0;
 }
 
-// Gilbert 曲线在一些尺寸上能把相邻的小块映射到相似的大块。误认层级时仍能看见
-// 轮廓，但局部 ±span 找不到原网格。只复核与 1:1 或实测采样间距相符的层级。
+// 截图覆盖的范围不随原图尺寸改变。优先复核实测间距，再补常用缩放和 Gilbert 递归层级。
+function refinementGrids(
+  base: Size,
+  geometry: Geometry,
+  measured: Pick<Geometry, "scaleX" | "scaleY">[],
+) {
+  const width = base.width * geometry.scaleX;
+  const height = base.height * geometry.scaleY;
+  const levels = new Map<string, Size & Pick<Geometry, "scaleX" | "scaleY">>();
+  function add(scaleX: number, scaleY: number) {
+    const w = Math.round(width / scaleX);
+    const h = Math.round(height / scaleY);
+    if (w < 8 || h < 8 || !valid({ width: w, height: h })) return;
+    if (w === base.width && h === base.height) return;
+    const key = `${w}x${h}`;
+    if (!levels.has(key)) levels.set(key, { width: w, height: h, scaleX, scaleY });
+  }
+  for (const grid of measured) add(grid.scaleX, grid.scaleY);
+  // 缩小的截图丢失了采样点，限制反推原图为截图跨度的两倍以内。
+  for (const scale of [
+    0.5,
+    2 / 3,
+    0.75,
+    0.8,
+    0.9,
+    1.1,
+    1.2,
+    1.25,
+    4 / 3,
+    1.5,
+    1.6,
+    1.75,
+    2,
+    2.5,
+    3,
+    4,
+    5,
+    6,
+    8,
+  ])
+    add(scale, scale);
+  for (const factor of [
+    1.25,
+    4 / 3,
+    1.5,
+    1.75,
+    2,
+    2.5,
+    3,
+    4,
+    5,
+    6,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128,
+  ]) {
+    const sx = geometry.scaleX / factor;
+    const sy = geometry.scaleY / factor;
+    if (Math.min(sx, sy) < 1) break;
+    add(sx, sy);
+  }
+  return [...levels.values()];
+}
+
 function refineGridLevels(
   input: Frame,
   base: Size,
@@ -2201,10 +2277,11 @@ function refineGridLevels(
   span: number,
   grids: { scaleX: number; scaleY: number }[],
   local: Candidate[],
+  progress: Progress,
 ) {
   const scorer = new GeoScorer();
   const box = { x: 0, y: 0, width: input.width, height: input.height };
-  const compare = (size: Size, geom: Geometry, tier: "r" | "f") => {
+  const compare = (size: Size, geom: Geometry, tier: "c" | "r" | "f") => {
     const { padding, coverage } = sampleBounds(size, box, geom);
     if (coverage < 0.4 || coverage > 1) return;
     const g = makeGeo(geom, box, size.width, size.height);
@@ -2214,45 +2291,31 @@ function refineGridLevels(
       g.y0 = padding.top;
       g.y1 = size.height - padding.bottom;
     }
-    const table = scorer.table(size.width, size.height, round, tier);
+    // 缩小截图的相邻采样点共享插值像素，拉开间距后再比较色差。
+    const distance = Math.min(geom.scaleX, geom.scaleY) < 1 ? 4 : 1;
+    const table = scorer.table(size.width, size.height, round, tier, distance);
     const stats =
-      geom.scaleX > 1 || geom.scaleY > 1
+      geom.scaleX !== 1 || geom.scaleY !== 1
         ? scorer.scoreBilinear(input, size, g, table)
         : scorer.score(input, size, g, table);
-    if (stats.pairs < 400 || !Number.isFinite(stats.ratio)) return;
+    if (stats.pairs < (tier === "c" ? 50 : 400) || !Number.isFinite(stats.ratio)) return;
     return candidate({ sizes: [size], round, geom, ...(padding ? { padding } : {}) }, stats);
   };
   const alternatives: Candidate[] = [];
   const radius = Math.min(2, span);
-  const levels = [...grids];
-  for (let factor = 2; factor <= 32; factor *= 2) {
-    const sx = geometry.scaleX / factor,
-      sy = geometry.scaleY / factor;
-    if (sx < 1 || sy < 1) break;
-    if (
-      !levels.some(
-        (g) =>
-          Math.abs(g.scaleX - sx) * base.width * factor < 1 &&
-          Math.abs(g.scaleY - sy) * base.height * factor < 1,
-      )
-    )
-      levels.push({ scaleX: sx, scaleY: sy });
-  }
-  for (const grid of levels) {
-    const multiplier = geometry.scaleX / grid.scaleX;
-    const exponent = Math.round(Math.log2(multiplier));
-    if (!exponent || Math.abs(exponent) > 5 || (exponent < 0 && geometry.scaleX >= 1)) continue;
-    const factor = 2 ** exponent;
-    if (
-      Math.abs(multiplier / factor - 1) > 0.02 ||
-      Math.abs(geometry.scaleY / grid.scaleY / factor - 1) > 0.02
-    )
-      continue;
-    const w = Math.round(base.width * factor),
-      h = Math.round(base.height * factor);
-    let best: Candidate | undefined;
-    for (let dw = -1; dw <= 1; dw++)
-      for (let dh = -1; dh <= 1; dh++) {
+  const levels = refinementGrids(base, geometry, grids);
+  for (const [index, grid] of levels.entries()) {
+    const { width: w, height: h } = grid;
+    progress(
+      "复核截图倍率",
+      60 + (38 * index) / levels.length,
+      `尺寸 ${id(grid)} · ${index + 1}/${levels.length}`,
+    );
+    const coarse: Candidate[] = [];
+    const rounding = Math.min(1, span);
+    let center: Candidate | undefined;
+    for (let dw = -rounding; dw <= rounding; dw++)
+      for (let dh = -rounding; dh <= rounding; dh++) {
         const width = w + dw,
           height = h + dh;
         if (width < 8 || height < 8 || !valid({ width, height })) continue;
@@ -2263,14 +2326,23 @@ function refineGridLevels(
             const geom = {
               scaleX,
               scaleY,
-              offsetX: Math.round(geometry.offsetX) + dx,
-              offsetY: Math.round(geometry.offsetY) + dy,
+              offsetX: geometry.offsetX + dx,
+              offsetY: geometry.offsetY + dy,
             };
-            const c = compare({ width, height }, geom, "r");
-            if (c && (!best || rankValue(c) < rankValue(best))) best = c;
+            const c = compare({ width, height }, geom, "c");
+            if (c) coarse.push(c);
+            if (!dw && !dh && !dx && !dy) center = c;
           }
       }
-    if (!best?.plan.geom) continue;
+    let best: Candidate | undefined;
+    const finalists = coarse.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, 5);
+    if (center && !finalists.includes(center)) finalists.push(center);
+    for (const c of finalists) {
+      if (!c.plan.geom) continue;
+      const check = compare(c.plan.sizes[0], c.plan.geom, "r");
+      if (check && (!best || rankValue(check) < rankValue(best))) best = check;
+    }
+    if (!best?.plan.geom || best.ratio >= 1) continue;
     const checked = compare(best.plan.sizes[0], best.plan.geom, "f");
     if (checked && checked.ratio < 0.95 && checked.baseline - checked.score > 0.5)
       alternatives.push(checked);
@@ -2283,7 +2355,7 @@ function refineGridLevels(
     const checked = compare(c.plan.sizes[0], c.plan.geom, "f");
     if (checked) rescored.push(checked);
   }
-  if (!rescored.length) return local;
+  if (!rescored.length && !alternatives.length) return local;
   const top = ranked([...rescored, ...alternatives], true)
     .map((c) => ({ c, key: rankValue(c) + projectionError(input, c) }))
     .sort((a, b) => a.key - b.key);
@@ -2293,8 +2365,8 @@ function refineGridLevels(
 /**
  * 针对选中方向做局部定向精修：
  * 1. 锁定当前候选已确认的置换轮次，不再搜索其他轮次；
- * 2. 回到原始乱图 input，以当前候选可见四边为基准，对左、上、右、下四边各在 ±span 内按 1 像素步长做完整遍历；
- * 3. 每组四边参数直接确定原图尺寸 (W, H) 与原点在乱图中的位置，只从乱图取真实存在的像素逆置换；
+ * 2. 回到原始乱图 input，微调原点与宽高，倍率优先时额外比较不同采样间距；
+ * 3. 只从乱图取真实存在的像素逆置换；
  *    只有伸出乱图边界、取不到像素的位置才在渲染时补白，绝不涂白已有像素。
  */
 export async function refineCandidate(
@@ -2309,21 +2381,23 @@ export async function refineCandidate(
   const Wb = lastSize.width,
     Hb = lastSize.height,
     round = base.round,
-    span = Math.max(0, Math.min(24, Math.round(opts.span ?? 16))),
+    span = Math.max(0, Math.min(24, Math.round(opts.span ?? DEFAULT_REFINE_SPAN))),
+    searchScales = opts.mode === "scale" || (opts.mode === undefined && span > 0),
+    localEnd = searchScales ? 60 : 99,
     initialX = base.geom?.scaleX ?? region.width / Wb,
     initialY = base.geom?.scaleY ?? region.height / Hb,
     originX = base.geom ? base.geom.offsetX : region.x,
     originY = base.geom ? base.geom.offsetY : region.y,
-    // 以候选估计的原图左上角与实际宽高为基准，四边在 ±span 内逐像素遍历
-    oxBaseInt = Math.round(originX),
-    oyBaseInt = Math.round(originY);
+    // 关闭边缘微调时保留选中候选的亚像素偏移。
+    oxBase = span ? Math.round(originX) : originX,
+    oyBase = span ? Math.round(originY) : originY;
 
   // 首批尺寸可能本身有误，尤其是手填尺寸。锁定轮次，但从输入图复核附近的放大倍率。
   let scaleX = initialX,
     scaleY = initialY,
     measured = false;
   const grids = [{ scaleX: 1, scaleY: 1 }];
-  if (span > 0) {
+  if (searchScales) {
     let best = 0.03;
     for (const { x, y } of enlargementGrids(cropFrame(input, region))) {
       grids.push({ scaleX: x.scale, scaleY: y.scale });
@@ -2541,8 +2615,8 @@ export async function refineCandidate(
   };
 
   progress("四边像素遍历", 1, `锁定轮次 ${round} · 从原始乱图对四边 ±${span}px 逐像素全遍历`);
-  for (let ox = oxBaseInt - spanR; ox <= oxBaseInt + spanR; ox++) {
-    for (let oy = oyBaseInt - spanR; oy <= oyBaseInt + spanR; oy++) {
+  for (let ox = oxBase - spanR; ox <= oxBase + spanR; ox++) {
+    for (let oy = oyBase - spanR; oy <= oyBase + spanR; oy++) {
       for (let W = Wb - spanR; W <= Wb + spanR; W++) {
         if (W < 8) continue;
         for (let H = Hb - spanR; H <= Hb + spanR; H++) {
@@ -2560,7 +2634,7 @@ export async function refineCandidate(
     flushPool();
     progress(
       "四边像素遍历",
-      Math.min(78, 1 + (76 * checked) / Math.max(1, totalEst)),
+      1 + ((localEnd * 0.75 - 1) * checked) / totalEst,
       `锁定轮次 ${round} · 四边 ±${span}px 全遍历：已检查 ${checked} 组`,
     );
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -2577,13 +2651,15 @@ export async function refineCandidate(
     chosen.push(item.st);
     if (chosen.length >= 1200) break;
   }
-  const baseKey = `${oxBaseInt},${oyBaseInt},${Wb},${Hb}`;
-  if (!seen.has(baseKey)) chosen.push([oxBaseInt, oyBaseInt, Wb, Hb]);
+  const baseKey = `${oxBase},${oyBase},${Wb},${Hb}`;
+  if (!seen.has(baseKey)) chosen.push([oxBase, oyBase, Wb, Hb]);
 
   // 首轮按整数宽高放大的候选，精修改变原图宽高后要重新对齐到放大网格。
   // 保留任意仿射缩放的相位，不把它强制吸附到整数尺寸。
   const adjustedScale = (scale: number, before: number, after: number) =>
-    scale > 1 && (measured || Math.abs(scale * before - Math.round(scale * before)) < 1e-6)
+    searchScales &&
+    scale > 1 &&
+    (measured || Math.abs(scale * before - Math.round(scale * before)) < 1e-6)
       ? Math.round(scale * after) / after
       : scale;
   const scored: Candidate[] = [];
@@ -2620,34 +2696,34 @@ export async function refineCandidate(
     if (i % 60 === 0 || i + 1 === chosen.length)
       progress(
         "四边候选终评",
-        78 + (21 * (i + 1)) / Math.max(1, chosen.length),
+        localEnd * (0.75 + (0.25 * (i + 1)) / chosen.length),
         `已用确认轮次 ${round} 终评 ${i + 1}/${chosen.length} 组`,
       );
   }
   const local = scored.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, 30);
-  const ordered =
-    span > 0 && local.length
-      ? refineGridLevels(
-          input,
-          lastSize,
-          {
-            scaleX: initialX,
-            scaleY: initialY,
-            offsetX: originX,
-            offsetY: originY,
-          },
-          round,
-          span,
-          grids,
-          local,
-        )
-      : local;
+  const ordered = searchScales
+    ? refineGridLevels(
+        input,
+        lastSize,
+        {
+          scaleX: initialX,
+          scaleY: initialY,
+          offsetX: oxBase,
+          offsetY: oyBase,
+        },
+        round,
+        span,
+        grids,
+        local,
+        progress,
+      )
+    : local;
   if (!ordered.length) {
     progress("定向精修完成", 100, "未找到有效精修几何，保留原候选");
     return [candidate(base, { score: 0, baseline: 0, ratio: Infinity, coverage: 0, pairs: 0 })];
   }
   const bestLikely = markLikely(ordered, 0.4, 2)[0];
-  progress("定向精修完成", 100, `锁定轮次 ${round}，四边遍历完成，共 ${ordered.length} 项候选`);
+  progress("定向精修完成", 100, `锁定轮次 ${round}，共 ${ordered.length} 项候选`);
   return ordered.map((c, index) => ({
     ...c,
     likely: index === 0 && !!bestLikely?.likely && bestLikely.plan === c.plan,

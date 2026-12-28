@@ -112,7 +112,7 @@ export function useGilbertFiles(options: {
         const record = await options.save(blob, canvas.width, canvas.height, session);
         toast.success(`已保存 ${record.filename}`);
       } else if (action === "tray") {
-        tray.addItem(new File([blob], name, { type: "image/png" }));
+        await tray.addItem(new File([blob], name, { type: "image/png" }));
         toast.success("已放入剪贴板暂存盘");
       } else {
         const a = document.createElement("a");
