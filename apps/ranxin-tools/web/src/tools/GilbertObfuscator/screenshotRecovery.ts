@@ -2145,6 +2145,151 @@ export type RefineOptions = {
 
 type SampleMap = { src: Int32Array; dst: Int32Array };
 
+/** 检查假定网格能否解释截图中的细节。只逆采样 9 个小块，再按同一几何投回截图；
+ * 色差相对局部梯度归一化，避免单凭“越平滑越好”误选更低分辨率。 */
+function projectionError(input: Frame, c: Candidate) {
+  const g = c.plan.geom;
+  if (!g || g.scaleX <= 1 || g.scaleY <= 1) return 0;
+  const { width, height } = c.plan.sizes[0];
+  const pad = c.plan.padding ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  const w = width - pad.left - pad.right,
+    h = height - pad.top - pad.bottom;
+  const side = Math.min(24, w, h, Math.floor(128 / Math.max(g.scaleX, g.scaleY)));
+  if (side < 8) return 0;
+  let error = 0,
+    variation = 0;
+  for (const rx of [0.2, 0.5, 0.8])
+    for (const ry of [0.2, 0.5, 0.8]) {
+      const ox = g.offsetX + (pad.left + Math.round((w - side) * rx)) * g.scaleX;
+      const oy = g.offsetY + (pad.top + Math.round((h - side) * ry)) * g.scaleY;
+      const patch = gatherAffine(
+        input,
+        side,
+        side,
+        { ...g, offsetX: ox, offsetY: oy },
+        0,
+        side,
+        0,
+        side,
+        3,
+      );
+      for (let j = Math.ceil(oy + 2 * g.scaleY); j < oy + (side - 2) * g.scaleY; j++)
+        for (let i = Math.ceil(ox + 2 * g.scaleX); i < ox + (side - 2) * g.scaleX; i++) {
+          const predicted = sampleFloat(
+            patch.data,
+            side,
+            side,
+            (i + 0.5 - ox) / g.scaleX - 0.5,
+            (j + 0.5 - oy) / g.scaleY - 0.5,
+          );
+          const p = (j * input.width + i) * 4;
+          for (let k = 0; k < 3; k++) error += Math.abs(input.data[p + k] - predicted[k]);
+          variation +=
+            (rgbDiff(input.data, p, p + 4) + rgbDiff(input.data, p, p + input.width * 4)) / 2;
+        }
+    }
+  return variation > 0 ? Math.min(1, error / variation) : 0;
+}
+
+// Gilbert 曲线在一些尺寸上能把相邻的小块映射到相似的大块。误认层级时仍能看见
+// 轮廓，但局部 ±span 找不到原网格。只复核与 1:1 或实测采样间距相符的层级。
+function refineGridLevels(
+  input: Frame,
+  base: Size,
+  geometry: Geometry,
+  round: number,
+  span: number,
+  grids: { scaleX: number; scaleY: number }[],
+  local: Candidate[],
+) {
+  const scorer = new GeoScorer();
+  const box = { x: 0, y: 0, width: input.width, height: input.height };
+  const compare = (size: Size, geom: Geometry, tier: "r" | "f") => {
+    const { padding, coverage } = sampleBounds(size, box, geom);
+    if (coverage < 0.4 || coverage > 1) return;
+    const g = makeGeo(geom, box, size.width, size.height);
+    if (padding) {
+      g.x0 = padding.left;
+      g.x1 = size.width - padding.right;
+      g.y0 = padding.top;
+      g.y1 = size.height - padding.bottom;
+    }
+    const table = scorer.table(size.width, size.height, round, tier);
+    const stats =
+      geom.scaleX > 1 || geom.scaleY > 1
+        ? scorer.scoreBilinear(input, size, g, table)
+        : scorer.score(input, size, g, table);
+    if (stats.pairs < 400 || !Number.isFinite(stats.ratio)) return;
+    return candidate({ sizes: [size], round, geom, ...(padding ? { padding } : {}) }, stats);
+  };
+  const alternatives: Candidate[] = [];
+  const radius = Math.min(2, span);
+  const levels = [...grids];
+  for (let factor = 2; factor <= 32; factor *= 2) {
+    const sx = geometry.scaleX / factor,
+      sy = geometry.scaleY / factor;
+    if (sx < 1 || sy < 1) break;
+    if (
+      !levels.some(
+        (g) =>
+          Math.abs(g.scaleX - sx) * base.width * factor < 1 &&
+          Math.abs(g.scaleY - sy) * base.height * factor < 1,
+      )
+    )
+      levels.push({ scaleX: sx, scaleY: sy });
+  }
+  for (const grid of levels) {
+    const multiplier = geometry.scaleX / grid.scaleX;
+    const exponent = Math.round(Math.log2(multiplier));
+    if (!exponent || Math.abs(exponent) > 5 || (exponent < 0 && geometry.scaleX >= 1)) continue;
+    const factor = 2 ** exponent;
+    if (
+      Math.abs(multiplier / factor - 1) > 0.02 ||
+      Math.abs(geometry.scaleY / grid.scaleY / factor - 1) > 0.02
+    )
+      continue;
+    const w = Math.round(base.width * factor),
+      h = Math.round(base.height * factor);
+    let best: Candidate | undefined;
+    for (let dw = -1; dw <= 1; dw++)
+      for (let dh = -1; dh <= 1; dh++) {
+        const width = w + dw,
+          height = h + dh;
+        if (width < 8 || height < 8 || !valid({ width, height })) continue;
+        const scaleX = Math.round(width * grid.scaleX) / width,
+          scaleY = Math.round(height * grid.scaleY) / height;
+        for (let dx = -radius; dx <= radius; dx++)
+          for (let dy = -radius; dy <= radius; dy++) {
+            const geom = {
+              scaleX,
+              scaleY,
+              offsetX: Math.round(geometry.offsetX) + dx,
+              offsetY: Math.round(geometry.offsetY) + dy,
+            };
+            const c = compare({ width, height }, geom, "r");
+            if (c && (!best || rankValue(c) < rankValue(best))) best = c;
+          }
+      }
+    if (!best?.plan.geom) continue;
+    const checked = compare(best.plan.sizes[0], best.plan.geom, "f");
+    if (checked && checked.ratio < 0.95 && checked.baseline - checked.score > 0.5)
+      alternatives.push(checked);
+  }
+  if (!alternatives.length && geometry.scaleX <= 1 && geometry.scaleY <= 1) return local;
+  // 跨尺寸比较统一使用曲线非连续邻接点，避免直接比较不同抽样方式下的色差。
+  const rescored: Candidate[] = [];
+  for (const c of local.slice(0, 6)) {
+    if (!c.plan.geom) continue;
+    const checked = compare(c.plan.sizes[0], c.plan.geom, "f");
+    if (checked) rescored.push(checked);
+  }
+  if (!rescored.length) return local;
+  const top = ranked([...rescored, ...alternatives], true)
+    .map((c) => ({ c, key: rankValue(c) + projectionError(input, c) }))
+    .sort((a, b) => a.key - b.key);
+  return [...top.map(({ c }) => c), ...local.slice(6)].slice(0, 30);
+}
+
 /**
  * 针对选中方向做局部定向精修：
  * 1. 锁定当前候选已确认的置换轮次，不再搜索其他轮次；
@@ -2177,9 +2322,12 @@ export async function refineCandidate(
   let scaleX = initialX,
     scaleY = initialY,
     measured = false;
-  if (initialX > 1 && initialY > 1 && span > 0) {
+  const grids = [{ scaleX: 1, scaleY: 1 }];
+  if (span > 0) {
     let best = 0.03;
     for (const { x, y } of enlargementGrids(cropFrame(input, region))) {
+      grids.push({ scaleX: x.scale, scaleY: y.scale });
+      if (initialX <= 1 || initialY <= 1) continue;
       const distance = Math.max(Math.abs(x.scale / initialX - 1), Math.abs(y.scale / initialY - 1));
       if (distance >= best) continue;
       best = distance;
@@ -2476,14 +2624,34 @@ export async function refineCandidate(
         `已用确认轮次 ${round} 终评 ${i + 1}/${chosen.length} 组`,
       );
   }
-  const ordered = scored.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, 30);
+  const local = scored.sort((a, b) => rankValue(a) - rankValue(b)).slice(0, 30);
+  const ordered =
+    span > 0 && local.length
+      ? refineGridLevels(
+          input,
+          lastSize,
+          {
+            scaleX: initialX,
+            scaleY: initialY,
+            offsetX: originX,
+            offsetY: originY,
+          },
+          round,
+          span,
+          grids,
+          local,
+        )
+      : local;
   if (!ordered.length) {
     progress("定向精修完成", 100, "未找到有效精修几何，保留原候选");
     return [candidate(base, { score: 0, baseline: 0, ratio: Infinity, coverage: 0, pairs: 0 })];
   }
-  const bestLikely = markLikely(ordered, 0.4, 2)[0]?.likely ?? false;
+  const bestLikely = markLikely(ordered, 0.4, 2)[0];
   progress("定向精修完成", 100, `锁定轮次 ${round}，四边遍历完成，共 ${ordered.length} 项候选`);
-  return ordered.map((c, index) => ({ ...c, likely: index === 0 && bestLikely }));
+  return ordered.map((c, index) => ({
+    ...c,
+    likely: index === 0 && !!bestLikely?.likely && bestLikely.plan === c.plan,
+  }));
 }
 
 /** 面积平均降采样生成缩略图，避免抽样走样，保证候选小图能看清轮廓。 */

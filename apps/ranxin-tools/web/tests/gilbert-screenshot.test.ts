@@ -430,6 +430,66 @@ for (const [scale, round] of [
   }, 15000);
 }
 
+test("置换回到原位的周期取决于总像素数和取整步长，不能按二次幂轮次判断", async () => {
+  // 640 × 384 = 245760，步长 151888，最大公约数 16，阶为 15360。
+  const original = fixture(640, 384);
+  const encoded = mixed(original);
+  const restore = (net: number) =>
+    renderRecovery(
+      encoded,
+      fullRegion(encoded),
+      {
+        sizes: [{ width: 640, height: 384 }],
+        round: net - 1,
+        geom: { scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0 },
+      },
+      factory,
+    );
+  for (const n of [2, 4, 8, 16, 32, 15360 / 2, 15360 / 3, 15360 / 5]) {
+    const frame = await restore(n);
+    expect(frame.data.some((v, i) => v !== original.data[i])).toBe(true);
+  }
+  expect((await restore(15360)).data).toEqual(original.data);
+});
+
+test("同一张截图按 1/4 宽高还原仍有轮廓，精修跨层级找回原像素", async () => {
+  const original = fixture(256, 256);
+  const encoded = mixed(original);
+  const coarse: Plan = {
+    sizes: [{ width: 64, height: 64 }],
+    round: -1,
+    geom: { scaleX: 4, scaleY: 4, offsetX: 0, offsetY: 0 },
+  };
+  const box = fullRegion(encoded);
+  const fixed = await refineCandidate(encoded, box, coarse, { span: 0 });
+  expect(fixed[0].plan.sizes[0]).toEqual(coarse.sizes[0]);
+  const results = await refineCandidate(encoded, box, coarse, { span: 2 });
+  expect(results.every((c) => c.plan.round === -1)).toBe(true);
+  expect(results[0].plan.sizes[0]).toEqual({ width: 256, height: 256 });
+  const restored = await renderRecovery(encoded, box, results[0].plan, factory);
+  expect(restored.data).toEqual(original.data);
+});
+
+test("放大后裁切的截图优先选能解释细节的层级，保留正确尺寸", async () => {
+  const original = fixture(256, 256);
+  const scaled = inverseResize(mixed(original), { width: 384, height: 384 }, 0);
+  const cut = cropFrame(scaled, { x: 4, y: 3, width: 376, height: 378 });
+  for (const factor of [1, 2, 4]) {
+    const [best] = await refineCandidate(
+      cut,
+      fullRegion(cut),
+      {
+        sizes: [{ width: 256 / factor, height: 256 / factor }],
+        round: -1,
+        geom: { scaleX: 1.5 * factor, scaleY: 1.5 * factor, offsetX: -4, offsetY: -3 },
+      },
+      { span: 2 },
+    );
+    expect(best.plan.sizes[0]).toEqual({ width: 256, height: 256 });
+    expect(best.plan.geom).toEqual({ scaleX: 1.5, scaleY: 1.5, offsetX: -4, offsetY: -3 });
+  }
+});
+
 test("二次搜寻从错误宽高和偏移恢复完整的放大网格", async () => {
   const original = fixture(347, 251);
   const scaled = inverseResize(mixed(original), { width: 486, height: 351 }, 0);
