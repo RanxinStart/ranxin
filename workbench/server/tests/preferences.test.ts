@@ -47,11 +47,15 @@ async function serve(base: string, desktop = true) {
     "sec-fetch-dest": "empty",
   };
   const get = () => fetch(url, { headers });
-  const patch = (preferences: unknown, extra: Record<string, string> = {}) =>
+  const patch = (
+    preferences: unknown,
+    extra: Record<string, string> = {},
+    metadata: Record<string, unknown> = {},
+  ) =>
     fetch(url, {
       method: "PATCH",
       headers: { ...headers, origin, "content-type": "application/json", ...extra },
-      body: JSON.stringify({ preferences }),
+      body: JSON.stringify({ preferences, ...metadata }),
     });
   return { origin, url, get, patch, stop };
 }
@@ -122,9 +126,9 @@ test("偏好逐键合并、幂等、删除；换端口重启后仍能读取，�
   const expected = {
     preferences: { ...preferences, ...changes, "ranxin:v5:dock:pins:1": undefined },
   };
-  expect(readdirSync(directory)).toEqual(["preferences-v1.json"]);
+  expect(readdirSync(directory)).toEqual(["settings-v1.sqlite3"]);
   const snapshot = JSON.parse(JSON.stringify(expected));
-  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(snapshot);
+  expect(existsSync(file)).toBe(false);
   expect(existsSync(join(base, "source"))).toBe(false);
   const restarted = await serve(base);
   expect(await (await restarted.get()).json()).toEqual(snapshot);
@@ -149,7 +153,7 @@ test("拒绝任意键、任务路径、浏览记录、重复图标和超大数�
   ]) {
     expect((await patch(payload)).status).toBe(400);
   }
-  expect((await patch({ "ranxin:theme": "a".repeat(8192) })).status).toBe(413);
+  expect((await patch({ "ranxin:theme": "a".repeat(32768) })).status).toBe(413);
   expect(existsSync(file)).toBe(false);
 });
 
@@ -170,4 +174,69 @@ test("异常文件及硬链接拒绝读取和覆盖", async () => {
     expect((await patch(prefs)).status).toBe(409);
     expect(readFileSync(file, "utf8")).toBe(content);
   }
+});
+
+test("旧 JSON 和客户端缓存迁移只补缺项，旧文件保留，删除和晚到的旧写入不会复活", async () => {
+  const { base, directory, file } = profile();
+  mkdirSync(directory, { recursive: true });
+  const old = { preferences: { "ranxin:theme": "dark", "ranxin:v5:git:tree": "false" } };
+  writeFileSync(file, JSON.stringify(old));
+  const api = await serve(base);
+  expect(await (await api.get()).json()).toEqual(old);
+  const writer = "12345678-1234-1234-1234-123456789abc";
+  await api.patch(
+    { "ranxin:theme": "light", "ranxin:v5:git:tree": null },
+    {},
+    { writer, ordinal: 5 },
+  );
+  await api.patch(
+    { "ranxin:theme": "auto", "ranxin:v5:git:tree": "true" },
+    {},
+    { writer, ordinal: 4 },
+  );
+  const saveOptions = JSON.stringify({
+    shortcut: "Alt",
+    format: "jpeg",
+    quality: 86,
+    keepSmaller: true,
+    pattern: "{name}",
+    regex: "",
+    flags: "g",
+    replacement: "",
+  });
+  const imported = await api.patch(
+    {
+      "ranxin:theme": "dark",
+      "ranxin:v5:git:tree": "false",
+      "ranxin:stars": '["apps/ranxin-view"]',
+      "ranxin:yande:save:v1": saveOptions,
+    },
+    {},
+    { importMissing: true },
+  );
+  expect(await imported.json()).toEqual({
+    preferences: {
+      "ranxin:theme": "light",
+      "ranxin:stars": '["apps/ranxin-view"]',
+      "ranxin:yande:save:v1": saveOptions,
+    },
+  });
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(old);
+  writeFileSync(file, "{old corrupted after successful migration");
+  await api.stop();
+  const restarted = await serve(base);
+  const again = await restarted.patch(
+    { "ranxin:v5:git:tree": "true" },
+    {},
+    { importMissing: true },
+  );
+  expect((await again.json()).preferences).not.toHaveProperty("ranxin:v5:git:tree");
+  expect((await (await restarted.get()).json()).preferences["ranxin:yande:save:v1"]).toBe(
+    saveOptions,
+  );
+  expect((await restarted.patch({ "ranxin:stars": '["D:/other"]' })).status).toBe(400);
+  expect((await restarted.patch({ "ranxin:stars": '["../../outside"]' })).status).toBe(400);
+  expect((await restarted.patch({ "ranxin:yande:save:v1": '{"password":"secret"}' })).status).toBe(
+    400,
+  );
 });

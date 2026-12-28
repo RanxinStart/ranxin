@@ -10,7 +10,7 @@ import {
   Search,
 } from "@lucide/vue";
 import type { Entry, Registry } from "@shared/registry";
-import { useIntervalFn, useStorage, useTimeoutFn } from "@vueuse/core";
+import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchMap } from "@/api";
@@ -45,14 +45,19 @@ const log = ref<History>(),
   error = ref(""),
   q = ref(previous.query ?? "");
 const tag = ref(previous.tag ?? "全部");
-const stars = useStorage<string[]>("ranxin:stars", []);
-stars.value = [
-  ...new Set(
-    (Array.isArray(stars.value) ? stars.value : [])
-      .filter((dir) => typeof dir === "string")
-      .map((dir) => canonicalPath(dir)),
-  ),
-];
+const savedStars = usePreference<string[]>("ranxin:stars", []);
+const stars = computed({
+  get: () => [
+    ...new Set(
+      (Array.isArray(savedStars.value) ? savedStars.value : [])
+        .filter((dir) => typeof dir === "string")
+        .map((dir) => canonicalPath(dir)),
+    ),
+  ],
+  set: (value) => {
+    savedStars.value = value;
+  },
+});
 const { data: services } = useServices();
 const repositoryRoot = computed(() => services.value.repositoryRoot);
 const entries = computed(() => catalog.value?.entries ?? []);

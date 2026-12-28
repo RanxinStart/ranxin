@@ -94,7 +94,47 @@ const oneOf = (...allowed: string[]) => (value: string) => allowed.includes(valu
 const flag = oneOf("true", "false");
 export const desktopPortraitIds = ["silver", "reader"] as const;
 export type DesktopPortraitId = (typeof desktopPortraitIds)[number];
+export const workfeedScriptsKey = "ranxin:v5:workfeed:scripts:1";
+function scriptShortcuts(value: string) {
+  if (value === "default") return true;
+  try {
+    const ids: unknown = JSON.parse(value);
+    return Array.isArray(ids) && ids.length <= 6 &&
+      ids.every((id) => typeof id === "string" && /^s-[0-9a-f]{12}$/.test(id)) &&
+      new Set(ids).size === ids.length && JSON.stringify(ids) === value;
+  } catch {
+    return false;
+  }
+}
+
+function projectStars(value: string) {
+  try {
+    const paths: unknown = JSON.parse(value);
+    return Array.isArray(paths) && paths.length <= 128 && new Set(paths).size === paths.length &&
+      paths.every((path) => typeof path === "string" && path.length <= 160 &&
+        !/^[\\/]|[:\\\x00-\x1f]/.test(path) &&
+        (path === "." || path.split("/").every((part) => part && part !== ".." && part !== ".")));
+  } catch { return false; }
+}
+
+function yandeSave(value: string) {
+  try {
+    const item: unknown = JSON.parse(value);
+    if (!item || typeof item !== "object" || Array.isArray(item) || Object.keys(item).length !== 8) return false;
+    const data = item as Record<string, unknown>;
+    return typeof data.shortcut === "string" && ["Alt", "Control", "Shift"].includes(data.shortcut) &&
+      typeof data.format === "string" && ["original", "webp", "jpeg", "png"].includes(data.format) &&
+      typeof data.quality === "number" && data.quality >= 0 && data.quality <= 100 &&
+      typeof data.keepSmaller === "boolean" &&
+      (["pattern", "regex", "replacement", "flags"] as const).every((key) =>
+        typeof data[key] === "string" && data[key].length <= (key === "flags" ? 16 : 512));
+  } catch { return false; }
+}
+
 const validators = {
+  "ranxin:stars": projectStars,
+  "ranxin:yande:save:v1": yandeSave,
+  [workfeedScriptsKey]: scriptShortcuts,
   [windowGeometryKey]: geometry,
   "ranxin:theme": oneOf("light", "dark", "auto"),
   "ranxin:v5:desktop:pins:1": pins,
@@ -122,7 +162,7 @@ export function isPreferenceValue(key: string, value: unknown): value is string 
   return (
     isPreferenceKey(key) &&
     typeof value === "string" &&
-    value.length <= (key === windowGeometryKey ? 4096 : 512) &&
+    value.length <= (key === windowGeometryKey || key === "ranxin:stars" ? 4096 : key === "ranxin:yande:save:v1" ? 2048 : 512) &&
     validators[key](value)
   );
 }

@@ -1,9 +1,12 @@
 import { useStorage, useTimeoutFn } from "@vueuse/core";
 import { ref, shallowRef } from "vue";
-import { client, errorMessage } from "@/api";
+import { errorMessage } from "@/api";
+import { usePreference } from "@/lib/desktopPreferences";
+import { readYandeImage } from "@/lib/yandeMedia";
 import {
   defaultSaveOptions,
   imageName,
+  migrateSaveOptions,
   prepareImage,
   type SaveOptions,
   type SaveTarget,
@@ -16,39 +19,16 @@ const picker = (window as Window & { showDirectoryPicker?: DirectoryPicker }).sh
 const mode = { mode: "readwrite" } as const;
 type SaveLog = { time: string; text: string; failed: boolean };
 
-async function readImage(url: string) {
-  try {
-    const response = await client.post<Blob>(
-      "/yande/image",
-      { url },
-      {
-        headers: { "x-ranxin-action": "yande" },
-        responseType: "blob",
-        timeout: 70000,
-      },
-    );
-    return response.data;
-  } catch (error) {
-    const response = (error as { response?: { data?: unknown; status?: number } }).response;
-    if (response?.status === 404) throw Error("请保存当前工作并重开工作台，启用图片保存接口");
-    const data = response?.data;
-    if (data instanceof Blob && data.type.includes("application/json")) {
-      const reason = JSON.parse(await data.text());
-      throw Error(reason.error || "下载失败");
-    }
-    throw error;
-  }
-}
-
 // 同一窗口中连续保存同名文件也按点击顺序写入。
 let writes = Promise.resolve();
 export function useYandeSave() {
-  const options = useStorage<SaveOptions>(
+  const options = usePreference<SaveOptions>(
     "ranxin:yande:save:v1",
     { ...defaultSaveOptions },
-    undefined,
     { mergeDefaults: true },
   );
+  const migrated = migrateSaveOptions(options.value);
+  if (migrated !== options.value) options.value = migrated;
   const logs = useStorage<SaveLog[]>("ranxin:yande:log:v1", []);
   const directory = shallowRef<SaveDirectory>();
   const settings = ref(false);
@@ -129,7 +109,7 @@ export function useYandeSave() {
       feedback.value = "";
       const perform = async () => {
         try {
-          const source = await readImage(target.url);
+          const source = await readYandeImage(target.url);
           const result = await prepareImage(source, config);
           if (!destination) {
             const href = URL.createObjectURL(result.blob);

@@ -199,6 +199,50 @@ test("筛选脚本、目标标签与 SSH 端口显示规则", () => {
   expect(lib.scriptTargetLabel(all[0] ?? local, [])).toBe("SSH 连接已不存在");
 });
 
+test("阶段大纲保留真实日志、稳定标识和历史记录", () => {
+  const events = [
+    ev(1, "system", "[系统] 开始\n"),
+    ev(2, "system", "[进度] Git 拉取\n"),
+    ev(3, "stdout", "[输出] $ git pull\n"),
+    ev(4, "stdout", "[输出] [进度] 非阶段\n"),
+    ev(5, "system", "[进度] 构建\n"),
+  ];
+  const stages = lib.terminalStages(events);
+  expect(stages.map((s) => s.title)).toEqual(["执行输出", "Git 拉取", "构建"]);
+  expect(stages[1]?.segments.map((s) => s.text).join("")).toBe("$ git pull\n[进度] 非阶段\n");
+  const after = lib.terminalStages([...events, ev(6, "stdout", "[输出] compiling\n")]);
+  expect(after.at(-1)?.key).toBe(stages.at(-1)?.key);
+  expect(after.at(-1)?.segments[0]?.text).toBe("compiling\n");
+  const historical = lib.terminalStages([ev(42, "system", lib.plainLogText(events))]);
+  expect(historical.map((s) => s.title)).toEqual(stages.map((s) => s.title));
+});
+
+test("直接停止仅请求当前运行 ID", async () => {
+  const { client } = (await vite.ssrLoadModule("/src/api.ts")) as typeof import("../src/api");
+  const { stopAutomationRunApi } = (await vite.ssrLoadModule(
+    "/src/apiAutomation.ts",
+  )) as typeof import("../src/apiAutomation");
+  const previous = client.defaults.adapter;
+  client.defaults.adapter = async (config) => {
+    expect(config.method).toBe("post");
+    expect(config.url).toBe("/automation/runs/mock-run/stop");
+    expect(config.headers.get("x-ranxin-action")).toBe("automation-run");
+    expect(JSON.parse(config.data)).toEqual({});
+    return {
+      data: { run: { id: "mock-run", state: "stopped" } },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    };
+  };
+  try {
+    expect((await stopAutomationRunApi("mock-run")).state).toBe("stopped");
+  } finally {
+    client.defaults.adapter = previous;
+  }
+});
+
 test("自动化脚本已注册到桌面、窗口与偏好校验白名单", () => {
   const app = findApp("/automation");
   expect(app?.label).toBe("自动化脚本");
@@ -210,4 +254,42 @@ test("自动化脚本已注册到桌面、窗口与偏好校验白名单", () =>
   const saved: Record<string, [number, number, number, number]> = {};
   rememberWindowBox(saved, { id: "/automation", x: 80, y: 60, w: 960, h: 640 });
   expect(savedWindowBox(saved, "/automation")).toEqual({ x: 80, y: 60, w: 960, h: 640 });
+});
+
+test("手动运行仅 POST 已登记脚本 ID、版本和本次参数，使用同源运行标识", async () => {
+  const { client } = (await vite.ssrLoadModule("/src/api.ts")) as typeof import("../src/api");
+  const { startAutomationRunApi } = (await vite.ssrLoadModule(
+    "/src/apiAutomation.ts",
+  )) as typeof import("../src/apiAutomation");
+  const previous = client.defaults.adapter;
+  const fixture = scriptFixture();
+  let calls = 0;
+  client.defaults.adapter = async (config) => {
+    calls++;
+    expect(config.method).toBe("post");
+    expect(config.url).toBe("/automation/runs");
+    expect(config.headers.get("x-ranxin-action")).toBe("automation-run");
+    expect(JSON.parse(config.data)).toEqual({
+      scriptId: fixture.id,
+      revision: fixture.revision,
+      values: { env: "dev", token: "mock-secret" },
+    });
+    return {
+      data: { run: { id: "mock-run" } },
+      status: 202,
+      statusText: "Accepted",
+      headers: {},
+      config,
+    };
+  };
+  try {
+    const result = await startAutomationRunApi(fixture.id, fixture.revision, {
+      env: "dev",
+      token: "mock-secret",
+    });
+    expect(result.id).toBe("mock-run");
+    expect(calls).toBe(1);
+  } finally {
+    client.defaults.adapter = previous;
+  }
 });

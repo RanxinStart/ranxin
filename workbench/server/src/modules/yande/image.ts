@@ -1,16 +1,25 @@
-import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { Readable } from "node:stream";
+import { thumbnailBatchSize } from "../../../../shared/yande.ts";
 import { AppError } from "../../error.ts";
-import { withGalleryChrome } from "./service.ts";
+import { fetchGalleryBytes } from "./network.ts";
 
 const limit = 100 * 1024 * 1024;
+const thumbnail =
+  /^https:\/\/assets\.yande\.re\/data\/preview\/[\da-f]{2}\/[\da-f]{2}\/[\da-f]{32}\.\w+$/i;
+
+export function thumbnailAddresses(raw: unknown): string[] {
+  if (
+    !Array.isArray(raw) ||
+    !raw.length ||
+    raw.length > thumbnailBatchSize ||
+    !raw.every((url) => typeof url === "string" && url.length < 256 && thumbnail.test(url))
+  )
+    throw new AppError(400, "请提供一批有效的图集缩略图地址");
+  return raw;
+}
 
 export function imageAddress(raw: unknown) {
   if (typeof raw === "string" && raw.length <= 4096) {
-    const thumbnail =
-      /^https:\/\/assets\.yande\.re\/data\/preview\/[\da-f]{2}\/[\da-f]{2}\/[\da-f]{32}\.\w+$/i;
     const file =
       /^https:\/\/files\.yande\.re\/(?:image|sample|jpeg)\/[\da-f]{32}\/[^/?#\\\s]+\.(?:png|jpe?g|gif|avif|webp|bmp)$/i;
     if ((thumbnail.test(raw) || file.test(raw)) && !/%(?:2f|5c|00)/i.test(raw)) return raw;
@@ -30,124 +39,111 @@ export function imageType(bytes: Buffer) {
   throw new AppError(502, "收到的内容不是支持的图片格式");
 }
 
-// 只连接本次创建的隔离空白页，不接入用户浏览器，也不接受客户端传入的调试地址或命令。
-async function connect(profile: string, signal: AbortSignal) {
-  let port = "";
-  for (let attempt = 0; attempt < 80; attempt++) {
-    signal.throwIfAborted();
-    const file = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => "");
-    port = file.split(/\r?\n/)[0] ?? "";
-    if (/^\d+$/.test(port)) break;
-    await delay(100, undefined, { signal });
-  }
-  if (!/^\d+$/.test(port)) throw new AppError(503, "Chrome 启动超时");
-  const host = `127.0.0.1:${port}`;
-  const targets = (await (
-    await fetch(`http://${host}/json/list`, { signal, redirect: "error" })
-  ).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
-  const page = targets.find((t) => t.type === "page" && t.url === "about:blank");
-  if (!page?.webSocketDebuggerUrl.startsWith(`ws://${host}/devtools/page/`))
-    throw new AppError(502, "临时图片会话不可用");
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  const close = () => socket.close();
-  signal.addEventListener("abort", close, { once: true });
-  await new Promise<void>((resolve, reject) => {
-    socket.onopen = () => resolve();
-    socket.onclose = socket.onerror = () => reject(new Error("Chrome closed"));
-  });
-  let id = 0;
-  // 请求顺序执行，同一时刻只有一条待处理指令。
-  function call<T>(method: string, params: object): Promise<T> {
-    const current = ++id;
-    return new Promise((resolve, reject) => {
-      signal.throwIfAborted();
-      socket.onclose = socket.onerror = () => reject(new Error("Chrome closed"));
-      socket.onmessage = (event) => {
-        const answer = JSON.parse(String(event.data));
-        if (answer.id !== current) return;
-        if (answer.error) reject(new AppError(502, "Chrome 读取图片失败"));
-        else resolve(answer.result);
-      };
-      socket.send(JSON.stringify({ method, params, id: current }));
-    });
-  }
-  return {
-    call,
-    close: () => {
-      signal.removeEventListener("abort", close);
-      close();
-    },
-  };
+async function readImage(
+  url: string,
+  maxBytes: number,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+) {
+  const body = await fetchGalleryBytes(url, maxBytes, signal, fetcher);
+  return { body, type: imageType(body) };
 }
 
-export async function downloadImage(raw: unknown, lifetime: AbortSignal) {
+export function downloadImage(raw: unknown, lifetime: AbortSignal, fetcher = fetch) {
   const url = imageAddress(raw);
   const signal = AbortSignal.any([lifetime, AbortSignal.timeout(60000)]);
-  return withGalleryChrome(async (chrome, dir) => {
-    const child = spawn(
-      chrome,
-      [
-        "--headless",
-        "--disable-extensions",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--disable-background-networking",
-        `--user-data-dir=${dir}`,
-        "--remote-debugging-port=0",
-        "about:blank",
-      ],
-      { windowsHide: true, stdio: "ignore" },
-    );
-    const stopped = new Promise<void>((resolve) => {
-      child.once("error", () => resolve());
-      child.once("exit", () => resolve());
-    });
-    try {
-      const session = await connect(dir, signal);
-      try {
-        const { call } = session;
-        const { frameTree } = await call<{ frameTree: { frame: { id: string } } }>(
-          "Page.getFrameTree",
-          {},
-        );
-        const { resource } = await call<{
-          resource: { success: boolean; httpStatusCode?: number; stream?: string };
-        }>("Network.loadNetworkResource", {
-          frameId: frameTree.frame.id,
-          url,
-          options: { disableCache: false, includeCredentials: false },
-        });
-        if (!resource.success || resource.httpStatusCode !== 200 || !resource.stream)
-          throw new AppError(
-            502,
-            `图片获取失败${resource.httpStatusCode ? ` HTTP ${resource.httpStatusCode}` : ""}`,
-          );
-        const chunks: Buffer[] = [];
-        let total = 0;
-        while (true) {
-          const chunk = await call<{ data: string; base64Encoded: boolean; eof: boolean }>(
-            "IO.read",
-            { handle: resource.stream, size: 524288 },
-          );
-          const part = Buffer.from(chunk.data, chunk.base64Encoded ? "base64" : "utf8");
-          total += part.length;
-          if (total > limit) throw new AppError(413, "单张图片超过 100 MiB");
-          chunks.push(part);
-          if (chunk.eof) break;
-        }
-        const body = Buffer.concat(chunks, total);
-        return { body, type: imageType(body) };
-      } finally {
-        await session.call("Browser.close", {}).catch(() => {});
-        session.close();
-        await Promise.race([stopped, delay(1200)]);
-      }
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw new AppError(502, signal.aborted ? "图片读取超时" : "未能从 Chrome 读取图片");
-    } finally {
-      if (child.exitCode === null) child.kill();
-      await stopped;
+  return readImage(url, limit, signal, fetcher);
+}
+
+export async function streamImage(raw: unknown, lifetime: AbortSignal, fetcher = fetch) {
+  const url = imageAddress(raw);
+  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(60000)]);
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  try {
+    const response = await fetcher(url, { signal, redirect: "error", credentials: "omit" });
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      throw new AppError(502, "图片读取失败 HTTP " + response.status);
     }
-  });
+    const declared = Number(response.headers.get("content-length"));
+    if (declared > limit) {
+      await response.body.cancel();
+      throw new AppError(413, "图片超过大小限制");
+    }
+    reader = response.body.getReader();
+    const activeReader = reader;
+    // 等到足够识别图片签名就立即转发，而非缓冲整张图片。
+    const prefix: Uint8Array[] = [];
+    let total = 0;
+    let ended = false;
+    while (total < 12) {
+      const { done, value } = await activeReader.read();
+      if (done) {
+        ended = true;
+        break;
+      }
+      total += value.byteLength;
+      if (total > limit) throw new AppError(413, "图片超过大小限制");
+      prefix.push(value);
+    }
+    const type = imageType(Buffer.concat(prefix, total));
+    const cancel = () => {
+      void activeReader.cancel().catch(() => {});
+    };
+    const body = Readable.from(
+      (async function* () {
+        try {
+          yield* prefix;
+          while (!ended) {
+            const { done, value } = await activeReader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > limit) throw new AppError(413, "图片超过大小限制");
+            yield value;
+          }
+          if (signal.aborted) throw new AppError(502, "图片读取超时或已取消");
+        } finally {
+          await activeReader.cancel().catch(() => {});
+          activeReader.releaseLock();
+        }
+      })(),
+    );
+    body.once("close", cancel);
+    return {
+      body,
+      type,
+      length:
+        declared > 0 && Number.isSafeInteger(declared) && !response.headers.get("content-encoding")
+          ? declared
+          : undefined,
+    };
+  } catch (error) {
+    if (reader) {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+    if (error instanceof AppError) throw error;
+    throw new AppError(502, signal.aborted ? "图片读取超时或已取消" : "图片网络连接失败");
+  }
+}
+
+export async function downloadThumbnails(raw: unknown, lifetime: AbortSignal, fetcher = fetch) {
+  const urls = thumbnailAddresses(raw);
+  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(25000)]);
+
+  const results = urls.map(() => "");
+  const remaining = urls.entries();
+  async function worker() {
+    for (const [i, url] of remaining) {
+      if (signal.aborted) return;
+      try {
+        const { body, type } = await readImage(url, 512 * 1024, signal, fetcher);
+        results[i] = `data:${type};base64,${body.toString("base64")}`;
+      } catch {
+        // 单张失败不丢弃同一批已完成的图片。
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(5, urls.length) }, worker));
+  return results;
 }

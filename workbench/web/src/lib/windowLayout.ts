@@ -23,6 +23,11 @@ export type ResizeDirection = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const MIN_WINDOW_WIDTH = 460;
 const MIN_WINDOW_HEIGHT = 320;
+const NORMAL_WINDOW_INSET = 24;
+
+function normalWindowLimit(size: number) {
+  return Math.min(size, Math.max(1, size - NORMAL_WINDOW_INSET));
+}
 
 // 左右贴齐写入真实几何；只有未编辑的贴齐保留撤销点。
 export function snapWindowBox(side: SnapSide, screen: Area): Box {
@@ -118,7 +123,8 @@ export function compactWindowPatch(
   compact: WindowSize,
   screen: Area,
 ): Pick<Frame, "x" | "y" | "w" | "h" | "mode" | "beforeMaximize" | "beforeSnap"> {
-  const w = clamp(Math.round(compact.w), Math.min(MIN_WINDOW_WIDTH, screen.w), screen.w);
+  const maxWidth = normalWindowLimit(screen.w);
+  const w = clamp(Math.round(compact.w), Math.min(MIN_WINDOW_WIDTH, maxWidth), maxWidth);
   const h = clamp(Math.round(compact.h), Math.min(MIN_WINDOW_HEIGHT, screen.h), screen.h);
   return {
     w,
@@ -137,7 +143,10 @@ export function defaultWindowBox(screen: Area, count: number): Box {
   const offset = (count % 5) * 22;
   const wideLimit = w >= 1920 && w > h * 2 ? Math.min(1960, Math.max(1560, h * 1.48)) : 1560;
   const heightLimit = h > w * 1.24 ? 1120 : h;
-  const width = Math.min(w, Math.max(940, Math.min(Math.round(w * 0.88), Math.round(wideLimit))));
+  const width = Math.min(
+    normalWindowLimit(w),
+    Math.max(940, Math.min(Math.round(w * 0.88), Math.round(wideLimit))),
+  );
   const height = Math.min(h, heightLimit, Math.max(590, Math.round(h * 0.91)));
   return {
     x: Math.min(w - width, Math.max(0, Math.round((w - width) / 2) + offset - 30)),
@@ -157,17 +166,15 @@ export function resizeWindowBox(
   const north = direction.includes("n");
   const right = start.x + start.w;
   const bottom = start.y + start.h;
+  const maxWidth = normalWindowLimit(screen.w);
   const w =
     west || direction.includes("e")
-      ? clamp(start.w + (west ? -delta.x : delta.x), Math.min(MIN_WINDOW_WIDTH, screen.w), screen.w)
-      : start.w;
-  const h =
-    north || direction.includes("s")
-      ? clamp(
-          start.h + (north ? -delta.y : delta.y),
-          Math.min(MIN_WINDOW_HEIGHT, screen.h),
-          north ? Math.min(screen.h, bottom) : screen.h,
-        )
+      ? clamp(start.w + (west ? -delta.x : delta.x), Math.min(MIN_WINDOW_WIDTH, maxWidth), maxWidth)
+      : Math.min(start.w, maxWidth);
+  const h = north
+    ? Math.max(MIN_WINDOW_HEIGHT, start.h - Math.max(delta.y, -start.y))
+    : direction.includes("s")
+      ? Math.max(MIN_WINDOW_HEIGHT, start.h + delta.y)
       : start.h;
   // 从左或上缩放时以原来的右边或下边为锚；最小尺寸处也不移动锚点。
   return { x: west ? right - w : start.x, y: north ? bottom - h : start.y, w, h };
@@ -175,8 +182,10 @@ export function resizeWindowBox(
 
 // 允许窗口部分出屏，但保留可拖动的标题栏。不覆盖保存的原始尺寸和位置。
 export function visibleWindowBox(frame: Box, screen: Pick<Box, "w" | "h">, snapped = false): Box {
-  const w = Math.min(screen.w, snapped ? frame.w : Math.max(MIN_WINDOW_WIDTH, frame.w));
-  const h = Math.min(screen.h, snapped ? frame.h : Math.max(MIN_WINDOW_HEIGHT, frame.h));
+  const w = snapped
+    ? Math.min(screen.w, frame.w)
+    : Math.min(normalWindowLimit(screen.w), Math.max(MIN_WINDOW_WIDTH, frame.w));
+  const h = snapped ? Math.min(screen.h, frame.h) : Math.max(MIN_WINDOW_HEIGHT, frame.h);
   const grip = Math.min(112, Math.floor(w / 2));
   return {
     x: clamp(frame.x, -w + grip, screen.w - grip),

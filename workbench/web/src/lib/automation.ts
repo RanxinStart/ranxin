@@ -161,6 +161,38 @@ export function terminalSegments(events: readonly AutomationLogEvent[]): Termina
   return segments;
 }
 
+export interface TerminalStage {
+  key: string;
+  title: string;
+  segments: { key: string; stream: AutomationLogStream; text: string }[];
+}
+
+// Stage headers are system events, never ordinary command output.
+export function terminalStages(events: readonly AutomationLogEvent[]): TerminalStage[] {
+  const stages: TerminalStage[] = [];
+  let stage: TerminalStage | undefined;
+  for (const event of events) {
+    const lines = event.text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+    for (const [index, line] of lines.entries()) {
+      const key = `${event.seq}:${index}`;
+      if (event.stream === "system" && line.startsWith("[进度] ")) {
+        stage = { key, title: line.slice(5).trim(), segments: [] };
+        stages.push(stage);
+        continue;
+      }
+      if (!stage) {
+        stage = { key: "initial", title: "执行输出", segments: [] };
+        stages.push(stage);
+      }
+      const text = line.startsWith("[输出] ") ? line.slice(5) : line;
+      const last = stage.segments.at(-1);
+      if (last?.stream === event.stream) last.text += text;
+      else stage.segments.push({ key, stream: event.stream, text });
+    }
+  }
+  return stages;
+}
+
 export function plainLogText(events: readonly AutomationLogEvent[]): string {
   return events
     .slice()

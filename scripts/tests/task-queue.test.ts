@@ -17,6 +17,8 @@ import {
   addFollowUpTask,
   addUserTask,
   claimForBaseline,
+  closeExpiredTask,
+  migrateTaskStore,
   confirmUserTasks,
   editUserTask,
   inScope,
@@ -71,6 +73,61 @@ test("manual queue cancellation rejects active work and keeps the journal", () =
     await expect(task("cancel-queued", "target")).rejects.toThrow("仍在排队");
     expect(await task("history", "target")).toHaveLength(2);
   }));
+
+for (const sqlite of [false, true]) {
+  test("expired user closure is atomic and retains history " + (sqlite ? "SQLite" : "legacy"), () =>
+    repo(async (root) => {
+      if (sqlite) await migrateTaskStore(root);
+      const task = (...args: string[]) => runTask(root, args);
+      const start = new Date("2026-12-01T00:00:00.000Z").getTime();
+      setSystemTime(new Date(start));
+      await task("add", "a", "待关闭", "apps/test");
+      await task("claim", "a", "owner");
+      const initial = (await listTasks(root))[0];
+      const close = (status: "done" | "cancelled", expectedUpdatedAt = initial.updatedAt) =>
+        closeExpiredTask(root, "a", { status, expectedUpdatedAt });
+      await expect(close("done")).rejects.toThrow("租约到期");
+      setSystemTime(new Date(start + 7200_000));
+      const results = await Promise.allSettled([close("done"), close("cancelled")]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+      const closed = (await listTasks(root))[0];
+      expect(["done", "cancelled"]).toContain(closed.status);
+      expect(closed.owner).toBe("owner");
+      expect(closed.baseline).toBe(initial.baseline);
+      expect(closed.leaseUntil).toBeNull();
+      expect(closed.updatedAt > initial.updatedAt).toBe(true);
+      expect(closed.check).toBeNull();
+      expect(closed.covered).toBe(false);
+      expect(closed.manualClosure).toEqual({ source: "user", reason: "lease-expired" });
+      const history = await task("history", "a");
+      expect(history).toHaveLength(3);
+      expect(history).toMatchObject([{}, {}, {
+        action: closed.status === "done" ? "done" : "cancel",
+        actor: "local",
+        entry: { owner: "owner", manualClosure: { source: "user", reason: "lease-expired" } },
+      }]);
+      for (const action of ["renew", "done", "release", "cancel"])
+        await expect(task(action, "a", "owner")).rejects.toThrow("未处于进行中");
+      await task("add", "b", "竞态", "apps/test");
+      await task("claim", "b", "owner");
+      const before = (await listTasks(root)).find((t) => t.id === "b")!;
+      setSystemTime(new Date(start + 14400_000));
+      const race = await Promise.allSettled([
+        task("renew", "b", "owner"),
+        closeExpiredTask(root, "b", { status: "cancelled", expectedUpdatedAt: before.updatedAt }),
+      ]);
+      expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const current = (await listTasks(root)).find((t) => t.id === "b")!;
+      if (current.status === "active") {
+        expect(current.leaseUntil! > new Date().toISOString()).toBe(true);
+        expect(current.manualClosure).toBeUndefined();
+      } else {
+        expect(current.status).toBe("cancelled");
+        expect(current.manualClosure?.source).toBe("user");
+      }
+    }));
+}
 
 test("allocation, case-independent path boundaries, next, handoff and terminal states", () =>
   repo(async (root) => {

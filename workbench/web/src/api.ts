@@ -47,6 +47,20 @@ export async function updateUserQueueTask(
   ).data;
 }
 
+export async function closeExpiredQueueTask(
+  id: string,
+  status: "done" | "cancelled",
+  expectedUpdatedAt: string,
+) {
+  return (
+    await client.post<{ id: string; status: "done" | "cancelled"; updatedAt: string }>(
+      "/baselines/user-tasks/" + encodeURIComponent(id) + "/close-expired",
+      { status, expectedUpdatedAt },
+      { headers: userTaskHeaders },
+    )
+  ).data;
+}
+
 export async function confirmUserQueueTasks(ids: string[]) {
   return (
     await client.post<{ ids: string[] }>(

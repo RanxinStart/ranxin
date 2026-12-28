@@ -1,22 +1,96 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Workflow } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, Play, Workflow } from "@lucide/vue";
 import type {
   AutomationRun,
   AutomationScript,
   AutomationStep,
   AutomationTarget,
 } from "@shared/automation";
-import { computed } from "vue";
+import { validateAutomationValues } from "@shared/automation";
+import { computed, ref, watch } from "vue";
 import AutomationAction from "@/components/automation/AutomationAction.vue";
 import AutomationParamFieldList from "@/components/automation/AutomationParamFieldList.vue";
-import { formatShortDate, runStateLabels, scriptTargetLabel } from "@/lib/automation";
+import AppButton from "@/components/base/AppButton.vue";
+import {
+  buildDefaultValues,
+  formatShortDate,
+  pickRunValues,
+  runStateLabels,
+  scriptTargetLabel,
+} from "@/lib/automation";
 
 const props = defineProps<{
   script: AutomationScript | null;
   targets: readonly AutomationTarget[];
   recent?: AutomationRun;
+  submitting: boolean;
+  scriptRunning: boolean;
+  canStart: boolean;
+  savedSecrets: string[];
 }>();
-defineEmits<{ back: []; history: [id: string] }>();
+const emit = defineEmits<{
+  back: [];
+  history: [id: string];
+  run: [script: AutomationScript, values: Record<string, string>, remember: boolean];
+  saveEnvironment: [script: AutomationScript, values: Record<string, string>];
+}>();
+const values = ref<Record<string, string>>({});
+const validationError = ref("");
+const remember = ref(true);
+watch(
+  () => [props.script?.id, props.script?.revision].join(":"),
+  () => {
+    values.value = props.script ? buildDefaultValues(props.script) : {};
+    validationError.value = "";
+  },
+  { immediate: true },
+);
+function run() {
+  const script = props.script;
+  if (!script || props.submitting || props.scriptRunning || !props.canStart) return;
+  const picked = pickRunValues(script, values.value);
+  for (const param of script.params) {
+    if (param.secret && !picked[param.name] && props.savedSecrets.includes(param.name))
+      delete picked[param.name];
+  }
+  const checked = validateAutomationValues(
+    { params: script.params.filter((p) => Object.hasOwn(picked, p.name)) },
+    picked,
+  );
+  if (!checked.ok) {
+    validationError.value = checked.errors.join("；");
+    return;
+  }
+  validationError.value = "";
+  for (const param of script.params) {
+    if (param.secret) values.value[param.name] = "";
+  }
+  emit("run", script, picked, remember.value);
+}
+function saveEnvironment(clear = false) {
+  if (!props.script || props.submitting || props.scriptRunning) return;
+  const script = props.script;
+  const selected = Object.fromEntries(
+    script.params
+      .filter((p) => p.secret && values.value[p.name])
+      .map((p) => [p.name, values.value[p.name] ?? ""]),
+  );
+  if (!clear && !Object.keys(selected).length) return;
+  const checked = validateAutomationValues(
+    { params: script.params.filter((p) => Object.hasOwn(selected, p.name)) },
+    selected,
+  );
+  if (!clear && !checked.ok) {
+    validationError.value = checked.errors.join("；");
+    return;
+  }
+  validationError.value = "";
+  for (const param of script.params) if (param.secret) values.value[param.name] = "";
+  emit("saveEnvironment", script, clear ? {} : selected);
+}
+const hasSecretInput = computed(() =>
+  props.script?.params.some((p) => p.secret && values.value[p.name]),
+);
 const steps = computed<AutomationStep[]>(() =>
   props.script?.steps?.length
     ? props.script.steps
@@ -48,7 +122,15 @@ const steps = computed<AutomationStep[]>(() =>
         {{ script.description }}
       </p>
       <div class="my-3 flex flex-wrap gap-1">
-        <AutomationAction action="automation-run" :item="script" label="复制运行指令" />
+        <AppButton
+          size="sm"
+          variant="primary"
+          :busy="submitting"
+          :disabled="scriptRunning || !canStart"
+          @click="run"
+        >
+          <Play :size="14" />{{ scriptRunning ? "运行中" : "运行" }}
+        </AppButton>
         <AutomationAction action="automation-update" :item="script" label="修改" />
         <AutomationAction action="automation-delete" :item="script" label="删除" />
       </div>
@@ -61,7 +143,39 @@ const steps = computed<AutomationStep[]>(() =>
         最近运行 · {{ formatShortDate(recent.startedAt) }} · {{ runStateLabels[recent.state]
         }}<ChevronRight :size="14" />
       </button>
-      <AutomationParamFieldList :params="script.params" />
+      <AutomationParamFieldList
+        v-model="values"
+        :params="script.params"
+        :disabled="submitting"
+        :saved-secrets="savedSecrets"
+      />
+      <div
+        v-if="script.params.some((p) => p.secret)"
+        class="mt-3 flex flex-wrap items-center gap-2"
+      >
+        <label class="flex items-center gap-1.5"
+          ><input v-model="remember" type="checkbox" :disabled="submitting">运行时保存环境</label
+        >
+        <AppButton
+          size="sm"
+          variant="ghost"
+          :disabled="submitting || scriptRunning || !hasSecretInput"
+          @click="saveEnvironment()"
+          >保存环境</AppButton
+        >
+        <AppButton
+          v-if="savedSecrets.length"
+          size="sm"
+          variant="ghost"
+          :disabled="submitting || scriptRunning"
+          @click="saveEnvironment(true)"
+          >清除已保存环境</AppButton
+        >
+      </div>
+      <p v-if="validationError" role="alert" class="mt-2 text-danger">{{ validationError }}</p>
+      <p v-if="!canStart && !scriptRunning" class="mt-2 text-ink-soft">
+        当前运行环境不可用或已达到并发上限。
+      </p>
       <div class="mt-4 space-y-3 border-t border-line pt-3">
         <h3 class="font-medium">执行顺序 · {{ steps.length }} 步</h3>
         <ol class="space-y-3">
@@ -105,10 +219,7 @@ const steps = computed<AutomationStep[]>(() =>
     <div v-else class="mx-auto mt-6 max-w-xs space-y-2 leading-5 text-ink-soft">
       <Workflow :size="22" class="text-accent" />
       <h2 class="font-medium text-ink">从一条需求开始</h2>
-      <p>
-        复制登记指令给
-        AI，说明运行环境、命令顺序和要保留的字段。登记后可在这里核对，运行需另行授权。
-      </p>
+      <p>复制登记指令给 AI，说明运行环境、命令顺序和要保留的字段。登记后由你核对参数并点击运行。</p>
       <p class="rounded-lg bg-paper p-3">
         例如，读取构建信息，将版本号传给校验步骤，最后只展示版本号与校验结果。
       </p>

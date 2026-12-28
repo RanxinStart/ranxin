@@ -1308,3 +1308,172 @@ test("工作台服务重启后未结束记录标记为中断且不自动恢复",
   const fresh = await api(second.origin, `/api/automation/runs/${run.id}`);
   expect(sseText((fresh.data as { events: AutomationLogEvent[] }).events)).toContain("persist-me");
 }, 20000);
+
+test("交互式 SSH 只在关闭回显的握手后发脚本，并以远端退出标记为准", async () => {
+  const { interactiveWorkflow } = await import("../src/modules/automation/pty.ts");
+  const { child, stdin } = fakeChild();
+  let sent = "";
+  stdin.on("data", (chunk) => {
+    sent += chunk.toString();
+  });
+  const progress: string[] = [];
+  const terminal = interactiveWorkflow(child, "printf 'test secret value'", "bash", (message) =>
+    progress.push(message),
+  );
+  terminal.feed(Buffer.from("Jump server\r\n"));
+  expect(sent).toBe("");
+  terminal.feed(Buffer.from("[user@host ~]# "));
+  const token = sent.match(/RX_READY_ ([a-f0-9]{32})/)?.[1];
+  expect(token).toBeTruthy();
+  expect(sent).not.toContain(Buffer.from("printf 'test secret value'").toString("base64"));
+  terminal.feed(Buffer.from("stty echo\r\nRX_READY_" + token + "\r\n"));
+  expect(sent).toContain(Buffer.from("printf 'test secret value'").toString("base64"));
+  terminal.feed(Buffer.from("RX_BEGIN_" + token + "\r\nRX_PRO"));
+  terminal.feed(Buffer.from("GRESS: 构建中\r\n"));
+  expect(progress).toEqual(["构建中"]);
+  expect(terminal.result()).toBeNull();
+  terminal.feed(Buffer.from('{"ok":true}\r\nRX_END_' + token + ":7\r\n"));
+  expect(terminal.result()).toEqual({ output: '{"ok":true}\n', exitCode: 7 });
+  const second = interactiveWorkflow(fakeChild().child, "echo unsafe", "bash");
+  second.feed(Buffer.from("No PTY requested.\r\n"));
+  expect(second.result()).toBeNull();
+});
+
+test("敏感运行环境仅加密存 SQLite，重开可用且版本隔离", async () => {
+  const { AutomationSecretEnv } = await import("../src/modules/automation/secret-env.ts");
+  const base = tempDir("rx-secret-env-");
+  const store = new AutomationStore(base);
+  const script = store.createScript({
+    name: "加密环境测试",
+    description: "",
+    kind: "local-bash",
+    targetId: "",
+    shell: "bash",
+    body: 'echo "{{password}}"',
+    params: [{ ...defaultAutomationParam("password"), secret: true, required: true }],
+    timeoutSec: 30,
+  });
+  const value = "unit-test-password-123456";
+  new AutomationSecretEnv(base).save(script, undefined, { password: value });
+  expect(new AutomationSecretEnv(base).read(script)).toEqual({ password: value });
+  expect(new AutomationSecretEnv(base).read({ ...script, revision: 2 })).toEqual({});
+  expect(readFileSync(join(base, "secret-env.sqlite")).includes(Buffer.from(value))).toBe(false);
+  new AutomationSecretEnv(base).clear(script.id);
+  expect(new AutomationSecretEnv(base).read(script)).toEqual({});
+});
+
+test("同源加密环境 API 保存、沿用、清除；保存不会启动脚本", async () => {
+  const base = tempDir("rx-secret-api-");
+  const { origin } = await startServer(base);
+  const draft = scriptPayload('Write-Output "{{token}}"');
+  const created = await api(origin, "/api/automation/scripts", { method: "POST", body: draft });
+  expect(created.status).toBe(201);
+  const script = (created.data as { script: AutomationScript }).script;
+  const path = "/api/automation/scripts/" + script.id + "/environment";
+  const token = "test-only-encrypted-credential";
+  const body = { revision: script.revision, values: { token } };
+  expect((await api(origin, path, { method: "PUT", action: null, body })).status).toBe(403);
+  const saved = await api(origin, path, { method: "PUT", body });
+  expect(saved.status).toBe(200);
+  expect(saved.data).toEqual({ savedSecrets: ["token"] });
+  const state = await api(origin, "/api/automation/state");
+  expect(state.text).not.toContain(token);
+  expect((state.data as AutomationState).savedSecrets?.[script.id]).toEqual(["token"]);
+  expect((state.data as AutomationState).runs).toHaveLength(0);
+  const run = await api(origin, "/api/automation/runs", {
+    method: "POST",
+    action: "automation-run",
+    body: { scriptId: script.id, revision: script.revision, values: {}, useSavedSecrets: true },
+  });
+  expect(run.status).toBe(202);
+  const snap = await waitForRun(origin, (run.data as { run: AutomationRun }).run.id);
+  expect(snap.run.state).toBe("succeeded");
+  expect(JSON.stringify(snap)).not.toContain(token);
+  expect(
+    (await api(origin, path, { method: "PUT", body: { revision: script.revision, values: {} } }))
+      .data,
+  ).toEqual({ savedSecrets: [] });
+  const next = await api(origin, "/api/automation/runs", {
+    method: "POST",
+    action: "automation-run",
+    body: { scriptId: script.id, values: {}, useSavedSecrets: true },
+  });
+  expect(next.status).toBe(400);
+}, 20000);
+
+test("结构化进度逐行发送且不污染 JSON，原始数据不进入进度", async () => {
+  const { workflowOutput } = await import("../src/modules/automation/steps.ts");
+  const seen: string[] = [];
+  const collector = workflowOutput((message) => seen.push(message));
+  collector.feed("RX_PRO");
+  expect(seen).toEqual([]);
+  collector.feed("GRESS: 拉取完成\r\n");
+  expect(seen).toEqual(["拉取完成"]);
+  collector.feed('{"private":"no-log","value":"ok"}\n');
+  expect(collector.finish()).toBe('{"private":"no-log","value":"ok"}\n');
+  expect(seen).toEqual(["拉取完成"]);
+});
+test("交互式 SSH 在执行结束前通过 SSE 发布明确进度，凭证和其他文本不发布", async () => {
+  const base = tempDir("rx-pty-progress-");
+  const store = new AutomationStore(base);
+  const lifetime = new AbortController();
+  cleanups.push(() => lifetime.abort());
+  const target = store.createTarget({
+    name: "本地模拟",
+    host: "mock",
+    port: 22,
+    note: "",
+    pty: true,
+  });
+  const script = store.createScript({
+    name: "模拟阶段",
+    kind: "ssh",
+    targetId: target.id,
+    shell: "bash",
+    description: "",
+    body: "",
+    steps: [
+      {
+        name: "阶段",
+        body: 'echo "{{token}}"',
+        extract: [{ name: "status", path: "status", show: true }],
+      },
+    ],
+    params: [{ ...defaultAutomationParam("token"), secret: true, required: true }],
+    timeoutSec: 30,
+  });
+  const fake = fakeChild();
+  const manager = new AutomationManager(store, lifetime.signal, {
+    spawnImpl: () => fake.child,
+    binaries: { ssh: "C:\\fake-ssh.exe" },
+  });
+  let sent = "";
+  fake.stdin.on("data", (chunk) => {
+    sent += String(chunk);
+  });
+  const secret = "sample-sensitive-123";
+  const run = manager.start(script.id, { token: secret });
+  const stream = manager.openEvents(run.id, 0, false).body as NodeJS.ReadableStream;
+  let sse = "";
+  stream.on("data", (chunk) => {
+    sse += String(chunk);
+  });
+  fake.stdout.write("user@host# ");
+  const token = sent.match(/RX_READY_ ([a-f0-9]{32})/)?.[1];
+  expect(token).toBeTruthy();
+  fake.stdout.write("\r\nRX_READY_" + token + "\r\nRX_BEGIN_" + token + "\r\nRX_PRO");
+  fake.stdout.write("GRESS: 正在操作 " + secret + "\r\n");
+  fake.stdout.write("RX_LOG: build " + secret + "\r\n");
+  fake.stderr.write("private diagnostic\n");
+  await Bun.sleep(100);
+  expect(run.state).toBe("running");
+  expect(sse).toContain("正在操作 ******");
+  expect(sse).toContain("[输出] build ******");
+  expect(sse).not.toContain(secret);
+  expect(sse).not.toContain("private diagnostic");
+  fake.stdout.write('{"status":"ok","private":"not-selected"}\r\nRX_END_' + token + ":0\r\n");
+  fake.emitter.emit("close", 0, null);
+  expect(run.state).toBe("succeeded");
+  expect(run.results?.[0]?.value).toBe("ok");
+  expect(sseText(manager.snapshot(run.id).events)).not.toContain("not-selected");
+});

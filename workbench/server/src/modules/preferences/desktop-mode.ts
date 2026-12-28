@@ -1,6 +1,7 @@
 import { isDesktopMode } from "../../../../shared/desktop-mode-types.ts";
 import { desktopMode } from "../../../../shared/desktop-profile.ts";
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { type Route, type RouteHandler, readJsonBody } from "../../router.ts";
@@ -10,7 +11,7 @@ export function desktopModeRoutes(config: WorkbenchConfig): Route[] {
   if (!launch || config.host !== "127.0.0.1") return [];
   const handler: RouteHandler = async ({ req, method }) => {
     const headers = req.headers;
-    const host = `127.0.0.1:${req.socket.localPort}`;
+    const host = `127.0.0.1:${requestPort(req)}`;
     const writing = method === "PATCH";
     if (
       headers.host !== host ||

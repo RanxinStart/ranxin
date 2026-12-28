@@ -30,6 +30,7 @@ export interface ActivityDto {
     summary?: string;
     source?: "user";
     readOnly?: boolean;
+    manualClosure?: { source: "user"; reason: "lease-expired" };
     updatedAt: string;
     owner: string;
     status: "draft" | "pending" | "queued" | "active" | "done" | "cancelled";

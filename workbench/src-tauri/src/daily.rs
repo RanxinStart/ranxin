@@ -8,12 +8,12 @@ use std::{
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc, Arc,
+        mpsc, Arc, Mutex,
     },
     thread,
     time::Duration,
 };
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 const PORT: u16 = super::FRONTEND_PORT;
@@ -146,43 +146,95 @@ impl Drop for ObservedProcess {
     }
 }
 
+static VERIFIED: Mutex<Option<(u32, ObservedProcess)>> = Mutex::new(None);
+
+// 宿主只认本机、唯一、已预检且仍存活的监听进程。不能用健康检查代替 PID 核验。
+pub fn verified() -> bool {
+    VERIFIED.lock().ok().is_some_and(|v| {
+        v.as_ref()
+            .is_some_and(|(pid, handle)| handle.alive() && listener_owner(PORT) == Some(*pid))
+    })
+}
+
+fn verify(root: &Path, bun: &Path) -> Result<(u32, ObservedProcess), String> {
+    let reject = || format!("端口 {PORT} 已被占用，无法确认是所选工作台。不会关闭或接管其他程序。");
+    let pid = listener_owner(PORT).ok_or_else(reject)?;
+    let process = ObservedProcess::open(pid).ok_or_else(reject)?;
+    let result = Command::new(bun)
+        .current_dir(root)
+        .args(["--no-install", "--no-env-file", "scripts/desktop-reuse.mjs"])
+        .arg(pid.to_string())
+        .arg(bun)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .map_err(|_| reject())?;
+    let expected = format!("WORKBENCH_REUSE {pid}");
+    if !result.status.success()
+        || String::from_utf8_lossy(&result.stdout).trim() != expected
+        || !process.alive()
+        || listener_owner(PORT) != Some(pid)
+    {
+        return Err(reject());
+    }
+    Ok((pid, process))
+}
+
+fn observe(
+    app: AppHandle,
+    root: PathBuf,
+    bun: PathBuf,
+    holder: (u32, ObservedProcess),
+    closing: Arc<AtomicBool>,
+) {
+    if let Ok(mut slot) = VERIFIED.lock() {
+        *slot = Some(holder);
+    }
+    thread::spawn(move || {
+        let mut offline = false;
+        while !closing.load(Ordering::Acquire) {
+            if !verified() {
+                if let Ok(mut slot) = VERIFIED.lock() {
+                    *slot = None;
+                }
+                if !offline {
+                    offline = true;
+                    if let Some(view) = app.get_webview("main") {
+                        let _=view.eval(r#"(()=>{if(document.getElementById('ranxin-offline'))return;const n=document.createElement('div');n.id='ranxin-offline';n.setAttribute('role','status');n.textContent='工作台后端已离线，窗口保留。等待本机 23600 上已验证的工作台服务…';n.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#282b32;color:white;padding:8px 16px;border-radius:10px;font:13px system-ui';document.body?.append(n)})()"#);
+                    }
+                }
+                if listener_owner(PORT).is_some() {
+                    if let Ok(holder) = verify(&root, &bun) {
+                        if closing.load(Ordering::Acquire) {
+                            break;
+                        }
+                        if let Ok(mut slot) = VERIFIED.lock() {
+                            *slot = Some(holder);
+                        }
+                        offline = false;
+                        if let Some(view) = app.get_webview("main") {
+                            let _ =
+                                view.eval("document.getElementById('ranxin-offline')?.remove()");
+                        }
+                    }
+                }
+            }
+            thread::sleep(Duration::from_millis(if offline { 1500 } else { 500 }));
+        }
+    });
+}
 impl Server {
     fn reuse(app: AppHandle, root: &Path, bun: &Path) -> Result<Self, String> {
-        let reject =
-            || format!("端口 {PORT} 已被占用，无法确认是所选工作台。不会关闭或接管其他程序。");
-        let pid = listener_owner(PORT).ok_or_else(reject)?;
-        let process = ObservedProcess::open(pid).ok_or_else(reject)?;
-        let result = Command::new(bun)
-            .current_dir(root)
-            .args(["--no-install", "--no-env-file", "scripts/desktop-reuse.mjs"])
-            .arg(pid.to_string())
-            .arg(bun)
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .map_err(|_| reject())?;
-        let expected = format!("WORKBENCH_REUSE {pid}");
-        if !result.status.success()
-            || String::from_utf8_lossy(&result.stdout).trim() != expected
-            || !process.alive()
-            || listener_owner(PORT) != Some(pid)
-        {
-            return Err(reject());
-        }
+        let holder = verify(root, bun)?;
         let closing = Arc::new(AtomicBool::new(false));
-        let monitor = closing.clone();
-        thread::spawn(move || {
-            while !monitor.load(Ordering::Acquire) {
-                if !process.alive() || listener_owner(PORT) != Some(pid) {
-                    if !monitor.load(Ordering::Acquire) {
-                        app.exit(1);
-                    }
-                    break;
-                }
-                thread::sleep(Duration::from_millis(200));
-            }
-        });
+        observe(
+            app,
+            root.to_owned(),
+            bun.to_owned(),
+            holder,
+            closing.clone(),
+        );
         Ok(Self {
             child: None,
             closing,
@@ -198,7 +250,7 @@ impl Server {
             return Self::reuse(app, root, &bun);
         }
 
-        let child = Command::new(bun)
+        let child = Command::new(&bun)
             .current_dir(root)
             .args([
                 "--no-install",
@@ -242,17 +294,61 @@ impl Server {
                 }
                 _ => return,
             }
-            // 本次服务异常退出时关闭有权限的主窗口，不自动连接后来占用该端口的程序。
+            // 持续排空 stdout；服务断线由身份守卫处理，不关闭桌面。
             for _ in lines.map_while(Result::ok) {}
-            if !closing.load(Ordering::Acquire) {
-                app.exit(1);
-            }
         });
         rx.recv_timeout(Duration::from_secs(30)).map_err(|_| {
             format!("本机服务未能就绪。请检查 Bun、工作台依赖、前端构建和端口 {PORT}。")
         })??;
+        let pid = server.child.as_ref().expect("owned child").id();
+        let handle = ObservedProcess::open(pid).ok_or("无法核实工作台服务进程")?;
+        if listener_owner(PORT) != Some(pid) || !handle.alive() {
+            return Err("端口未由刚启动的工作台服务持有".into());
+        }
+        observe(app, root.to_owned(), bun, (pid, handle), closing);
         Ok(server)
     }
+}
+
+// 安装完成后才第一次导航；后续脚本、页面和 API 请求也不能落到未经核验的替代监听者。
+pub fn guard_main(platform: tauri::webview::PlatformWebview) -> webview2_com::Result<()> {
+    use webview2_com::{
+        CoTaskMemPWSTR, Microsoft::Web::WebView2::Win32::*, WebResourceRequestedEventHandler,
+    };
+    unsafe {
+        let web = platform.controller().CoreWebView2()?;
+        let env = platform.environment();
+        let mut token = 0;
+        let origin = format!("http://127.0.0.1:{PORT}");
+        for scheme in ["http", "ws"] {
+            let filter = format!("{scheme}://127.0.0.1:{PORT}/*");
+            web.AddWebResourceRequestedFilter(
+                *CoTaskMemPWSTR::from(filter.as_str()).as_ref().as_pcwstr(),
+                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            )?;
+        }
+        web.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                if !verified() {
+                    if let Some(args) = args {
+                        let res = env.CreateWebResourceResponse(
+                            None,
+                            503,
+                            *CoTaskMemPWSTR::from("Offline").as_ref().as_pcwstr(),
+                            *CoTaskMemPWSTR::from("Cache-Control: no-store")
+                                .as_ref()
+                                .as_pcwstr(),
+                        )?;
+                        args.SetResponse(&res)?;
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        web.Navigate(*CoTaskMemPWSTR::from(origin.as_str()).as_ref().as_pcwstr())?;
+    }
+    Ok(())
 }
 
 impl Drop for Server {

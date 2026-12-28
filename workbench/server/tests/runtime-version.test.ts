@@ -82,7 +82,7 @@ test("同一后端实例发现源码变化时，仍报告启动时的版本", as
       "scripts/workbench-record-store.mts",
     ])
       writeFileSync(join(repo, file), "baseline");
-    let now = Date.parse("2026-12-20T12:00:00.000Z");
+    const now = Date.parse("2026-12-20T12:00:00.000Z");
     const route = runtimeVersionRoute(
       {
         repositoryRoot: repo,
@@ -95,8 +95,10 @@ test("同一后端实例发现源码变化时，仍报告启动时的版本", as
       false,
       () => now,
     );
-    async function read(): Promise<RuntimeVersionReport> {
-      const result = await route.handler({} as RequestContext);
+    async function read(fresh = false): Promise<RuntimeVersionReport> {
+      const result = await route.handler({
+        url: new URL("http://127.0.0.1/api/runtime-version" + (fresh ? "?fresh=1" : "")),
+      } as RequestContext);
       expect(result.headers["cache-control"]).toBe("no-store");
       return JSON.parse(String(result.body));
     }
@@ -104,8 +106,8 @@ test("同一后端实例发现源码变化时，仍报告启动时的版本", as
     expect(initial.backendRunning?.source).toBe(initial.backendSource);
     expect(initial.backendSource).toMatch(/^[a-f0-9]{64}$/);
     writeFileSync(join(root, "server/src/service.ts"), "changed");
-    now += 6000;
-    const changed = await read();
+    expect((await read()).backendSource).toEqual(initial.backendSource);
+    const changed = await read(true);
     expect(changed.backendRunning).toEqual(initial.backendRunning);
     expect(changed.backendSource).not.toBe(initial.backendSource);
     expect(changed.frontendBuilt).toBeNull();

@@ -22,6 +22,7 @@ type Entry = {
   updatedAt: string;
   baseline: string | null;
   leaseUntil: string | null;
+  manualClosure?: { source: "user"; reason: "lease-expired" };
 };
 export type Task = Entry & {
   conflicts: string[];
@@ -181,7 +182,12 @@ function decodeEntry(entry: any, action: string, input: string | undefined): Ent
     entry.paths.length > 32 ||
     (entry.baseline !== null &&
       (typeof entry.baseline !== "string" || !/^queue-[0-9a-f-]{36}$/.test(entry.baseline))) ||
-    (entry.status === "active" && (!entry.owner || (!entry.readOnly && !entry.baseline) || !entry.leaseUntil))
+    (entry.status === "active" && (!entry.owner || (!entry.readOnly && !entry.baseline) || !entry.leaseUntil)) ||
+    (entry.manualClosure !== undefined &&
+      (entry.manualClosure?.source !== "user" ||
+        entry.manualClosure?.reason !== "lease-expired" ||
+        !["done", "cancelled"].includes(entry.status) ||
+        entry.leaseUntil !== null))
   ) {
     throw new Error("任务记录异常");
   }
@@ -199,6 +205,7 @@ function decodeEntry(entry: any, action: string, input: string | undefined): Ent
     createdAt: timestamp(entry.createdAt),
     updatedAt: timestamp(entry.updatedAt),
     leaseUntil: entry.leaseUntil === null ? null : timestamp(entry.leaseUntil),
+    ...(entry.manualClosure && { manualClosure: { source: "user" as const, reason: "lease-expired" as const } }),
   };
 }
 
@@ -248,6 +255,9 @@ function decode(data: string): Event {
   ) {
     throw new Error("任务记录异常");
   }
+  if (entry.manualClosure !== undefined && (actor !== "local" ||
+    (entry.status === "done" ? action !== "done" : action !== "cancel")))
+    throw new Error("任务手工关闭记录异常");
   const text = input === undefined ? undefined : inputText(input);
   if (text !== undefined && (entry.source !== "user" || !["add", "user-edit", "user-followup"].includes(action)))
     throw new Error("任务记录异常");
@@ -618,6 +628,42 @@ export async function claimForBaseline(root: string, baseline: string) {
   const entry = claims[0]?.entry;
   return entry ? { id: entry.id, paths: entry.paths } : undefined;
 }
+// 用户确认关闭过期任务，不代表代理执行完毕或检查通过。CAS 失败后重新核对状态及版本。
+export async function closeExpiredTask(
+  root: string,
+  id: unknown,
+  request: { status: unknown; expectedUpdatedAt: unknown },
+) {
+  if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,50}$/.test(id))
+    throw new UserTaskError(400, "任务标识无效");
+  const { status, expectedUpdatedAt } = request;
+  if (status !== "done" && status !== "cancelled")
+    throw new UserTaskError(400, "仅支持手动完成或取消");
+  if (typeof expectedUpdatedAt !== "string" || !Number.isFinite(Date.parse(expectedUpdatedAt)) ||
+    new Date(expectedUpdatedAt).toISOString() !== expectedUpdatedAt)
+    throw new UserTaskError(400, "任务版本无效");
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const { dir, events } = await journal(root, true);
+    const task = current(events).find((entry) => entry.id === id);
+    if (!task) throw new UserTaskError(404, "未找到任务");
+    if (task.updatedAt !== expectedUpdatedAt)
+      throw new UserTaskError(409, "任务已更新，请刷新后重新确认");
+    if (task.status !== "active" || !task.leaseUntil || Date.parse(task.leaseUntil) > Date.now())
+      throw new UserTaskError(409, "仅能手动关闭租约到期的执行中任务");
+    const entry: Entry = {
+      ...task,
+      status,
+      leaseUntil: null,
+      updatedAt: nextTimestamp(task.updatedAt),
+      manualClosure: { source: "user", reason: "lease-expired" },
+    };
+    const event: Event = { action: status === "done" ? "done" : "cancel", actor: "local", entry };
+    if (await publish(root, dir, events.length, event))
+      return { id, status, updatedAt: entry.updatedAt, manualClosure: entry.manualClosure };
+  }
+  throw new UserTaskError(409, "队列正在变更，请重试");
+}
+
 export async function listTasks(root: string, results = listCheckResults(root)): Promise<Task[]> {
   const entries = current((await journal(root)).events);
   if (!entries.length) return [];

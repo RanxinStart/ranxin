@@ -93,7 +93,7 @@ onMounted(() => void load());
         已保存下次启动模式。保存当前工作后关闭并重新打开 workbench.exe 即可生效。
       </p>
       <p v-else-if="state" class="text-xs text-ink-soft">
-        前端 Live 热更新无需重开；后端改动仍需重开工作台。
+        前端 Live 热更新无需重开。业务后端变更通过「刷新界面」按需更新；更换启动模式时才需重开。
       </p>
       <p v-if="!state && busy" class="text-xs text-ink-soft">正在读取运行模式…</p>
       <div v-if="error" class="flex items-center justify-between gap-2">

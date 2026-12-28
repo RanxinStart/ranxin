@@ -13,6 +13,7 @@ import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 import { readAutomationEnvCache, writeAutomationEnvValue } from "./env-cache.ts";
 import { AutomationManager, type AutomationManagerDeps } from "./manager.ts";
+import { AutomationSecretEnv } from "./secret-env.ts";
 import { AutomationStore } from "./store.ts";
 
 const WRITE_ACTION = "automation-write";
@@ -66,12 +67,37 @@ function parseAfter(ctxUrl: URL, lastEventId: string | undefined): number {
 export function automationRoutes(
   config: WorkbenchConfig,
   signal: AbortSignal,
-  deps: AutomationManagerDeps & { automationBase?: string } = {},
+  deps: AutomationManagerDeps & {
+    automationBase?: string;
+    trackBusy?: (check: () => boolean) => void;
+  } = {},
 ): Route[] {
   const base =
     deps.automationBase ?? config.automationBase ?? join(config.root, ".local", "automation");
   const store = new AutomationStore(base);
   const manager = new AutomationManager(store, signal, deps);
+  deps.trackBusy?.(() => manager.activeCount() > 0);
+  const secretEnv = new AutomationSecretEnv(base);
+  try {
+    const { scripts, targets } = store.list();
+    secretEnv.restoreNames(scripts, targets);
+  } catch {
+    // Invalid storage remains unavailable without blocking unrelated routes.
+  }
+  const targetFor = (script: AutomationScript) => store.findTarget(script.targetId);
+  function savedNames(script: AutomationScript) {
+    try {
+      return secretEnv.savedNames(script, targetFor(script));
+    } catch {
+      return [];
+    }
+  }
+  function checkedSecrets(script: AutomationScript, raw: Record<string, unknown>) {
+    const params = script.params.filter((p) => p.secret && Object.hasOwn(raw, p.name));
+    const checked = validateAutomationValues({ params }, raw);
+    if (!checked.ok) throw new AppError(400, "环境参数无效，请核对声明");
+    return Object.fromEntries(Object.entries(checked.values).filter(([, value]) => value));
+  }
   const envParam = (script: AutomationScript) =>
     script.params.find((param) => param.name === "env" && !param.secret);
 
@@ -82,6 +108,21 @@ export function automationRoutes(
         const script = store.findScript(id);
         return script && envParam(script);
       }),
+    );
+  }
+
+  function shortcutValues(script: AutomationScript, cache: Record<string, string>) {
+    const param = envParam(script);
+    const value = cache[script.id];
+    return param && value ? { [param.name]: value } : {};
+  }
+
+  function shortcutReady(script: AutomationScript, values: Record<string, string>) {
+    const names = new Set(savedNames(script));
+    return (
+      script.params.every((param) => !param.secret || !param.required || names.has(param.name)) &&
+      validateAutomationValues({ params: script.params.filter((param) => !param.secret) }, values)
+        .ok
     );
   }
 
@@ -102,12 +143,14 @@ export function automationRoutes(
     const body = await readJsonBody(req, 96 * 1024);
     if (!isRecord(body)) throw new AppError(400, "请求体须为 JSON 对象");
     if (forUpdate) {
-      const { revision, ...rest } = body;
+      const { revision, keepSavedEnvironment, ...rest } = body;
+      if (keepSavedEnvironment !== undefined && typeof keepSavedEnvironment !== "boolean")
+        throw new AppError(400, "keepSavedEnvironment 须为布尔值");
       const draft = validateScriptDraft(rest, store.list().targets);
       if (!draft.ok) {
         throw new AppError(400, draft.errors.slice(0, 3).join("；"), { errors: draft.errors });
       }
-      return { revision: readBodyRevision({ revision }), draft: draft.value };
+      return { revision: readBodyRevision({ revision }), draft: draft.value, keepSavedEnvironment };
     }
     const draft = validateScriptDraft(body, store.list().targets);
     if (!draft.ok) {
@@ -137,6 +180,31 @@ export function automationRoutes(
   return [
     {
       method: "GET",
+      segments: ["api", "automation", "shortcuts"],
+      handler({ req }) {
+        assertRead(req);
+        const { scripts, runs } = store.list();
+        const cache = visibleCache();
+        const capabilities = manager.capabilities();
+        return jsonResult(
+          scripts.map((script) => ({
+            id: script.id,
+            name: script.name,
+            revision: script.revision,
+            kind: script.kind,
+            running: runs.some((run) => run.scriptId === script.id && run.state === "running"),
+            ready:
+              (script.kind === "ssh"
+                ? capabilities.ssh && !!targetFor(script)
+                : script.kind === "local-powershell"
+                  ? capabilities.powershell
+                  : capabilities.bash) && shortcutReady(script, shortcutValues(script, cache)),
+          })),
+        );
+      },
+    },
+    {
+      method: "GET",
       segments: ["api", "automation", "state"],
       handler({ req }) {
         assertRead(req);
@@ -147,6 +215,9 @@ export function automationRoutes(
           targets,
           runs,
           envCache: visibleCache(),
+          savedSecrets: Object.fromEntries(
+            scripts.map((script) => [script.id, savedNames(script)]),
+          ),
           capabilities: manager.capabilities(),
           maxConcurrent: deps.maxConcurrent ?? 8,
         });
@@ -166,10 +237,19 @@ export function automationRoutes(
       segments: ["api", "automation", "scripts", ":id"],
       async handler({ req, params }) {
         assertWrite(req, WRITE_ACTION);
-        const { revision, draft } = await scriptDraftBody(req, true);
-        return jsonResult({
-          script: store.updateScript(params.id ?? "", revision, draft),
-        });
+        const { revision, draft, keepSavedEnvironment } = await scriptDraftBody(req, true);
+        const id = params.id ?? "";
+        const previous = keepSavedEnvironment ? store.requireScript(id) : null;
+        const script = store.updateScript(id, revision, draft);
+        if (!previous) return jsonResult({ script });
+        let savedEnvironment: ReturnType<AutomationSecretEnv["preserveScriptUpdate"]> | "failed";
+        try {
+          savedEnvironment = secretEnv.preserveScriptUpdate(previous, script, targetFor(previous));
+        } catch {
+          // The registry was updated; distinguish an environment migration error from a failed edit.
+          savedEnvironment = "failed";
+        }
+        return jsonResult({ script, savedEnvironment });
       },
     },
     {
@@ -178,6 +258,7 @@ export function automationRoutes(
       handler({ req, params, url }) {
         assertWrite(req, WRITE_ACTION);
         store.deleteScript(params.id ?? "", queryRevision(url.searchParams.get("revision")));
+        secretEnv.clear(params.id ?? "");
         return jsonResult({ ok: true });
       },
     },
@@ -263,6 +344,29 @@ export function automationRoutes(
       },
     },
     {
+      method: "PUT",
+      segments: ["api", "automation", "scripts", ":id", "environment"],
+      async handler({ req, params }) {
+        assertWrite(req, WRITE_ACTION);
+        const body = await readJsonBody(req, 32 * 1024);
+        if (
+          !isRecord(body) ||
+          Object.keys(body).some((k) => !["revision", "values"].includes(k)) ||
+          !isRecord(body.values)
+        )
+          throw new AppError(400, "环境请求仅接受 revision 与 values");
+        const script = store.requireScript(params.id ?? "");
+        if (readBodyRevision(body) !== script.revision) throw new AppError(409, "脚本版本已变化");
+        const selected = checkedSecrets(script, body.values);
+        const values = Object.keys(body.values).length
+          ? { ...secretEnv.read(script, targetFor(script)), ...selected }
+          : {};
+        store.ensureRuntimeDirs();
+        secretEnv.save(script, targetFor(script), values);
+        return jsonResult({ savedSecrets: Object.keys(values) });
+      },
+    },
+    {
       method: "POST",
       segments: ["api", "automation", "runs"],
       async handler({ req }) {
@@ -270,7 +374,17 @@ export function automationRoutes(
         const body = await readJsonBody(req, 32 * 1024);
         if (
           !isRecord(body) ||
-          Object.keys(body).some((key) => !["scriptId", "values", "revision"].includes(key))
+          Object.keys(body).some(
+            (key) =>
+              ![
+                "scriptId",
+                "values",
+                "revision",
+                "useSavedSecrets",
+                "rememberSecrets",
+                "quick",
+              ].includes(key),
+          )
         ) {
           throw new AppError(
             400,
@@ -284,8 +398,48 @@ export function automationRoutes(
         ) {
           throw new AppError(409, "脚本版本已变化，请重新核对后执行");
         }
-        const run = manager.start(body.scriptId, body.values);
-        rememberEnv(store.requireScript(body.scriptId), isRecord(body.values) ? body.values : {});
+        const script = store.requireScript(body.scriptId);
+        if (
+          !isRecord(body.values) ||
+          [body.useSavedSecrets, body.rememberSecrets, body.quick].some(
+            (v) => v !== undefined && typeof v !== "boolean",
+          )
+        )
+          throw new AppError(400, "运行参数无效");
+        if (body.quick) {
+          if (
+            body.revision === undefined ||
+            body.rememberSecrets ||
+            Object.keys(body.values).length
+          )
+            throw new AppError(400, "快捷运行只使用此版本的已保存参数或默认值");
+          const preset = shortcutValues(script, visibleCache());
+          if (!shortcutReady(script, preset))
+            throw new AppError(409, "已保存参数不可用，请打开脚本补充或核对后运行");
+          if (
+            store.list().runs.some((run) => run.scriptId === script.id && run.state === "running")
+          )
+            throw new AppError(409, "该脚本正在运行，请查看运行记录");
+          const values = { ...secretEnv.read(script, targetFor(script)), ...preset };
+          return jsonResult({ run: manager.start(script.id, values) }, 202);
+        }
+        const values = {
+          ...(body.useSavedSecrets ? secretEnv.read(script, targetFor(script)) : {}),
+          ...body.values,
+        };
+        if (body.rememberSecrets) {
+          const checked = validateAutomationValues(script, values);
+          if (!checked.ok) throw new AppError(400, "运行参数缺失或无效");
+          const selected = Object.fromEntries(
+            script.params
+              .filter((p) => p.secret && checked.values[p.name])
+              .map((p) => [p.name, checked.values[p.name] ?? ""]),
+          );
+          store.ensureRuntimeDirs();
+          secretEnv.save(script, targetFor(script), selected);
+        }
+        const run = manager.start(body.scriptId, values);
+        rememberEnv(script, values);
         return jsonResult({ run }, 202);
       },
     },

@@ -93,14 +93,25 @@ export async function automation(
         requireInput(typeof id === "string" && SCRIPT_ID_RE.test(id), "无效脚本 ID");
         revision(rev);
       } else requireInput(id === undefined && rev === undefined, "登记时无需 ID 或版本号");
-      const checked = validateScriptDraft(draft, state.targets);
+      const { keepSavedEnvironment, ...definition } = draft;
+      requireInput(
+        keepSavedEnvironment === undefined || (update && typeof keepSavedEnvironment === "boolean"),
+        "keepSavedEnvironment 仅用于更新且须为布尔值",
+      );
+      const checked = validateScriptDraft(definition, state.targets);
       requireInput(checked.ok, "脚本定义无效，请核对步骤、参数和提取字段");
-      const { script } = await call<{ script: AutomationScript }>(
+      const { script, savedEnvironment } = await call<{
+        script: AutomationScript;
+        savedEnvironment?: "preserved" | "not-saved" | "incompatible" | "failed";
+      }>(
         update ? "scripts/" + id : "scripts",
         update ? "PUT" : "POST",
-        update ? { ...checked.value, revision: rev } : checked.value,
+        update ? { ...checked.value, revision: rev, keepSavedEnvironment } : checked.value,
       );
-      return summary(script);
+      return {
+        ...summary(script),
+        ...(keepSavedEnvironment ? { savedEnvironment: savedEnvironment ?? "failed" } : {}),
+      };
     }
     case "target-register":
     case "target-update": {

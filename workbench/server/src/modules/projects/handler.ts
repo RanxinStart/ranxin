@@ -1,5 +1,6 @@
 import { DEV_API_PORT, DEV_UI_PORT } from "../../../../shared/ports.ts";
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, param, type RequestContext, readJsonBody } from "../../router.ts";
@@ -52,7 +53,7 @@ export function artifactRemovalHandler(
 ) {
   return async (ctx: RequestContext) => {
     const { origin, host } = ctx.req.headers;
-    const port = ctx.req.socket.localPort;
+    const port = requestPort(ctx.req);
     const allowedPorts = port === DEV_API_PORT ? [port, DEV_UI_PORT] : [port];
     if (
       !host ||

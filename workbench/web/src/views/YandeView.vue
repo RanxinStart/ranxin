@@ -9,8 +9,8 @@ import {
   Search,
   X,
 } from "@lucide/vue";
-import { type GalleryPost, galleryLimits } from "@shared/yande";
-import { useElementSize, useEventListener, useTimeoutFn } from "@vueuse/core";
+import { type GalleryPost, galleryLimits, thumbnailBatchSize } from "@shared/yande";
+import { useElementSize, useEventListener } from "@vueuse/core";
 import { computed, inject, nextTick, onScopeDispose, type Ref, ref, shallowRef, watch } from "vue";
 import { client, errorMessage } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
@@ -80,8 +80,10 @@ const selection = computed(() =>
 );
 const busy = ref(false);
 const error = ref("");
-const end = ref(0);
 const failed = ref(new Set<number>());
+const recovered = ref(new Map<number, string>());
+const retrying = ref(false);
+let thumbnails = new AbortController();
 const loaded = ref(0);
 const generation = ref(0);
 let queue = thumbnailQueue([]);
@@ -93,35 +95,63 @@ const canNext = computed(
       ? page.value * limit.value < matching.value.length
       : page.value < 10000 && posts.value.length === limit.value),
 );
-const { start: armDeadline, stop: stopDeadline } = useTimeoutFn(
-  () => {
-    for (const index of queue.unfinished) finish(index, false);
-  },
-  30000,
-  { immediate: false },
-);
-
-function finish(index: number, ok: boolean) {
-  if (!ok) failed.value.add(index);
-  const next = queue.settle(index);
+function advance(next: number) {
   loaded.value = next - queue.waiting;
-  if (next !== end.value) {
-    end.value = next;
-    armDeadline();
+  if (queue.waiting) void recoverBatch();
+}
+
+async function recoverBatch(manual = false) {
+  if (retrying.value) return;
+  const { signal } = thumbnails;
+  const indices = [...(manual ? failed.value : queue.unfinished)];
+  retrying.value = true;
+  let next = loaded.value;
+  for (let offset = 0; offset < indices.length; offset += thumbnailBatchSize) {
+    const batch = indices.slice(offset, offset + thumbnailBatchSize);
+    let images: string[] = [];
+    try {
+      const response = await client.post<string[]>(
+        "/yande/thumbnails",
+        batch.map((i) => posts.value[i]?.thumb),
+        { signal, headers: { "x-ranxin-action": "yande" }, timeout: 35000 },
+      );
+      if (Array.isArray(response.data)) images = response.data;
+    } catch (e) {
+      if (!signal.aborted && (e as { response?: { status: number } }).response?.status === 404)
+        notify("请保存当前工作并重开工作台，启用缩略图接口", true);
+    }
+    if (signal.aborted) return;
+    for (const [j, i] of batch.entries()) {
+      const src = images[j];
+      if (src?.startsWith("data:image/")) {
+        recovered.value.set(i, src);
+        failed.value.delete(i);
+      } else {
+        recovered.value.delete(i);
+        failed.value.add(i);
+      }
+      if (!manual) next = queue.settle(i);
+    }
   }
-  if (!queue.waiting) stopDeadline();
+  retrying.value = false;
+  if (!manual) advance(next);
+}
+
+function failThumbnail(event: Event, index: number) {
+  if ((event.target as HTMLImageElement).isConnected) failed.value.add(index);
 }
 
 function showPosts(data: GalleryPost[]) {
-  stopDeadline();
+  thumbnails.abort();
+  thumbnails = new AbortController();
+  retrying.value = false;
+  recovered.value.clear();
   generation.value++;
   hovered.value = undefined;
   failed.value.clear();
   posts.value = data;
   queue = thumbnailQueue(data);
-  end.value = queue.first;
-  loaded.value = end.value - queue.waiting;
-  if (queue.waiting) armDeadline();
+  advance(queue.first);
 }
 function showFavorites() {
   page.value = Math.min(page.value, Math.max(1, Math.ceil(matching.value.length / limit.value)));
@@ -209,7 +239,6 @@ async function switchMode(local: boolean) {
 
 async function load(number: number) {
   request?.abort();
-  stopDeadline();
   const current = new AbortController();
   request = current;
   selected.value = null;
@@ -270,7 +299,7 @@ watch(
 );
 onScopeDispose(() => {
   request?.abort();
-  stopDeadline();
+  thumbnails.abort();
 });
 </script>
 
@@ -412,15 +441,14 @@ onScopeDispose(() => {
                   >查看作品 #{{ post.id }}</span
                 >
                 <img
-                  v-else-if="i < end"
-                  :src="post.thumb"
+                  v-else-if="recovered.has(i)"
+                  :src="recovered.get(i)"
                   loading="eager"
                   decoding="async"
                   referrerpolicy="no-referrer"
                   alt=""
                   class="absolute inset-0 size-full object-cover object-[50%_36%] motion-safe:transition-transform group-hover:scale-105"
-                  @load="finish(i, true)"
-                  @error="finish(i, false)"
+                  @error="failThumbnail($event, i)"
                 >
                 <span
                   class="absolute inset-x-0 bottom-0 flex justify-between bg-linear-to-t from-black/75 px-2 pt-5 pb-1.5 text-xs text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -453,10 +481,17 @@ onScopeDispose(() => {
                   ? `缩略图 ${loaded} / ${posts.length}`
                   : `本页 ${posts.length} 张`
           }}
-          <span v-if="failed.size"> · {{ failed.size }} 张缩略图加载失败</span>
+          <span v-if="retrying"> · 正在加载缩略图</span>
+          <span v-else-if="failed.size"> · {{ failed.size }} 张缩略图加载失败</span>
           <span v-if="tags"> · {{ tags }}</span>
         </span>
         <div class="flex items-center gap-1">
+          <AppButton
+            v-if="failed.size && !retrying && loaded === posts.length"
+            size="sm"
+            @click="recoverBatch(true)"
+            >重试失败图片</AppButton
+          >
           <AppButton
             size="sm"
             variant="ghost"
@@ -480,6 +515,8 @@ onScopeDispose(() => {
     <YandeViewer
       v-if="selected !== null && selection"
       :post="selection"
+      :posts="posts"
+      :thumbnail="recovered.get(selected)"
       :count="posts.length"
       :index="selected"
       :favorite="ids.has(selection.id)"

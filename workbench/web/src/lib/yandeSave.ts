@@ -16,11 +16,18 @@ export const defaultSaveOptions: SaveOptions = {
   format: "original",
   quality: 80,
   keepSmaller: true,
-  pattern: "{YYYY}{MM}{DD}_{name}",
+  pattern: "yande_{id}",
   regex: "",
   flags: "g",
   replacement: "",
 };
+
+// 仅迁移原先未自定义的默认命名，保留用户另设的模板与正则。
+export function migrateSaveOptions(settings: SaveOptions): SaveOptions {
+  return settings.pattern === "{YYYY}{MM}{DD}_{name}" && !settings.regex
+    ? { ...settings, pattern: defaultSaveOptions.pattern }
+    : settings;
+}
 
 export function imageName(target: SaveTarget, settings: SaveOptions, now = new Date()) {
   const raw = new URL(target.url).pathname.split("/").pop() || "image";

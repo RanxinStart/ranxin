@@ -25,6 +25,7 @@ import type { DesktopPosition } from "@/lib/desktopPosition";
 import { usePreference } from "@/lib/desktopPreferences";
 import { projectSites } from "@/lib/projectSites";
 import { renderPrompt } from "@/lib/promptTemplates";
+import { useWorkspaceRefresh } from "@/lib/refreshWorkspace";
 import type { ProjectMap } from "@/types/map";
 
 const CopyInstruction = defineAsyncComponent(
@@ -52,6 +53,7 @@ watch([art, portrait], () => {
 function toggleIllustration() {
   art.value = !art.value;
 }
+const { refresh, refreshing } = useWorkspaceRefresh();
 const desktopMenu = computed(() => [
   {
     id: "settings",
@@ -86,9 +88,8 @@ const desktopMenu = computed(() => [
     label: "刷新界面…",
     icon: RefreshCw,
     separatorBefore: true,
-    select: () => {
-      if (window.confirm("刷新工作台界面？未保存的页面编辑会丢失。")) window.location.reload();
-    },
+    disabled: refreshing.value,
+    select: () => void refresh(),
   },
 ]);
 const now = useNow({ scheduler: (update) => useIntervalFn(update, 30000) });

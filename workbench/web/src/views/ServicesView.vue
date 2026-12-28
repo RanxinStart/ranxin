@@ -43,6 +43,7 @@ import {
   useServices,
   withDesktopEndpoint,
 } from "@/components/services/api";
+import OnlineMonitor from "@/components/services/OnlineMonitor.vue";
 import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
@@ -54,6 +55,17 @@ import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 const { data, last, offline, refresh, perform } = useServices();
 const project = inject<Ref<string>>("v5Project", ref(""));
 const route = useRoute();
+const online = ref(false);
+const onlineTarget = computed(() =>
+  typeof route.query.online === "string" ? route.query.online : undefined,
+);
+watch(
+  [onlineTarget, () => route.query.activity],
+  ([target]) => {
+    online.value = !!target;
+  },
+  { immediate: true },
+);
 const root = ref<HTMLElement>(),
   inspector = ref<HTMLElement>();
 const { width } = useElementSize(root);
@@ -407,7 +419,8 @@ function serviceAddress(port: number | undefined) {
 </script>
 <template>
   <div ref="root" class="h-full w-full min-w-0 bg-paper">
-    <AppWorkspace label="本地服务" :scroll="false">
+    <OnlineMonitor v-if="online" :target="onlineTarget" @back="online = false" />
+    <AppWorkspace v-else label="本地服务" :scroll="false">
       <template #toolbar>
         <div class="segmented shrink-0">
           <AppButton
@@ -425,6 +438,8 @@ function serviceAddress(port: number | undefined) {
             }}</span>
           </AppButton>
         </div>
+
+        <AppButton variant="ghost" size="sm" @click="online = true">线上监控</AppButton>
 
         <button
           v-if="project && !external"

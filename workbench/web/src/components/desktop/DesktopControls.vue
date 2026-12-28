@@ -14,6 +14,7 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, onMounted, ref, watch } from "vue";
 import { type DesktopPosition, desktopPositions } from "@/lib/desktopPosition";
+import { useWorkspaceRefresh } from "@/lib/refreshWorkspace";
 import { useRuntimeVersionState } from "@/lib/runtimeVersionState";
 import { versionStatus } from "@/lib/runtimeVersions";
 
@@ -45,10 +46,7 @@ watch(visible, (value) => {
   if (value === "visible") void checkVersion();
 });
 useIntervalFn(checkVersion, 60_000);
-function reloadPage() {
-  open.value = false;
-  window.location.reload();
-}
+const { refresh, refreshing, refreshMessage, refreshFailed, dismiss } = useWorkspaceRefresh();
 async function runNative(action: NativeAction) {
   if (!props.native) return;
   try {
@@ -153,13 +151,15 @@ function focusApp() {
               type="button"
               data-refresh-workspace
               class="flex min-h-10 w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-accent-soft"
-              @click="reloadPage"
+              @click="refresh"
+              :disabled="refreshing"
+              :aria-busy="refreshing"
             >
               <RefreshCw :size="15" class="mt-0.5 shrink-0 text-ink-soft" aria-hidden="true" />
               <span class="min-w-0">
                 <span class="block text-xs font-medium">刷新界面</span>
                 <span class="mt-0.5 block text-[11px] leading-4 text-ink-soft"
-                  >不退出工作台，未保存的页面编辑会丢失。</span
+                  >按需更新后端，不退出工作台；请先保存当前编辑。</span
                 >
               </span>
             </button>
@@ -218,4 +218,23 @@ function focusApp() {
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>
+  <Teleport to="body">
+    <div
+      v-if="refreshMessage"
+      :role="refreshFailed ? 'alert' : 'status'"
+      class="fixed bottom-24 left-1/2 z-[1200] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-xl border border-line bg-surface/95 px-4 py-3 text-sm text-ink shadow-xl backdrop-blur-xl"
+    >
+      <RefreshCw v-if="refreshing" :size="16" class="shrink-0 animate-spin" aria-hidden="true" />
+      <span>{{ refreshMessage }}</span>
+      <button
+        v-if="!refreshing"
+        type="button"
+        aria-label="关闭提示"
+        class="grid size-7 shrink-0 place-items-center rounded-lg hover:bg-accent-soft"
+        @click="dismiss"
+      >
+        <X :size="16" aria-hidden="true" />
+      </button>
+    </div>
+  </Teleport>
 </template>

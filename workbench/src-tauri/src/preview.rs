@@ -120,6 +120,9 @@ fn install_filter(
                     let mut uri = Default::default();
                     request.Uri(&mut uri).ok()?;
                     let url = Url::parse(&take_pwstr(uri)).ok()?;
+                    if url.origin() == expected.origin() && !super::verified_service() {
+                        return Some(false);
+                    }
                     let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
                     args.ResourceContext(&mut context).ok()?;
                     Some(allowed_request(

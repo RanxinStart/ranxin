@@ -2,6 +2,8 @@
 import { ChevronRight, GitBranch, Server, Sparkles } from "@lucide/vue";
 import { useDocumentVisibility, useEventListener, useIntervalFn, useNow } from "@vueuse/core";
 import { computed, inject, type Ref, ref, watch } from "vue";
+import DeskOnlineActivity from "@/components/desktop/DeskOnlineActivity.vue";
+import DeskScriptActivity from "@/components/desktop/DeskScriptActivity.vue";
 import { fault, labels, status, useServices } from "@/components/services/api";
 import { useTaskActivity } from "@/composables/useTaskActivity";
 import { useWindowCommands } from "@/composables/useWindowCommands";
@@ -167,6 +169,12 @@ const highlights = computed(() => {
           </p>
         </template>
       </article>
+    </div>
+    <div
+      class="mt-2 grid divide-y divide-ink/10 rounded-2xl border border-surface/70 bg-surface/55 px-3 shadow-[0_6px_32px_#36335e08] backdrop-blur-md @min-[480px]:grid-cols-2 @min-[480px]:divide-x @min-[480px]:divide-y-0 @min-[480px]:px-0"
+    >
+      <DeskScriptActivity />
+      <DeskOnlineActivity />
     </div>
   </section>
 </template>

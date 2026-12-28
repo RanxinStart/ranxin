@@ -45,7 +45,7 @@ test("compact dimensions fit the current desktop without leaving the title bar o
   ).toMatchObject({ x: 140, y: 130, w: 720, h: 480 });
   expect(
     compactWindowPatch({ x: -60, y: 700 }, { w: 720, h: 480 }, { w: 420, h: 300 }),
-  ).toMatchObject({ x: 0, y: 0, w: 420, h: 300 });
+  ).toMatchObject({ x: 0, y: 0, w: 396, h: 300 });
 });
 
 test("a changed viewport keeps title bars reachable without overwriting saved geometry", () => {
@@ -53,8 +53,8 @@ test("a changed viewport keeps title bars reachable without overwriting saved ge
   expect(visibleWindowBox(frame, { w: 1000, h: 600 })).toEqual({
     x: 888,
     y: 552,
-    w: 1000,
-    h: 600,
+    w: 976,
+    h: 800,
   });
   expect(visibleWindowBox(frame, { w: 2600, h: 1600 })).toEqual(frame);
   const partlyOffscreen = { x: -120, y: 10, w: 600, h: 520 };
@@ -116,7 +116,21 @@ test("first open uses available width and height for ultrawide, portrait and com
   expect(wide.w).toBe(1960);
   expect(portrait.h).toBe(1120);
   expect(portrait.y).toBeGreaterThan(0);
-  expect(small).toEqual({ x: 0, y: 0, w: 800, h: 512 });
+  expect(small).toEqual({ x: 0, y: 0, w: 776, h: 512 });
+});
+
+test("resizing a free window limits its width and preserves height beyond the workspace", () => {
+  const start = { x: 0, y: 0, w: 800, h: 500 };
+  const screen = { w: 1200, h: 800 };
+  const resized = resizeWindowBox(start, "se", { x: 1500, y: 1500 }, screen);
+  expect(resized).toEqual({
+    x: 0,
+    y: 0,
+    w: 1176,
+    h: 2000,
+  });
+  expect(visibleWindowBox(resized, screen)).toEqual(resized);
+  expect(resizeWindowBox(resized, "e", { x: -100, y: 0 }, screen).h).toBe(2000);
 });
 
 const display = { w: 1401, h: 900 };

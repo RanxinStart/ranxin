@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ChevronRight, Copy, FileCheck2, ListPlus, PencilLine } from "@lucide/vue";
+import { useIntervalFn, useNow } from "@vueuse/core";
+import { DialogContent, DialogDescription, DialogOverlay, DialogRoot, DialogTitle } from "reka-ui";
 import type { Component } from "vue";
 import { computed, ref, watch } from "vue";
-import { errorMessage, fetchUserTaskInput } from "@/api";
+import { closeExpiredQueueTask, errorMessage, fetchUserTaskInput } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
-import { editableUserTask } from "@/lib/aiTasks";
+import { useTaskActivity } from "@/composables/useTaskActivity";
+import { editableUserTask, leaseExpired } from "@/lib/aiTasks";
 import { formatDateTime } from "@/lib/format";
 import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
 
@@ -45,6 +48,54 @@ watch(
 );
 const canEdit = computed(() => editableUserTask(props.task));
 const canFollowup = computed(() => props.task.status === "done" && !!props.task.displayName);
+const now = useNow({ scheduler: (update) => useIntervalFn(update, 1000) });
+const canCloseExpired = computed(() => leaseExpired(props.task, now.value.getTime()));
+const { refreshActivity } = useTaskActivity();
+const manualAction = ref<{
+  id: string;
+  title: string;
+  status: "done" | "cancelled";
+  updatedAt: string;
+}>();
+const manualBusy = ref(false);
+const manualError = ref("");
+// 在打开确认框时冻结目标与版本，避免后台刷新或切换选中项后误操作。
+function requestManual(status: "done" | "cancelled") {
+  if (!canCloseExpired.value || manualBusy.value || props.busy) return;
+  manualError.value = "";
+  manualAction.value = {
+    id: props.task.id,
+    title: props.task.displayName || props.task.id,
+    status,
+    updatedAt: props.task.updatedAt,
+  };
+}
+function dismissManual() {
+  if (!manualBusy.value) manualAction.value = undefined;
+}
+watch(
+  () => props.task.id,
+  () => {
+    dismissManual();
+    manualError.value = "";
+  },
+);
+async function submitManual() {
+  const action = manualAction.value;
+  if (!action || manualBusy.value) return;
+  manualBusy.value = true;
+  manualError.value = "";
+  try {
+    await closeExpiredQueueTask(action.id, action.status, action.updatedAt);
+    manualAction.value = undefined;
+  } catch (caught) {
+    manualAction.value = undefined;
+    manualError.value = errorMessage(caught);
+  } finally {
+    manualBusy.value = false;
+    await refreshActivity();
+  }
+}
 
 const copyState = ref<"idle" | "ok" | "error">("idle");
 const cancelCommand = computed(() => {
@@ -92,7 +143,7 @@ async function copyCancel() {
       <p v-if="task.conflicts.length" class="mt-2 break-all text-ochre">
         正在等待 · {{ task.conflicts.join("、") }}
       </p>
-      <div v-if="canEdit || canFollowup" class="mt-2 flex flex-wrap gap-2">
+      <div v-if="canEdit || canFollowup || canCloseExpired" class="mt-2 flex flex-wrap gap-2">
         <AppButton v-if="canEdit" size="sm" variant="secondary" @click="emit('edit', task.id)">
           <PencilLine :size="14" aria-hidden="true" />
           编辑需求
@@ -106,7 +157,33 @@ async function copyCancel() {
           <ListPlus :size="14" aria-hidden="true" />
           创建后续草稿
         </AppButton>
+        <AppButton
+          v-if="canCloseExpired"
+          size="sm"
+          variant="secondary"
+          :disabled="busy || manualBusy"
+          @click="requestManual('done')"
+        >
+          手动完成
+        </AppButton>
+        <AppButton
+          v-if="canCloseExpired"
+          size="sm"
+          variant="danger"
+          :disabled="busy || manualBusy"
+          @click="requestManual('cancelled')"
+        >
+          手动取消
+        </AppButton>
       </div>
+      <p v-if="canCloseExpired" class="mt-2 text-xs text-ink-soft">
+        租约已到期。手动关闭仅更新任务状态，不代表代码验证通过。
+      </p>
+      <p v-if="manualError" class="mt-2 text-xs text-ochre" role="alert">{{ manualError }}</p>
+      <p v-if="task.manualClosure" class="mt-2 text-xs text-ink-soft">
+        {{ task.status === "done" ? "用户手动标记完成" : "用户手动取消" }} ·
+        原因：租约到期。此操作不产生验证记录。
+      </p>
     </div>
     <section v-if="task.source === 'user'" class="space-y-1.5">
       <h3 class="text-xs font-semibold text-ink-soft">输入</h3>
@@ -175,6 +252,47 @@ async function copyCancel() {
         <ChevronRight :size="14" aria-hidden="true" />
       </AppButton>
     </div>
+    <DialogRoot
+      :open="!!manualAction"
+      @update:open="
+        (open) => {
+          if (!open) dismissManual();
+        }
+      "
+    >
+      <DialogOverlay class="pointer-events-auto fixed inset-0 z-80 bg-black/35" />
+      <DialogContent
+        class="pointer-events-auto fixed inset-0 z-81 m-auto flex h-fit max-h-[calc(100%-1rem)] w-[calc(100%-1rem)] max-w-sm flex-col gap-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-ink shadow-2xl focus:outline-none"
+        @interact-outside.prevent
+        @escape-key-down="
+          (event) => {
+            event.preventDefault();
+            dismissManual();
+          }
+        "
+      >
+        <DialogTitle class="font-semibold">{{
+          manualAction?.status === "done" ? "确认手动完成" : "确认手动取消"
+        }}</DialogTitle>
+        <DialogDescription class="break-words text-sm text-ink-soft">
+          {{ manualAction?.title }}
+          的租约已经到期。关闭后旧执行者无法续期或完成，原分配和历史记录将保留。此操作不代表任务已经验证通过。
+        </DialogDescription>
+        <div class="flex flex-wrap justify-end gap-2">
+          <AppButton size="sm" variant="secondary" :disabled="manualBusy" @click="dismissManual"
+            >返回</AppButton
+          >
+          <AppButton
+            size="sm"
+            :variant="manualAction?.status === 'done' ? 'primary' : 'danger'"
+            :busy="manualBusy"
+            @click="submitManual"
+          >
+            {{ manualAction?.status === "done" ? "确认完成" : "确认取消" }}
+          </AppButton>
+        </div>
+      </DialogContent>
+    </DialogRoot>
     <div v-if="cancelCommand" class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
       <AppButton size="sm" variant="ghost" @click="copyCancel">
         <Copy :size="14" aria-hidden="true" />

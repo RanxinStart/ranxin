@@ -23,7 +23,7 @@ const front = {
 const back = {
   unknown: "后端版本信息不足，无法判断。",
   current: "后端运行版本与工作区源码一致。",
-  "restart-service": "后端源码已变化。如要生效，只重启工作台 Bun 服务。",
+  "restart-service": "后端源码已变化。刷新界面时将按需更新 Bun 后端。",
   reopen: "后端源码已变化。如要生效，重开工作台，无需重编 EXE。",
 };
 function describe(source?: string, time?: string) {

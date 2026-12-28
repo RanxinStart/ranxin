@@ -7,6 +7,7 @@ import { stripVTControlCharacters } from "node:util";
 import { commandEnv, commands, type Step, validCwd } from "../../../../../scripts/engineering.mts";
 import { WORKBENCH_APP_PORTS } from "../../../../shared/ports.ts";
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
@@ -131,7 +132,11 @@ function execute(root: string, step: Step, job: Job) {
     });
   });
 }
-export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route[] {
+export function jobsRoutes(
+  config: WorkbenchConfig,
+  signal?: AbortSignal,
+  trackBusy?: (check: () => boolean) => void,
+): Route[] {
   const root = config.repositoryRoot;
   let stopEpoch = 0;
   const registry = catalog(root, config.servicesBase);
@@ -140,6 +145,7 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
   const jobs: Job[] = [];
   const pending: { job: Job; steps: Step[] }[] = [];
   let running = false;
+  trackBusy?.(() => running || pending.length > 0 || dev.active().length > 0 || lifecycle.isBusy());
   async function drain() {
     if (running) return;
     running = true;
@@ -214,7 +220,7 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
                     label: "HTTP 健康检查",
                     url: row.url ?? "",
                   },
-                  req.socket.localPort ?? config.port,
+                  requestPort(req) ?? config.port,
                 );
                 return {
                   dir: row.id,
@@ -286,7 +292,7 @@ export function jobsRoutes(config: WorkbenchConfig, signal?: AbortSignal): Route
           return jsonResult({ ok: true }, 202);
         }
         if (action === "add") {
-          if (input.kind === "health") localUrl(input.url, req.socket.localPort ?? config.port);
+          if (input.kind === "health") localUrl(input.url, requestPort(req) ?? config.port);
           const row = registry.add(input);
           dev.record(row.id, "已登记服务");
           return jsonResult(row);

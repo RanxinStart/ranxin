@@ -3,6 +3,7 @@ import { createServer, type RequestListener, type Server } from "node:http";
 import { join, resolve, sep } from "node:path";
 import { DESKTOP_PORT } from "../../shared/ports.ts";
 import { loadConfig, type WorkbenchConfig } from "./config.ts";
+import { requestPort, setPublicPort } from "./desktop/port.ts";
 import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
 import { contentTypeOf } from "./lib/mime.ts";
@@ -19,6 +20,7 @@ import { jobsRoutes } from "./modules/jobs/mod.ts";
 import { localSkillRoutes } from "./modules/local-skills/mod.ts";
 import { localSkillSyncRoutes } from "./modules/local-skills/sync.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
+import { onlineRoutes } from "./modules/online/mod.ts";
 import { desktopModeRoutes } from "./modules/preferences/desktop-mode.ts";
 import { preferenceRoutes } from "./modules/preferences/mod.ts";
 import { promptTemplateRoutes } from "./modules/preferences/prompt-templates.ts";
@@ -81,12 +83,20 @@ function staticResult(webDist: string, pathname: string, desktop: boolean) {
   });
 }
 
+export interface WorkerBoundary {
+  token: string;
+  frozen: () => boolean;
+  trackBusy: (check: () => boolean) => void;
+  live: boolean;
+}
+
 function routesOf(
   config: WorkbenchConfig,
   signal: AbortSignal,
   reveal?: RevealFile,
   live = false,
   recycle?: RecycleFile,
+  worker?: WorkerBoundary,
 ): Route[] {
   return [
     {
@@ -94,7 +104,7 @@ function routesOf(
       segments: ["api", "health"],
       handler: () => jsonResult({ ok: true }),
     },
-    runtimeVersionRoute(config, live),
+    runtimeVersionRoute(config, live, Date.now, !!worker),
     ...preferenceRoutes(config),
     ...promptTemplateRoutes(config),
     ...desktopModeRoutes(config),
@@ -108,10 +118,11 @@ function routesOf(
     },
     ...mapRoutes(config),
     ...localSkillRoutes(config.root),
-    ...localSkillSyncRoutes(config.root, signal),
+    ...localSkillSyncRoutes(config.root, signal, undefined, undefined, worker?.trackBusy),
     ...gitRoutes(config),
-    ...jobsRoutes(config, signal),
-    ...automationRoutes(config, signal),
+    ...jobsRoutes(config, signal, worker?.trackBusy),
+    ...onlineRoutes(signal),
+    ...automationRoutes(config, signal, { trackBusy: worker?.trackBusy }),
     ...cacheRoutes(config),
     ...insightsRoutes(config),
     ...ruleRoutes(config),
@@ -126,11 +137,44 @@ export function createWorkbenchServer(
   reveal?: RevealFile,
   livePage?: RequestListener,
   recycle?: RecycleFile,
+  worker?: WorkerBoundary,
 ): Server {
   const lifetime = new AbortController();
-  const router = createRouter(routesOf(config, lifetime.signal, reveal, !!livePage, recycle));
+  const router = createRouter(
+    routesOf(config, lifetime.signal, reveal, worker?.live ?? !!livePage, recycle, worker),
+  );
+  let mutations = 0,
+    transfers = 0;
+  worker?.trackBusy(() => mutations > 0 || transfers > 0);
   const server = createServer(async (req, res) => {
+    let mutation = false;
     try {
+      if (worker) {
+        if (req.headers["x-ranxin-internal"] !== worker.token)
+          throw new AppError(403, "仅工作台入口可访问");
+        delete req.headers["x-ranxin-internal"];
+        setPublicPort(req, config.port);
+        if (
+          req.method === "GET" &&
+          (req.url?.startsWith("/files/") || req.url?.startsWith("/api/yande/preview?"))
+        ) {
+          if (worker.frozen()) throw new AppError(503, "后端正在切换，请稍后重试");
+          transfers++;
+          let complete = false;
+          const release = () => {
+            if (!complete) {
+              complete = true;
+              transfers--;
+            }
+          };
+          res.once("finish", release).once("close", release);
+        }
+        if (!["GET", "HEAD", "OPTIONS"].includes(req.method ?? "")) {
+          if (worker.frozen()) throw new AppError(503, "后端正在切换，请稍后重试");
+          mutation = true;
+          mutations++;
+        }
+      }
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       if (url.pathname.startsWith("/api/")) {
         if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")) {
@@ -169,7 +213,7 @@ export function createWorkbenchServer(
         sendResult(
           req,
           res,
-          staticResult(config.webDist, url.pathname, req.socket.localPort === DESKTOP_PORT),
+          staticResult(config.webDist, url.pathname, requestPort(req) === DESKTOP_PORT),
         );
         return;
       }
@@ -188,6 +232,8 @@ export function createWorkbenchServer(
       } else {
         res.destroy();
       }
+    } finally {
+      if (mutation) mutations--;
     }
   });
   server.once("close", () => lifetime.abort());

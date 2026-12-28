@@ -5,10 +5,18 @@ import type {
   AutomationScript,
   AutomationTarget,
 } from "@shared/automation";
+import { redactText, secretVariants } from "@shared/automation";
 import { useIntervalFn } from "@vueuse/core";
+import { isAxiosError } from "axios";
 import { computed, inject, onScopeDispose, type Ref, ref, watch } from "vue";
 import { errorMessage } from "@/api";
-import { fetchAutomationRunApi, fetchAutomationState } from "@/apiAutomation";
+import {
+  fetchAutomationRunApi,
+  fetchAutomationState,
+  saveAutomationEnvironment,
+  startAutomationRunApi,
+  stopAutomationRunApi,
+} from "@/apiAutomation";
 import { lastEventSeq, mergeLogEvents } from "@/lib/automation";
 
 export function useAutomation() {
@@ -17,12 +25,16 @@ export function useAutomation() {
   const scripts = ref<AutomationScript[]>([]);
   const targets = ref<AutomationTarget[]>([]);
   const runs = ref<AutomationRun[]>([]);
+  const savedSecrets = ref<Record<string, string[]>>({});
 
   const capabilities = ref<AutomationCapabilities>({ powershell: false, bash: false, ssh: false });
   const maxConcurrent = ref(8);
   const loading = ref(false);
+  const submitting = ref(false);
+  const stoppingRunId = ref("");
 
   const error = ref("");
+  const startError = ref("");
 
   const selectedScriptId = ref("");
   const selectedRunId = ref("");
@@ -54,6 +66,7 @@ export function useAutomation() {
   function upsertRun(run: AutomationRun) {
     const index = runs.value.findIndex((item) => item.id === run.id);
     if (index >= 0) runs.value[index] = run;
+    else runs.value.unshift(run);
     if (viewedRun.value?.id === run.id) viewedRun.value = run;
   }
 
@@ -141,7 +154,85 @@ export function useAutomation() {
     }
   }
 
+  async function startRun(
+    script: AutomationScript,
+    values: Record<string, string>,
+    remember: boolean,
+  ) {
+    if (
+      submitting.value ||
+      runs.value.some((run) => run.scriptId === script.id && run.state === "running")
+    )
+      return null;
+    submitting.value = true;
+    startError.value = "";
+    try {
+      const run = await startAutomationRunApi(script.id, script.revision, values, true, remember);
+      // 旧的刷新请求不能覆盖刚创建的运行记录。
+      ++refreshGeneration;
+      loading.value = false;
+      upsertRun(run);
+      await openRun(run.id);
+      void refresh(true);
+      return run.id;
+    } catch (reason) {
+      const secrets = script.params
+        .filter((param) => param.secret)
+        .map((param) => values[param.name] ?? "")
+        .filter(Boolean);
+      startError.value =
+        isAxiosError(reason) && !reason.response
+          ? "未确认是否已启动，请先刷新并核对运行记录，不要直接重试。"
+          : redactText(errorMessage(reason), secretVariants(secrets));
+      return null;
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  async function stopRun(runId: string) {
+    if (stoppingRunId.value || viewedRun.value?.id !== runId || viewedRun.value.state !== "running")
+      return;
+    stoppingRunId.value = runId;
+    startError.value = "";
+    try {
+      const run = await stopAutomationRunApi(runId);
+      ++refreshGeneration;
+      // A completion SSE may arrive before the stop response; do not resurrect a completed run.
+      const current = runs.value.find((item) => item.id === runId);
+      if (current?.state === "running" || run.state !== "running") upsertRun(run);
+      await syncRun(runId);
+      void refresh(true);
+    } catch (reason) {
+      startError.value =
+        isAxiosError(reason) && !reason.response
+          ? "未确认停止请求，请刷新记录核对当前状态。"
+          : errorMessage(reason);
+    } finally {
+      stoppingRunId.value = "";
+    }
+  }
+
+  async function saveEnvironment(script: AutomationScript, values: Record<string, string>) {
+    if (submitting.value) return false;
+    submitting.value = true;
+    startError.value = "";
+    try {
+      const names = await saveAutomationEnvironment(script.id, script.revision, values);
+      ++refreshGeneration;
+      savedSecrets.value = { ...savedSecrets.value, [script.id]: names };
+      return true;
+    } catch {
+      startError.value = "加密环境保存失败，请核对版本、运行服务及存储权限。";
+      return false;
+    } finally {
+      submitting.value = false;
+      void refresh(true);
+    }
+  }
+
   function openScript(scriptId: string) {
+    startError.value = "";
     selectedScriptId.value = scriptId;
     const run = runs.value.find((item) => item.scriptId === scriptId);
     if (run) {
@@ -166,6 +257,7 @@ export function useAutomation() {
       scripts.value = state.scripts;
       targets.value = state.targets;
       runs.value = state.runs;
+      savedSecrets.value = state.savedSecrets ?? {};
 
       capabilities.value = state.capabilities;
       maxConcurrent.value = state.maxConcurrent;
@@ -234,8 +326,10 @@ export function useAutomation() {
     capabilities,
     maxConcurrent,
     loading,
+    submitting,
 
     error,
+    startError,
     selectedScriptId,
     selectedRunId,
     selectedScript,
@@ -247,6 +341,11 @@ export function useAutomation() {
     streamConnected,
 
     refresh,
+    startRun,
+    stopRun,
+    stoppingRunId,
+    savedSecrets,
+    saveEnvironment,
     openScript,
     openRun,
 

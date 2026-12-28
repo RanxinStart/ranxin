@@ -1,12 +1,6 @@
-import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import { promisify } from "node:util";
 import { type GalleryPost, galleryLimits } from "../../../../shared/yande.ts";
 import { AppError } from "../../error.ts";
+import { fetchGalleryBytes } from "./network.ts";
 
 export function queryURL(params: URLSearchParams) {
   const page = Number(params.get("page") ?? 1);
@@ -41,7 +35,7 @@ function webURL(raw: unknown, image = false) {
   }
 }
 
-// 图片只交给浏览器的 img 标签加载。预览地址与原图相同时不作为缩略图或样图下发。
+// 预览地址与原图相同时不作为缩略图或样图下发。
 function post(value: unknown): GalleryPost {
   if (!value || typeof value !== "object" || !("id" in value) || !Number.isSafeInteger(value.id)) {
     throw new AppError(502, "图集作品信息不完整");
@@ -64,17 +58,20 @@ function post(value: unknown): GalleryPost {
     thumb: preview(item.preview_url),
     sample: preview(item.sample_url),
     original,
+    fileSize:
+      typeof item.file_size === "number" &&
+      Number.isSafeInteger(item.file_size) &&
+      item.file_size > 0 &&
+      original === webURL(item.file_url, true)
+        ? item.file_size
+        : undefined,
   };
 }
 
-export function readPosts(html: string): GalleryPost[] {
-  const text = /<pre\b[^>]*>([^<]*)<\/pre>/i.exec(html)?.[1];
-  if (!text) throw new AppError(502, "Chrome 未收到图集数据，请稍后重试");
+export function readPosts(text: string): GalleryPost[] {
   let data: unknown;
   try {
-    data = JSON.parse(
-      text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"),
-    );
+    data = JSON.parse(text);
   } catch {
     throw new AppError(502, "图集数据解析失败");
   }
@@ -82,61 +79,10 @@ export function readPosts(html: string): GalleryPost[] {
   return data.map(post);
 }
 
-const run = promisify(execFile);
-
-async function removeGalleryProfile(dir: string) {
-  // Windows 上 Chrome 子进程可能在主进程退出后短暂持有文件句柄。
-  for (const wait of [200, 500, 1000, 2000]) {
-    await delay(wait);
-    try {
-      await rm(dir, { recursive: true, force: true });
-      return;
-    } catch {
-      // 等待句柄释放后重试。
-    }
-  }
-  console.warn("图集临时浏览器目录仍被占用");
-}
-
-export async function withGalleryChrome<T>(
-  runInProfile: (chrome: string, dir: string) => Promise<T>,
-) {
-  const chrome = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
-    .map((key) => process.env[key])
-    .flatMap((root) => (root ? [join(root, "Google/Chrome/Application/chrome.exe")] : []))
-    .find(existsSync);
-  if (!chrome) throw new AppError(503, "本机未找到 Google Chrome");
-  const dir = await mkdtemp(join(tmpdir(), "workbench-yande-"));
-  try {
-    return await runInProfile(chrome, dir);
-  } finally {
-    await removeGalleryProfile(dir);
-  }
-}
-
-async function fetchPosts(url: URL, signal: AbortSignal) {
-  return withGalleryChrome(async (chrome, dir) => {
-    try {
-      const { stdout } = await run(
-        chrome,
-        [
-          "--headless",
-          "--disable-extensions",
-          "--no-first-run",
-          "--no-default-browser-check",
-          "--disable-background-networking",
-          `--user-data-dir=${dir}`,
-          "--dump-dom",
-          url.href,
-        ],
-        { encoding: "utf8", windowsHide: true, timeout: 30000, maxBuffer: 4 * 1024 * 1024, signal },
-      );
-      return readPosts(stdout);
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw new AppError(502, "Chrome 查询失败或超时，请稍后重试");
-    }
-  });
+export async function fetchPosts(url: URL, lifetime: AbortSignal, fetcher = fetch) {
+  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30000)]);
+  const bytes = await fetchGalleryBytes(url.href, 4 * 1024 * 1024, signal, fetcher);
+  return readPosts(bytes.toString("utf8"));
 }
 
 export function galleryQueries(signal: AbortSignal, load = fetchPosts) {

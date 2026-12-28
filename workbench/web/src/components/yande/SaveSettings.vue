@@ -3,7 +3,7 @@ import { FolderOpen, X } from "@lucide/vue";
 import { useEventListener } from "@vueuse/core";
 import { computed, inject, onMounted, type Ref, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
-import { imageName, type SaveOptions } from "@/lib/yandeSave";
+import { defaultSaveOptions, imageName, type SaveOptions } from "@/lib/yandeSave";
 
 const props = defineProps<{
   folder?: string;
@@ -117,11 +117,19 @@ useEventListener(window, "keydown", (e) => {
           </template>
         </section>
         <section>
-          <h3>文件命名</h3>
+          <div class="flex items-center justify-between">
+            <h3>文件命名</h3>
+            <AppButton
+              size="sm"
+              variant="ghost"
+              @click="settings.pattern = defaultSaveOptions.pattern"
+              >简洁命名</AppButton
+            >
+          </div>
           <input v-model="settings.pattern" type="text" maxlength="200" aria-label="命名模板">
           <p>
-            { YYYY} { MM} { DD} 年月日 · { hh} { mm} { ss} 时分秒<br>{ name} 原名 · { id} 作品编号 ·
-            { domain} 站点
+            {{ "{YYYY} {MM} {DD}" }} 年月日 · {{ "{hh} {mm} {ss}" }} 时分秒<br>
+            {{ "{name}" }} 原名（可能含完整标签） · {{ "{id}" }} 作品编号 · {{ "{domain}" }} 站点
           </p>
           <details>
             <summary class="cursor-pointer">原文件名正则替换</summary>

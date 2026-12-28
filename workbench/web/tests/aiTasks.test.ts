@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   checkCounts,
   executionIssue,
+  leaseExpired,
   pendingUserTasks,
   queueSummary,
   recentTasks,
@@ -62,6 +63,26 @@ test("execution coverage counts failures but not absent checks, blocked tools or
     ).toBe(0);
   }
   expect(queueSummary({ tasks: [], results: [], invalid: 0 }).total).toBe(0);
+});
+
+test("手工关闭入口仅限执行中且租约已到期的任务", () => {
+  const now = Date.parse("2026-12-28T10:00:00.000Z");
+  const task: ActivityDto["tasks"][number] = {
+    id: "expired",
+    owner: "agent",
+    status: "active",
+    updatedAt: new Date(now - 7200_000).toISOString(),
+    leaseUntil: new Date(now).toISOString(),
+    pathCount: 1,
+    baseline: null,
+    checkId: null,
+    conflicts: [],
+    coverage: "none",
+  };
+  expect(leaseExpired(task, now)).toBe(true);
+  expect(leaseExpired(task, now - 1)).toBe(false);
+  expect(leaseExpired({ ...task, status: "done" }, now)).toBe(false);
+  expect(leaseExpired({ ...task, leaseUntil: null }, now)).toBe(false);
 });
 
 test("任务详情按最近更新排序，同时间保持原顺序，旧数据无有效时间放最后，不改变桌面队列", () => {

@@ -1,4 +1,5 @@
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { type Route, type RouteHandler, readJsonBody } from "../../router.ts";
@@ -10,7 +11,7 @@ export function preferenceRoutes(config: WorkbenchConfig): Route[] {
   const segments = ["api", "desktop", "preferences"];
   const handler: RouteHandler = async ({ req, method }) => {
     const headers = req.headers;
-    const host = `127.0.0.1:${req.socket.localPort}`;
+    const host = `127.0.0.1:${requestPort(req)}`;
     const writing = method === "PATCH";
     // 自定义头拒绝普通跨站请求；不开放 CORS，不把此头当身份凭证。
     if (

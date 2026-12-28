@@ -42,6 +42,7 @@ export async function activity(root: string) {
       summary: task.summary,
       source: task.source,
       readOnly: task.readOnly,
+      manualClosure: task.manualClosure,
       updatedAt: task.updatedAt,
       owner,
       status,

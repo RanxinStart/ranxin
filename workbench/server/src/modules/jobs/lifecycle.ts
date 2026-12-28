@@ -398,5 +398,5 @@ export function sczqController(
     if (!existsSync(filename(registry))) throw new AppError(404, "没有对应的服务登记");
     return sczqEnvironments(projectPath(readConfig(registry).script));
   }
-  return { id, status, execute, environments };
+  return { id, status, execute, environments, isBusy: () => checking || !!pending };
 }

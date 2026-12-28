@@ -64,6 +64,73 @@ function scalar(root: unknown, path: string) {
   return text;
 }
 
+// Only explicitly marked progress lines from the registered workflow are published.
+// The remaining stdout is reserved for structured extraction; stderr stays private.
+export function workflowProgress(line: string): string | null {
+  const prefix = "RX_PROGRESS: ";
+  const text = line.startsWith(prefix) ? line.slice(prefix.length) : "";
+  return text &&
+    text.length <= 240 &&
+    !Array.from(text).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+    ? text
+    : null;
+}
+
+// Only an explicitly marked, complete command-output line enters logs, never the final JSON.
+// Bound a line before parsing; do not truncate a potential credential into a recognizable prefix.
+export function workflowLog(line: string): string | null {
+  const prefix = "RX_LOG: ";
+  if (!line.startsWith(prefix)) return null;
+  const text = line.slice(prefix.length);
+  return text.length <= 8192 ? text : "单行输出过长，已省略";
+}
+
+export function workflowOutput(
+  onProgress: (message: string) => void,
+  capture = true,
+  onLog: (message: string) => void = () => {},
+) {
+  let pending = "";
+  let output = "";
+  let skipLine = false;
+  const max = 512 * 1024;
+  function accept(line: string, newline: boolean) {
+    const progress = workflowProgress(line.replace(/\r$/, ""));
+    const log = workflowLog(line.replace(/\r$/, ""));
+    if (progress !== null) onProgress(progress);
+    else if (log !== null) onLog(log);
+    else if (capture) output += line + (newline ? "\n" : "");
+    if (output.length > max) throw new Error("步骤输出过大");
+  }
+  return {
+    feed(text: string) {
+      if (skipLine) {
+        const index = text.indexOf("\n");
+        if (index === -1) return;
+        text = text.slice(index + 1);
+        skipLine = false;
+      }
+      pending += text;
+      let index = pending.indexOf("\n");
+      while (index !== -1) {
+        accept(pending.slice(0, index), true);
+        pending = pending.slice(index + 1);
+        index = pending.indexOf("\n");
+      }
+      if (pending.length > max) {
+        if (capture) throw new Error("步骤输出过大");
+        pending = "";
+        skipLine = true;
+      }
+    },
+    finish() {
+      if (pending) accept(pending, false);
+      pending = "";
+      return output;
+    },
+  };
+}
+
 /** Capture only declared scalar fields. A malformed result must block all later steps. */
 export function extractOutputs(
   step: AutomationStep,

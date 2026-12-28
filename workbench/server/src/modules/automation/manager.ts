@@ -28,7 +28,8 @@ import {
 import { AppError } from "../../error.ts";
 import type { HttpResult } from "../../http/response.ts";
 import { childEnvironment, type Executables, resolveExecutables } from "./executors.ts";
-import { bindInputs, extractOutputs, remoteBindings } from "./steps.ts";
+import { interactiveWorkflow } from "./pty.ts";
+import { bindInputs, extractOutputs, remoteBindings, workflowOutput } from "./steps.ts";
 import type { AutomationStore } from "./store.ts";
 
 export type SpawnLike = (
@@ -167,6 +168,7 @@ export class AutomationManager {
       throw new AppError(409, message);
     }
 
+    if (target?.pty && !script.steps) throw new AppError(400, "交互式 SSH 仅支持结构化工作流");
     this.store.ensureRuntimeDirs();
     const meta = describeAutomationTarget(script.kind, target, script.shell);
     const run: AutomationRun = {
@@ -293,7 +295,24 @@ export class AutomationManager {
         stdio: ["pipe", "pipe", "pipe"],
       });
       entry.child = child;
-      // Selected fields are the only data published from a workflow, including on failure.
+      // Publish explicitly selected progress and log lines. Unmarked output stays private.
+      const onProgress = (message: string) =>
+        this.emitClean(entry, "system", "[进度] " + message + "\n");
+      const onLog = (message: string) =>
+        this.emitClean(entry, "stdout", "[输出] " + message + "\n");
+      const collector = workflowOutput(onProgress, Boolean(step.extract?.length), onLog);
+      const interactive = target?.pty
+        ? interactiveWorkflow(child, stdinText, script.shell, onProgress, onLog)
+        : null;
+      const handshakeTimer = interactive
+        ? setTimeout(() => {
+            if (entry.child === child && !entry.finished && !interactive.acknowledged) {
+              entry.spawnError = true;
+              this.pushSystem(entry, "交互式 SSH 终端握手超时，未发送脚本");
+              this.terminate(entry);
+            }
+          }, 25000)
+        : null;
       let stdout = "";
       let overflow = false;
       const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -301,14 +320,17 @@ export class AutomationManager {
         child[stream]?.on("data", (chunk: unknown) => {
           if (entry.child !== child || entry.finished) return;
           const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+          if (interactive) {
+            if (stream === "stdout") interactive.feed(data);
+            return;
+          }
           if (!script.steps) {
             this.handleChunk(entry, stream, data);
             return;
           }
-          if (stream === "stdout" && step.extract?.length && !overflow) {
+          if (stream === "stdout" && !overflow) {
             try {
-              stdout += decoder.decode(data, { stream: true });
-              if (stdout.length > MAX_MEMORY_LOG_CHARS) overflow = true;
+              collector.feed(decoder.decode(data, { stream: true }));
             } catch {
               overflow = true;
             }
@@ -320,9 +342,25 @@ export class AutomationManager {
         this.pushSystem(entry, "进程启动或执行异常");
       });
       child.once("close", (code: number | null, signal: string | null) => {
+        if (handshakeTimer) clearTimeout(handshakeTimer);
         if (entry.child !== child || entry.finished) return;
         entry.child = null;
         this.cleanupTemp(entry);
+        if (interactive && !entry.stopRequested && !entry.timedOut) {
+          const result = interactive.result();
+          if (!result) {
+            entry.spawnError = true;
+            this.pushSystem(
+              entry,
+              interactive.acknowledged
+                ? "交互式 SSH 未返回完整退出标记"
+                : "交互式 SSH 未确认终端及关闭回显，未发送脚本",
+            );
+          } else {
+            code = result.exitCode;
+            stdout = result.output;
+          }
+        }
         if (
           script.steps &&
           code === 0 &&
@@ -333,12 +371,11 @@ export class AutomationManager {
         ) {
           try {
             if (overflow) throw new Error("步骤输出过大或编码无效");
-            const selected = extractOutputs(
-              step,
-              stdout + decoder.decode(),
-              outputs,
-              entry.variants,
-            );
+            if (!interactive) {
+              collector.feed(decoder.decode());
+              stdout = collector.finish();
+            }
+            const selected = extractOutputs(step, stdout, outputs, entry.variants);
             entry.run.results?.push(...selected);
             this.pushSystem(entry, `步骤「${step.name}」完成，展示 ${selected.length} 个结果`);
             entry.emitter.emit("run", { run: entry.run });
@@ -359,7 +396,7 @@ export class AutomationManager {
         this.finish(entry, code, signal);
       });
       child.stdin?.on("error", () => {}); // EPIPE on early exit; close collects the final status.
-      child.stdin?.end(stdinText, "utf8");
+      if (!interactive) child.stdin?.end(stdinText, "utf8");
       entry.emitter.emit("run", { run: entry.run });
     };
     try {

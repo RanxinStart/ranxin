@@ -1,5 +1,6 @@
 import type { SkillSyncState } from "../../../../shared/local-skills.ts";
 import { DESKTOP_PORT, DEV_API_PORT, DEV_UI_PORT } from "../../../../shared/ports.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { type Route, type RouteHandler, readJsonBody } from "../../router.ts";
@@ -31,8 +32,10 @@ export function localSkillSyncRoutes(
   signal: AbortSignal,
   clientOverride?: SkillSyncClient,
   hostForPort = skillSyncHost,
+  trackBusy?: (check: () => boolean) => void,
 ): Route[] {
   let state = initial();
+  trackBusy?.(() => state.status === "running");
   async function sync() {
     state = { ...initial(), status: "running" };
     try {
@@ -73,7 +76,7 @@ export function localSkillSyncRoutes(
   }
   const handler: RouteHandler = async ({ req, method }) => {
     const headers = req.headers;
-    const host = hostForPort(req.socket.localPort);
+    const host = hostForPort(requestPort(req));
     if (
       !host ||
       headers.host !== host ||

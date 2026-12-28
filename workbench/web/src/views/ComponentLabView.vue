@@ -6,6 +6,7 @@ import { computed, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { findApp } from "@/components/desktop/desktopApps";
+import ButtonDragAdjustExample from "@/components/lab/ButtonDragAdjustExample.vue";
 import ComponentUsageGraph from "@/components/lab/ComponentUsageGraph.vue";
 import ContextMenuExample from "@/components/lab/ContextMenuExample.vue";
 import NodeLinkTreeExample from "@/components/lab/NodeLinkTreeExample.vue";
@@ -29,6 +30,11 @@ const standard = {
   "components/base/AppContextMenu.vue": {
     label: "对象右键菜单",
     description: "共享的定位、键盘、禁用项与分隔线，操作本身仍由业务提供。",
+  },
+  "components/ui/ButtonDragAdjust.vue": {
+    label: "按钮拖动调整组件",
+    description:
+      "工具栏按钮平时不占滑轨空间，横拖时原位展开，松手后提交。档位、默认值、禁用和标记外观由调用方提供。",
   },
   "components/base/AppButton.vue": {
     label: "应用按钮",
@@ -261,6 +267,7 @@ function copyPath() {
           </p>
           <NodeLinkTreeExample v-if="selected.includes('NodeLink')" />
           <ContextMenuExample v-else-if="selected.endsWith('AppContextMenu.vue')" />
+          <ButtonDragAdjustExample v-else-if="selected.endsWith('ButtonDragAdjust.vue')" />
           <div
             v-else-if="selected.endsWith('AppButton.vue')"
             class="flex flex-wrap items-center gap-3 p-5"

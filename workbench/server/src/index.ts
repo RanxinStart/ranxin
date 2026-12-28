@@ -38,11 +38,17 @@ if (config.desktopProfileBase) {
   }
 }
 let vite: ViteDevServer | undefined;
-const server = createWorkbenchServer(
-  config,
-  undefined,
-  live ? (req, res) => vite?.middlewares(req, res) : undefined,
-);
+// 固定入口和前端 HMR 不跟业务进程一起退出；独立服务保持原来的启动方式。
+const server = config.desktopLaunch
+  ? await (await import("./desktop/gateway.ts")).desktopGateway(
+      config,
+      live ? (req, res) => vite?.middlewares(req, res) : undefined,
+    )
+  : createWorkbenchServer(
+      config,
+      undefined,
+      live ? (req, res) => vite?.middlewares(req, res) : undefined,
+    );
 
 // 正式桌面只由父进程启动。管道随主窗关闭或进程异常退出而断开，不按端口终止进程。
 if (desktop) {

@@ -82,7 +82,7 @@ fn browser_target(url: &Url) -> bool {
 
 #[cfg(windows)]
 fn open_browser(url: &Url) {
-    if browser_target(url) {
+    if verified_service() && browser_target(url) {
         let _ = launch_system_browser(url);
     }
 }
@@ -111,8 +111,19 @@ fn launch_system_browser(url: &Url) -> Result<(), String> {
     }
 }
 
+fn verified_service() -> bool {
+    #[cfg(all(windows, feature = "custom-protocol"))]
+    {
+        daily::verified()
+    }
+    #[cfg(not(all(windows, feature = "custom-protocol")))]
+    {
+        true
+    }
+}
 fn trusted(webview: &Webview) -> bool {
-    webview.label() == "main"
+    verified_service()
+        && webview.label() == "main"
         && webview.window().label() == "main"
         && webview.url().is_ok_and(|url| is_workbench(&url))
 }
@@ -210,7 +221,11 @@ fn run() -> Result<(), String> {
         .setup(|app| {
             #[cfg(windows)]
             app.manage(preview::Backend(BACKEND_PORT));
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
+            #[cfg(all(windows, feature = "custom-protocol"))]
+            let initial = WebviewUrl::External(Url::parse("about:blank")?);
+            #[cfg(not(all(windows, feature = "custom-protocol")))]
+            let initial = WebviewUrl::App("/".into());
+            let window = WebviewWindowBuilder::new(app, "main", initial)
                 .title("燃芯工作台")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(760.0, 520.0)
@@ -218,7 +233,9 @@ fn run() -> Result<(), String> {
                 .decorations(false)
                 .use_https_scheme(false)
                 .disable_drag_drop_handler()
-                .on_navigation(is_workbench)
+                .on_navigation(|url| {
+                    url.as_str() == "about:blank" || (verified_service() && is_workbench(url))
+                })
                 .on_new_window(move |url, _| {
                     #[cfg(windows)]
                     open_browser(&url);
@@ -233,6 +250,16 @@ fn run() -> Result<(), String> {
                     }
                 })
                 .build()?;
+            #[cfg(all(windows, feature = "custom-protocol"))]
+            {
+                let handle = app.handle().clone();
+                window.with_webview(move |platform| {
+                    if let Err(err) = daily::guard_main(platform) {
+                        eprintln!("无法初始化工作台来源检查: {err}");
+                        handle.exit(1);
+                    }
+                })?;
+            }
             #[cfg(windows)]
             switcher::attach(&window);
             #[cfg(windows)]

@@ -223,7 +223,7 @@
       "title": "本地工作台：项目入口与创作管理",
       "category": "局部工作约定",
       "categoryId": "subsystem-contexts",
-      "purpose": "约定宿主、创作资料与独立版本、检索和大屏看板、安全预览、资源确认式删除及备份。",
+      "purpose": "约定本地宿主、个人设置长期存储、项目与创作资料管理、检索看板、安全预览、备份，以及已登记脚本运行与加密凭证边界。",
       "enabled": true,
       "status": "启用，接手工作台项目或管理创作时读取",
       "associations": {
@@ -238,7 +238,7 @@
           "interaction-states",
           "rule-conflicts"
         ],
-        "reviewedSourceHash": "792cd763929d0d4abb36428505e30ec167d30e03fd2a6ca296c1965c17e32cf7"
+        "reviewedSourceHash": "1bbd6ecfe1b5af2c47a8428e6df1b4a89a6672aa66e906a3f2af6f0de8977d62"
       }
     },
     {
@@ -387,7 +387,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "18b901635abb0f13ef99f6b508d6eae78ac53c537e9760d908caf0d937d02ff6"
+        "reviewedSourceHash": "7b44a25990c0fd5a02bda58eeef08e78b8e5dec55041bd7b89ee7bd97c3599b2"
       }
     },
     {

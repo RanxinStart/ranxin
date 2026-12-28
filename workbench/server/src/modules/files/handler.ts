@@ -1,5 +1,6 @@
 import { DEV_API_PORT, DEV_UI_PORT } from "../../../../shared/ports.ts";
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { fileResult, jsonResult, textResult, videoResult } from "../../http/response.ts";
 import { param, type RequestContext, readJsonBody } from "../../router.ts";
@@ -13,7 +14,7 @@ import {
 function assertTrustedReveal(ctx: RequestContext) {
   const host = ctx.req.headers.host ?? "";
   const origin = ctx.req.headers.origin ?? "";
-  const address = ctx.req.socket.localPort;
+  const address = requestPort(ctx.req);
   const allowedHosts = [`127.0.0.1:${address}`, `localhost:${address}`];
   if (address === DEV_API_PORT) {
     allowedHosts.push(`127.0.0.1:${DEV_UI_PORT}`, `localhost:${DEV_UI_PORT}`);
@@ -109,7 +110,7 @@ export function fileHandler(config: WorkbenchConfig) {
 }
 
 function previewOrigin(ctx: RequestContext) {
-  const port = ctx.req.socket.localPort;
+  const port = requestPort(ctx.req);
   if (!port) throw new AppError(400, "本机预览端口不可用");
   return `http://127.0.0.1:${port}`;
 }

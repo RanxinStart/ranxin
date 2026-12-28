@@ -17,6 +17,7 @@ export interface AutomationTarget {
   host: string;
   port: number;
   note: string;
+  pty?: boolean;
   revision: number;
   updatedAt: string;
 }
@@ -58,7 +59,7 @@ export interface AutomationScript {
 
 export type ScriptDraft = Omit<AutomationScript, "id" | "revision" | "createdAt" | "updatedAt">;
 
-export type TargetDraft = Pick<AutomationTarget, "name" | "host" | "port" | "note">;
+export type TargetDraft = Pick<AutomationTarget, "name" | "host" | "port" | "note" | "pty">;
 
 export type AutomationRunState =
   "running" | "succeeded" | "failed" | "stopped" | "timeout" | "error";
@@ -112,6 +113,7 @@ export interface AutomationState {
   targets: AutomationTarget[];
   runs: AutomationRun[];
   envCache: Record<string, string>;
+  savedSecrets?: Record<string, string[]>;
   capabilities: AutomationCapabilities;
   maxConcurrent: number;
 }
@@ -612,7 +614,7 @@ export function validateTargetDraft(
   if (secretFieldNames.some((field) => Object.hasOwn(input, field))) {
     errors.push("连接配置不接收密码、私钥、密钥路径或命令，请使用本机 ~/.ssh/config 与 ssh-agent");
   }
-  const extra = extraKeys(input, ["name", "host", "port", "note"]);
+  const extra = extraKeys(input, ["name", "host", "port", "note", "pty"]);
   if (extra.length) errors.push(`不支持的字段：${extra.join("、")}`);
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (!name || name.length > 40 || unsafeValueChars.test(name)) {
@@ -625,17 +627,18 @@ export function validateTargetDraft(
   if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) {
     errors.push("SSH 端口须为 1–65535 的整数");
   }
+  if (input.pty !== undefined && typeof input.pty !== "boolean") errors.push("pty 须为布尔值");
   const note = input.note === undefined ? "" : input.note;
   if (!isPlainText(note, 120)) errors.push("备注须为不超过 120 字的单行文本");
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
-    value: { name, host: input.host as string, port: port as number, note: note as string },
+    value: { name, host: input.host as string, port: port as number, note: note as string, ...(input.pty === true ? { pty: true } : {}) },
   };
 }
 
 export function sshCommandArgs(
-  target: Pick<AutomationTarget, "host" | "port">,
+  target: Pick<AutomationTarget, "host" | "port" | "pty">,
   shell: RemoteShell,
 ) {
   return [
@@ -650,14 +653,13 @@ export function sshCommandArgs(
     "-o",
     "ServerAliveCountMax=3",
     ...(target.port !== 22 ? ["-p", String(target.port)] : []),
-    target.host,
-    shell === "sh" ? "sh -s" : "bash -s",
+    ...(target.pty ? ["-tt", target.host] : [target.host, shell === "sh" ? "sh -s" : "bash -s"]),
   ];
 }
 
 export function describeAutomationTarget(
   kind: AutomationKind,
-  target: Pick<AutomationTarget, "name" | "host" | "port"> | undefined,
+  target: Pick<AutomationTarget, "name" | "host" | "port" | "pty"> | undefined,
   shell: RemoteShell,
 ): { targetLabel: string; command: string } {
   if (kind === "local-powershell") {
@@ -684,6 +686,7 @@ export function isAutomationTarget(value: unknown): value is AutomationTarget {
     host: value.host,
     port: value.port,
     note: value.note,
+    pty: value.pty,
   });
   return (
     draft.ok &&
@@ -693,7 +696,7 @@ export function isAutomationTarget(value: unknown): value is AutomationTarget {
     Number.isInteger(value.revision) &&
     value.revision >= 1 &&
     typeof value.updatedAt === "string" &&
-    !hasExtra(value, ["id", "name", "host", "port", "note", "revision", "updatedAt"])
+    !hasExtra(value, ["id", "name", "host", "port", "note", "pty", "revision", "updatedAt"])
   );
 }
 

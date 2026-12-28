@@ -1,5 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import {
   emptyPrompts,
@@ -8,41 +7,77 @@ import {
   validPromptStore,
 } from "../../../../shared/prompt-templates.ts";
 import type { WorkbenchConfig } from "../../config.ts";
+import { requestPort } from "../../desktop/port.ts";
 import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import { type Route, type RouteHandler, readJsonBody } from "../../router.ts";
+import { legacyJson, migrate, withSettings } from "./database.ts";
 
 const limit = 64 * 1024;
-function state(store: PromptStore): PromptState {
-  return { store, revision: createHash("sha256").update(JSON.stringify(store)).digest("hex") };
+function state(store: PromptStore, version = 0): PromptState {
+  return {
+    store,
+    revision: version + ":" + createHash("sha256").update(JSON.stringify(store)).digest("hex"),
+  };
 }
-function profileFile(base: string, create: boolean) {
-  let directory = base;
-  for (const part of ["Ranxin", "Workbench"]) {
-    directory = join(directory, part);
-    const info = lstatSync(directory, { throwIfNoEntry: false });
-    if (!info) {
-      if (!create) return;
-      mkdirSync(directory, { mode: 0o700 });
-    } else if (!info.isDirectory() || info.isSymbolicLink()) {
-      throw new AppError(409, "提示词配置目录异常");
-    }
+
+function legacyPrompts(file: string) {
+  const data = legacyJson(file, limit);
+  if (data === undefined) return;
+  // 已移除自动化运行提示词；旧覆盖不再展示，其余个人模板原样保留。
+  if (
+    data &&
+    typeof data === "object" &&
+    "overrides" in data &&
+    data.overrides &&
+    typeof data.overrides === "object" &&
+    !Array.isArray(data.overrides)
+  ) {
+    Reflect.deleteProperty(data.overrides, "automation-run");
   }
-  return join(directory, "prompt-templates-v1.json");
+  if (!validPromptStore(data)) throw new AppError(409, "旧提示词配置异常，未覆盖原文件");
+  return data;
 }
-function read(file?: string): PromptState {
-  if (!file) return state(emptyPrompts());
-  const info = lstatSync(file, { throwIfNoEntry: false });
-  if (!info) return state(emptyPrompts());
-  try {
-    if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1 || info.size > limit)
-      throw Error("invalid file");
-    const data: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (!validPromptStore(data)) throw Error("invalid store");
-    return state(data);
-  } catch {
-    throw new AppError(409, "提示词配置异常，未覆盖原文件");
-  }
+
+function settingsPrompts(base: string, patch?: PromptState): PromptState {
+  return (
+    withSettings(base, !!patch, (db, directory) => {
+      migrate(db, "prompt-templates-v1", () => {
+        const old = legacyPrompts(join(directory, "prompt-templates-v1.json"));
+        if (old)
+          db.query("INSERT OR IGNORE INTO prompt_store(id,body,revision) VALUES (1,?,1)").run(
+            JSON.stringify(old),
+          );
+      });
+      const previous = db
+        .query<{ body: string; revision: number }, []>(
+          "SELECT body,revision FROM prompt_store WHERE id=1",
+        )
+        .get();
+      let store: unknown = emptyPrompts();
+      if (previous) {
+        try {
+          store = JSON.parse(previous.body);
+        } catch {
+          throw new AppError(409, "提示词数据库内容异常");
+        }
+      }
+      if (!validPromptStore(store)) throw new AppError(409, "提示词数据库内容异常");
+      const version = previous?.revision ?? 0;
+      const before = state(store, version);
+      if (!patch) return before;
+      if (before.revision !== patch.revision)
+        throw new AppError(409, "提示词已有其他修改，请重新读取后再保存");
+      const content = JSON.stringify(patch.store);
+      if (Buffer.byteLength(content) > limit)
+        throw new AppError(413, "提示词总大小不能超过 64 KiB");
+      if (content === JSON.stringify(store)) return before;
+      db.query(
+        "INSERT INTO prompt_store(id,body,revision) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,revision=excluded.revision",
+      ).run(content, version + 1);
+      return state(patch.store, version + 1);
+    }) ?? state(emptyPrompts())
+  );
 }
 
 export function promptTemplateRoutes(config: WorkbenchConfig): Route[] {
@@ -50,7 +85,7 @@ export function promptTemplateRoutes(config: WorkbenchConfig): Route[] {
   if (!base || config.host !== "127.0.0.1") return [];
   const handler: RouteHandler = async ({ req, method }) => {
     const headers = req.headers;
-    const host = `127.0.0.1:${req.socket.localPort}`;
+    const host = `127.0.0.1:${requestPort(req)}`;
     const writing = method === "PUT";
     if (
       headers.host !== host ||
@@ -60,53 +95,22 @@ export function promptTemplateRoutes(config: WorkbenchConfig): Route[] {
       ((writing || headers.origin !== undefined) && headers.origin !== `http://${host}`)
     )
       throw new AppError(403, "仅接受工作台同源请求");
-    let patch: unknown;
-    if (writing) {
-      if (headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json")
-        throw new AppError(415, "需要 application/json 请求体");
-      patch = await readJsonBody(req, limit + 256);
-      if (
-        !patch ||
-        typeof patch !== "object" ||
-        Array.isArray(patch) ||
-        Object.keys(patch).length !== 2 ||
-        !("revision" in patch) ||
-        typeof patch.revision !== "string" ||
-        !("store" in patch) ||
-        !validPromptStore(patch.store)
-      )
-        throw new AppError(400, "提示词内容或变量不合法，请检查必需变量和长度");
-    }
-    const before = read(profileFile(base, false));
+    if (!writing) return jsonResult(settingsPrompts(base));
+    if (headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json")
+      throw new AppError(415, "需要 application/json 请求体");
+    const patch = await readJsonBody(req, limit + 256);
     if (
-      !writing ||
       !patch ||
       typeof patch !== "object" ||
+      Array.isArray(patch) ||
+      Object.keys(patch).length !== 2 ||
+      !("revision" in patch) ||
+      typeof patch.revision !== "string" ||
       !("store" in patch) ||
-      !validPromptStore(patch.store) ||
-      !("revision" in patch)
+      !validPromptStore(patch.store)
     )
-      return jsonResult(before);
-    if (before.revision !== patch.revision)
-      throw new AppError(409, "提示词已有其他修改，请重新读取后再保存");
-    const after = state(patch.store);
-    if (after.revision === before.revision) return jsonResult(before);
-    const content = JSON.stringify(after.store);
-    if (Buffer.byteLength(content) > limit) throw new AppError(413, "提示词总大小不能超过 64 KiB");
-    const file = profileFile(base, true);
-    if (!file) throw new AppError(500, "无法创建提示词配置目录");
-    const temp = `${file}.${randomUUID()}.tmp`;
-    try {
-      writeFileSync(temp, content, { flag: "wx", mode: 0o600, flush: true });
-      renameSync(temp, file);
-    } catch {
-      throw new AppError(500, "无法保存提示词，请重试");
-    } finally {
-      try {
-        unlinkSync(temp);
-      } catch {}
-    }
-    return jsonResult(after);
+      throw new AppError(400, "提示词内容或变量不合法，请检查必需变量和长度");
+    return jsonResult(settingsPrompts(base, { revision: patch.revision, store: patch.store }));
   };
   return ["GET", "PUT"].map((method) => ({
     method,

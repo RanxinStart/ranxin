@@ -3,6 +3,7 @@ import { RefreshCw } from "@lucide/vue";
 import { DESKTOP_ORIGIN } from "@shared/ports";
 import { onMounted } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
+import { useWorkspaceRefresh } from "@/lib/refreshWorkspace";
 import { useRuntimeVersionState } from "@/lib/runtimeVersionState";
 import DesktopModeSetting from "./DesktopModeSetting.vue";
 import RuntimeVersions from "./RuntimeVersions.vue";
@@ -10,9 +11,7 @@ import RuntimeVersions from "./RuntimeVersions.vue";
 const desktop =
   location.origin === DESKTOP_ORIGIN && !!(window as Window & { __TAURI__?: unknown }).__TAURI__;
 const { report, loading, failed, loadedBuild, checkVersion } = useRuntimeVersionState();
-function reload() {
-  window.location.reload();
-}
+const { refresh, refreshing } = useWorkspaceRefresh();
 onMounted(checkVersion);
 </script>
 <template>
@@ -37,9 +36,13 @@ onMounted(checkVersion);
     >
       <div>
         <h3 class="text-sm font-medium">刷新界面</h3>
-        <p class="mt-0.5 text-xs text-ink-soft">先保存当前编辑。刷新不重新构建源码。</p>
+        <p class="mt-0.5 text-xs text-ink-soft">
+          按需更新后端，再刷新界面；不重新构建前端。请先保存当前编辑。
+        </p>
       </div>
-      <AppButton @click="reload"><RefreshCw :size="14" aria-hidden="true" />刷新</AppButton>
+      <AppButton :busy="refreshing" @click="refresh"
+        ><RefreshCw v-if="!refreshing" :size="14" aria-hidden="true" />刷新界面</AppButton
+      >
     </section>
   </div>
 </template>

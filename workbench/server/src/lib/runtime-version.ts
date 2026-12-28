@@ -29,7 +29,12 @@ export function builtFrontend(dist: string) {
   }
 }
 
-export function runtimeVersionRoute(config: WorkbenchConfig, live: boolean, now = Date.now): Route {
+export function runtimeVersionRoute(
+  config: WorkbenchConfig,
+  live: boolean,
+  now = Date.now,
+  restartable = false,
+): Route {
   const mode = live ? "live" : config.port === DESKTOP_PORT ? "desktop" : "standalone";
   const source = (target: "frontend" | "backend") =>
     sourceFingerprint(config.root, config.repositoryRoot, target);
@@ -39,13 +44,19 @@ export function runtimeVersionRoute(config: WorkbenchConfig, live: boolean, now 
   return {
     method: "GET",
     segments: ["api", "runtime-version"],
-    handler() {
+    handler(ctx) {
       const at = now();
-      if (!last || at - last.at >= 5_000 || at < last.at) {
+      if (
+        ctx?.url?.searchParams.get("fresh") === "1" ||
+        !last ||
+        at - last.at >= 5_000 ||
+        at < last.at
+      ) {
         last = {
           at,
           report: {
             mode,
+            ...(restartable ? { restartable: true } : {}),
             frontendBuilt: live ? null : builtFrontend(config.webDist),
             frontendSource: live || !boot ? null : source("frontend"),
             backendRunning,

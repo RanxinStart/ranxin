@@ -1,99 +1,90 @@
-import { randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   isPreferenceKey,
   isPreferenceValue,
   type PreferencePatch,
   type Preferences,
-  preferenceKeys,
 } from "../../../../shared/preferences.ts";
 import { AppError } from "../../error.ts";
+import { legacyJson, migrate, withSettings } from "./database.ts";
 
-export const preferenceLimit = 8 * 1024;
+export const preferenceLimit = 32 * 1024;
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function validEnvelope(input: unknown, patch: boolean): input is { preferences: PreferencePatch } {
-  return (
-    record(input) &&
-    Object.keys(input).length === 1 &&
-    Object.hasOwn(input, "preferences") &&
-    record(input.preferences) &&
-    Object.entries(input.preferences).every(
-      ([key, value]) =>
-        isPreferenceKey(key) && ((patch && value === null) || isPreferenceValue(key, value)),
+type SettingPatch = {
+  preferences: PreferencePatch;
+  importMissing?: true;
+  writer?: string;
+  ordinal?: number;
+};
+
+function validEnvelope(input: unknown, patch: boolean): input is SettingPatch {
+  if (!record(input) || !record(input.preferences)) return false;
+  if (
+    Object.keys(input).some(
+      (key) =>
+        !["preferences", ...(patch ? ["importMissing", "writer", "ordinal"] : [])].includes(key),
     )
+  )
+    return false;
+  if (
+    input.importMissing !== undefined &&
+    (input.importMissing !== true || input.writer !== undefined || input.ordinal !== undefined)
+  )
+    return false;
+  if (input.writer !== undefined || input.ordinal !== undefined) {
+    if (
+      typeof input.writer !== "string" ||
+      !/^[0-9a-f-]{36}$/.test(input.writer) ||
+      typeof input.ordinal !== "number" ||
+      !Number.isSafeInteger(input.ordinal) ||
+      input.ordinal <= 0
+    )
+      return false;
+  }
+  return Object.entries(input.preferences).every(
+    ([key, value]) =>
+      isPreferenceKey(key) &&
+      ((patch && !input.importMissing && value === null) || isPreferenceValue(key, value)),
   );
 }
 
-function read(path: string): Preferences {
-  const info = lstatSync(path, { throwIfNoEntry: false });
-  if (!info) return {};
-  const invalid = new AppError(409, "工作台偏好文件异常，未覆盖原文件");
-  if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1 || info.size > preferenceLimit)
-    throw invalid;
-  const data: unknown = JSON.parse(readFileSync(path, "utf8"));
-  if (!validEnvelope(data, false)) throw invalid;
-  return data.preferences as Preferences;
-}
-
-function replace(path: string, preferences: Preferences) {
-  const temporary = `${path}.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(temporary, JSON.stringify({ preferences }, null, 2), {
-      flag: "wx",
-      mode: 0o600,
-      flush: true,
-    });
-    renameSync(temporary, path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-      try {
-        unlinkSync(temporary);
-      } catch {
-        // 临时文件可能未创建，不改写原件。
-      }
-    }
-    throw error;
-  }
-}
-
-// 单实例桌面只写一个小文件；读取、逐键合并、同目录替换之间不让出事件循环。
 export function desktopPreferences(base: string, patch?: unknown): Preferences {
-  if (patch !== undefined && !validEnvelope(patch, true)) {
+  if (patch !== undefined && !validEnvelope(patch, true))
     throw new AppError(400, "只接受已登记的界面偏好及其合法取值");
-  }
-  try {
-    let directory = base;
-    for (const part of ["Ranxin", "Workbench"]) {
-      directory = join(directory, part);
-      const info = lstatSync(directory, { throwIfNoEntry: false });
-      if (!info) {
-        if (!patch) return {};
-        mkdirSync(directory, { mode: 0o700 });
-      } else if (!info.isDirectory() || info.isSymbolicLink()) {
-        throw new AppError(409, "工作台偏好目录异常");
+  return (
+    withSettings(base, patch !== undefined, (db, directory) => {
+      const insertMissing = db.query("INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)");
+      migrate(db, "preferences-v1", () => {
+        const old = legacyJson(join(directory, "preferences-v1.json"), 8 * 1024);
+        if (old === undefined) return;
+        if (!validEnvelope(old, false)) throw new AppError(409, "旧工作台偏好内容异常，未迁移");
+        for (const [key, value] of Object.entries(old.preferences)) insertMissing.run(key, value);
+      });
+      if (patch?.importMissing) {
+        for (const [key, value] of Object.entries(patch.preferences)) insertMissing.run(key, value);
+      } else if (patch) {
+        const replace = db.query(`
+        INSERT INTO settings(key,value,writer,ordinal) VALUES (?,?,?,?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value,writer=excluded.writer,ordinal=excluded.ordinal
+        WHERE excluded.writer IS NULL OR settings.writer IS NOT excluded.writer OR settings.ordinal < excluded.ordinal
+      `);
+        for (const [key, value] of Object.entries(patch.preferences))
+          replace.run(key, value, patch.writer ?? null, patch.ordinal ?? 0);
       }
-    }
-    const path = join(directory, "preferences-v1.json");
-    const preferences = read(path);
-    if (!patch) return preferences;
-    let changed = false;
-    for (const key of preferenceKeys) {
-      const value = patch.preferences[key];
-      if (value === undefined || (value ?? undefined) === preferences[key]) continue;
-      if (value === null) delete preferences[key];
-      else preferences[key] = value;
-      changed = true;
-    }
-    if (changed) replace(path, preferences);
-    return preferences;
-  } catch (error) {
-    if (error instanceof AppError) throw error;
-    if (error instanceof SyntaxError) throw new AppError(409, "工作台偏好文件损坏，未覆盖原文件");
-    throw new AppError(500, "无法读写本机工作台偏好");
-  }
+      const preferences: Preferences = {};
+      for (const { key, value } of db
+        .query<{ key: string; value: string | null }, []>("SELECT key,value FROM settings")
+        .all()) {
+        if (value === null && isPreferenceKey(key)) continue;
+        if (!isPreferenceKey(key) || !isPreferenceValue(key, value))
+          throw new AppError(409, "设置数据库含无效偏好，未覆盖");
+        preferences[key] = value;
+      }
+      return preferences;
+    }) ?? {}
+  );
 }

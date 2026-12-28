@@ -1,6 +1,7 @@
 import {
   addFollowUpTask,
   addUserTask,
+  closeExpiredTask,
   confirmUserTasks,
   editUserTask,
   readUserTaskInput,
@@ -137,6 +138,27 @@ export function userTaskRoutes(root: string): Route[] {
         return jsonResult(
           await queue(() =>
             editUserTask(root, param(ctx, "id"), { title, input, expectedUpdatedAt, status }),
+          ),
+        );
+      },
+    },
+    {
+      method: "POST",
+      segments: [...segments, ":id", "close-expired"],
+      async handler(ctx) {
+        sameWorkbench(ctx);
+        const body = await readJsonBody(ctx.req, 1024);
+        if (
+          !body ||
+          typeof body !== "object" ||
+          Array.isArray(body) ||
+          Object.keys(body).some((key) => !["status", "expectedUpdatedAt"].includes(key))
+        )
+          throw new AppError(400, "只接受任务关闭状态和任务版本");
+        const { status, expectedUpdatedAt } = body as Record<string, unknown>;
+        return jsonResult(
+          await queue(() =>
+            closeExpiredTask(root, param(ctx, "id"), { status, expectedUpdatedAt }),
           ),
         );
       },

@@ -1,10 +1,10 @@
-import { expect, test } from "bun:test";
+import { expect, setSystemTime, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { saveCheckResult } from "../../../scripts/check-results.mts";
-import { listTasks, runTask } from "../../../scripts/task-queue.mts";
+import { listTasks, migrateTaskStore, runTask } from "../../../scripts/task-queue.mts";
 import { discoverTasksInstruction, queueSummary } from "../../web/src/lib/aiTasks.ts";
 import type { ActivityDto } from "../../web/src/types/aiTasks.ts";
 import { createWorkbenchServer } from "../src/app.ts";
@@ -213,6 +213,90 @@ test("two simultaneous claims in one project count only the changed task, even w
     ]);
   } finally {
     server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 15000);
+
+test("expired task closure HTTP endpoint requires user origin, version and expired active lease", async () => {
+  const root = mkdtempSync(join(tmpdir(), "rx-expired-api-"));
+  const server = createWorkbenchServer({ ...loadConfig(), repositoryRoot: root });
+  try {
+    await migrateTaskStore(root);
+    const start = new Date("2026-12-01T00:00:00.000Z").getTime();
+    setSystemTime(new Date(start));
+    await runTask(root, ["add", "cancel-me", "测试取消", "--read-only"]);
+    await runTask(root, ["claim", "cancel-me", "old-agent"]);
+    await runTask(root, ["add", "done-me", "测试完成", "--read-only"]);
+    await runTask(root, ["claim", "done-me", "old-agent"]);
+    const [cancel, done] = await listTasks(root);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("listen failed");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const base = origin + "/api/baselines";
+    const headers = {
+      Origin: origin,
+      "content-type": "application/json",
+      "x-ranxin-action": "user-task",
+    };
+    const post = (id: string, body: unknown, override: Record<string, string> = {}) =>
+      fetch(base + "/user-tasks/" + id + "/close-expired", {
+        method: "POST",
+        headers: { ...headers, ...override },
+        body: JSON.stringify(body),
+      });
+    const cancelRequest = { status: "cancelled", expectedUpdatedAt: cancel.updatedAt };
+    expect(
+      (await post(cancel.id, cancelRequest, { Origin: "http://localhost:23601" })).status,
+    ).toBe(403);
+    expect((await post(cancel.id, cancelRequest, { "x-ranxin-action": "" })).status).toBe(403);
+    expect((await post(cancel.id, { ...cancelRequest, owner: "fake" })).status).toBe(400);
+    expect((await post(cancel.id, { ...cancelRequest, status: "active" })).status).toBe(400);
+    expect((await post(cancel.id, cancelRequest)).status).toBe(409);
+    setSystemTime(new Date(start + 7200_000));
+    expect(
+      (
+        await post(cancel.id, {
+          ...cancelRequest,
+          expectedUpdatedAt: new Date(start - 1).toISOString(),
+        })
+      ).status,
+    ).toBe(409);
+    expect((await post("unknown", cancelRequest)).status).toBe(404);
+    const cancelled = await post(cancel.id, cancelRequest);
+    expect(cancelled.status).toBe(200);
+    expect(await cancelled.json()).toMatchObject({
+      id: cancel.id,
+      status: "cancelled",
+      manualClosure: { source: "user", reason: "lease-expired" },
+    });
+    expect((await post(cancel.id, cancelRequest)).status).toBe(409);
+    const completed = await post(done.id, { status: "done", expectedUpdatedAt: done.updatedAt });
+    expect(completed.status).toBe(200);
+    const activity = await (await fetch(base + "/activity")).json();
+    expect(activity.tasks).toMatchObject([
+      {
+        id: cancel.id,
+        status: "cancelled",
+        owner: "old-agent",
+        coverage: "none",
+        leaseUntil: null,
+        manualClosure: { source: "user", reason: "lease-expired" },
+      },
+      {
+        id: done.id,
+        status: "done",
+        owner: "old-agent",
+        coverage: "none",
+        leaseUntil: null,
+        manualClosure: { source: "user", reason: "lease-expired" },
+      },
+    ]);
+    expect(activity.results).toEqual([]);
+  } finally {
+    setSystemTime();
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
     rmSync(root, { recursive: true, force: true });
   }
 }, 15000);

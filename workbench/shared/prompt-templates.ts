@@ -37,7 +37,6 @@ export const builtinPrompts = [
   { id: "automation-register", title: "登记脚本", group: "自动化脚本", body: "请登记自动化脚本，先不执行。请按步骤定义要提取、传入下一步和最终展示的字段，敏感值从运行环境单独读取。脚本需求：", variables: [] },
   { id: "automation-update", title: "修改脚本", group: "自动化脚本", body: "请修改自动化脚本 {{标识}}（版本 {{版本}}），先不执行。修改要求：", variables: ["标识","版本"] },
   { id: "automation-delete", title: "删除脚本", group: "自动化脚本", body: "请删除自动化脚本 {{标识}}（版本 {{版本}}）。", variables: ["标识","版本"] },
-  { id: "automation-run", title: "运行脚本", group: "自动化脚本", body: "请核对并运行已登记脚本 {{标识}}（版本 {{版本}}），完成后汇总选定结果。", variables: ["标识","版本"] },
   { id: "automation-stop", title: "停止执行", group: "自动化脚本", body: "请停止自动化运行 {{标识}}。", variables: ["标识"] },
   { id: "automation-target-register", title: "登记 SSH 连接", group: "自动化脚本", body: "请登记自动化 SSH 连接，不连接远端。连接要求：", variables: [] },
   { id: "automation-target-update", title: "修改 SSH 连接", group: "自动化脚本", body: "请修改自动化 SSH 连接 {{标识}}（版本 {{版本}}）。修改要求：", variables: ["标识","版本"] },

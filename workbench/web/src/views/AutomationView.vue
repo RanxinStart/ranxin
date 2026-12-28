@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { RefreshCw } from "@lucide/vue";
-import { computed, onMounted, provide, ref } from "vue";
+import type { AutomationScript } from "@shared/automation";
+import { computed, onMounted, provide, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import AutomationAction from "@/components/automation/AutomationAction.vue";
 import AutomationRunPanel from "@/components/automation/AutomationRunPanel.vue";
 import AutomationScriptList from "@/components/automation/AutomationScriptList.vue";
@@ -18,7 +20,9 @@ const {
   capabilities,
   maxConcurrent,
   loading,
+  submitting,
   error,
+  startError,
   selectedScriptId,
   selectedScript,
   selectedRunId,
@@ -28,14 +32,37 @@ const {
   loadingRun,
   streamConnected,
   refresh,
+  startRun,
+  stopRun,
+  stoppingRunId,
+  savedSecrets,
+  saveEnvironment,
   openScript,
   openRun,
 } = useAutomation();
 
 provide("automationRoot", repositoryRoot);
+const route = useRoute();
 const activeTab = ref<"workbench" | "targets">("workbench");
 const mobilePane = ref<"list" | "params" | "terminal">("list");
 const recent = computed(() => runs.value.find((run) => run.scriptId === selectedScriptId.value));
+const scriptRunning = computed(() =>
+  runs.value.some((run) => run.scriptId === selectedScriptId.value && run.state === "running"),
+);
+const canStart = computed(() => {
+  const script = selectedScript.value;
+  if (!script || activeRunCount.value >= maxConcurrent.value) return false;
+  if (script.kind === "ssh")
+    return capabilities.value.ssh && targets.value.some((t) => t.id === script.targetId);
+  return script.kind === "local-bash" ? capabilities.value.bash : capabilities.value.powershell;
+});
+async function executeScript(
+  script: AutomationScript,
+  values: Record<string, string>,
+  remember: boolean,
+) {
+  if (await startRun(script, values, remember)) mobilePane.value = "terminal";
+}
 onMounted(() => {
   void refresh();
 });
@@ -48,6 +75,18 @@ function selectRun(id: string) {
   void openRun(id);
   mobilePane.value = "terminal";
 }
+
+watch(
+  [() => route.query.script, () => route.query.run, () => route.query.workfeed],
+  ([script, run]) => {
+    if (!route.query.workfeed) return;
+    activeTab.value = "workbench";
+    if (typeof script === "string") selectScript(script);
+    else mobilePane.value = "list";
+    if (typeof run === "string") selectRun(run);
+  },
+  { immediate: true },
+);
 
 function refreshViewedRun() {
   if (selectedRunId.value) void openRun(selectedRunId.value);
@@ -95,11 +134,11 @@ function refreshViewedRun() {
 
     <div class="flex h-full min-h-0 flex-col">
       <p
-        v-if="error"
+        v-if="startError || error"
         role="alert"
         class="max-h-24 shrink-0 overflow-auto bg-danger-soft px-3 py-2 text-xs text-danger"
       >
-        {{ error }}
+        {{ startError || error }}
       </p>
 
       <AutomationTargetsPanel
@@ -136,20 +175,31 @@ function refreshViewedRun() {
             :script="selectedScript"
             :targets="targets"
             :recent="recent"
+            :submitting="submitting"
+            :script-running="scriptRunning"
+            :can-start="canStart"
+            :saved-secrets="savedSecrets[selectedScriptId] ?? []"
+            @save-environment="saveEnvironment"
+            @run="executeScript"
             @history="selectRun"
             @back="mobilePane = 'list'"
           />
         </div>
 
-        <div class="min-h-0 min-w-0" :class="mobilePane === 'terminal' ? 'block' : 'hidden'">
+        <div
+          class="min-h-0 min-w-0 @min-[860px]/app:block"
+          :class="mobilePane === 'terminal' ? 'block' : 'hidden'"
+        >
           <AutomationTerminal
             :run="viewedRun"
             :events="logEvents"
             :loading="loadingRun"
             :streaming="streamConnected"
+            :stopping="stoppingRunId === viewedRun?.id"
             show-back
             @back="mobilePane = selectedScript ? 'params' : 'list'"
             @refresh="refreshViewedRun"
+            @stop="stopRun"
           />
         </div>
       </div>
@@ -163,7 +213,7 @@ function refreshViewedRun() {
         <span :class="capabilities.ssh ? 'text-accent' : 'opacity-45'">SSH</span>
       </span>
       <span class="ml-auto hidden @min-[680px]/app:inline"
-        >仅执行已登记脚本 · 敏感值不落盘 · SSH 使用本机密钥或 Agent</span
+        >仅操作已登记脚本 · 环境加密保存 · SSH 使用本机密钥或 Agent</span
       >
     </template>
   </AppWorkspace>

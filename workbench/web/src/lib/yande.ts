@@ -1,6 +1,4 @@
-import type { GalleryPost } from "@shared/yande";
-
-export const batchSize = 20;
+import { type GalleryPost, thumbnailBatchSize } from "../../../shared/yande";
 
 // 一页的元数据只查询一次。上一批的每个位置都有结果后，才给下一批设置 src。
 export function thumbnailQueue(posts: GalleryPost[]) {
@@ -9,7 +7,7 @@ export function thumbnailQueue(posts: GalleryPost[]) {
   function advance() {
     while (!pending.size && end < posts.length) {
       const start = end;
-      end = Math.min(start + batchSize, posts.length);
+      end = Math.min(start + thumbnailBatchSize, posts.length);
       for (let i = start; i < end; i++) {
         if (posts[i]?.thumb) pending.add(i);
       }
@@ -33,6 +31,31 @@ export function thumbnailQueue(posts: GalleryPost[]) {
 
 export function previewURL(post: GalleryPost) {
   return [post.sample, post.thumb].find((url) => url && url !== post.original) || "";
+}
+
+export const comparisonOffsets = [-3, -2, -1, 0, 1, 2, 3] as const;
+export function comparisonDragOffset(
+  initial: number,
+  distance: number,
+  step: number,
+  min: number,
+  max: number,
+) {
+  const rounded = Math.sign(distance) * Math.floor(Math.abs(distance) / step + 0.5);
+  return Math.min(max, Math.max(min, initial + rounded));
+}
+export function comparisonPost(posts: GalleryPost[], index: number, offset: number) {
+  return Number.isInteger(offset) && offset !== 0 && Math.abs(offset) <= 3
+    ? posts[index + offset]
+    : undefined;
+}
+
+export function comparisonImage(
+  post: GalleryPost | undefined,
+  quality: "original" | "sample" | "thumb",
+) {
+  if (!post) return "";
+  return post[quality] || "";
 }
 
 export interface Transform {

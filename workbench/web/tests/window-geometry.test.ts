@@ -58,8 +58,8 @@ test("窄屏上标题栏仍可拖动，切回大屏保留原来的尺寸和位�
   expect(visibleWindowBox(restored, { w: 900, h: 480 })).toEqual({
     x: 788,
     y: 432,
-    w: 900,
-    h: 480,
+    w: 876,
+    h: 515,
   });
   expect(visibleWindowBox(restored, { w: 2560, h: 1440 })).toEqual(normal);
   expect(savedWindowBox(saved, "/browser")).toEqual(normal);
