@@ -1,18 +1,5 @@
-# 快捷寻路 (Seek)
+# 查找项目目录
 
-## 简介
-Seek 命令用于在当前工作区递归寻找特定目标文件/路径（例如 `package.json`），并快速生成对应的 `cd` 命令复制到剪切板，以便于终端快速跳转。
+`rcli seek` 和 `rcli seek pkg` 从当前目录向下查找含 package.json 的目录。找到多个项目时可交互选择，结果以带引号的 cd 命令复制到剪贴板，适用于 PowerShell 和 POSIX shell。
 
-## 参数
-- `target` (可选): 目标类型，目前仅支持 `pkg` (寻找 package.json)。默认值为 `pkg`。
-
-## 用法示例
-```bash
-# 在当前目录下寻找 package.json，如果找到多个会提供交互选择
-rcli seek
-
-# 明确指定目标类型为 pkg
-rcli seek pkg
-```
-
-*注意：命令执行完成后，`cd /path/to/target` 将会自动复制到剪切板，您可以直接在终端中粘贴执行完成跳转。*
+扫描跳过符号链接、目录联接、无权限或已消失的目录，以及 node_modules、.git、dist、build、target、.next 和 coverage。

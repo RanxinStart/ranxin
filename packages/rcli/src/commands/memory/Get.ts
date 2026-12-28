@@ -1,9 +1,9 @@
-import { BaseCommand } from "@/base/BaseCommand";
+import { BaseCommand } from "../../base/BaseCommand";
 import { Args } from "@oclif/core";
 import { prompt } from "enquirer";
 import { cyan } from "picocolors";
-import { TModuleConfig, useLocalConfig } from "@/utils/localConfig";
-import clipboard from "@/utils/clipboard";
+import { TModuleConfig, useLocalConfig } from "../../utils/localConfig";
+import clipboard from "../../utils/clipboard";
 
 export default class MemoryGet extends BaseCommand {
   static description = "从 memory 中模糊匹配并获取值";

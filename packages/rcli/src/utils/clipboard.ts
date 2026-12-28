@@ -1,92 +1,43 @@
-import { execSync } from "child_process";
-import os from "os";
+import { execFileSync } from "node:child_process";
 
-/**
- * 不依赖外部库的剪切板操作工具
- * 通过调用系统命令实现跨平台的剪切板功能
- */
-export const clipboard = {
-  /**
-   * 将文本写入剪切板
-   * @param text 要写入的文本
-   */
-  writeSync(text: string): void {
-    const platform = os.platform();
-
+function transfer(input?: string) {
+  const read = input === undefined;
+  const powershell =
+    "[Console]::InputEncoding=[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); " +
+    (read
+      ? "[Console]::Write((Get-Clipboard -Raw))"
+      : "Set-Clipboard -Value ([Console]::In.ReadToEnd())");
+  const commands =
+    process.platform === "win32"
+      ? [["powershell", "-NoProfile", "-NonInteractive", "-Command", powershell]]
+      : process.platform === "darwin"
+        ? [[read ? "pbpaste" : "pbcopy"]]
+        : read
+          ? [
+              ["wl-paste", "--no-newline"],
+              ["xclip", "-selection", "clipboard", "-o"],
+              ["xsel", "--clipboard", "-o"],
+            ]
+          : [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard"]];
+  for (const [program, ...args] of commands) {
     try {
-      if (platform === "win32") {
-        // Windows 平台，使用 powershell 避免普通终端中的中文或特殊字符乱码
-        execSync('powershell -NoProfile -command "$input | Set-Clipboard"', {
-          input: text,
-          encoding: "utf8",
-        });
-      } else if (platform === "darwin") {
-        // macOS 平台
-        execSync("pbcopy", { input: text, encoding: "utf8" });
-      } else {
-        // Linux 平台，依次尝试 wl-copy (Wayland), xclip, xsel
-        try {
-          execSync("wl-copy", { input: text, encoding: "utf8" });
-        } catch {
-          try {
-            execSync("xclip -selection clipboard", {
-              input: text,
-              encoding: "utf8",
-            });
-          } catch {
-            try {
-              execSync("xsel --clipboard", { input: text, encoding: "utf8" });
-            } catch (error) {
-              throw new Error("Linux平台需要安装 wl-clipboard, xclip 或 xsel 命令");
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error("写入剪切板失败:", error);
-      throw error;
+      return execFileSync(program, args, {
+        input,
+        encoding: "utf8",
+        stdio: "pipe",
+        timeout: 10000,
+        maxBuffer: 16 * 1024 * 1024,
+      });
+    } catch {
+      // Try the next backend without printing clipboard contents or child process output.
     }
-  },
+  }
+  throw new Error("剪切板不可用，请检查系统剪切板工具与桌面会话");
+}
 
-  /**
-   * 从剪切板读取文本
-   * @returns 剪切板中的文本
-   */
-  readSync(): string {
-    const platform = os.platform();
-
-    try {
-      if (platform === "win32") {
-        // Windows 平台
-        return execSync("powershell -NoProfile Get-Clipboard", {
-          encoding: "utf8",
-        }).trim();
-      } else if (platform === "darwin") {
-        // macOS 平台
-        return execSync("pbpaste", { encoding: "utf8" }).trim();
-      } else {
-        // Linux 平台，依次尝试 wl-paste, xclip, xsel
-        try {
-          return execSync("wl-paste", { encoding: "utf8" }).trim();
-        } catch {
-          try {
-            return execSync("xclip -selection clipboard -o", {
-              encoding: "utf8",
-            }).trim();
-          } catch {
-            try {
-              return execSync("xsel --clipboard", { encoding: "utf8" }).trim();
-            } catch (error) {
-              throw new Error("Linux平台需要安装 wl-clipboard, xclip 或 xsel 命令");
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error("读取剪切板失败:", error);
-      throw error;
-    }
+export default {
+  readSync: () => transfer(),
+  writeSync: (text: string) => {
+    transfer(text);
   },
 };
-
-export default clipboard;

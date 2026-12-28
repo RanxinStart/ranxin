@@ -2,10 +2,25 @@ import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { begin } from "../../workbench/server/src/modules/baselines/service.ts";
 import { buildPlan, changeScope, options, runChecks } from "../check-plan.ts";
-import { commands } from "../engineering.mts";
+import { commandEnv, commands } from "../engineering.mts";
+
+test("npm checks skip Bun node shims without removing other tool directories", () => {
+  const keep = ["/tools/node", "/tools/bun-node-tools", "/tools/bun-node/bin"];
+  for (const key of ["PATH", "Path"]) {
+    const path = [
+      "/tmp/bun-node",
+      "/tmp/bun-node-38afee6c8/",
+      "temp\\bun-node-1234ABCD",
+      ...keep,
+    ].join(delimiter);
+    const input = { [key]: path };
+    expect(commandEnv(input)[key]).toBe(keep.join(delimiter));
+    expect(input[key]).toBe(path);
+  }
+});
 
 const catalog = {
   "clients/desktop-template": [1, "Client"],

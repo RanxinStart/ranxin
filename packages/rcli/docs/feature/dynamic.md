@@ -1,19 +1,11 @@
-# 动态脚本代理 (Dynamic)
+# 运行项目脚本
 
-## 简介
-这是一个兜底的脚本执行代理功能。当你执行 `rcli <script>` 且没有匹配到内置命令时，rcli 会尝试将其解析为 `package.json` 中的 npm script 并执行。
+`rcli run` 交互式选择最近一层 package.json 中的脚本。内置命令优先，其余名称直接匹配该文件的 scripts。若指定的 start、dev 或 serve 不存在，按 start、dev、serve 的顺序查找替代项。
 
-## 功能特性
-- **快速解析**: 优先向上遍历目录树解析 `package.json` 以获取可用命令，极大提高冷启动速度。
-- **降级支持**: 如果未找到，将降级使用 `npm pkg get` 获取。
-- **自动 fallback**: 对于常用的运行命令（如 `start`, `dev`, `serve`），如果当前未找到，会自动尝试运行其中存在的替代命令。
-- **参数透传**: 支持透传命令行参数给底层的 npm script（遇到参数旗标自动插入 `--` 防止 npm 拦截）。
-
-## 用法示例
-```bash
-# 执行当前项目 package.json 中的 dev 脚本
-rcli dev
-
-# 带参数执行 (会被转换为 npm run build -- --env prod)
-rcli build --env prod
+```sh
+rcli run
+rcli dev --port 3000
+rcli build -- --env prod
 ```
+
+额外参数传递给项目脚本，npm 参数分隔符只添加一次。子进程沿用当前终端和退出码。

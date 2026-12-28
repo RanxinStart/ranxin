@@ -1,66 +1,104 @@
-import fs from "fs-extra";
-import path from "path";
-import DEFAULT_CONFIG from "@/../rcli.config";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import defaults from "../../rcli.config";
 import { deepWatch } from "./watch";
 
-// 配置文件路径
-const CONFIG_FILE = path.join(
-  process.env.HOME || process.env.USERPROFILE || "",
-  DEFAULT_CONFIG.cacheConfigFile || ".rcli/rcli.config.json"
-);
+type Config = typeof defaults.defaultCache;
+export type TModuleConfig<K extends keyof Config> = Config[K];
 
-/**
- * 读取配置文件
- * @returns 配置对象
- */
-function readConfig(): typeof DEFAULT_CONFIG.defaultCache {
-  if (fs.existsSync(CONFIG_FILE)) {
-    return fs.readJsonSync(CONFIG_FILE);
+export function getConfigPath() {
+  return process.env.RCLI_CONFIG_PATH
+    ? resolve(process.env.RCLI_CONFIG_PATH)
+    : join(homedir(), defaults.cacheConfigFile);
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (value === undefined) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError();
+  return value as Record<string, unknown>;
+}
+
+export function mergeConfig(raw: unknown): Config {
+  const saved = record(raw);
+  const git = record(saved.git);
+  const log = record(git.log);
+  const memory = record(saved.memory);
+  const repos = log.repos === undefined ? [] : log.repos;
+  const items = memory.items === undefined ? [] : memory.items;
+  if (
+    !Array.isArray(repos) ||
+    !repos.every((p) => typeof p === "string" && p.trim()) ||
+    !Array.isArray(items) ||
+    !items.every((i) => typeof i?.key === "string" && typeof i.value === "string")
+  ) {
+    throw new TypeError();
   }
-  return DEFAULT_CONFIG.defaultCache || {};
-}
-
-/**
- * 写入配置文件
- * @param config 配置对象
- */
-function writeConfig(config: typeof DEFAULT_CONFIG.defaultCache): void {
-  fs.ensureDirSync(path.dirname(CONFIG_FILE));
-  fs.writeJsonSync(CONFIG_FILE, config, { spaces: 2 });
-}
-
-export type TModuleKey = keyof typeof DEFAULT_CONFIG.defaultCache;
-export type TModuleConfig<T extends TModuleKey> =
-  (typeof DEFAULT_CONFIG.defaultCache)[T];
-/**
- * 使用本地配置
- * @param module 模块名称，只返回和修改该模块的配置
- * @returns 配置代理对象，支持直接读取和修改
- */
-export function useLocalConfig<T extends TModuleKey>(
-  module: T
-): TModuleConfig<T> {
-  // 读取当前配置
-  let config = readConfig();
-
-  // 确保模块配置存在
-  if (!config[module]) {
-    config[module] = DEFAULT_CONFIG.defaultCache[module] || {};
-    writeConfig(config);
+  const base = structuredClone(defaults.defaultCache.git.log.lastOptions);
+  const old = record(log.lastOptions);
+  const options = { ...base, ...old, authorArr: base.authorArr, timeRangeArr: base.timeRangeArr };
+  for (const key of ["timeRange", "author", "authorCustom", "messagePrefix"] as const) {
+    if (typeof options[key] !== "string") throw new TypeError();
   }
-
-  // 创建模块配置的代理
-  const moduleProxy = deepWatch(config[module], () => {
-    // 当属性修改时，保存整个配置
-    writeConfig(config);
-  });
-  return moduleProxy as TModuleConfig<T>;
+  if (!base.timeRangeArr.includes(options.timeRange)) options.timeRange = base.timeRange;
+  // Older versions saved a literal username in place of a menu choice.
+  if (!base.authorArr.includes(options.author)) {
+    options.authorCustom = options.author;
+    options.author = options.authorCustom ? "其他用户" : base.author;
+  }
+  return {
+    ...saved,
+    git: { ...git, log: { ...log, repos: [...repos], lastOptions: options } },
+    memory: { ...memory, items: structuredClone(items) },
+  };
 }
 
-/**
- * 获取配置文件路径
- * @returns 配置文件完整路径
- */
-export function getConfigPath(): string {
-  return CONFIG_FILE;
+export function loadConfig(file = getConfigPath()) {
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return mergeConfig({});
+    throw e;
+  }
+  try {
+    return mergeConfig(JSON.parse(raw));
+  } catch {
+    const backup = file + ".broken-" + randomUUID();
+    writeFileSync(backup, raw, { flag: "wx", mode: 0o600 });
+    throw new Error("配置损坏，原文件未改动。请修复 " + file + "，备份位于 " + backup);
+  }
+}
+
+// Windows may briefly deny replacement while another process holds the old file.
+// Keep the previous file intact even if every rename attempt fails.
+export function replaceConfig(temp: string, file: string, move = renameSync) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      move(temp, file);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= 5 || (code !== "EPERM" && code !== "EBUSY")) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5 * 2 ** attempt);
+    }
+  }
+}
+
+export function saveConfig(config: Config, file = getConfigPath()) {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const temp = file + "." + randomUUID() + ".tmp";
+  try {
+    writeFileSync(temp, JSON.stringify(config, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    replaceConfig(temp, file);
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+export function useLocalConfig<K extends keyof Config>(key: K): Config[K] {
+  const file = getConfigPath();
+  const config = loadConfig(file);
+  return deepWatch(config[key], () => saveConfig(config, file));
 }

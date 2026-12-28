@@ -1,60 +1,29 @@
 # Git 工具
 
-## 简介
-`rcli git:*` 包含一系列用于增强常规 git 工作流的辅助命令。目前主要提供日志的多仓库聚合以及变更文件的提取备份功能。
+## 按提交差异备份
 
-## 1. git:diff-get
-
-**描述**：提取指定 commit 之间（或单次 commit）的变更文件，并将它们打包备份到指定目录中。
-
-**参数**：
-- `commitA` (必填): 开始的 Commit Hash 值，或者单一提取该 Commit。
-- `commitB` (可选): 结束的 Commit Hash 值。如果不传，则提取 commitA 单次提交的变更；如果传 HEAD，则对比到最新。
-
-**旗标 (Flags)**：
-- `-o, --output`: 输出备份的目录（默认：`backup`）。
-
-**用法示例**：
-```bash
-# 提取单次提交的变更文件并备份到 backup 目录
-rcli git:diff-get 1a2b3c4d
-
-# 提取两次提交之间的变更文件并备份到指定目录
-rcli git:diff-get 1a2b3c4d 5e6f7g8h -o my_backup_dir
+```sh
+rcli git diff-get HEAD
+rcli git diff-get HEAD~2 HEAD -o "my backup"
 ```
 
-## 2. git:log
+一个提交参数选择该次提交涉及的文件，两个参数比较两个提交。按仓库根目录保留相对路径，复制当前工作区中的普通文件，包括尚未提交的修改。重命名使用新路径，删除项不导出。默认目标为调用目录下的 backup，同名普通文件会被覆盖，其他文件保留。
 
-**描述**：提取多个 git 仓库中指定条件的 log，并合并输出。提供交互式提示选择提取时间范围、作者等。
+## 多仓库日志
 
-**子命令**：
-- `log` (默认): 执行日志提取
-- `add`: 将指定路径添加到仓库列表
-- `remove`: 将指定路径从仓库列表中移除
-- `list`: 列出当前所有已添加的仓库
-- `clear`: 清空仓库列表
-
-**用法示例**：
-```bash
-# 交互式提取已添加仓库的日志
-rcli git:log
-
-# 跳过确认步骤，直接使用上次的记忆选项提取日志
-rcli git:log --skip
-rcli git:log -s
-
-# 添加当前目录为目标仓库
-rcli git:log add
-
-# 添加指定目录为目标仓库
-rcli git:log add /path/to/repo
-
-# 移除指定仓库
-rcli git:log remove /path/to/repo
-
-# 列出所有已添加的仓库
-rcli git:log list
-
-# 清空仓库列表
-rcli git:log clear
+```sh
+rcli git log add
+rcli git log add "/path/to/repo"
+rcli git log list
+rcli git log
+rcli git log --skip
+rcli git log remove "/path/to/repo"
+rcli git log clear
 ```
+
+新增仓库使用绝对路径。清空列表保留筛选条件。交互式查询依次选择时间、作者、提交前缀，`--skip` 或 `-s` 复用上次选择。
+
+- 近一周和近一月分别回溯 7 天和 30 天。本周从本地周一零点开始，上周截至上周日 23:59:59。
+- 当前用户按仓库读取 Git 的 user.name。其他用户按输入的作者名匹配。所有用户不限制作者。旧版保存的具体用户名会转成自定义作者。
+- 前缀不含冒号，填写 `fix` 匹配以 `fix:` 开头的提交消息行，留空不限。特殊字符按字面匹配。
+- 单个仓库失败时继续查询其他仓库，末尾向标准错误汇总失败并返回非零退出码。

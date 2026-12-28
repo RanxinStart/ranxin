@@ -1,6 +1,6 @@
-import { Command } from "@oclif/core";
+import BaseCommand from "./BaseCommand";
 
-export default abstract class DirCommand extends Command {
+export default abstract class DirCommand extends BaseCommand {
   abstract dirName: string;
 
   async run() {

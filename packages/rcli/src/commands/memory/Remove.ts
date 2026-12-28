@@ -1,8 +1,8 @@
-import { BaseCommand } from "@/base/BaseCommand";
+import { BaseCommand } from "../../base/BaseCommand";
 import { Args } from "@oclif/core";
 import { prompt } from "enquirer";
 import { cyan } from "picocolors";
-import { TModuleConfig, useLocalConfig } from "@/utils/localConfig";
+import { TModuleConfig, useLocalConfig } from "../../utils/localConfig";
 
 export default class MemoryRemove extends BaseCommand {
   static description = "从 memory 中模糊匹配并删除";

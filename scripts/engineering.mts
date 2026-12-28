@@ -1,13 +1,13 @@
 import { existsSync, readFileSync, lstatSync } from "node:fs";
 import { join, delimiter } from "node:path";
 // Root bunfig enables Bun's node shim. npm projects need their native Node toolchain.
-export function commandEnv() {
-  const env = { ...process.env };
+export function commandEnv(source: NodeJS.ProcessEnv = process.env) {
+  const env = { ...source };
   for (const key of Object.keys(env)) {
     if (key.toLowerCase() === "path")
       env[key] = env[key]
         ?.split(delimiter)
-        .filter((p) => !/[\\/]bun-node[\\/]?$/i.test(p))
+        .filter((p) => !/[\\/]bun-node(?:-[a-f0-9]{8,40})?[\\/]?$/i.test(p))
         .join(delimiter);
   }
   return env;

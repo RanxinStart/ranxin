@@ -1,6 +1,28 @@
-import { BaseCommand } from "@/base/BaseCommand";
+import { BaseCommand } from "../../base/BaseCommand";
 import { prompt } from "enquirer";
-import { TModuleConfig, useLocalConfig } from "@/utils/localConfig";
+import { createInterface } from "node:readline";
+import { TModuleConfig, useLocalConfig } from "../../utils/localConfig";
+
+async function confirmClear(count: number) {
+  const message = `确认清空所有 memory（共 ${count} 条）？输入 yes 确认：`;
+  if (process.stdin.isTTY) {
+    const { confirm } = await prompt<{ confirm: string }>({
+      type: "input",
+      name: "confirm",
+      message,
+      initial: "",
+    });
+    return confirm === "yes";
+  }
+  // Enquirer can close its readline interface twice when a pipe reaches EOF.
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  try {
+    for await (const line of lines) return line === "yes";
+    return false;
+  } finally {
+    lines.close();
+  }
+}
 
 export default class MemoryClear extends BaseCommand {
   static description = "清空所有 memory";
@@ -13,14 +35,7 @@ export default class MemoryClear extends BaseCommand {
       return;
     }
 
-    const { confirm } = await prompt<{ confirm: string }>({
-      type: "input",
-      name: "confirm",
-      message: `确认清空所有 memory（共 ${config.items.length} 条）？输入 yes 确认：`,
-      initial: "",
-    });
-
-    if (confirm !== "yes") {
+    if (!(await confirmClear(config.items.length))) {
       this.warn("已取消清空操作");
       return;
     }

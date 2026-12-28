@@ -1,8 +1,8 @@
-import { BaseCommand } from "@/base/BaseCommand";
+import { BaseCommand } from "../../base/BaseCommand";
 import { Args } from "@oclif/core";
 import { cyan } from "picocolors";
-import { TModuleConfig, useLocalConfig } from "@/utils/localConfig";
-import clipboard from "@/utils/clipboard";
+import { TModuleConfig, useLocalConfig } from "../../utils/localConfig";
+import clipboard from "../../utils/clipboard";
 
 export default class MemorySet extends BaseCommand {
   static description = "存储一条 memory（从剪切板读取内容）";

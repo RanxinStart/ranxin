@@ -1,116 +1,76 @@
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import dayjs from "dayjs";
+import type { TModuleConfig } from "../../utils/localConfig";
 
-/**
- * 生成 git log 命令
- */
-export function generateGitLogCommand(
-  repoPath: string,
-  timeRange: string,
-  author: string,
-  messagePrefix?: string
-): string {
-  // 构建时间范围参数
-  let sinceParam = "";
-  let untilParam = "";
-  const now = dayjs();
-  const today = now.startOf("day");
-  const oneWeekAgo = now.subtract(7, "day");
-  const oneMonthAgo = now.subtract(30, "day");
-  const monday = today.subtract((today.day() || 7) - 1, "day"); // 获取本周一
-  const lastMonday = monday.subtract(7, "day"); // 获取上周一
-  const lastSunday = monday.subtract(1, "day"); // 获取上周日
+export type LogOptions = TModuleConfig<"git">["log"]["lastOptions"];
 
-  switch (timeRange) {
-    case "近一周":
-      sinceParam = `--since="${oneWeekAgo.toISOString()}"`;
-      break;
-    case "近一月":
-      sinceParam = `--since="${oneMonthAgo.toISOString()}"`;
-      break;
-    case "今天~周一":
-      sinceParam = `--since="${monday.toISOString()}"`;
-      break;
-    case "上周":
-      sinceParam = `--since="${lastMonday.toISOString()}"`;
-      untilParam = `--until="${lastSunday.toISOString()}"`;
-      break;
-    default:
-      sinceParam = `--since="${oneWeekAgo.toISOString()}"`;
+export function git(cwd: string, args: string[]) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 32 * 1024 * 1024,
+  });
+}
+
+export function isRepo(dir: string) {
+  if (!existsSync(join(dir, ".git"))) return false;
+  try {
+    return git(dir, ["rev-parse", "--is-inside-work-tree"]).trim() === "true";
+  } catch {
+    return false;
   }
+}
 
-  // 构建作者参数
-  let authorParam = "";
-  if (author === "当前用户") {
-    // 使用当前 git 配置的用户名
+function literal(text: string) {
+  return text.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
+}
+
+export function buildGitLogArgs(opts: LogOptions, user: string, now = new Date()) {
+  const today = dayjs(now);
+  const monday = today.startOf("day").subtract((today.day() || 7) - 1, "day");
+  const start =
+    opts.timeRange === "上周"
+      ? monday.subtract(7, "day")
+      : opts.timeRange === "今天~周一"
+        ? monday
+        : today.subtract(opts.timeRange === "近一月" ? 30 : 7, "day");
+  const format = "YYYY-MM-DD HH:mm:ss Z";
+  const args = ["log", "--oneline", "--extended-regexp", "--since=" + start.format(format)];
+  if (opts.timeRange === "上周")
+    args.push("--until=" + monday.subtract(1, "second").format(format));
+  if (opts.author !== "所有用户") {
+    const author = (opts.author === "当前用户" ? user : opts.authorCustom).trim();
+    if (!author) throw new Error("缺少作者名，请检查仓库 user.name 或重新选择作者");
+    args.push("--author=^" + literal(author) + " <");
+  }
+  if (opts.messagePrefix) args.push("--grep=^" + literal(opts.messagePrefix) + ":");
+  return args;
+}
+
+export function parseGitLogOutput(output: string) {
+  return output.split(/\r?\n/).filter((line) => line.trim());
+}
+
+export function readLog(repo: string, opts: LogOptions, now: Date) {
+  if (!isRepo(repo)) throw new Error("目录不存在或不是 Git 仓库");
+  let user = "";
+  if (opts.author === "当前用户") {
     try {
-      authorParam = `--author="${execSync("git config user.name", {
-        cwd: repoPath,
-      })
-        .toString()
-        .trim()}"`;
-    } catch (error) {
-      // 如果获取失败，不添加作者参数
+      user = git(repo, ["config", "--get", "user.name"]).trim();
+    } catch {
+      throw new Error("无法读取当前仓库的 user.name");
     }
-  } else if (author !== "所有用户") {
-    authorParam = `--author="${author}"`;
   }
-
-  // 构建提交信息前缀过滤
-  let grepParam = "";
-  if (messagePrefix) {
-    grepParam = `--grep="^${messagePrefix}:"`;
-  }
-
-  // 组合完整的 git log 命令
-  return `git -C "${repoPath}" log ${sinceParam} ${untilParam} ${authorParam} ${grepParam} --oneline`;
-}
-
-/**
- * 执行 git log 命令
- */
-export function executeGitLogCommand(command: string): string {
+  const args = buildGitLogArgs(opts, user, now);
   try {
-    return execSync(command).toString();
-  } catch (error) {
-    return "";
-  }
-}
-
-/**
- * 解析 git log 输出，提取有效信息
- */
-export function parseGitLogOutput(output: string): string[] {
-  if (!output) return [];
-  return output.split("\n").filter((line) => line.trim());
-}
-
-/**
- * 获取仓库分支信息
- */
-export function getRepoBranch(repoPath: string): string {
-  try {
-    return execSync('git -C "' + repoPath + '" rev-parse --abbrev-ref HEAD')
-      .toString()
-      .trim();
-  } catch (error) {
-    return "unknown";
-  }
-}
-
-/**
- * 获取仓库当前用户
- */
-export function getRepoCurrentUser(repoPath?: string): string {
-  try {
-    if (repoPath) {
-      return execSync('git -C "' + repoPath + '" config user.name')
-        .toString()
-        .trim();
-    } else {
-      return execSync("git config user.name").toString().trim();
-    }
-  } catch (error) {
-    throw new Error("获取仓库当前用户失败");
+    return {
+      branch: git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]).trim(),
+      lines: parseGitLogOutput(git(repo, args)),
+    };
+  } catch {
+    throw new Error("读取提交失败，请检查仓库权限、分支和提交记录");
   }
 }

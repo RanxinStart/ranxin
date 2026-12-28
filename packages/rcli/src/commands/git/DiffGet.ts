@@ -1,88 +1,72 @@
-import { BaseCommand } from "@/base/BaseCommand";
+import BaseCommand from "../../base/BaseCommand";
 import { Args, Flags } from "@oclif/core";
-import { execSync } from "child_process";
-import fs from "fs-extra";
-import path from "path";
+import { copyFileSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { dirname, join, relative, resolve, sep, isAbsolute } from "node:path";
+import { git } from "./utils";
+
+function inside(parent: string, path: string) {
+  const rel = relative(parent, path);
+  return rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel);
+}
 
 export default class DiffGet extends BaseCommand {
-  static description = "提取指定 commit 之间或者单次 commit 的变更文件并打包备份";
-
+  static description = "按提交差异备份当前工作区的文件，忽略已删除文件";
   static args = {
-    commitA: Args.string({
-      required: true,
-      description: "开始的 Commit Hash值，或者单一提取该 Commit",
-    }),
-    commitB: Args.string({
-      required: false,
-      description: "结束的 Commit Hash值。如果不传，则提取 commitA 单次提交的变更；如果传 HEAD，则对比到最新。",
-    }),
+    commitA: Args.string({ required: true, description: "起始提交或单次提交" }),
+    commitB: Args.string({ description: "可选的结束提交" }),
+  };
+  static flags = {
+    output: Flags.string({ char: "o", default: "backup", description: "备份目录" }),
   };
 
-  static flags = {
-    output: Flags.string({
-      char: 'o',
-      default: 'backup',
-      description: '输出备份的目录',
-    })
-  }
-
   async run() {
-    const { args, flags } = await this.parse(DiffGet);
-    const { commitA, commitB } = args;
-    const backupDir = flags.output;
-
-    let output = "";
+    const {
+      args: { commitA, commitB },
+      flags,
+    } = await this.parse(DiffGet);
+    let root: string, output: string;
     try {
-      if (commitB) {
-        // 获取两个提交之间的差异文件
-        output = execSync(`git diff --name-only --diff-filter=ACMR ${commitA} ${commitB}`, { encoding: 'utf-8' });
-      } else {
-        // 获取单个提交的变动文件
-        output = execSync(`git show ${commitA} --name-only --format="" --diff-filter=ACMR`, { encoding: 'utf-8' });
-      }
-    } catch (e) {
-      console.error("获取 git 文件列表失败，请检查 commit hash 是否正确。");
-      process.exit(1);
+      root = realpathSync(git(process.cwd(), ["rev-parse", "--show-toplevel"]).trimEnd());
+      const rev = (ref: string) =>
+        git(root, ["rev-parse", "--verify", "--end-of-options", ref + "^{commit}"]).trim();
+      const range = commitB
+        ? ["diff", rev(commitA), rev(commitB)]
+        : ["show", "--format=", rev(commitA)];
+      output = git(root, [...range, "-z", "--name-only", "--diff-filter=ACMR", "--"]);
+    } catch {
+      this.fail("获取 Git 文件列表失败，请检查仓库和提交");
     }
-
-    const files = output.split("\n").map(f => f.trim()).filter(f => f !== "");
-
-    if (files.length === 0) {
-      console.log("未找到变动的文件。");
-      return;
-    }
-
-    // 去重
-    const allFiles = [...new Set(files)];
-
-    console.log(`准备备份 ${allFiles.length} 个文件到目录: ${backupDir}`);
-
-    // 确保备份目录存在
-    await fs.ensureDir(backupDir);
-
-    let successCount = 0;
-    // 复制文件
-    for (const filePath of allFiles) {
+    const files = new Set(output.split("\0").filter(Boolean));
+    if (!files.size) return this.info("未找到变动的文件。");
+    mkdirSync(resolve(flags.output), { recursive: true });
+    const dest = realpathSync(flags.output);
+    let copied = 0;
+    for (const file of files) {
+      const src = join(root, file);
+      const target = join(dest, file);
       try {
-        // 检查文件是否存在于当前工作区
-        if (await fs.pathExists(filePath)) {
-          const targetPath = path.join(backupDir, filePath);
-
-          // 确保目标目录存在
-          await fs.ensureDir(path.dirname(targetPath));
-
-          // 复制文件
-          await fs.copy(filePath, targetPath);
-          console.log(`✅ 已备份: ${filePath}`);
-          successCount++;
-        } else {
-          console.warn(`⚠️ 文件不存在当前工作区，跳过: ${filePath}`);
+        const stat = lstatSync(src, { throwIfNoEntry: false });
+        if (!stat?.isFile() || !inside(root, realpathSync(src))) {
+          this.warn("当前工作区缺少普通文件，跳过：" + file);
+          continue;
         }
-      } catch (err) {
-        console.error(`❌ 处理文件时出错: ${filePath}`, err);
+        mkdirSync(dirname(target), { recursive: true });
+        const existing = lstatSync(target, { throwIfNoEntry: false });
+        if (
+          !inside(dest, realpathSync(dirname(target))) ||
+          (existing &&
+            (!existing.isFile() ||
+              existing.nlink > 1 ||
+              realpathSync(target) === realpathSync(src)))
+        ) {
+          this.fail("备份目标无效：" + file);
+        }
+        copyFileSync(src, target);
+        copied++;
+      } catch {
+        this.fail("备份文件失败：" + file);
       }
     }
-
-    console.log(`\n🎉 备份完成！共成功备份 ${successCount} 个文件。`);
+    this.success("已备份 " + copied + " 个文件到 " + dest);
   }
 }
