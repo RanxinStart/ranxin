@@ -53,5 +53,5 @@
 
 - brief、manifest、creative-view.json、项目规则和精选 HTML 可进 Git；images、attachments、inbox、library 默认忽略，HTML 配套资源随页面版本化。已登记资源以原始字节计算指纹，Git 检出须保持原字节（含换行），不得为格式检查改写作品。不把大量原图挪进 html 绕过约定；确需版本化的少量图片显式加入并说明原因。
 - 被忽略文件必须另行备份。用户指定位置后运行 `backup --to "工作区之外的新目录绝对路径"`；复制成功不等于恢复验证，跨设备恢复后检查并试开 HTML。备份只覆盖 workbench，不是整个业务仓库或凭证备份。
-- 交付前用 `bun run workbench -- check <任务ID> <add返回的产物ID>` 逐一确认本次登记与文件指纹；仅预览只核对待落盘登记。完整性巡检 `bun run workbench:check` 单独进行。仅任务允许且应用已运行或本次获授权启动时检查对应预览；盲评不用总览、快照或全量检查。交付目录、路径及未验证项；不提交、推送或部署。
+- 交付前用 `bun run workbench -- check <任务ID> <add返回的产物ID>` 逐一确认本次登记与文件指纹；仅预览只核对待落盘登记。完整性巡检 `bun run workbench:check` 单独进行。仅任务允许且应用已运行或本次获授权启动时检查对应预览；盲评不用总览、快照或全量检查。交付路径及未验证项；按根规则本地提交，不自动推送或部署。
 - 修改管理工具或应用时运行 `bun run workbench:test` 与 `bun run workbench:app:check`，必要时运行 `workbench:app:test`、`workbench:build`；改浏览层级或交互时在桌面和窄屏核对总览、版本、快照入口、资源分组和状态。修改本规则按根规则同步语义展示、目录关联和版本，再运行 rules:sync、rules:check 与 git diff --check。

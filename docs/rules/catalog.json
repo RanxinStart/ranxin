@@ -182,9 +182,10 @@
         "topics": [
           "api-compatibility",
           "credentials-access",
-          "external-tools"
+          "external-tools",
+          "git-releases"
         ],
-        "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c"
+        "reviewedSourceHash": "9f1c798754f0a5cf6478181131b2fc48d0fd124486e3a9e332bfb223d9edf7a6"
       }
     },
     {
@@ -214,7 +215,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "fb75b4778c04f10adfd46a3e507c15a3105122f763d6b7ac3f272744f31929e0"
+        "reviewedSourceHash": "88774a4876c9db5e99e782eac170e2364ffdf70e19fa19eacb7c37955e7762a1"
       }
     },
     {
@@ -236,9 +237,10 @@
           "autonomy-clarification",
           "conversation-style",
           "interaction-states",
-          "rule-conflicts"
+          "rule-conflicts",
+          "git-releases"
         ],
-        "reviewedSourceHash": "1bbd6ecfe1b5af2c47a8428e6df1b4a89a6672aa66e906a3f2af6f0de8977d62"
+        "reviewedSourceHash": "2239f1ab0f80c7e2ee6a1ea1488e56ae29a0d1916607f889f4e801ae9979577c"
       }
     },
     {
@@ -387,7 +389,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "7b44a25990c0fd5a02bda58eeef08e78b8e5dec55041bd7b89ee7bd97c3599b2"
+        "reviewedSourceHash": "ca4e15f322d65e940a72b3f90d9af1cc10b0ccacb42f10d62810f9862054fc4a"
       }
     },
     {
@@ -417,7 +419,7 @@
           "autonomy-clarification",
           "product-constraints"
         ],
-        "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
+        "reviewedSourceHash": "d2181894619b107efb30bb3c0851e48326053c032774eef71c6ed73f74309b12"
       }
     },
     {
@@ -439,9 +441,10 @@
           "rule-conflicts",
           "rule-experiments",
           "testing-evidence",
-          "visual-philosophy"
+          "visual-philosophy",
+          "git-releases"
         ],
-        "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
+        "reviewedSourceHash": "7e513c81c2e4455d627f99d8a075709bcbe45049a7fdc716723a25f66055a325"
       }
     },
     {

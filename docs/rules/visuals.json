@@ -754,7 +754,7 @@
   "mcp": {
     "kind": "rule",
     "intro": "远程 MCP 先确认入口已启用；当前 view、memory、skill 的 Entry 拒绝 /mcp，HTTP Agent 与本机 stdio 分开。",
-    "reviewedSourceHash": "af68440cd24219bba83bb7df201efe9310ff87d11c4028741e9d7fced6aec46c",
+    "reviewedSourceHash": "9f1c798754f0a5cf6478181131b2fc48d0fd124486e3a9e332bfb223d9edf7a6",
     "sections": [
       {
         "id": "call",
@@ -873,7 +873,7 @@
           },
           {
             "title": "验证依据",
-            "body": "真实隔离 PG / HTTP 协议和并发身份测试；忽略的测试不能算通过"
+            "body": "真实隔离 PG / HTTP 协议和并发身份测试；忽略的测试不能算通过；本地提交按任务完成规则，推送及再构建须授权发布。"
           }
         ]
       }
@@ -882,7 +882,7 @@
   "root-agents": {
     "kind": "rule",
     "intro": "用 projects.json 定位仓内工程；工作台创作和登记工程先看工作台项目规则，再进目标局部。规则改动同步正文、语义展示和版本。",
-    "reviewedSourceHash": "fb75b4778c04f10adfd46a3e507c15a3105122f763d6b7ac3f272744f31929e0",
+    "reviewedSourceHash": "88774a4876c9db5e99e782eac170e2364ffdf70e19fa19eacb7c37955e7762a1",
     "sections": [
       {
         "id": "read",
@@ -907,7 +907,7 @@
           },
           {
             "title": "完成并交付",
-            "body": "验证行为，更新展示并打开定位"
+            "body": "验证行为与基线；只提交自己已验证且可入库的改动，再 done；不自动推送。"
           }
         ]
       },
@@ -964,7 +964,8 @@
             "points": [
               "保留已有工作，完成授权范围内的必要改动",
               "文档写入后同步 Vue 语义展示和当前版本索引",
-              "提交规则时验证实际暂存内容；保留已有自定义 hook，不为普通任务安装或改动 hook。"
+              "提交规则时验证实际暂存内容；保留已有自定义 hook，不为普通任务安装或改动 hook。",
+              "默认完成后独立本地提交；只纳入本任务，用户明确要求不提交时除外。"
             ]
           },
           {
@@ -973,7 +974,8 @@
             "points": [
               "SOP 不会自动授权推送、部署或删除数据",
               "只改 Markdown 却交付陈旧展示",
-              "子系统登录不能在 control 不可达时回退本地账号"
+              "子系统登录不能在 control 不可达时回退本地账号",
+              "不夹带他人或已有修改，不自动推送；无法安全分离则保留现场并报告。"
             ]
           }
         ]
@@ -1197,7 +1199,7 @@
           },
           {
             "title": "同步规则库",
-            "body": "依据变化时同步核对受影响的规则、命令示例与链接。纯文档核对索引和展示；改动 Vue、API 或构建才补工作台检查与构建。"
+            "body": "依据变化时同步核对受影响的规则、命令示例与链接。纯文档核对索引和展示；改动 Vue、API 或构建才补工作台检查与构建。 已验证的规则改动按根规则独立本地提交；推送或发布另需授权。"
           }
         ]
       },
@@ -1225,7 +1227,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "230613b7f01714a6b3435c2c4e428b268342dbd32f5e63675dc88d01ab8998c5"
+    "reviewedSourceHash": "7e513c81c2e4455d627f99d8a075709bcbe45049a7fdc716723a25f66055a325"
   },
   "rule-visualization": {
     "kind": "workflow",
@@ -1512,7 +1514,7 @@
   "workflows": {
     "kind": "workflow",
     "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "7b44a25990c0fd5a02bda58eeef08e78b8e5dec55041bd7b89ee7bd97c3599b2",
+    "reviewedSourceHash": "ca4e15f322d65e940a72b3f90d9af1cc10b0ccacb42f10d62810f9862054fc4a",
     "sections": [
       {
         "id": "common",
@@ -1559,15 +1561,42 @@
           },
           {
             "title": "局部验证",
-            "body": "记录检查与未验证项。写入任务先 ai:report 对照领取基线。实际完成后用 done --summary 说明处理结果，交回用 release，取消用 cancel，最后用 list 核实。"
+            "body": "记录检查与未验证项。写入任务先 ai:report 对照领取基线，核验通过后单独本地提交，再用 done --summary 记录实际结果；交回用 release，取消用 cancel，最后 list 核实。"
           },
           {
             "title": "本机 SQLite 队列",
-            "body": "迁移时保留旧记录并冻结旧写入，导入后核对状态、任务输入和基线。工作台与 CLI 通过同一个本机 Bun 服务；提交后推送，服务退出不回退为写旧日志。"
+            "body": "迁移时保留旧记录并冻结旧写入，导入后核对状态、任务输入和基线。工作台与 CLI 通过同一个本机 Bun 服务；本地提交与远程推送分开授权，服务退出不回退为写旧日志。"
           },
           {
             "title": "交付 / 授权发布",
             "body": "可审阅结果先就绪，再执行已有授权动作"
+          }
+        ]
+      },
+      {
+        "id": "task-local-commit",
+        "title": "任务完成提交",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "当前任务已验证且有可入库的自身改动",
+            "action": "对照开工状态、基线和实际编辑，按文件或片段暂存；检查 git diff --cached 后提交，再 done",
+            "evidence": "确认提交哈希和实际内容，保留其他工作区和暂存状态，默认不推送。"
+          },
+          {
+            "when": "只读、无改动、仅忽略产物或用户要求不提交",
+            "action": "不提交，按实际情况关闭任务",
+            "evidence": "不制造空提交或强行将忽略文件入库。"
+          },
+          {
+            "when": "已有他人暂存、混合改动无法分离、验证或提交失败",
+            "action": "不夹带、不清空、不跳过检查；保留现场并报告阻塞，继续或交回",
+            "evidence": "领取路径或基线差异不证明所有改动归自己。"
+          },
+          {
+            "when": "需要推送或发布",
+            "action": "仅在用户另行明确授权时执行",
+            "evidence": "本地提交不代表授权推送、部署。"
           }
         ]
       },
@@ -1619,7 +1648,8 @@
             "points": [
               "本地可逆验证可以直接进行",
               "全仓凭证工具执行前核对扫描影响",
-              "Bun 凭证工具支持 --dir 定向处理与 --root-only 根配置备份恢复；口令不入命令参数"
+              "Bun 凭证工具支持 --dir 定向处理与 --root-only 根配置备份恢复；口令不入命令参数",
+              "自动本地提交已验证、可入库且属于本任务的改动，不需要重复确认。"
             ]
           },
           {
@@ -1627,7 +1657,8 @@
             "kind": "bad",
             "points": [
               "文档编辑不需要启动业务服务",
-              "流程描述不是生产变更、推送或清空卷的授权"
+              "流程描述不是生产变更、推送或清空卷的授权",
+              "禁止全量暂存、夹带他人改动、跳过失败检查或自动推送。"
             ]
           }
         ]
@@ -3826,7 +3857,7 @@
           {
             "when": "本地构建通过",
             "action": "报告检查结果与未验证条件",
-            "evidence": "不读取部署口令；不等于已上线"
+            "evidence": "已完成的本地写入任务按根规则提交自身改动；不读取部署口令、不自动推送、不等于已上线。"
           },
           {
             "when": "目标服务上线且健康与必要请求通过",
@@ -4026,7 +4057,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
+    "reviewedSourceHash": "d2181894619b107efb30bb3c0851e48326053c032774eef71c6ed73f74309b12"
   },
   "research-report": {
     "kind": "design",
@@ -6077,7 +6108,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "工程从登记入口进入。创作项目独立组织资料与版本，工作台提供大屏概览、检索、预览和确认式删除。",
-    "reviewedSourceHash": "1bbd6ecfe1b5af2c47a8428e6df1b4a89a6672aa66e906a3f2af6f0de8977d62",
+    "reviewedSourceHash": "2239f1ab0f80c7e2ee6a1ea1488e56ae29a0d1916607f889f4e801ae9979577c",
     "sections": [
       {
         "id": "workspace",
@@ -6351,7 +6382,7 @@
           {
             "title": "Git",
             "body": "任务说明、清单、独立规则、creative-view.json 与精选 HTML 可版本化；登记资源的指纹以原始字节计算，Git 检出保持原字节与换行。",
-            "boundary": "原始 images、attachments、inbox、library 默认忽略；不为格式检查改写作品，也不代表素材已备份。"
+            "boundary": "原始 images、attachments、inbox、library 默认忽略；不为格式检查改写作品，也不代表素材已备份。 任务完成只提交自身已验证且允许入库的内容，不自动推送或部署。"
           },
           {
             "title": "工作台备份",
@@ -6410,7 +6441,7 @@
           {
             "when": "工程项目已明确范围",
             "action": "从工作台通用规则定位实际源码，在目标路径加载非空 AGENTS.override.md 或 AGENTS.md；同层优先非空 override。",
-            "evidence": "外部目录须明确授权；工作台不复制进外部项目"
+            "evidence": "外部目录须明确授权；工作台不复制进外部项目；仓内任务按根规则本地提交，外部仓库提交须另有授权。"
           },
           {
             "when": "缺少项目约定",

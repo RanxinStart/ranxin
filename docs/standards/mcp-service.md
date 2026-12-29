@@ -58,7 +58,7 @@ control 的 `mcp-runtime/` 保留独立构建的工具组与采集实现，不�
 4. 仅远程 HTTP 接入才由 Entry 配置业务路径；需要进入统一发现时在 [control MCP 中心](../../apps/ranxin-control/web/src/views/McpCenter.vue)登记项目归属、endpoint、客户端标识、resource 和必要的 `target`。接入候选来自 `/api/mcp/connection-targets`；登记不代表部署、同步成功或 OAuth 自动授权，不扩大既有 scope。
 5. 新增子系统时更新根导航；新增工具时更新所属服务的接入说明，无需复制全部规则到根文件。
 6. 在 crate 目录执行 `cargo check`、相关 `cargo test`，用隔离环境完成 §9 协议和权限验证。
-7. 按凭证规范更新需要的 `.env.enc`；缺少离线口令时报告待办。提交、推送、服务器 pull 和重建仅在当前任务已经授权发布时执行。
+7. 按凭证规范更新需要的 `.env.enc`；缺少离线口令时报告待办。本地提交按根规则的任务完成提交执行；推送、服务器 pull 和重建仅在当前任务已经授权发布时执行。
 
 ## 6. SDK 与客户端兼容
 
