@@ -27,9 +27,14 @@ test("隔离副本：重启真实 Bun 子进程，保留静态入口与实时前
     "server/src/desktop/gateway.ts",
     "scripts/desktop.mjs",
     "shared/ports.ts",
+    "shared/desktop-entry-ports.ts",
     "shared/desktop-profile.ts",
+    "shared/desktop-mode-types.ts",
     "package.json",
     "../bun.lock",
+    "node_modules/vite/package.json",
+    "node_modules/@vitejs/plugin-vue/package.json",
+    "node_modules/@tailwindcss/vite/package.json",
   ]) {
     const path = join(root, name);
     mkdirSync(dirname(path), { recursive: true });
@@ -134,6 +139,15 @@ test("隔离副本：重启真实 Bun 子进程，保留静态入口与实时前
     } finally {
       for (const blocker of blockers) await close(blocker);
     }
+    // 模型等业务依赖与服务端口更新不应被固定入口误拦截。
+    writeFileSync(join(root, "package.json"), "business dependency changed");
+    writeFileSync(join(dir, "bun.lock"), "workspace dependency changed");
+    writeFileSync(join(root, "shared/ports.ts"), "business port changed");
+    expect((await restart()).status).toBe(200);
+    expect(await (await fetch(origin)).text()).toBe("same-live-front");
+    writeFileSync(join(root, "node_modules/vite/package.json"), "changed live toolchain");
+    expect((await restart()).status).toBe(409);
+    writeFileSync(join(root, "node_modules/vite/package.json"), "fixture");
     writeFileSync(join(root, "server/src/index.ts"), "changed boot file");
     expect((await restart()).status).toBe(409);
   } finally {

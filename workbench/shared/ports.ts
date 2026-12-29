@@ -1,6 +1,5 @@
-export const DESKTOP_PORT = 23600;
-export const DEV_UI_PORT = 23601;
-export const DEV_API_PORT = 23602;
+import { DESKTOP_PORT, DESKTOP_WORKER_PORTS, DEV_API_PORT, DEV_UI_PORT } from "./desktop-entry-ports.ts";
+export { DESKTOP_PORT, DESKTOP_WORKER_PORTS, DEV_API_PORT, DEV_UI_PORT } from "./desktop-entry-ports.ts";
 export const DESKTOP_ORIGIN = "http://127.0.0.1:" + DESKTOP_PORT;
 export const DEV_UI_ORIGIN = "http://127.0.0.1:" + DEV_UI_PORT;
 export const DEV_API_ORIGIN = "http://127.0.0.1:" + DEV_API_PORT;
@@ -14,8 +13,6 @@ export const BUILTIN_PREVIEW_PORTS: ReadonlyMap<string, number> = new Map([
   ["apps/ranxin-skill", 23615],
   ["infra/ranxin-data", 23616],
 ]);
-// 仅供桌面工作进程交接；不用于业务预览或独立服务，不向界面暴露。
-export const DESKTOP_WORKER_PORTS = [23994, 23995, 23996, 23997] as const;
 
 export const LOCAL_MODEL_PORTS = { wdTagger: 23630, galTransl: 23631 } as const;
 export const WORKBENCH_RESERVED_PORTS: readonly number[] = [

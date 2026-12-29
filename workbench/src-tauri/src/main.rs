@@ -23,7 +23,7 @@ mod instance;
 #[cfg(all(windows, not(debug_assertions), not(feature = "custom-protocol")))]
 compile_error!("正式版需启用 custom-protocol，请使用 bun run desktop:build。");
 
-// 与 shared/ports.ts 一致；导航测试也验证 Tauri 配置中的入口。
+// 与 shared/desktop-entry-ports.ts 一致；导航测试也验证 Tauri 配置中的入口。
 const DESKTOP_PORT: u16 = 23600;
 const DEV_UI_PORT: u16 = 23601;
 const DEV_API_PORT: u16 = 23602;
@@ -315,7 +315,7 @@ mod tests {
             DESKTOP_PORT
         };
         assert!(!ok(&format!("http://127.0.0.1:{other}/")));
-        let shared = include_str!("../../shared/ports.ts");
+        let shared = include_str!("../../shared/desktop-entry-ports.ts");
         for (name, port) in [
             ("DESKTOP_PORT", DESKTOP_PORT),
             ("DEV_UI_PORT", DEV_UI_PORT),

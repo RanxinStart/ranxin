@@ -1,6 +1,6 @@
 import { type ChildProcess, fork } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import {
   createServer,
   type IncomingHttpHeaders,
@@ -11,7 +11,7 @@ import {
 } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DESKTOP_WORKER_PORTS } from "../../../shared/ports.ts";
+import { DESKTOP_WORKER_PORTS } from "../../../shared/desktop-entry-ports.ts";
 import type { WorkbenchConfig } from "../config.ts";
 
 type Reply = { kind: string; port?: number };
@@ -20,20 +20,27 @@ const entry = fileURLToPath(new URL("./worker.ts", import.meta.url));
 const control = "/api/desktop/restart-backend";
 const internal = "x-ranxin-internal";
 
-function hostVersion(root: string) {
+function hostVersion(root: string, live: boolean) {
   const files = [
     "server/src/index.ts",
     "server/src/config.ts",
     "server/src/desktop/gateway.ts",
     "scripts/desktop.mjs",
-    "shared/ports.ts",
+    "shared/desktop-entry-ports.ts",
     "shared/desktop-profile.ts",
-    "package.json",
-    "../bun.lock",
+    "shared/desktop-mode-types.ts",
   ];
   try {
     const h = createHash("sha256");
-    for (const path of files) h.update(readFileSync(join(root, path)));
+    for (const path of files) h.update(path).update(readFileSync(join(root, path)));
+    // 业务依赖和业务端口由新 Bun worker 重新加载，不能让整个工作区 lock 阻断热更新。
+    // Live 的 Vite 工具链保留在固定入口中；仅跟踪实际安装的工具链实例。
+    if (live) {
+      for (const name of ["vite", "@vitejs/plugin-vue", "@tailwindcss/vite"]) {
+        const manifest = join(root, "node_modules", name, "package.json");
+        h.update(realpathSync(manifest)).update(readFileSync(manifest));
+      }
+    }
     return h.digest("hex");
   } catch {
     return null;
@@ -173,7 +180,7 @@ export function forwardBusiness(
 
 export async function desktopGateway(config: WorkbenchConfig, livePage?: RequestListener) {
   let backend = await start(config, !!livePage);
-  const originalHost = hostVersion(config.root);
+  const originalHost = hostVersion(config.root, !!livePage);
   let switching = false,
     closed = false;
   const server = createServer(async (req, res) => {
@@ -210,8 +217,8 @@ export async function desktopGateway(config: WorkbenchConfig, livePage?: Request
       )
         return json(res, 400, { error: "重启不接受参数、路径或命令" });
       if (switching) return json(res, 409, { error: "后端正在切换" });
-      if (!originalHost || hostVersion(config.root) !== originalHost)
-        return json(res, 409, { error: "启动入口或依赖已变更，请保存后重开工作台" });
+      if (!originalHost || hostVersion(config.root, !!livePage) !== originalHost)
+        return json(res, 409, { error: "桌面固定入口或 Live 工具链已变更，请保存后重开工作台" });
       switching = true;
       const old = backend;
       try {
