@@ -24,7 +24,10 @@
     "@stardev/fn-component-gen": "catalog:",
     "@vueuse/core": "catalog:",
     "axios": "catalog:",
+    "node-llama-cpp": "catalog:",
+    "onnxruntime-node": "catalog:",
     "reka-ui": "catalog:",
+    "sharp": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"
   },

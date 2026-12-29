@@ -7,6 +7,7 @@ import {
   Box,
   Brush,
   Code2,
+  Cpu,
   FileCode2,
   Film,
   Flower2,
@@ -41,6 +42,13 @@ export type DesktopApp = {
 type RegisteredApp = DesktopApp & ({ path: "/studio" } | { compactSize: WindowSize });
 
 export const desktopApps = [
+  {
+    path: "/local-models",
+    label: "本地模型",
+    icon: Cpu,
+    colors: "from-[#1590b8] to-[#125070]",
+    compactSize: { w: 680, h: 520 },
+  },
   {
     path: "/skill-library",
     label: "技能库",
@@ -179,6 +187,7 @@ export const groups = [
     name: "开发与协作",
     paths: [
       "/services",
+      "/local-models",
       "/git",
       "/baselines",
       "/jobs",

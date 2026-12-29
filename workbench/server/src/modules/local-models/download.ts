@@ -1,0 +1,96 @@
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream } from "node:fs";
+import { link, lstat, mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ModelDownload } from "../../../../shared/local-models.ts";
+
+type Artifact = { name: string; bytes: number; sha256: string };
+type DownloadSource = { source: string; revision: string; files: readonly Artifact[] };
+
+export async function fileInfo(path: string) {
+  return lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+    throw error;
+  });
+}
+
+export async function verifyModelFile(path: string, sha256: string, signal?: AbortSignal) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path, { signal })) hash.update(chunk);
+  return hash.digest("hex") === sha256;
+}
+
+export async function downloadModel(
+  directory: string,
+  model: DownloadSource,
+  progress: ModelDownload,
+  signal: AbortSignal,
+  fetchArtifact = fetch,
+) {
+  await mkdir(directory, { recursive: true });
+  if (!(await lstat(directory)).isDirectory()) throw new Error("模型目标必须是普通目录");
+  let verifiedBytes = 0;
+  for (const file of model.files) {
+    signal.throwIfAborted();
+    progress.file = file.name;
+    const target = join(directory, file.name);
+    const existing = await fileInfo(target);
+    if (existing) {
+      progress.state = "verifying";
+      if (
+        !existing.isFile() ||
+        existing.size !== file.bytes ||
+        !(await verifyModelFile(target, file.sha256, signal))
+      ) {
+        throw new Error(`现有 ${file.name} 校验失败。请移走该文件或更换目录后重试。`);
+      }
+    } else {
+      progress.state = "downloading";
+      const temporary = join(directory, `.${file.name}.${crypto.randomUUID()}.part`);
+      try {
+        const transferSignal = AbortSignal.any([signal, AbortSignal.timeout(20 * 60_000)]);
+        const response = await fetchArtifact(
+          `${model.source}/resolve/${model.revision}/${file.name}`,
+          {
+            signal: transferSignal,
+          },
+        );
+        if (!response.ok || !response.body) {
+          void response.body?.cancel().catch(() => {});
+          throw new Error(`下载 ${file.name} 失败（HTTP ${response.status}）`);
+        }
+        let received = 0;
+        const hash = createHash("sha256");
+        const meter = new Transform({
+          transform(chunk: Buffer, _encoding, done) {
+            received += chunk.length;
+            if (received > file.bytes) return done(new Error(`${file.name} 超过登记大小`));
+            hash.update(chunk);
+            progress.bytes = verifiedBytes + received;
+            done(null, chunk);
+          },
+        });
+        await pipeline(response.body, meter, createWriteStream(temporary, { flags: "wx" }), {
+          signal: transferSignal,
+        });
+        progress.state = "verifying";
+        if (received !== file.bytes || hash.digest("hex") !== file.sha256) {
+          throw new Error(`${file.name} 的大小或 SHA-256 与发行记录不一致`);
+        }
+        signal.throwIfAborted();
+        await link(temporary, target).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === "EPERM" || error.code === "ENOTSUP") {
+            throw new Error("当前目录不支持安全落盘所需的硬链接，请选择 NTFS 等支持硬链接的磁盘");
+          }
+          throw error;
+        });
+      } finally {
+        await rm(temporary, { force: true });
+      }
+    }
+    verifiedBytes += file.bytes;
+    progress.bytes = verifiedBytes;
+  }
+}

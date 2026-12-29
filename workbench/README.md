@@ -112,6 +112,39 @@ Windows 桌面版的主窗口有焦点且切换器有可选目标时，按 Alt+T
 
 **文档从这里找：** [AI 管理入口](AI-MANAGEMENT.md) · [项目通用规则](PROJECT-RULES.md) · [工作台规则](AGENTS.md) · [V5 历史计划](docs/history/V5-PLAN.md)与[验收记录](docs/history/V5-CHECKLIST.md)。
 
+## 本地模型
+
+「模型列表」用于下载与启停服务。「工作流」页展示模型接口的固定处理步骤，可直接选择本地文件并运行。页面与外部客户端共用同一流程和任务队列。WD 推理后会在本机转换分级、普通标签和角色标签，可查看或保存中文标签文本、JSON 或 CSV。JSON 中的 `tag` 保留原始标识，`label` 提供中文名。词典覆盖登记的全部 10,861 个标签，社区译名及许可证见[中文标签数据](server/src/modules/local-models/data/README.md)。
+
+在桌面「更多 App」打开「本地模型」。右上角齿轮直达模型目录设置。默认目录为仓库根目录下的 `.local/local-models`，一键下载默认按 `<模型 ID>` 存放。目录结构可直接识别，权重旁无需标记文件。
+
+- 在仓库根目录运行 `bun install --frozen-lockfile` 安装运行依赖。内置 WD Tagger 通过 Bun 加载 ONNX Runtime 和 Sharp，无需 Python。运行时保持模型会话供队列复用。默认使用 CPU，Windows 可选择 DirectML。
+- 点击「一键下载」可查看当前文件、累计字节和总量。下载源按官方发行修订固定，文件按精确字节数和 SHA-256 校验后落盘。目标磁盘需要支持硬链接。取消或重试时保留已校验的文件，当前未完成的文件重新下载。遇到已存在的损坏文件时先移开该文件或另选目录。
+- 文件就绪后可从看板启动托管服务、查看状态及任务、提交文件、读取 JSON 结果并停止服务。停止时服务拒绝新任务并处理已入队的任务。下载或托管服务运行期间，桌面后端会推迟热切换。浏览器刷新不会停止托管进程。
+- 新增模型先在 `shared/local-models.ts` 登记用途、权重发行版本、字节数与 SHA-256、输入类型、资源和运行方式，并在 `shared/ports.ts` 分配端口。对于已经具备推理命令的模型，可将运行方式登记为 `external`，再从可信的本机终端执行部署命令。部署只写本地适配器配置，工作台负责启动和停止该进程提供的服务。每个任务通过标准输入传入原始内容，适配器从 `RANXIN_MODEL_DIR` 获取模型目录、从 `RANXIN_IMAGE_TYPE` 获取输入媒体类型。退出码为 0 时标准输出必须是一份 JSON。
+
+```powershell
+# 部署已在源码登记为 external 的适配器
+bun workbench/server/src/modules/local-models/deploy.ts <模型ID> 'D:\Adapters\adapter.exe'
+
+# 在终端独立启动 WD Tagger，使用默认权重目录和 CPU
+bun workbench/server/src/modules/local-models/serve.ts wd-swinv2-tagger-v3 - --cpu
+```
+
+GalTransl v4 4B Q6_K 使用本机 `127.0.0.1:23631`，在 Bun 工作进程中加载 GGUF。选择 CUDA 或 CPU 启动，在工作流输入日文并运行，支持中文文本和 JSON。每次请求独立，4096 token 窗口中为输入及指令分配 2048 token，超长请分段。模型仅供非商业使用。
+
+WD Tagger 服务只监听本机的 `127.0.0.1:23630`。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /workflow` | 查看固定步骤、输入媒体类型、大小限制与支持的输出格式。 |
+| `POST /workflow/jobs` | 用相应的 `Content-Type` 发送原始文件。返回 `202` 与任务 ID。 |
+| `GET /workflow/jobs` | 查看任务列表。 |
+| `GET /workflow/jobs/{id}?format=json` | 查询状态和结果。完成时返回结构化的 `result` 和可导出的 `output`，`format` 可选择 `json`、`tags` 或 `csv`，切换格式无需再推理。 |
+| `GET /health` | 查看模型身份、设备和待处理任务数。 |
+
+原有 `/jobs` 接口保持可用，WD 结果增加中文 `label` 字段。WD 接受 JPEG、PNG、WebP，单次上限 16 MiB。每个服务串行执行，最多接受 8 个待处理任务（含运行中），保留最近 40 个完成或失败结果。任务和结果在服务进程内保存，重启后清空。
+
 ## 开始使用
 
 日常只需对 AI 说：**“保存到工作台”**。AI 根据当前作品自动选择任务和文件夹、保存配套资源并登记，最后告诉你放在哪里。也可以说“这版作为废稿保存到工作台”或“保存并归档”；普通“保存”默认保留草稿或已有状态。无需你提供目录或运行下面的命令。

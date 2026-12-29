@@ -1,7 +1,7 @@
 import { existsSync, lstatSync } from "node:fs";
 import { createServer, type RequestListener, type Server } from "node:http";
 import { join, resolve, sep } from "node:path";
-import { DESKTOP_PORT } from "../../shared/ports.ts";
+import { DESKTOP_PORT, LOCAL_MODEL_PORTS } from "../../shared/ports.ts";
 import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { requestPort, setPublicPort } from "./desktop/port.ts";
 import { AppError } from "./error.ts";
@@ -17,6 +17,7 @@ import type { RevealFile } from "./modules/files/service.ts";
 import { gitRoutes } from "./modules/git/mod.ts";
 import { insightsRoutes } from "./modules/insights/mod.ts";
 import { jobsRoutes } from "./modules/jobs/mod.ts";
+import { localModelRoutes } from "./modules/local-models/mod.ts";
 import { localSkillRoutes } from "./modules/local-skills/mod.ts";
 import { localSkillSyncRoutes } from "./modules/local-skills/sync.ts";
 import { mapRoutes } from "./modules/map/mod.ts";
@@ -32,10 +33,13 @@ import { snapshotRoutes } from "./modules/snapshots/mod.ts";
 import { yandeRoutes } from "./modules/yande/mod.ts";
 import { createRouter, type Route } from "./router.ts";
 
+const MODEL_CONNECTIONS = Object.values(LOCAL_MODEL_PORTS)
+  .map((port) => `http://127.0.0.1:${port}`)
+  .join(" ");
 const APP_CSP =
   "default-src 'self'; img-src 'self' data: blob: https://assets.yande.re https://files.yande.re; " +
   "style-src 'self' 'unsafe-inline'; " +
-  "script-src 'self'; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'";
+  `script-src 'self'; connect-src 'self' ${MODEL_CONNECTIONS}; font-src 'self' data:; object-src 'none'; base-uri 'none'`;
 
 function isInside(base: string, target: string): boolean {
   return target === base || target.startsWith(base + sep);
@@ -43,7 +47,7 @@ function isInside(base: string, target: string): boolean {
 
 function staticResult(webDist: string, pathname: string, desktop: boolean) {
   const csp = desktop
-    ? APP_CSP.replace("connect-src 'self';", "connect-src 'self' http://ipc.localhost;")
+    ? APP_CSP.replace("connect-src 'self' ", "connect-src 'self' http://ipc.localhost ")
     : APP_CSP;
   const indexFile = join(webDist, "index.html");
   if (!existsSync(indexFile)) {
@@ -124,6 +128,7 @@ function routesOf(
     ...onlineRoutes(signal),
     ...automationRoutes(config, signal, { trackBusy: worker?.trackBusy }),
     ...cacheRoutes(config),
+    ...localModelRoutes(config.repositoryRoot, worker?.trackBusy, signal),
     ...insightsRoutes(config),
     ...ruleRoutes(config),
     ...snapshotRoutes(config),

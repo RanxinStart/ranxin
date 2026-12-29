@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   isPreferenceValue,
+  localModelFolderKey,
   rememberWindowBox,
   savedWindowBox,
   type WindowGeometry,
@@ -95,6 +96,7 @@ test("二级窗口只保留最近 64 个，全部应用与所有偏好一起转�
   expect(savedWindowBox(saved, "/projects/p-0")).toEqual(max);
   expect(savedWindowBox(saved, "/projects/p-1")).toBeUndefined();
   expect(savedWindowBox(saved, "/video")).toEqual(max);
+  expect(savedWindowBox(saved, "/local-models")).toEqual(max);
   expect(Object.keys(saved)).toHaveLength(paths.length + 64);
   const preferences = {
     [windowGeometryKey]: JSON.stringify(saved),
@@ -108,6 +110,7 @@ test("二级窗口只保留最近 64 个，全部应用与所有偏好一起转�
     "ranxin:v5:overview:grid": "false",
     "ranxin:v5:services:density": "56",
     "ranxin:v5:studio:sort:1": "updatedAt",
+    [localModelFolderKey]: `D:/${"m".repeat(509)}`,
   };
   for (const [key, value] of Object.entries(preferences))
     expect(isPreferenceValue(key, value)).toBe(true);

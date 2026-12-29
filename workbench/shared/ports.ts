@@ -16,10 +16,13 @@ export const BUILTIN_PREVIEW_PORTS: ReadonlyMap<string, number> = new Map([
 ]);
 // 仅供桌面工作进程交接；不用于业务预览或独立服务，不向界面暴露。
 export const DESKTOP_WORKER_PORTS = [23994, 23995, 23996, 23997] as const;
+
+export const LOCAL_MODEL_PORTS = { wdTagger: 23630, galTransl: 23631 } as const;
 export const WORKBENCH_RESERVED_PORTS: readonly number[] = [
   ...WORKBENCH_APP_PORTS,
   ...BUILTIN_PREVIEW_PORTS.values(),
   ...DESKTOP_WORKER_PORTS,
+  ...Object.values(LOCAL_MODEL_PORTS),
 ];
 
 export const MIN_WORKBENCH_PORT = 23600;
@@ -31,6 +34,7 @@ export function isWorkbenchBackendPort(port: number): boolean {
     port >= MIN_WORKBENCH_PORT &&
     port <= MAX_WORKBENCH_PORT &&
     port !== DEV_UI_PORT &&
+    !(Object.values(LOCAL_MODEL_PORTS) as number[]).includes(port) &&
     !(DESKTOP_WORKER_PORTS as readonly number[]).includes(port) &&
     ![...BUILTIN_PREVIEW_PORTS.values()].includes(port)
   );

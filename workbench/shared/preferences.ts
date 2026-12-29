@@ -16,6 +16,7 @@ const appPaths = new Set([
   "/video",
   "/text",
   "/settings",
+  "/local-models",
   "/skill-library",
   "/automation",
   "/component-lab",
@@ -131,7 +132,13 @@ function yandeSave(value: string) {
   } catch { return false; }
 }
 
+export const localModelFolderKey = "ranxin:local-models:folder:1";
+
 const validators = {
+  [localModelFolderKey]: (value: string) => value === "" || (
+    !/[\x00-\x1f]/.test(value) &&
+    /^(?:[a-z]:[\\/]|\/(?!\/))/i.test(value)
+  ),
   "ranxin:stars": projectStars,
   "ranxin:yande:save:v1": yandeSave,
   [workfeedScriptsKey]: scriptShortcuts,
