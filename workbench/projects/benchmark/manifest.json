@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-27T15:20:59.518Z",
+  "updatedAt": "2026-12-29T12:56:45.531Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -357,6 +357,17 @@
       "updatedAt": "2026-12-27T15:02:53.563Z",
       "sha256": "c2530dd037d6db81e629600d2110256d79d4653c64467c9cd6784b9aa24d422a",
       "bytes": 44995
+    },
+    {
+      "id": "a-e8f24238-411d-45f9-bea5-e992b29f0b04",
+      "path": "html/方寸·雾港/方寸·雾港-dsv4.1f-1214-最高.html",
+      "title": "方寸·雾港 · dsv4.1f-1214-最高",
+      "note": "用户提供作品，原文件「方寸 · 雾港 — 可交互三维微缩场景.html」，2026-12-29 改名登记。单文件自包含离线 HTML（内联 Three.js，零外部依赖与 CDN），WebGL2 渲染（EffectComposer + UnrealBloom + ACESFilmic 色调映射、PCFSoftShadowMap、InstancedMesh、ShaderMaterial、CanvasTexture），画面仅右上角一个圆形视角切换按钮。正方形展台底座（黄铜铭牌「方寸 · 雾港」、星图与齿轮装饰）上的雾港港城微缩场景：中央高耸的雾港钟表局钟楼（四面发光钟面、铜绿穹顶与星象球），周围半木结构街屋、玻璃花房、月相茶室、潮汐邮局与书店、墨水巷 7 号、港务仓、雾港鱼市与热苹果酒摊、水池码头、路灯与烟囱炊烟。第三人称环绕视角支持拖拽旋转、右键平移、滚轮与双指缩放、闲置缓慢回归；右上角按钮切至第一人称漫游，支持 WASD/方向键、Shift 与双击指针锁定。验收：Chrome 无头 SwiftShader 1400×900 单帧渲染出图正常，内联脚本 node --check 通过；未做多视角、第一人称交互、竖屏与真机触摸验收。独立性说明：本次为收录用户提供作品，非独立制作样本；准备时读 brief.md 全文（含样本表文字）与工作台/仓库通用规则，未打开、查看、截图或分析其他来源样本文件本体、代码或预览，不声明严格盲测独立完成。用户指定标识 dsv4.1f-1214-最高，状态 draft。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T12:56:45.530Z",
+      "sha256": "733772ed8513e7119fbc25d08966ab2e3137747a0f5f2e7a32148cb322836613",
+      "bytes": 1036489
     }
   ],
   "events": [
@@ -1142,6 +1153,15 @@
           "to": "html/自由3D底座/方寸海眼-kimi-k3.2f.html"
         }
       ]
+    },
+    {
+      "at": "2026-12-29T12:56:45.531Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e8f24238-411d-45f9-bea5-e992b29f0b04",
+      "path": "html/方寸·雾港/方寸·雾港-dsv4.1f-1214-最高.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "733772ed8513e7119fbc25d08966ab2e3137747a0f5f2e7a32148cb322836613"
     }
   ]
 }

@@ -51,6 +51,11 @@
       "id": "kitchen-power-model",
       "title": "厨房配电微缩模型",
       "description": "按“厨房配电微缩模型”收录交互演示。现有结果来自既有作品的脱敏副本。"
+    },
+    {
+      "id": "fangcun-wugang",
+      "title": "方寸·雾港",
+      "description": "以雾港钟表局为中心的港城微缩场景，可环绕观察并切换第一人称漫游。"
     }
   ],
   "resources": [
@@ -223,6 +228,12 @@
       "groupId": "kitchen-power-model",
       "title": "厨房配电微缩模型 · kimi-k3.2f",
       "description": "已脱敏（去除店名与图号）的离线单文件 3D 配电回路模型。"
+    },
+    {
+      "artifactId": "a-e8f24238-411d-45f9-bea5-e992b29f0b04",
+      "groupId": "fangcun-wugang",
+      "title": "方寸·雾港 · dsv4.1f-1214-最高",
+      "description": "正方形展台上的雾港钟楼与街巷港城，环绕与第一人称双视角。"
     }
   ],
   "highlights": [
