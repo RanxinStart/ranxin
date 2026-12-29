@@ -16,6 +16,17 @@ test("the UI reads the same fixed endpoint contract as the model service", () =>
   expect(workflow.formats).toEqual(["json", "tags", "csv"]);
 });
 
+test("MOSS describes an image prompt instead of a translation", () => {
+  const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
+  if (!model) throw new Error("Missing MOSS");
+  expect(workflowFor(model).stages.map((s) => s.name)).toEqual([
+    "画面提示词",
+    "模型推理",
+    "PNG 插画",
+  ]);
+  expect(workflowFor(model).maxBytes).toBe(4096);
+});
+
 test.each(["galtransl-v4", "sakura-v2-beta1"])(
   "%s uses Japanese text and a plain Chinese output by default",
   (profile) => {

@@ -126,7 +126,8 @@ export function startModelServer(
       if (!inputTypes.includes(contentType) || !req.body) {
         return reply({ error: `支持的类型：${inputTypes.join("、")}` }, 415);
       }
-      if (pending >= queueLimit) return reply({ error: "队列已满，请稍后重试" }, 429);
+      if (pending >= (modelId === "moss-image-sft" ? 1 : queueLimit))
+        return reply({ error: "队列已满，请稍后重试" }, 429);
       pending++;
       let image: Uint8Array;
       try {
@@ -136,7 +137,10 @@ export function startModelServer(
           !new TextDecoder("utf-8", { fatal: true }).decode(image).trim()
         ) {
           pending--;
-          return reply({ error: "请输入日文原文" }, 400);
+          return reply(
+            { error: modelId === "moss-image-sft" ? "请输入画面提示词" : "请输入日文原文" },
+            400,
+          );
         }
         if (!image.length) {
           pending--;
@@ -149,7 +153,9 @@ export function startModelServer(
             error:
               contentType === "text/plain"
                 ? error instanceof RangeError
-                  ? "原文过长，请分段翻译"
+                  ? modelId === "moss-image-sft"
+                    ? "提示词超过 4096 字节"
+                    : "原文过长，请分段翻译"
                   : "请输入有效的 UTF-8 文本"
                 : "无法读取图片，大小上限为 16 MiB",
           },
@@ -168,14 +174,19 @@ export function startModelServer(
             id,
             status: "failed",
             error:
-              contentType === "text/plain" && cause instanceof RangeError
-                ? "文本超出上下文，请分段翻译"
-                : "推理适配器失败、超时或返回了无效结果",
+              modelId === "moss-image-sft"
+                ? "生图失败，请检查运行环境、可用显存与 30 分钟超时限制"
+                : contentType === "text/plain" && cause instanceof RangeError
+                  ? "文本超出上下文，请分段翻译"
+                  : "推理适配器失败、超时或返回了无效结果",
           });
         } finally {
           pending--;
           finished.push(id);
-          const expired = finished.length > historyLimit ? finished.shift() : undefined;
+          const expired =
+            finished.length > (modelId === "moss-image-sft" ? 3 : historyLimit)
+              ? finished.shift()
+              : undefined;
           if (expired) jobs.delete(expired);
         }
       });
@@ -211,7 +222,8 @@ async function runService() {
   }
   const managed = mode === "--managed";
   const cuda =
-    model.runtime === "galtransl" && (managed ? providerOrFirstArg === "cuda" : mode === "--cuda");
+    (model.runtime === "moss" || model.runtime === "galtransl") &&
+    (managed ? providerOrFirstArg === "cuda" : mode === "--cuda");
   const provider = mode === "--dml" || (managed && providerOrFirstArg === "dml") ? "dml" : "cpu";
   const external =
     mode && !managed && !cuda && mode !== "--cpu" && mode !== "--dml"
@@ -241,18 +253,23 @@ async function runService() {
     model,
   );
   if (!files.every((file) => file.present)) throw new Error(`模型文件缺失或大小不符：${directory}`);
+  const moss =
+    model.runtime === "moss" && !external
+      ? await (await import("./moss.ts")).createMoss(directory)
+      : undefined;
   await checkWeights(model, directory);
   const weight = model.files[0];
   if (!weight) throw new Error("模型未登记权重文件");
   const runtime = external
     ? undefined
-    : model.runtime === "galtransl"
-      ? await (await import("./galtransl.ts")).createTranslator(
-          join(directory, weight.name),
-          cuda,
-          model.translationProfile,
-        )
-      : await (await import("./wd-tagger.ts")).createWdTagger(directory, provider);
+    : (moss ??
+      (model.runtime === "galtransl"
+        ? await (await import("./galtransl.ts")).createTranslator(
+            join(directory, weight.name),
+            cuda,
+            model.translationProfile,
+          )
+        : await (await import("./wd-tagger.ts")).createWdTagger(directory, provider)));
   if (closing) {
     await runtime?.close();
     return;
@@ -289,7 +306,7 @@ async function runService() {
           }
         }),
       model.inputTypes,
-      external ? "external" : cuda ? "cuda" : provider,
+      external ? "external" : cuda || moss ? "cuda" : provider,
       !external && model.runtime === "wd-tagger",
     );
     close = async () => {

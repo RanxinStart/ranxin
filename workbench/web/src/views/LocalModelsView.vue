@@ -72,7 +72,11 @@ type Action =
   | { stop: string };
 const provider = ref<"cpu" | "dml" | "cuda">("cpu");
 watch(selected, () => {
-  provider.value = detail.value?.model.translationProfile === "galtransl-v4" ? "cuda" : "cpu";
+  provider.value =
+    detail.value?.model.runtime === "moss" ||
+    detail.value?.model.translationProfile === "galtransl-v4"
+      ? "cuda"
+      : "cpu";
 });
 
 async function refresh(directory?: string, action?: Action, quiet = false) {
@@ -233,7 +237,11 @@ async function updateCall() {
         state: data.status,
         output:
           data.error ??
-          (data.status === "completed" ? JSON.stringify(data.result, null, 2) : undefined),
+          (data.status === "completed"
+            ? current.model.runtime === "moss"
+              ? "PNG 已生成，请在工作流中查看并保存"
+              : JSON.stringify(data.result, null, 2)
+            : undefined),
       };
   } catch (cause) {
     feedback.value = cause instanceof Error ? cause.message : "无法读取任务结果";
@@ -700,8 +708,11 @@ const serviceLabel = computed(() =>
                   }}</AppButton
                 >
                 <div class="w-33 shrink-0">
+                  <span v-if="detail?.model.runtime === 'moss'" class="text-xs text-ink-soft"
+                    >CUDA · 逐层卸载</span
+                  >
                   <AppSelect
-                    v-if="detail && detail.model.runtime !== 'external' && !modelOnline"
+                    v-else-if="detail && detail.model.runtime !== 'external' && !modelOnline"
                     v-model="provider"
                     label="计算设备"
                     :options="[
@@ -719,8 +730,12 @@ const serviceLabel = computed(() =>
                         : "—"
                   }}</span>
                 </div>
-                <AppButton v-if="detail?.model.runtime === 'galtransl'" @click="openWorkflow"
-                  >输入日文</AppButton
+                <AppButton
+                  v-if="detail?.model.inputTypes.includes('text/plain')"
+                  @click="openWorkflow"
+                  >{{
+                    detail.model.runtime === "moss" ? "输入提示词" : "输入日文"
+                  }}</AppButton
                 >
                 <label
                   v-else

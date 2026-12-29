@@ -46,10 +46,13 @@ export function createModelLifecycle(
         diagnostic = (diagnostic + chunk.toString()).slice(-1200);
       });
       const lines = createInterface({ input: child.stdout });
-      const timeout = setTimeout(() => {
-        service.status = { state: "failed", error: "加载模型超时" };
-        child.kill("SIGKILL");
-      }, 120_000);
+      const timeout = setTimeout(
+        () => {
+          service.status = { state: "failed", error: "加载模型超时" };
+          child.kill("SIGKILL");
+        },
+        model.runtime === "moss" ? 600_000 : 120_000,
+      );
       lines.on("line", (line) => {
         if (line !== "READY") return;
         clearTimeout(timeout);

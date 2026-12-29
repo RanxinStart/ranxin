@@ -31,9 +31,11 @@ const definition = computed(() =>
       ? workflowFor(model.value)
       : undefined,
 );
+const painting = computed(() => model.value?.runtime === "moss");
+const textInput = computed(() => painting.value || translating.value);
 const translating = computed(() => model.value?.runtime === "galtransl");
 const japanese = ref("");
-const hasInput = computed(() => (translating.value ? !!japanese.value.trim() : !!file.value));
+const hasInput = computed(() => (textInput.value ? !!japanese.value.trim() : !!file.value));
 const formats: Record<WorkflowFormat, string> = {
   text: "中文译文",
   json: "JSON",
@@ -152,7 +154,7 @@ function pickFile(event: Event) {
 async function run(again = false) {
   if (running.value) return;
   const target = again ? jobModel.value : model.value;
-  const input = translating.value
+  const input = textInput.value
     ? japanese.value.trim()
       ? new File([japanese.value.trim()], "input.txt", { type: "text/plain" })
       : undefined
@@ -178,7 +180,7 @@ async function run(again = false) {
       job.value = { id, status: "queued" };
     }
     if (!id) return;
-    const expires = Date.now() + 20 * 60_000;
+    const expires = Date.now() + (painting.value ? 32 : 20) * 60_000;
     while (!session.signal.aborted && Date.now() < expires) {
       const status = await readModelJob(target, id, abort());
       if (session.signal.aborted) return;
@@ -204,6 +206,19 @@ function showResult() {
   resultPanel.value?.scrollIntoView({ block: "start", inline: "nearest" });
 }
 
+const png = computed(() => {
+  const value = (job.value?.result as { png?: unknown } | undefined)?.png;
+  return painting.value && typeof value === "string" && value.startsWith("iVBOR")
+    ? `data:image/png;base64,${value}`
+    : "";
+});
+function savePng() {
+  if (!png.value) return;
+  const link = document.createElement("a");
+  link.href = png.value;
+  link.download = `moss-${job.value?.id}.png`;
+  link.click();
+}
 function copyResult() {
   if (output.value)
     void copyText(output.value.text).then((ok) => {
@@ -239,7 +254,7 @@ function saveOutput() {
         :disabled="!hasInput || !online || !!apiError"
         @click="run()"
         ><Play v-if="!running" :size="14" aria-hidden="true" />{{
-          translating ? "翻译" : "运行接口"
+          painting ? "生成插画" : translating ? "翻译" : "运行接口"
         }}</AppButton
       >
       <code
@@ -310,13 +325,17 @@ function saveOutput() {
                 </h4>
                 <p class="text-[11px] leading-4 text-ink-soft">{{ step.detail }}</p>
                 <textarea
-                  v-if="step.id === 'file' && translating"
+                  v-if="step.id === 'file' && textInput"
                   v-model="japanese"
                   :disabled="running"
                   rows="5"
-                  lang="ja"
-                  aria-label="日文原文"
-                  placeholder="粘贴或输入一段日文，可包含多行"
+                  :lang="painting ? 'zh' : 'ja'"
+                  :aria-label="painting ? '画面提示词' : '日文原文'"
+                  :placeholder="
+                    painting
+                      ? '例如，薄雾中的山间车站，清晨逆光，日系插画，宽幅构图'
+                      : '粘贴或输入一段日文，可包含多行'
+                  "
                   class="block w-full resize-y rounded-md border border-line bg-paper p-2 text-sm leading-6 text-ink focus:outline-accent"
                 ></textarea>
                 <template v-else-if="step.id === 'file'">
@@ -380,10 +399,18 @@ function saveOutput() {
         <div
           class="flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-auto overscroll-contain border-b border-line bg-paper/60 px-3"
         >
-          <AppButton size="sm" class="shrink-0" :disabled="!output" @click="copyResult"
+          <AppButton v-if="painting" size="sm" :disabled="!png" @click="savePng"
+            >保存 PNG</AppButton
+          >
+          <AppButton v-else size="sm" class="shrink-0" :disabled="!output" @click="copyResult"
             ><Copy :size="14" aria-hidden="true" />复制结果</AppButton
           >
-          <AppButton size="sm" class="min-w-23 shrink-0" :disabled="!output" @click="saveOutput"
+          <AppButton
+            v-if="!painting"
+            size="sm"
+            class="min-w-23 shrink-0"
+            :disabled="!output"
+            @click="saveOutput"
             ><Download :size="14" aria-hidden="true" />保存 .{{
               output?.extension ?? (format === "tags" ? "txt" : format)
             }}</AppButton
@@ -448,8 +475,9 @@ function saveOutput() {
           >
             {{ error || job?.error || outputError }}
           </p>
+          <img v-if="png" :src="png" alt="MOSS 生成的插画" class="w-full rounded-md object-contain">
           <pre
-            v-if="output"
+            v-else-if="output && !painting"
             class="whitespace-pre-wrap break-all font-mono text-xs leading-6 text-ink"
           >{{ output.text || "没有符合条件的标签" }}</pre>
           <p v-else-if="readingOutput" class="text-xs leading-5 text-ink-soft">正在读取接口输出…</p>
@@ -464,9 +492,11 @@ function saveOutput() {
             <p class="text-sm font-medium text-ink">等待运行</p>
             <p class="text-xs leading-5">
               {{
-                translating
-                  ? "输入日文，点击「翻译」查看中文译文。"
-                  : "在接口流程选择本地文件，再点击「运行接口」。输出会显示在这里。"
+                painting
+                  ? "输入画面提示词，运行后可在此保存 PNG。每次重新加载权重，请耐心等待。"
+                  : translating
+                    ? "输入日文，点击「翻译」查看中文译文。"
+                    : "在接口流程选择本地文件，再点击「运行接口」。输出会显示在这里。"
               }}
             </p>
           </div>

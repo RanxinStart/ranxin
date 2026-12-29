@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { link, lstat, mkdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ModelDownload } from "../../../../shared/local-models.ts";
@@ -36,6 +36,11 @@ export async function downloadModel(
     signal.throwIfAborted();
     progress.file = file.name;
     const target = join(directory, file.name);
+    const folder = dirname(target);
+    if (folder !== directory) {
+      await mkdir(folder, { recursive: true });
+      if (!(await lstat(folder)).isDirectory()) throw new Error("模型子目录须为普通目录");
+    }
     const existing = await fileInfo(target);
     if (existing) {
       progress.state = "verifying";
@@ -48,9 +53,12 @@ export async function downloadModel(
       }
     } else {
       progress.state = "downloading";
-      const temporary = join(directory, `.${file.name}.${crypto.randomUUID()}.part`);
+      const temporary = join(folder, `.${basename(target)}.${crypto.randomUUID()}.part`);
       try {
-        const transferSignal = AbortSignal.any([signal, AbortSignal.timeout(20 * 60_000)]);
+        const transferSignal = AbortSignal.any([
+          signal,
+          AbortSignal.timeout((file.bytes > 4e9 ? 120 : 20) * 60_000),
+        ]);
         const response = await fetchArtifact(
           `${model.source}/resolve/${model.revision}/${file.name}`,
           {

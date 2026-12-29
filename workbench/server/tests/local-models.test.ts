@@ -14,6 +14,77 @@ import { createModelLifecycle } from "../src/modules/local-models/lifecycle.ts";
 import { inspectModel, localModelRoutes } from "../src/modules/local-models/mod.ts";
 import { startModelServer } from "../src/modules/local-models/serve.ts";
 
+test("MOSS accepts bounded prompts and serves a single PNG result", async () => {
+  const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
+  if (!model) throw new Error("Missing MOSS");
+  expect(model.files.reduce((n, f) => n + f.bytes, 0)).toBe(27219847700);
+  expect(model.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256))).toBe(true);
+  let unlock!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    unlock = resolve;
+  });
+  const server = startModelServer(
+    model.id,
+    0,
+    async (input) => {
+      await gate;
+      return { png: "iVBOR", prompt: new TextDecoder().decode(input) };
+    },
+    model.inputTypes,
+    "cuda",
+    false,
+  );
+  const post = (body: string) =>
+    fetch(new URL("/workflow/jobs", server.url), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body,
+    });
+  try {
+    expect((await post(" ")).status).toBe(400);
+    expect((await post("字".repeat(1400))).status).toBe(413);
+    const first = await post("雪山");
+    expect(first.status).toBe(202);
+    expect((await post("蓝天")).status).toBe(429);
+    unlock();
+    const { id } = await first.json();
+    const read = async () => (await fetch(new URL(`/workflow/jobs/${id}`, server.url))).json();
+    for (let i = 0; i < 30 && (await read()).status !== "completed"; i++) await Bun.sleep(5);
+    expect((await read()).result).toEqual({ png: "iVBOR", prompt: "雪山" });
+  } finally {
+    unlock();
+    await server.stop(true);
+  }
+});
+
+test("MOSS nested downloads verify content and keep revision paths", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ranxin-moss-test-"));
+  try {
+    const bytes = Buffer.from("weights");
+    const name = "vae/config.json";
+    const model = {
+      source: "https://example.test",
+      revision: "rev",
+      files: [
+        { name, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") },
+      ],
+    };
+    await downloadModel(
+      root,
+      model,
+      { state: "downloading", bytes: 0, totalBytes: bytes.length },
+      new AbortController().signal,
+      async (url) => {
+        expect(String(url)).toBe("https://example.test/resolve/rev/vae/config.json");
+        return new Response(bytes);
+      },
+    );
+    expect(await readFile(join(root, name))).toEqual(bytes);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("the fixed workflow localizes the result once and serves JSON, text and CSV from the same job", async () => {
   expect(Object.keys(dictionary)).toHaveLength(10861);
   expect(Object.values(dictionary).every((label) => /\p{Script=Han}/u.test(label))).toBe(true);

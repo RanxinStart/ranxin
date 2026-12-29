@@ -180,7 +180,8 @@ export function localModelRoutes(
             if (
               body.provider !== undefined &&
               body.provider !== "cpu" &&
-              body.provider !== (model.runtime === "galtransl" ? "cuda" : "dml")
+              body.provider !==
+                (model.runtime === "galtransl" || model.runtime === "moss" ? "cuda" : "dml")
             ) {
               throw new AppError(400, "不支持所选计算设备");
             }

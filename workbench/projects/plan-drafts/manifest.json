@@ -4,7 +4,7 @@
   "title": "方案草稿",
   "status": "draft",
   "createdAt": "2026-12-29T17:59:30.378Z",
-  "updatedAt": "2026-12-29T18:02:46.181Z",
+  "updatedAt": "2026-12-29T21:38:55.374Z",
   "artifacts": [
     {
       "id": "a-b5278e7d-161e-4ccc-be26-25fcd58f0fa4",
@@ -16,6 +16,17 @@
       "updatedAt": "2026-12-29T18:02:46.181Z",
       "sha256": "e56dc1ded0ed700ded40c975b7fbeb9d4abb882c97b50e96e67d738da3f2cea2",
       "bytes": 19990
+    },
+    {
+      "id": "a-d729b59c-a078-409f-80ae-cf76036feb1d",
+      "path": "html/模型部署/MOSS-Image-SFT-本地部署执行书.html",
+      "title": "MOSS-Image SFT · 本地部署执行书",
+      "note": "RTX 3080 12 GB 资源预算、环境配置、文生图流程和验收记录",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T21:38:55.374Z",
+      "sha256": "1ad43780ccefd1b9f5ab4feafde6903a84b73acf143d074603c5d198f2bf2fed",
+      "bytes": 17244
     }
   ],
   "events": [
@@ -31,6 +42,15 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "e56dc1ded0ed700ded40c975b7fbeb9d4abb882c97b50e96e67d738da3f2cea2"
+    },
+    {
+      "at": "2026-12-29T21:38:55.374Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d729b59c-a078-409f-80ae-cf76036feb1d",
+      "path": "html/模型部署/MOSS-Image-SFT-本地部署执行书.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1ad43780ccefd1b9f5ab4feafde6903a84b73acf143d074603c5d198f2bf2fed"
     }
   ]
 }
