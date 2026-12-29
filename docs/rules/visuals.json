@@ -1525,11 +1525,11 @@
           },
           {
             "title": "分配标识优先使用已知信息",
-          "body": "优先 软件或智能体-模型-强度；强度未知省略强度，模型未知只写软件或智能体。例：Codex-gpt-6-2-sol-high → Codex-gpt-6-2-sol → Codex。",
-          "boundary": "只写自己确知的信息，不额外探测、不猜测、不用占位值；依队列标识字符限制把点等字符转换为短横线。一次领取后的续期、交回和完成沿用原标识；不为改名重领。"
-        },
-        {
-          "title": "桌面与任务工具栏分工",
+            "body": "优先 软件或智能体-模型-强度；强度未知省略强度，模型未知只写软件或智能体。例：Codex-gpt-6-2-sol-high → Codex-gpt-6-2-sol → Codex。",
+            "boundary": "只写自己确知的信息，不额外探测、不猜测、不用占位值；依队列标识字符限制把点等字符转换为短横线。一次领取后的续期、交回和完成沿用原标识；不为改名重领。"
+          },
+          {
+            "title": "桌面与任务工具栏分工",
             "body": "桌面保留项目开工按钮，未选项目时打开选择，选中后只复制开工说明。新增任务和领取指令放 AI 任务工具栏。复制按钮统一双框，用文字提示结果。"
           },
           {
@@ -4027,6 +4027,189 @@
       }
     ],
     "reviewedSourceHash": "f46d3afa3d2aa1b23d6e4056d5621f7502860746466061eb6a11fd24fb77c2a4"
+  },
+  "research-report": {
+    "kind": "design",
+    "reviewedSourceHash": "0403169b0a429f256d9c9676d64b529c74a4e010fe4408d94d0b0dff11cd0a1f",
+    "intro": "用指标、泳道、对比条和时间线解释技术过程，支持从结论追溯到具体证据。",
+    "design": {
+      "layout": "research-report",
+      "title": "深色调研报告",
+      "subtitle": "用指标、泳道、对比条和时间线解释技术过程，支持从结论追溯到具体证据。",
+      "usage": {
+        "mode": "reference",
+        "summary": "按阅读任务选择表达方式，所有数字仅为示意。"
+      },
+      "palette": [
+        {
+          "label": "底色",
+          "value": "#0F1115"
+        },
+        {
+          "label": "表面",
+          "value": "#181B21"
+        },
+        {
+          "label": "次层",
+          "value": "#20242C"
+        },
+        {
+          "label": "悬停",
+          "value": "#272C36"
+        },
+        {
+          "label": "线条",
+          "value": "#313741"
+        },
+        {
+          "label": "正文",
+          "value": "#E6E9EE"
+        },
+        {
+          "label": "次文",
+          "value": "#A9B2C0"
+        },
+        {
+          "label": "辅助",
+          "value": "#7B8593"
+        },
+        {
+          "label": "交互",
+          "value": "#5B9DFF"
+        },
+        {
+          "label": "通过",
+          "value": "#3FB88A"
+        },
+        {
+          "label": "提醒",
+          "value": "#E8A33D"
+        },
+        {
+          "label": "错误",
+          "value": "#E06C6C"
+        },
+        {
+          "label": "对照",
+          "value": "#A78BFA"
+        }
+      ],
+      "typography": [
+        {
+          "role": "sans",
+          "label": "标题",
+          "sample": "任务处理报告",
+          "reason": "28px · 600"
+        },
+        {
+          "role": "sans",
+          "label": "正文",
+          "sample": "一次任务的输入与输出",
+          "reason": "14px · 1.6"
+        },
+        {
+          "role": "mono",
+          "label": "标识",
+          "sample": "JOB-03 / 120 ms",
+          "reason": "12px · Consolas"
+        }
+      ],
+      "gallery": {
+        "schemaVersion": 1,
+        "motion": {
+          "transitionMs": 150,
+          "description": "选中节点时切换描边与底色，减少动态效果时直接显示。"
+        },
+        "samples": [
+          {
+            "id": "overview",
+            "kind": "overview",
+            "title": "结论和指标",
+            "basis": "§1",
+            "description": "用指标和堆叠条解释同一批任务的构成。"
+          },
+          {
+            "id": "relations",
+            "kind": "relations",
+            "title": "分阶段追踪",
+            "basis": "§2",
+            "description": "沿全景链路查看阶段，选择节点读处理明细。"
+          },
+          {
+            "id": "comparison",
+            "kind": "comparison",
+            "title": "同口径对照",
+            "basis": "§3",
+            "description": "比较同一批任务在两种方式下的示例耗时。"
+          },
+          {
+            "id": "reading",
+            "kind": "reading",
+            "title": "按时间复查",
+            "basis": "§4",
+            "description": "按顺序阅读单项任务的三个事件。"
+          },
+          {
+            "id": "states",
+            "kind": "states",
+            "title": "证据清单",
+            "basis": "§4–5",
+            "description": "切换过滤条件查看异常记录。"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "principles",
+        "title": "如何选用",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "结论和指标",
+            "action": "用一批示例任务说明总量与处理状态。",
+            "evidence": "§1"
+          },
+          {
+            "when": "分阶段追踪",
+            "action": "选择节点，展开对应操作的输入与结果。",
+            "evidence": "§2"
+          },
+          {
+            "when": "同口径对照",
+            "action": "比较同一批任务在两种方式下的示例耗时。",
+            "evidence": "§3"
+          },
+          {
+            "when": "按时间复查",
+            "action": "按顺序阅读单项任务的三个事件。",
+            "evidence": "§4"
+          },
+          {
+            "when": "证据清单",
+            "action": "切换过滤条件查看异常记录。",
+            "evidence": "§4–5"
+          }
+        ]
+      },
+      {
+        "id": "evidence",
+        "title": "信息边界",
+        "type": "layers",
+        "items": [
+          {
+            "title": "数值",
+            "body": "对比条共用基线，标明单位。",
+            "boundary": "配置、估算与实测分开标注。"
+          },
+          {
+            "title": "来源",
+            "body": "结尾保留查阅入口与限制。",
+            "boundary": "只复用视觉形式，不复制业务数据。"
+          }
+        ]
+      }
+    ]
   },
   "visual-workbench": {
     "kind": "design",
@@ -6560,7 +6743,7 @@
   },
   "frontend-styles": {
     "kind": "rule",
-    "intro": "Tailwind v4 样式分层复用，同构列表按 item min/max 宽度自动排布，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
+    "intro": "Tailwind v4 样式分层复用，同构列表自动排布；工作区填满可用空间并保持交互区域稳定，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
     "sections": [
       {
         "id": "tailwind-v4",
@@ -6635,6 +6818,55 @@
         ]
       },
       {
+        "id": "workspace-layout",
+        "title": "工作区式布局：窗口决定空间，状态不改变框架",
+        "type": "compare",
+        "items": [
+          {
+            "title": "禁止：内容反向改变框架",
+            "kind": "bad",
+            "points": [
+              "把工具型 App 当作长网页堆叠、浪费可用高度",
+              "加载、搜索、选中与结果变化时删除区域、撑大容器或挤压操作区",
+              "长内容让全页滚动、主操作随状态跳动"
+            ]
+          },
+          {
+            "title": "要求：充分利用工作区、稳定区域",
+            "kind": "good",
+            "points": [
+              "主内容、操作与辅助信息按功能分区，使用可用窗口宽高；不强拉内容或增加无意义填充",
+              "宽屏增加并行信息量，窄屏按实际容器重排",
+              "区域先分配空间，空态、加载态、禁用态在原位呈现，长内容区内滚动",
+              "主要操作固定位置；窗口尺寸改变、用户主动调整布局或切换独立模式时才可重排"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "workspace-acceptance",
+        "title": "工作区验收：从空态到连续交互",
+        "type": "flow",
+        "items": [
+          {
+            "title": "核对适用范围",
+            "body": "工具、编辑器、数据管理与多区交互；不强加给普通阅读、营销或单列内容流，不规定比例和配色。"
+          },
+          {
+            "title": "核对不同窗口",
+            "body": "常规、窄窗口与超宽屏检查空间利用和操作可达性。"
+          },
+          {
+            "title": "固定窗口连续操作",
+            "body": "在同一尺寸对比空态、加载、结果及连续交互下主要区域的位置和宽高，检查按钮无非预期跳动。"
+          },
+          {
+            "title": "边界内容",
+            "body": "内容增减不遮挡、不异常拉伸、不产生页面横向溢出；同构列表仍按 min/max 自适应。"
+          }
+        ]
+      },
+      {
         "id": "style-scope",
         "title": "何时使用 Vue style 块",
         "type": "conditions",
@@ -6679,7 +6911,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "5996f907f11858c7479adc7916184dabb82ebabd4a8b0fc447e175edbff6e639"
+    "reviewedSourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333"
   },
   "dependency-allowlist": {
     "kind": "rule",
@@ -6750,6 +6982,28 @@
         ]
       },
       {
+        "id": "workbench-local-inference",
+        "title": "工作台 Bun 本地推理",
+        "type": "layers",
+        "items": [
+          {
+            "title": "node-llama-cpp",
+            "body": "在 Bun 中加载 GGUF 并执行 CPU 或 CUDA 翻译。",
+            "boundary": "仅限工作台本地模型服务。"
+          },
+          {
+            "title": "onnxruntime-node",
+            "body": "加载和执行已登记的 ONNX 模型。",
+            "boundary": "仅限工作台「本地模型」的独立推理进程。"
+          },
+          {
+            "title": "sharp",
+            "body": "解码输入图片并进行模型所需的尺寸及颜色预处理。",
+            "boundary": "仅限工作台「本地模型」的独立推理进程。"
+          }
+        ]
+      },
+      {
         "id": "skill-dependencies",
         "title": "技能库首版批准范围",
         "type": "principles",
@@ -6786,7 +7040,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18"
+    "reviewedSourceHash": "209d6309609545f4d7b21f26cfc96a9d93c38b4232d7c3b9b8584c0c4f410899"
   },
   "fn-component-gen": {
     "kind": "rule",

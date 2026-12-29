@@ -7,6 +7,7 @@ import RuleSection from "@/components/rules/RuleSection.vue";
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 
 const designComponents: Record<string, Component> = {
+  "research-report": defineAsyncComponent(() => import("./RuleDesignReport.vue")),
   galgame: defineAsyncComponent(() => import("./RuleDesignGalgame.vue")),
   workbench: defineAsyncComponent(() => import("./RuleDesignMinimal.vue")),
   minimal: defineAsyncComponent(() => import("./RuleDesignMinimal.vue")),

@@ -34,6 +34,14 @@
 | `@codemirror/lang-yaml` | CodeMirror 6 的 YAML 语言支持，用于配置文本高亮与编辑。 |
 | `@codemirror/lang-json` | CodeMirror 6 的 JSON 语言支持，用于配置文本高亮与编辑。 |
 
+## Bun 本地推理依赖
+
+| 包名 | 功能和适用场景 |
+| --- | --- |
+| `node-llama-cpp` | 工作台本地模型服务在 Bun 进程内加载 GGUF，使用 CPU 或 CUDA 翻译。 |
+| `onnxruntime-node` | 工作台「本地模型」独立进程加载已登记的 ONNX 模型。 |
+| `sharp` | 工作台「本地模型」独立进程解码图片并做模型所需的尺寸及颜色预处理。 |
+
 ## Rust（Cargo）条目
 
 | 包名 | 功能和适用场景 |

@@ -19,7 +19,7 @@
           "external-tools",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18"
+        "reviewedSourceHash": "209d6309609545f4d7b21f26cfc96a9d93c38b4232d7c3b9b8584c0c4f410899"
       }
     },
     {
@@ -490,7 +490,7 @@
       "source": "docs/standards/frontend-styles.md",
       "title": "前端样式与 UI 组件规范",
       "category": "前端工程规范",
-      "purpose": "Tailwind v4 样式分层复用，同构列表按 item min/max 宽度自动布局，Reka UI 提供交互原语。",
+      "purpose": "Tailwind v4 样式复用、同构列表自适应、工作区充分利用窗口且交互不跳动、Reka UI 交互原语。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "frontend-implementation",
@@ -505,7 +505,7 @@
           "motion-performance",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "5996f907f11858c7479adc7916184dabb82ebabd4a8b0fc447e175edbff6e639"
+        "reviewedSourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333"
       }
     },
     {
@@ -609,6 +609,26 @@
           "data-lifecycle"
         ],
         "reviewedSourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46"
+      }
+    },
+    {
+      "id": "research-report",
+      "source": "docs/preferences/research-report-style.md",
+      "title": "深色调研报告",
+      "category": "设计理念",
+      "categoryId": "visual-design",
+      "purpose": "用指标、泳道、对比条和时间线解释技术过程，支持从结论追溯到具体证据。",
+      "enabled": true,
+      "status": "可选设计参考，选定后按需采用",
+      "selectionGroup": "visual-design",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "0403169b0a429f256d9c9676d64b529c74a4e010fe4408d94d0b0dff11cd0a1f"
       }
     },
     {

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "documents": {
     "dependency-allowlist": {
-      "currentVersion": "1.9",
+      "currentVersion": "1.11",
       "source": "docs/standards/dependency-allowlist.md",
-      "sourceHash": "8561804bf75c9bcb01c194914d00373f2caf0d73e6f53836c3c735f7ed43eb18",
-      "visualHash": "dac5302f2f443a7e90ddb7246c34f994249c76e3d6ded0c45d12b07df2b03680"
+      "sourceHash": "209d6309609545f4d7b21f26cfc96a9d93c38b4232d7c3b9b8584c0c4f410899",
+      "visualHash": "b9be6b2bcc84f1d056ab0bbab7a78279c2033d8e78da306ff26a2df4675d05f5"
     },
     "dependency-management": {
       "currentVersion": "1.0",
@@ -134,10 +134,10 @@
       "visualHash": "efc6ac19e86da746c5e4cdb8743be22885844f58cd0ffe74cd0b89bf8d95a53a"
     },
     "frontend-styles": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.5",
       "source": "docs/standards/frontend-styles.md",
-      "sourceHash": "5996f907f11858c7479adc7916184dabb82ebabd4a8b0fc447e175edbff6e639",
-      "visualHash": "81be319dced968194cc78b04b2981001d6ed176a410707dcdf47d2432bad7a55"
+      "sourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333",
+      "visualHash": "84287a69b6474827fe066775aae85f800a4e28b3b3c960bfd225cb8bbd054fce"
     },
     "frontend-config": {
       "currentVersion": "1.5",
@@ -168,6 +168,12 @@
       "source": "docs/standards/database-migrations.md",
       "sourceHash": "a189b3ba69d70d1fb8ceb630d6cc8c0ec6b2e929d30d69084649846b1e1b9d46",
       "visualHash": "cc2323645f90a5a9373194bc7306428f4e2c13f11900ef6a1415ec032a92eef8"
+    },
+    "research-report": {
+      "currentVersion": "1.2",
+      "source": "docs/preferences/research-report-style.md",
+      "sourceHash": "0403169b0a429f256d9c9676d64b529c74a4e010fe4408d94d0b0dff11cd0a1f",
+      "visualHash": "74f6eec5841731380d1face1cb67fb0bb711b84795f6aecdfdda6e15371960e5"
     },
     "visual-workbench": {
       "currentVersion": "2.4",
@@ -278,7 +284,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "4e95d2d5703ef58c232447176f4dc546a706c2904ff232bd0717cf869b9abdd3",
+  "catalogHash": "57cdef9eb86b9899993f47b76a821b5dcee1998927de884d62796906a309d47a",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
