@@ -133,7 +133,7 @@ bun workbench/server/src/modules/local-models/serve.ts wd-swinv2-tagger-v3 - --c
 
 GalTransl v4 4B Q6_K 使用本机 `127.0.0.1:23631`，在 Bun 工作进程中加载 GGUF。选择 CUDA 或 CPU 启动，在工作流输入日文并运行，支持中文文本和 JSON。每次请求独立，4096 token 窗口中为输入及指令分配 2048 token，超长请分段。模型仅供非商业使用。
 
-Sakura 14B Qwen2.5 v1.0 IQ4_XS 使用 `127.0.0.1:23632`，复用日译中工作流并使用独立的轻小说提示词。已有官方权重时，将原名文件放到模型根目录的 `sakura-14b-v1-iq4xs` 子目录即可。支持 CPU 或按可用显存分配模型层的 CUDA 模式。模型仅供非商业使用。
+Sakura 14B Qwen3 v2.0 beta1 IQ4_XS 使用 `127.0.0.1:23632`，复用日译中工作流，按官方模板仅发送用户消息。已有官方权重时，将原名文件放到模型根目录的 `sakura-14b-v2-beta1-iq4xs` 子目录即可。支持 CPU 或按可用显存分配模型层的 CUDA 模式。模型仅供非商业使用。
 
 WD Tagger 服务只监听本机的 `127.0.0.1:23630`。
 

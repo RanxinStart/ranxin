@@ -16,7 +16,7 @@ test("the UI reads the same fixed endpoint contract as the model service", () =>
   expect(workflow.formats).toEqual(["json", "tags", "csv"]);
 });
 
-test.each(["galtransl-v4", "sakura-v1"])(
+test.each(["galtransl-v4", "sakura-v2-beta1"])(
   "%s uses Japanese text and a plain Chinese output by default",
   (profile) => {
     const model = LOCAL_MODELS.find((entry) => entry.translationProfile === profile);

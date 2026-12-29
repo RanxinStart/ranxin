@@ -5,12 +5,17 @@ const system =
   "你是视觉小说翻译助手。将日语自然准确地译成简体中文，结合上下文判断人称和使役、被动关系，保留原文的换行与符号，只输出译文。";
 const instruction =
   "参考以下术语表（可为空，格式为src->dst #备注）：\n\n根据以上术语表的对应关系和备注，结合历史剧情和上下文，将下面的文本从日文翻译成简体中文：\n";
+export function translationPrefix(profile: LocalModel["translationProfile"]) {
+  if (profile === "sakura-v2-beta1") return "<|im_start|>user\n将下面的日文文本翻译成中文：";
+  return `<|im_start|>system\n${system}<|im_end|>\n<|im_start|>user\n${instruction}`;
+}
+
 export async function createTranslator(
   modelPath: string,
   cuda: boolean,
   profile: LocalModel["translationProfile"],
 ) {
-  const sakura = profile === "sakura-v1";
+  const sakura = profile === "sakura-v2-beta1";
   const contextSize = 4096;
   const llama = await getLlama({
     gpu: cuda ? "cuda" : false,
@@ -43,16 +48,9 @@ export async function createTranslator(
     });
     const sequence = context.getSequence();
     const completion = new LlamaCompletion({ contextSequence: sequence });
-    const role = sakura
-      ? "你是轻小说翻译助手。请用自然流畅的日本轻小说文风把日文译为简体中文。根据上下文准确处理人称，不要随意补入原文没有的代词。只输出译文。"
-      : system;
-    const request = sakura ? "将下面的日文文本翻译成中文：" : instruction;
-    const prefix = model.tokenize(
-      `<|im_start|>system\n${role}<|im_end|>\n<|im_start|>user\n${request}`,
-      true,
-    );
+    const prefix = model.tokenize(translationPrefix(profile), true);
     const suffix = model.tokenize("<|im_end|>\n<|im_start|>assistant\n", true);
-    // Sakura v1 declares endoftext as EOS, but a ChatML reply can end at im_end.
+    // Stop at a ChatML turn boundary even if the model continues generating.
     const customStopTriggers = sakura
       ? ["<|im_end|>", "<|im_start|>"].map((marker) => model.tokenize(marker, true))
       : undefined;

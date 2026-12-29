@@ -7,7 +7,7 @@ export type LocalModel = {
   source: string;
   revision: string;
   runtime: "wd-tagger" | "galtransl" | "external";
-  translationProfile?: "galtransl-v4" | "sakura-v1";
+  translationProfile?: "galtransl-v4" | "sakura-v2-beta1";
   inputTypes: readonly string[];
   license: string;
   resourceEstimate: string;
@@ -61,22 +61,22 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
     }],
   },
   {
-    id: "sakura-14b-v1-iq4xs",
-    name: "Sakura 14B IQ4_XS · Qwen2.5 v1.0",
+    id: "sakura-14b-v2-beta1-iq4xs",
+    name: "Sakura 14B IQ4_XS · Qwen3 v2.0 beta1",
     purpose: "日文轻小说翻译为简体中文。每次提交独立翻译。",
-    source: "https://huggingface.co/SakuraLLM/Sakura-14B-Qwen2.5-v1.0-GGUF",
-    revision: "f370f85114971e556ba9ab7cdfd00fe9fe88dd53",
+    source: "https://huggingface.co/SakuraLLM/Sakura-14B-Qwen3-v2.0beta1-GGUF",
+    revision: "9f7a7de1a1d6a7cba69c8cbc9b8c781b3fe49a7b",
     runtime: "galtransl",
-    translationProfile: "sakura-v1",
+    translationProfile: "sakura-v2-beta1",
     inputTypes: ["text/plain"],
     license: "CC BY-NC-SA 4.0（禁止商用）",
     resourceEstimate: "CUDA 按可用显存分配模型层，其余层使用 CPU。上下文 4096 tokens。建议先停止其他大模型。",
     port: LOCAL_MODEL_PORTS.sakura14b,
     files: [{
-      name: "sakura-14b-qwen2.5-v1.0-iq4xs.gguf",
-      size: "8.19 GB",
-      bytes: 8_186_195_264,
-      sha256: "34af88f99c113418d0665d3ceede767c9a12040c9e7c4bb5e87cdb1b1e06e94a",
+      name: "sakura-14b-qwen3-v2.0beta1-iq4xs.gguf",
+      size: "8.18 GB",
+      bytes: 8_180_360_480,
+      sha256: "5598266d5de45630227c9dff0d231a43378485863e9513cc5719dbb2722b5bf0",
     }],
   },
 ];

@@ -9,6 +9,7 @@ import { Readable } from "node:stream";
 import { LOCAL_MODELS, type ModelDownload } from "../../shared/local-models.ts";
 import dictionary from "../src/modules/local-models/data/wd-tags-zh.json";
 import { downloadModel } from "../src/modules/local-models/download.ts";
+import { translationPrefix } from "../src/modules/local-models/galtransl.ts";
 import { createModelLifecycle } from "../src/modules/local-models/lifecycle.ts";
 import { inspectModel, localModelRoutes } from "../src/modules/local-models/mod.ts";
 import { startModelServer } from "../src/modules/local-models/serve.ts";
@@ -258,7 +259,18 @@ test("刷新恢复按本地模型实例停止，不结束同名替换进程", as
   }
 });
 
-test.each(["galtransl-v4", "sakura-v1"])(
+test("Sakura Qwen3 uses the user-only beta template and its own IQ4_XS file", () => {
+  const models = LOCAL_MODELS.filter((model) => model.port === 23632);
+  expect(models).toHaveLength(1);
+  const model = models[0];
+  expect(model?.files[0]?.name).toBe("sakura-14b-qwen3-v2.0beta1-iq4xs.gguf");
+  expect(translationPrefix(model?.translationProfile)).toBe(
+    "<|im_start|>user\n将下面的日文文本翻译成中文：",
+  );
+  expect(translationPrefix("galtransl-v4")).toStartWith("<|im_start|>system\n");
+});
+
+test.each(["galtransl-v4", "sakura-v2-beta1"])(
   "%s accepts UTF-8 paragraphs and exposes plain translations",
   async (profile) => {
     const model = LOCAL_MODELS.find((item) => item.translationProfile === profile);
