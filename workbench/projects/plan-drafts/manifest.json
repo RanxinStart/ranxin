@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "plan-drafts",
+  "title": "方案草稿",
+  "status": "draft",
+  "createdAt": "2026-12-29T17:59:30.378Z",
+  "updatedAt": "2026-12-29T18:02:46.181Z",
+  "artifacts": [
+    {
+      "id": "a-b5278e7d-161e-4ccc-be26-25fcd58f0fa4",
+      "path": "html/角色训练/雾枝-LoRA-训练执行书.html",
+      "title": "雾枝 LoRA · 角色训练执行书",
+      "note": "素材盘点、单卡预算、盲测与交付清单",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T18:02:46.181Z",
+      "sha256": "e56dc1ded0ed700ded40c975b7fbeb9d4abb882c97b50e96e67d738da3f2cea2",
+      "bytes": 19990
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-29T17:59:30.378Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-29T18:02:46.181Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b5278e7d-161e-4ccc-be26-25fcd58f0fa4",
+      "path": "html/角色训练/雾枝-LoRA-训练执行书.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e56dc1ded0ed700ded40c975b7fbeb9d4abb882c97b50e96e67d738da3f2cea2"
+    }
+  ]
+}
