@@ -26,8 +26,8 @@ defineProps<{ app: Pick<DesktopApp, "icon" | "colors"> & { path?: string } }>();
     aria-hidden="true"
   >
     <span
-      class="pointer-events-none absolute inset-0 bg-linear-to-b from-white/24 to-transparent to-55%"
+      class="pointer-events-none absolute inset-0 bg-linear-to-b from-white/16 to-transparent to-55%"
     />
-    <component :is="app.icon" class="relative size-[53%]" :stroke-width="1.75" />
+    <component :is="app.icon" class="relative size-[66%]" :stroke-width="2.1" />
   </span>
 </template>

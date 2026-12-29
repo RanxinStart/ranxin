@@ -1,6 +1,6 @@
 // 两个桌面文件夹使用一致的网格。先判断无分页栏时能否容纳全部条目。
 const cellWidth = 96;
-const columnGap = 16;
+const columnGap = 12;
 // 图标、两行标题、图文间距和条目内边距。
 const rowHeight = 100;
 const rowGap = 10;
@@ -10,7 +10,7 @@ const pagerHeight = 40;
 export function folderPagination(count: number, width: number, height: number) {
   const columns = Math.max(
     1,
-    Math.min(4, Math.floor((width + columnGap) / (cellWidth + columnGap))),
+    Math.min(5, Math.floor((width + columnGap) / (cellWidth + columnGap))),
   );
   const rowsFor = (available: number) =>
     Math.max(

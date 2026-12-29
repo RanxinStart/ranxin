@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import AppIcon from "@/components/desktop/AppIcon.vue";
 import type { DesktopApp } from "@/components/desktop/desktopApps";
 
@@ -16,6 +16,17 @@ const items = computed(() =>
   }),
 );
 const activeLabel = computed(() => props.appFor(props.selected)?.label);
+
+const tray = useTemplateRef<HTMLElement>("tray");
+watch(
+  () => props.selected,
+  () => {
+    tray.value
+      ?.querySelector("[data-glass-selected]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  },
+  { flush: "post" },
+);
 
 let pointer: { x: number; y: number } | undefined;
 function previewAt(event: PointerEvent) {
@@ -42,7 +53,9 @@ function previewAt(event: PointerEvent) {
       @click="$emit('cancel')"
     />
     <fieldset
+      ref="tray"
       data-app-switcher
+      :style="{ '--switcher-count': items.length }"
       class="rx-glass-tray rx-switcher-glass relative max-h-[calc(100dvh-2rem)] min-w-0 max-w-[min(100%,76rem)] overflow-y-auto"
     >
       <legend class="sr-only">工作台应用切换器</legend>
@@ -51,9 +64,10 @@ function previewAt(event: PointerEvent) {
           v-for="app in items"
           :key="app.id"
           type="button"
-          class="rx-glass-target relative focus-visible:-outline-offset-2"
+          class="rx-glass-target switcher-item relative gap-1.5 px-2 py-2 focus-visible:-outline-offset-2"
           :data-glass-selected="app.id === selected ? '' : undefined"
           :aria-label="`切换到${app.label}`"
+          :title="app.label"
           :aria-pressed="app.id === selected"
           :data-switch-item="app.id"
           @mousedown.prevent
@@ -61,16 +75,53 @@ function previewAt(event: PointerEvent) {
           @click="$emit('commit', app.id)"
         >
           <AppIcon :app="app" class="rx-glass-icon" />
+          <span
+            class="line-clamp-2 w-full break-all text-center text-xs leading-tight font-medium md:text-sm"
+          >
+            {{ app.label }}
+          </span>
         </button>
       </div>
       <div
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        class="mt-2 min-h-7 text-center text-base font-semibold md:mt-3 md:text-lg"
+        class="mt-2 h-12 overflow-hidden px-2 text-center text-base font-semibold md:mt-3 md:text-lg"
       >
-        {{ activeLabel }}
+        <span class="line-clamp-2 break-all">{{ activeLabel }}</span>
       </div>
     </fieldset>
   </div>
 </template>
+
+<style scoped>
+.rx-switcher-glass {
+  --switcher-item-width: clamp(96px, 10vw, 138px);
+  /* 明确按候选数量计算宽度，避免 fieldset 收缩后把两个应用错误换行。 */
+  inline-size: min(
+    calc(
+      var(--switcher-count) *
+      var(--switcher-item-width) +
+      (var(--switcher-count) - 1) *
+      var(--rx-glass-gap) +
+      2 *
+      var(--rx-glass-pad) +
+      4px
+    ),
+    100%,
+    76rem
+  );
+}
+.switcher-item {
+  inline-size: min(var(--switcher-item-width), 100%);
+  min-inline-size: min(96px, 100%);
+  max-inline-size: 138px;
+  block-size: calc(var(--rx-glass-icon) + 52px);
+  grid-template-rows: var(--rx-glass-icon) 2rem;
+  align-content: start;
+  border-radius: 20px;
+}
+.switcher-item[data-glass-selected] {
+  box-shadow: inset 0 0 0 2px var(--rx-glass-select-edge);
+}
+</style>

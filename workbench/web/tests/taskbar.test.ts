@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   type DesktopTab,
+  desktopApps,
   dockApps,
   dockItems,
   dockTarget,
@@ -135,4 +136,9 @@ test("外部项目管理窗有独立身份，重复打开复用，不加入启�
   expect(findWindowApp(path)?.label).toBe("SCZQ 服务管理");
   expect(findWindowApp("/services/manage/../other")).toBeUndefined();
   expect(validPins(["/services", path])).toEqual(["/services"]);
+});
+
+test("正式应用的图标形状和配色不重复", () => {
+  expect(new Set(desktopApps.map((app) => app.icon)).size).toBe(desktopApps.length);
+  expect(new Set(desktopApps.map((app) => app.colors)).size).toBe(desktopApps.length);
 });

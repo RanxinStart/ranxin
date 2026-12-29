@@ -27,6 +27,7 @@ const { width } = useElementSize(strip);
 const { height } = useElementSize(folder);
 const pagination = computed(() => folderPagination(props.items.length, width.value, height.value));
 const columns = computed(() => pagination.value.columns);
+const rows = computed(() => pagination.value.rows);
 const capacity = computed(() => pagination.value.capacity);
 const pages = computed(() =>
   Array.from({ length: pagination.value.pageCount }, (_, i) =>
@@ -188,8 +189,11 @@ function keys(event: KeyboardEvent) {
       <div
         v-for="(entries, index) in pages"
         :key="index"
-        class="grid w-full shrink-0 snap-center content-start justify-center gap-x-4 gap-y-2.5 py-2.5"
-        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 124px))` }"
+        class="grid w-full shrink-0 snap-center items-center justify-center gap-x-3 gap-y-2.5 py-2.5"
+        :style="{
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 108px))`,
+          gridTemplateRows: `repeat(${rows}, minmax(100px, 1fr))`,
+        }"
       >
         <AppFolderItemMenu
           v-for="app in entries"

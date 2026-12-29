@@ -9,7 +9,7 @@ import {
 import { useDebounceFn, useEventListener, useStorage, useWindowSize } from "@vueuse/core";
 import { computed, onMounted, onScopeDispose, provide, ref, watch } from "vue";
 import { type RouteLocationRaw, useRoute, useRouter } from "vue-router";
-import { errorMessage, fetchMap } from "@/api";
+import { errorMessage, fetchMap, fetchProjects } from "@/api";
 import { desktopApps, findWindowApp, studioProjectId } from "@/components/desktop/desktopApps";
 import { usePreference } from "@/lib/desktopPreferences";
 import { forgetMediaWindow } from "@/lib/mediaViewer";
@@ -204,6 +204,25 @@ export function useWorkspace() {
   );
 
   const studioTitles = provideStudioTitles();
+  const titleController = new AbortController();
+  onScopeDispose(() => titleController.abort());
+  // 恢复时最小化的创作窗不挂载详情页，先读取已登记项目名称。
+  onMounted(async () => {
+    const missing = new Set(
+      frames.value
+        .map((frame) => studioProjectId(frame.path))
+        .filter((id): id is string => Boolean(id && !studioTitles.get(id))),
+    );
+    if (!missing.size) return;
+    try {
+      for (const project of await fetchProjects(titleController.signal)) {
+        if (missing.has(project.id) && !studioTitles.get(project.id))
+          studioTitles.remember(project.id, project.title);
+      }
+    } catch {
+      // 列表暂不可用时仍能切换；详情页正常加载后会补齐名称。
+    }
+  });
   function windowApp(path: string) {
     const id = studioProjectId(path);
     return findWindowApp(path, id ? studioTitles.get(id) : undefined);
