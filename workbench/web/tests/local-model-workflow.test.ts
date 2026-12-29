@@ -16,10 +16,13 @@ test("the UI reads the same fixed endpoint contract as the model service", () =>
   expect(workflow.formats).toEqual(["json", "tags", "csv"]);
 });
 
-test("GalTransl uses Japanese text and a plain Chinese output by default", () => {
-  const model = LOCAL_MODELS.find((entry) => entry.runtime === "galtransl");
-  if (!model) throw new Error("Missing GalTransl");
-  expect(workflowFor(model).formats).toEqual(["text", "json"]);
-  expect(workflowFor(model).inputTypes).toEqual(["text/plain"]);
-  expect(workflowFor(model).stages[0]?.name).toBe("日文原文");
-});
+test.each(["galtransl-v4", "sakura-v1"])(
+  "%s uses Japanese text and a plain Chinese output by default",
+  (profile) => {
+    const model = LOCAL_MODELS.find((entry) => entry.translationProfile === profile);
+    if (!model) throw new Error("Missing translation model");
+    expect(workflowFor(model).formats).toEqual(["text", "json"]);
+    expect(workflowFor(model).inputTypes).toEqual(["text/plain"]);
+    expect(workflowFor(model).stages[0]?.name).toBe("日文原文");
+  },
+);

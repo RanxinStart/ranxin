@@ -1,10 +1,17 @@
 import { getLlama, LlamaCompletion, LlamaLogLevel } from "node-llama-cpp";
+import type { LocalModel } from "../../../../shared/local-models.ts";
 
 const system =
   "你是视觉小说翻译助手。将日语自然准确地译成简体中文，结合上下文判断人称和使役、被动关系，保留原文的换行与符号，只输出译文。";
 const instruction =
   "参考以下术语表（可为空，格式为src->dst #备注）：\n\n根据以上术语表的对应关系和备注，结合历史剧情和上下文，将下面的文本从日文翻译成简体中文：\n";
-export async function createTranslator(modelPath: string, cuda: boolean) {
+export async function createTranslator(
+  modelPath: string,
+  cuda: boolean,
+  profile: LocalModel["translationProfile"],
+) {
+  const sakura = profile === "sakura-v1";
+  const contextSize = 4096;
   const llama = await getLlama({
     gpu: cuda ? "cuda" : false,
     build: "never",
@@ -14,15 +21,41 @@ export async function createTranslator(modelPath: string, cuda: boolean) {
   });
   try {
     if (cuda && llama.gpu !== "cuda") throw new Error("CUDA 不可用，请切换到 CPU");
-    const model = await llama.loadModel({ modelPath, gpuLayers: cuda ? "max" : 0 });
-    const context = await model.createContext({ contextSize: 4096, sequences: 1 });
+    // The Windows CUDA context may report more free memory than the desktop has available.
+    // Budget 180 MiB per layer, with extra headroom on 12 GiB desktop cards.
+    const maxLayers =
+      cuda && sakura
+        ? Math.max(1, Math.floor(((await llama.getVramState()).free / 2 ** 20 - 4096) / 360))
+        : undefined;
+    const model = await llama.loadModel({
+      modelPath,
+      gpuLayers: !cuda
+        ? 0
+        : sakura
+          ? { min: 1, max: maxLayers, fitContext: { contextSize } }
+          : "max",
+    });
+    const context = await model.createContext({
+      contextSize,
+      sequences: 1,
+      batchSize: sakura ? 128 : undefined,
+      threads: sakura && cuda ? 6 : undefined,
+    });
     const sequence = context.getSequence();
     const completion = new LlamaCompletion({ contextSequence: sequence });
+    const role = sakura
+      ? "你是轻小说翻译助手。请用自然流畅的日本轻小说文风把日文译为简体中文。根据上下文准确处理人称，不要随意补入原文没有的代词。只输出译文。"
+      : system;
+    const request = sakura ? "将下面的日文文本翻译成中文：" : instruction;
     const prefix = model.tokenize(
-      "<|im_start|>system\n" + system + "<|im_end|>\n<|im_start|>user\n" + instruction,
+      `<|im_start|>system\n${role}<|im_end|>\n<|im_start|>user\n${request}`,
       true,
     );
     const suffix = model.tokenize("<|im_end|>\n<|im_start|>assistant\n", true);
+    // Sakura v1 declares endoftext as EOS, but a ChatML reply can end at im_end.
+    const customStopTriggers = sakura
+      ? ["<|im_end|>", "<|im_start|>"].map((marker) => model.tokenize(marker, true))
+      : undefined;
     return {
       async infer(bytes: Uint8Array) {
         const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
@@ -31,6 +64,7 @@ export async function createTranslator(modelPath: string, cuda: boolean) {
         await sequence.clearHistory();
         const { response, metadata } = await completion.generateCompletionWithMeta(prompt, {
           temperature: 0.2,
+          customStopTriggers,
           topP: 0.9,
           maxTokens: 2047,
           disableContextShift: true,

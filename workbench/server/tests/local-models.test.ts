@@ -258,41 +258,44 @@ test("刷新恢复按本地模型实例停止，不结束同名替换进程", as
   }
 });
 
-test("GalTransl accepts independent UTF-8 paragraphs and exposes plain translations", async () => {
-  const model = LOCAL_MODELS.find((item) => item.runtime === "galtransl");
-  if (!model) throw new Error("Missing GalTransl");
-  const inputs: string[] = [];
-  const server = startModelServer(
-    model.id,
-    0,
-    async (bytes) => {
-      inputs.push(new TextDecoder().decode(bytes));
-      return { translation: "早上好。\n再见。" };
-    },
-    model.inputTypes,
-    "cuda",
-    false,
-  );
-  const url = new URL("/workflow/jobs", server.url);
-  const submit = (body: string, type = "text/plain;charset=UTF-8") =>
-    fetch(url, { method: "POST", headers: { "Content-Type": type }, body });
-  try {
-    expect((await submit("  \n")).status).toBe(400);
-    expect((await submit("x", "image/png")).status).toBe(415);
-    expect((await submit("日".repeat(12000))).status).toBe(413);
-    const original = "おはよう。\nさようなら。";
-    const response = await submit(original);
-    expect(response.status).toBe(202);
-    const { id } = await response.json();
-    const path = new URL("/workflow/jobs/" + id, server.url);
-    path.searchParams.set("format", "text");
-    for (let i = 0; i < 20 && (await (await fetch(path)).json()).status !== "completed"; i++)
-      await Bun.sleep(5);
-    expect((await (await fetch(path)).json()).output.text).toBe("早上好。\n再见。");
-    path.searchParams.set("format", "tags");
-    expect((await fetch(path)).status).toBe(400);
-    expect(inputs).toEqual([original]);
-  } finally {
-    await server.stop(true);
-  }
-});
+test.each(["galtransl-v4", "sakura-v1"])(
+  "%s accepts UTF-8 paragraphs and exposes plain translations",
+  async (profile) => {
+    const model = LOCAL_MODELS.find((item) => item.translationProfile === profile);
+    if (!model) throw new Error("Missing translation model");
+    const inputs: string[] = [];
+    const server = startModelServer(
+      model.id,
+      0,
+      async (bytes) => {
+        inputs.push(new TextDecoder().decode(bytes));
+        return { translation: "早上好。\n再见。" };
+      },
+      model.inputTypes,
+      "cuda",
+      false,
+    );
+    const url = new URL("/workflow/jobs", server.url);
+    const submit = (body: string, type = "text/plain;charset=UTF-8") =>
+      fetch(url, { method: "POST", headers: { "Content-Type": type }, body });
+    try {
+      expect((await submit("  \n")).status).toBe(400);
+      expect((await submit("x", "image/png")).status).toBe(415);
+      expect((await submit("日".repeat(12000))).status).toBe(413);
+      const original = "おはよう。\nさようなら。";
+      const response = await submit(original);
+      expect(response.status).toBe(202);
+      const { id } = await response.json();
+      const path = new URL("/workflow/jobs/" + id, server.url);
+      path.searchParams.set("format", "text");
+      for (let i = 0; i < 20 && (await (await fetch(path)).json()).status !== "completed"; i++)
+        await Bun.sleep(5);
+      expect((await (await fetch(path)).json()).output.text).toBe("早上好。\n再见。");
+      path.searchParams.set("format", "tags");
+      expect((await fetch(path)).status).toBe(400);
+      expect(inputs).toEqual([original]);
+    } finally {
+      await server.stop(true);
+    }
+  },
+);

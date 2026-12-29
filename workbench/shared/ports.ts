@@ -14,7 +14,7 @@ export const BUILTIN_PREVIEW_PORTS: ReadonlyMap<string, number> = new Map([
   ["infra/ranxin-data", 23616],
 ]);
 
-export const LOCAL_MODEL_PORTS = { wdTagger: 23630, galTransl: 23631 } as const;
+export const LOCAL_MODEL_PORTS = { wdTagger: 23630, galTransl: 23631, sakura14b: 23632 } as const;
 export const WORKBENCH_RESERVED_PORTS: readonly number[] = [
   ...WORKBENCH_APP_PORTS,
   ...BUILTIN_PREVIEW_PORTS.values(),

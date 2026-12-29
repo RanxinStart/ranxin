@@ -72,7 +72,7 @@ type Action =
   | { stop: string };
 const provider = ref<"cpu" | "dml" | "cuda">("cpu");
 watch(selected, () => {
-  provider.value = detail.value?.model.runtime === "galtransl" ? "cuda" : "cpu";
+  provider.value = detail.value?.model.translationProfile === "galtransl-v4" ? "cuda" : "cpu";
 });
 
 async function refresh(directory?: string, action?: Action, quiet = false) {

@@ -247,7 +247,11 @@ async function runService() {
   const runtime = external
     ? undefined
     : model.runtime === "galtransl"
-      ? await (await import("./galtransl.ts")).createTranslator(join(directory, weight.name), cuda)
+      ? await (await import("./galtransl.ts")).createTranslator(
+          join(directory, weight.name),
+          cuda,
+          model.translationProfile,
+        )
       : await (await import("./wd-tagger.ts")).createWdTagger(directory, provider);
   if (closing) {
     await runtime?.close();
