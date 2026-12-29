@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledge-gap",
+  "title": "知识补齐",
+  "status": "draft",
+  "createdAt": "2026-12-29T10:56:27.955Z",
+  "updatedAt": "2026-12-29T11:38:31.367Z",
+  "artifacts": [
+    {
+      "id": "a-78bc71d8-bfa7-47d5-92fd-aec7607f6227",
+      "path": "html/CUDA与本地翻译全过程.html",
+      "title": "CUDA与本地翻译全过程.html",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T11:38:31.366Z",
+      "sha256": "c0c8b9c1f9242bcc957c29f796e749cb7ef95cd3031200a988e5549adca03649",
+      "bytes": 67680
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-29T10:56:27.955Z",
+      "action": "project-created"
+    },
+    {
+      "at": "2026-12-29T11:37:41.577Z",
+      "action": "artifact-registered",
+      "artifactId": "a-78bc71d8-bfa7-47d5-92fd-aec7607f6227",
+      "path": "html/CUDA与本地翻译全过程.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1ca145ad8eb4a2e6223b7eeb25e6d23f80dd72cafa6022a5cbc4f4584685e5cf"
+    },
+    {
+      "at": "2026-12-29T11:38:31.367Z",
+      "action": "artifact-registered",
+      "artifactId": "a-78bc71d8-bfa7-47d5-92fd-aec7607f6227",
+      "path": "html/CUDA与本地翻译全过程.html",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c0c8b9c1f9242bcc957c29f796e749cb7ef95cd3031200a988e5549adca03649"
+    }
+  ]
+}
