@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-27T23:24:20.593Z",
+  "updatedAt": "2026-12-29T23:09:12.873Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -610,6 +610,72 @@
       "updatedAt": "2026-12-27T23:24:20.587Z",
       "sha256": "389f6a927d03b4207340ea818065f68babf6c51ab2be47e6899ad17f463d50fd",
       "bytes": 2630942
+    },
+    {
+      "id": "a-9496963d-aae0-49d5-8161-2bd6ce1e8888",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰蓝针织开衫-画面右转三分之二侧脸.png",
+      "title": "雾枝·灰蓝针织开衫·右向三分之二侧脸",
+      "note": "独立生成，RGB淡灰背景；人物身份与近景角度候选，待用户确认；非当前主参考。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:06:38.189Z",
+      "sha256": "4eb497315278b04e95675c6e4a8c03a708b5e1cfd0ca942f2bbe6354b7bdb636",
+      "bytes": 2059891
+    },
+    {
+      "id": "a-07a3086b-7656-4d77-ae98-f0b0bd41a244",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-深蓝紫学院制服-暮色图书馆-紧凑构图.png",
+      "title": "雾枝-深蓝紫学院制服-暮色图书馆-紧凑构图",
+      "note": "既有壁纸仅裁剪，原图不变；原图裁剪框 640,0,1550,941；训练候选，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:08:56.954Z",
+      "sha256": "f4e52db0357ba59fca649b850fb0c66e3511102e4ca2f1d580ad28a251183f6f",
+      "bytes": 1347252
+    },
+    {
+      "id": "a-a01b73e1-31f6-45f0-9073-c9121657de1d",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-蓝白红学院制服-秋日车站-紧凑构图.png",
+      "title": "雾枝-蓝白红学院制服-秋日车站-紧凑构图",
+      "note": "既有壁纸仅裁剪，原图不变；原图裁剪框 760,0,1500,941；训练候选，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:08:57.107Z",
+      "sha256": "5e2fa0f94531b5789e5e7c2d6216dd0ddef3fbde74afe3c0b52393169f987bfb",
+      "bytes": 1076410
+    },
+    {
+      "id": "a-4db55915-3b4c-46de-8d97-366a21f0d9f0",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-金枝系带裙-雨后花房-紧凑构图.png",
+      "title": "雾枝-金枝系带裙-雨后花房-紧凑构图",
+      "note": "既有壁纸仅裁剪，原图不变；原图裁剪框 650,0,1510,941；训练候选，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:08:57.257Z",
+      "sha256": "3b71e35ac86f7a20314b7f07bb38c21943b2f6a4f846f44a842aecada98b57c5",
+      "bytes": 1283106
+    },
+    {
+      "id": "a-9b1747b5-9e3b-433a-a42c-07955cd4f0cd",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-银枝叠裾裙-月下白桦林-紧凑构图.png",
+      "title": "雾枝-银枝叠裾裙-月下白桦林-紧凑构图",
+      "note": "既有壁纸仅裁剪，原图不变；原图裁剪框 390,0,1660,941；训练候选，待确认。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:08:57.404Z",
+      "sha256": "fb33397310591556acef0a6638228690eb897cedc85d4cccef85861be2cc58ab",
+      "bytes": 2032865
+    },
+    {
+      "id": "a-f2d618bb-cf96-46f2-931e-8cc4cd37e511",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练素材筛选清单.md",
+      "title": "LoRA训练素材筛选清单",
+      "note": "独立专项候选与原始图索引；当前10张，持续更新。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T23:09:12.873Z",
+      "sha256": "f26fc0e3e859ee1171307c9a2ff0d42d9bc59b35121d01bcccbabb9cb1d5d969",
+      "bytes": 2304
     }
   ],
   "events": [
@@ -8986,6 +9052,60 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "389f6a927d03b4207340ea818065f68babf6c51ab2be47e6899ad17f463d50fd"
+    },
+    {
+      "at": "2026-12-29T23:06:38.191Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9496963d-aae0-49d5-8161-2bd6ce1e8888",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰蓝针织开衫-画面右转三分之二侧脸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4eb497315278b04e95675c6e4a8c03a708b5e1cfd0ca942f2bbe6354b7bdb636"
+    },
+    {
+      "at": "2026-12-29T23:08:56.955Z",
+      "action": "artifact-registered",
+      "artifactId": "a-07a3086b-7656-4d77-ae98-f0b0bd41a244",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-深蓝紫学院制服-暮色图书馆-紧凑构图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f4e52db0357ba59fca649b850fb0c66e3511102e4ca2f1d580ad28a251183f6f"
+    },
+    {
+      "at": "2026-12-29T23:08:57.109Z",
+      "action": "artifact-registered",
+      "artifactId": "a-a01b73e1-31f6-45f0-9073-c9121657de1d",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-蓝白红学院制服-秋日车站-紧凑构图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "5e2fa0f94531b5789e5e7c2d6216dd0ddef3fbde74afe3c0b52393169f987bfb"
+    },
+    {
+      "at": "2026-12-29T23:08:57.259Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4db55915-3b4c-46de-8d97-366a21f0d9f0",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-金枝系带裙-雨后花房-紧凑构图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3b71e35ac86f7a20314b7f07bb38c21943b2f6a4f846f44a842aecada98b57c5"
+    },
+    {
+      "at": "2026-12-29T23:08:57.407Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9b1747b5-9e3b-433a-a42c-07955cd4f0cd",
+      "path": "images/专项探索/LoRA训练候选/既有作品构图优化/雾枝-银枝叠裾裙-月下白桦林-紧凑构图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "fb33397310591556acef0a6638228690eb897cedc85d4cccef85861be2cc58ab"
+    },
+    {
+      "at": "2026-12-29T23:09:12.873Z",
+      "action": "artifact-registered",
+      "artifactId": "a-f2d618bb-cf96-46f2-931e-8cc4cd37e511",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练素材筛选清单.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f26fc0e3e859ee1171307c9a2ff0d42d9bc59b35121d01bcccbabb9cb1d5d969"
     }
   ]
 }

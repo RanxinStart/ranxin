@@ -100,6 +100,29 @@
       "title": "历史制作工具",
       "description": "存档原件，不作为现行可执行入口。",
       "parentId": "history"
+    },
+    {
+      "id": "training-candidates",
+      "title": "LoRA 训练候选",
+      "description": "独立专项，待筛选素材，不替代当前主设。"
+    },
+    {
+      "id": "training-closeup",
+      "title": "近景与视角",
+      "description": "新生成的角色近景、角度候选。",
+      "parentId": "training-candidates"
+    },
+    {
+      "id": "training-existing",
+      "title": "既有作品构图优化",
+      "description": "裁剪既有作品保留角色主要面积，不改原图。",
+      "parentId": "training-candidates"
+    },
+    {
+      "id": "training-index",
+      "title": "筛选与训练资料",
+      "description": "原图索引、候选筛选、后续验证。",
+      "parentId": "training-candidates"
     }
   ],
   "resources": [
@@ -302,6 +325,30 @@
     {
       "artifactId": "a-4ac73739-4b7c-4698-be55-f17152803ab6",
       "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-9496963d-aae0-49d5-8161-2bd6ce1e8888",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-07a3086b-7656-4d77-ae98-f0b0bd41a244",
+      "groupId": "training-existing"
+    },
+    {
+      "artifactId": "a-a01b73e1-31f6-45f0-9073-c9121657de1d",
+      "groupId": "training-existing"
+    },
+    {
+      "artifactId": "a-4db55915-3b4c-46de-8d97-366a21f0d9f0",
+      "groupId": "training-existing"
+    },
+    {
+      "artifactId": "a-9b1747b5-9e3b-433a-a42c-07955cd4f0cd",
+      "groupId": "training-existing"
+    },
+    {
+      "artifactId": "a-f2d618bb-cf96-46f2-931e-8cc4cd37e511",
+      "groupId": "training-index"
     }
   ],
   "highlights": [
