@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1066" viewBox="0 0 1600 1066" role="img" aria-labelledby="title desc">
+  <title id="title">服饰资产展示板 · 固定布局规范</title>
+  <desc id="desc">横向 3:2 展示板。A 整套正侧背视图占左上主区；B 材质与色板、C 结构细节位于右侧；D 独立服饰部件位于左下；E 可选道具位于右下，没有道具时由材质、部件或局部细节补位，可将底部合并为通栏。固定外框与区块优先级，内部格数按内容调整。不得复制示意卡、边框、说明文字或新增参考没有的服饰。各视角统一比例、对齐腰线，未知结构标待补。小样用同一织物在浅暖色及冷灰色底上的单层、双层对照；袜类使用中性腿模的裸腿/着袜对照，分别标记视觉厚薄、透肤、D数来源及光泽类型、强度、高光形态、位置。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #303745; }
+      .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 2px; fill: #657e83; }
+      .title { font-size: 34px; font-weight: 700; }
+      .meta { font-size: 15px; fill: #6e7585; }
+      .heading { font-size: 21px; font-weight: 700; }
+      .note { font-size: 15px; fill: #697281; }
+      .label { font-size: 18px; font-weight: 600; }
+      .small { font-size: 13px; fill: #697281; }
+      .zone { fill: #fbfcfc; stroke: #d9e0e1; stroke-width: 1.5; }
+      .slot { fill: #f1f4f4; stroke: #bbc9cb; stroke-width: 1.3; stroke-dasharray: 7 5; }
+      .guide { stroke: #91abab; stroke-width: 1.2; stroke-dasharray: 5 5; fill: none; }
+      .badge { fill: #385f64; }
+      .badgeText { font-size: 15px; font-weight: 700; fill: #fff; text-anchor: middle; }
+      .optional { fill: #faf7ef; stroke: #d8cba8; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="1600" height="1066" fill="#eef1f1"/>
+  <text class="eyebrow" x="36" y="31">COSTUME ASSET BOARD / 版式参考</text>
+  <text class="title" x="36" y="72">服饰资产展示板</text>
+  <text class="meta" x="1564" y="42" text-anchor="end">横向 3:2　·　1600 × 1066 示意坐标</text>
+  <text class="meta" x="1564" y="70" text-anchor="end">图像内容以角色参考为准；不复制示意卡或说明文字</text>
+  <path d="M36 94H1564" stroke="#cfd9d9" stroke-width="1.5"/>
+
+  <g id="A-turnaround">
+    <rect class="zone" x="36" y="112" width="1008" height="606" rx="16"/>
+    <rect class="badge" x="56" y="132" width="29" height="29" rx="7"/><text class="badgeText" x="70.5" y="152">A</text>
+    <text class="heading" x="97" y="153">整套视图</text>
+    <text class="note" x="1024" y="151" text-anchor="end">主图区 · 同比例、同腰线、同光照</text>
+    <g>
+      <rect class="slot" x="56" y="174" width="307" height="488" rx="10"/>
+      <rect class="slot" x="386" y="174" width="307" height="488" rx="10"/>
+      <rect class="slot" x="716" y="174" width="307" height="488" rx="10"/>
+      <path class="guide" d="M56 368H1023"/>
+      <text class="small" x="64" y="359">腰线对齐</text>
+      <path class="guide" d="M209.5 190V634M539.5 190V634M869.5 190V634"/>
+      <g text-anchor="middle">
+        <text class="label" x="209.5" y="337">整套正面</text><text class="small" x="209.5" y="395">完整轮廓优先</text>
+        <text class="label" x="539.5" y="337">整套侧面</text><text class="small" x="539.5" y="395">必要时补另一侧</text>
+        <text class="label" x="869.5" y="337">整套背面</text><text class="small" x="869.5" y="395">无依据标待补</text>
+        <text class="label" x="209.5" y="687">正面</text><text class="label" x="539.5" y="687">侧面</text><text class="label" x="869.5" y="687">背面</text>
+      </g>
+    </g>
+  </g>
+
+  <g id="B-materials">
+    <rect class="zone" x="1064" y="112" width="500" height="326" rx="16"/>
+    <rect class="badge" x="1084" y="132" width="29" height="29" rx="7"/><text class="badgeText" x="1098.5" y="152">B</text>
+    <text class="heading" x="1125" y="153">材质与配色</text>
+    <text class="note" x="1084" y="183">透薄织物用实物效果对照，类型与参数另标</text>
+    <g>
+      <rect x="1084" y="199" width="218" height="103" rx="8" fill="#ead2c6"/>
+      <rect x="1326" y="199" width="218" height="103" rx="8" fill="#78838b"/>
+      <path d="M1193 199V302M1435 199V302" stroke="#f6f7f7" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <rect x="1104" y="216" width="178" height="69" rx="6" fill="#fff" fill-opacity=".26"/>
+      <rect x="1193" y="216" width="89" height="69" rx="3" fill="#fff" fill-opacity=".26"/>
+      <rect x="1346" y="216" width="178" height="69" rx="6" fill="#fff" fill-opacity=".26"/>
+      <rect x="1435" y="216" width="89" height="69" rx="3" fill="#fff" fill-opacity=".26"/>
+      <g class="small" text-anchor="middle">
+        <text x="1138" y="318">单层</text><text x="1247" y="318">双层</text>
+        <text x="1380" y="318">单层</text><text x="1489" y="318">双层</text>
+        <text x="1193" y="337">浅暖色底</text><text x="1435" y="337">冷灰色底</text>
+      </g>
+    </g>
+    <rect class="slot" x="1084" y="350" width="460" height="68" rx="8"/>
+    <text class="label" x="1100" y="370">材质与光泽标记 / 袜类腿模对照</text>
+    <text class="small" x="1100" y="389">裸腿/着袜 · 厚薄 · 透肤 · D数来源</text><text class="small" x="1100" y="406">光泽类型/强度 · 高光形态与位置 · 按实际材质布置</text>
+  </g>
+
+  <g id="C-details">
+    <rect class="zone" x="1064" y="454" width="500" height="264" rx="16"/>
+    <rect class="badge" x="1084" y="474" width="29" height="29" rx="7"/><text class="badgeText" x="1098.5" y="494">C</text>
+    <text class="heading" x="1125" y="495">结构特写</text>
+    <text class="note" x="1084" y="524">只放需要辨认的真实衣物局部</text>
+    <rect class="slot" x="1084" y="539" width="219" height="73" rx="8"/>
+    <rect class="slot" x="1325" y="539" width="219" height="73" rx="8"/>
+    <rect class="slot" x="1084" y="625" width="219" height="73" rx="8"/>
+    <rect class="slot" x="1325" y="625" width="219" height="73" rx="8"/>
+    <g text-anchor="middle" class="small">
+      <text x="1193.5" y="581">局部 A</text><text x="1434.5" y="581">局部 B</text>
+      <text x="1193.5" y="667">局部 C</text><text x="1434.5" y="667">局部 D</text>
+    </g>
+  </g>
+
+  <g id="D-components">
+    <rect class="zone" x="36" y="738" width="1008" height="270" rx="16"/>
+    <rect class="badge" x="56" y="758" width="29" height="29" rx="7"/><text class="badgeText" x="70.5" y="778">D</text>
+    <text class="heading" x="97" y="779">独立服饰部件</text>
+    <text class="note" x="1024" y="777" text-anchor="end">按件分离 · 不互相遮挡 · 格数可变</text>
+    <rect class="slot" x="56" y="802" width="222" height="186" rx="10"/>
+    <rect class="slot" x="290" y="802" width="222" height="186" rx="10"/>
+    <rect class="slot" x="524" y="802" width="222" height="186" rx="10"/>
+    <rect class="slot" x="758" y="802" width="266" height="186" rx="10"/>
+    <g text-anchor="middle">
+      <text class="label" x="167" y="891">主要衣物</text>
+      <text class="label" x="401" y="891">内外叠层</text>
+      <text class="label" x="635" y="891">鞋袜 / 长件</text>
+      <text class="label" x="891" y="891">穿戴配饰</text>
+      <text class="small" x="635" y="913">袜类可用中性腿模</text>
+    </g>
+  </g>
+
+  <g id="E-flex">
+    <rect class="optional" x="1064" y="738" width="500" height="270" rx="16"/>
+    <rect x="1084" y="758" width="29" height="29" rx="7" fill="#927540"/><text class="badgeText" x="1098.5" y="778">E</text>
+    <text class="heading" x="1125" y="779">弹性补位区</text>
+    <rect x="1084" y="802" width="460" height="72" rx="9" fill="#fffdf8" stroke="#d8cba8"/>
+    <text class="label" x="1100" y="830">有相关道具</text><text class="small" x="1100" y="852">归为可选外观参考，与服饰分离</text>
+    <rect x="1084" y="886" width="460" height="102" rx="9" fill="#fffdf8" stroke="#d8cba8"/>
+    <text class="label" x="1100" y="915">没有相关道具</text>
+    <text class="small" x="1100" y="940">用材质、局部或部件补位；必要时与 D 合并</text>
+    <text class="small" x="1100" y="963">不画虚构物件，不保留空框</text>
+  </g>
+
+  <text class="meta" x="36" y="1043">固定：画幅、主次、分区顺序与共同对齐基准</text>
+  <text class="meta" x="1564" y="1043" text-anchor="end">可变：具体视角数量、部件格数、细节数量、可选区用途</text>
+</svg>

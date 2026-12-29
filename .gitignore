@@ -50,11 +50,14 @@ nginx-generated/
 .trae-html-share-packages/
 
 # --- Personal workbench: metadata and HTML are versioned; raw media need backup ---
+/.local/
 workbench/inbox/*
 !workbench/inbox/.gitkeep
 workbench/projects/*/images/**
 !workbench/projects/*/images/.gitkeep
 workbench/projects/*/attachments/**
 !workbench/projects/*/attachments/.gitkeep
+# Version the reusable clothing board layout; generated artwork remains ignored.
+!workbench/projects/clothing-materials/attachments/服饰资产展示板-布局规范.svg
 workbench/library/**
 !workbench/library/.gitkeep

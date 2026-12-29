@@ -26,9 +26,15 @@ export interface CreativeRelation {
   typeId: string;
 }
 
+/** 每个项目可自行定义一个只复制纯文本的概览入口。 */
+export type CreativeOverviewCopy =
+  | { label: string; text: string; briefHeading?: never }
+  | { label: string; briefHeading: string; text?: never };
+
 export interface CreativeProjectView {
   schemaVersion: 1;
   summary?: string;
+  overviewCopy?: CreativeOverviewCopy;
   groups: CreativeGroup[];
   resources: CreativeResource[];
   highlights?: string[];

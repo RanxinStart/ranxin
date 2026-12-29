@@ -15,6 +15,7 @@ import DashboardGrid from "@/components/desktop/DashboardGrid.vue";
 import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import { formatDateTime, formatDay } from "@/lib/format";
 import type { ArtifactKind, ArtifactView } from "@/types/workbench";
+import CopyInstruction from "./CopyInstruction.vue";
 import { buildStudioOverview, type StudioModel, studioKindLabels } from "./creativeProjectModel";
 import StudioOverviewCollections from "./StudioOverviewCollections.vue";
 import StudioOverviewGallery from "./StudioOverviewGallery.vue";
@@ -89,6 +90,15 @@ const metrics = computed(() => [
             >浏览全部资源<ArrowRight :size="14" aria-hidden="true" /></AppButton
           >
           <AppButton size="sm" variant="ghost" @click="emit('brief')">项目说明</AppButton>
+          <CopyInstruction
+            v-if="model.overviewCopy"
+            :key="projectId"
+            :label="model.overviewCopy.label"
+            :instruction="model.overviewCopy.text"
+            :include-desktop-endpoint="false"
+            button-class="btn-quiet inline-flex items-center gap-1.5 text-xs"
+            data-studio-overview-copy
+          />
         </div>
       </div>
 

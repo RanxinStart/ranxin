@@ -1,3 +1,4 @@
+import { parseMarkdown } from "@/lib/markdown";
 import type { ArtifactKind, ArtifactView, ProjectDetail } from "@/types/workbench";
 
 export interface StudioAsset {
@@ -35,6 +36,7 @@ export interface StudioModel {
   highlights: StudioAsset[];
   relations: StudioRelation[];
   viewStatus: "ready" | "absent" | "invalid";
+  overviewCopy?: { label: string; text: string };
 }
 
 export const studioKindLabels: Record<ArtifactKind, string> = {
@@ -45,6 +47,34 @@ export const studioKindLabels: Record<ArtifactKind, string> = {
   video: "视频",
   file: "附件",
 };
+
+function resolveOverviewCopy(project: ProjectDetail): StudioModel["overviewCopy"] {
+  const view = project.creativeView;
+  const action = view?.status === "ready" ? view.data.overviewCopy : undefined;
+  if (!action) return undefined;
+  if (action.text !== undefined) return { label: action.label, text: action.text };
+  // 只从本项目说明的同名唯一标题后读取完整的纯文本代码块，不读取任意路径。
+  const blocks = parseMarkdown(project.brief.content);
+  const matches = blocks.flatMap((block, index) =>
+    block.type === "heading" &&
+    block.children.length === 1 &&
+    block.children[0]?.type === "text" &&
+    block.children[0].value === action.briefHeading
+      ? [index]
+      : [],
+  );
+  if (matches.length !== 1 || matches[0] === undefined) return undefined;
+  const block = blocks[matches[0] + 1];
+  if (
+    block?.type !== "code" ||
+    block.lang !== "text" ||
+    block.unclosed ||
+    !block.value.trim() ||
+    block.value.length > 16000
+  )
+    return undefined;
+  return { label: action.label, text: block.value };
+}
 
 export function buildStudioModel(project: ProjectDetail): StudioModel {
   const viewStatus = project.creativeView?.status ?? "absent";
@@ -153,6 +183,7 @@ export function buildStudioModel(project: ProjectDetail): StudioModel {
     highlights: (view?.highlights ?? []).flatMap((id) => byId.get(id) ?? []),
     relations,
     viewStatus,
+    overviewCopy: resolveOverviewCopy(project),
   };
 }
 

@@ -376,3 +376,60 @@ test("目录定位由集合内可用文件决定，而项目根目录不依赖�
   });
   expect(studioFolderLocation(missing.works[0]!)).toBeUndefined();
 });
+
+test("项目自定义概览复制使用精确的当前说明文本，缺失或歧义时不展示", () => {
+  const view = project.creativeView;
+  if (view?.status !== "ready") throw new Error("fixture creative view missing");
+  const heading = "从角色图提取服饰";
+  const label = "复制服饰提取提示词";
+  const prompt = "提取[款名]，保留原配色。\n\n仅展示指定部件。";
+  const section = "### " + heading + "\n\n```text\n" + prompt + "\n```";
+  const configured = {
+    ...project,
+    creativeView: {
+      status: "ready" as const,
+      data: { ...view.data, overviewCopy: { label, briefHeading: heading } },
+    },
+  };
+  const copyFrom = (content: string) =>
+    buildStudioModel({ ...configured, brief: { ...project.brief, content } }).overviewCopy;
+  expect(copyFrom(section + "\n\n### 其他\n```text\n其他内容\n```")).toEqual({
+    label,
+    text: prompt,
+  });
+  expect(copyFrom(section.replaceAll("\n", "\r\n"))).toEqual({ label, text: prompt });
+  expect(copyFrom(section.replace(heading, "其他"))).toBeUndefined();
+  expect(copyFrom(section + "\n" + section)).toBeUndefined();
+  expect(copyFrom(section.slice(0, -3))).toBeUndefined();
+  expect(copyFrom(section.replace("```text", "```js"))).toBeUndefined();
+  expect(copyFrom(section.replace(prompt, " "))).toBeUndefined();
+  expect(copyFrom("```text\n" + section.replaceAll("```", "~~~") + "\n```")).toBeUndefined();
+  expect(buildStudioModel(project).overviewCopy).toBeUndefined();
+  expect(
+    buildStudioModel({
+      ...project,
+      creativeView: {
+        status: "ready",
+        data: { ...view.data, overviewCopy: { label, text: prompt } },
+      },
+    }).overviewCopy,
+  ).toEqual({ label, text: prompt });
+});
+
+test("服饰素材概览引用项目现有完整模板而不是历史款式提示词", async () => {
+  const base = new URL("../../projects/clothing-materials/", import.meta.url);
+  const creativeView = await Bun.file(new URL("creative-view.json", base)).json();
+  const brief = await Bun.file(new URL("brief.md", base)).text();
+  const copy = buildStudioModel({
+    ...project,
+    brief: { ...project.brief, content: brief },
+    creativeView: { status: "ready", data: creativeView },
+  }).overviewCopy;
+  const expected = brief
+    .replaceAll("\r\n", "\n")
+    .split("### 从角色图提取服饰")[1]
+    ?.split("```text\n")[1]
+    ?.split("\n```")[0];
+  expect(expected).toBeTruthy();
+  expect(copy).toEqual({ label: "复制服饰提取提示词", text: expected });
+});

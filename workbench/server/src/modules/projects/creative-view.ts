@@ -1,6 +1,7 @@
 import { closeSync, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import type {
   CreativeGroup,
+  CreativeOverviewCopy,
   CreativeProjectView,
   CreativeRelation,
   CreativeRelationType,
@@ -52,7 +53,16 @@ function optionalText(value: unknown, maxLength: number, label: string): string 
 export function parseView(raw: unknown, artifactIds: ReadonlySet<string>): CreativeProjectView {
   const view = record(
     raw,
-    ["schemaVersion", "summary", "groups", "resources", "highlights", "relationTypes", "relations"],
+    [
+      "schemaVersion",
+      "summary",
+      "overviewCopy",
+      "groups",
+      "resources",
+      "highlights",
+      "relationTypes",
+      "relations",
+    ],
     "展示配置",
   );
   check(view.schemaVersion === 1, "不支持该展示配置版本");
@@ -149,7 +159,29 @@ export function parseView(raw: unknown, artifactIds: ReadonlySet<string>): Creat
         });
 
   const summary = optionalText(view.summary, 1200, "概览");
-  return { schemaVersion: 1, groups, resources, summary, highlights, relationTypes, relations };
+  let overviewCopy: CreativeOverviewCopy | undefined;
+  if (view.overviewCopy !== undefined) {
+    const action = record(view.overviewCopy, ["label", "text", "briefHeading"], "概览复制");
+    const label = displayText(action.label, 60, "复制按钮名称");
+    check(
+      (action.text !== undefined) !== (action.briefHeading !== undefined),
+      "概览复制必须且只能指定一个文本来源",
+    );
+    overviewCopy =
+      action.text !== undefined
+        ? { label, text: displayText(action.text, 16000, "复制内容") }
+        : { label, briefHeading: displayText(action.briefHeading, 160, "说明章节标题") };
+  }
+  return {
+    schemaVersion: 1,
+    groups,
+    resources,
+    summary,
+    overviewCopy,
+    highlights,
+    relationTypes,
+    relations,
+  };
 }
 
 export function readCreativeView(

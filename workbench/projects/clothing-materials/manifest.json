@@ -4,7 +4,7 @@
   "title": "服饰素材库",
   "status": "draft",
   "createdAt": "2026-12-11T02:21:16.024Z",
-  "updatedAt": "2026-12-26T11:06:21.344Z",
+  "updatedAt": "2026-12-29T02:37:50.079Z",
   "artifacts": [
     {
       "id": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
@@ -84,50 +84,6 @@
       "bytes": 277352
     },
     {
-      "id": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
-      "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r01-初版.png",
-      "title": "鸢尾花裙装-三视图与配饰-r01-初版",
-      "note": "用户提供的魔法少女·鸢尾花概念板，使用内置 ImageGen 提取。背领原图受头发遮挡，当前背领为候选；原图露肩，重绘肩部包覆待校对。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-24T12:38:08.284Z",
-      "sha256": "92d79a93642ade393bf3439df630ced800822953bb03b3335c573b1521c5ee1b",
-      "bytes": 1843878
-    },
-    {
-      "id": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
-      "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r02-补齐袜脚.png",
-      "title": "鸢尾花裙装-三视图与配饰-r02-补齐袜脚",
-      "note": "内置 ImageGen 以 v1 为底修正长袜，补齐袜跟、袜底和袜尖。完整提示词见 brief.md。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-24T12:38:08.702Z",
-      "sha256": "39597eb91bf16d820789d6340032aecb072bd59fbaf411de3a8341a8bde5841e",
-      "bytes": 1930762
-    },
-    {
-      "id": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
-      "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r03-膝上袜口.png",
-      "title": "鸢尾花裙装-三视图与配饰-r03-膝上袜口",
-      "note": "内置 ImageGen 以 v2 为底，参照原概念图将长袜修正为膝上，保留完整袜脚。提示词见 brief.md。",
-      "status": "discarded",
-      "storage": "saved",
-      "updatedAt": "2026-12-24T12:38:09.103Z",
-      "sha256": "a2952a17cbbf72c7a33b26e5c5a9375bce805c4f7777a28156299aff77730e06",
-      "bytes": 1959806
-    },
-    {
-      "id": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "path": "images/鸢尾花裙装/已选参考/鸢尾花裙装-三视图与配饰-r04-已选比例.png",
-      "title": "鸢尾花裙装-三视图与配饰-r04-已选比例",
-      "note": "以内置 ImageGen 仅依据用户最初提供的概念图与提示词重新生成，长袜采用狭长独立画格。完整提示词见 brief.md。",
-      "status": "selected",
-      "storage": "saved",
-      "updatedAt": "2026-12-13T22:24:18.965Z",
-      "sha256": "aef8e7779e8f53af42e443073ef49dad6161208648d505eae748254f9ea5afd4",
-      "bytes": 1748829
-    },
-    {
       "id": "a-d0d63823-6257-4c98-a336-3d916e44875d",
       "path": "images/鸢尾花裙装/待评议/鸢尾花裙装-三视图与配饰-r05-袜脚细化候选.png",
       "title": "鸢尾花裙装-三视图与配饰-r05-袜脚细化候选",
@@ -148,6 +104,39 @@
       "updatedAt": "2026-12-15T04:53:57.870Z",
       "sha256": "afc5fb0da94a4d4327e8c6882d738717866bb531fd293849dd9445dadc89333f",
       "bytes": 1972525
+    },
+    {
+      "id": "a-067fc8b6-b5b2-418d-ae94-b9ad747a7cbe",
+      "path": "attachments/服饰资产展示板-布局规范.svg",
+      "title": "服饰资产展示板 · 布局规范",
+      "note": "固定展示板分区，袜类腿模透肤、厚薄与光泽标记；内部按实际材质调整。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T02:01:24.182Z",
+      "sha256": "5c984386d5c85f4ef8ec15d36df86c7667643c45ab31c4ec584c249680eb84ed",
+      "bytes": 8638
+    },
+    {
+      "id": "a-449090c2-b220-43b5-afeb-27edcac117f4",
+      "path": "images/珠白虹彩拖尾礼服/珠白虹彩拖尾礼服-三视图与部件拆解.png",
+      "title": "珠白虹彩拖尾礼服 · 三视图与部件拆解",
+      "note": "按角色参考图和服饰资产展示板布局生成，含整套正侧背、袜料对照、结构特写、配饰及可选道具。背部开合与裁片、袜类上缘和道具前端待补，D数未知。",
+      "status": "selected",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T02:37:50.079Z",
+      "sha256": "395b549b4fe7e6cedb897a5d838b1112a0be879ff844ebfaf593681da9773fa0",
+      "bytes": 2029005
+    },
+    {
+      "id": "a-768eed99-29a7-47f3-80b5-2f209cec4d91",
+      "path": "images/珠白虹彩拖尾礼服/珠白虹彩拖尾礼服-角色原图.png",
+      "title": "珠白虹彩拖尾礼服 · 角色原图",
+      "note": "用户提供的角色参考图，供核对本款服饰轮廓、叠层、配饰与袜料外观。单张原图的背侧结构存在遮挡。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-29T02:37:03.022Z",
+      "sha256": "33cb0fb11c53a0d5ddb25e6cbebc2e1b4eec4416b090c446bb88d6842b19ac78",
+      "bytes": 1964878
     }
   ],
   "events": [
@@ -456,6 +445,109 @@
       "to": "按真实用途及作品归属整理",
       "movedCount": 13,
       "history": "原资源 ID、状态、说明和历史事件均保留；实际路径迁移映射及修改前文本见本机还原记录。"
+    },
+    {
+      "at": "2026-12-29T01:38:22.728Z",
+      "action": "artifact-registered",
+      "artifactId": "a-067fc8b6-b5b2-418d-ae94-b9ad747a7cbe",
+      "path": "attachments/服饰资产展示板-布局规范.svg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3320e45f2310b32943bcfc4bb624ff3f793a8bed34c8f3b7e0d57a812051b517"
+    },
+    {
+      "at": "2026-12-29T02:01:24.183Z",
+      "action": "artifact-registered",
+      "artifactId": "a-067fc8b6-b5b2-418d-ae94-b9ad747a7cbe",
+      "path": "attachments/服饰资产展示板-布局规范.svg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "5c984386d5c85f4ef8ec15d36df86c7667643c45ab31c4ec584c249680eb84ed"
+    },
+    {
+      "at": "2026-12-29T02:36:57.549Z",
+      "action": "artifact-registered",
+      "artifactId": "a-449090c2-b220-43b5-afeb-27edcac117f4",
+      "path": "images/珠白虹彩拖尾礼服/珠白虹彩拖尾礼服-三视图与部件拆解.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "395b549b4fe7e6cedb897a5d838b1112a0be879ff844ebfaf593681da9773fa0"
+    },
+    {
+      "at": "2026-12-29T02:37:03.024Z",
+      "action": "artifact-registered",
+      "artifactId": "a-768eed99-29a7-47f3-80b5-2f209cec4d91",
+      "path": "images/珠白虹彩拖尾礼服/珠白虹彩拖尾礼服-角色原图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "33cb0fb11c53a0d5ddb25e6cbebc2e1b4eec4416b090c446bb88d6842b19ac78"
+    },
+    {
+      "at": "2026-12-29T02:37:12.882Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
+        "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r01-初版.png",
+        "title": "鸢尾花裙装-三视图与配饰-r01-初版",
+        "note": "用户提供的魔法少女·鸢尾花概念板，使用内置 ImageGen 提取。背领原图受头发遮挡，当前背领为候选；原图露肩，重绘肩部包覆待校对。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-24T12:38:08.284Z",
+        "sha256": "92d79a93642ade393bf3439df630ced800822953bb03b3335c573b1521c5ee1b",
+        "bytes": 1843878
+      }
+    },
+    {
+      "at": "2026-12-29T02:37:17.577Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
+        "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r02-补齐袜脚.png",
+        "title": "鸢尾花裙装-三视图与配饰-r02-补齐袜脚",
+        "note": "内置 ImageGen 以 v1 为底修正长袜，补齐袜跟、袜底和袜尖。完整提示词见 brief.md。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-24T12:38:08.702Z",
+        "sha256": "39597eb91bf16d820789d6340032aecb072bd59fbaf411de3a8341a8bde5841e",
+        "bytes": 1930762
+      }
+    },
+    {
+      "at": "2026-12-29T02:37:25.638Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
+        "path": "images/鸢尾花裙装/历史修订/鸢尾花裙装-三视图与配饰-r03-膝上袜口.png",
+        "title": "鸢尾花裙装-三视图与配饰-r03-膝上袜口",
+        "note": "内置 ImageGen 以 v2 为底，参照原概念图将长袜修正为膝上，保留完整袜脚。提示词见 brief.md。",
+        "status": "discarded",
+        "storage": "saved",
+        "updatedAt": "2026-12-24T12:38:09.103Z",
+        "sha256": "a2952a17cbbf72c7a33b26e5c5a9375bce805c4f7777a28156299aff77730e06",
+        "bytes": 1959806
+      }
+    },
+    {
+      "at": "2026-12-29T02:37:29.166Z",
+      "action": "artifact-recycled",
+      "artifact": {
+        "id": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+        "path": "images/鸢尾花裙装/已选参考/鸢尾花裙装-三视图与配饰-r04-已选比例.png",
+        "title": "鸢尾花裙装-三视图与配饰-r04-已选比例",
+        "note": "以内置 ImageGen 仅依据用户最初提供的概念图与提示词重新生成，长袜采用狭长独立画格。完整提示词见 brief.md。",
+        "status": "selected",
+        "storage": "saved",
+        "updatedAt": "2026-12-13T22:24:18.965Z",
+        "sha256": "aef8e7779e8f53af42e443073ef49dad6161208648d505eae748254f9ea5afd4",
+        "bytes": 1748829
+      }
+    },
+    {
+      "at": "2026-12-29T02:37:50.079Z",
+      "action": "status-changed",
+      "target": "a-449090c2-b220-43b5-afeb-27edcac117f4",
+      "from": "draft",
+      "to": "selected"
     }
   ]
 }

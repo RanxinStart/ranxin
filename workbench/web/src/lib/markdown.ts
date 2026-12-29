@@ -155,8 +155,14 @@ export function parseMarkdown(source: string): BlockToken[] {
         content.push(lines[index] ?? "");
         index += 1;
       }
-      if (index < lines.length) index += 1;
-      blocks.push({ type: "code", lang, value: content.join("\n") });
+      const closed = index < lines.length;
+      if (closed) index += 1;
+      blocks.push({
+        type: "code",
+        lang,
+        value: content.join("\n"),
+        ...(closed ? {} : { unclosed: true }),
+      });
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);

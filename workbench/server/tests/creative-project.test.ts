@@ -244,3 +244,29 @@ test("creative view accepts only explicit historical reference mode", () => {
     data: { groups: [{ referenceMode: "historical" }, {}] },
   });
 });
+
+test("概览可选复制入口支持文本或本项目说明标题，但不能指定文件、脚本或两种来源", () => {
+  const { root, sidecar } = fixture();
+  for (const overviewCopy of [
+    { label: "复制模板", text: "第一行\n第二行" },
+    { label: "复制提示词", briefHeading: "使用模板" },
+  ]) {
+    writeFileSync(sidecar, JSON.stringify({ ...valid(), overviewCopy }));
+    expect(getProjectDetail(root, "home").creativeView).toMatchObject({
+      status: "ready",
+      data: { overviewCopy },
+    });
+  }
+  for (const overviewCopy of [
+    { label: "复制" },
+    { label: "复制", text: "模板", briefHeading: "使用模板" },
+    { label: "复制", text: "" },
+    { label: "复制", briefHeading: " " },
+    { label: "复制", text: "x".repeat(16001) },
+    { label: "复制", text: "模板", path: "../secret" },
+    { label: "复制", text: "模板", command: "echo x" },
+  ]) {
+    writeFileSync(sidecar, JSON.stringify({ ...valid(), overviewCopy }));
+    expect(getProjectDetail(root, "home").creativeView.status).toBe("invalid");
+  }
+});

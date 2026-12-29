@@ -1,7 +1,16 @@
 {
   "schemaVersion": 1,
   "summary": "服饰不按“素材／废稿”找。先选款式，再看当前可用的整套视图、部件与局部、用户原图。鸢尾花保留有证据的独立修订链，其他单件不造版本。",
+  "overviewCopy": {
+    "label": "复制服饰提取提示词",
+    "briefHeading": "从角色图提取服饰"
+  },
   "groups": [
+    {
+      "id": "layout-reference",
+      "title": "提取与布局规范",
+      "description": "可复制提示词及独立 SVG 排版参考；固定外区，视角和部件按内容调整。"
+    },
     {
       "id": "classic",
       "title": "轻古典常服",
@@ -64,9 +73,21 @@
       "title": "斜肩赛车短裙套装",
       "description": "正面结构和部件为首查项；推断结构不能作为裁剪依据。",
       "parentId": "themes"
+    },
+    {
+      "id": "pearl-iridescent-train",
+      "title": "珠白虹彩拖尾礼服",
+      "description": "先看整套三视图与部件拆解，角色原图用于核对珠白拖摆、虹彩裙边及配饰。",
+      "parentId": "themes"
     }
   ],
   "resources": [
+    {
+      "artifactId": "a-067fc8b6-b5b2-418d-ae94-b9ad747a7cbe",
+      "groupId": "layout-reference",
+      "title": "服饰资产展示板 · 布局规范",
+      "description": "固定版式骨架；右下道具区在无道具时转为有用细节或与部件区合并。仅作为版式参考。"
+    },
     {
       "artifactId": "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
       "groupId": "golden"
@@ -99,24 +120,6 @@
       "groupId": "uniform-set"
     },
     {
-      "artifactId": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
-      "groupId": "iris"
-    },
-    {
-      "artifactId": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
-      "groupId": "iris"
-    },
-    {
-      "artifactId": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
-      "groupId": "iris"
-    },
-    {
-      "artifactId": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "groupId": "iris",
-      "title": "鸢尾花裙装 · 已选 r04",
-      "description": "用户确认 r04 作为当前参考。r05 细化袜脚但尚未认可，不替换 r04。"
-    },
-    {
       "artifactId": "a-d0d63823-6257-4c98-a336-3d916e44875d",
       "groupId": "iris",
       "description": "以 r04 全图为底，只探索袜脚。此处保留原登记状态，实际审批仍为待评议。"
@@ -125,17 +128,26 @@
       "artifactId": "a-691fee05-a111-475d-b013-620f91e6bbf8",
       "groupId": "racing",
       "description": "已确认收录；背面、开合和遮挡细节是未证实推测。"
+    },
+    {
+      "artifactId": "a-449090c2-b220-43b5-afeb-27edcac117f4",
+      "groupId": "pearl-iridescent-train"
+    },
+    {
+      "artifactId": "a-768eed99-29a7-47f3-80b5-2f209cec4d91",
+      "groupId": "pearl-iridescent-train"
     }
   ],
   "highlights": [
-    "a-b80012b0-703b-4388-82bd-5298bdd480e1",
+    "a-067fc8b6-b5b2-418d-ae94-b9ad747a7cbe",
     "a-04d0ef38-658e-4f35-8ce7-7ea18f68b17f",
     "a-7efcef60-95ae-4220-96f3-dcd6a386f500",
     "a-6595187d-590d-4ef0-9445-e4eba49004e2",
     "a-c030f2ed-cf4e-4e31-a54f-061890fbe794",
     "a-acb83c4d-273f-4a8a-abc7-a296cbf32542",
     "a-d3835864-d1af-4ddf-a322-6fb7f925a534",
-    "a-691fee05-a111-475d-b013-620f91e6bbf8"
+    "a-691fee05-a111-475d-b013-620f91e6bbf8",
+    "a-449090c2-b220-43b5-afeb-27edcac117f4"
   ],
   "relationTypes": [
     {
@@ -158,34 +170,9 @@
       "typeId": "basis"
     },
     {
-      "from": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
-      "to": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
-      "typeId": "revision"
-    },
-    {
-      "from": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
-      "to": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
-      "typeId": "revision"
-    },
-    {
-      "from": "a-d0d63823-6257-4c98-a336-3d916e44875d",
-      "to": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "typeId": "revision"
-    },
-    {
-      "from": "a-11008d1a-b567-4dc8-9a04-c5e0e538417d",
-      "to": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "typeId": "history"
-    },
-    {
-      "from": "a-19a4db88-e4b5-4aff-bfd4-f74b7f846bd2",
-      "to": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "typeId": "history"
-    },
-    {
-      "from": "a-d44ffd45-65ce-4e6e-b348-9d3605b058f7",
-      "to": "a-b80012b0-703b-4388-82bd-5298bdd480e1",
-      "typeId": "history"
+      "from": "a-449090c2-b220-43b5-afeb-27edcac117f4",
+      "to": "a-768eed99-29a7-47f3-80b5-2f209cec4d91",
+      "typeId": "basis"
     }
   ]
 }
