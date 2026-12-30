@@ -18,6 +18,7 @@ import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
 import YandeCompareControl from "@/components/yande/YandeCompareControl.vue";
+import { copyImagePixels, type ImageClipboardFeedback } from "@/lib/imageClipboard";
 import {
   comparisonImage,
   comparisonPost,
@@ -127,8 +128,10 @@ const originalSize = computed(() => {
 });
 const failed = ref(false);
 const image = ref<HTMLImageElement>();
-const copyFeedback = ref<{ message: string; failed: boolean }>();
+const copyFeedback = ref<ImageClipboardFeedback>();
+let copyGeneration = 0;
 watch([displaySource, compareURL], () => {
+  copyGeneration++;
   copyFeedback.value = undefined;
 });
 function copyMenu(el: HTMLImageElement | undefined, available: boolean): ContextAction[] {
@@ -146,42 +149,10 @@ const baseImageMenu = computed(() => copyMenu(image.value, !!image.value));
 const compareImageMenu = computed(() => copyMenu(compareImageElement.value, compareReady.value));
 
 async function copyShownImage(el: HTMLImageElement | undefined) {
+  const generation = ++copyGeneration;
   copyFeedback.value = undefined;
-  if (!el?.isConnected || !el.naturalWidth || !el.naturalHeight) {
-    copyFeedback.value = { message: "图片尚未加载完成", failed: true };
-    return;
-  }
-  if (!navigator.clipboard?.write || typeof ClipboardItem !== "function") {
-    copyFeedback.value = { message: "当前环境不支持复制图片，请使用保存", failed: true };
-    return;
-  }
-  const { naturalWidth: width, naturalHeight: height } = el;
-  if (width * height > 64 * 1024 * 1024 || Math.max(width, height) > 16384) {
-    copyFeedback.value = { message: "图片过大，请使用保存", failed: true };
-    return;
-  }
-  try {
-    // 按已解码图片的原始像素复制，不受缩放、裁切和差分分割线影响。
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (!context) throw Error("无法读取图片像素");
-    context.drawImage(el, 0, 0);
-    // 在菜单点击的授权窗口内调用 write；PNG 编码由 ClipboardItem 异步等待。
-    const png = new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        canvas.width = 0;
-        canvas.height = 0;
-        if (blob) resolve(blob);
-        else reject(Error("图片编码失败"));
-      }, "image/png");
-    });
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-    copyFeedback.value = { message: "已复制图片", failed: false };
-  } catch {
-    copyFeedback.value = { message: "复制图片失败，请重试或使用保存", failed: true };
-  }
+  const feedback = await copyImagePixels(el);
+  if (generation === copyGeneration) copyFeedback.value = feedback;
 }
 const view = ref<Transform>({ x: 0, y: 0, scale: 1 });
 const transform = computed(

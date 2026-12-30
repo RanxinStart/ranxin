@@ -12,6 +12,7 @@ import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
+import { copyImagePixels, type ImageClipboardFeedback } from "@/lib/imageClipboard";
 import { useMediaHistory } from "@/lib/mediaHistory";
 import { forgetMediaWindow, mediaFor, modelImagePreview } from "@/lib/mediaViewer";
 
@@ -28,6 +29,23 @@ const mediaUrl = computed(() =>
 );
 const requestWindow = useWindowCommands();
 const video = ref<HTMLVideoElement>();
+const image = ref<HTMLImageElement>();
+const imageCopyFeedback = ref<ImageClipboardFeedback>();
+let imageCopyGeneration = 0;
+
+function resetImageCopy() {
+  imageCopyGeneration++;
+  imageCopyFeedback.value = undefined;
+}
+
+async function copyCurrentImage() {
+  const target = image.value;
+  const generation = ++imageCopyGeneration;
+  imageCopyFeedback.value = undefined;
+  const feedback = await copyImagePixels(target);
+  if (generation === imageCopyGeneration && target === image.value)
+    imageCopyFeedback.value = feedback;
+}
 const visible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
 const page = useDocumentVisibility();
 const ready = ref(false);
@@ -61,7 +79,15 @@ function videoLoaded() {
 
 const imageMenu = computed<ContextAction[]>(() => [
   {
+    id: "copy-image",
+    label: "复制图片",
+    icon: Copy,
+    disabled: !ready.value || failed.value,
+    select: copyCurrentImage,
+  },
+  {
     id: "fit",
+    separatorBefore: true,
     label: "适合窗口",
     icon: Maximize,
     disabled: zoom.value === null,
@@ -150,10 +176,13 @@ async function copySource() {
 }
 
 function retry() {
+  resetImageCopy();
   ready.value = false;
   failed.value = false;
   attempt.value++;
 }
+
+watch(showSource, resetImageCopy);
 
 watch([artifact, generated], () => {
   pause();
@@ -328,6 +357,7 @@ const status = computed(() => {
     >
       <AppContextMenu label="图片查看操作" :items="imageMenu">
         <img
+          ref="image"
           :src="mediaUrl"
           :alt="title ?? label"
           class="m-auto h-auto shrink-0 object-contain"
@@ -342,7 +372,11 @@ const status = computed(() => {
       <span class="min-w-0 flex-1 truncate" :title="artifact?.path">{{
         artifact?.path ?? "本次模型输出 · 未保存为文件"
       }}</span>
-      <span role="status">{{ showSource && copyError ? "复制失败，请手动选择源码" : status }}</span>
+      <span role="status" :class="{ 'text-ochre': imageCopyFeedback?.failed }">{{
+        showSource && copyError
+          ? "复制失败，请手动选择源码"
+          : (imageCopyFeedback?.message ?? status)
+      }}</span>
     </template>
   </AppWorkspace>
 </template>
