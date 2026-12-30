@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-30T03:06:17.379Z",
+  "updatedAt": "2026-12-30T04:14:59.292Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -885,6 +885,149 @@
       "updatedAt": "2026-12-30T03:06:17.378Z",
       "sha256": "48a1e83f4c5eb49790d85bb55941c2b668cad52d8e41ddff560a9bac4457a1db",
       "bytes": 1400
+    },
+    {
+      "id": "a-5213002a-3592-40d9-9352-78fda3cfd6a5",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-牛仔外套-画面右转四十五度近景.png",
+      "title": "雾枝-牛仔外套-画面右转四十五度近景",
+      "note": "第六批：方向近景，独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:09:38.961Z",
+      "sha256": "4f60c87180794a7c779b1a9fc54ab792bf910c7419e7d7a55f9f3f4908d3f492",
+      "bytes": 2248671
+    },
+    {
+      "id": "a-0ec546ac-07e1-4bf4-9965-58689cac27a1",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-奶油针织开衫-画面左转四十五度近景.png",
+      "title": "雾枝-奶油针织开衫-画面左转四十五度近景",
+      "note": "第六批：方向近景，独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:09:39.177Z",
+      "sha256": "89365da1f247fd5266c66379c000a128ba508ede75d7a59348c18d08c13b04f4",
+      "bytes": 2080541
+    },
+    {
+      "id": "a-9e66e674-e547-4149-ba6c-2d48039c89d3",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-炭灰休闲西装-画面左向正侧脸.png",
+      "title": "雾枝-炭灰休闲西装-画面左向正侧脸",
+      "note": "第六批：方向近景，独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:09:39.401Z",
+      "sha256": "fc863242085fe46dd25a9db59576c83c6f75e469d9d8f25b8ef4837e69664324",
+      "bytes": 1905898
+    },
+    {
+      "id": "a-4b49ed06-287f-438b-adf3-d65c3d122d90",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-鼠尾草绿背带裙-手捧盆栽半身.png",
+      "title": "雾枝-鼠尾草绿背带裙-手捧盆栽半身",
+      "note": "集中补图：独立服饰及姿态候选，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:13:37.842Z",
+      "sha256": "91844dc8389eb1161d2aefe9d10cd567c01cd9a4792d44a488f2811a8ce2d051",
+      "bytes": 2005018
+    },
+    {
+      "id": "a-9684cd8e-403d-4b38-b37e-9799f305647d",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-淡紫卫衣-低头整理袖口半身.png",
+      "title": "雾枝-淡紫卫衣-低头整理袖口半身",
+      "note": "集中补图：独立服饰及姿态候选，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:13:38.050Z",
+      "sha256": "72abe23c769b6ea1799709859aef0ecfda0bda2d8f5b7d814623eabdd8826e88",
+      "bytes": 1883862
+    },
+    {
+      "id": "a-4d2d4d11-1521-4b88-ae5e-7e63bf630936",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-棕色灯芯绒外套-抱臂微笑半身.png",
+      "title": "雾枝-棕色灯芯绒外套-抱臂微笑半身",
+      "note": "集中补图：独立服饰及姿态候选，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:13:38.216Z",
+      "sha256": "39366ce496b0bc6c9fef9bb1caf79dfc2e4584791b3eb14cdcc8ae6b06e89adb",
+      "bytes": 2325971
+    },
+    {
+      "id": "a-b71dc110-1a4c-4863-8352-6c6a0a0bea82",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-蓝白条纹针织衫-持书膝上构图.png",
+      "title": "雾枝-蓝白条纹针织衫-持书膝上构图",
+      "note": "集中补图：独立服饰及姿态候选，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:13:38.381Z",
+      "sha256": "bfbc501b22db1510b38fddeebd531d4f4b21ccad7739a4bb529fcc22cf23d5cc",
+      "bytes": 1916724
+    },
+    {
+      "id": "a-bfa52317-c9c4-4063-8476-23567ad827c1",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-米白长大衣-正面持包站姿.png",
+      "title": "雾枝-米白长大衣-正面持包站姿",
+      "note": "集中补图：独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:15.823Z",
+      "sha256": "dabb65a11607c41a81345a24206f378ce132fe11cb47edb431fea0e1c08e7569",
+      "bytes": 1594932
+    },
+    {
+      "id": "a-11704913-523a-4018-a100-ca3ace21c6de",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-浅蓝牛仔背带裤-拾书蹲姿.png",
+      "title": "雾枝-浅蓝牛仔背带裤-拾书蹲姿",
+      "note": "集中补图：独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:16.010Z",
+      "sha256": "32588ede61b1771b0c90dd9b83e9192972bc56b54ecfb67294a5c5c17368e03d",
+      "bytes": 2088886
+    },
+    {
+      "id": "a-67a3980a-b339-44d2-8b99-7d0de6e1aea2",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-酒红开衫米白长裙-扶凳站姿.png",
+      "title": "雾枝-酒红开衫米白长裙-扶凳站姿",
+      "note": "集中补图：独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:16.184Z",
+      "sha256": "b02959f71acc6a83057476466080fc9e73bdb7f1af14eeea1d063ebadd3d7f4f",
+      "bytes": 1862917
+    },
+    {
+      "id": "a-cd7f94fb-5980-4b1d-99d3-7c803ebfce84",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰蓝圆领衫-画面右向闭眼正侧脸.png",
+      "title": "雾枝-灰蓝圆领衫-画面右向闭眼正侧脸",
+      "note": "集中补图：独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:16.366Z",
+      "sha256": "30cb58f09681307bafaebf37306f06765dfa065590a66d8b36805198d0ed8817",
+      "bytes": 2077947
+    },
+    {
+      "id": "a-259317b9-66a5-4d63-a89a-abd8e961d5c1",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-雾蓝绗缝夹克-侧背回头全身.png",
+      "title": "雾枝-雾蓝绗缝夹克-侧背回头全身",
+      "note": "集中补图：独立生成，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:16.544Z",
+      "sha256": "ec7bab67832e38cf5a120c7c619221f61a6aa19355513051fb46a860790604d7",
+      "bytes": 1641990
+    },
+    {
+      "id": "a-05170697-5db8-4ec1-ab49-b3ba272b1932",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-总清单.md",
+      "title": "雾枝 LoRA 训练候选总清单",
+      "note": "37张文件来源、构图、尺寸、候选留出建议与训练前注意事项。未训练。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T04:14:59.291Z",
+      "sha256": "5fadf050305e3011077f2996f000ac61079f96b43d8ffef2ef09073145c274c5",
+      "bytes": 7819
     }
   ],
   "events": [
@@ -9486,6 +9629,123 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "48a1e83f4c5eb49790d85bb55941c2b668cad52d8e41ddff560a9bac4457a1db"
+    },
+    {
+      "at": "2026-12-30T04:09:38.964Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5213002a-3592-40d9-9352-78fda3cfd6a5",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-牛仔外套-画面右转四十五度近景.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4f60c87180794a7c779b1a9fc54ab792bf910c7419e7d7a55f9f3f4908d3f492"
+    },
+    {
+      "at": "2026-12-30T04:09:39.180Z",
+      "action": "artifact-registered",
+      "artifactId": "a-0ec546ac-07e1-4bf4-9965-58689cac27a1",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-奶油针织开衫-画面左转四十五度近景.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "89365da1f247fd5266c66379c000a128ba508ede75d7a59348c18d08c13b04f4"
+    },
+    {
+      "at": "2026-12-30T04:09:39.404Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9e66e674-e547-4149-ba6c-2d48039c89d3",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-炭灰休闲西装-画面左向正侧脸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "fc863242085fe46dd25a9db59576c83c6f75e469d9d8f25b8ef4837e69664324"
+    },
+    {
+      "at": "2026-12-30T04:13:37.846Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4b49ed06-287f-438b-adf3-d65c3d122d90",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-鼠尾草绿背带裙-手捧盆栽半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "91844dc8389eb1161d2aefe9d10cd567c01cd9a4792d44a488f2811a8ce2d051"
+    },
+    {
+      "at": "2026-12-30T04:13:38.052Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9684cd8e-403d-4b38-b37e-9799f305647d",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-淡紫卫衣-低头整理袖口半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "72abe23c769b6ea1799709859aef0ecfda0bda2d8f5b7d814623eabdd8826e88"
+    },
+    {
+      "at": "2026-12-30T04:13:38.218Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4d2d4d11-1521-4b88-ae5e-7e63bf630936",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-棕色灯芯绒外套-抱臂微笑半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "39366ce496b0bc6c9fef9bb1caf79dfc2e4584791b3eb14cdcc8ae6b06e89adb"
+    },
+    {
+      "at": "2026-12-30T04:13:38.383Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b71dc110-1a4c-4863-8352-6c6a0a0bea82",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-蓝白条纹针织衫-持书膝上构图.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "bfbc501b22db1510b38fddeebd531d4f4b21ccad7739a4bb529fcc22cf23d5cc"
+    },
+    {
+      "at": "2026-12-30T04:14:15.825Z",
+      "action": "artifact-registered",
+      "artifactId": "a-bfa52317-c9c4-4063-8476-23567ad827c1",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-米白长大衣-正面持包站姿.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "dabb65a11607c41a81345a24206f378ce132fe11cb47edb431fea0e1c08e7569"
+    },
+    {
+      "at": "2026-12-30T04:14:16.012Z",
+      "action": "artifact-registered",
+      "artifactId": "a-11704913-523a-4018-a100-ca3ace21c6de",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-浅蓝牛仔背带裤-拾书蹲姿.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "32588ede61b1771b0c90dd9b83e9192972bc56b54ecfb67294a5c5c17368e03d"
+    },
+    {
+      "at": "2026-12-30T04:14:16.187Z",
+      "action": "artifact-registered",
+      "artifactId": "a-67a3980a-b339-44d2-8b99-7d0de6e1aea2",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-酒红开衫米白长裙-扶凳站姿.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b02959f71acc6a83057476466080fc9e73bdb7f1af14eeea1d063ebadd3d7f4f"
+    },
+    {
+      "at": "2026-12-30T04:14:16.368Z",
+      "action": "artifact-registered",
+      "artifactId": "a-cd7f94fb-5980-4b1d-99d3-7c803ebfce84",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰蓝圆领衫-画面右向闭眼正侧脸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "30cb58f09681307bafaebf37306f06765dfa065590a66d8b36805198d0ed8817"
+    },
+    {
+      "at": "2026-12-30T04:14:16.546Z",
+      "action": "artifact-registered",
+      "artifactId": "a-259317b9-66a5-4d63-a89a-abd8e961d5c1",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-雾蓝绗缝夹克-侧背回头全身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ec7bab67832e38cf5a120c7c619221f61a6aa19355513051fb46a860790604d7"
+    },
+    {
+      "at": "2026-12-30T04:14:59.292Z",
+      "action": "artifact-registered",
+      "artifactId": "a-05170697-5db8-4ec1-ab49-b3ba272b1932",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-总清单.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "5fadf050305e3011077f2996f000ac61079f96b43d8ffef2ef09073145c274c5"
     }
   ]
 }

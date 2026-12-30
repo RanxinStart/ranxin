@@ -437,6 +437,58 @@
     {
       "artifactId": "a-2123c302-bf15-4825-871f-c52bfdc0a8d0",
       "groupId": "training-index"
+    },
+    {
+      "artifactId": "a-5213002a-3592-40d9-9352-78fda3cfd6a5",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-0ec546ac-07e1-4bf4-9965-58689cac27a1",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-9e66e674-e547-4149-ba6c-2d48039c89d3",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-4b49ed06-287f-438b-adf3-d65c3d122d90",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-9684cd8e-403d-4b38-b37e-9799f305647d",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-4d2d4d11-1521-4b88-ae5e-7e63bf630936",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-b71dc110-1a4c-4863-8352-6c6a0a0bea82",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-bfa52317-c9c4-4063-8476-23567ad827c1",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-11704913-523a-4018-a100-ca3ace21c6de",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-67a3980a-b339-44d2-8b99-7d0de6e1aea2",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-259317b9-66a5-4d63-a89a-abd8e961d5c1",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-cd7f94fb-5980-4b1d-99d3-7c803ebfce84",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-05170697-5db8-4ec1-ab49-b3ba272b1932",
+      "groupId": "training-index"
     }
   ],
   "highlights": [
