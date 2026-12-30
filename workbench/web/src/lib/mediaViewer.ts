@@ -5,7 +5,7 @@ export type ViewerKind = "image" | "video";
 type MediaAsset = ArtifactView & { drift?: DriftState };
 const windows = { image: "/images", video: "/video" } as const;
 const current = { image: shallowRef<ArtifactView>(), video: shallowRef<ArtifactView>() };
-const generated = shallowRef<{ filename: string; objectUrl: string }>();
+const generated = shallowRef<{ filename: string; objectUrl: string; blob: Blob }>();
 export const modelImagePreview = computed(() => generated.value);
 const maxPngBytes = 24 * 1024 * 1024;
 
@@ -38,7 +38,7 @@ export function requestModelImageViewer(filename: string, png: Blob): string | u
   const objectUrl = URL.createObjectURL(png);
   forgetModelImage();
   current.image.value = undefined;
-  generated.value = { filename, objectUrl };
+  generated.value = { filename, objectUrl, blob: png };
   return windows.image;
 }
 

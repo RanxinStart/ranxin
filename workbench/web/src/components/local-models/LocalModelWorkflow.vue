@@ -17,6 +17,7 @@ import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
+import { downloadFile, downloadMessage } from "@/lib/fileDownload";
 import {
   endpoint,
   type ModelJob,
@@ -375,17 +376,29 @@ function copyResult() {
     });
 }
 
-function saveOutput() {
-  const blob =
-    png.value ??
-    (output.value ? new Blob([output.value.text], { type: output.value.mime }) : undefined);
+const savingOutput = ref(false);
+const outputExtension = computed(() =>
+  png.value ? "PNG" : (output.value?.extension ?? "TXT").toUpperCase(),
+);
+
+async function saveOutput() {
+  if (savingOutput.value) return;
+  const result = output.value;
+  const blob = png.value ?? (result && new Blob([result.text], { type: result.mime }));
   if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = resultFilename.value;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const current = job.value?.id;
+  const filename = resultFilename.value;
+  savingOutput.value = true;
+  try {
+    const status = await downloadFile(filename, blob);
+    if (current === job.value?.id && filename === resultFilename.value)
+      notice.value = downloadMessage[status];
+  } catch {
+    if (current === job.value?.id && filename === resultFilename.value)
+      notice.value = "下载失败，请检查保存位置后重试";
+  } finally {
+    savingOutput.value = false;
+  }
 }
 watch(format, () => {
   notice.value = "";
@@ -721,7 +734,17 @@ watch(format, () => {
         <footer
           class="flex min-h-12 shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-paper/60 px-3 py-1.5"
         >
-          <AppButton size="sm" :disabled="!png && !output" @click="openResult">
+          <AppButton
+            size="sm"
+            class="shrink-0"
+            :disabled="savingOutput || (!png && !output)"
+            @click="saveOutput"
+          >
+            <Download :size="14" aria-hidden="true" />{{
+              savingOutput ? "正在下载" : painting ? "下载 PNG" : `下载 ${outputExtension}`
+            }}
+          </AppButton>
+          <AppButton size="sm" variant="ghost" :disabled="!png && !output" @click="openResult">
             <ArrowUpRight :size="14" aria-hidden="true" />{{
               painting ? "图片查看器" : "文本查看器"
             }}
@@ -734,9 +757,6 @@ watch(format, () => {
             @click="copyResult"
           >
             <Copy :size="14" aria-hidden="true" />复制
-          </AppButton>
-          <AppButton size="sm" variant="ghost" :disabled="!png && !output" @click="saveOutput">
-            <Download :size="14" aria-hidden="true" />{{ painting ? "保存 PNG" : "保存" }}
           </AppButton>
           <AppButton
             size="sm"

@@ -12,9 +12,10 @@ import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
+import { downloadFile, downloadMessage } from "@/lib/fileDownload";
 import { copyImagePixels, type ImageClipboardFeedback } from "@/lib/imageClipboard";
 import { useMediaHistory } from "@/lib/mediaHistory";
-import { forgetMediaWindow, mediaFor, modelImagePreview } from "@/lib/mediaViewer";
+import { forgetMediaWindow, mediaFor, modelImagePreview, viewerSource } from "@/lib/mediaViewer";
 
 const isVideo = useRoute().path === "/video";
 const label = isVideo ? "视频播放器" : "图片查看器";
@@ -30,21 +31,22 @@ const mediaUrl = computed(() =>
 const requestWindow = useWindowCommands();
 const video = ref<HTMLVideoElement>();
 const image = ref<HTMLImageElement>();
-const imageCopyFeedback = ref<ImageClipboardFeedback>();
-let imageCopyGeneration = 0;
+const imageActionFeedback = ref<ImageClipboardFeedback>();
+const downloading = ref(false);
+let imageActionGeneration = 0;
 
-function resetImageCopy() {
-  imageCopyGeneration++;
-  imageCopyFeedback.value = undefined;
+function resetImageAction() {
+  imageActionGeneration++;
+  imageActionFeedback.value = undefined;
 }
 
 async function copyCurrentImage() {
   const target = image.value;
-  const generation = ++imageCopyGeneration;
-  imageCopyFeedback.value = undefined;
+  const generation = ++imageActionGeneration;
+  imageActionFeedback.value = undefined;
   const feedback = await copyImagePixels(target);
-  if (generation === imageCopyGeneration && target === image.value)
-    imageCopyFeedback.value = feedback;
+  if (generation === imageActionGeneration && target === image.value)
+    imageActionFeedback.value = feedback;
 }
 const visible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
 const page = useDocumentVisibility();
@@ -106,6 +108,41 @@ const imageMenu = computed<ContextAction[]>(() => [
   },
   { id: "history", label: "最近记录", icon: History, separatorBefore: true, select: showHistory },
 ]);
+async function downloadCurrentImage() {
+  if (downloading.value) return;
+  const output = generated.value;
+  const item = artifact.value;
+  const registered = item && viewerSource(item);
+  const filename = output?.filename ?? item?.path.split("/").at(-1);
+  if (!filename || (!output && registered?.kind !== "image")) return;
+  const generation = ++imageActionGeneration;
+  imageActionFeedback.value = undefined;
+  downloading.value = true;
+  try {
+    const result = await downloadFile(
+      filename,
+      output?.blob ??
+        (async () => {
+          if (!registered) throw Error("原文件不可用");
+          const response = await fetch(registered.fileUrl, { redirect: "error" });
+          if (!response.ok) throw Error("无法读取原文件");
+          const blob = await response.blob();
+          if (!blob.size) throw Error("原文件为空");
+          return blob;
+        }),
+    );
+    if (generation === imageActionGeneration)
+      imageActionFeedback.value = { message: downloadMessage[result], failed: false };
+  } catch {
+    if (generation === imageActionGeneration)
+      imageActionFeedback.value = {
+        message: "下载失败，请检查原文件和保存位置后重试",
+        failed: true,
+      };
+  } finally {
+    downloading.value = false;
+  }
+}
 function openStudio() {
   requestWindow({ type: "open", target: "/studio" });
 }
@@ -176,13 +213,13 @@ async function copySource() {
 }
 
 function retry() {
-  resetImageCopy();
+  resetImageAction();
   ready.value = false;
   failed.value = false;
   attempt.value++;
 }
 
-watch(showSource, resetImageCopy);
+watch(showSource, resetImageAction);
 
 watch([artifact, generated], () => {
   pause();
@@ -300,10 +337,21 @@ const status = computed(() => {
           <Maximize :size="15" />
         </button>
       </div>
+      <AppButton
+        v-if="!isVideo && (artifact?.fileUrl || generated)"
+        variant="ghost"
+        size="sm"
+        class="shrink-0"
+        aria-label="下载原图"
+        :disabled="downloading"
+        @click="downloadCurrentImage"
+      >
+        <Download :size="14" aria-hidden="true" />{{ downloading ? "正在下载" : "下载原图" }}
+      </AppButton>
       <a
-        v-if="artifact?.fileUrl || generated"
-        :href="artifact?.fileUrl ?? generated?.objectUrl"
-        :download="generated?.filename ?? ''"
+        v-else-if="isVideo && artifact?.fileUrl"
+        :href="artifact.fileUrl"
+        download
         class="shell-control"
         aria-label="下载原文件"
         title="下载原文件"
@@ -372,10 +420,10 @@ const status = computed(() => {
       <span class="min-w-0 flex-1 truncate" :title="artifact?.path">{{
         artifact?.path ?? "本次模型输出 · 未保存为文件"
       }}</span>
-      <span role="status" :class="{ 'text-ochre': imageCopyFeedback?.failed }">{{
+      <span role="status" :class="{ 'text-ochre': imageActionFeedback?.failed }">{{
         showSource && copyError
           ? "复制失败，请手动选择源码"
-          : (imageCopyFeedback?.message ?? status)
+          : (imageActionFeedback?.message ?? status)
       }}</span>
     </template>
   </AppWorkspace>

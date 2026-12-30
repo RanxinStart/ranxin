@@ -23,6 +23,7 @@ import { modelResultName } from "@/components/local-models/modelResult";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
 import { usePreference } from "@/lib/desktopPreferences";
+import { downloadFile, downloadMessage } from "@/lib/fileDownload";
 import { endpoint, readModelJob, submitModelFile, workflowFor } from "@/lib/localModelWorkflow";
 import { modelPngBlob, requestModelImageViewer } from "@/lib/mediaViewer";
 import { requestModelTextViewer } from "@/lib/textViewer";
@@ -345,6 +346,29 @@ const modelQueue = computed(() =>
 const currentCall = computed(() =>
   call.value?.model.id === selected.value ? call.value : undefined,
 );
+const savingCall = ref(false);
+async function downloadCallResult() {
+  const item = currentCall.value;
+  if (savingCall.value || !item) return;
+  const blob =
+    item.image ??
+    (item.output !== undefined
+      ? new Blob([item.output], { type: "application/json;charset=utf-8" })
+      : undefined);
+  if (!blob) return;
+  savingCall.value = true;
+  try {
+    const result = await downloadFile(
+      modelResultName(item.model.id, item.id, item.image ? "png" : "json"),
+      blob,
+    );
+    if (currentCall.value?.id === item.id) feedback.value = downloadMessage[result];
+  } catch {
+    if (currentCall.value?.id === item.id) feedback.value = "下载失败，请检查保存位置后重试";
+  } finally {
+    savingCall.value = false;
+  }
+}
 function openCallResult() {
   const item = currentCall.value;
   if (!item) return;
@@ -936,10 +960,26 @@ const serviceLabel = computed(() =>
                     />
                   </div>
                   <footer
-                    class="flex h-11 shrink-0 items-center gap-2 border-t border-line bg-paper/60 px-3"
+                    class="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-t border-line bg-paper/60 px-3 py-1.5"
                   >
                     <AppButton
                       size="sm"
+                      :disabled="
+                        savingCall || (!currentCall?.image && currentCall?.output === undefined)
+                      "
+                      @click="downloadCallResult"
+                    >
+                      <ArrowDownToLine :size="14" aria-hidden="true" />{{
+                        savingCall
+                          ? "正在下载"
+                          : detail?.model.runtime === "moss"
+                            ? "下载 PNG"
+                            : "下载 JSON"
+                      }}
+                    </AppButton>
+                    <AppButton
+                      size="sm"
+                      variant="ghost"
                       :disabled="!currentCall?.image && currentCall?.output === undefined"
                       @click="openCallResult"
                       ><ArrowUpRight :size="14" aria-hidden="true" />{{
