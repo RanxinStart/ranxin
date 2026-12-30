@@ -10,6 +10,7 @@ import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 const designComponents: Record<string, Component> = {
   "research-report": defineAsyncComponent(() => import("./RuleDesignReport.vue")),
   galgame: defineAsyncComponent(() => import("./RuleDesignGalgame.vue")),
+  "grid-layout": defineAsyncComponent(() => import("./RuleDesignGrid.vue")),
   workbench: defineAsyncComponent(() => import("./RuleDesignMinimal.vue")),
   minimal: defineAsyncComponent(() => import("./RuleDesignMinimal.vue")),
   cyberpunk: defineAsyncComponent(() => import("./RuleDesignCyberpunk.vue")),
@@ -42,7 +43,7 @@ function scrollToHash(): void {
   if (id) {
     requestAnimationFrame(() =>
       article.value
-        ?.querySelector("#" + CSS.escape(id))
+        ?.querySelector(`#${CSS.escape(id)}`)
         ?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
   }
@@ -50,7 +51,11 @@ function scrollToHash(): void {
 </script>
 
 <template>
-  <article ref="article" class="mx-auto max-w-6xl space-y-5 p-3 @min-[650px]:p-5">
+  <article
+    ref="article"
+    class="mx-auto space-y-5 p-3 @min-[650px]:p-5"
+    :class="detail.visual.design?.layout === 'grid-layout' ? 'max-w-[104rem]' : 'max-w-6xl'"
+  >
     <header class="max-w-4xl">
       <div class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <RouterLink to="/rules" class="hover:text-accent">规则目录</RouterLink>

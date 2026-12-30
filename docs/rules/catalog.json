@@ -643,10 +643,10 @@
     {
       "id": "visual-workbench",
       "source": "docs/preferences/high-visualization-style.md",
-      "title": "高可视化极简：清晰的层次与关系",
+      "title": "高可视化极简：让信息自己说明关系",
       "category": "设计理念",
       "categoryId": "visual-design",
-      "purpose": "可跨业务复用的视觉语言：低饱和配色、清晰排版、空间分组与关系表达；功能和业务含义由实际需求确定。",
+      "purpose": "先回答扫读、核对、比较和理解关系的问题；通过对齐、层级、真实关系和克制反馈表达信息，不额外定义业务。",
       "enabled": true,
       "status": "可选设计参考，选定后按需采用",
       "selectionGroup": "visual-design",
@@ -657,7 +657,26 @@
           "accessibility-localization",
           "motion-performance"
         ],
-        "reviewedSourceHash": "8c9410784bf83418883dadae1ccfdfa69da37613033098a98c14a3530826b147"
+        "reviewedSourceHash": "681f5798b9376b60dea2c56bf0bd321a4516b341f3e0bb56b7f502124941bc07"
+      }
+    },
+    {
+      "id": "elastic-grid-design",
+      "source": "docs/preferences/elastic-grid-layout.md",
+      "title": "弹性网格：让新增空间变成更多格子",
+      "category": "布局参考",
+      "categoryId": "visual-design",
+      "purpose": "为多跨度看板与同构卡片集合提供可选布局参考，按容器容量增长并保持交互区稳定。",
+      "enabled": true,
+      "status": "可选布局参考，不改变既有视觉风格",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance"
+        ],
+        "reviewedSourceHash": "b214582756e871577d57f8ca792bd5b0489c2209c2dfbdfb3f91432497965715"
       }
     },
     {
@@ -1010,7 +1029,7 @@
       "title": "开发界面：设计决策与实现入口",
       "category": "前端工程规范",
       "categoryId": "frontend-implementation",
-      "purpose": "界面任务按实际改动选择布局、组件、工作台约定与可选视觉设计，不读无关样张。",
+      "purpose": "界面任务按实际改动选择布局、组件、工作台约定与可选视觉风格；布局参考是独立、可组合的决策。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "associations": {
@@ -1023,7 +1042,7 @@
           "code-conventions",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "9d35ee8c10364b3bf06bad01bfbf22ed63324ffd16451e9ca2e3c606c59d799c"
+        "reviewedSourceHash": "8809162994f21d1b034468227543b480c13fb7c195a14a4bfa9a7ad9e9e6d716"
       }
     },
     {

@@ -467,6 +467,15 @@ test('actual interface reading path is derived from Markdown rather than mainten
   assert.deepEqual(new Set(candidates.map(e=>e.to)),designIds);
   assert.ok(candidates.every(e=>e.kind==='reference'&&e.excerpt.includes(e.label)));
   assert.equal(edges.some(e=>e.from==='rule-visualization'&&designIds.has(e.to)),false);
+  const grid=catalog.documents.find(d=>d.id==='elastic-grid-design');
+  assert.ok(grid&&grid.enabled&&!grid.selectionGroup);
+  assert.ok(has('interface-development','elastic-grid-design','reference'));
+  assert.equal(edges.some(e=>e.from==='visual-workbench'&&e.to==='elastic-grid-design'),false);
+  assert.ok(has('elastic-grid-design','frontend-styles'));
+  const visuals=JSON.parse(fs.readFileSync(path.join(repo,'docs/rules/visuals.json'),'utf8'));
+  assert.equal(visuals['elastic-grid-design'].design.gallery.samples.length,5);
+  assert.equal(visuals['visual-workbench'].design.gallery.samples.length,5);
+  assert.ok(!visuals['visual-workbench'].design.gallery.samples.some(s=>s.id==='elastic-dashboard'));
   assert.ok(has('root-agents','workbench-project-rules'));
   assert.ok(has('workbench-local','workbench-project-rules'));
   assert.ok(has('workbench-local','workbench-ai-management'));

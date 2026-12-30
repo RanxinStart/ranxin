@@ -7,9 +7,10 @@ const jirai=require('./jirai-ribbon-gallery');
 const y2k=require('./anime-choten-y2k-gallery');
 const qmo=require('./anime-qmo-game-ui-gallery');
 const {DESKTOP_ORIGIN:previewOrigin}=require('../../workbench/shared/ports.ts');
-const kinds={qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states'],jirai:['opening','dialogue','collection','reading','states'],y2k:['opening','dialogue','collection','reading','states'],qmo:['opening','dialogue','collection','reading','states']};
-const galleryStyle=design=>design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='anime-jirai-comic'?'jirai':design.layout==='anime-choten-y2k'?'y2k':design.layout==='anime-qmo-game-ui'?'qmo':['workbench','research-report'].includes(design.layout)?'minimal':'galgame';
-const renderers={galgame,minimal,cyberpunk,hacker,qzone,jirai,y2k,qmo};
+const kinds={grid:['capacity','packing','overview','library','priority'],qzone:['opening','diary','album','reading','states'],hacker:['opening','dialogue','collection','reading','states'],galgame:['opening','dialogue','collection','reading','states'],minimal:['overview','relations','comparison','reading','states'],cyberpunk:['opening','hud','terminal','reading','states'],jirai:['opening','dialogue','collection','reading','states'],y2k:['opening','dialogue','collection','reading','states'],qmo:['opening','dialogue','collection','reading','states']};
+const galleryStyle=design=>design.layout==='grid-layout'?'grid':design.layout==='qzone'?'qzone':design.layout==='hacker'?'hacker':design.layout==='cyberpunk'?'cyberpunk':design.layout==='anime-jirai-comic'?'jirai':design.layout==='anime-choten-y2k'?'y2k':design.layout==='anime-qmo-game-ui'?'qmo':['workbench','research-report'].includes(design.layout)?'minimal':'galgame';
+const grid={css:'',sample:()=>'<p>交互样张在工作台 Vue 规则库中运行。</p>'};
+const renderers={galgame,minimal,cyberpunk,hacker,qzone,jirai,y2k,qmo,grid};
 
 function validateGallery(design,required=false) {
   if(!design.gallery){if(required)throw new Error('Current design needs five distinct samples and a motion demonstration');return new Set();}

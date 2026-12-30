@@ -176,10 +176,16 @@
       "visualHash": "74f6eec5841731380d1face1cb67fb0bb711b84795f6aecdfdda6e15371960e5"
     },
     "visual-workbench": {
-      "currentVersion": "2.7",
+      "currentVersion": "3.0",
       "source": "docs/preferences/high-visualization-style.md",
-      "sourceHash": "8c9410784bf83418883dadae1ccfdfa69da37613033098a98c14a3530826b147",
-      "visualHash": "ecc951beb841217d60028c6170104942dd669504307791d8876813accc790a71"
+      "sourceHash": "681f5798b9376b60dea2c56bf0bd321a4516b341f3e0bb56b7f502124941bc07",
+      "visualHash": "0d52980e01d5190d3042c1b13262faf7024785ef589d9664cd2c5134984b8bdb"
+    },
+    "elastic-grid-design": {
+      "currentVersion": "1.0",
+      "source": "docs/preferences/elastic-grid-layout.md",
+      "sourceHash": "b214582756e871577d57f8ca792bd5b0489c2209c2dfbdfb3f91432497965715",
+      "visualHash": "435fe7c6fb30813fa802b901ab6d409e3b35a73695759024bb442da10f4751fa"
     },
     "galgame-design": {
       "currentVersion": "3.3",
@@ -284,10 +290,10 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     },
     "interface-development": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "docs/guides/interface-development.md",
-      "sourceHash": "9d35ee8c10364b3bf06bad01bfbf22ed63324ffd16451e9ca2e3c606c59d799c",
-      "visualHash": "aaad1bdb2e3f77d98a8120eda00046cb65f04c99ad63789c66d81c6317f223f2"
+      "sourceHash": "8809162994f21d1b034468227543b480c13fb7c195a14a4bfa9a7ad9e9e6d716",
+      "visualHash": "6da6b261a9042691084847d0a6df51699c2a31674c21de4bdc11996b0fd82f63"
     },
     "workbench-project-rules": {
       "currentVersion": "1.0",
@@ -308,7 +314,7 @@
       "visualHash": "3a4104f0bed4fc463b759c78776c343e4736e478e53144515f7e540e48c36d72"
     }
   },
-  "catalogHash": "736e2ca5af4f17baae5f5014f3624c97b0726ca2a13d53453b635cc68d5ca33f",
+  "catalogHash": "6fc46159c0cfad499ac133ec9180d2e5abd4db092abb46277db82c5607b0ac6a",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

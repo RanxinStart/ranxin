@@ -1,39 +1,32 @@
 <script setup lang="ts">
-import type { CSSProperties } from "vue";
 import { computed, ref } from "vue";
-import DashboardGrid from "@/components/desktop/DashboardGrid.vue";
-import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import RuleDesignMinimalSample from "@/components/rules/RuleDesignMinimalSample.vue";
 import type { RuleDesign } from "@/types/rules";
 import "./RuleDesignMinimal.css";
 
 const props = defineProps<{ design: RuleDesign }>();
-const samples = computed(() => props.design.gallery?.samples ?? []);
-const palette = computed(() => props.design.palette ?? []);
-const typography = computed(() => props.design.typography ?? []);
 const darkTheme = ref(false);
-const previewWidth = ref(960);
-const previewWidths = [
-  { label: "窄窗", width: 290 },
-  { label: "中窗", width: 640 },
-  { label: "宽窗", width: 960 },
-];
-const dashboardCards = [
-  { key: "GPU 利用率", size: "2x3", detail: "趋势 · 功耗 · 温度" },
-  { key: "显存", size: "2x1", detail: "占用 · 剩余" },
-  { key: "CPU", size: "1x2", detail: "负载趋势" },
-  { key: "系统内存", size: "1x2", detail: "占用趋势" },
-  { key: "模型任务", size: "2x2", detail: "当前任务与队列" },
-  { key: "性能模式", size: "2x2", detail: "后台 · 均衡 · 全速" },
-] as const satisfies readonly (DashboardCard & { detail: string })[];
-const themeStyle = computed(
-  () =>
-    ({
-      "--min-accent": palette.value.find((item) => item.token === "--accent")?.value ?? "#225d74",
-      "--min-fade": `${props.design.gallery?.motion.fadeMs ?? 180}ms`,
-      "--min-transition": `${props.design.gallery?.motion.transitionMs ?? 180}ms`,
-    }) as CSSProperties,
-);
+const samples = computed(() => props.design.gallery?.samples ?? []);
+const colors = computed(() => {
+  const groups = new Map<string, NonNullable<RuleDesign["palette"]>>();
+  for (const color of props.design.palette ?? []) {
+    const key = color.token ?? color.label;
+    groups.set(key, [...(groups.get(key) ?? []), color]);
+  }
+  return [...groups.entries()];
+});
+const themeStyle = computed(() => {
+  const style: Record<string, string> = {
+    "--min-motion": `${props.design.gallery?.motion.transitionMs ?? 180}ms`,
+  };
+  for (const [token, values] of colors.value) {
+    if (token.startsWith("--")) {
+      const item = values[darkTheme.value ? 1 : 0] ?? values[0];
+      if (item) style[`--min-${token.slice(2)}`] = item.value;
+    }
+  }
+  return style;
+});
 </script>
 
 <template>
@@ -43,135 +36,82 @@ const themeStyle = computed(
     :data-theme="darkTheme ? 'dark' : 'light'"
     :style="themeStyle"
   >
-    <aside id="design-reference" class="minimal-reference">
-      <p class="minimal-eyebrow">OPTIONAL REFERENCE</p>
-      <h2>可选设计参考 · 按需采用</h2>
-      <p>{{ design.usage?.summary ?? "按实际页面内容选择适用的构图、组件与动效。" }}</p>
-    </aside>
-    <header class="minimal-hero">
-      <div>
-        <p class="minimal-eyebrow">VISUAL MINIMALISM / 设计样张</p>
-        <h2>{{ design.title }}</h2>
-        <p>{{ design.subtitle }}</p>
-        <blockquote v-if="design.dialogue">{{ design.dialogue }}</blockquote>
-        <p v-if="design.caption">{{ design.caption }}</p>
+    <header id="design-reference" class="min-hero">
+      <div class="min-mast">
+        <p class="min-overline">视觉语言<span aria-hidden="true"> / </span>设计参考 01</p>
+        <fieldset class="min-segment" aria-label="样张主题">
+          <button type="button" :aria-pressed="!darkTheme" @click="darkTheme = false">浅色</button>
+          <button type="button" :aria-pressed="darkTheme" @click="darkTheme = true">深色</button>
+        </fieldset>
       </div>
-      <button type="button" :aria-pressed="darkTheme" @click="darkTheme = !darkTheme">
-        {{ darkTheme ? "切换浅色样张" : "切换深色样张" }}
-      </button>
+      <h2>{{ design.title }}</h2>
+      <p class="min-hero-lede">{{ design.subtitle }}</p>
+      <p class="min-hero-note">{{ design.caption }}</p>
     </header>
 
-    <section
-      v-if="samples.length"
-      class="minimal-sample-gallery"
-      aria-labelledby="minimal-gallery-title"
-    >
-      <div class="minimal-gallery-heading">
-        <div>
-          <p class="minimal-eyebrow">FIVE FICTIONAL SCENES</p>
-          <h2 id="minimal-gallery-title">把理念放进不同的画面里</h2>
-        </div>
-        <nav class="minimal-sample-nav" aria-label="设计样张">
-          <a
-            v-for="(sample, index) in samples"
-            :key="sample.id"
-            :href="`#design-sample-${sample.id}`"
-          >
-            {{ String(index + 1).padStart(2, "0") }}
-            · {{ sample.title }}
-          </a>
-        </nav>
+    <section v-if="samples.length" aria-labelledby="minimal-gallery-title">
+      <div class="min-gallery-heading">
+        <h3 id="minimal-gallery-title">五种阅读任务</h3>
+        <p>同一份馆藏，用不同方式回答不同的问题。</p>
       </div>
-      <div class="minimal-samples">
-        <article
+      <nav class="min-index" aria-label="设计样张">
+        <a
           v-for="(sample, index) in samples"
-          :id="`design-sample-${sample.id}`"
           :key="sample.id"
-          class="minimal-sample"
+          :href="`#design-sample-${sample.id}`"
         >
-          <header class="minimal-sample-heading">
-            <h3><span>{{ String(index + 1).padStart(2, "0") }}</span>{{ sample.title }}</h3>
-            <span>#design-sample-{{ sample.id }}</span>
-          </header>
-          <div class="minimal-window">
-            <div class="minimal-window-bar">
-              <span class="minimal-window-dots" aria-hidden="true">● ● ●</span>
-              <span>{{ String(index + 1).padStart(2, "0") }} / {{ sample.title }}</span>
-              <span>FORM STUDY</span>
-            </div>
-            <div v-if="sample.id === 'elastic-dashboard'" class="min-w-0 space-y-3 p-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs">样张宽度</span>
-                <button
-                  v-for="preset in previewWidths"
-                  :key="preset.width"
-                  type="button"
-                  class="rounded-md border px-2 py-1 text-xs"
-                  :style="{
-                    borderColor:
-                      previewWidth === preset.width ? 'var(--min-accent)' : 'var(--min-line)',
-                  }"
-                  :aria-pressed="previewWidth === preset.width"
-                  @click="previewWidth = preset.width"
-                >
-                  {{ preset.label }}
-                </button>
-              </div>
-              <DashboardGrid
-                :cards="dashboardCards"
-                :min-column-width="145"
-                :gap="10"
-                :style="{ maxWidth: `${previewWidth}px` }"
-              >
-                <template v-for="card in dashboardCards" :key="card.key" #[card.key]>
-                  <div
-                    class="flex min-h-16 flex-col justify-between gap-2 rounded-lg border p-3"
-                    style="border-color: var(--min-line, currentColor);"
-                  >
-                    <strong class="text-sm">{{ card.key }}</strong>
-                    <span class="text-xs">{{ card.detail }}</span>
-                    <code class="text-xs">{{ card.size.replace("x", "×") }}</code>
-                  </div>
-                </template>
-              </DashboardGrid>
-            </div>
-            <RuleDesignMinimalSample v-else :design="design" :sample="sample" />
-          </div>
-          <p class="minimal-description">
-            <span>{{ sample.description }}</span><span>依据：{{ sample.basis }}</span>
-          </p>
-        </article>
-      </div>
-      <aside
-        v-if="design.gallery?.motion.description"
-        id="design-motion"
-        class="minimal-motion-note"
+          <span class="min-mono">{{ String(index + 1).padStart(2, "0") }}</span>{{ sample.title }}
+        </a>
+      </nav>
+      <article
+        v-for="(sample, index) in samples"
+        :id="`design-sample-${sample.id}`"
+        :key="sample.id"
+        class="min-sample"
       >
-        <h3>动效也属于设计本身</h3>
+        <header class="min-sample-heading">
+          <span class="min-mono">{{ String(index + 1).padStart(2, "0") }}</span>
+          <h3>{{ sample.title }}</h3>
+        </header>
+        <div class="min-window">
+          <RuleDesignMinimalSample :sample="sample" />
+        </div>
+        <div class="min-footnote">
+          <p>{{ sample.description }}</p>
+          <span class="min-mono">{{ sample.basis }}</span>
+        </div>
+      </article>
+      <aside v-if="design.gallery?.motion.description" id="design-motion" class="min-method">
+        <h3>动效说明</h3>
         <p>{{ design.gallery.motion.description }}</p>
-        <p>样张动效只影响展示，不改变规则或业务数据。</p>
       </aside>
     </section>
 
-    <section v-if="palette.length" id="palette" class="minimal-tokens">
-      <h2>配色表</h2>
-      <div>
-        <article v-for="color in palette" :key="color.label">
-          <span :style="{ backgroundColor: color.value }" aria-hidden="true" />
-          <strong>{{ color.label }}</strong><code>{{ color.value }}</code>
-        </article>
-      </div>
-      <p v-if="design.paletteNote">{{ design.paletteNote }}</p>
+    <section v-if="colors.length" id="palette" class="min-reference">
+      <h3>色彩角色</h3>
+      <p>{{ design.paletteNote }}</p>
+      <dl class="min-palette">
+        <div v-for="[ token, pair ] in colors" :key="token" class="min-swatch">
+          <dt>{{ pair[0]?.label.split(" · ")[0] }} <code>{{ token }}</code></dt>
+          <dd v-for="color in pair" :key="color.label">
+            <span class="min-chip" :style="{ backgroundColor: color.value }" aria-hidden="true" />
+            <code>{{ color.value }}</code>
+            <span>{{ color.label.split(" · ")[1] }}</span>
+          </dd>
+        </div>
+      </dl>
     </section>
-    <section v-if="typography.length" id="typography" class="minimal-tokens">
-      <h2>字体层次</h2>
-      <div>
-        <article v-for="type in typography" :key="type.label">
-          <p>{{ type.label }}</p>
-          <p :class="`font-${type.role}`">{{ type.sample }}</p>
-          <p>{{ type.reason }}</p>
-        </article>
-      </div>
+    <section v-if="design.typography?.length" id="typography" class="min-reference">
+      <h3>排版刻度</h3>
+      <ul class="min-type">
+        <li v-for="(type, index) in design.typography" :key="type.label">
+          <span>{{ type.label }}</span>
+          <p :class="{ 'min-mono': type.role === 'mono', 'min-type-title': index === 0 }">
+            {{ type.sample }}
+          </p>
+          <span>{{ type.reason }}</span>
+        </li>
+      </ul>
     </section>
   </section>
 </template>

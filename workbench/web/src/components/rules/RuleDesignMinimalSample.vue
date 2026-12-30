@@ -1,219 +1,283 @@
 <script setup lang="ts">
-import { computed, ref, toRefs } from "vue";
+import { computed, ref } from "vue";
 import type { RuleDesign } from "@/types/rules";
 
 type Sample = NonNullable<RuleDesign["gallery"]>["samples"][number];
-const props = defineProps<{ design: RuleDesign; sample: Sample }>();
-const { design, sample } = toRefs(props);
-const selectedElement = ref("A");
-const selectedLayout = ref<"A" | "B">("A");
-const emphasized = ref(false);
-const replayKey = ref(0);
-const dialog = ref<HTMLDialogElement | null>(null);
-const layoutDetails = {
-  A: { space: "紧凑排列", reading: "连续阅读", boundary: "更少的分组边界" },
-  B: { space: "疏朗分组", reading: "分块阅读", boundary: "更清楚的区域边界" },
-} as const;
-const comparisonResult = computed(
-  () => `当前示意：构图 ${selectedLayout.value}。两种形式不代表业务优先级。`,
-);
+defineProps<{ sample: Sample }>();
 
+const records = [
+  { id: "N-027", name: "玄武岩薄片", place: "北岸岬角", state: "review" },
+  { id: "N-029", name: "细砂岩切面", place: "东侧岩壁", state: "review" },
+  { id: "N-031", name: "火山灰层样", place: "北岸二号剖面", state: "review" },
+  { id: "N-028", name: "灰岩样本", place: "东侧岩壁", state: "ready" },
+  { id: "N-030", name: "贝壳沉积", place: "近岸潮线", state: "ready" },
+  { id: "N-032", name: "石英砂", place: "南岸沙坝", state: "ready" },
+] as const;
+const groups = [
+  { key: "review", label: "待复核" },
+  { key: "ready", label: "已入库" },
+] as const;
+const filter = ref<"all" | "review">("all");
+const displayedGroups = computed(() =>
+  groups
+    .filter((group) => filter.value === "all" || group.key === filter.value)
+    .map((group) => ({ ...group, entries: records.filter((entry) => entry.state === group.key) })),
+);
+const reviewCount = computed(() => records.filter((entry) => entry.state === "review").length);
+
+const routes = [
+  { key: "checked", condition: "已核对", outcome: "进入标本复核", detail: "登记信息完整" },
+  {
+    key: "missing",
+    condition: "未核对",
+    outcome: "待补采样记录",
+    detail: "保留原登记，不直接入库",
+  },
+] as const;
+const routeIndex = ref(1);
+const activeRoute = computed(() => routes[routeIndex.value] ?? routes[0]);
+
+const metrics = [
+  { title: "单份耗时", values: ["6 分钟", "12 分钟"] },
+  { title: "照片覆盖", values: ["1 个视角", "3 个视角"] },
+  { title: "实体比例尺", values: ["未放置", "已放置"] },
+] as const;
+const methods = [
+  { key: "camera", name: "手持近摄", detail: "只需记录正面特征时，先留一张可核对的照片。" },
+  {
+    key: "stand",
+    name: "台架固定",
+    detail: "需要回看大小与侧面结构时，保留同一光照下的多个方向。",
+  },
+] as const;
+const method = ref(1);
+const activeMethod = computed(() => methods[method.value] ?? methods[0]);
+
+const mode = ref<"summary" | "evidence">("summary");
+const detailCopy = computed(() =>
+  mode.value === "summary"
+    ? { title: "玄武岩薄片", body: "正面可见细小气孔，断面结构尚未确认。" }
+    : { title: "正面观察 · 记录范围", body: "一张正面近摄照片。未拍摄侧面，也未放置实体比例尺。" },
+);
+const dialog = ref<HTMLDialogElement | null>(null);
+const replayKey = ref(0);
+const paused = ref(false);
 function openDialog(): void {
   if (dialog.value && !dialog.value.open) dialog.value.showModal();
+}
+function replay(): void {
+  paused.value = false;
+  replayKey.value += 1;
 }
 </script>
 
 <template>
-  <div v-if="sample.kind === 'overview'" class="minimal-overview">
-    <header class="minimal-overview-header">
-      <div>
-        <p class="minimal-eyebrow">SPACING / GROUPING</p>
-        <h4>把信息放回合适的位置。</h4>
-        <p>让距离、分组与对齐，先于解释建立秩序。</p>
+  <div v-if="sample.kind === 'overview'" class="min-overview">
+    <div class="min-overview-key">
+      <p class="min-overline">北岸标本库 / 本批登记</p>
+      <h4>馆藏交接</h4>
+      <div class="min-big-figure">
+        <output>{{ String(reviewCount).padStart(2, "0") }}</output>
+        <span>项待复核 <small>共 {{ records.length }} 条登记</small></span>
       </div>
-      <span class="minimal-outline-symbol" aria-hidden="true">◇</span>
-    </header>
-    <div class="minimal-overview-grid">
-      <section class="minimal-surface">
-        <p class="minimal-mini-label">一组并列内容</p>
-        <fieldset class="minimal-element-grid">
-          <legend class="minimal-sr-only">选择演示元素</legend>
-          <button
-            v-for="(element, index) in ['A', 'B', 'C']"
-            :key="element"
-            type="button"
-            :aria-pressed="selectedElement === element"
-            @click="selectedElement = element"
-          >
-            <span class="minimal-element-icon" aria-hidden="true">{{
-              ["◧", "▥", "◇"][index]
-            }}</span>
-            <strong>元素 {{ element }}</strong><small>相同层级，统一视觉权重</small>
+      <p>从待复核样本开始。完成地点和照片记录核对，再进入正式编目。</p>
+      <p class="min-data-mark"><span aria-hidden="true" /> 教学样本 · 非实时</p>
+    </div>
+    <div class="min-ledger">
+      <div class="min-bar">
+        <h5>本批记录</h5>
+        <fieldset class="min-segment" aria-label="本批记录筛选">
+          <button type="button" :aria-pressed="filter === 'all'" @click="filter = 'all'">
+            全部
+          </button>
+          <button type="button" :aria-pressed="filter === 'review'" @click="filter = 'review'">
+            待复核
           </button>
         </fieldset>
+      </div>
+      <section v-for="group in displayedGroups" :key="group.key" class="min-ledger-group">
+        <h6>
+          <span :class="`min-dot min-dot-${group.key}`" aria-hidden="true" />{{ group.label
+          }}<span class="min-mono">{{ group.entries.length }} 条</span>
+        </h6>
+        <ul>
+          <li v-for="record in group.entries" :key="record.id">
+            <code>{{ record.id }}</code><span>{{ record.name }}</span
+            ><span>{{ record.place }}</span>
+          </li>
+        </ul>
       </section>
-      <aside class="minimal-context-panel" aria-live="polite">
-        <span class="minimal-mini-label">渐进展示 / 选中元素</span>
-        <h5>元素 {{ selectedElement }}</h5>
-        <p>轻量边框界定范围，辅助说明靠近当前对象；选中只表示本样张的视觉焦点。</p>
-        <span class="minimal-token-strip">8 / 12 / 16 / 24 / 32</span>
-      </aside>
     </div>
   </div>
 
-  <div v-else-if="sample.kind === 'relations'" class="minimal-relation-study">
-    <header>
-      <p class="minimal-eyebrow">RELATIONSHIPS / 已知关系的形式示意</p>
-      <h4>让连接，拥有明确的含义。</h4>
-      <p>本例预设 A → B，再按条件 X / Y 分支。它只演示图形，不定义真实业务流程。</p>
+  <div v-else-if="sample.kind === 'relations'" class="min-scene min-relation">
+    <header class="min-scene-intro">
+      <p class="min-overline">登记路径 / 条件而非等级</p>
+      <h4>地点核对后，走哪一步？</h4>
+      <p>示意前提：只有地点核对过的记录进入复核，其余先补记录。这不是工作台的实际审批流程。</p>
     </header>
-    <figure
-      class="minimal-graph"
-      aria-label="示意前提：元素 A 指向 B；B 按条件 X 指向 C，按条件 Y 指向 D。"
-    >
-      <div class="minimal-graph-node">
-        <span>01 / INPUT</span><strong>元素 A</strong><small>已有的起点</small>
+    <figure class="min-graph" aria-label="采样地点核对路线">
+      <div class="min-node">
+        <span>01</span><strong>收到标本登记</strong><small>已有样本编号</small>
       </div>
-      <span class="minimal-graph-arrow" aria-hidden="true">→</span>
-      <div class="minimal-graph-node minimal-node-b">
-        <span>02 / CONTEXT</span><strong>元素 B</strong><small>已有的条件</small>
+      <span class="min-graph-arrow" aria-hidden="true">→</span>
+      <div class="min-node min-node-check">
+        <span>02</span><strong>采样地点核对</strong><small>按核对结果分流</small>
       </div>
-      <div class="minimal-graph-branches">
-        <div>
-          <span>条件 X →</span>
-          <div class="minimal-graph-node"><span>03 / BRANCH</span><strong>元素 C</strong></div>
-        </div>
-        <div>
-          <span>条件 Y →</span>
-          <div class="minimal-graph-node"><span>04 / BRANCH</span><strong>元素 D</strong></div>
-        </div>
-      </div>
+      <span class="min-branch-arrow" aria-hidden="true"><i /><i /></span>
+      <fieldset class="min-branches" aria-label="选择要查看的条件">
+        <button
+          v-for="(route, index) in routes"
+          :key="route.key"
+          type="button"
+          :aria-pressed="index === routeIndex"
+          @click="routeIndex = index"
+        >
+          <span>{{ route.condition }}</span><strong>{{ route.outcome }}</strong
+          ><small>{{ route.detail }}</small>
+        </button>
+      </fieldset>
     </figure>
-    <div class="minimal-graph-legend">
-      <span>容器表达分组</span><span>→ 方向来自示例前提</span><span>文字说明不依赖颜色</span>
-    </div>
+    <p class="min-inline-note" aria-live="polite">
+      <strong>当前路径</strong>{{ activeRoute.condition }} → {{ activeRoute.outcome }}
+    </p>
   </div>
 
-  <div v-else-if="sample.kind === 'comparison'" class="minimal-comparison">
-    <header>
-      <p class="minimal-eyebrow">COMPARE / 两种构图</p>
-      <h4>相同的信息，换一种组织。</h4>
-      <p>相同属性放在相同位置，比较视觉取舍；选择只影响下面的示意状态。</p>
+  <div v-else-if="sample.kind === 'comparison'" class="min-scene min-comparison">
+    <header class="min-scene-intro">
+      <p class="min-overline">标本 N-027 / 拍摄对照</p>
+      <h4>两种记录方式，差在哪？</h4>
+      <p>同一标本、同一光照，所有耗时与照片数量均为教学示意，不作性能结论。</p>
     </header>
-    <fieldset class="minimal-compare-grid">
-      <legend class="minimal-sr-only">选择构图</legend>
-      <button
-        v-for="layout in ['A', 'B'] as const"
-        :key="layout"
-        type="button"
-        class="minimal-compare-option"
-        :aria-pressed="selectedLayout === layout"
-        @click="selectedLayout = layout"
-      >
-        <span class="minimal-compare-head"
-          ><strong>构图 {{ layout }}</strong><span class="minimal-radio" aria-hidden="true" /></span
-        >
-        <span class="minimal-layout-sketch" :class="`minimal-sketch-${layout}`" aria-hidden="true"
-          ><i /><i /><i /><i /></span
-        >
-        <span class="minimal-compare-row"
-          ><span>空间</span><strong>{{ layoutDetails[layout].space }}</strong></span
-        >
-        <span class="minimal-compare-row"
-          ><span>阅读</span><strong>{{ layoutDetails[layout].reading }}</strong></span
-        >
-        <span class="minimal-compare-row"
-          ><span>边界</span><strong>{{ layoutDetails[layout].boundary }}</strong></span
-        >
-      </button>
-    </fieldset>
-    <p class="minimal-result" aria-live="polite">{{ comparisonResult }}</p>
+    <table class="min-comparison-table">
+      <caption class="min-sr-only">
+        手持近摄与台架固定的记录维度
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">维度</th>
+          <th
+            v-for="(item, index) in methods"
+            :key="item.key"
+            scope="col"
+            :data-chosen="method === index"
+          >
+            <button type="button" :aria-pressed="method === index" @click="method = index">
+              <span>{{ item.name }}</span><span class="min-radio" aria-hidden="true" />
+            </button>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="metric in metrics" :key="metric.title">
+          <th scope="row">{{ metric.title }}</th>
+          <td v-for="(value, index) in metric.values" :key="value" :data-chosen="method === index">
+            {{ value }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="min-inline-note" aria-live="polite">
+      <strong>{{ activeMethod.name }}</strong>{{ activeMethod.detail }}
+    </p>
   </div>
 
-  <div v-else-if="sample.kind === 'reading'" class="minimal-reading">
-    <aside class="minimal-outline" aria-label="本页结构示意">
-      <span class="minimal-mini-label">本页结构示意</span>
-      <p class="is-current">01　主要内容</p>
-      <p>02　辅助解释</p>
-      <p>03　完整上下文</p>
-      <small>短说明靠近对象，长内容保留完整阅读空间。</small>
+  <div v-else-if="sample.kind === 'reading'" class="min-scene min-reading">
+    <aside class="min-archive-index" aria-label="资料索引">
+      <p class="min-overline">观察档案</p>
+      <p class="min-accession min-mono">N-027</p>
+      <dl>
+        <div>
+          <dt>采样区域</dt>
+          <dd>北岸岬角</dd>
+        </div>
+        <div>
+          <dt>观察面</dt>
+          <dd>正面</dd>
+        </div>
+        <div>
+          <dt>登记状态</dt>
+          <dd>待复核</dd>
+        </div>
+      </dl>
     </aside>
-    <article>
-      <p class="minimal-eyebrow">READING / 信息的视觉层次</p>
-      <h4>留白，让关系更清楚。</h4>
-      <p class="minimal-lede">
-        {{
-          design.typography?.[0]?.sample ?? "当页面不急于强调所有事情，重要的内容便有了自己的位置。"
-        }}
+    <article class="min-archive-article">
+      <p class="min-overline">北岸岬角 / 岩石样本</p>
+      <h4>玄武岩薄片的表面记录</h4>
+      <p class="min-article-lede">
+        正面可见细小气孔，沿边缘更密集。本次只归档表面观察，不据照片判断内部结构。
       </p>
       <p>
-        正文以约 15px 与 1.7
-        倍行高建立连续的阅读节奏。标题、说明和技术标识承担不同角色，同级内容使用一致的间距与对齐。
+        拍摄在漫射光下进行。薄片保持平放，靠外侧的暗部保留原样；右缘的浅色颗粒留待复核，未把它写作矿物鉴定结论。
       </p>
-      <p>边框负责分组，图形负责解释已有关系。对单一事实，直接清楚地写出来，就已经足够。</p>
-      <details class="minimal-detail">
-        <summary>展开辅助说明</summary>
-        <div>
-          <p>
-            {{ design.typography?.[0]?.reason ?? "展开后保留完整说明，减少默认状态下的信息竞争。" }}
-          </p>
-          <code>background → surface → content</code>
-        </div>
+      <p class="min-limit">
+        <strong>尚未确认</strong>没有侧面照片与实体比例尺，不能据此判断断面或量出气孔直径。
+      </p>
+      <details class="min-detail">
+        <summary>展开原始观察条件</summary>
+        <dl>
+          <div>
+            <dt>照明</dt>
+            <dd>漫射光，单一光源</dd>
+          </div>
+          <div>
+            <dt>构图</dt>
+            <dd>正面近摄，标本平放</dd>
+          </div>
+          <div>
+            <dt>缺项</dt>
+            <dd>侧面照片、实体比例尺</dd>
+          </div>
+        </dl>
       </details>
-      <footer>INTER / 系统无衬线　·　4px 间距步长　·　低饱和蓝灰</footer>
     </article>
   </div>
 
-  <div v-else-if="sample.kind === 'states'" class="minimal-states">
-    <header>
-      <p class="minimal-eyebrow">FEEDBACK / 状态变化也要克制</p>
-      <h4>让反馈可见，让含义清楚。</h4>
-      <p>试试鼠标、Tab 焦点和点击。过渡约 180ms，状态同时保留文字标识。</p>
+  <div v-else-if="sample.kind === 'states'" class="min-scene min-states">
+    <header class="min-scene-intro">
+      <p class="min-overline">只读操作 / 标本 N-027</p>
+      <h4>切换查看内容，而不改档案</h4>
+      <p>按 Tab 可检查焦点。选中状态有文字线索，禁用控件保留明确原因。</p>
     </header>
-    <div class="minimal-state-grid">
-      <div class="minimal-controls">
-        <span class="minimal-mini-label">控件状态</span>
-        <button type="button" class="minimal-action" @click="openDialog">打开浮层示意 ↗</button>
-        <button
-          type="button"
-          class="minimal-action"
-          :aria-pressed="emphasized"
-          @click="emphasized = !emphasized"
-        >
-          {{ emphasized ? "关闭强调反馈" : "切换强调反馈" }}
-        </button>
-        <button type="button" class="minimal-action" disabled>不可用状态 · 示意</button>
-        <p>焦点通过清晰描边呈现，不只依赖颜色。</p>
-      </div>
-      <div class="minimal-motion-panel">
-        <span class="minimal-mini-label">180ms / 轻微位置与透明度过渡</span>
-        <div
-          :key="replayKey"
-          class="minimal-motion-element"
-          :class="{ 'is-highlighted': emphasized }"
-        >
-          <span aria-hidden="true">◧</span><strong>元素 A</strong>
-          <p aria-live="polite">{{ emphasized ? "强调状态" : "默认呈现" }}</p>
+    <div class="min-state-workspace">
+      <div class="min-state-controls">
+        <fieldset class="min-segment" aria-label="选择档案视图">
+          <button type="button" :aria-pressed="mode === 'summary'" @click="mode = 'summary'">
+            概况
+          </button>
+          <button type="button" :aria-pressed="mode === 'evidence'" @click="mode = 'evidence'">
+            观察依据
+          </button>
+        </fieldset>
+        <div class="min-actions">
+          <button type="button" class="min-button min-primary" @click="openDialog">
+            预览档案 ↗
+          </button>
+          <button type="button" class="min-button" disabled>提交复核</button>
         </div>
-        <button type="button" @click="replayKey++">重播过渡 ↻</button>
+        <p>提交复核不可用：本样张不对任何记录写入。</p>
+      </div>
+      <div class="min-state-demo" :data-paused="paused">
+        <div :key="mode + replayKey" class="min-feedback" aria-live="polite">
+          <p class="min-overline">{{ mode === "summary" ? "选择：概况" : "选择：观察依据" }}</p>
+          <h5>{{ detailCopy.title }}</h5>
+          <p>{{ detailCopy.body }}</p>
+        </div>
+        <div class="min-actions min-motion-controls">
+          <button type="button" class="min-button" @click="replay">重播反馈</button>
+          <button type="button" class="min-button" :aria-pressed="paused" @click="paused = !paused">
+            {{ paused ? "继续动效" : "暂停动效" }}
+          </button>
+        </div>
       </div>
     </div>
-    <dialog
-      v-if="sample.kind === 'states'"
-      ref="dialog"
-      class="minimal-dialog"
-      aria-labelledby="minimal-dialog-title"
-    >
-      <p class="minimal-eyebrow">CONTEXT / 浮层示意</p>
-      <h3 id="minimal-dialog-title">让补充信息，暂时来到前面。</h3>
-      <p>
-        轻量表面、细边框与背景弱化共同表达遮挡关系。这里只演示视觉层级，不保存数据，也不代表真实业务必须增加此操作。
-      </p>
-      <button type="button" @click="dialog?.close()">关闭示意</button>
+    <dialog ref="dialog" class="min-dialog" aria-labelledby="min-dialog-title">
+      <p class="min-overline">档案预览 / N-027</p>
+      <h5 id="min-dialog-title">{{ detailCopy.title }}</h5>
+      <p>{{ detailCopy.body }}</p>
+      <button type="button" class="min-button min-primary" @click="dialog?.close()">
+        关闭预览
+      </button>
     </dialog>
-  </div>
-  <div v-else class="minimal-fallback">
-    <h4>{{ sample.title }}</h4>
-    <p>{{ sample.description }}</p>
   </div>
 </template>
