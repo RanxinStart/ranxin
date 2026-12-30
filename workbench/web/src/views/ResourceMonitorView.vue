@@ -13,20 +13,30 @@ import {
 import { type PerformanceMode, performanceModes, type ResourceReport } from "@shared/local-models";
 import { modelModeKey } from "@shared/preferences";
 import { type StorageUsage, storageRefreshMs, type VolumeCapacity } from "@shared/storage-usage";
+import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
-import { computed, onUnmounted, ref } from "vue";
+import { computed, markRaw, onUnmounted, ref } from "vue";
+import { client, errorMessage } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import DashboardGrid from "@/components/desktop/DashboardGrid.vue";
 import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import { useWindowCommands } from "@/composables/useWindowCommands";
+import { useWindowView } from "@/composables/windowView";
 import { usePreference } from "@/lib/desktopPreferences";
+import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 
 const mode = usePreference<PerformanceMode>(modelModeKey, "balanced");
 const requestWindow = useWindowCommands();
+const windowView = useWindowView();
 const visibility = useDocumentVisibility();
 const history = ref<ResourceReport[]>([]);
 const storage = ref<StorageUsage>();
+const memoryCleanup = ref<{ supported: boolean; blocked: boolean }>();
+const openingConfirmation = ref(false);
+const cleaning = ref(false);
+const cleanResult = ref("");
+const cleanError = ref("");
 const volumes = computed(() => {
   const value = storage.value;
   return value && "volumes" in value ? value.volumes : [];
@@ -53,6 +63,14 @@ const modes = Object.keys(performanceModes) as PerformanceMode[];
 const policy = computed(() => performanceModes[mode.value]);
 const error = ref("");
 const paused = ref(false);
+const memoryDisabled = computed(() => {
+  if (error.value) return "监控连接中断，暂不可清理。";
+  const state = memoryCleanup.value;
+  if (!state) return data.value ? "需更新工作台服务以使用清理。" : "正在获取清理状态…";
+  if (!state.supported) return "仅 Windows 可清理工作集。";
+  if (state.blocked) return "托管模型或清理任务正在运行。";
+  return "";
+});
 const life = new AbortController();
 let pending = false;
 async function sample() {
@@ -64,11 +82,18 @@ async function sample() {
       signal: AbortSignal.any([life.signal, AbortSignal.timeout(4500)]),
     });
     if (!res.ok) throw Error();
-    const { storage: diskUsage, ...value }: ResourceReport & { storage?: StorageUsage } =
-      await res.json();
+    const {
+      storage: diskUsage,
+      memoryCleanup: cleanup,
+      ...value
+    }: ResourceReport & {
+      storage?: StorageUsage;
+      memoryCleanup?: { supported: boolean; blocked: boolean };
+    } = await res.json();
     if (!value.at || !value.waiting) throw Error();
     if (!paused.value) {
       storage.value = diskUsage;
+      memoryCleanup.value = cleanup;
       if (value.at !== data.value?.at) history.value = [...history.value.slice(-59), value];
     }
     error.value = "";
@@ -85,6 +110,58 @@ function toggle() {
   if (!paused.value) void sample();
 }
 const gb = (value: number) => (value / 1024).toFixed(1);
+type CleanupResult = {
+  attempted: number;
+  trimmed: number;
+  beforeBytes: number;
+  afterBytes: number;
+};
+
+async function confirmMemoryCleanup() {
+  if (memoryDisabled.value || openingConfirmation.value || cleaning.value) return;
+  openingConfirmation.value = true;
+  try {
+    const approved = await useFunctionComponent({
+      viewId: windowView ?? "default",
+      component: markRaw(ServiceConfirmDialog),
+      props: {
+        title: "清理内存工作集？",
+        description: "只裁剪当前用户会话中有窗口且可操作的普通应用，不结束进程。",
+        lines: [
+          "应用再次读取这部分内存时可能短暂变慢。",
+          "跳过工作台和系统进程；有托管模型或模型文件任务时不运行。",
+        ],
+        confirmText: "确认清理",
+      },
+    });
+    if (approved !== true || life.signal.aborted || memoryDisabled.value) return;
+    cleaning.value = true;
+    cleanResult.value = "";
+    cleanError.value = "";
+    const { data: result } = await client.post<CleanupResult>(
+      "/local-models/resources/memory-cleanup",
+      { confirmed: true },
+      {
+        headers: { "x-ranxin-action": "resource-memory-cleanup" },
+        timeout: 12000,
+        signal: life.signal,
+      },
+    );
+    const nowAvailable = `${diskSize(result.beforeBytes)} → ${diskSize(result.afterBytes)}`;
+    cleanResult.value =
+      result.trimmed > 0
+        ? `已处理 ${result.trimmed}/${result.attempted} 个 · 可用 ${nowAvailable}`
+        : result.attempted
+          ? `未裁剪任何进程，可能权限不足 · 可用 ${nowAvailable}`
+          : "没有可清理的当前会话普通应用。";
+    void sample();
+  } catch (err) {
+    if (!life.signal.aborted) cleanError.value = errorMessage(err);
+  } finally {
+    openingConfirmation.value = false;
+    cleaning.value = false;
+  }
+}
 const diskPercent = ({ totalBytes, freeBytes }: VolumeCapacity) =>
   Math.round(1000 * (1 - freeBytes / totalBytes)) / 10;
 const diskUnits = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
@@ -116,30 +193,14 @@ const cards = [
   { key: "video", size: "2x1" },
   { key: "jobs", size: "2x2" },
   { key: "cpu", size: "1x1" },
-  { key: "ram", size: "1x1" },
+  { key: "ram", size: "2x1" },
   { key: "policy", size: "2x1" },
   { key: "storage", size: "2x2" },
 ] as const satisfies readonly DashboardCard[];
-const series = computed(() => [
-  {
-    key: "cpu",
-    name: "CPU",
-    icon: Cpu,
-    value: data.value?.cpu,
-    detail: data.value ? data.value.cores + " 个逻辑处理器" : "",
-    path: curve((s) => s.cpu),
-    tone: "var(--color-accent)",
-  },
-  {
-    key: "ram",
-    name: "系统内存",
-    icon: MemoryStick,
-    value: data.value ? ramLoad(data.value) : null,
-    detail: data.value ? "可用 " + gb(data.value.free) + " / " + gb(data.value.ram) + " GiB" : "",
-    path: curve(ramLoad),
-    tone: "#a78bfa",
-  },
-]);
+const memoryStatus = computed(
+  () =>
+    cleanError.value || cleanResult.value || memoryDisabled.value || "只调整工作集，不结束程序。",
+);
 </script>
 <template>
   <AppWorkspace label="资源监控" :scroll="false">
@@ -236,19 +297,55 @@ const series = computed(() => [
             >
           </article>
         </template>
-        <template v-for="card in series" :key="card.key" #[card.key]>
-          <article class="host-metric">
-            <header><component :is="card.icon" :size="16" />{{ card.name }}</header>
-            <strong>{{ pct(card.value) }}</strong>
+        <template #cpu>
+          <article>
+            <header><Cpu :size="16" />CPU</header>
+            <strong>{{ pct(data?.cpu) }}</strong>
             <svg
               viewBox="0 0 295 104"
               preserveAspectRatio="none"
               class="plot flex-1"
               aria-hidden="true"
             >
-              <path :d="card.path" :stroke="card.tone" />
+              <path :d="curve((s) => s.cpu)" stroke="var(--color-accent)" />
             </svg>
-            <small>{{ card.detail }}</small>
+            <small>{{ data ? data.cores + " 个逻辑处理器" : "" }}</small>
+          </article>
+        </template>
+        <template #ram>
+          <article class="memory-card">
+            <header>
+              <MemoryStick :size="16" />系统内存
+              <AppButton
+                class="ml-auto shrink-0"
+                size="sm"
+                variant="secondary"
+                :busy="cleaning"
+                :disabled="Boolean(memoryDisabled) || openingConfirmation"
+                @click="confirmMemoryCleanup"
+                >清理内存</AppButton
+              >
+            </header>
+            <div class="memory-body">
+              <div>
+                <strong>{{ pct(data ? ramLoad(data) : null) }}</strong>
+                <small class="block whitespace-nowrap">{{
+                  data ? "可用 " + gb(data.free) + " / " + gb(data.ram) + " GiB" : "暂无读数"
+                }}</small>
+              </div>
+              <svg
+                viewBox="0 0 295 104"
+                preserveAspectRatio="none"
+                class="plot"
+                role="img"
+                aria-label="系统内存利用率历史"
+              >
+                <path :d="curve(ramLoad)" stroke="#a78bfa" />
+              </svg>
+            </div>
+            <small class="memory-status" :class="{ 'text-ochre': cleanError }" role="status">{{
+              memoryStatus
+            }}</small>
           </article>
         </template>
         <template #jobs>
@@ -396,6 +493,31 @@ article {
 }
 .storage {
   justify-content: flex-start;
+}
+.memory-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 2rem;
+  gap: 4px;
+}
+.memory-body {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+.memory-body .plot {
+  align-self: stretch;
+  height: 100%;
+}
+.memory-card strong {
+  font-size: clamp(24px, 11cqi, 34px);
+}
+.memory-status {
+  align-self: start;
+  overflow: auto;
+  max-height: 2rem;
+  font-size: 12px;
+  line-height: 1.25;
 }
 .volume-list,
 .volume-list li {

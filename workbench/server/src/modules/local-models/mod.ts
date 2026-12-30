@@ -12,6 +12,7 @@ import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 import { loadRuntimeProfile } from "./deploy.ts";
 import { downloadModel, fileInfo } from "./download.ts";
 import { createModelLifecycle } from "./lifecycle.ts";
+import { createMemoryCleanup, memoryCleanupRoute } from "./memory-cleanup.ts";
 import { resources } from "./resources.ts";
 import { storageUsage } from "./storage.ts";
 
@@ -61,6 +62,8 @@ export function localModelRoutes(
   let active: { key: string; controller: AbortController } | undefined;
   const downloads = new Map<string, ModelDownload>();
   const lifecycle = createModelLifecycle();
+  const cleanup = createMemoryCleanup();
+  const modelBusy = () => active !== undefined || lifecycle.busy();
   signal?.addEventListener(
     "abort",
     () => {
@@ -69,7 +72,7 @@ export function localModelRoutes(
     },
     { once: true },
   );
-  trackBusy?.(() => active !== undefined || lifecycle.busy());
+  trackBusy?.(() => modelBusy() || cleanup.busy());
   function downloadKey(id: string, directory: string) {
     return `${id}:${process.platform === "win32" ? directory.toLowerCase() : directory}`;
   }
@@ -90,13 +93,19 @@ export function localModelRoutes(
     );
   }
   return [
+    memoryCleanupRoute(cleanup, modelBusy),
     {
       method: "GET",
       segments: ["api", "local-models", "resources"],
       async handler({ req }) {
         assertLocalOrigin(req);
         const storage = storageUsage();
-        return jsonResult({ ...(await resources()), ...lifecycle.snapshot(), storage });
+        return jsonResult({
+          ...(await resources()),
+          ...lifecycle.snapshot(),
+          storage,
+          memoryCleanup: { supported: cleanup.supported, blocked: modelBusy() || cleanup.busy() },
+        });
       },
     },
     {
@@ -177,6 +186,9 @@ export function localModelRoutes(
           (value) => value !== undefined,
         );
         if (actions.length > 1) throw new AppError(400, "每次只接受一个模型操作");
+        if ((body.start !== undefined || body.download !== undefined) && cleanup.busy()) {
+          throw new AppError(409, "正在清理内存，请完成后再启动或下载模型。");
+        }
         if (actions.length === 1) {
           const model = LOCAL_MODELS.find(({ id }) => id === actions[0]);
           const status = models.find(({ id }) => id === actions[0]);

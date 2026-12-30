@@ -8060,6 +8060,11 @@
             "evidence": "容量数据失败不阻塞其他指标；上次读数明确标示"
           },
           {
+            "when": "Windows 清理内存",
+            "action": "用户确认后，只裁剪同一用户会话的普通窗口应用工作集；托管模型运行时拒绝",
+            "evidence": "不结束进程、不提权；分别报告成功数与前后可用内存读数"
+          },
+          {
             "when": "Yande 图集",
             "action": "按图集访问、预览、收藏与保存约定",
             "evidence": "本地持久化和来源边界"
@@ -8072,7 +8077,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "c8ad927ce7ae75dea8180b06de69367eed67c1b0c2969bb89b35572a59a6e220"
+    "reviewedSourceHash": "4cb9711d83954ba179cfa9622e40da7a8dca9871600da58233530ba692a13f22"
   },
   "elastic-grid-design": {
     "kind": "design",

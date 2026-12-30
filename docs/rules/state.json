@@ -308,13 +308,13 @@
       "visualHash": "a6db19f0f6949d631077e723e15d18def613c41678b95a47a9d8483a509de2c7"
     },
     "workbench-development": {
-      "currentVersion": "1.1",
+      "currentVersion": "1.2",
       "source": "workbench/README.md",
-      "sourceHash": "c8ad927ce7ae75dea8180b06de69367eed67c1b0c2969bb89b35572a59a6e220",
-      "visualHash": "e90abf3a0e5f192097a0b635352f177a997aa0b9779d9cc47141eb54ceadee93"
+      "sourceHash": "4cb9711d83954ba179cfa9622e40da7a8dca9871600da58233530ba692a13f22",
+      "visualHash": "acd8bf0262128cba399e1e3f60b77192b8c2caafba7ce02f0ba309cbb61d5291"
     }
   },
-  "catalogHash": "49b5a4d52c60e42dc1245bdd83c95ef19aee35acb48824887eb43bd6ffe05dce",
+  "catalogHash": "71e1f036fd93cbccf2ec8b7707bacf166cdb62d33aa2a9faba052de5ef3f9d59",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
