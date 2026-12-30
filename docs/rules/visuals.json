@@ -8055,6 +8055,11 @@
             "evidence": "只证明实际运行与输出状态"
           },
           {
+            "when": "资源监控",
+            "action": "CPU、内存与 GPU 高频更新，磁盘按本机卷低频更新",
+            "evidence": "容量数据失败不阻塞其他指标；上次读数明确标示"
+          },
+          {
             "when": "Yande 图集",
             "action": "按图集访问、预览、收藏与保存约定",
             "evidence": "本地持久化和来源边界"
@@ -8067,7 +8072,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "d20984fc03cadea5e0e60d90584c697b8b3859f256dca31e687d9b7a9fb89ce7"
+    "reviewedSourceHash": "c8ad927ce7ae75dea8180b06de69367eed67c1b0c2969bb89b35572a59a6e220"
   },
   "elastic-grid-design": {
     "kind": "design",

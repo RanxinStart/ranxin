@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   Cpu,
+  HardDrive,
   Layers,
   MemoryStick,
   Monitor,
@@ -11,6 +12,7 @@ import {
 } from "@lucide/vue";
 import { type PerformanceMode, performanceModes, type ResourceReport } from "@shared/local-models";
 import { modelModeKey } from "@shared/preferences";
+import { type StorageUsage, storageRefreshMs, type VolumeCapacity } from "@shared/storage-usage";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, onUnmounted, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
@@ -24,6 +26,26 @@ const mode = usePreference<PerformanceMode>(modelModeKey, "balanced");
 const requestWindow = useWindowCommands();
 const visibility = useDocumentVisibility();
 const history = ref<ResourceReport[]>([]);
+const storage = ref<StorageUsage>();
+const volumes = computed(() => {
+  const value = storage.value;
+  return value && "volumes" in value ? value.volumes : [];
+});
+const storageMessage = computed(() => {
+  const value = storage.value;
+  if (!value) return data.value ? "需更新工作台服务以读取磁盘空间。" : "正在连接工作台服务…";
+  if (value.state === "loading") return "正在读取本地磁盘…";
+  if (value.state === "unavailable") return "暂时无法读取，稍后会自动重试。";
+  if (value.state === "unsupported") return "当前系统未提供磁盘监控。";
+  if (!volumes.value.length) return "没有检测到可监控的本地磁盘卷。";
+  return "";
+});
+const storageNote = computed(() => {
+  const value = storage.value;
+  if (value?.state === "stale") return "本次更新失败，保留上次读数。";
+  if (value && "partial" in value && value.partial) return "部分磁盘暂时不可读。";
+  return "";
+});
 const data = computed(() => history.value.at(-1));
 const gpu = computed(() => data.value?.gpu);
 const active = computed(() => data.value?.active);
@@ -42,10 +64,13 @@ async function sample() {
       signal: AbortSignal.any([life.signal, AbortSignal.timeout(4500)]),
     });
     if (!res.ok) throw Error();
-    const value: ResourceReport = await res.json();
+    const { storage: diskUsage, ...value }: ResourceReport & { storage?: StorageUsage } =
+      await res.json();
     if (!value.at || !value.waiting) throw Error();
-    if (!paused.value && value.at !== data.value?.at)
-      history.value = [...history.value.slice(-59), value];
+    if (!paused.value) {
+      storage.value = diskUsage;
+      if (value.at !== data.value?.at) history.value = [...history.value.slice(-59), value];
+    }
     error.value = "";
   } catch {
     error.value = "监控连接中断，正在重试。请确认工作台已加载最新后端。";
@@ -60,6 +85,18 @@ function toggle() {
   if (!paused.value) void sample();
 }
 const gb = (value: number) => (value / 1024).toFixed(1);
+const diskPercent = ({ totalBytes, freeBytes }: VolumeCapacity) =>
+  Math.round(1000 * (1 - freeBytes / totalBytes)) / 10;
+const diskUnits = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
+const diskSize = (bytes: number) => {
+  let unit = 0;
+  let value = bytes;
+  while (value >= 1024 && unit < diskUnits.length - 1) {
+    unit++;
+    value /= 1024;
+  }
+  return `${value.toFixed(unit ? 1 : 0)} ${diskUnits[unit]}`;
+};
 const pct = (v: number | null | undefined) => (v == null ? "—" : v + "%");
 const ramLoad = (v: ResourceReport) => Math.round((1 - v.free / v.ram) * 100);
 function curve(get: (s: ResourceReport) => number | null | undefined) {
@@ -81,6 +118,7 @@ const cards = [
   { key: "cpu", size: "1x1" },
   { key: "ram", size: "1x1" },
   { key: "policy", size: "2x1" },
+  { key: "storage", size: "2x2" },
 ] as const satisfies readonly DashboardCard[];
 const series = computed(() => [
   {
@@ -246,6 +284,33 @@ const series = computed(() => [
             <small>仅统计各托管服务正在申请或占用资源的任务。</small>
           </article>
         </template>
+
+        <template #storage>
+          <article class="storage">
+            <header>
+              <HardDrive :size="16" />磁盘空间
+              <span class="ml-auto whitespace-nowrap">约 {{ storageRefreshMs / 1000 }} 秒更新</span>
+            </header>
+            <p v-if="storageMessage" class="flex-1 text-xs text-ink-soft">{{ storageMessage }}</p>
+            <ul v-else class="volume-list min-h-0 flex-1 overflow-y-auto" aria-label="各磁盘卷">
+              <li v-for="disk in volumes" :key="disk.id">
+                <div class="volume-heading">
+                  <b class="truncate" :title="disk.label">{{ disk.label }}</b>
+                  <span>{{ diskPercent(disk) }}%</span>
+                </div>
+                <div class="meter" aria-hidden="true">
+                  <i :style="{ width: diskPercent(disk) + '%' }"></i>
+                </div>
+                <div class="volume-amounts">
+                  <small>已用 {{ diskSize(disk.totalBytes - disk.freeBytes) }}</small>
+                  <small>剩余 {{ diskSize(disk.freeBytes) }}</small>
+                  <small>总计 {{ diskSize(disk.totalBytes) }}</small>
+                </div>
+              </li>
+            </ul>
+            <small v-if="storageNote" aria-live="polite">{{ storageNote }}</small>
+          </article>
+        </template>
         <template #policy>
           <article class="policy">
             <header>性能模式<span class="ml-auto">下次启动服务生效</span></header>
@@ -325,8 +390,38 @@ article {
 :deep([data-dashboard-columns="1"]) .hero {
   min-block-size: 14rem;
 }
-:deep([data-dashboard-columns="1"]) .jobs {
+:deep([data-dashboard-columns="1"]) .jobs,
+:deep([data-dashboard-columns="1"]) .storage {
   block-size: 12rem;
+}
+.storage {
+  justify-content: flex-start;
+}
+.volume-list,
+.volume-list li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.volume-list li + li {
+  border-top: 1px solid var(--color-line);
+  padding-top: 7px;
+}
+.volume-heading,
+.volume-amounts {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.volume-heading {
+  font-size: 13px;
+}
+.volume-amounts {
+  flex-wrap: wrap;
+}
+.volume-amounts small {
+  white-space: nowrap;
+  font-size: 11px;
 }
 header,
 footer {

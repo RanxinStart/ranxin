@@ -13,6 +13,7 @@ import { loadRuntimeProfile } from "./deploy.ts";
 import { downloadModel, fileInfo } from "./download.ts";
 import { createModelLifecycle } from "./lifecycle.ts";
 import { resources } from "./resources.ts";
+import { storageUsage } from "./storage.ts";
 
 export function defaultModelRoot(repositoryRoot: string) {
   return resolve(repositoryRoot, ".local", "local-models");
@@ -94,7 +95,8 @@ export function localModelRoutes(
       segments: ["api", "local-models", "resources"],
       async handler({ req }) {
         assertLocalOrigin(req);
-        return jsonResult({ ...(await resources()), ...lifecycle.snapshot() });
+        const storage = storageUsage();
+        return jsonResult({ ...(await resources()), ...lifecycle.snapshot(), storage });
       },
     },
     {
