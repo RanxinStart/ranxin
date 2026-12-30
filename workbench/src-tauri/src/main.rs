@@ -13,6 +13,8 @@ mod browser;
 #[cfg(windows)]
 mod browser_layout;
 #[cfg(windows)]
+mod clipboard;
+#[cfg(windows)]
 mod preview;
 
 #[cfg(all(windows, feature = "custom-protocol"))]
@@ -250,10 +252,16 @@ fn run() -> Result<(), String> {
                     }
                 })
                 .build()?;
-            #[cfg(all(windows, feature = "custom-protocol"))]
+            #[cfg(windows)]
             {
+                #[cfg(feature = "custom-protocol")]
                 let handle = app.handle().clone();
                 window.with_webview(move |platform| {
+                    if let Err(err) = clipboard::install(&platform) {
+                        // 不因剪贴板权限接口不可用而影响其他工作台功能。
+                        eprintln!("无法初始化按次剪贴板授权: {err}");
+                    }
+                    #[cfg(feature = "custom-protocol")]
                     if let Err(err) = daily::guard_main(platform) {
                         eprintln!("无法初始化工作台来源检查: {err}");
                         handle.exit(1);

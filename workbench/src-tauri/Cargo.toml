@@ -15,6 +15,7 @@ tauri = { version = "=2.11.6", features = ["unstable"] }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "=0.38.0"
+windows-core = "=0.61.2"
 
 [profile.dev]
 debug = 0
