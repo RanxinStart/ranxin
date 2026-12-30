@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "documents": {
     "dependency-allowlist": {
-      "currentVersion": "1.12",
+      "currentVersion": "1.13",
       "source": "docs/standards/dependency-allowlist.md",
-      "sourceHash": "4d86443d5873f9044ebfa2d726d3db0c782453ee9ce1e2b8b4a05f4131f46378",
-      "visualHash": "5fac47fb18785f6a926261f1af3843e0422ccfedbf8f2d174d4d3cd916193b08"
+      "sourceHash": "afb77a5382ea483e280247109e996bd919a59098fb894fd5ed8270f54076dfac",
+      "visualHash": "ad6b36c8d6dc7249836d922b0cf07b5a7723f5d06303bf6ef102789966b10321"
     },
     "dependency-management": {
       "currentVersion": "1.1",
@@ -314,7 +314,7 @@
       "visualHash": "acd8bf0262128cba399e1e3f60b77192b8c2caafba7ce02f0ba309cbb61d5291"
     }
   },
-  "catalogHash": "71e1f036fd93cbccf2ec8b7707bacf166cdb62d33aa2a9faba052de5ef3f9d59",
+  "catalogHash": "cd65ba813d7becee70ae61ab9df468913f63a10aa07a22558b068508574cff5a",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

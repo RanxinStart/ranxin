@@ -7028,9 +7028,9 @@
             "boundary": "仅批准 memory 迁移用途；原模型缓存与数值兼容须独立验证，不静默替换向量空间。"
           },
           {
-            "title": "工作台 Windows 预览隔离",
-            "body": "webview2-com 0.38.0，沿用 Tauri 已锁定版本。在预览 WebView2 导航前注册请求隔离。",
-            "boundary": "只允许工作台的 Windows 原生宿主使用；不扩大任何项目或预览权限。"
+            "title": "工作台 Windows 原生权限边界",
+            "body": "webview2-com 0.38.0 与 windows-core 0.61.2（复用已锁定版本）：预览子视图请求隔离；标准 COM 接口转换用于主视图按请求授权。",
+            "boundary": "仅经核验的工作台主视图主动剪贴板读取，授权不写 profile；第三方视图、frame 和 HTTP 不开放剪贴板。"
           }
         ]
       },
@@ -7098,7 +7098,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "4d86443d5873f9044ebfa2d726d3db0c782453ee9ce1e2b8b4a05f4131f46378"
+    "reviewedSourceHash": "afb77a5382ea483e280247109e996bd919a59098fb894fd5ed8270f54076dfac"
   },
   "fn-component-gen": {
     "kind": "rule",
