@@ -5,6 +5,7 @@ interface ViewportOptions {
   selectedBox: () => { x: number; y: number; w: number; h: number } | undefined;
   minFit?: number;
   preserveOnLayout?: boolean;
+  fitWidthOnOpen?: boolean;
 }
 
 export function useMapViewport(
@@ -19,18 +20,22 @@ export function useMapViewport(
     y = ref(0);
   const drag = ref<{ id: number; dx: number; dy: number }>();
   const transform = computed(() => `translate(${x.value}px,${y.value}px) scale(${zoom.value})`);
-  function fit() {
+  let fitEntireScene = !options.fitWidthOnOpen;
+  function placeScene() {
     const w = width.value,
       h = height.value;
     if (!w || !h) return;
-    zoom.value = Math.max(
-      options.minFit ?? 0.26,
-      Math.min(1.25, (w - 54) / scene.value.width, (h - 90) / scene.value.height),
-    );
+    const widthFit = (w - 54) / scene.value.width;
+    const heightFit = fitEntireScene ? (h - 90) / scene.value.height : Infinity;
+    zoom.value = Math.max(options.minFit ?? 0.26, Math.min(1.25, widthFit, heightFit));
     const offsetX = (w - scene.value.width * zoom.value) / 2;
     const offsetY = (h - scene.value.height * zoom.value) / 2 - 16;
     x.value = options.minFit === undefined ? offsetX : Math.max(8, offsetX);
-    y.value = options.minFit === undefined ? offsetY : Math.max(8, offsetY);
+    y.value = !fitEntireScene ? 12 : options.minFit === undefined ? offsetY : Math.max(8, offsetY);
+  }
+  function fit() {
+    fitEntireScene = true;
+    placeScene();
   }
   function scale(amount: number, u = width.value / 2, v = height.value / 2) {
     const next = Math.min(3, Math.max(0.22, zoom.value * amount));
@@ -75,9 +80,9 @@ export function useMapViewport(
     },
     { passive: false },
   );
-  watch([width, height, key], fit, { flush: "post", immediate: true });
+  watch([width, height, key], placeScene, { flush: "post", immediate: true });
   if (!options.preserveOnLayout)
-    watch([() => scene.value.width, () => scene.value.height], fit, { flush: "post" });
+    watch([() => scene.value.width, () => scene.value.height], placeScene, { flush: "post" });
   function shortcut(e: KeyboardEvent) {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === "=" || e.key === "+") scale(1.2);

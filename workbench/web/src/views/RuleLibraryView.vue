@@ -9,6 +9,7 @@ import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import RuleCatalogFilters from "@/components/rules/RuleCatalogFilters.vue";
 import RuleCatalogHome from "@/components/rules/RuleCatalogHome.vue";
 import RuleDocumentView from "@/components/rules/RuleDocumentView.vue";
+import RuleReadGraph from "@/components/rules/RuleReadGraph.vue";
 import { useRuleFilter } from "@/components/rules/useRuleFilter";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 
@@ -39,6 +40,7 @@ const sections = computed(() => [
   { id: "source", title: "Markdown 原文" },
 ]);
 const selectedId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
+const graphMode = computed(() => !selectedId.value && route.query.view !== "list");
 
 const content = ref<HTMLElement>();
 const { copy } = useClipboard({ legacy: true });
@@ -148,7 +150,7 @@ watch(selectedId, () => {
   <AppWorkspace label="规则库" :scroll="false">
     <template #toolbar>
       <button
-        v-if="narrow"
+        v-if="narrow && !graphMode"
         type="button"
         class="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs hover:bg-accent-soft aria-expanded:bg-accent-soft"
         :aria-expanded="drawer"
@@ -163,7 +165,7 @@ watch(selectedId, () => {
         @click="reset"
         >首页</RouterLink
       >
-      <h1 v-else-if="!narrow" class="flex items-center gap-1.5 text-sm font-medium">
+      <h1 v-else-if="!narrow || graphMode" class="flex items-center gap-1.5 text-sm font-medium">
         <BookOpen :size="15" class="text-accent" aria-hidden="true" />规则目录
       </h1>
       <span
@@ -173,10 +175,26 @@ watch(selectedId, () => {
           detail.document.title
         }}</span
       >
-      <span v-else-if="catalog" class="text-xs text-ink-soft"
+      <span v-else-if="catalog && !graphMode" class="text-xs text-ink-soft"
         >{{ filteredDocs.length }}
         / {{ docs.length }} 份文档</span
       >
+      <nav v-if="!selectedId" class="flex shrink-0 items-center gap-1" aria-label="规则目录视图">
+        <RouterLink
+          v-for="mode in [
+            { label: '关系图', graph: true },
+            { label: '列表', graph: false },
+          ]"
+          :key="mode.label"
+          :to="{ path: '/rules', query: mode.graph ? {} : { view: 'list' } }"
+          :aria-current="mode.graph === graphMode ? 'page' : undefined"
+          class="rounded px-2 py-1 text-xs hover:bg-accent-soft aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+          @click="drawer = false"
+          >{{
+            mode.label
+          }}</RouterLink
+        >
+      </nav>
       <RouterLink
         to="/rules/rule-exploration"
         class="ml-auto shrink-0 text-xs text-accent hover:underline"
@@ -198,7 +216,7 @@ watch(selectedId, () => {
       ref="host"
       class="relative grid h-full min-h-0 min-w-0 grid-rows-1"
       :class="
-        narrow
+        narrow || graphMode
           ? 'grid-cols-1'
           : wide
             ? 'grid-cols-[17rem_minmax(0,1fr)_13rem]'
@@ -206,7 +224,7 @@ watch(selectedId, () => {
       "
     >
       <aside
-        v-show="!narrow || drawer"
+        v-show="!graphMode && (!narrow || drawer)"
         @keydown.esc="drawer = false"
         class="flex min-w-0 min-h-0 flex-col border-line"
         :class="narrow ? 'absolute inset-0 z-10 bg-surface' : 'border-r bg-paper/50'"
@@ -292,6 +310,10 @@ watch(selectedId, () => {
           </button>
         </div>
         <RuleDocumentView v-else-if="detail && catalog" :detail="detail" :catalog="catalog" />
+        <RuleReadGraph v-else-if="graphMode && catalog?.readGraph" :catalog="catalog" />
+        <p v-else-if="graphMode && catalog" class="m-4 text-sm text-ink-soft" role="status">
+          当前后端未提供文档引用数据。刷新工作台后即可查看关系图，列表仍可使用。
+        </p>
         <RuleCatalogHome v-else-if="catalog" :filter="filter" @browse="browse" @reset="reset" />
       </div>
       <nav

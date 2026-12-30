@@ -28,6 +28,15 @@ export interface RuleDocumentSummary {
 export interface RuleCatalog {
   categories: RuleCategory[];
   documents: RuleDocumentSummary[];
+  readGraph?: RuleReadEdge[];
+}
+
+export interface RuleReadEdge {
+  from: string;
+  to: string;
+  label: string;
+  anchor: string;
+  context: string;
 }
 
 export interface RuleVisualItem {

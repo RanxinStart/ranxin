@@ -4,7 +4,7 @@ import { param, type RequestContext } from "../../router.ts";
 import { getRuleCatalog, getRuleDocument } from "./service.ts";
 
 export function getRuleCatalogHandler(config: WorkbenchConfig) {
-  return () => jsonResult(getRuleCatalog(config.rulesRoot));
+  return () => jsonResult(getRuleCatalog(config.repositoryRoot, config.rulesRoot));
 }
 
 export function getRuleDocumentHandler(config: WorkbenchConfig) {

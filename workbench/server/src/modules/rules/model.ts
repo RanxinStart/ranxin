@@ -28,6 +28,15 @@ export interface RuleDocumentSummaryDto {
 export interface RuleCatalogResponseDto {
   categories: RuleCategoryDto[];
   documents: RuleDocumentSummaryDto[];
+  readGraph: RuleReadEdgeDto[];
+}
+
+export interface RuleReadEdgeDto {
+  from: string;
+  to: string;
+  label: string;
+  anchor: string;
+  context: string;
 }
 
 export interface RuleVisualItemDto {

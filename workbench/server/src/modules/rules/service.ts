@@ -8,6 +8,7 @@ import type {
   RuleDocumentSummaryDto,
   RuleVisualDto,
 } from "./model.ts";
+import { ruleReadGraph } from "./readGraph.ts";
 
 interface CatalogDocument {
   id: string;
@@ -96,10 +97,13 @@ function documentSummary(doc: CatalogDocument, state: RuleStateDocument): RuleDo
   };
 }
 
-export function getRuleCatalog(rulesRoot: string): RuleCatalogResponseDto {
+export function getRuleCatalog(repositoryRoot: string, rulesRoot: string): RuleCatalogResponseDto {
   const { catalog, state } = files(rulesRoot);
   return {
     categories: catalog.categories,
+    readGraph: ruleReadGraph(catalog.documents, (source) =>
+      readContainedFile(repositoryRoot, source),
+    ),
     documents: catalog.documents.map((doc) => {
       if (!ID_PATTERN.test(doc.id)) throw new AppError(500, "规则目录包含无效文档 ID");
       const docState = state.documents[doc.id];

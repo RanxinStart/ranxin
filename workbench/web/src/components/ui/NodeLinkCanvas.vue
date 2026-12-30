@@ -12,6 +12,7 @@ const props = withDefaults(
     label: string;
     selectedBox?: () => Box | undefined;
     minFit?: number;
+    fitWidthOnOpen?: boolean;
     preserveOnLayout?: boolean;
     showLocate?: boolean;
     hasContent?: boolean;
@@ -29,6 +30,7 @@ const { zoom, drag, transform, fit, scale, center, pan, shortcut } = useMapViewp
       return props.minFit;
     },
     preserveOnLayout: props.preserveOnLayout,
+    fitWidthOnOpen: props.fitWidthOnOpen,
     selectedBox: () => props.selectedBox?.(),
   },
 );
