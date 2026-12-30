@@ -4,6 +4,7 @@ import {
   layoutDashboard,
   layoutDashboardRows,
 } from "../src/components/desktop/dashboardGrid";
+import { mergeStorageVolumes, storageDashboardCardSize } from "../src/lib/storageDashboard";
 
 const mixed: DashboardCard[] = [
   { key: "featured", size: "2x2" },
@@ -173,5 +174,58 @@ describe("dashboard grid", () => {
     expect(layoutDashboard(cards, 280, options).cards.map(({ key }) => key)).toEqual(
       cards.map(({ key }) => key),
     );
+  });
+});
+
+describe("adaptive storage card", () => {
+  test("chooses bounded tiers from volume count and actual grid columns", () => {
+    expect(storageDashboardCardSize(0, 8)).toBe("2x1");
+    expect(storageDashboardCardSize(1, 8)).toBe("2x1");
+    expect(storageDashboardCardSize(3, 8)).toBe("2x2");
+    expect(storageDashboardCardSize(6, 3)).toBe("2x3");
+    expect(storageDashboardCardSize(6, 8)).toBe("4x2");
+    expect(storageDashboardCardSize(50, 3)).toBe("2x6");
+    expect(storageDashboardCardSize(50, 8)).toBe("4x3");
+    expect(storageDashboardCardSize(12, 3, 178)).toBe("2x5");
+    expect(storageDashboardCardSize(2, 2, 196)).toBe("2x1");
+    for (const width of [275, 320, 480, 640, 1547, 3440]) {
+      const layout = layoutDashboard(
+        (columns) => [
+          { key: "storage", size: storageDashboardCardSize(14, columns) },
+          { key: "gpu", size: "2x2" },
+        ],
+        width,
+        { minColumnWidth: 145, gap: 10 },
+      );
+      const storage = layout.cards.find((card) => card.key === "storage");
+      expect(storage?.width).toBeLessThanOrEqual(layout.columns);
+      expect(storage?.height).toBeLessThanOrEqual(6);
+    }
+    const fallback = layoutDashboard([{ key: "wide", size: "4x3" }], 320, {
+      minColumnWidth: 145,
+      gap: 10,
+    });
+    expect(fallback.cards[0]?.width).toBe(2);
+  });
+  test("retains known volumes across missing, stale and partial data; complete snapshots can remove them", () => {
+    const previous = [
+      { id: "a", label: "A", totalBytes: 100, freeBytes: 20 },
+      { id: "b", label: "B", totalBytes: 100, freeBytes: 40 },
+    ];
+    const a = { ...previous[0]!, freeBytes: 30 };
+    expect(mergeStorageVolumes(previous, { state: "loading" })).toEqual(previous);
+    expect(mergeStorageVolumes(previous, { state: "unavailable" })).toEqual(previous);
+    expect(
+      mergeStorageVolumes(previous, { state: "ready", partial: true, at: 10, volumes: [a] }),
+    ).toEqual([a, previous[1]]);
+    expect(
+      mergeStorageVolumes([], { state: "stale", partial: false, at: 10, volumes: [a] }),
+    ).toEqual([a]);
+    expect(
+      mergeStorageVolumes(previous, { state: "stale", partial: false, at: 11, volumes: [a] }),
+    ).toEqual(previous);
+    expect(
+      mergeStorageVolumes(previous, { state: "ready", partial: false, at: 11, volumes: [] }),
+    ).toEqual([]);
   });
 });

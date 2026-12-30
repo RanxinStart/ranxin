@@ -1,5 +1,8 @@
-export type DashboardCardSize = "1x1" | "1x2" | "2x1" | "2x2" | "2x3";
+export type DashboardCardSize =
+  "1x1" | "1x2" | "2x1" | "2x2" | "2x3" | "2x4" | "2x5" | "2x6" | "4x2" | "4x3";
 export type DashboardCard = { key: string; size: DashboardCardSize };
+export type DashboardCards =
+  readonly DashboardCard[] | ((columns: number, columnWidth: number) => readonly DashboardCard[]);
 type DashboardPlacement = {
   key: string;
   column: number;
@@ -21,7 +24,16 @@ const spans = {
   "2x1": [2, 1],
   "2x2": [2, 2],
   "2x3": [2, 3],
+  "2x4": [2, 4],
+  "2x5": [2, 5],
+  "2x6": [2, 6],
+  "4x2": [4, 2],
+  "4x3": [4, 3],
 } as const satisfies Record<DashboardCardSize, readonly [number, number]>;
+
+function effectiveSpan(size: DashboardCardSize, columns: number): readonly [number, number] {
+  return columns === 1 ? spans["1x1"] : [Math.min(columns, spans[size][0]), spans[size][1]];
+}
 
 export const dashboardGap = 16;
 const minColumnWidth = 340;
@@ -84,7 +96,7 @@ function compact(
       }
       const card = cards[index];
       if (!card || remaining <= 0) return false;
-      const [width, height] = spans[card.size];
+      const [width, height] = effectiveSpan(card.size, columns);
       const state = `${index}:${occupied.join(",")}`;
       if (visited.has(state)) return false;
       visited.add(state);
@@ -127,7 +139,7 @@ function pack(
   const occupied: bigint[] = [];
   let area = 0;
   const initial = cards.map(({ key, size }) => {
-    const [width, height] = columns === 1 ? spans["1x1"] : spans[size];
+    const [width, height] = effectiveSpan(size, columns);
     const bits = (1n << BigInt(width)) - 1n;
     for (let row = 0; ; row++) {
       for (let column = 0; column <= columns - width; column++) {
@@ -154,7 +166,7 @@ function pack(
 }
 
 export function layoutDashboard(
-  cards: readonly DashboardCard[],
+  cards: DashboardCards,
   width: number,
   options: { minColumnWidth?: number; maxColumnWidth?: number; gap?: number } = {},
 ): DashboardLayout {
@@ -169,7 +181,11 @@ export function layoutDashboard(
     columns === 1
       ? measuredWidth
       : Math.min(maximum, (measuredWidth - (columns - 1) * gap) / columns);
-  return pack(cards, columns, columnWidth);
+  return pack(
+    typeof cards === "function" ? cards(columns, columnWidth) : cards,
+    columns,
+    columnWidth,
+  );
 }
 
 export type DashboardRowSize = { minHeight?: number; maxHeight?: number };

@@ -2,7 +2,7 @@
 import { useElementSize } from "@vueuse/core";
 import { computed, useTemplateRef } from "vue";
 import {
-  type DashboardCard,
+  type DashboardCards,
   type DashboardRowSize,
   dashboardGap,
   layoutDashboard,
@@ -10,7 +10,7 @@ import {
 } from "./dashboardGrid";
 
 const props = defineProps<{
-  cards: readonly DashboardCard[];
+  cards: DashboardCards;
   minColumnWidth?: number;
   maxColumnWidth?: number;
   gap?: number;

@@ -24,6 +24,11 @@ import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWindowView } from "@/composables/windowView";
 import { usePreference } from "@/lib/desktopPreferences";
+import {
+  mergeStorageVolumes,
+  storageDashboardCardSize,
+  storageVolumeLimit,
+} from "@/lib/storageDashboard";
 import ServiceConfirmDialog from "@/popup/service/ServiceConfirmDialog.vue";
 
 const mode = usePreference<PerformanceMode>(modelModeKey, "balanced");
@@ -37,12 +42,13 @@ const openingConfirmation = ref(false);
 const cleaning = ref(false);
 const cleanResult = ref("");
 const cleanError = ref("");
-const volumes = computed(() => {
-  const value = storage.value;
-  return value && "volumes" in value ? value.volumes : [];
-});
+const volumes = ref<VolumeCapacity[]>([]);
+const volumeCount = computed(() => volumes.value.length);
+const visibleVolumes = computed(() => volumes.value.slice(0, storageVolumeLimit));
+const hiddenVolumeCount = computed(() => Math.max(0, volumes.value.length - storageVolumeLimit));
 const storageMessage = computed(() => {
   const value = storage.value;
+  if (volumes.value.length) return "";
   if (!value) return data.value ? "需更新工作台服务以读取磁盘空间。" : "正在连接工作台服务…";
   if (value.state === "loading") return "正在读取本地磁盘…";
   if (value.state === "unavailable") return "暂时无法读取，稍后会自动重试。";
@@ -52,8 +58,17 @@ const storageMessage = computed(() => {
 });
 const storageNote = computed(() => {
   const value = storage.value;
-  if (value?.state === "stale") return "本次更新失败，保留上次读数。";
-  if (value && "partial" in value && value.partial) return "部分磁盘暂时不可读。";
+  if (
+    error.value ||
+    value?.state === "stale" ||
+    (volumes.value.length &&
+      (!value ||
+        value.state === "loading" ||
+        value.state === "unsupported" ||
+        value.state === "unavailable"))
+  )
+    return "保留上次读数";
+  if (value && "partial" in value && value.partial) return "部分卷读数未更新";
   return "";
 });
 const data = computed(() => history.value.at(-1));
@@ -93,6 +108,7 @@ async function sample() {
     if (!value.at || !value.waiting) throw Error();
     if (!paused.value) {
       storage.value = diskUsage;
+      volumes.value = mergeStorageVolumes(volumes.value, diskUsage);
       memoryCleanup.value = cleanup;
       if (value.at !== data.value?.at) history.value = [...history.value.slice(-59), value];
     }
@@ -188,15 +204,18 @@ function curve(get: (s: ResourceReport) => number | null | undefined) {
     })
     .join(" ");
 }
-const cards = [
+const staticCards = [
   { key: "gpu", size: "2x2" },
   { key: "video", size: "2x1" },
   { key: "jobs", size: "2x2" },
   { key: "cpu", size: "1x1" },
   { key: "ram", size: "2x1" },
   { key: "policy", size: "2x1" },
-  { key: "storage", size: "2x2" },
 ] as const satisfies readonly DashboardCard[];
+const cards = (columns: number, columnWidth: number): readonly DashboardCard[] => [
+  ...staticCards,
+  { key: "storage", size: storageDashboardCardSize(volumeCount.value, columns, columnWidth) },
+];
 const memoryStatus = computed(
   () =>
     cleanError.value || cleanResult.value || memoryDisabled.value || "只调整工作集，不结束程序。",
@@ -389,8 +408,13 @@ const memoryStatus = computed(
               <span class="ml-auto whitespace-nowrap">约 {{ storageRefreshMs / 1000 }} 秒更新</span>
             </header>
             <p v-if="storageMessage" class="flex-1 text-xs text-ink-soft">{{ storageMessage }}</p>
-            <ul v-else class="volume-list min-h-0 flex-1 overflow-y-auto" aria-label="各磁盘卷">
-              <li v-for="disk in volumes" :key="disk.id">
+            <ul
+              v-else
+              class="volume-list"
+              :class="{ 'volume-list--multi': volumes.length >= 5 }"
+              aria-label="各磁盘卷"
+            >
+              <li v-for="disk in visibleVolumes" :key="disk.id">
                 <div class="volume-heading">
                   <b class="truncate" :title="disk.label">{{ disk.label }}</b>
                   <span>{{ diskPercent(disk) }}%</span>
@@ -405,7 +429,15 @@ const memoryStatus = computed(
                 </div>
               </li>
             </ul>
-            <small v-if="storageNote" aria-live="polite">{{ storageNote }}</small>
+            <small class="volume-footer" aria-live="polite">
+              <span v-if="hiddenVolumeCount">另有 {{ hiddenVolumeCount }} 个卷未展示 · </span>
+              <span>{{
+                storageNote ||
+                (volumeCount || storage?.state === "ready"
+                  ? `${volumeCount} 个磁盘卷`
+                  : "磁盘卷数量暂未知")
+              }}</span>
+            </small>
           </article>
         </template>
         <template #policy>
@@ -487,12 +519,20 @@ article {
 :deep([data-dashboard-columns="1"]) .hero {
   min-block-size: 14rem;
 }
-:deep([data-dashboard-columns="1"]) .jobs,
-:deep([data-dashboard-columns="1"]) .storage {
+:deep([data-dashboard-columns="1"]) .jobs {
   block-size: 12rem;
 }
 .storage {
   justify-content: flex-start;
+  padding-block: 10px;
+  gap: 5px;
+}
+:deep([data-dashboard-columns="1"]) .storage {
+  min-block-size: 0;
+}
+.volume-footer {
+  font-size: 11px;
+  margin-top: auto;
 }
 .memory-card {
   display: grid;
@@ -523,11 +563,26 @@ article {
 .volume-list li {
   display: grid;
   align-content: start;
-  gap: 6px;
+  min-width: 0;
 }
-.volume-list li + li {
+.volume-list {
+  gap: 5px 14px;
+}
+.volume-list li {
+  gap: 3px;
+  padding-block: 3px;
   border-top: 1px solid var(--color-line);
-  padding-top: 7px;
+}
+.volume-list li:first-child {
+  border-top-color: transparent;
+}
+@container (width >= 560px) {
+  .volume-list--multi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .volume-list--multi li:nth-child(2) {
+    border-top-color: transparent;
+  }
 }
 .volume-heading,
 .volume-amounts {
@@ -537,6 +592,15 @@ article {
 }
 .volume-heading {
   font-size: 13px;
+}
+.volume-heading b {
+  min-width: 0;
+}
+.volume-heading span {
+  flex-shrink: 0;
+}
+.volume-list .meter {
+  height: 6px;
 }
 .volume-amounts {
   flex-wrap: wrap;
