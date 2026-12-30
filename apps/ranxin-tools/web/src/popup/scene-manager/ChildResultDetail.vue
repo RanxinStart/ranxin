@@ -3,6 +3,7 @@ import { Check, Copy, GripVertical, Plus, Tag, Trash2, UploadCloud, X } from "@l
 import { useFunctionComponent, usePopupMethods, usePopupVisible } from "@stardev/fn-component-gen";
 import { useClipboard } from "@vueuse/core";
 import { computed, onMounted, ref } from "vue";
+import ImageClipboardImport from "@/components/ImageClipboardImport.vue";
 import { apiClient } from "@/composables/useApi";
 import { useConfirm } from "@/composables/useConfirm";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
@@ -172,7 +173,7 @@ function onDragLeave() {
 
 /** 上传多张图片并注册为 output */
 async function uploadAndRegister(files: File[]) {
-  if (!props.child?.id) return;
+  if (!props.child?.id || uploading.value || !files.length) return;
   uploading.value = true;
   try {
     const toRegister: NewPromptImage[] = [];
@@ -516,6 +517,11 @@ async function deleteChild() {
               </div>
             </div>
 
+            <ImageClipboardImport
+              class="mb-2"
+              :disabled="uploading || draggingIdx !== null"
+              @files="uploadAndRegister"
+            />
             <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
               <div class="flex flex-wrap items-start gap-2">
                 <input
@@ -636,7 +642,7 @@ async function deleteChild() {
                 v-if="outputImages.length === 0 && !uploading"
                 class="flex items-center text-sm text-ink-mute py-8"
               >
-                暂无输出图片，点击左侧按钮或拖入图片新增
+                暂无输出图片，可选文件、拖入或粘贴图片
               </div>
             </div>
           </section>

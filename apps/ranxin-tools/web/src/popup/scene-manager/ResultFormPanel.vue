@@ -12,6 +12,7 @@ import {
 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import BaseSelect from "@/components/BaseSelect.vue";
+import ImageClipboardImport from "@/components/ImageClipboardImport.vue";
 import { extractImagesFromDrop } from "@/composables/useImageDrop";
 import type { ResultFormModalResult } from "./types";
 import { type PromptItem, SCENE_CATEGORIES } from "./types";
@@ -101,17 +102,22 @@ function createObjectURL(file: File): string {
 }
 function handleInputImagesSelect(e: Event) {
   const target = e.target as HTMLInputElement;
-  const files = Array.from(target.files || []);
-  if (files.length === 0) return;
-  for (const file of files) inputImages.value.push({ file, url: createObjectURL(file) });
+  addInputFiles(Array.from(target.files ?? []));
   target.value = "";
 }
 function handleOutputImageSelect(e: Event) {
   const target = e.target as HTMLInputElement;
-  const file = target.files?.[0];
-  if (!file) return;
-  outputImage.value = { file, url: createObjectURL(file) };
+  setOutputFiles(Array.from(target.files ?? []));
   target.value = "";
+}
+function addInputFiles(files: File[]) {
+  if (submitting.value) return;
+  for (const file of files) inputImages.value.push({ file, url: createObjectURL(file) });
+}
+function setOutputFiles(files: File[]) {
+  const file = files[0];
+  if (!file || submitting.value) return;
+  outputImage.value = { file, url: createObjectURL(file) };
 }
 function removeInputImage(index: number) {
   inputImages.value.splice(index, 1);
@@ -132,15 +138,12 @@ function onDragLeave(e: DragEvent, target: "input" | "output") {
 async function onDropInput(e: DragEvent) {
   e.preventDefault();
   dragOverTarget.value = null;
-  const files = await extractImagesFromDrop(e);
-  for (const file of files) inputImages.value.push({ file, url: createObjectURL(file) });
+  addInputFiles(await extractImagesFromDrop(e));
 }
 async function onDropOutput(e: DragEvent) {
   e.preventDefault();
   dragOverTarget.value = null;
-  const files = await extractImagesFromDrop(e);
-  if (files.length === 0) return;
-  outputImage.value = { file: files[0], url: createObjectURL(files[0]) };
+  setOutputFiles(await extractImagesFromDrop(e));
 }
 function submit() {
   if (showSceneSelector.value && !form.value.scene_id) {
@@ -288,6 +291,12 @@ function submit() {
             multiple
             @change="handleInputImagesSelect"
           >
+          <ImageClipboardImport
+            class="mb-2"
+            label="粘贴参考图"
+            :disabled="submitting"
+            @files="addInputFiles"
+          />
           <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
             <button
               type="button"
@@ -347,6 +356,12 @@ function submit() {
             accept="image/*"
             @change="handleOutputImageSelect"
           >
+          <ImageClipboardImport
+            class="mb-2"
+            label="粘贴结果图"
+            :disabled="submitting"
+            @files="setOutputFiles"
+          />
           <button
             v-if="!outputImage"
             type="button"

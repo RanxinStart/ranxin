@@ -4,6 +4,7 @@
  * 与参考图库及服务器完全独立。
  */
 import { ref } from "vue";
+import { clipboardEventImages, readClipboardImages } from "@/utils/clipboardImages";
 import {
   type ClipboardTrayRecord,
   clearClipboardRecords,
@@ -134,47 +135,14 @@ function clear() {
   });
 }
 
-// ===== 剪切板读取 =====
-
-/** 从 ClipboardEvent 中提取图片文件（全局 paste 监听用） */
-function extractImagesFromClipboardEvent(e: ClipboardEvent): File[] {
-  const dt = e.clipboardData;
-  if (!dt) return [];
-  const files: File[] = [];
-  for (let i = 0; i < dt.items.length; i++) {
-    const it = dt.items[i];
-    if (it.kind === "file" && it.type.startsWith("image/")) {
-      const f = it.getAsFile();
-      if (f) files.push(f);
-    }
-  }
-  return files;
-}
-
-/** 主动调用 Clipboard API 读取剪切板图片（按钮触发） */
-async function readClipboardImages(): Promise<File[]> {
-  if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
-    throw new Error("当前浏览器不支持 Clipboard API 读取");
-  }
-  const clipboardItems = await navigator.clipboard.read();
-  const files: File[] = [];
-  for (const ci of clipboardItems) {
-    const imageType = ci.types.find((t) => t.startsWith("image/"));
-    if (!imageType) continue;
-    const blob = await ci.getType(imageType);
-    const ext = imageType.split("/")[1] || "png";
-    files.push(new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imageType }));
-  }
-  return files;
-}
-
 // ===== 全局 paste 监听（在 UtilityDock setup 中调用一次） =====
 let pasteHandler: ((e: ClipboardEvent) => void) | null = null;
 
 function startPasteListener() {
   if (pasteHandler) return;
   pasteHandler = (e: ClipboardEvent) => {
-    const imgs = extractImagesFromClipboardEvent(e);
+    if (e.defaultPrevented) return;
+    const imgs = clipboardEventImages(e);
     if (imgs.length === 0) return; // 非图片粘贴放行，不影响文本输入
     e.preventDefault();
     for (const f of imgs) void addItem(f).catch(() => {});

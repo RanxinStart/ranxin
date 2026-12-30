@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, Copy, ImagePlus, Plus, X } from "@lucide/vue";
 import { onMounted, ref } from "vue";
+import ImageClipboardImport from "@/components/ImageClipboardImport.vue";
 import { apiClient } from "@/composables/useApi";
 import { REFERENCE_DRAG_MIME } from "@/composables/useImageDrop";
 import { useImageUpload } from "@/composables/useImageUpload";
@@ -51,8 +52,11 @@ async function handleFileSelect(e: Event) {
   const target = e.target as HTMLInputElement;
   const files = Array.from(target.files || []);
   target.value = "";
-  if (files.length === 0) return;
+  void uploadFiles(files);
+}
 
+async function uploadFiles(files: File[]) {
+  if (uploading.value || files.length === 0) return;
   uploading.value = true;
   try {
     for (const file of files) {
@@ -135,7 +139,7 @@ function formatTime(ts: string) {
 <template>
   <div class="flex flex-col h-full">
     <!-- 顶部操作栏 -->
-    <div class="shrink-0 px-3 py-2.5 border-b border-gold-line flex items-center gap-2">
+    <div class="shrink-0 px-3 py-2.5 border-b border-gold-line flex flex-wrap items-center gap-2">
       <button
         type="button"
         @click="fileRef?.click()"
@@ -157,6 +161,7 @@ function formatTime(ts: string) {
         multiple
         @change="handleFileSelect"
       >
+      <ImageClipboardImport :disabled="uploading" @files="uploadFiles" />
     </div>
 
     <!-- 列表区 -->
@@ -174,7 +179,7 @@ function formatTime(ts: string) {
         <ImagePlus class="w-8 h-8 opacity-40" />
         <p class="text-xs">暂无参考图</p>
         <p class="text-[10px] leading-relaxed opacity-70">
-          点击上方按钮上传常用参考图<br>
+          点击上方按钮上传或粘贴常用参考图<br>
           长期保存，随时拖拽复用
         </p>
       </div>
