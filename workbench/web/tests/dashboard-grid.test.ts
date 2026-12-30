@@ -93,4 +93,57 @@ describe("dashboard grid", () => {
     expect(layoutDashboard(cards, 760, options).columns).toBe(4);
     expect(layoutDashboard(cards, 2560, options).columns).toBe(6);
   });
+
+  test("compacts the six resource-monitor tiles without changing their declared spans", () => {
+    const cards = [
+      { key: "gpu", size: "2x3" },
+      { key: "video", size: "2x1" },
+      { key: "cpu", size: "1x2" },
+      { key: "ram", size: "1x2" },
+      { key: "jobs", size: "2x2" },
+      { key: "policy", size: "2x2" },
+    ] as const satisfies readonly DashboardCard[];
+    const options = { minColumnWidth: 145, maxColumns: 6, gap: 10 };
+    const expected = [
+      [320, 2, 10, 0],
+      [480, 3, 8, 4],
+      [620, 4, 5, 0],
+      [882, 5, 4, 0],
+      [1100, 6, 4, 4],
+      [3440, 6, 4, 4],
+    ] as const;
+    for (const [width, columns, rows, unused] of expected) {
+      const layout = layoutDashboard(cards, width, options);
+      expect([layout.columns, layout.rows, layout.unusedCells]).toEqual([columns, rows, unused]);
+      expect(layout.cards.map((card) => card.key).sort()).toEqual(
+        cards.map((card) => card.key).sort(),
+      );
+      for (const card of layout.cards) {
+        const original = cards.find(({ key }) => key === card.key);
+        expect(`${card.width}x${card.height}`).toBe(original?.size);
+      }
+      const occupied = new Set<string>();
+      for (const card of layout.cards) {
+        for (let y = card.row; y < card.row + card.height; y++) {
+          for (let x = card.column; x < card.column + card.width; x++) {
+            expect(x).toBeLessThanOrEqual(columns);
+            expect(y).toBeLessThanOrEqual(rows);
+            expect(occupied.has(`${x}:${y}`)).toBe(false);
+            occupied.add(`${x}:${y}`);
+          }
+        }
+      }
+      expect(occupied.size).toBe(20);
+    }
+    const compact = layoutDashboard(cards, 882, options);
+    const gpu = compact.cards.find(({ key }) => key === "gpu");
+    const video = compact.cards.find(({ key }) => key === "video");
+    expect(gpu?.column).toBe(1);
+    expect(gpu?.row).toBe(1);
+    expect(video?.column).toBe(gpu?.column);
+    expect(video?.row).toBe(4);
+    expect(layoutDashboard(cards, 280, options).cards.map(({ key }) => key)).toEqual(
+      cards.map(({ key }) => key),
+    );
+  });
 });
