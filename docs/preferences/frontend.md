@@ -8,7 +8,7 @@
 | Vue 单文件组件、TypeScript、类型检查配置、路径别名 | [Vue 与 TypeScript 编码](../standards/vue-typescript.md) |
 | 组件及弹窗目录、接口类型与业务 API 边界 | [前后端结构标准](../standards/backend-frontend-structure.md) |
 | 通用组合式逻辑 | [VueUse 使用规范](../standards/vueuse.md) |
-| 样式、主题、第三方 UI 组件 | [Tailwind v4 与 Reka UI](../standards/frontend-styles.md) |
+| 开发界面、调整布局、主题与视觉方向 | [界面开发与选型](../guides/interface-development.md) |
 | 业务弹窗与命令式弹出 | [函数式弹窗使用规范](../standards/fn-component-gen.md) |
 | 新增依赖或选择脚手架 | [依赖白名单](../standards/dependency-allowlist.md) |
 
@@ -44,4 +44,4 @@
 ## 既有项目与视觉选择
 
 - 局部维护先核对清单、锁文件及局部规则。已具备的检查按分层流程执行，缺少检查的存量项目执行现有验证并记录缺项。技术栈迁移按明确范围安排，`apps/ranxin-view/web` 的历史 React 实现沿用局部规则。新增直接依赖一律先核对白名单。
-- 已有视觉约定直接沿用，同组多套适用设计尚未选定时按 [设计选用约定](../guides/rule-visualization.md) 讨论。历史视觉样张中的旧版工具配置以现行前端规范为准。
+- 已有视觉约定直接沿用。新界面与整体视觉调整从上表界面入口判断；历史视觉样张中的旧版工具配置以现行前端规范为准。

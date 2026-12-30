@@ -14,16 +14,16 @@
       "visualHash": "c213a054d790af79fecb6034fefec067943c7edeecd971bc1e55a2d2dae63a58"
     },
     "frontend-preferences": {
-      "currentVersion": "2.4",
+      "currentVersion": "2.5",
       "source": "docs/preferences/frontend.md",
-      "sourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f",
-      "visualHash": "5330061e28725f9f9097fc546525e839628ad8cba78b3f1601bfca5fc05f840b"
+      "sourceHash": "781618d792c6809792df1a873b35174a0633ad017879c89aa2ed55431bff7eb4",
+      "visualHash": "f3c66c1aa7c0c63eb8faf2dd131aae28e172be9213bbba07772d54bb11fe8956"
     },
     "architecture": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "source": "docs/standards/architecture.md",
-      "sourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233",
-      "visualHash": "a651e53aee1295e361015d0a0abe7b2dda4ef749442c702f62f5312cc8d12b04"
+      "sourceHash": "135f9d7558a9b6d1a751c3be0e31e177eecb483dd732ccbf8a3ecd8f47522aa9",
+      "visualHash": "63e8a95ad8e39300620a53df711f59d908f2194ba738fde3fbfd9240bbeb49ac"
     },
     "project-structure": {
       "currentVersion": "1.6",
@@ -56,10 +56,10 @@
       "visualHash": "76bbc9d0bbb3dc4f7afb3d7ed7b0356bc2da708508e5f0fee160e0811872ceb2"
     },
     "root-agents": {
-      "currentVersion": "1.31",
+      "currentVersion": "1.32",
       "source": "AGENTS.md",
-      "sourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7",
-      "visualHash": "75e9ed668717f38195ef69352461cb0ec303778b36292e8313fb7b978a24501f"
+      "sourceHash": "5e151116cb3db882223a01e0b146e2dc8e1a3af9bdf5f50dbf4a979988c95254",
+      "visualHash": "558dee16f2e3c8f16f302cf1f4908e36d84b45951fd46171d885e23e6342a648"
     },
     "workbench-local": {
       "currentVersion": "1.53",
@@ -104,10 +104,10 @@
       "visualHash": "694f2add31c65ba5fe08aa9892df2c3b973ba332dfa165628c8a77f7d3918cbc"
     },
     "workflows": {
-      "currentVersion": "1.28",
+      "currentVersion": "1.30",
       "source": "docs/guides/ai-workflows.md",
-      "sourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08",
-      "visualHash": "c742ab3580c1785ba54ceae29ba857914505b2dab4615ece945e9eaa94ce11b3"
+      "sourceHash": "4d018d0553f6eb030041ac089627e24594fe72e61cbdbf17f26bfb3d3a05fb7d",
+      "visualHash": "d8656ba004e5e5d00fc04ddb7bbb5843feecbf38266c37d52385f226196c7e1a"
     },
     "build-release": {
       "currentVersion": "1.9",
@@ -116,16 +116,16 @@
       "visualHash": "d8b6114ac620bf04d69e5ccb6f61015c0bab5380b767694134b7b6697c063a7a"
     },
     "rule-writing": {
-      "currentVersion": "1.12",
+      "currentVersion": "1.13",
       "source": "docs/guides/how-to-write-ai-rules.md",
-      "sourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752",
-      "visualHash": "dd3e4960e188597edd5251985846dc7073f3eb39c8528a8c5c6855a612322a22"
+      "sourceHash": "a5b3145b7493d599142bf6e25386fdc7584a0a9b27cabcf7bf05b7ab2e55de05",
+      "visualHash": "dd820952e0cbbc02dd745f4134b8f851f676eb2b90fcf24041765016e0f236a0"
     },
     "rule-visualization": {
-      "currentVersion": "1.19",
+      "currentVersion": "1.21",
       "source": "docs/guides/rule-visualization.md",
-      "sourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9",
-      "visualHash": "8c5974267e3102dfac3e386b31924d1648a23bd6fbf448eb1a646c1cb98774a7"
+      "sourceHash": "662a70a3ffcd593877c65e130a47a315cf00ee61c520888dde263535adc9f56b",
+      "visualHash": "b9e3114197b8638ad82dc6ae3ef06b85b9067ffba98d71966c6f73754da0d483"
     },
     "vue-typescript": {
       "currentVersion": "1.3",
@@ -282,9 +282,33 @@
       "source": "docs/archive/v4/V4-CHECKLIST.md",
       "sourceHash": "6f4b4299e271ac5051c5fb11ac800096c608b1ac2108a83c27e198f6aedf1b2d",
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
+    },
+    "interface-development": {
+      "currentVersion": "1.1",
+      "source": "docs/guides/interface-development.md",
+      "sourceHash": "9d35ee8c10364b3bf06bad01bfbf22ed63324ffd16451e9ca2e3c606c59d799c",
+      "visualHash": "aaad1bdb2e3f77d98a8120eda00046cb65f04c99ad63789c66d81c6317f223f2"
+    },
+    "workbench-project-rules": {
+      "currentVersion": "1.0",
+      "source": "workbench/PROJECT-RULES.md",
+      "sourceHash": "fb65aef58d6774dfe5ed88975b3d6be54f37659de4d6ddcdf5dbcbf35d5984bf",
+      "visualHash": "4fff950bdbd92ba842f375e3c4aef4bab70e15097d798cdc967c2f5ade45be15"
+    },
+    "workbench-ai-management": {
+      "currentVersion": "1.0",
+      "source": "workbench/AI-MANAGEMENT.md",
+      "sourceHash": "e481756a18a064ae4f54fae1f621f84b275d4f79cf17d8ac71ea7971bd15f5cf",
+      "visualHash": "a6db19f0f6949d631077e723e15d18def613c41678b95a47a9d8483a509de2c7"
+    },
+    "workbench-development": {
+      "currentVersion": "1.0",
+      "source": "workbench/README.md",
+      "sourceHash": "d20984fc03cadea5e0e60d90584c697b8b3859f256dca31e687d9b7a9fb89ce7",
+      "visualHash": "3a4104f0bed4fc463b759c78776c343e4736e478e53144515f7e540e48c36d72"
     }
   },
-  "catalogHash": "17b41e58b3eb77dc49d9473885cd93582a95bcdc84557f4857c7fe6185604b8d",
+  "catalogHash": "736e2ca5af4f17baae5f5014f3624c97b0726ca2a13d53453b635cc68d5ca33f",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

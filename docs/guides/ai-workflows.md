@@ -60,7 +60,7 @@
 
 ## 4. Dockerfile / Compose
 
-按 [Docker 规范](../standards/docker架构标准.md)检查独立构建、网络、HTTP 端口、状态服务健康检查、共享网络唯一寻址和各阶段包管理器。涉及 `env_file` 时读凭证规范。
+按 [Docker 规范](../standards/docker架构标准.md)检查独立构建、网络、HTTP 端口、状态服务健康检查、共享网络唯一寻址和各阶段包管理器。涉及 `env_file` 时，读取 [凭证规范](../standards/secrets-management.md#5-docker-composeyaml-编写规则)。
 
 在子系统目录可用 `docker compose -f docker-compose.yaml config --quiet` 做配置校验；它不启动容器，但需要被引用的本地环境文件存在。缺少文件时报告缺失条件，不为校验读取生产凭证或创建占位密码。不要输出展开后的敏感配置。
 

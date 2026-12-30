@@ -21,12 +21,13 @@ function referenceKind(
   start: number,
   end: number,
 ): RuleReadEdgeKind {
-  if (target.source === "AGENTS.md" || /子系统导航/.test(heading)) return "navigation";
+  // 历史验收中引用 AGENTS 仍是历史证据，不是当前任务的导航。
   if (
-    referenceCategories.has(target.categoryId ?? "") ||
     ["product-plans", "reviews-lessons", "engineering-archive"].includes(document.categoryId ?? "")
   )
     return "reference";
+  if (target.source === "AGENTS.md" || /子系统导航/.test(heading)) return "navigation";
+  if (referenceCategories.has(target.categoryId ?? "")) return "reference";
   if (tableIsReadingEntry) return "conditional";
   const before = line.slice(0, start);
   const after = line.slice(end);

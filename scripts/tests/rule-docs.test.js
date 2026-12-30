@@ -450,3 +450,27 @@ test('cyberpunk gallery validates its own scenes and motion, and renders without
   const noPulse=structuredClone(design);delete noPulse.gallery.motion.pulseMs;
   assert.throws(()=>validateGallery(noPulse,true),/Invalid design motion duration: pulseMs/);
 });
+
+
+test('actual interface reading path is derived from Markdown rather than maintenance or synthetic nodes',()=>{
+  const repo=path.resolve(__dirname,'../..');
+  const catalog=JSON.parse(fs.readFileSync(path.join(repo,'docs/rules/catalog.json'),'utf8'));
+  const {ruleReadGraph}=require('../../workbench/server/src/modules/rules/readGraph.ts');
+  const edges=ruleReadGraph(catalog.documents,source=>fs.readFileSync(path.join(repo,source),'utf8'));
+  const has=(from,to,kind)=>edges.some(e=>e.from===from&&e.to===to&&(!kind||e.kind===kind));
+  assert.ok(has('root-agents','interface-development','conditional'));
+  assert.ok(has('frontend-preferences','interface-development','conditional'));
+  assert.ok(has('interface-development','frontend-styles','conditional'));
+  assert.ok(has('interface-development','workbench-development','conditional'));
+  const designIds=new Set(catalog.documents.filter(d=>d.categoryId==='visual-design'&&d.enabled).map(d=>d.id));
+  const candidates=edges.filter(e=>e.from==='interface-development'&&designIds.has(e.to));
+  assert.deepEqual(new Set(candidates.map(e=>e.to)),designIds);
+  assert.ok(candidates.every(e=>e.kind==='reference'&&e.excerpt.includes(e.label)));
+  assert.equal(edges.some(e=>e.from==='rule-visualization'&&designIds.has(e.to)),false);
+  assert.ok(has('root-agents','workbench-project-rules'));
+  assert.ok(has('workbench-local','workbench-project-rules'));
+  assert.ok(has('workbench-local','workbench-ai-management'));
+  assert.ok(has('workbench-local','workbench-development'));
+  assert.ok(has('workflows','secrets','conditional'));
+  assert.ok(has('v4-checklist','root-agents','reference'));
+});

@@ -62,7 +62,7 @@
           "cross-platform-tooling",
           "testing-evidence"
         ],
-        "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f"
+        "reviewedSourceHash": "781618d792c6809792df1a873b35174a0633ad017879c89aa2ed55431bff7eb4"
       }
     },
     {
@@ -86,7 +86,7 @@
           "product-constraints",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233"
+        "reviewedSourceHash": "135f9d7558a9b6d1a751c3be0e31e177eecb483dd732ccbf8a3ecd8f47522aa9"
       }
     },
     {
@@ -215,7 +215,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7"
+        "reviewedSourceHash": "5e151116cb3db882223a01e0b146e2dc8e1a3af9bdf5f50dbf4a979988c95254"
       }
     },
     {
@@ -396,7 +396,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08"
+        "reviewedSourceHash": "4d018d0553f6eb030041ac089627e24594fe72e61cbdbf17f26bfb3d3a05fb7d"
       }
     },
     {
@@ -451,7 +451,7 @@
           "visual-philosophy",
           "git-releases"
         ],
-        "reviewedSourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752"
+        "reviewedSourceHash": "a5b3145b7493d599142bf6e25386fdc7584a0a9b27cabcf7bf05b7ab2e55de05"
       }
     },
     {
@@ -459,20 +459,19 @@
       "source": "docs/guides/rule-visualization.md",
       "title": "规则写入，即更新它的可视化",
       "category": "AI 规则维护",
-      "purpose": "你通过对话重塑规则；AI 维护完整文档、版本与实际呈现，并交付可以直接打开的位置。",
+      "purpose": "规则正文、登记、版本、语义展示与真实文档引用图的维护，不负责业务视觉选型。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "rule-maintenance",
       "associations": {
         "topics": [
-          "visual-philosophy",
           "document-roles",
           "rule-conflicts",
           "rule-experiments",
-          "interaction-states",
+          "visual-philosophy",
           "motion-performance"
         ],
-        "reviewedSourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9"
+        "reviewedSourceHash": "662a70a3ffcd593877c65e130a47a315cf00ee61c520888dde263535adc9f56b"
       }
     },
     {
@@ -1003,6 +1002,92 @@
           "review-refactoring"
         ],
         "reviewedSourceHash": "6f4b4299e271ac5051c5fb11ac800096c608b1ac2108a83c27e198f6aedf1b2d"
+      }
+    },
+    {
+      "id": "interface-development",
+      "source": "docs/guides/interface-development.md",
+      "title": "开发界面：设计决策与实现入口",
+      "category": "前端工程规范",
+      "categoryId": "frontend-implementation",
+      "purpose": "界面任务按实际改动选择布局、组件、工作台约定与可选视觉设计，不读无关样张。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "associations": {
+        "topics": [
+          "visual-philosophy",
+          "interaction-states",
+          "accessibility-localization",
+          "motion-performance",
+          "product-voice",
+          "code-conventions",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "9d35ee8c10364b3bf06bad01bfbf22ed63324ffd16451e9ca2e3c606c59d799c"
+      }
+    },
+    {
+      "id": "workbench-project-rules",
+      "source": "workbench/PROJECT-RULES.md",
+      "title": "工作台项目通用规则",
+      "category": "局部工作约定",
+      "categoryId": "subsystem-contexts",
+      "purpose": "按创作、登记工程和外部工程定位真实规则；管理项目独立语义、文件结构、概览、预览、删除与验收。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "associations": {
+        "topics": [
+          "document-roles",
+          "data-lifecycle",
+          "privacy-retention",
+          "external-tools",
+          "progress-delivery",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "fb65aef58d6774dfe5ed88975b3d6be54f37659de4d6ddcdf5dbcbf35d5984bf"
+      }
+    },
+    {
+      "id": "workbench-ai-management",
+      "source": "workbench/AI-MANAGEMENT.md",
+      "title": "工作台 AI 管理与自动化操作",
+      "category": "局部工作约定",
+      "categoryId": "subsystem-contexts",
+      "purpose": "登记项目、服务、协作、自动化与缓存时按实际本机 API 和授权处理；管理请求不自动执行。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "associations": {
+        "topics": [
+          "external-tools",
+          "autonomy-clarification",
+          "privacy-retention",
+          "data-lifecycle",
+          "progress-delivery",
+          "testing-evidence"
+        ],
+        "reviewedSourceHash": "e481756a18a064ae4f54fae1f621f84b275d4f79cf17d8ac71ea7971bd15f5cf"
+      }
+    },
+    {
+      "id": "workbench-development",
+      "source": "workbench/README.md",
+      "title": "工作台运行与开发说明",
+      "category": "局部工作约定",
+      "categoryId": "subsystem-contexts",
+      "purpose": "工作台启动、运行模式、存储、组件实验室、内置 App、模型及创作管理的适用实现与验证入口。",
+      "enabled": true,
+      "status": "启用，按适用任务读取",
+      "associations": {
+        "topics": [
+          "cross-platform-tooling",
+          "data-lifecycle",
+          "interaction-states",
+          "motion-performance",
+          "testing-evidence",
+          "external-tools",
+          "privacy-retention"
+        ],
+        "reviewedSourceHash": "d20984fc03cadea5e0e60d90584c697b8b3859f256dca31e687d9b7a9fb89ce7"
       }
     }
   ],

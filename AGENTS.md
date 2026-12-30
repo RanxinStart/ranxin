@@ -29,10 +29,10 @@
 | 新增 Agent 能力、修改 HTTP Agent 接口或签名鉴权 | [HTTP Agent 规范](docs/standards/http-agent.md) |
 | 已有本机 stdio MCP 维护，或用户明确重新启用旧远程链路 | [MCP 维护规范](docs/standards/mcp-service.md)；默认不新增、恢复或发布远程 MCP |
 | 新增子系统或需要完整工程流程 | [任务流程](docs/guides/ai-workflows.md)，以及涉及的领域标准 |
-| 新建界面或改变整体视觉方向 | [设计选择入口](docs/guides/rule-visualization.md#启用与本次选用)；局部修复沿用已有选择 |
+| 开发界面、修改布局或改变整体视觉方向 | [界面开发与选型](docs/guides/interface-development.md)；局部行为修复无需重新选型 |
 | 修改 AI 规则、登记经验或更新文档展示 | [规则编写指南](docs/guides/how-to-write-ai-rules.md)与 [版本及可视化约定](docs/guides/rule-visualization.md) |
 
-新建界面使用上表选型入口；已有选择沿用。同组多套适用参考尚未选定时说明取舍并请用户决定。参考稿中的「必须」「永远」、比例和场景数不能自动变成工程约束或新需求。
+界面任务从上表界面入口按需追读实际样式、组件及设计候选；已有视觉选择沿用。
 
 ## 3. 全局边界
 

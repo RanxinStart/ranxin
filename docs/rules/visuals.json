@@ -65,7 +65,7 @@
   "architecture": {
     "kind": "rule",
     "intro": "网关和数据设施在 infra，应用在 apps；域名分发与业务路由分层。真实关系由本规范定义，视觉呈现仅在需要时从设计选用入口选择。",
-    "reviewedSourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233",
+    "reviewedSourceHash": "135f9d7558a9b6d1a751c3be0e31e177eecb483dd732ccbf8a3ecd8f47522aa9",
     "sections": [
       {
         "id": "boundaries",
@@ -152,9 +152,10 @@
           },
           {
             "title": "需要呈现时",
-            "body": "仅有可视化任务且未选定方向时通过统一设计选用入口比较；已有方向沿用，不在架构文档指定单一视觉样式。"
+            "body": "仅有可视化任务且未选定方向时通过统一界面开发与选型比较；已有方向沿用，不在架构文档指定单一视觉样式。"
           }
-        ]
+        ],
+        "note": "只在任务需要真实架构关系的界面呈现时进入界面开发与选型；普通架构改动不触发视觉规则。"
       }
     ]
   },
@@ -881,8 +882,8 @@
   },
   "root-agents": {
     "kind": "rule",
-    "intro": "先按真实任务触发选择必要领域入口，再按路径继承局部规则并追读会改变判断的相关章节；不把文档互链当成递归必读。",
-    "reviewedSourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7",
+    "intro": "从 AGENTS 按实际任务和路径选择必要领域入口，沿真实 Markdown 引用追读会改变当前判断的章节；不把文档互链当递归必读。",
+    "reviewedSourceHash": "5e151116cb3db882223a01e0b146e2dc8e1a3af9bdf5f50dbf4a979988c95254",
     "sections": [
       {
         "id": "read",
@@ -942,9 +943,9 @@
             "evidence": "不默认新增 MCP；只有已有本机 stdio 或明确授权的旧链路维护才读 MCP 维护规范。"
           },
           {
-            "when": "新界面或改变整体审美",
-            "action": "统一设计候选入口",
-            "evidence": "明确选择后查看所需样张；普通修复沿用现有方向。"
+            "when": "开发界面、布局或整体审美",
+            "action": "界面开发与选型",
+            "evidence": "按改动查布局、组件、工作台规范；只有需要视觉选择时再读适用候选。"
           },
           {
             "when": "规则维护、历史取证或完整工程流程",
@@ -966,7 +967,7 @@
           {
             "when": "新建用户界面或调整整体视觉",
             "action": "写样式前核对项目或本次任务是否已有明确选择",
-            "evidence": "已有方案沿用；未选定从统一设计候选入口按内容比较，局部维护不重新选择。"
+            "evidence": "从界面开发入口确认已有方案、实现规则和候选方向；局部修复不重新选择。"
           },
           {
             "when": "尚未选定，且同组有多套已启用且适用的理念",
@@ -1257,6 +1258,10 @@
           {
             "title": "保留关键边界",
             "body": "不为减少连线删掉权限、兼容与状态约束，也不删除有实际追溯价值的历史入口。"
+          },
+          {
+            "title": "沿原文验收真实路径",
+            "body": "测试一个适用及一个不适用的任务；缺失入口或职责歧义先修正文，不另造图谱关系。"
           }
         ]
       },
@@ -1303,12 +1308,12 @@
         ]
       }
     ],
-    "reviewedSourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752"
+    "reviewedSourceHash": "a5b3145b7493d599142bf6e25386fdc7584a0a9b27cabcf7bf05b7ab2e55de05"
   },
   "rule-visualization": {
     "kind": "workflow",
-    "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9",
+    "intro": "只维护规则正文、目录、版本及语义展示；设计样张的制作约定仅用于维护参考库，不替业务界面选择风格。",
+    "reviewedSourceHash": "662a70a3ffcd593877c65e130a47a315cf00ee61c520888dde263535adc9f56b",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1531,86 +1536,6 @@
         ]
       },
       {
-        "id": "design-candidates",
-        "title": "按任务内容选择视觉候选",
-        "type": "conditions",
-        "items": [
-          {
-            "when": "工具、关系图和数据总览",
-            "action": "高可视化极简",
-            "evidence": "表达真实关系与信息主次"
-          },
-          {
-            "when": "技术调研、证据与指标",
-            "action": "深色调研报告",
-            "evidence": "追查结论依据与技术过程"
-          },
-          {
-            "when": "剧情、人物和安静阅读",
-            "action": "Galgame",
-            "evidence": "情绪和叙事节奏"
-          },
-          {
-            "when": "科幻与霓虹 HUD",
-            "action": "赛博朋克",
-            "evidence": "高科技与低生活反差"
-          },
-          {
-            "when": "复古终端与 CRT",
-            "action": "幽灵线路 1984",
-            "evidence": "程序感与磷光"
-          },
-          {
-            "when": "私人空间与极繁拼贴",
-            "action": "2008 QQ 空间",
-            "evidence": "个人表达"
-          },
-          {
-            "when": "原创新漫画与纸张分镜",
-            "action": "地雷漫画",
-            "evidence": "纸物、墨与危险的甜"
-          },
-          {
-            "when": "像素桌面与直播",
-            "action": "超天酱 Y2K",
-            "evidence": "彩虹窗口与网络天使气质"
-          },
-          {
-            "when": "养成、卡面与计量条",
-            "action": "Q 萌游戏 UI",
-            "evidence": "糖果圆角与玩具感"
-          }
-        ],
-        "note": "均为可选参考，实际启用状态以 catalog.json 为准；新增候选同步维护入口。工程规范仍由当前项目任务决定。"
-      },
-      {
-        "id": "design-adoption",
-        "title": "设计参考怎样进入 AI 的工作",
-        "type": "flow",
-        "items": [
-          {
-            "title": "先选方向",
-            "body": "根任务入口命中视觉选择后，按内容比较适用且启用的候选；选定后不逐个加载其它设计。"
-          },
-          {
-            "title": "读取 Markdown",
-            "body": "先确认参考性质、适用条件和 Vue 路由入口"
-          },
-          {
-            "title": "查看相关样张",
-            "body": "有视觉判断时，只预览本任务需要的场景"
-          },
-          {
-            "title": "按内容选用",
-            "body": "布局、组件与动效逐项按需，不补齐示例功能"
-          },
-          {
-            "title": "核对与交付",
-            "body": "工程约束和业务需求决定范围，说明实际完成的视觉核验"
-          }
-        ]
-      },
-      {
         "id": "creative-method",
         "title": "MD 与 Vue 样张都允许重新发明",
         "type": "conditions",
@@ -1641,13 +1566,36 @@
             "evidence": "标题与颜色之外观察构图，但不机械打分或要求每页加特效。"
           }
         ]
+      },
+      {
+        "id": "reading-graph",
+        "title": "真实文档如何形成阅读路径",
+        "type": "flow",
+        "items": [
+          {
+            "title": "文档原文",
+            "body": "AGENTS 与领域正文都以真实相对链接说明任务触发条件。"
+          },
+          {
+            "title": "自动提取",
+            "body": "关系图保留原文方向、章节与证据；不使用主题关联或虚拟流程补边。"
+          },
+          {
+            "title": "按任务复核",
+            "body": "缺入口先补文档；无价值引用先清理；历史和导航不冒充必读。"
+          },
+          {
+            "title": "边界",
+            "body": "图覆盖已登记文档；未登记的局部项目规则、源码与外部资料仍可能需要检查。"
+          }
+        ]
       }
     ]
   },
   "workflows": {
     "kind": "workflow",
     "intro": "按根入口选实际任务小节，按风险追加必要领域正文，完成验证与本地提交；新增 Agent 能力走 HTTP API，历史 MCP 只在明确维护时触发。",
-    "reviewedSourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08",
+    "reviewedSourceHash": "4d018d0553f6eb030041ac089627e24594fe72e61cbdbf17f26bfb3d3a05fb7d",
     "sections": [
       {
         "id": "common",
@@ -1746,7 +1694,7 @@
           {
             "when": "Schema / 容器 / Gateway",
             "action": "读取对应领域正文",
-            "evidence": "隔离验证重放、依赖和失败补偿"
+            "evidence": "隔离验证重放、依赖和失败补偿；容器涉及 env_file 时追加凭证规范。"
           },
           {
             "when": "新建、迁移或维护前端",
@@ -1889,7 +1837,7 @@
   "frontend-preferences": {
     "kind": "rule",
     "intro": "从固定技术栈进入编码、目录、样式、弹窗和依赖规范，并按快检、增量检查和 CI 冷启动验证。",
-    "reviewedSourceHash": "d9a84fd8cd8f45d73ae29c54661a3e492d89331e6b99fe245c964c9cc00b924f",
+    "reviewedSourceHash": "781618d792c6809792df1a873b35174a0633ad017879c89aa2ed55431bff7eb4",
     "sections": [
       {
         "id": "stack",
@@ -1990,7 +1938,7 @@
           },
           {
             "title": "做样式和弹窗",
-            "body": "前端样式与 UI 组件规范负责 Tailwind v4 与 Reka，函数式弹窗文档提供 API、示例与当前风险。"
+            "body": "进入界面开发与选型按改动查样式、交互及组件；函数式业务弹窗仍按其专门规范。"
           },
           {
             "title": "引入依赖",
@@ -1998,7 +1946,7 @@
           },
           {
             "title": "选择视觉理念",
-            "body": "已有约定直接沿用，多套适用且尚未选定时讨论。"
+            "body": "界面开发入口统一处理：已有约定沿用；需要比较时只读适用参考。"
           }
         ]
       }
@@ -7832,5 +7780,363 @@
         ]
       }
     ]
+  },
+  "interface-development": {
+    "kind": "workflow",
+    "intro": "界面任务按实际改动选择布局、组件、工作台约定与可选视觉设计，不读无关样张。",
+    "sections": [
+      {
+        "id": "task-scope",
+        "title": "开发界面时先判断范围",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "布局、主题、响应与状态",
+            "action": "前端样式与 UI 组件规范",
+            "evidence": "独立 HTML 不因此迁移框架"
+          },
+          {
+            "when": "业务弹窗",
+            "action": "函数式弹窗规范",
+            "evidence": "原生窗口与独立 HTML 按项目入口"
+          },
+          {
+            "when": "工作台 App",
+            "action": "工作台运行与开发说明",
+            "evidence": "组件实验室与内置 App 布局"
+          },
+          {
+            "when": "改变整体方向",
+            "action": "本页选择视觉参考",
+            "evidence": "既有方向沿用"
+          }
+        ]
+      },
+      {
+        "id": "decision",
+        "title": "选型决策",
+        "type": "flow",
+        "items": [
+          {
+            "title": "确认项目已有方向",
+            "body": "沿用明确选择；局部修复不重复选型。"
+          },
+          {
+            "title": "未确定时比较",
+            "body": "只比较实际适用且启用的候选，需在多个方向之间决定时请用户选择或组合。"
+          },
+          {
+            "title": "实现与验收",
+            "body": "按已选样张与实际功能；工程、安全与授权不因参考改变。"
+          }
+        ]
+      },
+      {
+        "id": "design-candidates",
+        "title": "按任务内容选择视觉候选",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "工具、关系图和数据总览",
+            "action": "高可视化极简",
+            "evidence": "表达真实关系与信息主次"
+          },
+          {
+            "when": "技术调研、证据与指标",
+            "action": "深色调研报告",
+            "evidence": "追查结论依据与技术过程"
+          },
+          {
+            "when": "剧情、人物和安静阅读",
+            "action": "Galgame",
+            "evidence": "情绪和叙事节奏"
+          },
+          {
+            "when": "科幻与霓虹 HUD",
+            "action": "赛博朋克",
+            "evidence": "高科技与低生活反差"
+          },
+          {
+            "when": "复古终端与 CRT",
+            "action": "幽灵线路 1984",
+            "evidence": "程序感与磷光"
+          },
+          {
+            "when": "私人空间与极繁拼贴",
+            "action": "2008 QQ 空间",
+            "evidence": "个人表达"
+          },
+          {
+            "when": "原创新漫画与纸张分镜",
+            "action": "地雷漫画",
+            "evidence": "纸物、墨与危险的甜"
+          },
+          {
+            "when": "像素桌面与直播",
+            "action": "超天酱 Y2K",
+            "evidence": "彩虹窗口与网络天使气质"
+          },
+          {
+            "when": "养成、卡面与计量条",
+            "action": "Q 萌游戏 UI",
+            "evidence": "糖果圆角与玩具感"
+          }
+        ],
+        "note": "均为可选参考，实际启用状态以 catalog.json 为准；新增候选同步维护入口。工程规范仍由当前项目任务决定。"
+      },
+      {
+        "id": "design-adoption",
+        "title": "设计参考怎样进入 AI 的工作",
+        "type": "flow",
+        "items": [
+          {
+            "title": "先选方向",
+            "body": "根任务入口命中视觉选择后，按内容比较适用且启用的候选；选定后不逐个加载其它设计。"
+          },
+          {
+            "title": "读取 Markdown",
+            "body": "先确认参考性质、适用条件和 Vue 路由入口"
+          },
+          {
+            "title": "查看相关样张",
+            "body": "有视觉判断时，只预览本任务需要的场景"
+          },
+          {
+            "title": "按内容选用",
+            "body": "布局、组件与动效逐项按需，不补齐示例功能"
+          },
+          {
+            "title": "核对与交付",
+            "body": "工程约束和业务需求决定范围，说明实际完成的视觉核验"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "9d35ee8c10364b3bf06bad01bfbf22ed63324ffd16451e9ca2e3c606c59d799c"
+  },
+  "workbench-project-rules": {
+    "kind": "workflow",
+    "intro": "按创作、登记工程和外部工程定位真实规则；管理项目独立语义、文件结构、概览、预览、删除与验收。",
+    "sections": [
+      {
+        "id": "scope",
+        "title": "先确认项目类型",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "创作项目",
+            "action": "本页 → 独立 PROJECT-RULES.md",
+            "evidence": "没有规则沿用本页，不复制其他项目偏好"
+          },
+          {
+            "when": "仓内登记工程",
+            "action": "实际源码树 AGENTS",
+            "evidence": "登记资料仅用于定位"
+          },
+          {
+            "when": "外部项目",
+            "action": "授权目标自己的规则",
+            "evidence": "不扫描外部其他目录"
+          }
+        ]
+      },
+      {
+        "id": "resources",
+        "title": "项目与资源职责",
+        "type": "layers",
+        "items": [
+          {
+            "title": "公共契约",
+            "body": "稳定 ID、登记、预览、安全兼容与共用布局",
+            "boundary": "工作台及本页维护"
+          },
+          {
+            "title": "独立项目",
+            "body": "真实用途、命名、分类、版本与收录范围",
+            "boundary": "本项目规则独立定义"
+          },
+          {
+            "title": "实际数据",
+            "body": "brief、manifest、creative-view 的说明、关系、精选与资源",
+            "boundary": "未核实标待整理，不造数据"
+          }
+        ]
+      },
+      {
+        "id": "visual",
+        "title": "概览与资源可用性",
+        "type": "flow",
+        "items": [
+          {
+            "title": "看板",
+            "body": "按成果与用途组织，不造统计和无意义占位。"
+          },
+          {
+            "title": "真实文件",
+            "body": "用语义命名和独立版本，授权迁移时同步 ID、引用与指纹。"
+          },
+          {
+            "title": "删除与清理",
+            "body": "仅用户确认后进入回收站或清登记，保留历史并保护现用依赖。"
+          },
+          {
+            "title": "独立项目规则",
+            "body": "写适用范围、事实来源、条件、行动和验证；没有差异不制造约定。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "fb65aef58d6774dfe5ed88975b3d6be54f37659de4d6ddcdf5dbcbf35d5984bf"
+  },
+  "workbench-ai-management": {
+    "kind": "workflow",
+    "intro": "登记项目、服务、协作、自动化与缓存时按实际本机 API 和授权处理；管理请求不自动执行。",
+    "sections": [
+      {
+        "id": "authorization",
+        "title": "管理请求与授权",
+        "type": "flow",
+        "items": [
+          {
+            "title": "复制提示词",
+            "body": "只带动作及定位，不发送，不等于授权。"
+          },
+          {
+            "title": "核对根目录",
+            "body": "确认所属工作台及实际端口，先查后写。"
+          },
+          {
+            "title": "实际操作",
+            "body": "严格按用户授权范围；脚本由用户点击运行或停止。"
+          },
+          {
+            "title": "复核",
+            "body": "按真实 ID、revision、健康契约和退出状态检查，不回显凭证。"
+          }
+        ]
+      },
+      {
+        "id": "actions",
+        "title": "按管理目的选择接口",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "登记仓内工程",
+            "action": "projects/project-register 或 project-create",
+            "evidence": "只允许实际目录，移除逻辑归档"
+          },
+          {
+            "when": "登记或监测服务",
+            "action": "services/service-add 等",
+            "evidence": "核对归属、运行方式、端口、健康和授权；登记不启动"
+          },
+          {
+            "when": "协作记录",
+            "action": "tasks/task-create 或 update",
+            "evidence": "不等于 AI 队列；需要执行动态时另走任务登记"
+          },
+          {
+            "when": "自动化脚本",
+            "action": "automation.ts",
+            "evidence": "登记与运行分离；按真实阶段展示执行与结果"
+          },
+          {
+            "when": "本机缓存",
+            "action": "使用登记缓存入口",
+            "evidence": "只查改目标数据，保留权限边界"
+          }
+        ]
+      },
+      {
+        "id": "secrets",
+        "title": "运行及凭证边界",
+        "type": "principles",
+        "items": [
+          {
+            "title": "已登记运行",
+            "body": "用户点击，实际脚本版本与参数绑定；停止只作用对应运行。"
+          },
+          {
+            "title": "凭证",
+            "body": "本机 AES-GCM 加密，日志和请求不泄露，兼容更新才迁移保存环境。"
+          },
+          {
+            "title": "输出",
+            "body": "阶段和结果按实际数据，复制已脱敏结果；失败不伪造。"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "e481756a18a064ae4f54fae1f621f84b275d4f79cf17d8ac71ea7971bd15f5cf"
+  },
+  "workbench-development": {
+    "kind": "reference",
+    "intro": "工作台启动、运行模式、存储、组件实验室、内置 App、模型及创作管理的适用实现与验证入口。",
+    "sections": [
+      {
+        "id": "running",
+        "title": "运行入口和本地隔离",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "日常桌面",
+            "action": "23600 且核对真实工作台身份",
+            "evidence": "自启与复用分开，已存在其他进程不接管"
+          },
+          {
+            "when": "开发与构建",
+            "action": "Vite 23601 / Bun 23602，按真实改动选择构建或热更新",
+            "evidence": "原生宿主变更才重编"
+          },
+          {
+            "when": "用户设置与本地数据",
+            "action": "按实际存储约定；个人设置长期存储",
+            "evidence": "不把个人数据或凭证写源码"
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "开发内置 App",
+        "type": "flow",
+        "items": [
+          {
+            "title": "组件实验室",
+            "body": "先复用 AppButton、AppWorkspace、NodeLink、DashboardGrid、右键和拖动调整公共组件；真实源码索引，不复制实现。"
+          },
+          {
+            "title": "布局和交互",
+            "body": "紧凑工具栏、主内容填充、适配小窗与超宽；窗口、焦点、加载和错误保持自身语义。"
+          },
+          {
+            "title": "窗口与预览",
+            "body": "统一调度，隔离 HTML 与 WebView2，Alt+Tab 只切已开 App。"
+          }
+        ]
+      },
+      {
+        "id": "local-features",
+        "title": "按任务查实际功能",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "本地模型",
+            "action": "读取模型登记、下载校验、运行与工作流",
+            "evidence": "只证明实际运行与输出状态"
+          },
+          {
+            "when": "Yande 图集",
+            "action": "按图集访问、预览、收藏与保存约定",
+            "evidence": "本地持久化和来源边界"
+          },
+          {
+            "when": "创作资料",
+            "action": "按项目规则与 AI 管理入口定位",
+            "evidence": "保留真实文件与登记，按需验证、备份"
+          }
+        ]
+      }
+    ],
+    "reviewedSourceHash": "d20984fc03cadea5e0e60d90584c697b8b3859f256dca31e687d9b7a9fb89ce7"
   }
 }
