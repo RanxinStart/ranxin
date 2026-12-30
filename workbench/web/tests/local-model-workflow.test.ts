@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { LOCAL_MODELS } from "../../shared/local-models.ts";
+import { modelResultName } from "../src/components/local-models/modelResult.ts";
 import { workflowFor } from "../src/lib/localModelWorkflow.ts";
 
 test("the UI reads the same fixed endpoint contract as the model service", () => {
@@ -37,3 +38,12 @@ test.each(["galtransl-v4", "sakura-v2-beta1"])(
     expect(workflowFor(model).stages[0]?.name).toBe("日文原文");
   },
 );
+
+test("model output uses recognizable fixed names without literal server IDs becoming paths", () => {
+  expect(modelResultName("moss-image-sft", "12345678-90ab", "png")).toBe(
+    "moss-image-sft-12345678.png",
+  );
+  expect(modelResultName("wd-swinv2-tagger-v3", "../../../../", "csv")).toBe(
+    "wd-swinv2-tagger-v3-output.csv",
+  );
+});

@@ -2,6 +2,7 @@
 import {
   Activity,
   ArrowDownToLine,
+  ArrowUpRight,
   Check,
   Copy,
   Cpu,
@@ -16,11 +17,15 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppSelect from "@/components/base/AppSelect.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import LocalModelResultPreview from "@/components/local-models/LocalModelResultPreview.vue";
 import LocalModelWorkflow from "@/components/local-models/LocalModelWorkflow.vue";
+import { modelResultName } from "@/components/local-models/modelResult";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
 import { usePreference } from "@/lib/desktopPreferences";
 import { endpoint, readModelJob, submitModelFile, workflowFor } from "@/lib/localModelWorkflow";
+import { modelPngBlob, requestModelImageViewer } from "@/lib/mediaViewer";
+import { requestModelTextViewer } from "@/lib/textViewer";
 import {
   LOCAL_MODELS,
   type LocalModel,
@@ -218,7 +223,14 @@ function copyDownload(model: LocalModel, status?: LocalModelStatus) {
   );
 }
 
-const call = ref<{ model: LocalModel; id: string; state: string; output?: string }>();
+const call = ref<{
+  model: LocalModel;
+  id: string;
+  state: string;
+  output?: string;
+  image?: Blob;
+  error?: string;
+}>();
 const submitting = ref(false);
 async function submit(event: Event, model: LocalModel) {
   const input = event.target as HTMLInputElement;
@@ -242,20 +254,28 @@ async function updateCall() {
   if (!current) return;
   try {
     const data = await readModelJob(current.model, current.id, AbortSignal.timeout(1500));
-    if (call.value === current)
-      call.value = {
-        ...current,
-        state: data.status,
-        output:
-          data.error ??
-          (data.status === "completed"
-            ? current.model.runtime === "moss"
-              ? "PNG 已生成，请在工作流中查看并保存"
-              : JSON.stringify(data.result, null, 2)
-            : undefined),
-      };
+    if (call.value !== current) return;
+    const image =
+      current.model.runtime === "moss" && data.status === "completed"
+        ? modelPngBlob((data.result as { png?: unknown } | undefined)?.png)
+        : undefined;
+    call.value = {
+      ...current,
+      state: data.status,
+      image,
+      error:
+        data.error ??
+        (current.model.runtime === "moss" && data.status === "completed" && !image
+          ? "模型已结束，未返回可查看的 PNG。"
+          : undefined),
+      output:
+        data.status === "completed" && current.model.runtime !== "moss"
+          ? (data.output?.text ?? JSON.stringify(data.result, null, 2))
+          : undefined,
+    };
   } catch (cause) {
-    feedback.value = cause instanceof Error ? cause.message : "无法读取任务结果";
+    if (call.value === current)
+      feedback.value = cause instanceof Error ? cause.message : "无法读取任务结果";
   }
 }
 function openJob(model: LocalModel, job: { id: string; status: string }) {
@@ -325,6 +345,17 @@ const modelQueue = computed(() =>
 const currentCall = computed(() =>
   call.value?.model.id === selected.value ? call.value : undefined,
 );
+function openCallResult() {
+  const item = currentCall.value;
+  if (!item) return;
+  const path = item.image
+    ? requestModelImageViewer(modelResultName(item.model.id, item.id, "png"), item.image)
+    : item.output !== undefined
+      ? requestModelTextViewer(modelResultName(item.model.id, item.id, "json"), item.output)
+      : undefined;
+  if (path) requestWindow({ type: "open", target: path });
+  else feedback.value = "无法在查看器打开此输出。";
+}
 const listStatus = computed(() =>
   error.value ? "读取失败" : !inventoryLoaded.value ? "正在读取" : "已同步",
 );
@@ -530,12 +561,12 @@ const serviceLabel = computed(() =>
         </header>
 
         <div
-          class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @min-[1080px]/app:grid-cols-[minmax(0,clamp(20rem,34cqi,38rem))_minmax(0,1fr)]"
+          class="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @min-[1080px]/app:grid-cols-[clamp(17rem,22cqi,26rem)_minmax(0,1fr)]"
         >
           <section
             aria-labelledby="local-model-files-heading"
             data-model-files
-            class="min-h-0 min-w-0 flex-col overflow-hidden border-line @min-[1080px]/app:flex @min-[1080px]/app:border-r"
+            class="@container/model-files min-h-0 min-w-0 flex-col overflow-hidden border-line @min-[1080px]/app:flex @min-[1080px]/app:border-r"
             :class="pane === 'files' ? 'flex' : 'hidden'"
           >
             <header
@@ -581,8 +612,10 @@ const serviceLabel = computed(() =>
                 class="shrink-0"
                 :disabled="!detail || !root"
                 @click="detail && copyDownload(detail.model, detail.status)"
-                ><Copy :size="14" aria-hidden="true" />复制给 AI 下载</AppButton
-              >
+                title="复制给 AI 下载"
+                ><Copy :size="14" aria-hidden="true" />
+                <span class="sr-only @min-[320px]/model-files:not-sr-only">复制给 AI 下载</span>
+              </AppButton>
             </div>
             <div
               class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-3 @min-[1080px]/app:px-4"
@@ -718,7 +751,7 @@ const serviceLabel = computed(() =>
             <div
               v-show="operation === 'launch'"
               data-model-service
-              class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+              class="@container/model-launch flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
             >
               <div
                 class="flex h-11 min-w-0 shrink-0 items-center gap-1.5 overflow-auto overscroll-contain border-b border-line bg-paper/60 px-3"
@@ -811,15 +844,15 @@ const serviceLabel = computed(() =>
                 >
               </div>
               <div
-                class="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden @min-[1900px]/app:grid-cols-[clamp(13rem,18cqi,26rem)_minmax(0,1fr)] @min-[1900px]/app:grid-rows-[minmax(0,1fr)]"
+                class="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden @min-[700px]/model-launch:grid-cols-[clamp(13rem,29cqi,22rem)_minmax(0,1fr)] @min-[700px]/model-launch:grid-rows-[minmax(0,1fr)]"
               >
                 <section
                   aria-label="任务队列"
                   data-model-queue
-                  class="flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-line @min-[1900px]/app:border-r @min-[1900px]/app:border-b-0"
+                  class="flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-line @min-[700px]/model-launch:border-r @min-[700px]/model-launch:border-b-0"
                 >
                   <div
-                    class="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper/60 px-3 text-xs"
+                    class="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper/60 px-3 text-xs"
                   >
                     <h4 class="font-semibold text-ink">任务队列</h4>
                     <span class="truncate text-ink-soft tabular-nums">{{
@@ -865,7 +898,7 @@ const serviceLabel = computed(() =>
                   class="flex min-h-0 min-w-0 flex-col overflow-hidden bg-paper/50"
                 >
                   <div
-                    class="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-line px-3 text-xs"
+                    class="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line px-3 text-xs"
                   >
                     <h4 class="shrink-0 font-semibold text-ink">调用结果</h4>
                     <span class="min-w-0 flex-1 truncate text-ink-soft">{{
@@ -882,15 +915,38 @@ const serviceLabel = computed(() =>
                       >刷新结果</AppButton
                     >
                   </div>
-                  <div class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-2.5">
-                    <pre
-                      v-if="currentCall?.output"
-                      class="whitespace-pre-wrap break-all font-mono text-xs text-ink"
-                    >{{ currentCall.output }}</pre>
-                    <p v-else class="text-xs leading-5 text-ink-soft">
-                      {{ currentCall ? "结果尚未返回。" : "提交任务或在队列中选择任务。" }}
+                  <div class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-3">
+                    <p
+                      v-if="currentCall?.error"
+                      role="alert"
+                      class="mb-2 break-words text-xs text-danger"
+                    >
+                      {{ currentCall.error }}
                     </p>
+                    <LocalModelResultPreview
+                      :image="currentCall?.image"
+                      :text="currentCall?.output"
+                      :image-mode="detail?.model.runtime === 'moss'"
+                      :thinking="
+                        currentCall?.state === 'queued' || currentCall?.state === 'running'
+                      "
+                      waiting="等待模型返回结果"
+                      :empty="currentCall ? '可在上方刷新结果。' : '提交任务或在队列中选择任务。'"
+                      @open="openCallResult"
+                    />
                   </div>
+                  <footer
+                    class="flex h-11 shrink-0 items-center gap-2 border-t border-line bg-paper/60 px-3"
+                  >
+                    <AppButton
+                      size="sm"
+                      :disabled="!currentCall?.image && currentCall?.output === undefined"
+                      @click="openCallResult"
+                      ><ArrowUpRight :size="14" aria-hidden="true" />{{
+                        detail?.model.runtime === "moss" ? "图片查看器" : "文本查看器"
+                      }}</AppButton
+                    >
+                  </footer>
                 </section>
               </div>
             </div>

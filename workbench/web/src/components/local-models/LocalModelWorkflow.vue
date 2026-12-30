@@ -1,8 +1,21 @@
 <script setup lang="ts">
-import { Check, CircuitBoard, Copy, Download, FileInput, Play, SquareTerminal } from "@lucide/vue";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Check,
+  CircuitBoard,
+  Copy,
+  Download,
+  FileInput,
+  Image,
+  Play,
+  SquareTerminal,
+  Upload,
+  X,
+} from "@lucide/vue";
 import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
-import AppSelect from "@/components/base/AppSelect.vue";
+import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
 import {
   endpoint,
@@ -12,6 +25,8 @@ import {
   submitModelFile,
   workflowFor,
 } from "@/lib/localModelWorkflow";
+import { modelPngBlob, requestModelImageViewer } from "@/lib/mediaViewer";
+import { requestModelTextViewer } from "@/lib/textViewer";
 import {
   LOCAL_MODELS,
   type LocalModel,
@@ -20,6 +35,10 @@ import {
   type WorkflowOutput,
 } from "../../../../shared/local-models";
 
+import LocalModelResultPreview from "./LocalModelResultPreview.vue";
+import { modelResultName, useModelImageUrl } from "./modelResult";
+
+const requestWindow = useWindowCommands();
 const props = defineProps<{ modelId: string; online: Record<string, number> }>();
 const model = computed(() => LOCAL_MODELS.find(({ id }) => id === props.modelId));
 const online = computed(() => model.value && props.online[model.value.id] !== undefined);
@@ -32,10 +51,21 @@ const definition = computed(() =>
       : undefined,
 );
 const painting = computed(() => model.value?.runtime === "moss");
-const textInput = computed(() => painting.value || translating.value);
 const translating = computed(() => model.value?.runtime === "galtransl");
-const japanese = ref("");
-const hasInput = computed(() => (textInput.value ? !!japanese.value.trim() : !!file.value));
+const textInput = computed(() => painting.value || translating.value);
+const inputText = ref("");
+const inputBytes = computed(() => new TextEncoder().encode(inputText.value.trim()).byteLength);
+const inputLimit = computed(() => definition.value?.maxBytes ?? 0);
+const inputTooLarge = computed(() => inputBytes.value > inputLimit.value);
+const inputLabel = computed(() =>
+  painting.value ? "画面提示词" : translating.value ? "日文原文" : "本地文件",
+);
+const runLabel = computed(() =>
+  painting.value ? "生成插画" : translating.value ? "翻译" : "运行接口",
+);
+const hasInput = computed(() =>
+  textInput.value ? inputBytes.value > 0 && !inputTooLarge.value : !!file.value,
+);
 const formats: Record<WorkflowFormat, string> = {
   text: "中文译文",
   json: "JSON",
@@ -46,6 +76,47 @@ const format = ref<WorkflowFormat>(
   translating.value ? "text" : model.value?.runtime === "wd-tagger" ? "tags" : "json",
 );
 const file = ref<File>();
+const fileImage = computed(() =>
+  file.value && /^image\/(?:png|jpeg|webp|gif|avif)$/.test(file.value.type)
+    ? file.value
+    : undefined,
+);
+const fileImageUrl = useModelImageUrl(fileImage);
+const fileDimensions = ref("");
+const inputImageFailed = ref(false);
+watch(fileImageUrl, () => {
+  fileDimensions.value = "";
+  inputImageFailed.value = false;
+});
+function inputImageLoaded(event: Event) {
+  const image = event.currentTarget;
+  if (image instanceof HTMLImageElement)
+    fileDimensions.value = `${image.naturalWidth} × ${image.naturalHeight}`;
+}
+const allowedInputFormats = computed(
+  () =>
+    definition.value?.inputTypes
+      .map((type) => (type === "image/jpeg" ? "JPG" : type.split("/").at(-1)?.toUpperCase()))
+      .join(" / ") ?? "",
+);
+const fileField = useTemplateRef<HTMLInputElement>("fileField");
+const fileError = ref("");
+const dropDepth = ref(0);
+const dragging = computed(() => dropDepth.value > 0);
+const formatsShort: Record<WorkflowFormat, string> = {
+  text: "译文",
+  json: "JSON",
+  tags: "标签",
+  csv: "CSV",
+};
+const fileSize = computed(() =>
+  file.value
+    ? file.value.size >= 1024 * 1024
+      ? `${(file.value.size / (1024 * 1024)).toFixed(1)} MiB`
+      : `${Math.max(1, Math.round(file.value.size / 1024))} KiB`
+    : "",
+);
+const canRun = computed(() => hasInput.value && online.value && !apiError.value && !running.value);
 const job = ref<ModelJob>();
 const jobModel = ref<LocalModel>();
 const running = ref(false);
@@ -62,7 +133,7 @@ const activeStep = computed(() =>
 function stepState(id: string) {
   if (id === "file" && hasInput.value) return "done";
   if (id === "model" && job.value?.status === "completed") return "done";
-  if (id === "output" && output.value) return "done";
+  if (id === "output" && (output.value || png.value)) return "done";
   return id === activeStep.value ? "current" : "pending";
 }
 
@@ -80,7 +151,9 @@ watch(
     job.value = undefined;
     jobModel.value = undefined;
     loaded.value = undefined;
-    japanese.value = "";
+    inputText.value = "";
+    fileError.value = "";
+    dropDepth.value = 0;
     format.value = translating.value
       ? "text"
       : model.value?.runtime === "wd-tagger"
@@ -116,7 +189,7 @@ watch([job, jobModel, format], async ([task, target, selected], _, onCleanup) =>
   output.value = undefined;
   outputError.value = "";
   readingOutput.value = false;
-  if (task?.status !== "completed" || !target) return;
+  if (task?.status !== "completed" || !target || target.runtime === "moss") return;
   const request = new AbortController();
   onCleanup(() => request.abort());
   readingOutput.value = true;
@@ -144,19 +217,62 @@ watch([job, jobModel, format], async ([task, target, selected], _, onCleanup) =>
   }
 });
 
-function pickFile(event: Event) {
-  const field = event.target as HTMLInputElement;
-  if (field.files?.[0]) file.value = field.files[0];
-  field.value = "";
+function selectFile(files?: FileList | null) {
+  if (running.value || !files?.length) return;
+  if (files.length !== 1) {
+    fileError.value = "每次仅接受一份文件。";
+    return;
+  }
+  const first = files[0];
+  if (!first || !definition.value) return;
+  if (!first.size || first.size > inputLimit.value) {
+    fileError.value = "文件为空或超过该模型的大小限制。";
+    return;
+  }
+  if (!definition.value.inputTypes.includes(first.type || "application/octet-stream")) {
+    fileError.value = `当前模型接受 ${definition.value.inputTypes.join("、")}。`;
+    return;
+  }
+  file.value = first;
+  fileError.value = "";
   error.value = "";
 }
 
+function pickFile(event: Event) {
+  const field = event.target as HTMLInputElement;
+  selectFile(field.files);
+  field.value = "";
+}
+
+function clearInput() {
+  file.value = undefined;
+  inputText.value = "";
+  fileError.value = "";
+}
+
+function dragEnter(event: DragEvent) {
+  if (!running.value && event.dataTransfer?.types.includes("Files")) dropDepth.value++;
+}
+function dragOver(event: DragEvent) {
+  if (event.dataTransfer) event.dataTransfer.dropEffect = running.value ? "none" : "copy";
+}
+function dropFile(event: DragEvent) {
+  dropDepth.value = 0;
+  selectFile(event.dataTransfer?.files);
+}
+function runShortcut(event: KeyboardEvent) {
+  if (!event.isComposing && !event.repeat && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    void run();
+  }
+}
+
 async function run(again = false) {
-  if (running.value) return;
+  if (running.value || (!again && !canRun.value)) return;
   const target = again ? jobModel.value : model.value;
   const input = textInput.value
-    ? japanese.value.trim()
-      ? new File([japanese.value.trim()], "input.txt", { type: "text/plain" })
+    ? inputBytes.value > 0
+      ? new File([inputText.value.trim()], "input.txt", { type: "text/plain" })
       : undefined
     : file.value;
   if (!target || (!again && !input)) return;
@@ -202,40 +318,78 @@ async function run(again = false) {
 
 const resultPanel = useTemplateRef<HTMLElement>("resultPanel");
 function showResult() {
-  resultPanel.value?.focus({ preventScroll: true });
-  resultPanel.value?.scrollIntoView({ block: "start", inline: "nearest" });
+  const panel = resultPanel.value;
+  const area = panel?.parentElement;
+  if (!panel || !area) return;
+  panel.focus({ preventScroll: true });
+  area.scrollTop += panel.getBoundingClientRect().top - area.getBoundingClientRect().top;
 }
 
 const png = computed(() => {
   const value = (job.value?.result as { png?: unknown } | undefined)?.png;
-  return painting.value && typeof value === "string" && value.startsWith("iVBOR")
-    ? `data:image/png;base64,${value}`
-    : "";
+  return painting.value ? modelPngBlob(value) : undefined;
 });
-function savePng() {
-  if (!png.value) return;
-  const link = document.createElement("a");
-  link.href = png.value;
-  link.download = `moss-${job.value?.id}.png`;
-  link.click();
+const previewState = computed(() => {
+  if (readingOutput.value) return "读取结果中";
+  if (running.value && !job.value) return "提交中";
+  return job.value ? jobLabels[job.value.status] : "未运行";
+});
+const previewBusy = computed(
+  () =>
+    readingOutput.value ||
+    running.value ||
+    job.value?.status === "queued" ||
+    job.value?.status === "running",
+);
+const resultFilename = computed(() =>
+  modelResultName(
+    jobModel.value?.id ?? "model",
+    job.value?.id ?? "",
+    painting.value ? "png" : (output.value?.extension ?? "txt"),
+  ),
+);
+const previewError = computed(
+  () =>
+    error.value ||
+    job.value?.error ||
+    outputError.value ||
+    (painting.value && job.value?.status === "completed" && !png.value
+      ? "模型已结束，未返回可查看的 PNG。"
+      : ""),
+);
+function openResult() {
+  const path = png.value
+    ? requestModelImageViewer(resultFilename.value, png.value)
+    : output.value
+      ? requestModelTextViewer(resultFilename.value, output.value.text)
+      : undefined;
+  if (path) requestWindow({ type: "open", target: path });
+  else notice.value = "无法在查看器打开，仍可尝试保存结果。";
 }
+
 function copyResult() {
-  if (output.value)
-    void copyText(output.value.text).then((ok) => {
-      notice.value = ok ? "结果已复制" : "复制失败";
+  const current = output.value;
+  if (current)
+    void copyText(current.text, () => output.value === current).then((ok) => {
+      if (output.value === current) notice.value = ok ? "结果已复制" : "复制失败";
     });
 }
 
 function saveOutput() {
-  if (!output.value || !job.value) return;
-  const { text, mime, extension } = output.value;
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const blob =
+    png.value ??
+    (output.value ? new Blob([output.value.text], { type: output.value.mime }) : undefined);
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${jobModel.value?.id ?? "model"}-${job.value.id.slice(0, 8)}.${extension}`;
+  link.download = resultFilename.value;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+watch(format, () => {
+  notice.value = "";
+});
 </script>
 
 <template>
@@ -244,19 +398,11 @@ function saveOutput() {
     class="@container/model-flow flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
   >
     <header
-      class="flex h-11 min-w-0 shrink-0 items-center gap-2 border-b border-line bg-paper/60 px-3"
+      class="flex h-10 min-w-0 shrink-0 items-center gap-2 border-b border-line bg-paper/70 px-3"
     >
-      <AppButton
-        size="sm"
-        variant="primary"
-        class="min-w-25 shrink-0"
-        :busy="running"
-        :disabled="!hasInput || !online || !!apiError"
-        @click="run()"
-        ><Play v-if="!running" :size="14" aria-hidden="true" />{{
-          painting ? "生成插画" : translating ? "翻译" : "运行接口"
-        }}</AppButton
-      >
+      <span class="flex shrink-0 items-center gap-1.5 text-xs font-medium text-ink">
+        <CircuitBoard :size="15" aria-hidden="true" />接口
+      </span>
       <code
         class="min-w-0 flex-1 truncate text-[11px] text-ink-soft"
         :title="model && definition ? endpoint(model) + definition.paths.submit : undefined"
@@ -267,171 +413,273 @@ function saveOutput() {
       <AppButton
         size="sm"
         variant="ghost"
-        class="shrink-0 @min-[600px]/model-flow:hidden"
+        class="shrink-0 @min-[640px]/model-flow:hidden"
         @click="showResult"
-        ><SquareTerminal :size="14" aria-hidden="true" />查看结果</AppButton
       >
+        <ArrowDown :size="14" aria-hidden="true" />查看结果
+      </AppButton>
     </header>
-    <div
-      data-workflow-content
-      class="grid min-h-0 min-w-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] content-start overflow-y-auto overscroll-contain @min-[600px]/model-flow:grid-cols-[clamp(14rem,38cqi,20rem)_minmax(0,1fr)] @min-[600px]/model-flow:grid-rows-[minmax(0,1fr)] @min-[600px]/model-flow:overflow-hidden"
-    >
+
+    <div data-workflow-content class="flow-content">
       <section
-        aria-labelledby="model-workflow-flow-heading"
-        data-workflow-flow
-        class="flex min-h-0 min-w-0 flex-col border-b border-line @min-[600px]/model-flow:overflow-hidden @min-[600px]/model-flow:border-r @min-[600px]/model-flow:border-b-0"
+        data-workflow-input
+        aria-labelledby="model-flow-input"
+        class="flow-input flex min-h-0 min-w-0 flex-col overflow-hidden border-line"
       >
         <header
-          class="flex h-10 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line px-3"
+          class="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3"
         >
-          <h3
-            id="model-workflow-flow-heading"
-            class="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink"
-          >
-            <CircuitBoard :size="15" aria-hidden="true" />接口流程
+          <h3 id="model-flow-input" class="flex items-center gap-2 text-xs font-semibold text-ink">
+            <FileInput :size="15" aria-hidden="true" />{{ inputLabel }}
           </h3>
-          <span class="min-w-0 truncate text-xs text-ink-soft tabular-nums"
-            >{{ definition?.stages.length ?? 0 }} 个阶段</span
-          >
+          <span class="text-xs text-ink-soft">{{
+            painting ? "文生图" : translating ? "日语 → 中文" : "单文件"
+          }}</span>
         </header>
-        <div
-          class="min-h-0 flex-1 px-3 py-3 @min-[600px]/model-flow:overflow-auto @min-[600px]/model-flow:px-4"
+        <div class="flow-scroll flex min-h-0 flex-1 flex-col gap-3 p-3 @min-[640px]/model-flow:p-4">
+          <div
+            v-if="textInput"
+            class="flex min-h-42 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-paper ring-accent/15 motion-safe:transition-[border-color,box-shadow] focus-within:border-accent/75 focus-within:ring-3"
+          >
+            <label for="local-model-input" class="sr-only">{{ inputLabel }}</label>
+            <textarea
+              id="local-model-input"
+              v-model="inputText"
+              :disabled="running"
+              :lang="painting ? 'zh' : 'ja'"
+              :placeholder="
+                painting
+                  ? '描述主体、场景和光线，例如薄雾中的山间车站…'
+                  : '粘贴或输入日文原文，支持多行…'
+              "
+              spellcheck="false"
+              class="min-h-28 w-full flex-1 resize-none bg-transparent px-3 py-3 text-sm leading-7 text-ink outline-none"
+              @keydown.enter="runShortcut"
+            ></textarea>
+            <footer
+              class="flex h-9 shrink-0 items-center justify-between gap-2 border-t border-line px-2 text-[11px] text-ink-soft"
+            >
+              <span class="pl-1 tabular-nums" :class="inputTooLarge && 'text-danger'">
+                {{ inputBytes.toLocaleString() }} / {{ inputLimit.toLocaleString() }} B
+              </span>
+              <AppButton
+                size="sm"
+                variant="ghost"
+                icon-label="清空输入"
+                :disabled="running || !inputText"
+                @click="clearInput"
+                ><X :size="14" aria-hidden="true" /></AppButton
+              >
+            </footer>
+          </div>
+          <!-- biome-ignore lint/a11y/noStaticElementInteractions: 文件拖放区的等价操作是卡内支持键盘的选择按钮。 -->
+          <div
+            v-else-if="definition"
+            data-model-file-drop
+            :data-dragging="dragging || undefined"
+            class="group flex self-center w-full max-w-[42rem] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-paper px-3 py-3 text-center motion-safe:transition-colors data-[dragging=true]:border-accent data-[dragging=true]:bg-accent-soft"
+            @dragenter.prevent="dragEnter"
+            @dragover.prevent="dragOver"
+            @dragleave.prevent="dropDepth = Math.max(0, dropDepth - 1)"
+            @drop.prevent="dropFile"
+          >
+            <div
+              class="grid h-24 w-full place-items-center overflow-hidden rounded-lg bg-paper-deep/45 @min-[900px]/model-flow:h-48"
+            >
+              <img
+                v-if="fileImageUrl && !inputImageFailed"
+                :src="fileImageUrl"
+                alt="选中的输入文件预览"
+                class="h-full max-h-full max-w-full object-contain"
+                @load="inputImageLoaded"
+                @error="inputImageFailed = true"
+              >
+              <span
+                v-else
+                class="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent motion-safe:transition-transform group-data-[dragging=true]:-translate-y-1"
+              >
+                <Image v-if="file" :size="19" aria-hidden="true" />
+                <Upload v-else :size="19" aria-hidden="true" />
+              </span>
+            </div>
+            <span class="max-w-full truncate text-xs font-medium text-ink" :title="file?.name">
+              {{ file?.name ?? "拖入一份本地文件" }}
+            </span>
+            <span class="text-[11px] text-ink-soft">{{
+              file ? [fileSize, fileDimensions].filter(Boolean).join(" · ") : allowedInputFormats
+            }}</span>
+            <div class="flex items-center justify-center gap-1.5">
+              <AppButton size="sm" :disabled="running" @click="fileField?.click()">
+                {{ file ? "换一份" : "选择本地文件" }}
+              </AppButton>
+              <AppButton
+                v-if="file"
+                size="sm"
+                variant="ghost"
+                icon-label="移除文件"
+                :disabled="running"
+                @click="clearInput"
+                ><X :size="14" aria-hidden="true" /></AppButton
+              >
+            </div>
+            <input
+              ref="fileField"
+              type="file"
+              hidden
+              :disabled="running"
+              :accept="definition.inputTypes.join(',')"
+              @change="pickFile"
+            >
+          </div>
+          <p v-else class="text-xs text-ink-soft">先从清单选择一个模型。</p>
+          <p v-if="fileError" role="alert" class="text-xs leading-5 text-danger">{{ fileError }}</p>
+        </div>
+        <footer
+          class="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-line bg-paper/60 px-3"
         >
-          <ol v-if="model && definition" class="space-y-1.5">
+          <span
+            class="min-w-0 truncate text-[11px] text-ink-soft"
+            :title="apiError || (!online ? '请先启动模型服务' : undefined)"
+          >
+            {{
+              apiError
+                ? "读取接口失败"
+                : !online
+                  ? "请先启动模型服务"
+                  : inputTooLarge
+                    ? "输入超过限制"
+                    : textInput
+                      ? "Ctrl / ⌘ + Enter"
+                      : hasInput
+                        ? "文件已准备"
+                        : "等待输入"
+            }}
+          </span>
+          <AppButton
+            size="sm"
+            variant="primary"
+            class="model-run min-w-25 shrink-0"
+            :busy="running"
+            :disabled="!canRun"
+            @click="run()"
+            ><Play v-if="!running" :size="14" aria-hidden="true" />{{ runLabel }}</AppButton
+          >
+        </footer>
+      </section>
+
+      <section
+        aria-label="处理步骤"
+        data-workflow-flow
+        class="flow-steps flex min-h-0 min-w-0 flex-col overflow-hidden border-line bg-paper/40"
+      >
+        <header class="flex h-11 shrink-0 items-center justify-between border-b border-line px-3">
+          <h3 class="flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <CircuitBoard :size="15" aria-hidden="true" />处理步骤
+          </h3>
+          <span class="text-[11px] text-ink-soft">{{ definition?.stages.length ?? 0 }} 步</span>
+        </header>
+        <div class="flow-scroll min-h-0 flex-1 px-3 py-3">
+          <ol v-if="definition" class="flow-stage-list">
             <li
               v-for="(step, index) in definition.stages"
               :key="step.id"
               :data-workflow-step="step.id"
               :data-state="stepState(step.id)"
               :aria-current="stepState(step.id) === 'current' ? 'step' : undefined"
-              class="group flex min-w-0 gap-2.5"
+              class="group flex min-w-0 gap-2"
             >
-              <div class="flex w-7 shrink-0 flex-col items-center" aria-hidden="true">
+              <div class="flex w-6 shrink-0 flex-col items-center" aria-hidden="true">
                 <span
-                  class="grid size-7 shrink-0 place-items-center rounded-full border border-line text-xs font-semibold text-ink-soft tabular-nums group-data-[state=current]:border-accent group-data-[state=current]:bg-accent group-data-[state=current]:text-paper group-data-[state=done]:border-accent/35 group-data-[state=done]:bg-accent-soft group-data-[state=done]:text-accent"
+                  class="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-paper text-[11px] font-semibold text-ink-soft motion-safe:transition-colors group-data-[state=current]:border-accent group-data-[state=current]:bg-accent-soft group-data-[state=current]:text-accent group-data-[state=done]:border-accent/35 group-data-[state=done]:text-accent"
                 >
-                  <Check v-if="stepState(step.id) === 'done'" :size="14" />
+                  <Check v-if="stepState(step.id) === 'done'" :size="13" />
                   <template v-else>{{ index + 1 }}</template>
                 </span>
                 <span
                   v-if="index < definition.stages.length - 1"
-                  class="mt-1.5 w-px flex-1 bg-line group-data-[state=done]:bg-accent/35"
+                  class="stage-link mt-1 w-px flex-1 bg-line"
                 ></span>
               </div>
-              <div class="min-w-0 flex-1 space-y-1 pt-1 pb-2.5">
-                <h4 class="text-xs font-semibold text-ink group-data-[state=pending]:text-ink-soft">
-                  {{ step.name }}
-                  <span v-if="stepState(step.id) === 'done'" class="sr-only">（已完成）</span>
+              <div class="min-w-0 flex-1 pb-2">
+                <h4 class="text-xs leading-6 font-semibold text-ink">
+                  {{ step.name
+                  }}<span v-if="stepState(step.id) === 'done'" class="sr-only">（已完成）</span>
                 </h4>
                 <p class="text-[11px] leading-4 text-ink-soft">{{ step.detail }}</p>
-                <textarea
-                  v-if="step.id === 'file' && textInput"
-                  v-model="japanese"
-                  :disabled="running"
-                  rows="5"
-                  :lang="painting ? 'zh' : 'ja'"
-                  :aria-label="painting ? '画面提示词' : '日文原文'"
-                  :placeholder="
-                    painting
-                      ? '例如，薄雾中的山间车站，清晨逆光，日系插画，宽幅构图'
-                      : '粘贴或输入一段日文，可包含多行'
-                  "
-                  class="block w-full resize-y rounded-md border border-line bg-paper p-2 text-sm leading-6 text-ink focus:outline-accent"
-                ></textarea>
-                <template v-else-if="step.id === 'file'">
-                  <label
-                    class="flex w-fit cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-ink hover:bg-accent-soft focus-within:outline-2 focus-within:outline-accent"
-                    :class="running && 'cursor-default opacity-50'"
-                  >
-                    <FileInput :size="13" aria-hidden="true" />选择本地文件
-                    <input
-                      type="file"
-                      class="sr-only"
-                      :disabled="running"
-                      :accept="definition.inputTypes.join(',')"
-                      @change="pickFile"
-                    >
-                  </label>
-                  <p class="h-4 truncate text-[11px] leading-4 text-ink-soft" :title="file?.name">
-                    {{ file?.name || "未选择文件" }}
-                  </p>
-                </template>
-                <p v-else-if="step.id === 'model'" class="break-words text-xs font-medium text-ink">
-                  {{ model.name }}
-                </p>
-                <p v-else class="text-xs text-ink">{{ formats[format] }}</p>
               </div>
             </li>
           </ol>
-          <p v-else class="py-2 text-xs text-ink-soft">请选择已登记的模型。</p>
-          <p v-if="apiError" role="alert" class="mt-3 break-all text-xs leading-5 text-danger">
+          <p v-if="apiError" role="alert" class="mt-2 break-words text-xs leading-5 text-danger">
             {{ apiError }}
           </p>
-          <p v-if="!online" class="mt-2 text-xs text-ink-soft">请先在「启动」中启动模型服务。</p>
         </div>
       </section>
+
       <section
         ref="resultPanel"
         tabindex="-1"
         aria-labelledby="model-workflow-output-heading"
         data-workflow-output
-        class="@container/workflow-output flex min-h-45 min-w-0 flex-col overflow-hidden bg-paper/40 @min-[600px]/model-flow:min-h-0"
+        class="flow-output @container/workflow-output flex min-h-0 min-w-0 flex-col overflow-hidden bg-paper/40"
       >
         <header
-          class="flex h-11 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line px-3"
+          class="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3"
         >
           <h3
             id="model-workflow-output-heading"
             class="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink"
           >
-            <SquareTerminal :size="15" aria-hidden="true" />接口输出
+            <SquareTerminal :size="15" aria-hidden="true" />模型输出
           </h3>
-          <span class="truncate text-xs text-ink-soft">{{
-            readingOutput
-              ? "读取结果中"
-              : job
-                ? jobLabels[job.status]
-                : running
-                  ? "提交中"
-                  : "未运行"
-          }}</span>
+          <span class="flex min-w-0 items-center gap-1.5 text-xs text-ink-soft" role="status">
+            <span
+              class="size-1.5 shrink-0 rounded-full"
+              :class="
+                previewBusy
+                  ? 'bg-accent motion-safe:animate-pulse'
+                  : job?.status === 'completed'
+                    ? 'bg-accent'
+                    : 'bg-line'
+              "
+              aria-hidden="true"
+            ></span>
+            <span class="truncate">{{ previewState }}</span>
+          </span>
         </header>
-        <div
-          class="flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-auto overscroll-contain border-b border-line bg-paper/60 px-3"
-        >
-          <AppButton v-if="painting" size="sm" :disabled="!png" @click="savePng"
-            >保存 PNG</AppButton
-          >
-          <AppButton v-else size="sm" class="shrink-0" :disabled="!output" @click="copyResult"
-            ><Copy :size="14" aria-hidden="true" />复制结果</AppButton
-          >
-          <AppButton
-            v-if="!painting"
-            size="sm"
-            class="min-w-23 shrink-0"
-            :disabled="!output"
-            @click="saveOutput"
-            ><Download :size="14" aria-hidden="true" />保存 .{{
-              output?.extension ?? (format === "tags" ? "txt" : format)
-            }}</AppButton
-          >
-          <AppButton
-            size="sm"
-            variant="ghost"
-            class="shrink-0"
-            :disabled="
-              !job || !error || (job.status !== 'queued' && job.status !== 'running') || running
-            "
-            @click="run(true)"
-            >继续查询</AppButton
-          >
-        </div>
+
         <div
           data-workflow-result-toolbar
-          class="flex h-9 min-w-0 shrink-0 items-center gap-2 border-b border-line px-3"
+          class="flex h-10 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line px-3"
         >
+          <nav
+            v-if="!painting && definition && definition.formats.length > 1"
+            aria-label="输出格式"
+            class="segmented shrink-0"
+            data-workflow-format
+          >
+            <AppButton
+              v-for="value in definition.formats"
+              :key="value"
+              variant="segment"
+              size="sm"
+              :aria-pressed="format === value"
+              :aria-label="formats[value]"
+              :title="formats[value]"
+              @click="format = value"
+              >{{
+                formatsShort[value]
+              }}</AppButton
+            >
+          </nav>
+          <span
+            v-else
+            class="shrink-0 rounded bg-paper px-2 py-1 font-mono text-xs text-ink-soft"
+            >{{
+              painting ? "PNG" : formatsShort[format]
+            }}</span
+          >
           <code
-            class="min-w-0 flex-1 truncate text-[11px] text-ink-soft"
+            class="min-w-0 truncate text-[11px] text-ink-soft"
             :title="
               definition
                 ? `GET ${definition.paths.result.replace('{id}', job?.id ?? '{id}')}`
@@ -443,65 +691,158 @@ function saveOutput() {
                 : "暂无结果端点"
             }}</code
           >
-          <div
-            data-workflow-format
-            :title="formats[format]"
-            class="w-40 min-w-0 shrink-0 @min-[360px]/workflow-output:w-44 @min-[600px]/workflow-output:w-52 [&>button]:w-full"
+        </div>
+
+        <div class="flow-scroll min-h-0 flex-1 px-3 py-3 @min-[640px]/model-flow:px-4">
+          <p
+            v-if="previewError"
+            role="alert"
+            class="mb-3 break-words rounded-lg border border-danger/20 bg-paper px-3 py-2 text-xs leading-5 text-danger"
           >
-            <AppSelect
-              v-if="definition"
-              v-model="format"
-              label="输出格式"
-              :options="definition.formats.map((value) => ({ value, label: formats[value] }))"
-            />
-          </div>
+            {{ previewError }}
+          </p>
+          <LocalModelResultPreview
+            :image="png"
+            :image-mode="painting"
+            :text="painting ? undefined : output?.text"
+            :prose="format === 'text' || format === 'tags'"
+            :thinking="!!previewBusy"
+            :waiting="readingOutput ? '正在读取输出' : '模型正在处理'"
+            :empty="
+              previewError
+                ? '可查看上方提示，或重新运行。'
+                : painting
+                  ? '生成后的 PNG 会显示在这里。'
+                  : '运行后可阅读、复制或保存结果。'
+            "
+            @open="openResult"
+          />
+        </div>
+        <footer
+          class="flex min-h-12 shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-paper/60 px-3 py-1.5"
+        >
+          <AppButton size="sm" :disabled="!png && !output" @click="openResult">
+            <ArrowUpRight :size="14" aria-hidden="true" />{{
+              painting ? "图片查看器" : "文本查看器"
+            }}
+          </AppButton>
+          <AppButton
+            v-if="!painting"
+            size="sm"
+            variant="ghost"
+            :disabled="!output"
+            @click="copyResult"
+          >
+            <Copy :size="14" aria-hidden="true" />复制
+          </AppButton>
+          <AppButton size="sm" variant="ghost" :disabled="!png && !output" @click="saveOutput">
+            <Download :size="14" aria-hidden="true" />{{ painting ? "保存 PNG" : "保存" }}
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            class="shrink-0"
+            :disabled="
+              !job || !error || (job.status !== 'queued' && job.status !== 'running') || running
+            "
+            @click="run(true)"
+            >继续查询</AppButton
+          >
           <span
-            data-workflow-feedback
+            class="min-w-0 flex-1 truncate text-[11px] text-ink-soft"
             :title="notice"
-            class="w-16 shrink-0 truncate text-[11px] text-ink-soft @min-[600px]/workflow-output:w-20"
             role="status"
             >{{
               notice
             }}</span
           >
-        </div>
-        <div
-          class="min-h-0 flex-1 px-3 py-2.5 @min-[600px]/model-flow:overflow-auto @min-[600px]/model-flow:overscroll-contain @min-[600px]/model-flow:px-4"
-        >
-          <p
-            v-if="error || job?.error || outputError"
-            role="alert"
-            class="mb-2 break-all text-xs leading-5 text-danger"
-          >
-            {{ error || job?.error || outputError }}
-          </p>
-          <img v-if="png" :src="png" alt="MOSS 生成的插画" class="w-full rounded-md object-contain">
-          <pre
-            v-else-if="output && !painting"
-            class="whitespace-pre-wrap break-all font-mono text-xs leading-6 text-ink"
-          >{{ output.text || "没有符合条件的标签" }}</pre>
-          <p v-else-if="readingOutput" class="text-xs leading-5 text-ink-soft">正在读取接口输出…</p>
-          <p
-            v-else-if="job?.status === 'queued' || job?.status === 'running' || running"
-            class="text-xs leading-5 text-ink-soft"
-          >
-            等待模型处理并返回结果。
-          </p>
-          <div v-else-if="!job" class="mt-3 max-w-xs space-y-2 text-ink-soft">
-            <SquareTerminal :size="24" class="text-accent" aria-hidden="true" />
-            <p class="text-sm font-medium text-ink">等待运行</p>
-            <p class="text-xs leading-5">
-              {{
-                painting
-                  ? "输入画面提示词，运行后可在此保存 PNG。每次重新加载权重，请耐心等待。"
-                  : translating
-                    ? "输入日文，点击「翻译」查看中文译文。"
-                    : "在接口流程选择本地文件，再点击「运行接口」。输出会显示在这里。"
-              }}
-            </p>
-          </div>
-        </div>
+        </footer>
       </section>
     </div>
   </div>
 </template>
+
+<style scoped>
+.flow-content {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: clamp(16rem, 43vh, 24rem) 13rem clamp(16rem, 47vh, 26rem);
+  grid-template-areas: "input" "steps" "output";
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.flow-input {
+  grid-area: input;
+  border-bottom-width: 1px;
+}
+.flow-steps {
+  grid-area: steps;
+  border-bottom-width: 1px;
+}
+.flow-output {
+  grid-area: output;
+}
+.flow-stage-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@container model-flow (min-width: 640px) {
+  .flow-content {
+    align-content: stretch;
+    grid-template-columns: minmax(16rem, 5fr) minmax(0, 6fr);
+    grid-template-rows: 8rem minmax(0, 1fr);
+    grid-template-areas: "steps steps" "input output";
+    overflow: hidden;
+  }
+  .flow-input {
+    border-right-width: 1px;
+    border-bottom-width: 0;
+  }
+  .flow-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .flow-stage-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage-link {
+    display: none;
+  }
+}
+
+@container model-flow (min-width: 1180px) {
+  .flow-content {
+    grid-template-columns: minmax(17rem, 4fr) clamp(11rem, 13cqi, 15rem) minmax(22rem, 6fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "input steps output";
+  }
+  .flow-steps {
+    border-right-width: 1px;
+    border-bottom-width: 0;
+  }
+  .flow-stage-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage-link {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .model-run > svg {
+    transition: transform 150ms ease-out;
+  }
+  .model-run:hover:not(:disabled) > svg {
+    transform: translateX(2px);
+  }
+  .model-run:active:not(:disabled) > svg {
+    transform: translateX(1px) scale(0.9);
+  }
+}
+</style>
