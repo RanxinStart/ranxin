@@ -15,6 +15,7 @@ import {
   X,
 } from "@lucide/vue";
 import { defaultMossCanvas, type MossCanvasChoice, mossCanvasProtocol } from "@shared/mossCanvas";
+import { splitQwenOutput } from "@shared/qwen-chat";
 import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import ImageClipboardImport from "@/components/base/ImageClipboardImport.vue";
@@ -31,6 +32,7 @@ import {
   type ModelJob,
   readModelJob,
   readWorkflowDefinition,
+  streamModelJob,
   submitModelFile,
   workflowFor,
 } from "@/lib/localModelWorkflow";
@@ -62,6 +64,7 @@ const definition = computed(() =>
 const painting = computed(() => model.value?.runtime === "moss");
 const translating = computed(() => model.value?.runtime === "galtransl");
 const chatting = computed(() => model.value?.runtime === "qwen-chat");
+const thinkingMode = ref(false);
 const textInput = computed(() => painting.value || translating.value || chatting.value);
 const inputText = ref("");
 const chatHistory = ref<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -78,6 +81,7 @@ const inputTooLarge = computed(() => {
     ? new TextEncoder().encode(
         JSON.stringify({
           messages: [...chatHistory.value, { role: "user", content: inputText.value.trim() }],
+          thinking: thinkingMode.value,
         }),
       ).byteLength
     : inputBytes.value;
@@ -157,6 +161,12 @@ const canRun = computed(
     hasInput.value && online.value && chosenCanvasReady.value && !apiError.value && !running.value,
 );
 const job = ref<ModelJob>();
+const liveChat = computed(() => splitQwenOutput(job.value?.partial ?? ""));
+const chatThinking = computed(() =>
+  job.value?.partial !== undefined
+    ? liveChat.value.thinking
+    : ((job.value?.result as { thinking?: string } | undefined)?.thinking ?? ""),
+);
 const jobModel = ref<LocalModel>();
 const running = ref(false);
 const error = ref("");
@@ -322,6 +332,7 @@ async function run(again = false) {
             [
               JSON.stringify({
                 messages: [...chatHistory.value, { role: "user", content: currentText }],
+                thinking: thinkingMode.value,
               }),
             ],
             "chat.json",
@@ -353,9 +364,21 @@ async function run(again = false) {
       if (chatting.value) pendingChat = { id, text: currentText };
     }
     if (!id) return;
+    let streamed: ModelJob | undefined;
+    if (target.runtime === "qwen-chat") {
+      try {
+        streamed = await streamModelJob(target, id, session.signal, (status) => {
+          job.value = status;
+        });
+      } catch {
+        if (session.signal.aborted) return;
+        notice.value = "流式连接中断，继续等待完整结果。";
+      }
+    }
     const expires = Date.now() + (painting.value ? 32 : 20) * 60_000;
     while (!session.signal.aborted && Date.now() < expires) {
-      const status = await readModelJob(target, id, abort());
+      const status = streamed ?? (await readModelJob(target, id, abort()));
+      streamed = undefined;
       if (session.signal.aborted) return;
       job.value = status;
       if (status.status === "completed" || status.status === "failed") {
@@ -558,6 +581,12 @@ watch([format, () => job.value?.id], () => {
               class="min-h-28 w-full flex-1 resize-none bg-transparent px-3 py-3 text-sm leading-7 text-ink outline-none"
               @keydown.enter="runShortcut"
             ></textarea>
+            <label
+              v-if="chatting"
+              class="flex items-center gap-2 border-t border-line px-3 py-2 text-xs text-ink-soft"
+            >
+              <input v-model="thinkingMode" type="checkbox" :disabled="running"> 思考模式
+            </label>
             <footer
               class="flex h-9 shrink-0 items-center justify-between gap-2 border-t border-line px-2 text-[11px] text-ink-soft"
             >
@@ -825,6 +854,16 @@ watch([format, () => job.value?.id], () => {
         </div>
 
         <div class="flow-scroll min-h-0 flex-1 px-3 py-3 @min-[640px]/model-flow:px-4">
+          <details
+            v-if="chatting && chatThinking"
+            open
+            class="mb-3 rounded-xl border border-line bg-paper p-3 text-sm"
+          >
+            <summary class="cursor-pointer text-ink-soft">思考过程</summary>
+            <pre
+              class="mt-2 whitespace-pre-wrap break-words font-sans text-xs leading-6"
+            >{{ chatThinking }}</pre>
+          </details>
           <p
             v-if="previewError"
             role="alert"
@@ -835,7 +874,13 @@ watch([format, () => job.value?.id], () => {
           <LocalModelResultPreview
             :image="png"
             :image-mode="painting"
-            :text="painting ? undefined : output?.text"
+            :text="
+              painting
+                ? undefined
+                : chatting && job?.partial !== undefined
+                  ? liveChat.response || undefined
+                  : output?.text
+            "
             :prose="format === 'text' || format === 'tags'"
             :thinking="!!previewBusy"
             :waiting="readingOutput ? '正在读取输出' : '模型正在处理'"

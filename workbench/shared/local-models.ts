@@ -203,6 +203,7 @@ export function describeModelWorkflow(id: string, inputTypes: readonly string[],
   return {
     id,
     version: 1,
+    ...(chat ? { qwenStreamProtocol: 1 } : {}),
     ...(painting && canvasEnabled ? { canvasProtocol: mossCanvasProtocol } : {}),
     inputTypes,
     maxBytes: painting ? 4096 : translation || chat ? 32 * 1024 : MAX_MODEL_INPUT,

@@ -127,7 +127,7 @@ Windows 桌面版的主窗口有焦点且切换器有可选目标时，按 Alt+T
 
 「模型列表」用于下载与启停服务。「工作流」页展示模型接口的固定处理步骤，可直接选择本地文件并运行。页面与外部客户端共用同一流程和任务队列。WD 推理后会在本机转换分级、普通标签和角色标签，可查看或保存中文标签文本、JSON 或 CSV。JSON 中的 `tag` 保留原始标识，`label` 提供中文名。词典覆盖登记的全部 10,861 个标签，社区译名及许可证见[中文标签数据](server/src/modules/local-models/data/README.md)。
 
-Qwen3 1.7B 使用 Bun 和已有本机 llama.cpp 绑定运行，支持 CPU 和 CUDA，不需要另外启动推理服务。工作流中的对话上下文仅保留在当前窗口，可通过「新对话」清空；关闭或切换模型会清空。输入与历史合计限 3072 token，回复最多 1023 token。接口除 `text/plain` 单次输入外，也接受 `application/json`，格式为 `{"messages":[{"role":"user","content":"你好"}]}`；多轮消息必须从 user 开始并在 user 与 assistant 间交替，以 user 结尾。结果的 `response` 字段是回复文本。
+Qwen3 1.7B 使用 Bun 和已有本机 llama.cpp 绑定运行，支持 CPU 和 CUDA，不需要另外启动推理服务。工作流支持流式显示和思考模式开关；思考模式会消耗输出 token，思考内容和最终回答分开显示。对话上下文仅保留在当前窗口，可通过「新对话」清空；关闭或切换模型会清空，历史只保留最终回答。输入与历史合计限 3072 token，思考和回复共用最多 1023 个输出 token。接口除 `text/plain` 单次输入外，也接受 `application/json`，格式为 `{"thinking":true,"messages":[{"role":"user","content":"你好"}]}`；`thinking` 缺省为 false，多轮消息必须从 user 开始并在 user 与 assistant 间交替，以 user 结尾。提交任务后可通过 `GET /workflow/jobs/{id}/events` 订阅 SSE 实时快照，断线后可重新订阅或查询任务；完成结果的 `response` 是回复文本，思考模式另外提供 `thinking`。
 
 在桌面「更多 App」打开「本地模型」。右上角齿轮直达模型目录设置。默认目录为仓库根目录下的 `.local/local-models`，一键下载默认按 `<模型 ID>` 存放。目录结构可直接识别，权重旁无需标记文件。
 

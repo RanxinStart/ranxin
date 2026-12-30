@@ -18,8 +18,51 @@ export type ModelJob = {
   status: "queued" | "running" | "completed" | "failed";
   result?: unknown;
   output?: WorkflowOutput;
+  partial?: string;
   error?: string;
 };
+
+export function streamModelJob(
+  model: LocalModel,
+  id: string,
+  signal: AbortSignal,
+  onUpdate: (job: ModelJob) => void,
+): Promise<ModelJob> {
+  return new Promise((resolve, reject) => {
+    const source = new EventSource(
+      `${endpoint(model)}/workflow/jobs/${encodeURIComponent(id)}/events`,
+    );
+    const close = () => {
+      source.close();
+      signal.removeEventListener("abort", abort);
+    };
+    const abort = () => {
+      close();
+      reject(new DOMException("已取消", "AbortError"));
+    };
+    if (signal.aborted) return abort();
+    signal.addEventListener("abort", abort, { once: true });
+    source.onmessage = (event) => {
+      try {
+        const job = JSON.parse(event.data) as ModelJob;
+        if (job.id !== id || !["queued", "running", "completed", "failed"].includes(job.status))
+          throw new Error("无效的任务状态");
+        onUpdate(job);
+        if (job.status === "completed" || job.status === "failed") {
+          close();
+          resolve(job);
+        }
+      } catch (error) {
+        close();
+        reject(error);
+      }
+    };
+    source.onerror = () => {
+      close();
+      reject(new Error("流式连接中断"));
+    };
+  });
+}
 
 async function jsonResponse(response: Response) {
   const data = await response.json().catch(() => null);
@@ -48,6 +91,8 @@ export async function readWorkflowDefinition(
   ) {
     throw new Error("当前模型服务未提供兼容的工作流接口。");
   }
+  if (model.runtime === "qwen-chat" && data.qwenStreamProtocol !== 1)
+    throw new Error("模型服务版本较旧，请停止后重新启动 Qwen 模型服务。");
   return data;
 }
 

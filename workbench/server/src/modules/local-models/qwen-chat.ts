@@ -1,4 +1,5 @@
 import { getLlama, LlamaCompletion, LlamaLogLevel } from "node-llama-cpp";
+import { splitQwenOutput } from "../../../../shared/qwen-chat.ts";
 
 export function readChatMessages(bytes: Uint8Array, contentType: string) {
   const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -40,12 +41,27 @@ export async function createQwenChat(modelPath: string, cuda: boolean, threads: 
     const context = await model.createContext({ contextSize: 4096, sequences: 1, threads });
     const sequence = context.getSequence();
     const completion = new LlamaCompletion({ contextSequence: sequence });
-    const suffix = model.tokenize("<|im_start|>assistant\n<think>\n\n</think>\n\n", true);
     const end = model.tokenize("<|im_end|>\n", true);
     const stops = ["<|im_end|>", "<|im_start|>"].map((marker) => model.tokenize(marker, true));
     return {
-      async infer(bytes: Uint8Array, contentType: string) {
+      async infer(
+        bytes: Uint8Array,
+        contentType: string,
+        _canvas?: unknown,
+        onChunk?: (text: string) => void,
+      ) {
         const messages = readChatMessages(bytes, contentType);
+        const options =
+          contentType === "application/json" ? JSON.parse(new TextDecoder().decode(bytes)) : {};
+        if (options.thinking !== undefined && typeof options.thinking !== "boolean")
+          throw new Error("思考模式参数无效");
+        const thinking = options.thinking === true;
+        const suffix = model.tokenize(
+          thinking
+            ? "<|im_start|>assistant\n<think>\n"
+            : "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+          true,
+        );
         const prompt = messages
           .flatMap(({ role, content }) => [
             ...model.tokenize(`<|im_start|>${role}\n`, true),
@@ -55,17 +71,23 @@ export async function createQwenChat(modelPath: string, cuda: boolean, threads: 
           .concat(suffix);
         if (prompt.length > 3072) throw new RangeError("输入过长，请缩短后重试");
         await sequence.clearHistory();
+        if (thinking) onChunk?.("<think>\n");
         const { response } = await completion.generateCompletionWithMeta(prompt, {
-          temperature: 0.7,
-          topP: 0.8,
+          temperature: thinking ? 0.6 : 0.7,
+          topP: thinking ? 0.95 : 0.8,
           topK: 20,
           maxTokens: 1023,
+          onTextChunk: (text) => onChunk?.(text),
           customStopTriggers: stops,
           disableContextShift: true,
           signal: AbortSignal.timeout(300_000),
         });
-        if (!response.trim()) throw new Error("模型未返回文本");
-        return { response: response.trim() };
+        const result = splitQwenOutput(thinking ? `<think>\n${response}` : response);
+        if (!result.response.trim()) throw new Error("模型未生成最终回复，请缩短问题后重试");
+        return {
+          response: result.response.trim(),
+          ...(thinking ? { thinking: result.thinking } : {}),
+        };
       },
       close: () => llama.dispose(),
     };

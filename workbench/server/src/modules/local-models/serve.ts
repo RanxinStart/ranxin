@@ -20,11 +20,16 @@ import { defaultModelRoot, inspectModel } from "./mod.ts";
 import { createModelWorkflow } from "./workflow.ts";
 
 type Job =
-  | { id: string; status: "queued" | "running" }
+  | { id: string; status: "queued" | "running"; partial?: string }
   | { id: string; status: "completed"; result: unknown }
-  | { id: string; status: "failed"; error: string };
+  | { id: string; status: "failed"; error: string; partial?: string };
 
-type Infer = (image: Uint8Array, contentType: string, canvas?: MossCanvasSize) => Promise<unknown>;
+type Infer = (
+  image: Uint8Array,
+  contentType: string,
+  canvas?: MossCanvasSize,
+  onChunk?: (text: string) => void,
+) => Promise<unknown>;
 const mediaTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const browserOrigins = new Set([DESKTOP_ORIGIN, DEV_UI_ORIGIN, DEV_API_ORIGIN]);
 const queueLimit = 8;
@@ -76,6 +81,11 @@ export function startModelServer(
   const canSetCanvas = modelId === "moss-image-sft" && provider !== "external";
   const workflow = createModelWorkflow(modelId, inputTypes, chineseTags, canSetCanvas);
   const jobs = new Map<string, Job>();
+  const subscribers = new Map<string, Set<(job: Job) => void>>();
+  function update(job: Job) {
+    jobs.set(job.id, job);
+    for (const send of subscribers.get(job.id) ?? []) send(job);
+  }
   const finished: string[] = [];
   let pending = 0;
   let tail = Promise.resolve();
@@ -109,6 +119,60 @@ export function startModelServer(
       }
       if (req.method === "GET" && jobCollection) {
         return reply([...jobs.values()].reverse().map(({ id, status }) => ({ id, status })));
+      }
+      const streamId = /^\/workflow\/jobs\/([\da-f-]+)\/events$/.exec(url.pathname)?.[1];
+      if (req.method === "GET" && streamId && modelId === "qwen3-1-7b-q4-k-m") {
+        const initial = jobs.get(streamId);
+        if (!initial) return reply({ error: "任务不存在或结果已过期" }, 404);
+        const listeners = subscribers.get(streamId) ?? new Set<(job: Job) => void>();
+        if (listeners.size >= 8) return reply({ error: "订阅数量已达上限" }, 429);
+        subscribers.set(streamId, listeners);
+        let send: (job: Job) => void;
+        let cleanup = () => {};
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            let closed = false;
+            let heartbeat: ReturnType<typeof setInterval> | undefined;
+            cleanup = () => {
+              if (closed) return;
+              closed = true;
+              if (heartbeat) clearInterval(heartbeat);
+              listeners.delete(send);
+              if (!listeners.size) subscribers.delete(streamId);
+              req.signal.removeEventListener("abort", cleanup);
+              try {
+                controller.close();
+              } catch {}
+            };
+            send = (job) => {
+              if (closed) return;
+              try {
+                controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(job)}\n\n`));
+              } catch {
+                cleanup();
+                return;
+              }
+              if (job.status === "completed" || job.status === "failed") cleanup();
+            };
+            listeners.add(send);
+            req.signal.addEventListener("abort", cleanup, { once: true });
+            send(initial);
+            if (!closed)
+              heartbeat = setInterval(() => {
+                try {
+                  controller.enqueue(new TextEncoder().encode(": keepalive\n\n"));
+                } catch {
+                  cleanup();
+                }
+              }, 5000);
+          },
+          cancel() {
+            cleanup();
+          },
+        });
+        headers.set("Content-Type", "text/event-stream; charset=utf-8");
+        headers.set("X-Accel-Buffering", "no");
+        return new Response(stream, { headers });
       }
       const jobId = /^(?:\/workflow)?\/jobs\/([\da-f-]+)$/.exec(url.pathname)?.[1];
       if (req.method === "GET" && jobId) {
@@ -181,26 +245,33 @@ export function startModelServer(
         );
       }
       const id = crypto.randomUUID();
-      jobs.set(id, { id, status: "queued" });
+      update({ id, status: "queued" });
       tail = tail.then(async () => {
         let permit = false;
+        let partial = "";
         try {
           permit = gate ? await gate.enter() : true;
           if (!permit) {
-            jobs.set(id, {
+            update({
               id,
               status: "failed",
               error: "资源等待超时或服务已停止，请查看资源监控后重试",
             });
             return;
           }
-          jobs.set(id, { id, status: "running" });
-          const result = workflow.complete(await infer(image, contentType, canvas));
-          jobs.set(id, { id, status: "completed", result });
+          update({ id, status: "running" });
+          const result = workflow.complete(
+            await infer(image, contentType, canvas, (chunk) => {
+              partial += chunk;
+              update({ id, status: "running", partial });
+            }),
+          );
+          update({ id, status: "completed", result });
         } catch (cause) {
-          jobs.set(id, {
+          update({
             id,
             status: "failed",
+            ...(partial ? { partial } : {}),
             error:
               modelId === "moss-image-sft"
                 ? "生图失败，请检查运行环境、可用显存与 30 分钟超时限制"

@@ -1,7 +1,49 @@
 import { expect, test } from "bun:test";
 import { LOCAL_MODELS } from "../../shared/local-models.ts";
 import { modelResultName } from "../src/components/local-models/modelResult.ts";
-import { workflowFor } from "../src/lib/localModelWorkflow.ts";
+import { streamModelJob, workflowFor } from "../src/lib/localModelWorkflow.ts";
+
+test("对话流逐条更新并在结束或取消时关闭连接", async () => {
+  const model = LOCAL_MODELS.find((item) => item.runtime === "qwen-chat");
+  if (!model) throw new Error("Qwen model missing");
+  const original = globalThis.EventSource;
+  let current: FakeEventSource;
+  class FakeEventSource {
+    onmessage?: (event: { data: string }) => void;
+    onerror?: () => void;
+    closed = false;
+    constructor(readonly url: string) {
+      current = this;
+    }
+    close() {
+      this.closed = true;
+    }
+    send(value: unknown) {
+      this.onmessage?.({ data: JSON.stringify(value) });
+    }
+  }
+  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+  try {
+    const received: string[] = [];
+    const abort = new AbortController();
+    const done = streamModelJob(model, "abc", abort.signal, (job) =>
+      received.push(job.partial ?? job.status),
+    );
+    current!.send({ id: "abc", status: "running", partial: "你" });
+    current!.send({ id: "abc", status: "running", partial: "你好" });
+    current!.send({ id: "abc", status: "completed", result: { response: "你好" } });
+    expect((await done).status).toBe("completed");
+    expect(received).toEqual(["你", "你好", "completed"]);
+    expect(current!.closed).toBe(true);
+    const cancel = new AbortController();
+    const pending = streamModelJob(model, "abc", cancel.signal, () => {});
+    cancel.abort();
+    await expect(pending).rejects.toThrow();
+    expect(current!.closed).toBe(true);
+  } finally {
+    globalThis.EventSource = original;
+  }
+});
 
 test("the UI reads the same fixed endpoint contract as the model service", () => {
   const model = LOCAL_MODELS.find(({ runtime }) => runtime === "wd-tagger");
