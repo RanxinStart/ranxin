@@ -31,12 +31,16 @@ export interface RuleCatalog {
   readGraph?: RuleReadEdge[];
 }
 
+export type RuleReadEdgeKind = "required" | "conditional" | "reference" | "navigation" | "link";
+
 export interface RuleReadEdge {
   from: string;
   to: string;
   label: string;
   anchor: string;
   context: string;
+  kind?: RuleReadEdgeKind;
+  excerpt?: string;
 }
 
 export interface RuleVisualItem {
