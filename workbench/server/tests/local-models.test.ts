@@ -7,12 +7,101 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { LOCAL_MODELS, type ModelDownload } from "../../shared/local-models.ts";
+import { isPreferenceValue, modelModeKey } from "../../shared/preferences.ts";
 import dictionary from "../src/modules/local-models/data/wd-tags-zh.json";
 import { downloadModel } from "../src/modules/local-models/download.ts";
 import { translationPrefix } from "../src/modules/local-models/galtransl.ts";
 import { createModelLifecycle } from "../src/modules/local-models/lifecycle.ts";
 import { inspectModel, localModelRoutes } from "../src/modules/local-models/mod.ts";
+import { blocked, createScheduler, parseGpu } from "../src/modules/local-models/resources.ts";
 import { startModelServer } from "../src/modules/local-models/serve.ts";
+
+test("performance profiles validate preferences and separate GPU and RAM pressure", () => {
+  const gpu = parseGpu("RTX 3080, 15, 12288, 6500, 110.2, 54");
+  expect(gpu?.temperature).toBe(54);
+  expect(parseGpu("unavailable")).toBeNull();
+  expect(parseGpu("GPU, 10, 9000, 123, [N/A], [N/A]")?.power).toBeNull();
+  const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
+  if (!model) throw Error("missing MOSS");
+  const sample = { gpu, at: 1, ram: 65000, free: 18000, cpu: 11, cores: 20 };
+  const request = {
+    model,
+    gpu: true,
+    task: { model: model.name, phase: "infer" as const, mode: "balanced" as const, since: 1 },
+  };
+  expect(blocked(request, sample)).toBeUndefined();
+  expect(blocked({ ...request, task: { ...request.task, mode: "background" } }, sample)).toContain(
+    "显存",
+  );
+  expect(blocked(request, { ...sample, free: 8000 })).toContain("内存");
+  expect(blocked(request, { ...sample, cpu: 99 })).toContain("负载");
+  expect(
+    blocked({ ...request, task: { ...request.task, mode: "full" } }, { ...sample, cpu: 99 }),
+  ).toBeUndefined();
+  for (const mode of ["background", "balanced", "full"])
+    expect(isPreferenceValue(modelModeKey, mode)).toBe(true);
+  expect(isPreferenceValue(modelModeKey, "other")).toBe(false);
+});
+test("managed jobs share a permit, report progress and release on stop", async () => {
+  const scheduler = createScheduler(async () => ({
+    at: Date.now(),
+    cpu: 1,
+    cores: 20,
+    free: 20000,
+    ram: 64000,
+    gpu: null,
+  }));
+  const granted: string[] = [];
+  const model = LOCAL_MODELS[0];
+  if (!model) throw Error("missing model");
+  for (const id of ["one", "two", "three"])
+    scheduler.enqueue({
+      id,
+      model,
+      gpu: false,
+      task: { model: id, mode: "balanced", phase: "infer", since: Date.now() },
+      reply: (ok) => {
+        if (ok) granted.push(id);
+      },
+    });
+  await Bun.sleep(5);
+  expect(granted).toEqual(["one"]);
+  scheduler.step("one", 12, 50);
+  expect(scheduler.snapshot().active?.step).toBe(12);
+  scheduler.release("two");
+  scheduler.release("one");
+  await Bun.sleep(5);
+  expect(granted).toEqual(["one", "three"]);
+  scheduler.release("three");
+  expect(scheduler.snapshot().active).toBeUndefined();
+});
+test("resource gate denies a timed out request and lets a runnable job through", async () => {
+  const model = LOCAL_MODELS[0];
+  if (!model) throw Error("missing model");
+  const scheduler = createScheduler(
+    async () => ({
+      at: Date.now(),
+      cpu: 98,
+      cores: 20,
+      free: 20000,
+      ram: 64000,
+      gpu: null,
+    }),
+    0,
+  );
+  const results: boolean[] = [];
+  for (const mode of ["background", "full"] as const)
+    scheduler.enqueue({
+      id: mode,
+      model,
+      gpu: false,
+      task: { model: mode, mode, phase: "load", since: 0 },
+      reply: (ok) => results.push(ok),
+    });
+  await Bun.sleep(5);
+  expect(results).toEqual([false, true]);
+  scheduler.release("full");
+});
 
 test("MOSS accepts bounded prompts and serves a single PNG result", async () => {
   const model = LOCAL_MODELS.find((m) => m.runtime === "moss");

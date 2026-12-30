@@ -14,6 +14,7 @@ export async function createTranslator(
   modelPath: string,
   cuda: boolean,
   profile: LocalModel["translationProfile"],
+  policy = { threads: 10, vram: 3072 },
 ) {
   const sakura = profile === "sakura-v2-beta1";
   const contextSize = 4096;
@@ -30,7 +31,7 @@ export async function createTranslator(
     // Budget 180 MiB per layer, with extra headroom on 12 GiB desktop cards.
     const maxLayers =
       cuda && sakura
-        ? Math.max(1, Math.floor(((await llama.getVramState()).free / 2 ** 20 - 4096) / 360))
+        ? Math.max(1, Math.floor(((await llama.getVramState()).free / 2 ** 20 - policy.vram) / 360))
         : undefined;
     const model = await llama.loadModel({
       modelPath,
@@ -44,7 +45,7 @@ export async function createTranslator(
       contextSize,
       sequences: 1,
       batchSize: sakura ? 128 : undefined,
-      threads: sakura && cuda ? 6 : undefined,
+      threads: policy.threads,
     });
     const sequence = context.getSequence();
     const completion = new LlamaCompletion({ contextSequence: sequence });

@@ -61,6 +61,11 @@ const routes: RouteRecordRaw[] = [
   { path: "/health", name: "health", component: () => import("@/views/MapView.vue") },
   { path: "/studio", name: "workbench", components: { catalog: WorkbenchView } },
   {
+    path: "/resource-monitor",
+    name: "resource-monitor",
+    component: () => import("@/views/ResourceMonitorView.vue"),
+  },
+  {
     path: "/local-models",
     name: "local-models",
     component: () => import("@/views/LocalModelsView.vue"),

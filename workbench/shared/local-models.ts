@@ -139,7 +139,26 @@ export type ModelDownload = {
   file?: string;
   error?: string;
 };
+export const performanceModes = {
+  background: { label:"后台", threads:6, vram:4096, ram:6144, duty:60, priority:19 },
+  balanced: { label:"均衡", threads:10, vram:3072, ram:4096, duty:80, priority:10 },
+  full: { label:"全速", threads:16, vram:1536, ram:2048, duty:100, priority:0 },
+} as const;
+export type PerformanceMode = keyof typeof performanceModes;
+export function isPerformanceMode(value:unknown):value is PerformanceMode {
+  return typeof value==="string" && Object.hasOwn(performanceModes,value);
+}
+export type MachineSample = {
+  at:number; cpu:number|null; cores:number; ram:number; free:number;
+  gpu:{name:string; load:number; memory:number; free:number; power:number|null; temperature:number|null}|null;
+};
+export type ResourceTask = {
+  model:string; mode:PerformanceMode; phase:"load"|"infer"; since:number; reason?:string;
+  step?:number; steps?:number;
+};
+export type ResourceReport = MachineSample & { active?:ResourceTask; waiting:ResourceTask[] };
 export type ModelServiceStatus = {
+  mode?:PerformanceMode;
   state: "stopped" | "starting" | "ready" | "stopping" | "failed";
   instance?: string;
   error?: string;

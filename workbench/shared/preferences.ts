@@ -17,6 +17,7 @@ const appPaths = new Set([
   "/text",
   "/settings",
   "/local-models",
+  "/resource-monitor",
   "/skill-library",
   "/automation",
   "/component-lab",
@@ -132,9 +133,11 @@ function yandeSave(value: string) {
   } catch { return false; }
 }
 
+export const modelModeKey = "ranxin:local-models:mode:1";
 export const localModelFolderKey = "ranxin:local-models:folder:1";
 
 const validators = {
+  [modelModeKey]: oneOf("background","balanced","full"),
   [localModelFolderKey]: (value: string) => value === "" || (
     !/[\x00-\x1f]/.test(value) &&
     /^(?:[a-z]:[\\/]|\/(?!\/))/i.test(value)

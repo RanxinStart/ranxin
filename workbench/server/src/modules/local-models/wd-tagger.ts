@@ -19,11 +19,12 @@ async function readTags(directory: string): Promise<Tag[]> {
   });
 }
 
-export async function createWdTagger(directory: string, provider: "cpu" | "dml") {
+export async function createWdTagger(directory: string, provider: "cpu" | "dml", threads = 10) {
   const tags = await readTags(directory);
   const session = await InferenceSession.create(join(directory, "model.onnx"), {
     executionProviders: [provider],
     executionMode: "sequential",
+    intraOpNumThreads: threads,
     enableMemPattern: provider === "cpu",
   });
   const input = session.inputNames[0];

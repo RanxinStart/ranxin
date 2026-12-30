@@ -1,10 +1,14 @@
 import { spawn } from "node:child_process";
+import { setPriority } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import {
+  isPerformanceMode,
   LOCAL_MODELS,
   MAX_MODEL_INPUT,
   MODEL_API_PROTOCOL,
+  performanceModes,
   type WorkflowFormat,
 } from "../../../../shared/local-models.ts";
 import { DESKTOP_ORIGIN, DEV_API_ORIGIN, DEV_UI_ORIGIN } from "../../../../shared/ports.ts";
@@ -66,6 +70,7 @@ export function startModelServer(
   inputTypes: readonly string[] = [...mediaTypes],
   provider?: string,
   chineseTags = false,
+  gate?: { enter: () => Promise<boolean>; leave: () => void },
 ) {
   const workflow = createModelWorkflow(modelId, inputTypes, chineseTags);
   const jobs = new Map<string, Job>();
@@ -165,8 +170,18 @@ export function startModelServer(
       const id = crypto.randomUUID();
       jobs.set(id, { id, status: "queued" });
       tail = tail.then(async () => {
-        jobs.set(id, { id, status: "running" });
+        let permit = false;
         try {
+          permit = gate ? await gate.enter() : true;
+          if (!permit) {
+            jobs.set(id, {
+              id,
+              status: "failed",
+              error: "资源等待超时或服务已停止，请查看资源监控后重试",
+            });
+            return;
+          }
+          jobs.set(id, { id, status: "running" });
           const result = workflow.complete(await infer(image, contentType));
           jobs.set(id, { id, status: "completed", result });
         } catch (cause) {
@@ -181,6 +196,7 @@ export function startModelServer(
                   : "推理适配器失败、超时或返回了无效结果",
           });
         } finally {
+          if (permit) gate?.leave();
           pending--;
           finished.push(id);
           const expired =
@@ -221,6 +237,17 @@ async function runService() {
     );
   }
   const managed = mode === "--managed";
+  const controlled = managed && isPerformanceMode(rest[0]);
+  const profile = performanceModes[managed && isPerformanceMode(rest[0]) ? rest[0] : "balanced"];
+  if (managed) setPriority(0, profile.priority);
+  let respond: ((ok: boolean) => void) | undefined;
+  function request(phase: "load" | "infer") {
+    if (process.stdin.readableEnded || closing) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      respond = resolve;
+      console.log("REQUEST " + phase);
+    });
+  }
   const cuda =
     (model.runtime === "moss" || model.runtime === "galtransl") &&
     (managed ? providerOrFirstArg === "cuda" : mode === "--cuda");
@@ -245,7 +272,18 @@ async function runService() {
   process.once("SIGINT", () => void shutdown());
   process.once("SIGTERM", () => void shutdown());
   if (managed) {
-    process.stdin.once("end", () => void shutdown());
+    if (controlled) {
+      const input = createInterface({ input: process.stdin });
+      input.on("line", (line) => {
+        if (line !== "GO" && line !== "WAIT_FAILED") return;
+        respond?.(line === "GO");
+        respond = undefined;
+      });
+    }
+    process.stdin.once("end", () => {
+      respond?.(false);
+      void shutdown();
+    });
     process.stdin.resume();
   }
   const { directory, files } = await inspectModel(
@@ -254,9 +292,11 @@ async function runService() {
   );
   if (!files.every((file) => file.present)) throw new Error(`模型文件缺失或大小不符：${directory}`);
   await checkWeights(model, directory);
+  if (controlled && !(await request("load")))
+    throw new Error("资源等待超时或服务已停止，请查看资源监控");
   const moss =
     model.runtime === "moss" && !external
-      ? await (await import("./moss.ts")).createMoss(directory)
+      ? await (await import("./moss.ts")).createMoss(directory, profile)
       : undefined;
   const weight = model.files[0];
   if (!weight) throw new Error("模型未登记权重文件");
@@ -268,8 +308,13 @@ async function runService() {
             join(directory, weight.name),
             cuda,
             model.translationProfile,
+            profile,
           )
-        : await (await import("./wd-tagger.ts")).createWdTagger(directory, provider)));
+        : await (await import("./wd-tagger.ts")).createWdTagger(
+            directory,
+            provider,
+            profile.threads,
+          )));
   if (closing) {
     await runtime?.close();
     return;
@@ -308,6 +353,9 @@ async function runService() {
       model.inputTypes,
       external ? "external" : cuda || moss ? "cuda" : provider,
       !external && model.runtime === "wd-tagger",
+      controlled
+        ? { enter: () => request("infer"), leave: () => console.log("RELEASE") }
+        : undefined,
     );
     close = async () => {
       await server.drain();

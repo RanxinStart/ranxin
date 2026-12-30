@@ -15,6 +15,7 @@ import {
   Flower2,
   FolderOpen,
   GalleryHorizontalEnd,
+  Gauge,
   Gem,
   GitBranch,
   Globe2,
@@ -42,6 +43,13 @@ export type DesktopApp = {
 type RegisteredApp = DesktopApp & ({ path: "/studio" } | { compactSize: WindowSize });
 
 export const desktopApps = [
+  {
+    path: "/resource-monitor",
+    label: "资源监控",
+    icon: Gauge,
+    colors: "from-[#12a589] to-[#135c78]",
+    compactSize: { w: 800, h: 600 },
+  },
   {
     path: "/local-models",
     label: "本地模型",
@@ -188,6 +196,7 @@ export const groups = [
     paths: [
       "/services",
       "/local-models",
+      "/resource-monitor",
       "/git",
       "/baselines",
       "/jobs",

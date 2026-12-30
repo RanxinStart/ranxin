@@ -11,7 +11,7 @@ import {
   HardDrive,
   Settings,
 } from "@lucide/vue";
-import { localModelFolderKey } from "@shared/preferences";
+import { localModelFolderKey, modelModeKey } from "@shared/preferences";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppSelect from "@/components/base/AppSelect.vue";
@@ -28,10 +28,17 @@ import {
   MODEL_API_PROTOCOL,
   type ModelDownload,
   modelDownloadActive,
+  type PerformanceMode,
+  performanceModes,
 } from "../../../shared/local-models";
 
 const root = ref("");
 const folder = usePreference(localModelFolderKey, "");
+const mode = usePreference<PerformanceMode>(modelModeKey, "balanced");
+const modeOptions = (Object.keys(performanceModes) as PerformanceMode[]).map((value) => ({
+  value,
+  label: performanceModes[value].label + "模式",
+}));
 const requestWindow = useWindowCommands();
 const inventory = ref<LocalModelStatus[]>([]);
 const online = ref<Record<string, number>>({});
@@ -92,7 +99,11 @@ async function refresh(directory?: string, action?: Action, quiet = false) {
         : {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Ranxin-Action": "local-models" },
-            body: JSON.stringify({ root: directory, ...action }),
+            body: JSON.stringify({
+              root: directory,
+              ...action,
+              mode: action && "start" in action ? mode.value : undefined,
+            }),
           },
     );
     const data = await res.json();
@@ -343,11 +354,23 @@ const serviceLabel = computed(() =>
   <AppWorkspace label="本地模型" :scroll="false">
     <template #toolbar>
       <div class="flex w-full min-w-0 items-center justify-between gap-2">
-        <span class="flex min-w-0 items-center gap-2 text-xs font-medium text-ink-soft">
+        <span
+          class="hidden min-w-0 items-center gap-2 text-xs font-medium text-ink-soft @min-[600px]/app:flex"
+        >
           <Cpu :size="15" class="shrink-0" aria-hidden="true" />
           <span class="truncate">模型管理</span>
         </span>
-        <div class="flex shrink-0 items-center gap-1">
+        <div class="flex min-w-0 flex-wrap items-center gap-1">
+          <div class="w-28" title="所有模型在下次启动时使用所选模式">
+            <AppSelect v-model="mode" label="性能模式，重启模型服务后生效" :options="modeOptions" />
+          </div>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            @click="requestWindow({ type: 'open', target: { path: '/resource-monitor' } })"
+          >
+            <Activity :size="15" aria-hidden="true" />查看监控
+          </AppButton>
           <AppButton
             size="sm"
             variant="ghost"
@@ -681,7 +704,15 @@ const serviceLabel = computed(() =>
                   :class="modelOnline ? 'bg-accent' : 'bg-line'"
                   aria-hidden="true"
                 ></span>
-                <span class="truncate" :title="serviceLabel">{{ serviceLabel }}</span>
+                <span class="truncate" :title="serviceLabel"
+                  >{{ serviceLabel }}{{
+                    service?.mode
+                      ? " · " +
+                        performanceModes[service.mode].label +
+                        (service.mode !== mode ? "（重启生效）" : "")
+                      : ""
+                  }}</span
+                >
               </span>
             </header>
             <div

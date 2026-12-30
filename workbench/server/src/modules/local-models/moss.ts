@@ -2,6 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { LOCAL_MODELS } from "../../../../shared/local-models.ts";
@@ -14,7 +15,10 @@ const archive = LOCAL_MODELS.find((model) => model.runtime === "moss")?.files.fi
 );
 
 // Called only after serve.ts has verified all five pinned downloads.
-export async function createMoss(directory: string) {
+export async function createMoss(
+  directory: string,
+  profile = { threads: 10, vram: 3072, duty: 80, priority: 10 },
+) {
   if (!archive || process.platform !== "win32" || process.arch !== "x64")
     throw new Error("MOSS 需要 Windows x64 CUDA 12 环境");
   const lib = await mkdtemp(join(tmpdir(), "ranxin-moss-"));
@@ -22,17 +26,28 @@ export async function createMoss(directory: string) {
   const output = join(lib, "image.png");
   function execute(input?: Uint8Array) {
     return new Promise<void>((resolve, reject) => {
-      const child = spawn(process.execPath, [worker, lib, directory, ...(input ? [output] : [])], {
-        windowsHide: true,
-        stdio: ["pipe", "ignore", "ignore"],
-        timeout: input ? 30 * 60_000 : 60_000,
-        killSignal: "SIGKILL",
-        env: {
-          ...process.env,
-          PATH: [lib, process.env.CUDA_PATH && join(process.env.CUDA_PATH, "bin"), process.env.PATH]
-            .filter(Boolean)
-            .join(";"),
+      const child = spawn(
+        process.execPath,
+        [worker, lib, directory, ...(input ? [output, JSON.stringify(profile)] : [])],
+        {
+          windowsHide: true,
+          stdio: ["pipe", "pipe", "ignore"],
+          timeout: input ? 30 * 60_000 : 60_000,
+          killSignal: "SIGKILL",
+          env: {
+            ...process.env,
+            PATH: [
+              lib,
+              process.env.CUDA_PATH && join(process.env.CUDA_PATH, "bin"),
+              process.env.PATH,
+            ]
+              .filter(Boolean)
+              .join(";"),
+          },
         },
+      );
+      createInterface({ input: child.stdout }).on("line", (line) => {
+        if (/^STEP \d+ \d+$/.test(line)) console.log(line);
       });
       child.stdin.on("error", () => {});
       child.stdin.end(input);

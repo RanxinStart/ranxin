@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
+  isPerformanceMode,
   LOCAL_MODELS,
   type LocalModel,
   type ModelDownload,
@@ -11,6 +12,7 @@ import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 import { loadRuntimeProfile } from "./deploy.ts";
 import { downloadModel, fileInfo } from "./download.ts";
 import { createModelLifecycle } from "./lifecycle.ts";
+import { resources } from "./resources.ts";
 
 export function defaultModelRoot(repositoryRoot: string) {
   return resolve(repositoryRoot, ".local", "local-models");
@@ -89,6 +91,14 @@ export function localModelRoutes(
   return [
     {
       method: "GET",
+      segments: ["api", "local-models", "resources"],
+      async handler({ req }) {
+        assertLocalOrigin(req);
+        return jsonResult({ ...(await resources()), ...lifecycle.snapshot() });
+      },
+    },
+    {
+      method: "GET",
       segments: ["api", "local-models"],
       async handler({ req }) {
         assertLocalOrigin(req);
@@ -156,6 +166,7 @@ export function localModelRoutes(
           stop?: unknown;
           instance?: unknown;
           provider?: unknown;
+          mode?: unknown;
         } | null;
         if (!isLocalFolder(body?.root)) throw new AppError(400, "请选择本机文件夹");
         const root = normalize(body.root);
@@ -173,6 +184,8 @@ export function localModelRoutes(
           if (body.stop !== undefined) {
             status.service = lifecycle.stop(model.id, body.instance);
           } else if (body.start !== undefined) {
+            if (body.mode !== undefined && !isPerformanceMode(body.mode))
+              throw new AppError(400, "不支持的性能模式");
             if (!status.runtimeAvailable) throw new AppError(409, "请先部署已登记的适配器");
             if (active?.key === key || !status.files.every(({ present }) => present)) {
               throw new AppError(409, "模型文件尚未就绪");
@@ -192,6 +205,7 @@ export function localModelRoutes(
               model,
               root,
               body.provider === "cuda" ? "cuda" : body.provider === "dml" ? "dml" : "cpu",
+              body.mode ?? "balanced",
             );
           } else if (body.cancel !== undefined) {
             if (active?.key !== key || !status.download)
