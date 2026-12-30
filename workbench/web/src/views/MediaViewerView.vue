@@ -13,14 +13,19 @@ import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useMediaHistory } from "@/lib/mediaHistory";
-import { forgetMediaWindow, mediaFor } from "@/lib/mediaViewer";
+import { forgetMediaWindow, mediaFor, modelImagePreview } from "@/lib/mediaViewer";
 
 const isVideo = useRoute().path === "/video";
 const label = isVideo ? "视频播放器" : "图片查看器";
 const kind = isVideo ? "video" : "image";
 const artifact = mediaFor(kind);
 const { history, remember } = useMediaHistory(kind);
-const mediaUrl = computed(() => (isVideo ? artifact.value?.fileUrl : artifact.value?.previewUrl));
+const generated = computed(() => (isVideo ? undefined : modelImagePreview.value));
+const hasMedia = computed(() => !!artifact.value || !!generated.value);
+const title = computed(() => artifact.value?.title ?? generated.value?.filename);
+const mediaUrl = computed(() =>
+  isVideo ? artifact.value?.fileUrl : (generated.value?.objectUrl ?? artifact.value?.previewUrl),
+);
 const requestWindow = useWindowCommands();
 const video = ref<HTMLVideoElement>();
 const visible = inject<Ref<boolean>>("v5WindowVisible", ref(true));
@@ -150,7 +155,7 @@ function retry() {
   attempt.value++;
 }
 
-watch(artifact, () => {
+watch([artifact, generated], () => {
   pause();
   showSource.value = false;
   copyError.value = false;
@@ -197,10 +202,10 @@ const status = computed(() => {
   <AppWorkspace :label="label" :scroll="false">
     <template #toolbar>
       <component :is="isVideo ? Film : Image" :size="16" aria-hidden="true" />
-      <span class="min-w-12 flex-1 truncate text-sm font-medium" :title="artifact?.title">
-        {{ artifact?.title || label }}
+      <span class="min-w-12 flex-1 truncate text-sm font-medium" :title="title">
+        {{ title || label }}
       </span>
-      <AppButton v-if="artifact" variant="ghost" size="sm" @click="showHistory"
+      <AppButton v-if="hasMedia" variant="ghost" size="sm" @click="showHistory"
         ><History :size="14" />最近记录</AppButton
       >
       <fieldset v-if="artifact?.kind === 'svg'" class="segmented">
@@ -267,9 +272,9 @@ const status = computed(() => {
         </button>
       </div>
       <a
-        v-if="artifact?.fileUrl"
-        :href="artifact.fileUrl"
-        download
+        v-if="artifact?.fileUrl || generated"
+        :href="artifact?.fileUrl ?? generated?.objectUrl"
+        :download="generated?.filename ?? ''"
         class="shell-control"
         aria-label="下载原文件"
         title="下载原文件"
@@ -279,7 +284,7 @@ const status = computed(() => {
     </template>
 
     <MediaHistoryList
-      v-if="!artifact"
+      v-if="!hasMedia"
       :is-video="isVideo"
       :history="history"
       :history-error="historyError"
@@ -300,7 +305,7 @@ const status = computed(() => {
     </div>
     <!-- biome-ignore lint/a11y/useMediaCaption: 用户原始视频没有单独登记的字幕，不伪造字幕。 -->
     <video
-      v-else-if="isVideo && mediaUrl"
+      v-else-if="isVideo && mediaUrl && artifact"
       :key="`${mediaUrl}:${attempt}`"
       ref="video"
       :src="mediaUrl"
@@ -324,7 +329,7 @@ const status = computed(() => {
       <AppContextMenu label="图片查看操作" :items="imageMenu">
         <img
           :src="mediaUrl"
-          :alt="artifact.title"
+          :alt="title ?? label"
           class="m-auto h-auto shrink-0 object-contain"
           :class="zoom === null ? 'max-h-full max-w-full' : 'max-w-none'"
           :style="imageStyle"
@@ -333,8 +338,10 @@ const status = computed(() => {
         >
       </AppContextMenu>
     </div>
-    <template v-if="artifact" #status>
-      <span class="min-w-0 flex-1 truncate" :title="artifact.path">{{ artifact.path }}</span>
+    <template v-if="hasMedia" #status>
+      <span class="min-w-0 flex-1 truncate" :title="artifact?.path">{{
+        artifact?.path ?? "本次模型输出 · 未保存为文件"
+      }}</span>
       <span role="status">{{ showSource && copyError ? "复制失败，请手动选择源码" : status }}</span>
     </template>
   </AppWorkspace>

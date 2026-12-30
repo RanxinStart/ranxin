@@ -72,14 +72,36 @@ export function textViewerSource(artifact: TextAsset) {
 }
 
 const current = shallowRef<TextAsset>();
+const modelText = shallowRef<{ filename: string; text: string; format: TextFormat }>();
+export const modelTextPreview = computed(() => modelText.value);
+
+// 模型输出只读、只驻留内存；这里没有文件路径、URL 或持久记录。
+export function requestModelTextViewer(filename: string, text: string): string | undefined {
+  const kind = /\.(txt|json|csv)$/i.exec(filename)?.[1]?.toLowerCase();
+  if (!kind || typeof text !== "string" || text.includes("\0") || text.length > 2 * 1024 * 1024)
+    return;
+  const format = textFormat(filename);
+  if (!format) return;
+  current.value = undefined;
+  modelText.value = {
+    filename,
+    text,
+    format: kind === "csv" ? { ...format, label: "CSV" } : format,
+  };
+  return "/text";
+}
 export const textArtifact = computed(() => current.value);
 
 export function requestTextViewer(artifact: TextAsset): string | undefined {
   if (!textViewerSource(artifact)) return;
+  modelText.value = undefined;
   current.value = { ...artifact };
   return "/text";
 }
 
 export function forgetTextWindow(id: string) {
-  if (id === "/text") current.value = undefined;
+  if (id === "/text") {
+    current.value = undefined;
+    modelText.value = undefined;
+  }
 }

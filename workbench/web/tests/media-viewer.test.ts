@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import { addMediaVisit, visits } from "../src/lib/mediaHistory";
-import { forgetMediaWindow, mediaFor, requestMedia } from "../src/lib/mediaViewer";
+import {
+  forgetMediaWindow,
+  mediaFor,
+  modelImagePreview,
+  modelPngBlob,
+  requestMedia,
+  requestModelImageViewer,
+} from "../src/lib/mediaViewer";
 import type { ArtifactView } from "../src/types/workbench";
 
 function media(kind: ArtifactView["kind"], file: string): ArtifactView {
@@ -79,4 +86,31 @@ test("recent media keeps a bounded newest-first list and strips injected paths",
   expect(recent[0]?.at).toBe(70);
   expect(recent[0]).not.toHaveProperty("fileUrl");
   expect(recent.some((item) => item.project !== "sample")).toBe(false);
+});
+
+test("a memory-only model PNG uses the image viewer without registering media or navigating to a URL", async () => {
+  const png = modelPngBlob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=",
+  );
+  if (!png) throw new Error("Valid PNG not accepted");
+  expect(modelPngBlob("https://example.test/image.png")).toBeUndefined();
+  expect(modelPngBlob("iVBORw0KGgoAAAANSUhEUg")).toBeUndefined();
+  expect(modelPngBlob("iVBORw0KGgoAAAANSUhEUg!!")).toBeUndefined();
+  expect(
+    requestModelImageViewer("result.png", new Blob(["x".repeat(34)], { type: "text/html" })),
+  ).toBeUndefined();
+  expect(requestModelImageViewer("result.png", png)).toBe("/images");
+  expect(mediaFor("image").value).toBeUndefined();
+  const old = modelImagePreview.value?.objectUrl;
+  expect(old?.startsWith("blob:")).toBe(true);
+  if (!old) throw new Error("Missing preview URL");
+  expect(await (await fetch(old)).blob().then((blob) => blob.type)).toBe("image/png");
+  forgetMediaWindow("/video");
+  expect(modelImagePreview.value?.objectUrl).toBe(old);
+  requestMedia(media("image", "next.png"));
+  expect(modelImagePreview.value).toBeUndefined();
+  await expect(fetch(old)).rejects.toThrow();
+  requestModelImageViewer("result.png", png);
+  forgetMediaWindow("/images");
+  expect(modelImagePreview.value).toBeUndefined();
 });

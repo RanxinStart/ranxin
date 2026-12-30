@@ -6,11 +6,14 @@ import { errorMessage, fetchArtifactSource, revealArtifact } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
-import { textArtifact, textViewerSource } from "@/lib/textViewer";
+import { modelTextPreview, textArtifact, textViewerSource } from "@/lib/textViewer";
 
 const item = textArtifact;
 const target = computed(() => item.value && textViewerSource(item.value));
-const filename = computed(() => item.value?.path.split("/").at(-1) ?? "文本查看器");
+const filename = computed(
+  () => modelTextPreview.value?.filename ?? item.value?.path.split("/").at(-1) ?? "文本查看器",
+);
+const format = computed(() => modelTextPreview.value?.format ?? target.value?.format);
 const source = ref<string | null>(null);
 const loading = ref(false);
 const error = ref("");
@@ -20,12 +23,16 @@ const { copy, copied, isSupported } = useClipboard();
 const lineCount = computed(() => source.value?.split(/\r\n|\r|\n/).length ?? 0);
 
 watch(
-  [item, attempt],
+  [item, modelTextPreview, attempt],
   async (_, __, cleanup) => {
     source.value = null;
     error.value = "";
     feedback.value = "";
     loading.value = false;
+    if (modelTextPreview.value) {
+      source.value = modelTextPreview.value.text;
+      return;
+    }
     if (!target.value) return;
     const request = new AbortController();
     cleanup(() => request.abort());
@@ -67,12 +74,12 @@ async function reveal() {
 
 <template>
   <AppWorkspace label="文本查看器" :scroll="false" data-text-viewer>
-    <template v-if="item" #toolbar>
+    <template v-if="item || modelTextPreview" #toolbar>
       <FileCode2 :size="17" class="shrink-0 text-accent" aria-hidden="true" />
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-[13px] font-semibold" :title="filename">{{ filename }}</h2>
-        <p class="truncate font-mono text-[10px] text-ink-soft" :title="item.path">
-          {{ target?.project }}/{{ item.path }}
+        <p class="truncate font-mono text-[10px] text-ink-soft" :title="item?.path">
+          {{ item ? `${target?.project}/${item.path}` : "本次模型输出 · 未保存为文件" }}
         </p>
       </div>
       <AppButton
@@ -103,11 +110,11 @@ async function reveal() {
         {{ feedback }}
       </p>
       <div
-        v-if="!item"
+        v-if="!item && !modelTextPreview"
         class="grid flex-1 place-content-center gap-2 text-center text-sm text-ink-soft"
       >
         <FileCode2 :size="36" class="mx-auto opacity-60" aria-hidden="true" />
-        <p>从创作空间选择一个文本或代码文件。</p>
+        <p>在创作空间或本地模型中选择要查看的文本。</p>
       </div>
       <div
         v-else-if="error"
@@ -124,14 +131,14 @@ async function reveal() {
         正在读取文本…
       </p>
       <ArtifactSource
-        v-else-if="source !== null && target"
-        :key="target.url"
+        v-else-if="source !== null && format"
+        :key="target?.url ?? filename"
         :source="source"
-        :language="target.format.language"
+        :language="format.language"
       />
     </div>
-    <template v-if="item" #status>
-      <span>{{ target?.format.label ?? "文本" }}</span>
+    <template v-if="item || modelTextPreview" #status>
+      <span>{{ format?.label ?? "文本" }}</span>
       <span v-if="source !== null">{{ lineCount.toLocaleString() }} 行</span>
       <span class="ml-auto">只读</span>
     </template>

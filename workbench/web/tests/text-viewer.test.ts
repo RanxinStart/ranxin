@@ -3,6 +3,8 @@ import { isPreferenceValue } from "../../shared/preferences";
 import { canPreviewArtifact } from "../src/lib/artifact-preview";
 import {
   forgetTextWindow,
+  modelTextPreview,
+  requestModelTextViewer,
   requestTextViewer,
   textArtifact,
   textFormat,
@@ -76,4 +78,28 @@ test("text preview refuses broken, unregistered, unsafe and non-text targets", (
   expect(textViewerSource({ ...item, drift: "missing" })).toBeUndefined();
   expect(textViewerSource(asset("html/page.html", "html"))?.format.label).toBe("HTML 源码");
   expect(textViewerSource(asset("images/image.svg", "svg"))).toBeUndefined();
+});
+
+test("temporary model output replaces, but never impersonates, a registered text file", () => {
+  requestTextViewer(asset("attachments/hello.md"));
+  expect(requestModelTextViewer("result.html", "<script>alert(0)</script>")).toBeUndefined();
+  expect(textArtifact.value?.path).toBe("attachments/hello.md");
+  expect(requestModelTextViewer("result.json", '{"angle":"<img>"}')).toBe("/text");
+  expect(textArtifact.value).toBeUndefined();
+  expect(modelTextPreview.value).toEqual({
+    filename: "result.json",
+    text: '{"angle":"<img>"}',
+    format: { language: "json", label: "JSON" },
+  });
+  expect(requestModelTextViewer("blank.txt", "")).toBe("/text");
+  expect(modelTextPreview.value?.text).toBe("");
+  expect(requestModelTextViewer("bad.csv", "a\0b")).toBeUndefined();
+  expect(requestModelTextViewer("large.csv", "a".repeat(2 * 1024 * 1024 + 1))).toBeUndefined();
+  requestTextViewer(asset("attachments/hello.md"));
+  expect(modelTextPreview.value).toBeUndefined();
+  requestModelTextViewer("result.csv", "a,b");
+  expect(modelTextPreview.value?.format.label).toBe("CSV");
+  forgetTextWindow("/text");
+  expect(modelTextPreview.value).toBeUndefined();
+  expect(textArtifact.value).toBeUndefined();
 });
