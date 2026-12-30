@@ -249,6 +249,7 @@ async function runService() {
       "用法：bun serve.ts <模型 ID> <模型根目录或 -> [--cpu | --dml | 适配器命令 ...]",
     );
   }
+  if (model.runtime === "research") throw new Error("该模型尚无兼容的运行适配器");
   const managed = mode === "--managed";
   const controlled = managed && isPerformanceMode(rest[0]);
   const profile = performanceModes[managed && isPerformanceMode(rest[0]) ? rest[0] : "balanced"];

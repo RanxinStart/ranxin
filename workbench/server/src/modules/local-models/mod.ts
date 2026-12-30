@@ -81,8 +81,9 @@ export function localModelRoutes(
       LOCAL_MODELS.map(async (model) => {
         const status = await inspectModel(root, model);
         const runtimeAvailable =
-          model.runtime !== "external" ||
-          Boolean(await loadRuntimeProfile(repositoryRoot, model.id).catch(() => null));
+          model.runtime !== "research" &&
+          (model.runtime !== "external" ||
+            Boolean(await loadRuntimeProfile(repositoryRoot, model.id).catch(() => null)));
         return {
           ...status,
           runtimeAvailable,

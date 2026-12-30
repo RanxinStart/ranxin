@@ -7,7 +7,7 @@ export type LocalModel = {
   purpose: string;
   source: string;
   revision: string;
-  runtime: "wd-tagger" | "galtransl" | "moss" | "external";
+  runtime: "wd-tagger" | "galtransl" | "moss" | "external" | "research";
   translationProfile?: "galtransl-v4" | "sakura-v2-beta1";
   inputTypes: readonly string[];
   license: string;
@@ -130,6 +130,19 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
     resourceEstimate: "模型 10.50 GB + 原生库包 469 MB。Bun FFI，Windows x64，需 CUDA 12。建议单任务运行。",
     port: LOCAL_MODEL_PORTS.mossImage,
     files: mossFiles,
+  },
+  {
+    id: "qwen3-1-7b-q4-k-m",
+    name: "Qwen3 1.7B Q4_K_M（待适配）",
+    purpose: "中文及多语言文本对话、摘要和改写；输入输出均为文本。仅供调研，尚无兼容工作台的通用对话适配器。",
+    source: "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF",
+    revision: "daeb8e2d528a760970442092f6bf1e55c3b659eb",
+    runtime: "research",
+    inputTypes: ["text/plain"],
+    license: "Apache-2.0",
+    resourceEstimate: "估算：Q4 权重约 1.28 GB，建议空闲内存 3–4 GB；可用 CPU 或兼容 GPU，实际占用随上下文变化。假设整机推理平均 50 W，1 小时约 0.05 度；未在本机实测。详见 shared/qwen3-1.7b-research.md。",
+    port: LOCAL_MODEL_PORTS.qwen3_17b,
+    files: [{ name: "Qwen3-1.7B-Q4_K_M.gguf", size: "1.28 GB", bytes: 1_282_439_264, sha256: "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5" }],
   },
 ];
 

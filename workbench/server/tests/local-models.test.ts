@@ -410,6 +410,19 @@ test("keeps model jobs in order, reports results and rejects unsupported request
   }
 });
 
+test("调研模型没有适配器时不能启动", () => {
+  const model = LOCAL_MODELS.find(({ id }) => id === "qwen3-1-7b-q4-k-m");
+  if (!model) throw new Error("调研模型未登记");
+  const lifecycle = createModelLifecycle(() => {
+    throw new Error("不得启动进程");
+  });
+  try {
+    expect(() => lifecycle.start(model, "test", "cpu")).toThrow("尚无兼容的运行适配器");
+  } finally {
+    lifecycle.close();
+  }
+});
+
 test("刷新恢复按本地模型实例停止，不结束同名替换进程", async () => {
   const lifecycle = createModelLifecycle(() =>
     spawn(

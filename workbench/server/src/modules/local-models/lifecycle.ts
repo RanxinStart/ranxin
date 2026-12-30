@@ -47,6 +47,7 @@ export function createModelLifecycle(
       provider: "cpu" | "dml" | "cuda",
       mode: PerformanceMode = "balanced",
     ) {
+      if (model.runtime === "research") throw new AppError(409, "该模型尚无兼容的运行适配器");
       if (services.get(model.id)?.child) throw new AppError(409, "该模型已有托管服务");
       const service: Service = { status: { state: "starting", mode }, instance: randomUUID() };
       services.set(model.id, service);
