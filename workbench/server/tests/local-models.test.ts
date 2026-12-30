@@ -411,8 +411,7 @@ test("keeps model jobs in order, reports results and rejects unsupported request
 });
 
 test("调研模型没有适配器时不能启动", () => {
-  const model = LOCAL_MODELS.find(({ id }) => id === "qwen3-1-7b-q4-k-m");
-  if (!model) throw new Error("调研模型未登记");
+  const model = { ...LOCAL_MODELS[0], runtime: "research" as const };
   const lifecycle = createModelLifecycle(() => {
     throw new Error("不得启动进程");
   });
@@ -421,6 +420,34 @@ test("调研模型没有适配器时不能启动", () => {
   } finally {
     lifecycle.close();
   }
+});
+
+test("Qwen 对话校验角色和文本，并支持工作流文本输出", async () => {
+  const { readChatMessages } = await import("../src/modules/local-models/qwen-chat.ts");
+  const { createModelWorkflow } = await import("../src/modules/local-models/workflow.ts");
+  const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+  const messages = [
+    { role: "user", content: "你好" },
+    { role: "assistant", content: "你好" },
+    { role: "user", content: "继续" },
+  ];
+  expect(readChatMessages(encode({ messages }), "application/json")).toEqual(messages);
+  expect(() =>
+    readChatMessages(
+      encode({ messages: [{ role: "assistant", content: "你好" }] }),
+      "application/json",
+    ),
+  ).toThrow();
+  expect(() =>
+    readChatMessages(encode({ messages: messages.slice(0, 2) }), "application/json"),
+  ).toThrow();
+  const workflow = createModelWorkflow(
+    "qwen3-1-7b-q4-k-m",
+    ["text/plain", "application/json"],
+    false,
+  );
+  expect(workflow.definition.formats).toContain("text");
+  expect(workflow.represent({ response: "回答" }, "text").text).toBe("回答");
 });
 
 test("刷新恢复按本地模型实例停止，不结束同名替换进程", async () => {

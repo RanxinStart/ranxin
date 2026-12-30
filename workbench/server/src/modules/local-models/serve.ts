@@ -156,7 +156,7 @@ export function startModelServer(
         ) {
           pending--;
           return reply(
-            { error: modelId === "moss-image-sft" ? "请输入画面提示词" : "请输入日文原文" },
+            { error: modelId === "moss-image-sft" ? "请输入画面提示词" : "请输入文本内容" },
             400,
           );
         }
@@ -263,7 +263,7 @@ async function runService() {
     });
   }
   const cuda =
-    (model.runtime === "moss" || model.runtime === "galtransl") &&
+    (model.runtime === "moss" || model.runtime === "galtransl" || model.runtime === "qwen-chat") &&
     (managed ? providerOrFirstArg === "cuda" : mode === "--cuda");
   const provider = mode === "--dml" || (managed && providerOrFirstArg === "dml") ? "dml" : "cpu";
   const external =
@@ -317,18 +317,24 @@ async function runService() {
   const runtime = external
     ? undefined
     : (moss ??
-      (model.runtime === "galtransl"
-        ? await (await import("./galtransl.ts")).createTranslator(
+      (model.runtime === "qwen-chat"
+        ? await (await import("./qwen-chat.ts")).createQwenChat(
             join(directory, weight.name),
             cuda,
-            model.translationProfile,
-            profile,
-          )
-        : await (await import("./wd-tagger.ts")).createWdTagger(
-            directory,
-            provider,
             profile.threads,
-          )));
+          )
+        : model.runtime === "galtransl"
+          ? await (await import("./galtransl.ts")).createTranslator(
+              join(directory, weight.name),
+              cuda,
+              model.translationProfile,
+              profile,
+            )
+          : await (await import("./wd-tagger.ts")).createWdTagger(
+              directory,
+              provider,
+              profile.threads,
+            )));
   if (closing) {
     await runtime?.close();
     return;

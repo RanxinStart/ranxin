@@ -845,7 +845,7 @@ const serviceLabel = computed(() =>
                     label="计算设备"
                     :options="[
                       { value: 'cpu', label: 'CPU' },
-                      detail.model.runtime === 'galtransl'
+                      detail.model.runtime === 'galtransl' || detail.model.runtime === 'qwen-chat'
                         ? { value: 'cuda', label: 'CUDA（NVIDIA）' }
                         : { value: 'dml', label: 'DirectML（Windows GPU）' },
                     ]"
@@ -862,7 +862,11 @@ const serviceLabel = computed(() =>
                   v-if="detail?.model.inputTypes.includes('text/plain')"
                   @click="openWorkflow"
                   >{{
-                    detail.model.runtime === "moss" ? "输入提示词" : "输入日文"
+                    detail.model.runtime === "moss"
+                      ? "输入提示词"
+                      : detail.model.runtime === "qwen-chat"
+                        ? "输入对话"
+                        : "输入日文"
                   }}</AppButton
                 >
                 <label

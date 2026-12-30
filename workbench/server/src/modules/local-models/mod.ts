@@ -209,7 +209,11 @@ export function localModelRoutes(
               body.provider !== undefined &&
               body.provider !== "cpu" &&
               body.provider !==
-                (model.runtime === "galtransl" || model.runtime === "moss" ? "cuda" : "dml")
+                (model.runtime === "galtransl" ||
+                model.runtime === "moss" ||
+                model.runtime === "qwen-chat"
+                  ? "cuda"
+                  : "dml")
             ) {
               throw new AppError(400, "不支持所选计算设备");
             }

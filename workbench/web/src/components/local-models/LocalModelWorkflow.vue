@@ -61,8 +61,11 @@ const definition = computed(() =>
 );
 const painting = computed(() => model.value?.runtime === "moss");
 const translating = computed(() => model.value?.runtime === "galtransl");
-const textInput = computed(() => painting.value || translating.value);
+const chatting = computed(() => model.value?.runtime === "qwen-chat");
+const textInput = computed(() => painting.value || translating.value || chatting.value);
 const inputText = ref("");
+const chatHistory = ref<{ role: "user" | "assistant"; content: string }[]>([]);
+let pendingChat: { id: string; text: string } | undefined;
 const canvas = ref<MossCanvasChoice>({ ...defaultMossCanvas });
 const configurableCanvas = computed(
   () => painting.value && definition.value?.canvasProtocol === mossCanvasProtocol,
@@ -70,24 +73,43 @@ const configurableCanvas = computed(
 const chosenCanvasReady = computed(() => !painting.value || !!loaded.value);
 const inputBytes = computed(() => new TextEncoder().encode(inputText.value.trim()).byteLength);
 const inputLimit = computed(() => definition.value?.maxBytes ?? 0);
-const inputTooLarge = computed(() => inputBytes.value > inputLimit.value);
+const inputTooLarge = computed(() => {
+  const bytes = chatting.value
+    ? new TextEncoder().encode(
+        JSON.stringify({
+          messages: [...chatHistory.value, { role: "user", content: inputText.value.trim() }],
+        }),
+      ).byteLength
+    : inputBytes.value;
+  return bytes > inputLimit.value || (chatting.value && chatHistory.value.length >= 40);
+});
 const inputLabel = computed(() =>
-  painting.value ? "画面提示词" : translating.value ? "日文原文" : "本地文件",
+  painting.value
+    ? "画面提示词"
+    : translating.value
+      ? "日文原文"
+      : chatting.value
+        ? "对话内容"
+        : "本地文件",
 );
 const runLabel = computed(() =>
-  painting.value ? "生成插画" : translating.value ? "翻译" : "运行接口",
+  painting.value ? "生成插画" : translating.value ? "翻译" : chatting.value ? "发送" : "运行接口",
 );
 const hasInput = computed(() =>
   textInput.value ? inputBytes.value > 0 && !inputTooLarge.value : !!file.value,
 );
 const formats: Record<WorkflowFormat, string> = {
-  text: "中文译文",
+  text: "文本",
   json: "JSON",
   tags: "中文标签文本",
   csv: "CSV · 中文名与置信度",
 };
 const format = ref<WorkflowFormat>(
-  translating.value ? "text" : model.value?.runtime === "wd-tagger" ? "tags" : "json",
+  translating.value || chatting.value
+    ? "text"
+    : model.value?.runtime === "wd-tagger"
+      ? "tags"
+      : "json",
 );
 const file = ref<File>();
 const fileImage = computed(() =>
@@ -170,13 +192,16 @@ watch(
     jobModel.value = undefined;
     loaded.value = undefined;
     inputText.value = "";
+    chatHistory.value = [];
+    pendingChat = undefined;
     fileError.value = "";
     dropDepth.value = 0;
-    format.value = translating.value
-      ? "text"
-      : model.value?.runtime === "wd-tagger"
-        ? "tags"
-        : "json";
+    format.value =
+      translating.value || chatting.value
+        ? "text"
+        : model.value?.runtime === "wd-tagger"
+          ? "tags"
+          : "json";
     error.value = "";
     notice.value = "";
   },
@@ -289,9 +314,20 @@ function runShortcut(event: KeyboardEvent) {
 async function run(again = false) {
   if (running.value || (!again && !canRun.value)) return;
   const target = again ? jobModel.value : model.value;
+  const currentText = inputText.value.trim();
   const input = textInput.value
     ? inputBytes.value > 0
-      ? new File([inputText.value.trim()], "input.txt", { type: "text/plain" })
+      ? chatting.value
+        ? new File(
+            [
+              JSON.stringify({
+                messages: [...chatHistory.value, { role: "user", content: currentText }],
+              }),
+            ],
+            "chat.json",
+            { type: "application/json" },
+          )
+        : new File([currentText], "input.txt", { type: "text/plain" })
       : undefined
     : file.value;
   if (!target || (!again && !input)) return;
@@ -314,6 +350,7 @@ async function run(again = false) {
       if (session.signal.aborted) return;
       jobModel.value = target;
       job.value = { id, status: "queued" };
+      if (chatting.value) pendingChat = { id, text: currentText };
     }
     if (!id) return;
     const expires = Date.now() + (painting.value ? 32 : 20) * 60_000;
@@ -321,7 +358,20 @@ async function run(again = false) {
       const status = await readModelJob(target, id, abort());
       if (session.signal.aborted) return;
       job.value = status;
-      if (status.status === "completed" || status.status === "failed") return;
+      if (status.status === "completed" || status.status === "failed") {
+        if (status.status === "completed" && pendingChat?.id === id) {
+          const answer = (status.result as { response?: unknown } | undefined)?.response;
+          if (typeof answer === "string") {
+            chatHistory.value.push(
+              { role: "user", content: pendingChat.text },
+              { role: "assistant", content: answer },
+            );
+            inputText.value = "";
+          }
+          pendingChat = undefined;
+        }
+        return;
+      }
       await new Promise((resolve) => setTimeout(resolve, status.status === "queued" ? 1000 : 700));
     }
     if (!session.signal.aborted) throw new Error("等待结果超时，可继续查询同一任务。");
@@ -477,7 +527,13 @@ watch([format, () => job.value?.id], () => {
             <FileInput :size="15" aria-hidden="true" />{{ inputLabel }}
           </h3>
           <span class="text-xs text-ink-soft">{{
-            painting ? "文生图" : translating ? "日语 → 中文" : "单文件"
+            painting
+              ? "文生图"
+              : translating
+                ? "日语 → 中文"
+                : chatting
+                  ? `已完成 ${chatHistory.length / 2} 轮`
+                  : "单文件"
           }}</span>
         </header>
         <div class="flow-scroll flex min-h-0 flex-1 flex-col gap-3 p-3 @min-[640px]/model-flow:p-4">
@@ -490,11 +546,13 @@ watch([format, () => job.value?.id], () => {
               id="local-model-input"
               v-model="inputText"
               :disabled="running"
-              :lang="painting ? 'zh' : 'ja'"
+              :lang="translating ? 'ja' : 'zh'"
               :placeholder="
                 painting
                   ? '描述主体、场景和光线，例如薄雾中的山间车站…'
-                  : '粘贴或输入日文原文，支持多行…'
+                  : chatting
+                    ? '输入问题或需要处理的文本…'
+                    : '粘贴或输入日文原文，支持多行…'
               "
               spellcheck="false"
               class="min-h-28 w-full flex-1 resize-none bg-transparent px-3 py-3 text-sm leading-7 text-ink outline-none"
@@ -506,6 +564,14 @@ watch([format, () => job.value?.id], () => {
               <span class="pl-1 tabular-nums" :class="inputTooLarge && 'text-danger'">
                 {{ inputBytes.toLocaleString() }} / {{ inputLimit.toLocaleString() }} B
               </span>
+              <AppButton
+                v-if="chatting"
+                size="sm"
+                variant="ghost"
+                :disabled="running || !chatHistory.length"
+                @click="chatHistory = []"
+                >新对话</AppButton
+              >
               <AppButton
                 size="sm"
                 variant="ghost"

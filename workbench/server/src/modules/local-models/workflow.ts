@@ -41,7 +41,9 @@ function represent(result: unknown, format: WorkflowFormat): WorkflowOutput {
   }
   if (format === "text")
     return {
-      text: (result as { translation: string }).translation,
+      text:
+        (result as { translation?: string; response?: string }).translation ??
+        (result as { response: string }).response,
       extension: "txt",
       mime: "text/plain",
     };

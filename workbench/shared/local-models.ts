@@ -7,7 +7,7 @@ export type LocalModel = {
   purpose: string;
   source: string;
   revision: string;
-  runtime: "wd-tagger" | "galtransl" | "moss" | "external" | "research";
+  runtime: "wd-tagger" | "galtransl" | "moss" | "external" | "research" | "qwen-chat";
   translationProfile?: "galtransl-v4" | "sakura-v2-beta1";
   inputTypes: readonly string[];
   license: string;
@@ -133,12 +133,12 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   },
   {
     id: "qwen3-1-7b-q4-k-m",
-    name: "Qwen3 1.7B Q4_K_M（待适配）",
-    purpose: "中文及多语言文本对话、摘要和改写；输入输出均为文本。仅供调研，尚无兼容工作台的通用对话适配器。",
+    name: "Qwen3 1.7B Q4_K_M",
+    purpose: "中文及多语言文本对话、摘要和改写；对话上下文由当前工作流窗口维护。",
     source: "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF",
     revision: "daeb8e2d528a760970442092f6bf1e55c3b659eb",
-    runtime: "research",
-    inputTypes: ["text/plain"],
+    runtime: "qwen-chat",
+    inputTypes: ["text/plain", "application/json"],
     license: "Apache-2.0",
     resourceEstimate: "估算：Q4 权重约 1.28 GB，建议空闲内存 3–4 GB；可用 CPU 或兼容 GPU，实际占用随上下文变化。假设整机推理平均 50 W，1 小时约 0.05 度；未在本机实测。详见 shared/qwen3-1.7b-research.md。",
     port: LOCAL_MODEL_PORTS.qwen3_17b,
@@ -199,23 +199,24 @@ export type ModelWorkflowDefinition = ReturnType<typeof describeModelWorkflow>;
 export function describeModelWorkflow(id: string, inputTypes: readonly string[], chineseTags: boolean, canvasEnabled = id === "moss-image-sft") {
   const painting = id === "moss-image-sft";
   const translation = LOCAL_MODELS.some(model=>model.id===id && model.runtime==="galtransl");
+  const chat = LOCAL_MODELS.some(model=>model.id===id && model.runtime==="qwen-chat");
   return {
     id,
     version: 1,
     ...(painting && canvasEnabled ? { canvasProtocol: mossCanvasProtocol } : {}),
     inputTypes,
-    maxBytes: painting ? 4096 : translation ? 32 * 1024 : MAX_MODEL_INPUT,
+    maxBytes: painting ? 4096 : translation || chat ? 32 * 1024 : MAX_MODEL_INPUT,
     paths: { view: "/workflow", submit: "/workflow/jobs", result: "/workflow/jobs/{id}" },
     stages: [
-      { id: "file", name: painting ? "画面提示词" : translation ? "日文原文" : "文件输入", detail: painting ? "描述人物、场景与光线，最多 4096 字节" : translation ? "同段共享上下文，不保留上次对话" : "接收本地文件的原始内容" },
+      { id: "file", name: painting ? "画面提示词" : translation ? "日文原文" : chat ? "对话内容" : "文件输入", detail: painting ? "描述人物、场景与光线，最多 4096 字节" : translation ? "同段共享上下文，不保留上次对话" : chat ? "当前窗口保留对话上下文" : "接收本地文件的原始内容" },
       ...(painting && canvasEnabled ? [{ id: "canvas", name: "生成画布", detail: "选择清晰度与比例，按实际像素生成" }] : []),
       { id: "model", name: "模型推理", detail: "进入本地模型的任务队列" },
       {
         id: "output",
-        name: painting ? "PNG 插画" : translation ? "简体中文" : chineseTags ? "中文标签转换" : "结果输出",
+        name: painting ? "PNG 插画" : translation ? "简体中文" : chat ? "文本回复" : chineseTags ? "中文标签转换" : "结果输出",
         detail: painting ? "预览并保存原尺寸图片" : translation ? "可复制或保存译文" : chineseTags ? "离线转换分级、普通标签和角色标签" : "返回模型的 JSON 结果",
       },
     ],
-    formats: (translation ? ["text","json"] : chineseTags ? ["json", "tags", "csv"] : ["json"]) as WorkflowFormat[],
+    formats: (translation || chat ? ["text","json"] : chineseTags ? ["json", "tags", "csv"] : ["json"]) as WorkflowFormat[],
   };
 }
