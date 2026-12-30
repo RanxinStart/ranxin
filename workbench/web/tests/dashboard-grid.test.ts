@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type DashboardCard, layoutDashboard } from "../src/components/desktop/dashboardGrid";
+import {
+  type DashboardCard,
+  layoutDashboard,
+  layoutDashboardRows,
+} from "../src/components/desktop/dashboardGrid";
 
 const mixed: DashboardCard[] = [
   { key: "featured", size: "2x2" },
@@ -85,13 +89,20 @@ describe("dashboard grid", () => {
     }
   });
 
-  test("limits the number of columns in the monitoring window", () => {
+  test("increases column capacity on ultra-wide monitoring windows", () => {
     const cards = [{ key: "gpu", size: "2x3" }] as const;
-    const options = { minColumnWidth: 142, maxColumns: 6 };
+    const options = { minColumnWidth: 142 };
     expect(layoutDashboard(cards, 280, options).cards[0]?.height).toBe(1);
     expect(layoutDashboard(cards, 300, options).cards[0]?.height).toBe(3);
     expect(layoutDashboard(cards, 760, options).columns).toBe(4);
-    expect(layoutDashboard(cards, 2560, options).columns).toBe(6);
+    expect(layoutDashboard(cards, 2560, options).columns).toBe(16);
+    expect(layoutDashboard(cards, 7680, options).columns).toBe(48);
+  });
+
+  test("height increases row capacity without stretching existing cards", () => {
+    expect(layoutDashboardRows(4, 700, 10)).toEqual({ rowHeight: 167, capacity: 4 });
+    expect(layoutDashboardRows(4, 1800, 10)).toEqual({ rowHeight: 220, capacity: 7 });
+    expect(layoutDashboardRows(4, 200, 10)).toEqual({ rowHeight: 80, capacity: 4 });
   });
 
   test("compacts the six resource-monitor tiles without changing their declared spans", () => {
@@ -103,14 +114,15 @@ describe("dashboard grid", () => {
       { key: "jobs", size: "2x2" },
       { key: "policy", size: "2x2" },
     ] as const satisfies readonly DashboardCard[];
-    const options = { minColumnWidth: 145, maxColumns: 6, gap: 10 };
+    const options = { minColumnWidth: 145, gap: 10 };
     const expected = [
       [320, 2, 10, 0],
       [480, 3, 8, 4],
       [620, 4, 5, 0],
       [882, 5, 4, 0],
-      [1100, 6, 4, 4],
-      [3440, 6, 4, 4],
+      [1100, 7, 4, 8],
+      [3440, 22, 3, 46],
+      [7680, 49, 3, 127],
     ] as const;
     for (const [width, columns, rows, unused] of expected) {
       const layout = layoutDashboard(cards, width, options);

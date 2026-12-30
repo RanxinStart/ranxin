@@ -26,21 +26,21 @@ const spans = {
 export const dashboardGap = 16;
 const minColumnWidth = 340;
 const maxColumnWidth = 420;
-// 占位行使用 32 位掩码，24 列足以覆盖常见超宽及 8K 屏幕。
-const maxColumns = 24;
+// 任意列数的位掩码，不因固定整数位宽限制超宽容器。
 // 限制候选检查次数，避免拖动窗口时阻塞界面。
 const searchBudget = 24000;
 const maxSearchCards = 64;
 
-function holes(occupied: readonly number[]): number {
+function holes(occupied: readonly bigint[]): number {
   let count = 0;
-  let below = 0;
+  let below = 0n;
   for (let row = occupied.length - 1; row >= 0; row--) {
-    const line = occupied[row] ?? 0;
+    const line = occupied[row] ?? 0n;
     // 下方或右方仍有卡片的空格是内部空洞；右下角自然余量不计入。
-    let gaps = (below | ((1 << (32 - Math.clz32(line))) - 1)) & ~line;
+    const right = line === 0n ? 0n : (1n << BigInt(line.toString(2).length)) - 1n;
+    let gaps = (below | right) & ~line;
     while (gaps) {
-      gaps &= gaps - 1;
+      gaps &= gaps - 1n;
       count++;
     }
     below |= line;
@@ -53,7 +53,7 @@ function compact(
   columns: number,
   area: number,
   initial: DashboardPlacement[],
-  initialOccupied: number[],
+  initialOccupied: bigint[],
 ): { placed: DashboardPlacement[]; rows: number } {
   let best = initial;
   let rows = initialOccupied.length;
@@ -68,7 +68,7 @@ function compact(
   let remaining = searchBudget;
   for (let target = lowerBound; target <= rows && remaining > 0; target++) {
     if (target === rows && bestHoles === 0) break;
-    const occupied = Array<number>(target).fill(0);
+    const occupied = Array<bigint>(target).fill(0n);
     const placed: DashboardPlacement[] = [];
     const visited = new Set<string>();
 
@@ -88,27 +88,27 @@ function compact(
       const state = `${index}:${occupied.join(",")}`;
       if (visited.has(state)) return false;
       visited.add(state);
-      const bits = (1 << width) - 1;
+      const bits = (1n << BigInt(width)) - 1n;
       // 以声明次序放置并优先左上位置，只有更紧凑时才替代原结果。
       for (let row = 0; row <= target - height; row++) {
         for (let column = 0; column <= columns - width; column++) {
           if (remaining-- <= 0) return false;
-          const mask = bits << column;
+          const mask = bits << BigInt(column);
           let fits = true;
           for (let line = row; line < row + height; line++) {
-            if (((occupied[line] ?? 0) & mask) !== 0) {
+            if (((occupied[line] ?? 0n) & mask) !== 0n) {
               fits = false;
               break;
             }
           }
           if (!fits) continue;
           for (let line = row; line < row + height; line++)
-            occupied[line] = (occupied[line] ?? 0) | mask;
+            occupied[line] = (occupied[line] ?? 0n) | mask;
           placed.push({ key: card.key, column: column + 1, row: row + 1, width, height });
           if (search(index + 1)) return true;
           placed.pop();
           for (let line = row; line < row + height; line++)
-            occupied[line] = (occupied[line] ?? 0) & ~mask;
+            occupied[line] = (occupied[line] ?? 0n) & ~mask;
         }
       }
       return false;
@@ -124,17 +124,17 @@ function pack(
   columns: number,
   columnWidth: number,
 ): DashboardLayout {
-  const occupied: number[] = [];
+  const occupied: bigint[] = [];
   let area = 0;
   const initial = cards.map(({ key, size }) => {
     const [width, height] = columns === 1 ? spans["1x1"] : spans[size];
-    const bits = (1 << width) - 1;
+    const bits = (1n << BigInt(width)) - 1n;
     for (let row = 0; ; row++) {
       for (let column = 0; column <= columns - width; column++) {
-        const mask = bits << column;
-        if (occupied.slice(row, row + height).some((line) => (line & mask) !== 0)) continue;
+        const mask = bits << BigInt(column);
+        if (occupied.slice(row, row + height).some((line) => (line & mask) !== 0n)) continue;
         for (let line = row; line < row + height; line++)
-          occupied[line] = (occupied[line] ?? 0) | mask;
+          occupied[line] = (occupied[line] ?? 0n) | mask;
         area += width * height;
         return { key, column: column + 1, row: row + 1, width, height };
       }
@@ -156,21 +156,31 @@ function pack(
 export function layoutDashboard(
   cards: readonly DashboardCard[],
   width: number,
-  options: { minColumnWidth?: number; maxColumns?: number; gap?: number } = {},
+  options: { minColumnWidth?: number; gap?: number } = {},
 ): DashboardLayout {
   const measuredWidth = Number.isFinite(width) ? Math.max(width, 0) : 0;
   const gap = options.gap ?? dashboardGap;
   const availableColumns = Math.floor(
     (measuredWidth + gap) / ((options.minColumnWidth ?? minColumnWidth) + gap),
   );
-  const columns = Math.max(
-    1,
-    Math.min(maxColumns, options.maxColumns ?? maxColumns, availableColumns),
-  );
+  const columns = Math.max(1, availableColumns);
   // 格子容量由窗口独立决定。项目少时保留空余，不能用减少列数来拉宽卡片。
   const columnWidth =
     columns === 1
       ? measuredWidth
-      : Math.min(maxColumnWidth, (measuredWidth - (columns - 1) * gap) / columns);
+      : Math.min(
+          Math.max(maxColumnWidth, options.minColumnWidth ?? minColumnWidth),
+          (measuredWidth - (columns - 1) * gap) / columns,
+        );
   return pack(cards, columns, columnWidth);
+}
+
+// 高度增长优先留出新行容量，而不是无限拉高已有卡片。
+export function layoutDashboardRows(rows: number, height: number, gap = dashboardGap) {
+  const measured = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const rowHeight = Math.max(
+    80,
+    Math.min(220, Math.floor((measured - Math.max(0, rows - 1) * gap) / Math.max(1, rows))),
+  );
+  return { rowHeight, capacity: Math.max(rows, Math.floor((measured + gap) / (rowHeight + gap))) };
 }

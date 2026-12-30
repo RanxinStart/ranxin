@@ -500,7 +500,7 @@
       "source": "docs/standards/frontend-styles.md",
       "title": "前端样式与 UI 组件规范",
       "category": "前端工程规范",
-      "purpose": "Tailwind v4 样式复用、同构列表自适应、工作区充分利用窗口且交互不跳动、Reka UI 交互原语。",
+      "purpose": "Tailwind v4 样式复用、同构列表与弹性网格自适应、工作区充分利用窗口且交互不跳动、Reka UI 交互原语。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "frontend-implementation",
@@ -515,7 +515,7 @@
           "motion-performance",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b"
+        "reviewedSourceHash": "dc06c6c349532f85eeea46b4e6fe850fca480a02135b95235f031933492c525e"
       }
     },
     {
@@ -658,7 +658,7 @@
           "accessibility-localization",
           "motion-performance"
         ],
-        "reviewedSourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4"
+        "reviewedSourceHash": "8c9410784bf83418883dadae1ccfdfa69da37613033098a98c14a3530826b147"
       }
     },
     {

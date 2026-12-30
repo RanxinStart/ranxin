@@ -127,14 +127,7 @@ const series = computed(() => [
     </template>
     <div class="monitor text-ink">
       <p v-if="error" role="alert" class="mx-3 mt-2 text-xs text-ink-soft">{{ error }}</p>
-      <DashboardGrid
-        class="dashboard"
-        :cards="cards"
-        :min-column-width="145"
-        :max-columns="6"
-        :gap="10"
-        fill
-      >
+      <DashboardGrid class="dashboard" :cards="cards" :min-column-width="145" :gap="10" fill>
         <template #gpu>
           <article class="hero">
             <header>

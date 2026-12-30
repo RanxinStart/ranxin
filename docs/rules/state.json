@@ -134,10 +134,10 @@
       "visualHash": "cf3e4c3d891ed1ed7d4a37d552afa5099dcf4ca142e7ffeda97ea65f708bb16a"
     },
     "frontend-styles": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "source": "docs/standards/frontend-styles.md",
-      "sourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b",
-      "visualHash": "3aba93c06d135eec368d42cbfaf809071324344e1a1d20eac81300f500851d50"
+      "sourceHash": "dc06c6c349532f85eeea46b4e6fe850fca480a02135b95235f031933492c525e",
+      "visualHash": "4348798b9528456244629de6555595bfe6fc311efe79b4ff30617703d969cd0f"
     },
     "frontend-config": {
       "currentVersion": "1.6",
@@ -176,10 +176,10 @@
       "visualHash": "74f6eec5841731380d1face1cb67fb0bb711b84795f6aecdfdda6e15371960e5"
     },
     "visual-workbench": {
-      "currentVersion": "2.6",
+      "currentVersion": "2.7",
       "source": "docs/preferences/high-visualization-style.md",
-      "sourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4",
-      "visualHash": "e968a8e8c59c4e378fc8810340f923b2db57172ed88547a41ff00c84ac635ae7"
+      "sourceHash": "8c9410784bf83418883dadae1ccfdfa69da37613033098a98c14a3530826b147",
+      "visualHash": "ecc951beb841217d60028c6170104942dd669504307791d8876813accc790a71"
     },
     "galgame-design": {
       "currentVersion": "3.3",
@@ -284,7 +284,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "14a7d091eb0defe43492a2395691533b05bc8fb4054bf6083c29221ca4d36685",
+  "catalogHash": "17b41e58b3eb77dc49d9473885cd93582a95bcdc84557f4857c7fe6185604b8d",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

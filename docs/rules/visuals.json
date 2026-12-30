@@ -4395,7 +4395,7 @@
   },
   "visual-workbench": {
     "kind": "design",
-    "reviewedSourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4",
+    "reviewedSourceHash": "8c9410784bf83418883dadae1ccfdfa69da37613033098a98c14a3530826b147",
     "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
     "design": {
       "layout": "workbench",
@@ -4575,7 +4575,7 @@
             "id": "elastic-dashboard",
             "kind": "overview",
             "title": "弹性网格 · 总览与资源监控",
-            "description": "切换样张宽度，观察 2×3、2×1、1×2 和 2×2 卡片如何重排。窄窗保留读数与操作，较高窗口为趋势图留出空间。",
+            "description": "切换样张宽度，观察卡片固定跨度的重排与格子容量增长；容器变大优先增加可用格子，而非无限放大卡片。",
             "basis": "§4.1 / §6"
           },
           {
@@ -7091,9 +7091,24 @@
             "boundary": "业务表单、敏感数据和确认弹窗仍由单宿主统一管理。"
           }
         ]
+      },
+      {
+        "id": "elastic-grid-capacity",
+        "title": "弹性网格：空间增大优先增格",
+        "type": "compare",
+        "items": [
+          {
+            "title": "容器变大",
+            "body": "按真实可用空间和格子最小尺寸增加可用行列，不固定最大列数。 "
+          },
+          {
+            "title": "卡片保持",
+            "body": "保持已声明跨度，限定格子尺寸，紧凑自动排布；无真实卡片时保留自然余量。"
+          }
+        ]
       }
     ],
-    "reviewedSourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b"
+    "reviewedSourceHash": "dc06c6c349532f85eeea46b4e6fe850fca480a02135b95235f031933492c525e"
   },
   "dependency-allowlist": {
     "kind": "rule",

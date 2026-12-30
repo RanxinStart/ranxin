@@ -120,10 +120,8 @@ const themeStyle = computed(
               <DashboardGrid
                 :cards="dashboardCards"
                 :min-column-width="145"
-                :max-columns="6"
                 :gap="10"
                 :style="{ maxWidth: `${previewWidth}px` }"
-                fill
               >
                 <template v-for="card in dashboardCards" :key="card.key" #[card.key]>
                   <div
