@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import usage from "virtual:component-usage";
 import { Box, Check, Code2, Copy, Link2, Search } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
 import { computed, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
@@ -10,6 +9,7 @@ import ButtonDragAdjustExample from "@/components/lab/ButtonDragAdjustExample.vu
 import ComponentUsageGraph from "@/components/lab/ComponentUsageGraph.vue";
 import ContextMenuExample from "@/components/lab/ContextMenuExample.vue";
 import NodeLinkTreeExample from "@/components/lab/NodeLinkTreeExample.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { componentName, reverseUsage } from "@/lib/componentUsage";
 
 const standard = {
@@ -58,7 +58,7 @@ const depth = ref(3);
 const mode = ref<"usage" | "example">("usage");
 const narrowDetail = ref(true);
 const standardOnly = ref(false);
-const { copy, copied } = useClipboard({ legacy: true });
+const { copy, copied } = useDesktopClipboard();
 const catalog = computed(() =>
   all
     .filter((path) => {

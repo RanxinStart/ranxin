@@ -5,7 +5,6 @@ export interface Favorite extends GalleryPost {
 }
 export interface SaveDirectory extends FileSystemDirectoryHandle {
   queryPermission(options: { mode: "readwrite" }): Promise<PermissionState>;
-  requestPermission(options: { mode: "readwrite" }): Promise<PermissionState>;
 }
 
 function openStore() {
@@ -49,6 +48,7 @@ export const forgetFavorite = (id: number) =>
   transact("favorites", "readwrite", (s) => s.delete(id));
 export const readDirectory = () =>
   transact<SaveDirectory | undefined>("handles", "readonly", (s) => s.get("directory"));
+export const forgetDirectory = () => transact("handles", "readwrite", (s) => s.delete("directory"));
 export const rememberDirectory = (dir: SaveDirectory) =>
   transact("handles", "readwrite", (s) => s.put(dir, "directory"));
 

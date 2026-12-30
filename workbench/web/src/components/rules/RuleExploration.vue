@@ -2,6 +2,7 @@
 import { Copy } from "@lucide/vue";
 import { computed, ref } from "vue";
 import RuleRelations from "@/components/rules/RuleRelations.vue";
+import { copyText } from "@/lib/copyText";
 import type { RuleDocumentSummary, RuleExploration } from "@/types/rules";
 
 const props = defineProps<{
@@ -52,7 +53,7 @@ async function copyPrompt(topic: RuleExploration["topics"][number]): Promise<voi
     .filter(Boolean)
     .join("\n");
   try {
-    await navigator.clipboard.writeText(prompt);
+    if (!(await copyText(prompt))) throw new Error("复制失败");
     copyStatus.value = `已复制：${topic.title}`;
   } catch {
     copyStatus.value = "复制失败，请检查本机浏览器的剪贴板权限。";

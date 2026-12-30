@@ -36,6 +36,7 @@ import {
   recentTasks,
   userTaskClaimInstruction,
 } from "@/lib/aiTasks";
+import { copyText } from "@/lib/copyText";
 import { formatDateTime } from "@/lib/format";
 import { promptState } from "@/lib/promptTemplates";
 import EditQueueTask from "@/popup/task/EditQueueTask.vue";
@@ -229,7 +230,7 @@ async function copyInstruction(ids: readonly string[], message: string) {
     userTaskClaimInstruction(repositoryRoot.value, ids, promptState.value?.store),
   );
   try {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) throw new Error("复制失败");
     copyMessage.value = message;
     copyReset = setTimeout(() => {
       copyReset = undefined;

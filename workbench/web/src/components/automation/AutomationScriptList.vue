@@ -6,9 +6,9 @@ import type {
   AutomationScript,
   AutomationTarget,
 } from "@shared/automation";
-import { useClipboard } from "@vueuse/core";
 import { computed, ref } from "vue";
 import AppContextMenu from "@/components/base/AppContextMenu.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import {
   filterScripts,
   formatShortDate,
@@ -32,7 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const mode = ref<"scripts" | "runs">("scripts");
-const { copy } = useClipboard({ legacy: true });
+const { copy } = useDesktopClipboard();
 function rowMenu(kind: "script" | "run", id: string) {
   const script = kind === "script";
   return [

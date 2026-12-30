@@ -19,7 +19,7 @@ import {
   X,
 } from "@lucide/vue";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
-import { useClipboard, useElementSize } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { computed, inject, markRaw, nextTick, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
@@ -46,6 +46,7 @@ import {
 import OnlineMonitor from "@/components/services/OnlineMonitor.vue";
 import ServiceEndpoints from "@/components/services/ServiceEndpoints.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { useWindowView } from "@/composables/windowView";
 import { usePreference } from "@/lib/desktopPreferences";
@@ -69,7 +70,7 @@ watch(
 const root = ref<HTMLElement>(),
   inspector = ref<HTMLElement>();
 const { width } = useElementSize(root);
-const { copy } = useClipboard();
+const { copy } = useDesktopClipboard();
 const search = ref(""),
   filter = ref("all"),
   external = ref(false),
@@ -331,8 +332,7 @@ async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
   draft.value = withDesktopEndpoint(managementRequest(task, data.value.repositoryRoot));
   note.value = "未发送，请复制给 AI。";
   try {
-    if (!navigator.clipboard?.writeText) throw new Error("clipboard");
-    await copy(draft.value);
+    if (!(await copy(draft.value))) throw new Error("复制失败");
     note.value = "已复制 AI 请求，尚未发送。请粘贴到 AI 对话。";
   } catch {
     note.value = "复制失败，请手动复制下方请求。尚未发送。";

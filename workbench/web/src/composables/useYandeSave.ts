@@ -2,6 +2,7 @@ import { useStorage, useTimeoutFn } from "@vueuse/core";
 import { ref, shallowRef } from "vue";
 import { errorMessage } from "@/api";
 import { usePreference } from "@/lib/desktopPreferences";
+import { downloadFile, downloadMessage } from "@/lib/fileDownload";
 import { readYandeImage } from "@/lib/yandeMedia";
 import {
   defaultSaveOptions,
@@ -12,7 +13,12 @@ import {
   type SaveTarget,
   writeImage,
 } from "@/lib/yandeSave";
-import { readDirectory, rememberDirectory, type SaveDirectory } from "@/lib/yandeStorage";
+import {
+  forgetDirectory,
+  readDirectory,
+  rememberDirectory,
+  type SaveDirectory,
+} from "@/lib/yandeStorage";
 
 type DirectoryPicker = (opts: { mode: "readwrite" }) => Promise<SaveDirectory>;
 const picker = (window as Window & { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker;
@@ -54,17 +60,37 @@ export function useYandeSave() {
     ].slice(0, 50);
     notify(message, failed);
   }
+  let selection = 0;
+  const restoreFailed = ref(false);
   const restored = readDirectory()
     .then((dir) => {
-      if (!directory.value) directory.value = dir;
+      if (selection === 0) directory.value = dir;
     })
-    .catch(() => notify("无法读取保存目录，请重新选择", true));
+    .catch(() => {
+      if (!selection) {
+        restoreFailed.value = true;
+        notify("无法读取保存设置，请在快捷保存设置中确认位置", true);
+      }
+    });
   async function chooseDirectory() {
     if (!picker) throw Error("当前窗口不支持选择文件夹");
     const dir = await picker.call(window, mode);
-    directory.value = dir;
     await rememberDirectory(dir);
+    selection++;
+    restoreFailed.value = false;
+    directory.value = dir;
     return dir;
+  }
+  async function useDownloads() {
+    try {
+      await forgetDirectory();
+      selection++;
+      restoreFailed.value = false;
+      directory.value = undefined;
+      notify("已使用系统下载目录");
+    } catch (e) {
+      reportError(e);
+    }
   }
   function reportError(e: unknown) {
     if (e instanceof DOMException && e.name === "AbortError") {
@@ -93,17 +119,11 @@ export function useYandeSave() {
     const config = { ...options.value };
     try {
       const name = imageName(target, config);
-      let dir = directory.value;
-      if (picker) {
-        await restored;
-        dir = directory.value ?? (await chooseDirectory());
-        if (
-          (await dir.queryPermission(mode)) !== "granted" &&
-          (await dir.requestPermission(mode)) !== "granted"
-        )
-          throw Error("请重新授权保存目录");
-      }
-      const destination = dir;
+      await restored;
+      if (restoreFailed.value) throw Error("无法读取保存设置，请重新选择保存位置");
+      const destination = directory.value;
+      if (destination && (await destination.queryPermission(mode)) !== "granted")
+        throw Error("自定义目录权限已失效，请在保存设置中重新选择文件夹或切回系统下载目录");
       pending.value++;
       stop();
       feedback.value = "";
@@ -112,13 +132,8 @@ export function useYandeSave() {
           const source = await readYandeImage(target.url);
           const result = await prepareImage(source, config);
           if (!destination) {
-            const href = URL.createObjectURL(result.blob);
-            const link = document.createElement("a");
-            link.href = href;
-            link.download = `${name}.${result.extension}`;
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(href), 60000);
-            record(`已请求浏览器下载 · ${link.download}`);
+            const saved = await downloadFile(`${name}.${result.extension}`, result.blob);
+            record(downloadMessage(saved) + (result.kept ? "（转换后更大，已保留原格式）" : ""));
             return;
           }
           const filename = await writeImage(destination, name, result);
@@ -143,6 +158,8 @@ export function useYandeSave() {
     settings,
     save,
     pick,
+    useDownloads,
+    restoreFailed,
     pending,
     feedback,
     problem,

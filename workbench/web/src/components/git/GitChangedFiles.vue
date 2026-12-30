@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Copy, GitCompare, History, Search } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import type { Change } from "@/apiWorkspace";
 import AppButton from "@/components/base/AppButton.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import ProjectFileTree from "@/components/ui/ProjectFileTree.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { usePreference } from "@/lib/desktopPreferences";
 import GitChangeDiagram from "./GitChangeDiagram.vue";
 
@@ -16,7 +16,7 @@ const props = defineProps<{
   rangeLabel: string;
 }>();
 const emit = defineEmits<{ open: [change: Change, mode: "diff" | "history"] }>();
-const { copy } = useClipboard({ legacy: true });
+const { copy } = useDesktopClipboard();
 const filter = ref("");
 const mode = ref<"graph" | "list">("graph");
 const selected = ref("");

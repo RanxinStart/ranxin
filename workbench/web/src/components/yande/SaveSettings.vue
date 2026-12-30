@@ -7,11 +7,12 @@ import { defaultSaveOptions, imageName, type SaveOptions } from "@/lib/yandeSave
 
 const props = defineProps<{
   folder?: string;
+  folderError?: boolean;
   canPick: boolean;
   logs: { time: string; text: string; failed: boolean }[];
 }>();
 const settings = defineModel<SaveOptions>({ required: true });
-const emit = defineEmits<{ close: []; pick: []; clear: [] }>();
+const emit = defineEmits<{ close: []; pick: []; useDownloads: []; clear: [] }>();
 const active = inject<Ref<boolean>>("v5WindowActive", ref(true));
 const panel = ref<HTMLElement>();
 const preview = computed(() => {
@@ -61,14 +62,26 @@ useEventListener(window, "keydown", (e) => {
             <FolderOpen :size="16" class="shrink-0 text-accent" /><span
               class="min-w-0 flex-1 truncate"
               >{{
-                props.folder === undefined ? "首次保存时选择文件夹" : props.folder || "已选择文件夹"
+                props.folderError
+                  ? "目录设置读取失败"
+                  : props.folder === undefined
+                    ? "系统下载目录"
+                    : props.folder || "已选择文件夹"
               }}</span
             >
             <AppButton size="sm" @click="emit('pick')">{{
-              folder !== undefined ? "更换文件夹" : "选择文件夹"
+              folder !== undefined ? "更换文件夹" : "自定义文件夹"
             }}</AppButton>
           </div>
-          <p v-else>当前窗口不支持选择文件夹，将请求浏览器下载。</p>
+          <p v-else>
+            {{ props.folder ? "当前窗口不支持重新选择自定义文件夹" : "保存到系统下载目录" }}
+          </p>
+          <AppButton
+            v-if="props.folder !== undefined || props.folderError"
+            size="sm"
+            @click="emit('useDownloads')"
+            >使用系统下载目录</AppButton
+          >
           <label class="flex items-center gap-2"
             >快捷保存
             <select v-model="settings.shortcut" class="ml-auto">

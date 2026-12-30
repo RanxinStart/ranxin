@@ -10,7 +10,7 @@ import {
   Minus,
   Plus,
 } from "@lucide/vue";
-import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
+import { useDocumentVisibility, useElementSize } from "@vueuse/core";
 import { computed, inject, nextTick, onBeforeUnmount, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage, fetchArtifactSource } from "@/api";
@@ -21,6 +21,7 @@ import AppButton from "@/components/base/AppButton.vue";
 import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import {
   downloadFile,
@@ -224,13 +225,13 @@ const showSource = ref(false);
 const source = ref<string | null>(null);
 const sourceError = ref("");
 const copyError = ref(false);
-const { copy, copied, text, isSupported } = useClipboard();
+const { copy, copied, text, isSupported } = useDesktopClipboard();
 const didCopy = computed(() => copied.value && text.value === source.value);
 async function copySource() {
   if (source.value === null) return;
   copyError.value = false;
   try {
-    await copy(source.value);
+    if (!(await copy(source.value))) throw new Error("复制失败");
   } catch {
     copyError.value = true;
   }

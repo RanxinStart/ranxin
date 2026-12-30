@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Code2, Copy, Eye, FolderOpen, Unlink } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
 import { computed, inject, ref, watch } from "vue";
 import { errorMessage, revealArtifact } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { canPreviewArtifact } from "@/lib/artifact-preview";
 import type { ArtifactView } from "@/types/workbench";
 import { availableFile } from "./projectResources";
@@ -17,7 +17,7 @@ const props = defineProps<{
   previewOnly?: boolean;
 }>();
 const emit = defineEmits<{ open: [artifact: ArtifactView, trigger: EventTarget | null] }>();
-const { copy, copied, isSupported } = useClipboard();
+const { copy, copied, isSupported } = useDesktopClipboard();
 const requestRemoval = inject(requestStudioRemoval, undefined);
 const available = computed(() => Boolean(props.artifact.fileUrl && availableFile(props.artifact)));
 const busy = ref(false);
@@ -46,7 +46,8 @@ async function reveal() {
 
 async function copyPath() {
   try {
-    await copy(`workbench/projects/${props.projectId}/${props.artifact.path}`);
+    if (!(await copy(`workbench/projects/${props.projectId}/${props.artifact.path}`)))
+      throw new Error("复制失败");
   } catch {
     message.value = "无法复制相对路径";
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronUp, Copy, ListOrdered, Play, RefreshCw, Terminal } from "@lucide/vue";
-import { useClipboard, useIntervalFn, useStorage } from "@vueuse/core";
+import { useIntervalFn, useStorage } from "@vueuse/core";
 import { computed, inject, nextTick, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
@@ -8,6 +8,7 @@ import { type Job, jobs, type Queue, runJob } from "@/apiWorkspace";
 import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
 
 const route = useRoute();
@@ -18,7 +19,7 @@ watch(windowVisible, (v) => {
 const projectScope = inject<Ref<string>>("v5Project", ref(""));
 const inspecting = ref(false);
 const portsOpen = ref(false);
-const { copy } = useClipboard({ legacy: true });
+const { copy } = useDesktopClipboard();
 function jobMenu(id: string) {
   return [
     { id: "details", label: "查看任务日志", icon: Terminal, select: () => inspect(id) },

@@ -240,7 +240,7 @@
           "rule-conflicts",
           "git-releases"
         ],
-        "reviewedSourceHash": "2239f1ab0f80c7e2ee6a1ea1488e56ae29a0d1916607f889f4e801ae9979577c"
+        "reviewedSourceHash": "2a84e373299a80d106357c9914f46dbe5d792021a32e2337b2ab1637b4d02e7e"
       }
     },
     {
@@ -1106,7 +1106,7 @@
           "external-tools",
           "privacy-retention"
         ],
-        "reviewedSourceHash": "4cb9711d83954ba179cfa9622e40da7a8dca9871600da58233530ba692a13f22"
+        "reviewedSourceHash": "25e638b2803164574c510b7a3c34fd214c4fc860674e09e20cb828b87515e567"
       }
     }
   ],

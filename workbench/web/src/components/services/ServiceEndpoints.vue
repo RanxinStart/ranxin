@@ -11,10 +11,10 @@ import {
   Square,
   TriangleAlert,
 } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
 import { computed } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import WorkbenchLink from "@/components/base/WorkbenchLink.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 import { probeSummary, probeUrl, type Service } from "./api";
 
 const props = defineProps<{ row: Service; disabled: boolean }>();
@@ -39,7 +39,7 @@ const batchLabel = {
 function launchSuffix(includeBatch: boolean) {
   return batchAvailable.value ? (includeBatch ? "（含跑批）" : "（不含跑批）") : "";
 }
-const { copy, copied, text } = useClipboard({ legacy: true });
+const { copy, copied, text } = useDesktopClipboard();
 </script>
 <template>
   <section class="space-y-3 text-[13px]" aria-label="服务端点">

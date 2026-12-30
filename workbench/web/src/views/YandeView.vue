@@ -36,6 +36,8 @@ const {
   settings,
   save,
   pick,
+  useDownloads,
+  restoreFailed,
   pending,
   feedback,
   problem,
@@ -536,6 +538,8 @@ onScopeDispose(() => {
       @clear="logs = []"
       @close="settings = false"
       @pick="pick"
+      @use-downloads="useDownloads"
+      :folder-error="restoreFailed"
     />
     <div
       v-if="feedback || pending"

@@ -8,6 +8,7 @@ import { closeExpiredQueueTask, errorMessage, fetchUserTaskInput } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
 import { useTaskActivity } from "@/composables/useTaskActivity";
 import { editableUserTask, leaseExpired } from "@/lib/aiTasks";
+import { copyText } from "@/lib/copyText";
 import { formatDateTime } from "@/lib/format";
 import type { ActivityDto, CheckResultDto } from "@/types/aiTasks";
 
@@ -121,7 +122,7 @@ async function copyCancel() {
   const command = cancelCommand.value;
   if (!command) return;
   try {
-    await navigator.clipboard.writeText(command);
+    if (!(await copyText(command))) throw new Error("复制失败");
     if (command === cancelCommand.value) copyState.value = "ok";
   } catch {
     if (command === cancelCommand.value) copyState.value = "error";

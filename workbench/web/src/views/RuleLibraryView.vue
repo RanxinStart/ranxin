@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, Copy, PanelLeft } from "@lucide/vue";
-import { useClipboard, useElementSize } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { errorMessage, fetchRuleCatalog, fetchRuleDocument } from "@/api";
@@ -12,6 +12,7 @@ import RuleDocumentView from "@/components/rules/RuleDocumentView.vue";
 import RuleReadGraph from "@/components/rules/RuleReadGraph.vue";
 import { useRuleFilter } from "@/components/rules/useRuleFilter";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 
 import type { RuleCatalog, RuleDocumentDetail, RuleDocumentSummary } from "@/types/rules";
 
@@ -43,7 +44,7 @@ const selectedId = computed(() => (typeof route.params.id === "string" ? route.p
 const graphMode = computed(() => !selectedId.value && route.query.view !== "list");
 
 const content = ref<HTMLElement>();
-const { copy } = useClipboard({ legacy: true });
+const { copy } = useDesktopClipboard();
 function ruleMenu(doc: RuleDocumentSummary) {
   return [
     {

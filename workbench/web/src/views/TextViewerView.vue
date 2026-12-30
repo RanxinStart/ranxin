@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Copy, FileCode2, FolderOpen, RefreshCw } from "@lucide/vue";
-import { useClipboard } from "@vueuse/core";
+import { Copy, Download, FileCode2, FolderOpen, RefreshCw } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { errorMessage, fetchArtifactSource, revealArtifact } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
+import { downloadFile, downloadMessage, downloadRegisteredFile } from "@/lib/fileDownload";
 import { modelTextPreview, textArtifact, textViewerSource } from "@/lib/textViewer";
 
 const item = textArtifact;
@@ -19,7 +20,7 @@ const loading = ref(false);
 const error = ref("");
 const feedback = ref("");
 const attempt = ref(0);
-const { copy, copied, isSupported } = useClipboard();
+const { copy, copied, isSupported } = useDesktopClipboard();
 const lineCount = computed(() => source.value?.split(/\r\n|\r|\n/).length ?? 0);
 
 watch(
@@ -55,9 +56,37 @@ watch(
 async function copySource() {
   if (source.value === null) return;
   try {
-    await copy(source.value);
+    if (!(await copy(source.value))) throw new Error("复制失败");
   } catch {
     feedback.value = "复制失败，可手动选中源码复制。";
+  }
+}
+
+const saving = ref(false);
+const canDownload = computed(
+  () => !!modelTextPreview.value || (!!target.value && /\.json$/i.test(filename.value)),
+);
+async function saveFile() {
+  const file = item.value;
+  const model = modelTextPreview.value;
+  const project = target.value?.project;
+  if (saving.value || !canDownload.value || !(model || (file && project))) return;
+  saving.value = true;
+  try {
+    const pending = model
+      ? downloadFile(model.filename, new Blob([model.text]))
+      : file && project
+        ? downloadRegisteredFile(project, file.id)
+        : undefined;
+    if (!pending) return;
+    const saved = await pending;
+    if (item.value === file && modelTextPreview.value === model)
+      feedback.value = downloadMessage(saved);
+  } catch (caught) {
+    if (item.value === file && modelTextPreview.value === model)
+      feedback.value = errorMessage(caught);
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -91,6 +120,15 @@ async function reveal() {
       >
         <Copy :size="15" aria-hidden="true" />
       </AppButton>
+      <AppButton
+        v-if="canDownload"
+        size="sm"
+        variant="ghost"
+        icon-label="保存到下载目录"
+        :busy="saving"
+        @click="saveFile"
+        ><Download :size="15" aria-hidden="true" /></AppButton
+      >
       <AppButton v-if="target" size="sm" variant="ghost" icon-label="打开文件位置" @click="reveal">
         <FolderOpen :size="15" aria-hidden="true" />
       </AppButton>

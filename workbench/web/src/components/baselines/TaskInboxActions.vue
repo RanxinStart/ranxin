@@ -7,6 +7,7 @@ import AppButton from "@/components/base/AppButton.vue";
 import { useServices, withDesktopEndpoint } from "@/components/services/api";
 import { useWindowView } from "@/composables/windowView";
 import { discoverTasksInstruction } from "@/lib/aiTasks";
+import { copyText } from "@/lib/copyText";
 import { promptState, renderPrompt } from "@/lib/promptTemplates";
 import NewQueueTask from "@/popup/task/NewQueueTask.vue";
 
@@ -71,7 +72,7 @@ async function copyInstruction() {
   copied.value = false;
   resetCopied.stop();
   try {
-    await navigator.clipboard.writeText(instruction.value);
+    if (!(await copyText(instruction.value))) throw new Error("复制失败");
     copied.value = true;
     resetCopied.start();
   } catch {
@@ -84,7 +85,7 @@ async function copyDiscover() {
   discoverCopied.value = false;
   resetDiscover.stop();
   try {
-    await navigator.clipboard.writeText(discoverInstruction.value);
+    if (!(await copyText(discoverInstruction.value))) throw new Error("复制失败");
     discoverCopied.value = true;
     resetDiscover.start();
   } catch {

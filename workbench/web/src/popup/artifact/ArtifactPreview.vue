@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Copy, ExternalLink, X } from "@lucide/vue";
 import { usePopupAll } from "@stardev/fn-component-gen";
-import { useClipboard, useEventListener } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { errorMessage, fetchArtifactSource } from "@/api";
 import ArtifactSource from "@/components/artifact/ArtifactSource.vue";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
+import { downloadMessage, downloadRegisteredFile } from "@/lib/fileDownload";
+import { textViewerSource } from "@/lib/textViewer";
 import type { ArtifactView } from "@/types/workbench";
 
 const props = defineProps<{ artifact: ArtifactView; signal: AbortSignal }>();
@@ -16,7 +19,7 @@ const loading = ref(false);
 const error = ref("");
 
 const copyError = ref(false);
-const { copy, copied } = useClipboard();
+const { copy, copied } = useDesktopClipboard();
 const request = new AbortController();
 const panel = ref<HTMLElement>();
 
@@ -45,11 +48,27 @@ async function loadSource(): Promise<void> {
   }
 }
 
+const saving = ref(false);
+const saveFeedback = ref("");
+async function saveFile() {
+  const target = textViewerSource(props.artifact);
+  if (!target || saving.value) return;
+  saving.value = true;
+  try {
+    saveFeedback.value = downloadMessage(
+      await downloadRegisteredFile(target.project, props.artifact.id),
+    );
+  } catch (caught) {
+    saveFeedback.value = errorMessage(caught);
+  } finally {
+    saving.value = false;
+  }
+}
 async function copySource(): Promise<void> {
   if (source.value === null) return;
   copyError.value = false;
   try {
-    await copy(source.value);
+    if (!(await copy(source.value))) throw new Error("复制失败");
   } catch {
     copyError.value = true;
   }
@@ -112,13 +131,22 @@ watch(
                     <Copy :size="14" aria-hidden="true" />
                     {{ copied ? "已复制" : "复制源码" }}
                   </button>
-                  <a v-if="artifact.fileUrl" :href="artifact.fileUrl" download class="btn-quiet">
+                  <button
+                    v-if="textViewerSource(artifact)"
+                    type="button"
+                    :disabled="saving"
+                    class="btn-quiet"
+                    @click="saveFile"
+                  >
                     下载原文件
                     <ExternalLink :size="14" aria-hidden="true" />
-                  </a>
+                  </button>
                 </div>
               </div>
               <div class="flex min-h-40 flex-col overflow-hidden rounded-lg border border-line">
+                <p v-if="saveFeedback" role="status" class="px-4 py-2 text-xs">
+                  {{ saveFeedback }}
+                </p>
                 <p
                   v-if="copyError"
                   class="border-b border-line px-4 py-2 text-xs text-ochre"

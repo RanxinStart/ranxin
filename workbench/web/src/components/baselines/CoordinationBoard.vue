@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ArrowUpRight, Copy, Users } from "@lucide/vue";
 import { overlaps, protectedText, type RecordDto, states } from "@shared/coordination";
-import { useClipboard } from "@vueuse/core";
 import { computed, inject, onMounted, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { errorMessage } from "@/api";
 import { managementRequest, useServices, withDesktopEndpoint } from "@/components/services/api";
 import { manualTasks } from "@/composables/useCoordination";
+import { useDesktopClipboard } from "@/composables/useDesktopClipboard";
 
 defineProps<{ comparing: boolean }>();
 const emit = defineEmits<{ compare: [baseline: string] }>();
@@ -18,7 +18,7 @@ const rows = ref<RecordDto[]>([]),
   error = ref(""),
   text = ref(""),
   preview = ref(false);
-const { copy, copied } = useClipboard({ legacy: true });
+const { copy, copied } = useDesktopClipboard();
 const { data: servicesData } = useServices();
 const visible = computed(() =>
   rows.value.filter(
