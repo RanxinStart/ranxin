@@ -1,89 +1,47 @@
 import { expect, test } from "bun:test";
-import { downloadFile } from "../src/lib/fileDownload";
+import {
+  downloadFile,
+  downloadMessage,
+  downloadRegisteredFile,
+  revealDownload,
+} from "../src/lib/fileDownload";
 
-async function withWindow<T>(value: object, fn: () => Promise<T>) {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+test("downloads use the local Bun API without requiring a file picker or path input", async () => {
+  const prior = globalThis.fetch;
+  const calls: { url: string; options?: RequestInit }[] = [];
+  const saved = { filename: "图.png", path: "D:\\Downloads\\图.png", token: "id" };
+  globalThis.fetch = (async (url, options) => {
+    calls.push({ url: String(url), options });
+    return Response.json(saved);
+  }) as typeof fetch;
   try {
-    Object.defineProperty(globalThis, "window", { value, configurable: true });
-    return await fn();
+    const data = new Blob(["original"], { type: "image/png" });
+    expect(await downloadFile("图.png", data)).toEqual(saved);
+    expect(calls[0]?.url).toContain("/api/downloads/file?name=");
+    expect(calls[0]?.options?.body).toBe(data);
+    expect(calls[0]?.options?.headers).toMatchObject({
+      "x-ranxin-action": "download-local",
+      "content-type": "application/octet-stream",
+    });
+    expect(await downloadRegisteredFile("project", "a-1")).toEqual(saved);
+    expect(calls[1]?.url).toBe("/api/downloads/artifact?project=project&id=a-1");
+    await revealDownload(saved);
+    expect(calls[2]?.url).toBe("/api/downloads/reveal?token=id");
+    expect(calls[2]?.url).not.toContain("Downloads");
+    expect(downloadMessage(saved)).toContain(saved.path);
   } finally {
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
+    globalThis.fetch = prior;
   }
-}
-
-test("asks where to save first, then preserves the original blob and filename", async () => {
-  const order: string[] = [];
-  const raw = new Blob([new Uint8Array([1, 0, 255, 43])], { type: "image/webp" });
-  const picker = {
-    async showSaveFilePicker({ suggestedName }: { suggestedName: string }) {
-      expect(this).toBe(picker);
-      expect(suggestedName).toBe("原图 测试.webp");
-      order.push("pick");
-      return {
-        async createWritable() {
-          return {
-            async write(blob: Blob) {
-              expect(blob).toBe(raw);
-              expect(new Uint8Array(await blob.arrayBuffer())).toEqual(
-                new Uint8Array([1, 0, 255, 43]),
-              );
-              order.push("write");
-            },
-            async close() {
-              order.push("close");
-            },
-          };
-        },
-      };
-    },
-  };
-  const loading = () => {
-    order.push("read");
-    return Promise.resolve(raw);
-  };
-  expect(await withWindow(picker, () => downloadFile("原图 测试.webp", loading))).toBe("saved");
-  expect(order).toEqual(["pick", "read", "write", "close"]);
 });
-
-test("user cancellation neither loads the source nor performs a browser download", async () => {
-  const picker = {
-    async showSaveFilePicker() {
-      throw new DOMException("cancelled", "AbortError");
-    },
-  };
-  const unexpected = async () => {
-    throw Error("should not read");
-  };
-  expect(await withWindow(picker, () => downloadFile("no.png", unexpected))).toBe("cancelled");
-});
-
-test("a failed write is aborted and never reported as saved", async () => {
-  let aborted = false;
-  let closed = false;
-  const picker = {
-    async showSaveFilePicker({ suggestedName }: { suggestedName: string }) {
-      expect(suggestedName).toBe("_CON.csv");
-      return {
-        async createWritable() {
-          return {
-            async write() {
-              throw Error("write failed");
-            },
-            async abort() {
-              aborted = true;
-            },
-            async close() {
-              closed = true;
-            },
-          };
-        },
-      };
-    },
-  };
-  await expect(
-    withWindow(picker, () => downloadFile("CON.csv", new Blob(["标记"]))),
-  ).rejects.toThrow("write failed");
-  expect(aborted).toBe(true);
-  expect(closed).toBe(false);
+test("auth and disk errors are reported, never fallback to a permission popup", async () => {
+  const prior = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    Response.json({ error: "无法访问系统下载文件夹" }, { status: 400 })) as typeof fetch;
+  try {
+    await expect(downloadFile("foo.txt", new Blob(["abc"]))).rejects.toThrow(
+      "无法访问系统下载文件夹",
+    );
+  } finally {
+    globalThis.fetch = prior;
+  }
 });

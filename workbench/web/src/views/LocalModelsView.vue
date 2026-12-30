@@ -24,7 +24,12 @@ import { modelResultName } from "@/components/local-models/modelResult";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
 import { usePreference } from "@/lib/desktopPreferences";
-import { downloadFile, downloadMessage } from "@/lib/fileDownload";
+import {
+  downloadFile,
+  downloadMessage,
+  revealDownload,
+  type SavedDownload,
+} from "@/lib/fileDownload";
 import { endpoint, readModelJob, submitModelFile, workflowFor } from "@/lib/localModelWorkflow";
 import { modelPngBlob, requestModelImageViewer } from "@/lib/mediaViewer";
 import { requestModelTextViewer } from "@/lib/textViewer";
@@ -363,6 +368,13 @@ const currentCall = computed(() =>
   call.value?.model.id === selected.value ? call.value : undefined,
 );
 const savingCall = ref(false);
+const savedCall = ref<SavedDownload>();
+watch(
+  () => currentCall.value?.id,
+  () => {
+    savedCall.value = undefined;
+  },
+);
 async function downloadCallResult() {
   const item = currentCall.value;
   if (savingCall.value || !item) return;
@@ -378,11 +390,23 @@ async function downloadCallResult() {
       modelResultName(item.model.id, item.id, item.image ? "png" : "json"),
       blob,
     );
-    if (currentCall.value?.id === item.id) feedback.value = downloadMessage[result];
-  } catch {
-    if (currentCall.value?.id === item.id) feedback.value = "下载失败，请检查保存位置后重试";
+    if (currentCall.value?.id === item.id) {
+      savedCall.value = result;
+      feedback.value = downloadMessage(result);
+    }
+  } catch (error) {
+    if (currentCall.value?.id === item.id)
+      feedback.value = error instanceof Error ? error.message : "下载失败";
   } finally {
     savingCall.value = false;
+  }
+}
+async function showSavedCall() {
+  if (!savedCall.value) return;
+  try {
+    await revealDownload(savedCall.value);
+  } catch (error) {
+    feedback.value = error instanceof Error ? error.message : "无法打开位置";
   }
 }
 function openCallResult() {
@@ -1000,6 +1024,14 @@ const serviceLabel = computed(() =>
                             : "下载 JSON"
                       }}
                     </AppButton>
+                    <AppButton
+                      v-if="savedCall"
+                      size="sm"
+                      variant="ghost"
+                      title="打开下载文件位置"
+                      @click="showSavedCall"
+                      ><FolderOpen :size="14" />位置</AppButton
+                    >
                     <AppButton
                       size="sm"
                       variant="ghost"

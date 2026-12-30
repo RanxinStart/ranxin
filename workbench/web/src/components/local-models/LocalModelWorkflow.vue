@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   FileInput,
+  FolderOpen,
   Image,
   Play,
   SquareTerminal,
@@ -19,7 +20,12 @@ import AppButton from "@/components/base/AppButton.vue";
 import ImageClipboardImport from "@/components/base/ImageClipboardImport.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
-import { downloadFile, downloadMessage } from "@/lib/fileDownload";
+import {
+  downloadFile,
+  downloadMessage,
+  revealDownload,
+  type SavedDownload,
+} from "@/lib/fileDownload";
 import {
   endpoint,
   type ModelJob,
@@ -390,6 +396,7 @@ function copyResult() {
 }
 
 const savingOutput = ref(false);
+const savedOutput = ref<SavedDownload>();
 const outputExtension = computed(() =>
   png.value ? "PNG" : (output.value?.extension ?? "TXT").toUpperCase(),
 );
@@ -404,16 +411,27 @@ async function saveOutput() {
   savingOutput.value = true;
   try {
     const status = await downloadFile(filename, blob);
+    if (current === job.value?.id && filename === resultFilename.value) {
+      savedOutput.value = status;
+      notice.value = downloadMessage(status);
+    }
+  } catch (error) {
     if (current === job.value?.id && filename === resultFilename.value)
-      notice.value = downloadMessage[status];
-  } catch {
-    if (current === job.value?.id && filename === resultFilename.value)
-      notice.value = "下载失败，请检查保存位置后重试";
+      notice.value = error instanceof Error ? error.message : "下载失败";
   } finally {
     savingOutput.value = false;
   }
 }
-watch(format, () => {
+async function showSavedOutput() {
+  if (!savedOutput.value) return;
+  try {
+    await revealDownload(savedOutput.value);
+  } catch (error) {
+    notice.value = error instanceof Error ? error.message : "无法打开位置";
+  }
+}
+watch([format, () => job.value?.id], () => {
+  savedOutput.value = undefined;
   notice.value = "";
 });
 </script>
@@ -778,6 +796,14 @@ watch(format, () => {
               savingOutput ? "正在下载" : painting ? "下载 PNG" : `下载 ${outputExtension}`
             }}
           </AppButton>
+          <AppButton
+            v-if="savedOutput"
+            size="sm"
+            variant="ghost"
+            title="打开下载文件位置"
+            @click="showSavedOutput"
+            ><FolderOpen :size="14" />位置</AppButton
+          >
           <AppButton size="sm" variant="ghost" :disabled="!png && !output" @click="openResult">
             <ArrowUpRight :size="14" aria-hidden="true" />{{
               painting ? "图片查看器" : "文本查看器"

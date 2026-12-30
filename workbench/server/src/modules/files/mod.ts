@@ -1,5 +1,6 @@
 import type { WorkbenchConfig } from "../../config.ts";
 import type { Route } from "../../router.ts";
+import { downloadRoutes } from "./downloads.ts";
 import {
   desktopPreviewHandler,
   fileHandler,
@@ -15,6 +16,7 @@ export function fileRoutes(
 ): Route[] {
   return [
     sampleBuildRoute(config),
+    ...downloadRoutes(config, reveal),
     {
       method: "POST",
       segments: ["api", "projects", ":id", "reveal-directory"],

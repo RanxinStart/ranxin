@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { Copy, Download, Film, History, Image, Maximize, Minus, Plus } from "@lucide/vue";
+import {
+  Copy,
+  Download,
+  Film,
+  FolderOpen,
+  History,
+  Image,
+  Maximize,
+  Minus,
+  Plus,
+} from "@lucide/vue";
 import { useClipboard, useDocumentVisibility, useElementSize } from "@vueuse/core";
 import { computed, inject, nextTick, onBeforeUnmount, type Ref, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -12,7 +22,13 @@ import AppContextMenu from "@/components/base/AppContextMenu.vue";
 import type { ContextAction } from "@/components/base/contextMenu";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
-import { downloadFile, downloadMessage } from "@/lib/fileDownload";
+import {
+  downloadFile,
+  downloadMessage,
+  downloadRegisteredImage,
+  revealDownload,
+  type SavedDownload,
+} from "@/lib/fileDownload";
 import { copyImagePixels, type ImageClipboardFeedback } from "@/lib/imageClipboard";
 import { useMediaHistory } from "@/lib/mediaHistory";
 import { forgetMediaWindow, mediaFor, modelImagePreview, viewerSource } from "@/lib/mediaViewer";
@@ -33,10 +49,12 @@ const video = ref<HTMLVideoElement>();
 const image = ref<HTMLImageElement>();
 const imageActionFeedback = ref<ImageClipboardFeedback>();
 const downloading = ref(false);
+const savedDownload = ref<SavedDownload>();
 let imageActionGeneration = 0;
 
 function resetImageAction() {
   imageActionGeneration++;
+  savedDownload.value = undefined;
   imageActionFeedback.value = undefined;
 }
 
@@ -119,28 +137,34 @@ async function downloadCurrentImage() {
   imageActionFeedback.value = undefined;
   downloading.value = true;
   try {
-    const result = await downloadFile(
-      filename,
-      output?.blob ??
-        (async () => {
-          if (!registered) throw Error("原文件不可用");
-          const response = await fetch(registered.fileUrl, { redirect: "error" });
-          if (!response.ok) throw Error("无法读取原文件");
-          const blob = await response.blob();
-          if (!blob.size) throw Error("原文件为空");
-          return blob;
-        }),
-    );
-    if (generation === imageActionGeneration)
-      imageActionFeedback.value = { message: downloadMessage[result], failed: false };
-  } catch {
+    const result = output
+      ? await downloadFile(filename, output.blob)
+      : registered && item
+        ? await downloadRegisteredImage(registered.project, item.id)
+        : undefined;
+    if (result && generation === imageActionGeneration) {
+      savedDownload.value = result;
+      imageActionFeedback.value = { message: downloadMessage(result), failed: false };
+    }
+  } catch (error) {
     if (generation === imageActionGeneration)
       imageActionFeedback.value = {
-        message: "下载失败，请检查原文件和保存位置后重试",
+        message: error instanceof Error ? error.message : "下载失败",
         failed: true,
       };
   } finally {
     downloading.value = false;
+  }
+}
+async function showDownload() {
+  if (!savedDownload.value) return;
+  try {
+    await revealDownload(savedDownload.value);
+  } catch (error) {
+    imageActionFeedback.value = {
+      message: error instanceof Error ? error.message : "无法打开位置",
+      failed: true,
+    };
   }
 }
 function openStudio() {
@@ -348,8 +372,16 @@ const status = computed(() => {
       >
         <Download :size="14" aria-hidden="true" />{{ downloading ? "正在下载" : "下载原图" }}
       </AppButton>
+      <AppButton
+        v-if="savedDownload"
+        variant="ghost"
+        size="sm"
+        title="打开下载文件位置"
+        @click="showDownload"
+        ><FolderOpen :size="14" />位置</AppButton
+      >
       <a
-        v-else-if="isVideo && artifact?.fileUrl"
+        v-if="isVideo && artifact?.fileUrl"
         :href="artifact.fileUrl"
         download
         class="shell-control"
@@ -418,13 +450,20 @@ const status = computed(() => {
     </div>
     <template v-if="hasMedia" #status>
       <span class="min-w-0 flex-1 truncate" :title="artifact?.path">{{
-        artifact?.path ?? "本次模型输出 · 未保存为文件"
+        artifact?.path ??
+        (savedDownload ? "本次模型输出 · 已下载副本" : "本次模型输出 · 未保存为文件")
       }}</span>
-      <span role="status" :class="{ 'text-ochre': imageActionFeedback?.failed }">{{
-        showSource && copyError
-          ? "复制失败，请手动选择源码"
-          : (imageActionFeedback?.message ?? status)
-      }}</span>
+      <span
+        role="status"
+        class="min-w-0 truncate"
+        :title="imageActionFeedback?.message"
+        :class="{ 'text-ochre': imageActionFeedback?.failed }"
+        >{{
+          showSource && copyError
+            ? "复制失败，请手动选择源码"
+            : (imageActionFeedback?.message ?? status)
+        }}</span
+      >
     </template>
   </AppWorkspace>
 </template>
