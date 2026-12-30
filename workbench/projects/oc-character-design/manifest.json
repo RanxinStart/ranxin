@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-30T02:05:47.518Z",
+  "updatedAt": "2026-12-30T03:06:17.379Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -830,6 +830,61 @@
       "updatedAt": "2026-12-30T02:05:47.518Z",
       "sha256": "683f940f7262a1ff6bc0d14247dccc0bfcf19bb4971403a2d05e96e93a523046",
       "bytes": 1149
+    },
+    {
+      "id": "a-7046b870-5c70-478b-8c36-03e1b71af18a",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-芥黄圆领卫衣-正面平静近景-换装对照.png",
+      "title": "雾枝-芥黄圆领卫衣-正面平静近景-换装对照",
+      "note": "正脸直接换装对照，与正式面部原图同构图族，不单独计入独立构图目标，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T03:06:04.732Z",
+      "sha256": "21f6cc56ececc6d43da77fbed28f65143a1830e01d5edfc1be2ed6d93c59bae0",
+      "bytes": 1928572
+    },
+    {
+      "id": "a-376d24af-916c-412d-afe7-0babe1dd9b88",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰粉连帽衫-歪头微笑近景.png",
+      "title": "雾枝-灰粉连帽衫-歪头微笑近景",
+      "note": "微笑、歪头、不同领口，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T03:06:04.905Z",
+      "sha256": "acea5aaee4df5140f3e6a12d3f0294245681aab4b35d5571710eaf1ca269bab4",
+      "bytes": 2318902
+    },
+    {
+      "id": "a-ca20dbdc-1a8e-4686-9ffd-0e873290c1a7",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰绿格纹衬衫-轻仰视近景.png",
+      "title": "雾枝-灰绿格纹衬衫-轻仰视近景",
+      "note": "低机位、冷光、格纹便装，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T03:06:05.068Z",
+      "sha256": "53c036590ec1abc19f686290688288b8e371cbbb884b58ce8b2380fbabdc965b",
+      "bytes": 2001357
+    },
+    {
+      "id": "a-c90a7fa6-abd5-49db-b7be-897992dc4b53",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-奶油针织深绿围巾-轻俯视近景.png",
+      "title": "雾枝-奶油针织深绿围巾-轻俯视近景",
+      "note": "高机位、微张嘴、冬装，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T03:06:05.229Z",
+      "sha256": "01e0742fb01d03c80f4b70e8b50f8c86cf945c5e9d9004920ab5a3ce856884bf",
+      "bytes": 2150431
+    },
+    {
+      "id": "a-2123c302-bf15-4825-871f-c52bfdc0a8d0",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第五批.md",
+      "title": "雾枝-LoRA训练候选-第五批",
+      "note": "正面与表情候选、同构图族换装对照及去重规则。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T03:06:17.378Z",
+      "sha256": "48a1e83f4c5eb49790d85bb55941c2b668cad52d8e41ddff560a9bac4457a1db",
+      "bytes": 1400
     }
   ],
   "events": [
@@ -9386,6 +9441,51 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "683f940f7262a1ff6bc0d14247dccc0bfcf19bb4971403a2d05e96e93a523046"
+    },
+    {
+      "at": "2026-12-30T03:06:04.734Z",
+      "action": "artifact-registered",
+      "artifactId": "a-7046b870-5c70-478b-8c36-03e1b71af18a",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-芥黄圆领卫衣-正面平静近景-换装对照.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "21f6cc56ececc6d43da77fbed28f65143a1830e01d5edfc1be2ed6d93c59bae0"
+    },
+    {
+      "at": "2026-12-30T03:06:04.908Z",
+      "action": "artifact-registered",
+      "artifactId": "a-376d24af-916c-412d-afe7-0babe1dd9b88",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰粉连帽衫-歪头微笑近景.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "acea5aaee4df5140f3e6a12d3f0294245681aab4b35d5571710eaf1ca269bab4"
+    },
+    {
+      "at": "2026-12-30T03:06:05.070Z",
+      "action": "artifact-registered",
+      "artifactId": "a-ca20dbdc-1a8e-4686-9ffd-0e873290c1a7",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-灰绿格纹衬衫-轻仰视近景.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "53c036590ec1abc19f686290688288b8e371cbbb884b58ce8b2380fbabdc965b"
+    },
+    {
+      "at": "2026-12-30T03:06:05.231Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c90a7fa6-abd5-49db-b7be-897992dc4b53",
+      "path": "images/专项探索/LoRA训练候选/近景/雾枝-奶油针织深绿围巾-轻俯视近景.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "01e0742fb01d03c80f4b70e8b50f8c86cf945c5e9d9004920ab5a3ce856884bf"
+    },
+    {
+      "at": "2026-12-30T03:06:17.378Z",
+      "action": "artifact-registered",
+      "artifactId": "a-2123c302-bf15-4825-871f-c52bfdc0a8d0",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第五批.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "48a1e83f4c5eb49790d85bb55941c2b668cad52d8e41ddff560a9bac4457a1db"
     }
   ]
 }

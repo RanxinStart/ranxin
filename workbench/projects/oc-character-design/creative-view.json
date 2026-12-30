@@ -417,6 +417,26 @@
     {
       "artifactId": "a-5a32bc97-95a4-4a44-a848-a5b5067cb9c1",
       "groupId": "training-index"
+    },
+    {
+      "artifactId": "a-7046b870-5c70-478b-8c36-03e1b71af18a",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-376d24af-916c-412d-afe7-0babe1dd9b88",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-ca20dbdc-1a8e-4686-9ffd-0e873290c1a7",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-c90a7fa6-abd5-49db-b7be-897992dc4b53",
+      "groupId": "training-closeup"
+    },
+    {
+      "artifactId": "a-2123c302-bf15-4825-871f-c52bfdc0a8d0",
+      "groupId": "training-index"
     }
   ],
   "highlights": [
