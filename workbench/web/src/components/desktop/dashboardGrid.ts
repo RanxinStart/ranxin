@@ -1,4 +1,4 @@
-export type DashboardCardSize = "1x1" | "1x2" | "2x1" | "2x2";
+export type DashboardCardSize = "1x1" | "1x2" | "2x1" | "2x2" | "2x3";
 export type DashboardCard = { key: string; size: DashboardCardSize };
 type DashboardPlacement = {
   key: string;
@@ -20,6 +20,7 @@ const spans = {
   "1x2": [1, 2],
   "2x1": [2, 1],
   "2x2": [2, 2],
+  "2x3": [2, 3],
 } as const satisfies Record<DashboardCardSize, readonly [number, number]>;
 
 export const dashboardGap = 16;
@@ -41,8 +42,7 @@ function pack(
     for (let row = 0; ; row++) {
       for (let column = 0; column <= columns - width; column++) {
         const mask = bits << column;
-        if ((occupied[row] ?? 0) & mask || (height === 2 && (occupied[row + 1] ?? 0) & mask))
-          continue;
+        if (occupied.slice(row, row + height).some((line) => (line & mask) !== 0)) continue;
         for (let line = row; line < row + height; line++)
           occupied[line] = (occupied[line] ?? 0) | mask;
         area += width * height;
@@ -62,16 +62,24 @@ function pack(
   };
 }
 
-export function layoutDashboard(cards: readonly DashboardCard[], width: number): DashboardLayout {
+export function layoutDashboard(
+  cards: readonly DashboardCard[],
+  width: number,
+  options: { minColumnWidth?: number; maxColumns?: number; gap?: number } = {},
+): DashboardLayout {
   const measuredWidth = Number.isFinite(width) ? Math.max(width, 0) : 0;
+  const gap = options.gap ?? dashboardGap;
   const availableColumns = Math.floor(
-    (measuredWidth + dashboardGap) / (minColumnWidth + dashboardGap),
+    (measuredWidth + gap) / ((options.minColumnWidth ?? minColumnWidth) + gap),
   );
-  const columns = Math.max(1, Math.min(maxColumns, availableColumns));
+  const columns = Math.max(
+    1,
+    Math.min(maxColumns, options.maxColumns ?? maxColumns, availableColumns),
+  );
   // 格子容量由窗口独立决定。项目少时保留空余，不能用减少列数来拉宽卡片。
   const columnWidth =
     columns === 1
       ? measuredWidth
-      : Math.min(maxColumnWidth, (measuredWidth - (columns - 1) * dashboardGap) / columns);
+      : Math.min(maxColumnWidth, (measuredWidth - (columns - 1) * gap) / columns);
   return pack(cards, columns, columnWidth);
 }

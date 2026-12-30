@@ -3,10 +3,16 @@ import { useElementSize } from "@vueuse/core";
 import { computed, useTemplateRef } from "vue";
 import { type DashboardCard, dashboardGap, layoutDashboard } from "./dashboardGrid";
 
-const props = defineProps<{ cards: readonly DashboardCard[] }>();
+const props = defineProps<{
+  cards: readonly DashboardCard[];
+  minColumnWidth?: number;
+  maxColumns?: number;
+  gap?: number;
+  fill?: boolean;
+}>();
 const board = useTemplateRef<HTMLElement>("board");
 const { width } = useElementSize(board);
-const layout = computed(() => layoutDashboard(props.cards, width.value));
+const layout = computed(() => layoutDashboard(props.cards, width.value, props));
 </script>
 
 <template>
@@ -16,18 +22,20 @@ const layout = computed(() => layoutDashboard(props.cards, width.value));
     :data-dashboard-columns="layout.columns"
     data-dashboard-grid
     :style="{
-      gap: `${dashboardGap}px`,
+      gap: `${gap ?? dashboardGap}px`,
       gridTemplateColumns:
         layout.columns === 1
           ? 'minmax(0, 1fr)'
-          : `repeat(${layout.columns}, minmax(0, ${layout.columnWidth}px))`,
-      gridAutoRows: layout.columns === 1 ? 'auto' : 'minmax(11.5rem, auto)',
+          : `repeat(${layout.columns}, minmax(0, ${fill ? '1fr' : `${layout.columnWidth}px`}))`,
+      gridAutoRows:
+        layout.columns === 1 ? 'auto' : fill ? 'minmax(5rem, 1fr)' : 'minmax(11.5rem, auto)',
     }"
   >
     <div
       v-for="card in layout.cards"
       :key="card.key"
       class="grid min-w-0"
+      :class="{ 'min-h-0': fill }"
       :data-dashboard-card="card.key"
       :style="{
         gridColumn: `${card.column} / span ${card.width}`,

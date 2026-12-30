@@ -15,6 +15,8 @@ import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import { computed, onUnmounted, ref } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
+import DashboardGrid from "@/components/desktop/DashboardGrid.vue";
+import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { usePreference } from "@/lib/desktopPreferences";
 
@@ -72,8 +74,17 @@ function curve(get: (s: ResourceReport) => number | null | undefined) {
     })
     .join(" ");
 }
+const cards = [
+  { key: "gpu", size: "2x3" },
+  { key: "video", size: "2x1" },
+  { key: "cpu", size: "1x2" },
+  { key: "ram", size: "1x2" },
+  { key: "jobs", size: "2x2" },
+  { key: "policy", size: "2x2" },
+] as const satisfies readonly DashboardCard[];
 const series = computed(() => [
   {
+    key: "cpu",
     name: "CPU",
     icon: Cpu,
     value: data.value?.cpu,
@@ -82,6 +93,7 @@ const series = computed(() => [
     tone: "var(--color-accent)",
   },
   {
+    key: "ram",
     name: "系统内存",
     icon: MemoryStick,
     value: data.value ? ramLoad(data.value) : null,
@@ -92,7 +104,7 @@ const series = computed(() => [
 ]);
 </script>
 <template>
-  <AppWorkspace label="资源监控">
+  <AppWorkspace label="资源监控" :scroll="false">
     <template #toolbar>
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-ink-soft">
         <Activity :size="16" class="text-accent" />
@@ -113,159 +125,226 @@ const series = computed(() => [
         >
       </div>
     </template>
-    <div class="mx-auto max-w-6xl p-3 text-ink">
-      <p v-if="error" role="alert" class="mb-2 text-xs text-ink-soft">{{ error }}</p>
-      <div class="dashboard">
-        <article class="wide hero">
-          <header>
-            <Monitor :size="16" />GPU 利用率<span class="ml-auto truncate">{{
-              gpu?.name ?? "等待 NVIDIA 数据"
-            }}</span>
-          </header>
-          <div class="flex flex-wrap items-end justify-between gap-1">
-            <strong>{{ pct(gpu?.load) }}</strong><small>最近 {{ history.length }} 次采样</small>
-          </div>
-          <svg
-            v-if="gpu"
-            viewBox="0 0 295 104"
-            preserveAspectRatio="none"
-            class="plot min-h-16 flex-1"
-            role="img"
-            aria-label="GPU 利用率历史"
-          >
-            <path :d="curve((s) => s.gpu?.load)" stroke="#21b997" />
-          </svg>
-          <p v-else class="my-auto text-xs text-ink-soft">
-            暂无显卡数据。请检查 NVIDIA 驱动与 nvidia-smi。
-          </p>
-          <footer>
-            <span>{{ gpu?.power == null ? "—" : Math.round(gpu.power) + " W" }}</span
-            ><span>{{ gpu?.temperature == null ? "—" : gpu.temperature + " °C" }}</span
-            ><small>整卡读数</small>
-          </footer>
-        </article>
-        <article class="wide">
-          <header>
-            显存
-            <span class="ml-auto">{{
-              gpu ? gb(gpu.memory - gpu.free) + " / " + gb(gpu.memory) + " GiB" : "—"
-            }}</span>
-          </header>
-          <div class="meter">
-            <i :style="{ width: gpu ? (1 - gpu.free / gpu.memory) * 100 + '%' : '0%' }"></i>
-          </div>
-          <small
-            >{{ gpu ? "剩余 " + gb(gpu.free) + " GiB" : "暂无读数" }} · 预留目标
-            {{ gb(active ? performanceModes[active.mode].vram : policy.vram) }} GiB</small
-          >
-        </article>
-        <article v-for="card in series" :key="card.name" class="tall">
-          <header><component :is="card.icon" :size="16" />{{ card.name }}</header>
-          <strong>{{ pct(card.value) }}</strong>
-          <svg
-            viewBox="0 0 295 104"
-            preserveAspectRatio="none"
-            class="plot min-h-12 flex-1"
-            aria-hidden="true"
-          >
-            <path :d="card.path" :stroke="card.tone" />
-          </svg>
-          <small>{{ card.detail }}</small>
-        </article>
-        <article class="wide tall">
-          <header>
-            <Layers :size="16" />模型任务<span class="ml-auto"
-              >等待 {{ data?.waiting.length ?? 0 }}</span
-            >
-          </header>
-          <div class="min-h-0 flex-1 space-y-2 overflow-auto">
-            <b>{{ active?.model ?? (data ? "当前无运行任务" : "正在连接") }}</b>
-            <div v-if="active">
-              <small
-                >{{ active.phase === "load" ? "加载中" : "推理中" }} ·
-                {{ performanceModes[active.mode].label }} ·
-                {{ Math.max(0, Math.floor(((data?.at ?? 0) - active.since) / 1000)) }} 秒</small
-              >
-              <template v-if="active.steps"
-                ><div class="meter my-2">
-                  <i :style="{ width: (100 * (active.step ?? 0)) / active.steps + '%' }"></i>
-                </div>
-                <small>采样 {{ active.step }} / {{ active.steps }}</small></template
-              >
+    <div class="monitor text-ink">
+      <p v-if="error" role="alert" class="mx-3 mt-2 text-xs text-ink-soft">{{ error }}</p>
+      <DashboardGrid
+        class="dashboard"
+        :cards="cards"
+        :min-column-width="145"
+        :max-columns="6"
+        :gap="10"
+        fill
+      >
+        <template #gpu>
+          <article class="hero">
+            <header>
+              <Monitor :size="16" />GPU 利用率<span class="ml-auto truncate">{{
+                gpu?.name ?? "等待 NVIDIA 数据"
+              }}</span>
+            </header>
+            <div class="flex flex-wrap items-end justify-between gap-1">
+              <strong>{{ pct(gpu?.load) }}</strong><small>最近 {{ history.length }} 次采样</small>
             </div>
-            <div
-              v-for="task in data?.waiting"
-              :key="task.model"
-              class="border-t border-line pt-2 text-xs"
+            <svg
+              v-if="gpu"
+              viewBox="0 0 295 104"
+              preserveAspectRatio="none"
+              class="plot flex-1"
+              role="img"
+              aria-label="GPU 利用率历史"
             >
-              {{ task.model }} · {{ task.reason }}
-            </div>
-          </div>
-          <small>仅统计各托管服务正在申请或占用资源的任务。</small>
-        </article>
-        <article class="wide tall">
-          <header>性能模式<span class="ml-auto">下次启动服务生效</span></header>
-          <div class="flex flex-wrap gap-1">
-            <AppButton
-              v-for="key in modes"
-              :key="key"
-              size="sm"
-              :variant="key === mode ? 'primary' : 'secondary'"
-              :aria-pressed="key === mode"
-              @click="mode = key"
-              >{{
-                performanceModes[key].label
-              }}</AppButton
-            >
-          </div>
-          <div class="overflow-auto text-xs leading-5">
-            <p>推理线程 {{ policy.threads }} · 显存预留 {{ gb(policy.vram) }} GiB</p>
-            <p>
-              内存预留 {{ gb(policy.ram) }} GiB ·
-              {{ mode === "full" ? "正常" : mode === "balanced" ? "低于正常" : "低" }}优先级
+              <path :d="curve((s) => s.gpu?.load)" stroke="#21b997" />
+            </svg>
+            <p v-else class="my-auto text-xs text-ink-soft">
+              暂无显卡数据。请检查 NVIDIA 驱动与 nvidia-smi。
             </p>
-            <small>MOSS 采样时间占比目标 {{ policy.duty }}%，瞬时 GPU 利用率仍可达 100%。</small>
-          </div>
-        </article>
-      </div>
+            <footer>
+              <span>{{ gpu?.power == null ? "—" : Math.round(gpu.power) + " W" }}</span
+              ><span>{{ gpu?.temperature == null ? "—" : gpu.temperature + " °C" }}</span
+              ><small>整卡读数</small>
+            </footer>
+          </article>
+        </template>
+        <template #video>
+          <article class="video">
+            <header>
+              显存
+              <span class="ml-auto">{{
+                gpu ? gb(gpu.memory - gpu.free) + " / " + gb(gpu.memory) + " GiB" : "—"
+              }}</span>
+            </header>
+            <svg
+              v-if="gpu"
+              viewBox="0 0 295 104"
+              preserveAspectRatio="none"
+              class="plot memory-trend flex-1"
+              aria-label="显存占用趋势"
+              role="img"
+            >
+              <path
+                :d="curve((s) => (s.gpu ? (1 - s.gpu.free / s.gpu.memory) * 100 : null))"
+                stroke="#21b997"
+              />
+            </svg>
+            <div class="meter">
+              <i :style="{ width: gpu ? (1 - gpu.free / gpu.memory) * 100 + '%' : '0%' }"></i>
+            </div>
+            <small
+              >{{ gpu ? "剩余 " + gb(gpu.free) + " GiB" : "暂无读数" }} · 预留目标
+              {{ gb(active ? performanceModes[active.mode].vram : policy.vram) }} GiB</small
+            >
+          </article>
+        </template>
+        <template v-for="card in series" :key="card.key" #[card.key]>
+          <article class="host-metric">
+            <header><component :is="card.icon" :size="16" />{{ card.name }}</header>
+            <strong>{{ pct(card.value) }}</strong>
+            <svg
+              viewBox="0 0 295 104"
+              preserveAspectRatio="none"
+              class="plot flex-1"
+              aria-hidden="true"
+            >
+              <path :d="card.path" :stroke="card.tone" />
+            </svg>
+            <small>{{ card.detail }}</small>
+          </article>
+        </template>
+        <template #jobs>
+          <article class="jobs">
+            <header>
+              <Layers :size="16" />模型任务<span class="ml-auto"
+                >等待 {{ data?.waiting.length ?? 0 }}</span
+              >
+            </header>
+            <div class="min-h-0 flex-1 space-y-2 overflow-auto">
+              <b>{{ active?.model ?? (data ? "当前无运行任务" : "正在连接") }}</b>
+              <div v-if="active">
+                <small
+                  >{{ active.phase === "load" ? "加载中" : "推理中" }} ·
+                  {{ performanceModes[active.mode].label }} ·
+                  {{ Math.max(0, Math.floor(((data?.at ?? 0) - active.since) / 1000)) }} 秒</small
+                >
+                <template v-if="active.steps"
+                  ><div class="meter my-2">
+                    <i :style="{ width: (100 * (active.step ?? 0)) / active.steps + '%' }"></i>
+                  </div>
+                  <small>采样 {{ active.step }} / {{ active.steps }}</small></template
+                >
+              </div>
+              <div
+                v-for="task in data?.waiting"
+                :key="task.model"
+                class="border-t border-line pt-2 text-xs"
+              >
+                {{ task.model }} · {{ task.reason }}
+              </div>
+            </div>
+            <small>仅统计各托管服务正在申请或占用资源的任务。</small>
+          </article>
+        </template>
+        <template #policy>
+          <article class="policy">
+            <header>性能模式<span class="ml-auto">下次启动服务生效</span></header>
+            <div class="flex flex-wrap gap-1">
+              <AppButton
+                v-for="key in modes"
+                :key="key"
+                size="sm"
+                :variant="key === mode ? 'primary' : 'secondary'"
+                :aria-pressed="key === mode"
+                @click="mode = key"
+                >{{
+                  performanceModes[key].label
+                }}</AppButton
+              >
+            </div>
+            <div class="overflow-auto text-xs leading-5">
+              <p>推理线程 {{ policy.threads }} · 显存预留 {{ gb(policy.vram) }} GiB</p>
+              <p>
+                内存预留 {{ gb(policy.ram) }} GiB ·
+                {{ mode === "full" ? "正常" : mode === "balanced" ? "低于正常" : "低" }}优先级
+              </p>
+              <small>MOSS 采样时间占比目标 {{ policy.duty }}%，瞬时 GPU 利用率仍可达 100%。</small>
+            </div>
+          </article>
+        </template>
+      </DashboardGrid>
     </div>
   </AppWorkspace>
 </template>
 <style scoped>
+.monitor {
+  container: monitor / size;
+  block-size: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
 .dashboard {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 112px;
+  --pad: clamp(10px, 1.9cqmin, 24px);
+  flex: 1 0 0;
+  padding: clamp(8px, 1.45cqmin, 20px);
+}
+.video {
+  container-type: size;
+}
+.memory-trend {
+  display: none;
+}
+@container (height >= 112px) {
+  .memory-trend {
+    display: block;
+  }
+}
+.policy {
+  justify-content: flex-start;
+  gap: clamp(6px, 1.9cqmin, 24px);
+}
+.policy > div:last-child {
+  font-size: clamp(12px, 1.6cqmin, 16px);
+  line-height: 1.6;
 }
 article {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 9px;
   min-width: 0;
-  border-radius: 14px;
+  min-height: 0;
+  gap: clamp(5px, 1cqmin, 14px);
+  padding: var(--pad);
+  border-radius: clamp(10px, 1.8cqmin, 18px);
   background: var(--color-paper);
   border: 1px solid var(--color-line);
-  padding: 14px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.wide {
-  grid-column: span 2;
+:deep([data-dashboard-columns="1"]) article {
+  min-block-size: 9rem;
 }
-.hero {
-  grid-row: span 3;
-}
-.tall {
-  grid-row: span 2;
+:deep([data-dashboard-columns="1"]) .hero {
+  min-block-size: 14rem;
 }
 header,
 footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: clamp(4px, 1cqi, 12px);
+  font-size: clamp(13px, 1.8cqmin, 17px);
   font-weight: 600;
+}
+.hero header {
+  flex-wrap: wrap;
+}
+@container monitor (width < 410px) {
+  .hero header span {
+    max-width: 58%;
+  }
+  .hero header {
+    gap: 4px;
+  }
 }
 footer {
   justify-content: space-between;
@@ -273,19 +352,21 @@ footer {
 small,
 header span {
   font-weight: 400;
-  font-size: 12px;
+  font-size: clamp(12px, 1.45cqmin, 15px);
   color: var(--color-ink-soft);
 }
 strong {
-  font-size: clamp(24px, 4cqi, 38px);
-  line-height: 1.15;
+  font-size: clamp(23px, 4.8cqmin, 52px);
+  line-height: 1.1;
   letter-spacing: -0.04em;
 }
 .hero strong {
-  font-size: 44px;
+  font-size: clamp(30px, 7cqmin, 76px);
 }
 .plot {
   width: 100%;
+  min-height: 24px;
+  height: 0;
   background: repeating-linear-gradient(to bottom, var(--color-line) 0 1px, transparent 1px 25%);
 }
 path {
@@ -295,7 +376,8 @@ path {
 }
 .meter {
   background: var(--color-line);
-  height: 7px;
+  height: clamp(6px, 1cqmin, 12px);
+  flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -303,22 +385,5 @@ path {
   display: block;
   background: #21b997;
   height: 100%;
-}
-@container app (width < 680px) {
-  .dashboard {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hero {
-    grid-row: span 2;
-  }
-}
-@container app (width < 360px) {
-  .dashboard {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 124px;
-  }
-  .wide {
-    grid-column: span 1;
-  }
 }
 </style>

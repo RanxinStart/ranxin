@@ -56,8 +56,8 @@ describe("dashboard grid", () => {
     expect(layoutDashboard(mixed, Number.NaN).columns).toBe(1);
   });
 
-  test("packs all four dimensions deterministically within the grid", () => {
-    const sizes = ["1x1", "1x2", "2x1", "2x2"] as const;
+  test("packs all card sizes deterministically within the grid", () => {
+    const sizes = ["1x1", "1x2", "2x1", "2x2", "2x3"] as const;
     const cards = Array.from({ length: 19 }, (_, i) => ({
       key: String(i),
       size: sizes[(i * 7) % sizes.length] ?? "1x1",
@@ -79,9 +79,18 @@ describe("dashboard grid", () => {
           }
         }
       }
-      const portrait = layout.cards.find((card) => card.key === "3");
-      expect(portrait?.height).toBe(layout.columns === 1 ? 1 : 2);
+      const portrait = layout.cards.find((card) => card.key === "2");
+      expect(portrait?.height).toBe(layout.columns === 1 ? 1 : 3);
       expect(filled.size + layout.unusedCells).toBe(layout.rows * layout.columns);
     }
+  });
+
+  test("limits the number of columns in the monitoring window", () => {
+    const cards = [{ key: "gpu", size: "2x3" }] as const;
+    const options = { minColumnWidth: 142, maxColumns: 6 };
+    expect(layoutDashboard(cards, 280, options).cards[0]?.height).toBe(1);
+    expect(layoutDashboard(cards, 300, options).cards[0]?.height).toBe(3);
+    expect(layoutDashboard(cards, 760, options).columns).toBe(4);
+    expect(layoutDashboard(cards, 2560, options).columns).toBe(6);
   });
 });
