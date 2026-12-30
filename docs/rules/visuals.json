@@ -8072,7 +8072,7 @@
   "elastic-grid-design": {
     "kind": "design",
     "flavor": "current",
-    "reviewedSourceHash": "b214582756e871577d57f8ca792bd5b0489c2209c2dfbdfb3f91432497965715",
+    "reviewedSourceHash": "1b1f93fbc4c762fb6516243aff0f5b121095596b199ed37a5f200f5e392cbfa6",
     "intro": "给有独立卡片的界面分配空间。先选同构或多跨度，再按内容容器实际宽高给容量；新增空间用于新增格子，不放大或虚构内容。",
     "design": {
       "layout": "grid-layout",
@@ -8218,8 +8218,8 @@
             "body": "空态和真实内容在同一区域，非尺寸操作不改变外框。"
           },
           {
-            "title": "保留既有边界",
-            "body": "工作台的限高资源图表不是方格模式，不能仅因视觉参考改组件。"
+            "title": "资源监控的做法",
+            "body": "按格宽定基础行高；指标卡一行，GPU 与队列两行，窄窗按内容排高。创作概览保留自身内容高度。"
           }
         ]
       }

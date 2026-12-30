@@ -3,6 +3,7 @@ import { useElementSize } from "@vueuse/core";
 import { computed, useTemplateRef } from "vue";
 import {
   type DashboardCard,
+  type DashboardRowSize,
   dashboardGap,
   layoutDashboard,
   layoutDashboardRows,
@@ -11,22 +12,25 @@ import {
 const props = defineProps<{
   cards: readonly DashboardCard[];
   minColumnWidth?: number;
+  maxColumnWidth?: number;
   gap?: number;
-  fill?: boolean;
+  squareRows?: DashboardRowSize;
 }>();
 const board = useTemplateRef<HTMLElement>("board");
 const { width, height } = useElementSize(board);
 const layout = computed(() => layoutDashboard(props.cards, width.value, props));
-const rows = computed(() => layoutDashboardRows(layout.value.rows, height.value, props.gap));
+const rows = computed(() =>
+  layoutDashboardRows(layout.value.columnWidth, height.value, props.gap, props.squareRows),
+);
 </script>
 
 <template>
   <div
     ref="board"
     class="grid min-w-0 justify-start content-start"
-    :class="{ 'min-h-0': fill }"
+    :class="{ 'min-h-0': squareRows }"
     :data-dashboard-columns="layout.columns"
-    :data-dashboard-row-capacity="fill ? rows.capacity : undefined"
+    :data-dashboard-row-capacity="squareRows && layout.columns > 1 ? rows.capacity : undefined"
     data-dashboard-grid
     :style="{
       gap: `${gap ?? dashboardGap}px`,
@@ -37,8 +41,8 @@ const rows = computed(() => layoutDashboardRows(layout.value.rows, height.value,
       gridAutoRows:
         layout.columns === 1
           ? 'auto'
-          : fill
-            ? `minmax(5rem, ${rows.rowHeight}px)`
+          : squareRows
+            ? `${rows.rowHeight}px`
             : 'minmax(11.5rem, auto)',
     }"
   >
@@ -46,7 +50,7 @@ const rows = computed(() => layoutDashboardRows(layout.value.rows, height.value,
       v-for="card in layout.cards"
       :key="card.key"
       class="grid min-w-0"
-      :class="{ 'min-h-0': fill }"
+      :class="{ 'min-h-0': squareRows && layout.columns > 1 }"
       :data-dashboard-card="card.key"
       :style="{
         gridColumn: `${card.column} / span ${card.width}`,

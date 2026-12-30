@@ -75,12 +75,12 @@ function curve(get: (s: ResourceReport) => number | null | undefined) {
     .join(" ");
 }
 const cards = [
-  { key: "gpu", size: "2x3" },
+  { key: "gpu", size: "2x2" },
   { key: "video", size: "2x1" },
-  { key: "cpu", size: "1x2" },
-  { key: "ram", size: "1x2" },
   { key: "jobs", size: "2x2" },
-  { key: "policy", size: "2x2" },
+  { key: "cpu", size: "1x1" },
+  { key: "ram", size: "1x1" },
+  { key: "policy", size: "2x1" },
 ] as const satisfies readonly DashboardCard[];
 const series = computed(() => [
   {
@@ -106,18 +106,22 @@ const series = computed(() => [
 <template>
   <AppWorkspace label="资源监控" :scroll="false">
     <template #toolbar>
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-ink-soft">
-        <Activity :size="16" class="text-accent" />
-        <span>{{
-          paused ? "已暂停" : error ? "连接中断" : data ? "实时采样 · 1 秒" : "正在采样"
+      <div class="flex min-w-0 flex-1 items-center gap-2 text-xs text-ink-soft">
+        <Activity :size="16" class="shrink-0 text-accent" />
+        <span class="min-w-0 truncate" :title="error || undefined">{{
+          paused ? "已暂停" : error ? "连接中断 · 重试中" : data ? "实时采样 · 1 秒" : "正在采样"
         }}</span>
-        <span class="tabular-nums">{{ data ? new Date(data.at).toLocaleTimeString() : "" }}</span>
-        <AppButton class="ml-auto" size="sm" variant="ghost" @click="toggle"
+        <span v-if="error" class="sr-only" role="alert">{{ error }}</span>
+        <span class="shrink-0 tabular-nums">{{
+          data ? new Date(data.at).toLocaleTimeString() : "—"
+        }}</span>
+        <AppButton class="ml-auto shrink-0" size="sm" variant="ghost" @click="toggle"
           ><component :is="paused ? Play : Pause" :size="14" />{{
             paused ? "继续" : "暂停"
           }}</AppButton
         >
         <AppButton
+          class="shrink-0"
           size="sm"
           variant="ghost"
           @click="requestWindow({ type: 'open', target: { path: '/local-models' } })"
@@ -126,8 +130,14 @@ const series = computed(() => [
       </div>
     </template>
     <div class="monitor text-ink">
-      <p v-if="error" role="alert" class="mx-3 mt-2 text-xs text-ink-soft">{{ error }}</p>
-      <DashboardGrid class="dashboard" :cards="cards" :min-column-width="145" :gap="10" fill>
+      <DashboardGrid
+        class="dashboard"
+        :cards="cards"
+        :min-column-width="145"
+        :max-column-width="196"
+        :gap="10"
+        :square-rows="{ minHeight: 156 }"
+      >
         <template #gpu>
           <article class="hero">
             <header>
@@ -170,7 +180,7 @@ const series = computed(() => [
               v-if="gpu"
               viewBox="0 0 295 104"
               preserveAspectRatio="none"
-              class="plot memory-trend flex-1"
+              class="plot flex-1"
               aria-label="显存占用趋势"
               role="img"
             >
@@ -206,7 +216,7 @@ const series = computed(() => [
         <template #jobs>
           <article class="jobs">
             <header>
-              <Layers :size="16" />模型任务<span class="ml-auto"
+              <Layers :size="16" />模型任务<span class="ml-auto whitespace-nowrap"
                 >等待 {{ data?.waiting.length ?? 0 }}</span
               >
             </header>
@@ -258,7 +268,7 @@ const series = computed(() => [
                 内存预留 {{ gb(policy.ram) }} GiB ·
                 {{ mode === "full" ? "正常" : mode === "balanced" ? "低于正常" : "低" }}优先级
               </p>
-              <small>MOSS 采样时间占比目标 {{ policy.duty }}%，瞬时 GPU 利用率仍可达 100%。</small>
+              <small>MOSS 采样占比目标 {{ policy.duty }}%；瞬时 GPU 可达 100%。</small>
             </div>
           </article>
         </template>
@@ -277,28 +287,23 @@ const series = computed(() => [
   flex-direction: column;
 }
 .dashboard {
-  --pad: clamp(10px, 1.9cqmin, 24px);
   flex: 1 0 0;
-  padding: clamp(8px, 1.45cqmin, 20px);
+  padding: clamp(8px, 1.15cqi, 20px);
 }
-.video {
-  container-type: size;
-}
-.memory-trend {
-  display: none;
-}
-@container (height >= 112px) {
-  .memory-trend {
-    display: block;
-  }
+.dashboard :deep([data-dashboard-card]) {
+  container-type: inline-size;
 }
 .policy {
   justify-content: flex-start;
-  gap: clamp(6px, 1.9cqmin, 24px);
+  gap: 4px;
+  padding-block: 8px;
 }
 .policy > div:last-child {
-  font-size: clamp(12px, 1.6cqmin, 16px);
-  line-height: 1.6;
+  font-size: clamp(12px, 4.15cqi, 14px);
+  line-height: 1.35;
+}
+.policy small {
+  font-size: 12px;
 }
 article {
   display: flex;
@@ -306,38 +311,37 @@ article {
   justify-content: space-between;
   min-width: 0;
   min-height: 0;
-  gap: clamp(5px, 1cqmin, 14px);
-  padding: var(--pad);
-  border-radius: clamp(10px, 1.8cqmin, 18px);
+  gap: clamp(5px, 2.4cqi, 12px);
+  padding: clamp(10px, 4.5cqi, 18px);
+  border-radius: clamp(10px, 5cqi, 18px);
   background: var(--color-paper);
   border: 1px solid var(--color-line);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 :deep([data-dashboard-columns="1"]) article {
-  min-block-size: 9rem;
+  min-block-size: 10rem;
 }
 :deep([data-dashboard-columns="1"]) .hero {
   min-block-size: 14rem;
+}
+:deep([data-dashboard-columns="1"]) .jobs {
+  block-size: 12rem;
 }
 header,
 footer {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1cqi, 12px);
-  font-size: clamp(13px, 1.8cqmin, 17px);
+  gap: clamp(4px, 2.7cqi, 10px);
+  font-size: clamp(13px, 5.1cqi, 16px);
   font-weight: 600;
 }
 .hero header {
   flex-wrap: wrap;
 }
-@container monitor (width < 410px) {
-  .hero header span {
-    max-width: 58%;
-  }
-  .hero header {
-    gap: 4px;
-  }
+.policy header {
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 footer {
   justify-content: space-between;
@@ -345,16 +349,16 @@ footer {
 small,
 header span {
   font-weight: 400;
-  font-size: clamp(12px, 1.45cqmin, 15px);
+  font-size: clamp(12px, 4.2cqi, 14px);
   color: var(--color-ink-soft);
 }
 strong {
-  font-size: clamp(23px, 4.8cqmin, 52px);
+  font-size: clamp(23px, 22cqi, 44px);
   line-height: 1.1;
   letter-spacing: -0.04em;
 }
 .hero strong {
-  font-size: clamp(30px, 7cqmin, 76px);
+  font-size: clamp(30px, 16cqi, 66px);
 }
 .plot {
   width: 100%;
@@ -369,7 +373,7 @@ path {
 }
 .meter {
   background: var(--color-line);
-  height: clamp(6px, 1cqmin, 12px);
+  height: clamp(5px, 2.3cqi, 9px);
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;

@@ -2,7 +2,11 @@
 import { useElementSize } from "@vueuse/core";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
-import { type DashboardCard, layoutDashboard } from "@/components/desktop/dashboardGrid";
+import {
+  type DashboardCard,
+  layoutDashboard,
+  layoutDashboardRows,
+} from "@/components/desktop/dashboardGrid";
 import type { RuleDesign } from "@/types/rules";
 import "./RuleDesignGrid.css";
 
@@ -169,11 +173,21 @@ const gap = 10;
 const minTile = 144;
 const maxTile = 188;
 const layout = computed(() =>
-  layoutDashboard(items.value, gridWidth.value, { minColumnWidth: minTile, gap }),
+  layoutDashboard(items.value, gridWidth.value, {
+    minColumnWidth: minTile,
+    maxColumnWidth: maxTile,
+    gap,
+  }),
 );
 const tileWidth = computed(() => Math.min(maxTile, Math.floor(layout.value.columnWidth)));
-const rowSize = computed(() => Math.min(maxTile, Math.max(110, tileWidth.value)));
-const measuredRows = computed(() => Math.floor((gridHeight.value + gap) / (rowSize.value + gap)));
+const rows = computed(() =>
+  layoutDashboardRows(tileWidth.value, gridHeight.value, gap, {
+    minHeight: 110,
+    maxHeight: maxTile,
+  }),
+);
+const rowSize = computed(() => rows.value.rowHeight);
+const measuredRows = computed(() => rows.value.capacity);
 const displayTile = computed(() =>
   layout.value.columns === 1 ? Math.floor(gridWidth.value) : tileWidth.value,
 );

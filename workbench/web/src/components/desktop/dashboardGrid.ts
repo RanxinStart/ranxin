@@ -156,31 +156,33 @@ function pack(
 export function layoutDashboard(
   cards: readonly DashboardCard[],
   width: number,
-  options: { minColumnWidth?: number; gap?: number } = {},
+  options: { minColumnWidth?: number; maxColumnWidth?: number; gap?: number } = {},
 ): DashboardLayout {
   const measuredWidth = Number.isFinite(width) ? Math.max(width, 0) : 0;
   const gap = options.gap ?? dashboardGap;
-  const availableColumns = Math.floor(
-    (measuredWidth + gap) / ((options.minColumnWidth ?? minColumnWidth) + gap),
-  );
+  const minimum = options.minColumnWidth ?? minColumnWidth;
+  const maximum = Math.max(minimum, options.maxColumnWidth ?? maxColumnWidth);
+  const availableColumns = Math.floor((measuredWidth + gap) / (minimum + gap));
   const columns = Math.max(1, availableColumns);
   // 格子容量由窗口独立决定。项目少时保留空余，不能用减少列数来拉宽卡片。
   const columnWidth =
     columns === 1
       ? measuredWidth
-      : Math.min(
-          Math.max(maxColumnWidth, options.minColumnWidth ?? minColumnWidth),
-          (measuredWidth - (columns - 1) * gap) / columns,
-        );
+      : Math.min(maximum, (measuredWidth - (columns - 1) * gap) / columns);
   return pack(cards, columns, columnWidth);
 }
 
-// 高度增长优先留出新行容量，而不是无限拉高已有卡片。
-export function layoutDashboardRows(rows: number, height: number, gap = dashboardGap) {
-  const measured = Number.isFinite(height) ? Math.max(0, height) : 0;
-  const rowHeight = Math.max(
-    80,
-    Math.min(220, Math.floor((measured - Math.max(0, rows - 1) * gap) / Math.max(1, rows))),
-  );
-  return { rowHeight, capacity: Math.max(rows, Math.floor((measured + gap) / (rowHeight + gap))) };
+export type DashboardRowSize = { minHeight?: number; maxHeight?: number };
+
+// 基础横纵轨道近方形；视口高度只决定完整可见行数，不决定卡片高度。
+export function layoutDashboardRows(
+  columnWidth: number,
+  height: number,
+  gap = dashboardGap,
+  { minHeight = 1, maxHeight = Number.POSITIVE_INFINITY }: DashboardRowSize = {},
+) {
+  const availableHeight = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const width = Number.isFinite(columnWidth) ? Math.floor(Math.max(0, columnWidth)) : 0;
+  const rowHeight = Math.max(minHeight, Math.min(maxHeight, width));
+  return { rowHeight, capacity: Math.floor((availableHeight + gap) / (rowHeight + gap)) };
 }

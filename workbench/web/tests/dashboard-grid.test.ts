@@ -99,30 +99,44 @@ describe("dashboard grid", () => {
     expect(layoutDashboard(cards, 7680, options).columns).toBe(48);
   });
 
-  test("height increases row capacity without stretching existing cards", () => {
-    expect(layoutDashboardRows(4, 700, 10)).toEqual({ rowHeight: 167, capacity: 4 });
-    expect(layoutDashboardRows(4, 1800, 10)).toEqual({ rowHeight: 220, capacity: 7 });
-    expect(layoutDashboardRows(4, 200, 10)).toEqual({ rowHeight: 80, capacity: 4 });
+  test("height adds visible rows without stretching tracks at the same width", () => {
+    const bounds = { minHeight: 156 };
+    expect(layoutDashboardRows(160, 200, 10, bounds)).toEqual({ rowHeight: 160, capacity: 1 });
+    expect(layoutDashboardRows(160, 700, 10, bounds)).toEqual({ rowHeight: 160, capacity: 4 });
+    expect(layoutDashboardRows(160, 1800, 10, bounds)).toEqual({ rowHeight: 160, capacity: 10 });
+  });
+
+  test("tracks follow measured column width but keep room for labels and controls", () => {
+    const bounds = { minHeight: 156, maxHeight: 196 };
+    expect(layoutDashboardRows(145, 700, 10, bounds)).toEqual({ rowHeight: 156, capacity: 4 });
+    expect(layoutDashboardRows(185.8, 700, 10, bounds)).toEqual({ rowHeight: 185, capacity: 3 });
+    expect(layoutDashboardRows(250, 700, 10, bounds)).toEqual({ rowHeight: 196, capacity: 3 });
+    expect(layoutDashboardRows(160, 100, 10, bounds)).toEqual({ rowHeight: 160, capacity: 0 });
+    expect(layoutDashboardRows(Number.NaN, Number.NaN, 10, bounds)).toEqual({
+      rowHeight: 156,
+      capacity: 0,
+    });
   });
 
   test("compacts the six resource-monitor tiles without changing their declared spans", () => {
     const cards = [
-      { key: "gpu", size: "2x3" },
+      { key: "gpu", size: "2x2" },
       { key: "video", size: "2x1" },
-      { key: "cpu", size: "1x2" },
-      { key: "ram", size: "1x2" },
       { key: "jobs", size: "2x2" },
-      { key: "policy", size: "2x2" },
+      { key: "cpu", size: "1x1" },
+      { key: "ram", size: "1x1" },
+      { key: "policy", size: "2x1" },
     ] as const satisfies readonly DashboardCard[];
-    const options = { minColumnWidth: 145, gap: 10 };
+    const options = { minColumnWidth: 145, maxColumnWidth: 196, gap: 10 };
     const expected = [
-      [320, 2, 10, 0],
-      [480, 3, 8, 4],
-      [620, 4, 5, 0],
-      [882, 5, 4, 0],
-      [1100, 7, 4, 8],
-      [3440, 22, 3, 46],
-      [7680, 49, 3, 127],
+      [320, 2, 7, 0],
+      [480, 3, 6, 4],
+      [620, 4, 4, 2],
+      [882, 5, 3, 1],
+      [1100, 7, 2, 0],
+      [1500, 9, 2, 4],
+      [3440, 22, 2, 30],
+      [7680, 49, 2, 84],
     ] as const;
     for (const [width, columns, rows, unused] of expected) {
       const layout = layoutDashboard(cards, width, options);
@@ -145,15 +159,17 @@ describe("dashboard grid", () => {
           }
         }
       }
-      expect(occupied.size).toBe(20);
+      expect(occupied.size).toBe(14);
+      expect(layout.columnWidth).toBeLessThanOrEqual(196);
     }
-    const compact = layoutDashboard(cards, 882, options);
-    const gpu = compact.cards.find(({ key }) => key === "gpu");
-    const video = compact.cards.find(({ key }) => key === "video");
-    expect(gpu?.column).toBe(1);
-    expect(gpu?.row).toBe(1);
-    expect(video?.column).toBe(gpu?.column);
-    expect(video?.row).toBe(4);
+    const desktop = layoutDashboard(cards, 1500, options);
+    const gpu = desktop.cards.find(({ key }) => key === "gpu");
+    const cpu = desktop.cards.find(({ key }) => key === "cpu");
+    const ram = desktop.cards.find(({ key }) => key === "ram");
+    expect([gpu?.column, gpu?.row]).toEqual([1, 1]);
+    expect(cpu?.row).toBe(1);
+    expect(ram?.row).toBe(1);
+    expect(ram?.column).toBe((cpu?.column ?? 0) + 1);
     expect(layoutDashboard(cards, 280, options).cards.map(({ key }) => key)).toEqual(
       cards.map(({ key }) => key),
     );
