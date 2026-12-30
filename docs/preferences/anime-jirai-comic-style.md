@@ -8,7 +8,7 @@
 
 **参考性质：** 可选视觉理念，按内容采用。五个场景是创作参考，不要求业务新增角色、收藏、信件或社交功能。
 
-**看画面：** [工作台 Vue 样张](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-preview) · [参考范围](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-reference) · [实际动效](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-motion)。先读本页，涉及视觉判断时打开相关场景；工程与技术选型沿用项目约定和[前端偏好](frontend.md)。
+**看画面：** [工作台 Vue 样张](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-preview) · [参考范围](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-reference) · [实际动效](http://127.0.0.1:23600/rules/anime-jirai-comic-design#design-motion)。先读本页，涉及视觉判断时打开相关场景；由统一设计入口选定后才采用本页；工程与技术选型沿用本次任务的项目规则。
 
 ## 把这本小志翻开
 

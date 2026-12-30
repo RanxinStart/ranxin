@@ -89,6 +89,24 @@ AI 必须读取改动后的完整正文，更新 `docs/rules/visuals.json` 中�
 
 已有明确选择时继续沿用；不因每次改组件而重复询问。备用稿和停用稿保留可查看的全文与版本，不参与自动选用。状态修改只更新目录呈现，不要求伪造正文修订。
 
+### 视觉设计候选入口
+
+从本次内容判断候选方向，比较适用的选项后确认一套，再看该文档的实际样张。目录的启用状态和选择组以 catalog.json 为准；这里仅提供按需要查找的直接入口，不要求一次读完候选。
+
+| 本次内容或气质 | 候选参考 |
+| --- | --- |
+| 工具、关系图和数据总览 | [高可视化极简](../preferences/high-visualization-style.md) |
+| 技术调研、证据链和指标解释 | [深色调研报告](../preferences/research-report-style.md) |
+| 剧情、人物和安静阅读 | [Galgame](../preferences/galgame-style.md) |
+| 科幻、高低生活反差、霓虹 HUD | [赛博朋克](../preferences/cyberpunk-style.md) |
+| 复古终端、BASIC 与 CRT | [幽灵线路 1984](../preferences/hacker-style.md) |
+| 千禧年代私人空间、极繁拼贴 | [2008 QQ 空间](../preferences/qzone-2008-style.md) |
+| 原创漫画、纸张分镜与危险的甜 | [二次元地雷漫画](../preferences/anime-jirai-comic-style.md) |
+| 像素桌面、彩虹标题栏与直播 | [超天酱 Y2K](../preferences/anime-choten-y2k-style.md) |
+| 养成、卡面、糖果圆角与计量条 | [Q 萌游戏 UI](../preferences/anime-qmo-game-ui-style.md) |
+
+新增或调整当前设计候选时，在目录登记的同时维护本节入口；文档之间不因同属选择组互相引用。选中方案不改变工程技术栈，代码规范仍从根任务入口按本次改动读取。
+
 ## 目录、定位与交付
 
 规则库首页按阅读场景分组：先看需要拍板的决策与边界，再看项目与交付、编码与实现，最后是参考与历史。决策卡片先给用途，细则用紧凑列表；侧栏支持搜索和二级分类，窄屏用可收起的目录。

@@ -18,7 +18,7 @@ bun run deps:check
 ## 更新版本
 
 1. 核对官方稳定版本、对等依赖和项目的工具链要求。
-2. 修改根 Catalog 中的版本。新增依赖时先核对直接依赖白名单，再在实际使用的项目中声明 `catalog:`。
+2. 修改根 Catalog 中的版本。新增直接依赖时先核对[依赖白名单](standards/dependency-allowlist.md)，再在实际使用的项目中声明 `catalog:`。
 3. 在根目录运行 `bun install` 更新 `bun.lock`，随后运行 `bun run deps:check`。
 4. 在受影响项目执行类型检查和构建。提交时一起保留清单与锁文件。
 

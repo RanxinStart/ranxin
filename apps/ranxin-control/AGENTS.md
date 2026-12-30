@@ -1,6 +1,6 @@
 # ranxin-control 工作约定
 
-先遵循 [根规则](../../AGENTS.md)，本文件适用于 `apps/ranxin-control/`。
+继承仓库根 AGENTS.md；本文件适用于 `apps/ranxin-control/`。
 
 ## 控制面边界
 
@@ -10,9 +10,9 @@
 - Gateway 配置由 control 生成；修改生成、apply/rollback 或生命周期必须先读 [架构规范](../../docs/standards/architecture.md)，不能将业务路径路由上移到 Gateway。
 - 验证 DB 状态、候选配置检查、文件替换和失败补偿；上线只在 apply 成功后落状态，失败按现有契约回退 offline。
 - 保留启动后延迟协调 `reconcile_pending_events` 的恢复机制；测试 apply 失败和中断恢复，不能靠真实生产重启做验证。
-- 新 MCP 服务在 MCP 中心登记项目归属与入口；接入候选由 `/api/mcp/connection-targets` 返回，不再向前端复制 URL 常量。已有 OAuth 资源与明确的工具 scope 映射形成资源目录，工具组只取当前权限交集；登记不自动扩权，Schema 仍由 ranxin-data 集中迁移。
+- 新增 Agent 能力和签名认领按 [HTTP Agent 规范](../../docs/standards/http-agent.md)。只有明确维护既有 MCP 或用户授权恢复旧远程链路才按 [MCP 维护规范](../../docs/standards/mcp-service.md)核对 MCP 中心的登记项目归属与入口；接入候选由 `/api/mcp/connection-targets` 返回，不再向前端复制 URL 常量。已有 OAuth 资源与明确的工具 scope 映射形成资源目录，工具组只取当前权限交集；登记不自动扩权，Schema 仍由 ranxin-data 集中迁移。
 - 文件中心的对象卷只挂载 Control server；内部文件路由在 Entry 屏蔽并按项目凭证校验。管理页面只读，要求超级管理员。上传与下载写入审计，Control 接口只处理文件对象元数据与内容。
-- `mcp-runtime/` 是可独立构建的低权限执行组件，不在当前 control Compose 服务中。另行部署时只挂载临时 capability 文件，禁止注入 control `.env`、数据库、JWT 签名密钥、Docker socket 或项目写目录。后端委托保留原调用者，每次使用复核来源撤销、到期、版本和当前工具策略。
+- `mcp-runtime/` 是可独立构建的低权限执行组件，不在当前 control Compose 服务中。仅在用户明确授权恢复旧远程链路且要求另行部署时只挂载临时 capability 文件，禁止注入 control `.env`、数据库、JWT 签名密钥、Docker socket 或项目写目录。后端委托保留原调用者，每次使用复核来源撤销、到期、版本和当前工具策略。
 - control server 的 Docker 构建上下文为本目录，使用 `server/Dockerfile`；`.dockerignore` 只纳入 server 与 Runtime 源码。开发依赖中的 Runtime 用于隔离集成测试，不从并发服务镜像复制产物。
 
 ## 验证命令

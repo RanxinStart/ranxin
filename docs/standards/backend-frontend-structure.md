@@ -56,7 +56,7 @@ server/src/
 | 子系统 | 当前结构 | 维护边界 |
 |---|---|---|
 | `apps/ranxin-view/server` | Actix 的等效 handler/service/model 分层，历史重构见 commit `8309891` | 沿用 Actix；不套用 Axum 路由语法 |
-| `apps/ranxin-agent-memory/server` | Rust 1.92 + Axum + SQLx，`modules/{auth,memory,project,policy}/` 四件套 | 按当前路由清单保护已发布的 HTTP 方法、路径、分页和 `detail` 错误契约；不合并 MCP 容器或改变共享 Schema |
+| `apps/ranxin-agent-memory/server` | Rust 1.92 + Axum + SQLx，`modules/{auth,memory,project,policy}/` 四件套 | 按当前路由清单保护已发布的 HTTP 方法、路径、分页和 `detail` 错误契约；不擅自合并独立 Agent 服务或改变共享 Schema |
 
 记忆后端的本地向量推理与 LLM HTTP 客户端独立于 handler；阻塞推理采用有界执行，不能阻塞异步 HTTP 处理器。沿用原 512 维 ONNX 产物时仍须核对 tokenizer、截断、pooling 和归一化，模型名称相同不证明历史向量已兼容。目录或运行时替换不授权删除数据库、模型卷和历史归档。
 
@@ -64,7 +64,7 @@ server/src/
 
 ## §2 前端结构标准
 
-新建及明确迁移的前端按 [前端技术规范](../preferences/frontend.md) 固定技术栈与自检命令；本节规定代码组织方式。
+本节只规定代码组织方式。新建、迁移或具体前端实现按根任务入口中的前端技术规范（docs/preferences/frontend.md），由其按编码、组合式逻辑、样式及弹窗分项选择正文，不从本节逐条重复加载。
 
 ### §2.1 Vue 3 前端 — 目录结构
 
@@ -97,13 +97,13 @@ web/src/
 
 **关键约束：**
 
-1. **[MANDATORY]** 组件与 TypeScript 写法、别名规则按 [Vue 与 TypeScript 编码规范](vue-typescript.md)。
+1. **[MANDATORY]** 组件与 TypeScript 写法、别名规则按前端入口中的 Vue 与 TypeScript 编码分项。
 2. **[MANDATORY]** API 调用统一封装在 `api.ts` 中，组件**禁止**直接 `axios.get(...)`。
 3. **[MANDATORY]** 业务数据通过 API 获取，不用 localStorage 作为业务数据事实来源；纯界面偏好可本地保存，token 存储与身份策略遵循 [统一鉴权](unified-auth.md)，不能由此推导必须把 token 放进 localStorage。
-4. 业务组合式逻辑封装为 `composables/useXxx.ts`，通用能力遵守 [VueUse 使用规范](vueuse.md) 的复用要求。
-5. 样式及 UI 原语按 [样式规范](frontend-styles.md)。
+4. 业务组合式逻辑封装为 `composables/useXxx.ts`，通用能力遵守前端入口中的 VueUse 分项复用要求。
+5. 样式及 UI 原语按前端入口中的样式分项。
 6. **[MANDATORY]** 业务路由前缀不得与 Vite 静态输出目录 `/assets/` 冲突；修改路由时同时验证静态资源与直接访问页面。
-7. **[MANDATORY]** 通用组件放 `components/{type}/`，基础封装放 `components/base/`。业务弹窗放 `popup/{type}/`，通过 [函数式弹窗](fn-component-gen.md) 调用。`type` 用职责或业务域命名，例如 `layout`、`project`。
+7. **[MANDATORY]** 通用组件放 `components/{type}/`，基础封装放 `components/base/`。业务弹窗放 `popup/{type}/`，通过前端入口中的函数式弹窗规范调用。`type` 用职责或业务域命名，例如 `layout`、`project`。
 8. **[MANDATORY]** 跨文件共享的接口请求与响应契约放 `types/<domain>.ts`，以 `XxxRequestDto`、`XxxResponseDto` 或语义明确的 `XxxDto` 命名。经前端转换的视图模型用 `XxxVO`，在 API 或业务模块的明确边界完成映射。仅供一个文件使用的类型就地声明。
 
 ### §2.2 React 前端（apps/ranxin-view/web 特例）
@@ -131,8 +131,8 @@ web/src/
 | 层 | 首选 | 次选 | 说明 |
 |----|------|------|------|
 | 后端框架 | **Axum 0.8** (Rust) | 既有 Actix Web | 新建后端使用 Rust/Axum；历史框架按明确迁移范围处理 |
-| 前端技术栈 | [前端技术规范](../preferences/frontend.md) | — | 新建及明确迁移遵守固定选型；ranxin-view 的历史实现见 §2.2 |
-| 样式与 UI | [样式规范](frontend-styles.md) | — | Tailwind v4 与 Reka UI |
+| 前端技术栈 | 前端技术规范（§2 所述入口） | — | 新建及明确迁移遵守固定选型；ranxin-view 的历史实现见 §2.2 |
+| 样式与 UI | 对应样式分项 | — | Tailwind v4 与 Reka UI |
 | 数据库驱动 | **sqlx** (Rust) | — | 参数化 SQL 与类型检查；Schema 集中迁移 |
 | 鉴权 | **JWT + Cookie** | — | 统一由 ranxin-control 签发 |
 | 容器 | **nginx:alpine** (前端 Entry) | — | 每个子系统自带轻量 Web Server |
@@ -148,7 +148,7 @@ web/src/
 
 ## §4 与 AGENTS.md 的关系
 
-- 本文档是前后端结构的唯一详细正文，由 [根规则](../../AGENTS.md)按任务触发读取，执行步骤见 [任务流程](../guides/ai-workflows.md)。
+- 本文档是前后端结构的唯一详细正文，由根 AGENTS.md 按任务触发读取；仅需完整工程流程时从根入口进入任务流程，不重复往返。
 - 新建项目遵守适用框架的强制结构；现有项目重构在任务范围内对齐，框架差异见子系统局部规则。
 - 新建子系统时，**必须先读**本文档确认模块结构。
 - 现有子系统重构时，**必须对齐**本文档的模块结构标准。

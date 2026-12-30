@@ -1,6 +1,6 @@
 # 函数式弹窗使用规范与源码审查
 
-Ranxin Vue 前端的业务弹窗和命令式弹出统一通过 `@stardev/fn-component-gen` 调用，组件放在 `src/popup/{type}/`。组件内部使用 Reka UI 原语，样式遵守 [前端样式规范](frontend-styles.md)。先查目标 `bun.lock` 的解析版本。单宿主、取消、端到端权限和结果校验是项目边界；下面的源码审查只记录 `0.2.4`（`ca736cf`），不要求其他版本复现旧报错或降级。 [npm 发布包](https://www.npmjs.com/package/@stardev/fn-component-gen/v/0.2.4)
+Ranxin Vue 前端的业务弹窗和命令式弹出统一通过 `@stardev/fn-component-gen` 调用，组件放在 `src/popup/{type}/`。组件内部使用 Reka UI 原语；涉及控件外观或样式实现时再读 [前端样式规范](frontend-styles.md)。先查目标 `bun.lock` 的解析版本。单宿主、取消、端到端权限和结果校验是项目边界；下面的源码审查只记录 `0.2.4`（`ca736cf`），不要求其他版本复现旧报错或降级。 [npm 发布包](https://www.npmjs.com/package/@stardev/fn-component-gen/v/0.2.4)
 
 ## 接入模式
 

@@ -94,8 +94,10 @@ domain → project-entry
 /       → frontend service
 /api    → backend service
 /ws     → websocket service
-/mcp    → agent service
+/api/agent/... → signed Agent ability handler
 ```
+
+上述为适用路径示例，不代表每个项目均启用这些入口。旧远程 MCP 只有用户明确授权恢复才另行配置，新增 Agent 能力走 HTTP API。
 
 约束：
 
@@ -114,7 +116,7 @@ domain → project-entry
 职责：
 
 * 执行业务逻辑
-* 提供 API / Web / MCP / DB 等能力
+* 提供 API / Web / Agent / DB 等能力；旧 MCP 按实际维护授权处理
 
 约束：
 
@@ -284,6 +286,4 @@ infra/ranxin-data/
 
 ## 10. 相关视觉设计
 
-可复用的视觉语言见[高可视化极简设计风格](../preferences/high-visualization-style.md)，配套[设计样张](http://127.0.0.1:23600/rules/visual-workbench#design-preview)展示色彩、排版、空间与关系表达。它只约定呈现方式，业务内容、关系和功能由实际需求确定。
-
-视觉理念与本文件的系统架构契约分别维护。其他项目先核对既有风格选择；多套理念均适用且尚未选定时，按[设计选用规则](../guides/rule-visualization.md)比较后确定。
+本规范只定义真实架构关系，不指定视觉风格。仅当本次任务需要把架构或业务关系可视化、且尚未有明确设计方向时，进入[设计选用入口](../guides/rule-visualization.md#启用与本次选用)比较合适的视觉参考；有既定方向直接沿用。业务内容、关系和功能不由样张推导。

@@ -1,6 +1,6 @@
 # ranxin-tools 工作约定
 
-先遵循 [根规则](../../AGENTS.md)，本文件适用于 `apps/ranxin-tools/`。
+继承仓库根 AGENTS.md；本文件适用于 `apps/ranxin-tools/`。
 
 ## 实现与边界
 

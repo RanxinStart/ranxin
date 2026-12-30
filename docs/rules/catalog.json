@@ -37,7 +37,7 @@
           "dependencies-upgrades",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583"
+        "reviewedSourceHash": "bd744698bbcf144edb27bc60df678e5730aa705a6399f37429604d5853f8873b"
       }
     },
     {
@@ -86,7 +86,7 @@
           "product-constraints",
           "visual-philosophy"
         ],
-        "reviewedSourceHash": "89a503fff6c1660247757343d22b81b6d4db81e4aad236eff81b37c5be666b35"
+        "reviewedSourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233"
       }
     },
     {
@@ -109,7 +109,7 @@
           "testing-evidence",
           "context-memory"
         ],
-        "reviewedSourceHash": "136c647fe40ff6336fed25a3f448d8c95af07e4318d3c6d311ce2983c75dde40"
+        "reviewedSourceHash": "820da753f9e5159dc1ecfe5cae1ef0ff38547cc88356403899bcaa4ce70ed3fa"
       }
     },
     {
@@ -148,7 +148,7 @@
           "external-tools",
           "cross-platform-tooling"
         ],
-        "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377"
+        "reviewedSourceHash": "284a0d76701748f8f0878be9fd2ab1e1ba70c756317ed46930dbc728a219dc4f"
       }
     },
     {
@@ -156,7 +156,7 @@
       "source": "docs/standards/http-agent.md",
       "title": "HTTP Agent：业务用 REST，能力用 RPC",
       "category": "工程约束",
-      "purpose": "Agent 能力统一挂在 /api/agent；OpenAPI 描述能力，SSH 签名确认身份，与业务 REST 分开。",
+      "purpose": "现行 Agent 能力统一挂在 /api/agent；OpenAPI 描述能力，SSH 签名确认身份，不默认并行新增 MCP。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "service-protocols",
@@ -166,7 +166,7 @@
           "credentials-access",
           "external-tools"
         ],
-        "reviewedSourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db"
+        "reviewedSourceHash": "c0f0c2c356a07b8a41b7a06965289251d2252f82384a7bdd2cf1c177e42cccd6"
       }
     },
     {
@@ -174,9 +174,9 @@
       "source": "docs/standards/mcp-service.md",
       "title": "MCP：调用者身份与服务身份分开",
       "category": "工程约束",
-      "purpose": "先核对远程 MCP 是否启用，区分签名 HTTP Agent 与本机 stdio；再验证 Host、Origin、身份和工具结果。",
+      "purpose": "维护既有本机 stdio 与明确授权的历史 MCP 链路；不新增、恢复或发布远程入口，新能力走 HTTP Agent。",
       "enabled": true,
-      "status": "启用，按适用任务读取",
+      "status": "启用，仅既有本机 stdio 或明确授权的旧 MCP 维护",
       "categoryId": "service-protocols",
       "associations": {
         "topics": [
@@ -185,7 +185,7 @@
           "external-tools",
           "git-releases"
         ],
-        "reviewedSourceHash": "9f1c798754f0a5cf6478181131b2fc48d0fd124486e3a9e332bfb223d9edf7a6"
+        "reviewedSourceHash": "c828f63393d9ca380aa9a7d962741fa8e5a814ef08062bc12f9c785bddd1b841"
       }
     },
     {
@@ -193,7 +193,7 @@
       "source": "AGENTS.md",
       "title": "全局入口：本次任务先读什么",
       "category": "AI 规则入口",
-      "purpose": "根文件约束边界并路由到完整文档；修改规则时，正文、语义展示和版本一起完成。",
+      "purpose": "按真实任务触发选择正文、按目标路径加载局部规则，约束授权和安全边界；修改规则同步语义与版本。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "global-entry",
@@ -215,7 +215,7 @@
           "code-conventions",
           "dependencies-upgrades"
         ],
-        "reviewedSourceHash": "88774a4876c9db5e99e782eac170e2364ffdf70e19fa19eacb7c37955e7762a1"
+        "reviewedSourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7"
       }
     },
     {
@@ -248,7 +248,7 @@
       "source": "apps/ranxin-view/AGENTS.md",
       "title": "view：Actix、React 与文档 MCP",
       "category": "子系统规则",
-      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "purpose": "view 的 Actix、React 和 HTTP Agent 局部约定；保留旧 MCP 源码但不默认新增或恢复。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "subsystem-contexts",
@@ -259,7 +259,7 @@
           "code-conventions",
           "external-tools"
         ],
-        "reviewedSourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d"
+        "reviewedSourceHash": "9463392b0a9b370f984121fab1f1d047a900c3a70c51c23be3825ed78599ddf9"
       }
     },
     {
@@ -267,7 +267,7 @@
       "source": "apps/ranxin-agent-memory/AGENTS.md",
       "title": "memory：归档、项目隔离与上下文",
       "category": "子系统规则",
-      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "purpose": "记忆服务、向量兼容与项目隔离；新增能力走 HTTP Agent，旧 MCP 仅在明确维护时读取。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "subsystem-contexts",
@@ -282,7 +282,7 @@
           "cross-platform-tooling",
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "87399be261327194b77542e840962bb6347153060aa86f1025998c105ea79bde"
+        "reviewedSourceHash": "cbc55cdca1c76b5ac769c13c94e5c1a48759245b705272ddec02cc3428433e72"
       }
     },
     {
@@ -303,7 +303,7 @@
           "interaction-states",
           "api-compatibility"
         ],
-        "reviewedSourceHash": "78235ff6d56412a2839a05824346ed1cba01e6e078ad59dfcbd0e0e89580070f"
+        "reviewedSourceHash": "25d89a59806726a237a7339c680c85faa369c668d02630b43ed7496fbf31da83"
       }
     },
     {
@@ -319,7 +319,7 @@
         "topics": [
           "data-lifecycle"
         ],
-        "reviewedSourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0"
+        "reviewedSourceHash": "7def601286ddcc11424a4c002e716172eeefdd32fa7af977f703c4cae126fc5c"
       }
     },
     {
@@ -327,7 +327,7 @@
       "source": "apps/ranxin-control/AGENTS.md",
       "title": "control：身份、配置与生命周期",
       "category": "子系统规则",
-      "purpose": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
+      "purpose": "控制面身份、配置应用与文件边界；签名认领走 HTTP Agent，既有 MCP 仅明确维护。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "subsystem-contexts",
@@ -340,9 +340,11 @@
           "cross-platform-tooling",
           "code-conventions",
           "interaction-states",
-          "data-lifecycle"
+          "data-lifecycle",
+          "api-compatibility",
+          "external-tools"
         ],
-        "reviewedSourceHash": "95c3db3a78bb93b82e93fc0849e00ea91584c713a2a4cb5d3bc933a6ab754991"
+        "reviewedSourceHash": "bf72fa6b03e2c9928f3b55b5fd3439ed7482481277e46c2368af8651a9d83af8"
       }
     },
     {
@@ -350,7 +352,7 @@
       "source": "apps/ranxin-skill/AGENTS.md",
       "title": "skill：技能草稿、发布与本机缓存",
       "category": "子系统规则",
-      "purpose": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
+      "purpose": "独立管理技能版本与 Control 包存储；HTTP Agent 承载新能力，既有本机 stdio 按权限维护。",
       "enabled": true,
       "status": "启用，按适用任务读取",
       "categoryId": "subsystem-contexts",
@@ -361,9 +363,11 @@
           "data-lifecycle",
           "delivery-rollback",
           "testing-evidence",
-          "cross-platform-tooling"
+          "cross-platform-tooling",
+          "api-compatibility",
+          "external-tools"
         ],
-        "reviewedSourceHash": "3404dc6a99fc3920456c7c47e53c9e5471dd43251131795af1acff66771391a7"
+        "reviewedSourceHash": "b3a05f682cddc11e450650cf8b688f2e9b8f4e85db29e9d9fd9aac26bd519e31"
       }
     },
     {
@@ -387,9 +391,12 @@
           "data-lifecycle",
           "technology-priorities",
           "code-conventions",
-          "dependencies-upgrades"
+          "dependencies-upgrades",
+          "api-compatibility",
+          "credentials-access",
+          "external-tools"
         ],
-        "reviewedSourceHash": "ca4e15f322d65e940a72b3f90d9af1cc10b0ccacb42f10d62810f9862054fc4a"
+        "reviewedSourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08"
       }
     },
     {
@@ -444,7 +451,7 @@
           "visual-philosophy",
           "git-releases"
         ],
-        "reviewedSourceHash": "7e513c81c2e4455d627f99d8a075709bcbe45049a7fdc716723a25f66055a325"
+        "reviewedSourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752"
       }
     },
     {
@@ -465,7 +472,7 @@
           "interaction-states",
           "motion-performance"
         ],
-        "reviewedSourceHash": "138014a8e203846f4c8463bb10b7be00a19042501c99acd6f1fcf86abb587d9b"
+        "reviewedSourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9"
       }
     },
     {
@@ -485,7 +492,7 @@
           "review-refactoring",
           "api-compatibility"
         ],
-        "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
+        "reviewedSourceHash": "2e9a6e6a1da0c411255dc78888d0e0da600a440cc1c36c1e69b0d1def3f8a1ba"
       }
     },
     {
@@ -508,7 +515,7 @@
           "motion-performance",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333"
+        "reviewedSourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b"
       }
     },
     {
@@ -530,7 +537,7 @@
           "git-releases",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
+        "reviewedSourceHash": "af53da71e5ee53fc933ffe8817886d6b56d177807037aec383f2697df4d140c8"
       }
     },
     {
@@ -551,7 +558,7 @@
           "interaction-states",
           "motion-performance"
         ],
-        "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
+        "reviewedSourceHash": "e5b430c9a03ee8e80f642350ffb037467aca85e284845ebd8a48722b829435a8"
       }
     },
     {
@@ -573,7 +580,7 @@
           "testing-evidence",
           "review-refactoring"
         ],
-        "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
+        "reviewedSourceHash": "7a0500788c7b276e8b02cd7992d56cd5281defa69e92ec65cf69df4346ff60a4"
       }
     },
     {
@@ -595,7 +602,7 @@
           "product-constraints",
           "external-tools"
         ],
-        "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4"
+        "reviewedSourceHash": "0b0b6759d8eb356eff4449ff535d1acc858df3e0ab7f7dac6b360385e7663e8f"
       }
     },
     {
@@ -651,7 +658,7 @@
           "accessibility-localization",
           "motion-performance"
         ],
-        "reviewedSourceHash": "5b410534932162d6a490f0e4ccecef54d318690a503b1d1fa6e0fc1145c78cc1"
+        "reviewedSourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4"
       }
     },
     {
@@ -680,7 +687,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "7426efed84e5696688a105bdae62fcf9b49bacbfaf77e3ed5829deb6d88f93ce"
+        "reviewedSourceHash": "16b0f5d5ca96d9a6caf605d0833e7e5ac147c5be59626dc72e0223ab14c41327"
       }
     },
     {
@@ -702,7 +709,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "6437c69510d8a7a4def33d7912cfdc68306ed161ed6711c9e415e115ebd04536"
+        "reviewedSourceHash": "23d6239a001c6d6e59355b474305313eae28e93bebeed2e2ce531efaad5cd4fa"
       }
     },
     {
@@ -724,7 +731,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "b3a8dbca4fcb86ea62363fec6381b75cf701a703c653094e42a59b89a19d63c8"
+        "reviewedSourceHash": "da447a55c0e60491b80883707bd2ea41818ec0aa79d241d8f037ecc93daeebd9"
       }
     },
     {
@@ -746,7 +753,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "259c30cbf952938c95d92b9964c8da614beb73a8d48e6aba87497d13f8e989d2"
+        "reviewedSourceHash": "a704b549e8afcb9c9085e832792be9a4a8911523885e15efe4754d3c09fcc585"
       }
     },
     {
@@ -768,7 +775,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "2176def0f665fa36a6dd8c057df2e6446cec337b411ffb0ae42283afacfb13dd"
+        "reviewedSourceHash": "31fc484cde3dd4edae98482f4ff02d013b5daad3c9fa47c5601c231e2f8ac6a9"
       }
     },
     {
@@ -790,7 +797,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "68569f266399b14502f029b63aab1b98077d453949c7828bf9a7e74f849fd255"
+        "reviewedSourceHash": "c07fcdd5c7e3d1cb489f2280e9084e6c82274c4395700392d5498caa078d9b11"
       }
     },
     {
@@ -812,7 +819,7 @@
           "motion-performance",
           "product-voice"
         ],
-        "reviewedSourceHash": "23a07ce20d7ea4dba24db7a99501bbe1b989fd42cf89a06542219f49e7831dea"
+        "reviewedSourceHash": "ffdb724d4fa9f9719222c306275d1c0bd6fe75a940e2fbe43de3ec4add4530d8"
       }
     },
     {

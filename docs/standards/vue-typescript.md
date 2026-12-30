@@ -1,6 +1,6 @@
 # Vue 与 TypeScript 编码规范
 
-适用于 Vue 前端。交付命令见 [前端技术规范](../preferences/frontend.md#初始化和自检)。Biome 和类型检查未覆盖的约束通过代码评审核对。
+适用于 Vue 前端。交付命令按前端任务入口的初始化和分层自检约定执行。Biome 和类型检查未覆盖的约束通过代码评审核对。
 
 ## Vue 单文件组件
 
@@ -21,5 +21,5 @@
 
 ## 增量配置
 
-- 使用 [前端配置基线](frontend-config.md#typescript) 的项目引用与严格配置。应用与构建侧分别使用自己的 `tsBuildInfoFile`，忽略规则和有效配置核对集中在该文档。CI 冷启动检查按 [分层自检](../preferences/frontend.md#初始化和自检) 执行。
+- 使用 [前端配置基线](frontend-config.md#typescript) 的项目引用与严格配置。应用与构建侧分别使用自己的 `tsBuildInfoFile`，忽略规则和有效配置核对集中在该文档。CI 冷启动检查按同一前端任务入口的分层自检执行。
 - 只有改动增量配置或验证性能主张时，才在同一机器、锁文件和代码基线下分别多次测量无缓存首跑、未修改重跑及代表性小改动重跑，记录命令、时间中位数和修改范围。是否提速及提速幅度以各项目实测为准。 [TypeScript 增量选项](https://www.typescriptlang.org/tsconfig/incremental.html) · [构建信息路径](https://www.typescriptlang.org/tsconfig/tsBuildInfoFile.html)

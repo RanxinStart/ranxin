@@ -8,10 +8,10 @@
       "visualHash": "5fac47fb18785f6a926261f1af3843e0422ccfedbf8f2d174d4d3cd916193b08"
     },
     "dependency-management": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/dependency-management.md",
-      "sourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583",
-      "visualHash": "ba16ff821ec84a2bd614c991c4d94df6b28d00d80f14fe377e11f3e56cfc5a29"
+      "sourceHash": "bd744698bbcf144edb27bc60df678e5730aa705a6399f37429604d5853f8873b",
+      "visualHash": "c213a054d790af79fecb6034fefec067943c7edeecd971bc1e55a2d2dae63a58"
     },
     "frontend-preferences": {
       "currentVersion": "2.4",
@@ -20,16 +20,16 @@
       "visualHash": "5330061e28725f9f9097fc546525e839628ad8cba78b3f1601bfca5fc05f840b"
     },
     "architecture": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "docs/standards/architecture.md",
-      "sourceHash": "89a503fff6c1660247757343d22b81b6d4db81e4aad236eff81b37c5be666b35",
-      "visualHash": "91ca525f35202b52bce306ef1960b59ad29538566dd3719e64a25d37c203e1a0"
+      "sourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233",
+      "visualHash": "a651e53aee1295e361015d0a0abe7b2dda4ef749442c702f62f5312cc8d12b04"
     },
     "project-structure": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "docs/standards/backend-frontend-structure.md",
-      "sourceHash": "136c647fe40ff6336fed25a3f448d8c95af07e4318d3c6d311ce2983c75dde40",
-      "visualHash": "1c52f93195057052b99626a83824731243f5499281bf486c2e09d1fb98be4afc"
+      "sourceHash": "820da753f9e5159dc1ecfe5cae1ef0ff38547cc88356403899bcaa4ce70ed3fa",
+      "visualHash": "e839d683bb7c98db8fb695fbbda8491ac075b6f03a7bbbcd130cbdd75dc813aa"
     },
     "auth": {
       "currentVersion": "1.3",
@@ -38,28 +38,28 @@
       "visualHash": "df990435fce1a81f9e5c11c0e3831f95e2a33c91397bea7c998c19b8ca94ab96"
     },
     "secrets": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "docs/standards/secrets-management.md",
-      "sourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377",
-      "visualHash": "6611f6ce2cd43098ebc6d0599a306e6e66912277cae46c2f439889fa0f73526f"
+      "sourceHash": "284a0d76701748f8f0878be9fd2ab1e1ba70c756317ed46930dbc728a219dc4f",
+      "visualHash": "e04d822042668044efc9bb9bd3f0e9a4667ebd4165852de1e158efb03dd7fbf0"
     },
     "http-agent": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/standards/http-agent.md",
-      "sourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db",
-      "visualHash": "121c08df34682bf0076bd2b1b6824e2aabc329b226dd022c696d409da3df9312"
+      "sourceHash": "c0f0c2c356a07b8a41b7a06965289251d2252f82384a7bdd2cf1c177e42cccd6",
+      "visualHash": "2c6467ad85f62a49b78ee86e78556d4731312d53fffde0ace5703b8b6ee23f87"
     },
     "mcp": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "source": "docs/standards/mcp-service.md",
-      "sourceHash": "9f1c798754f0a5cf6478181131b2fc48d0fd124486e3a9e332bfb223d9edf7a6",
-      "visualHash": "6a144a601c8847295403c62e0ae75bdb1ddb2131c39b17dfac11d94f5321e96d"
+      "sourceHash": "c828f63393d9ca380aa9a7d962741fa8e5a814ef08062bc12f9c785bddd1b841",
+      "visualHash": "76bbc9d0bbb3dc4f7afb3d7ed7b0356bc2da708508e5f0fee160e0811872ceb2"
     },
     "root-agents": {
-      "currentVersion": "1.30",
+      "currentVersion": "1.31",
       "source": "AGENTS.md",
-      "sourceHash": "88774a4876c9db5e99e782eac170e2364ffdf70e19fa19eacb7c37955e7762a1",
-      "visualHash": "d9488a6292c1003eb56c61300836840b01f415216827f86ca9b4e29877a82789"
+      "sourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7",
+      "visualHash": "75e9ed668717f38195ef69352461cb0ec303778b36292e8313fb7b978a24501f"
     },
     "workbench-local": {
       "currentVersion": "1.53",
@@ -68,46 +68,46 @@
       "visualHash": "dfa8dc056ff42fa4a9383b448316531c6152e60ced1643858f9ff5fe9599858b"
     },
     "view-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "apps/ranxin-view/AGENTS.md",
-      "sourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d",
-      "visualHash": "9cccbd565b48de4646b474ab272009f6a45a6af7a02e0305115237f211418f3c"
+      "sourceHash": "9463392b0a9b370f984121fab1f1d047a900c3a70c51c23be3825ed78599ddf9",
+      "visualHash": "2a0380e7ad6af80b2c1d8886e9de7f504c90e670344d9d4391499325c90d69d5"
     },
     "memory-local": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "apps/ranxin-agent-memory/AGENTS.md",
-      "sourceHash": "87399be261327194b77542e840962bb6347153060aa86f1025998c105ea79bde",
-      "visualHash": "d3eadc43a39d6a7a0152cea83d8c0c7560392a3205a5ffce71aa1cc95d9314d1"
+      "sourceHash": "cbc55cdca1c76b5ac769c13c94e5c1a48759245b705272ddec02cc3428433e72",
+      "visualHash": "3e344b3ee4b8b67de3cdcb5771ddc2a385539c39b6a0c4487f820c7bdad05ecd"
     },
     "tools-local": {
-      "currentVersion": "1.9",
+      "currentVersion": "1.10",
       "source": "apps/ranxin-tools/AGENTS.md",
-      "sourceHash": "78235ff6d56412a2839a05824346ed1cba01e6e078ad59dfcbd0e0e89580070f",
-      "visualHash": "ff9fdab422eb6a93ec53b24b40ad4ff9dd689db7f9e724619bd090c8d13abec2"
+      "sourceHash": "25d89a59806726a237a7339c680c85faa369c668d02630b43ed7496fbf31da83",
+      "visualHash": "58c5ba660f023919e6ab093c5abb95098e6bc66ee01c9d32ae8ece6a88c94e26"
     },
     "data-local": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "infra/ranxin-data/AGENTS.md",
-      "sourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0",
-      "visualHash": "7f2e06e3abc41e2a1b31fb321da6a4344b15516dc12bf633876ec95aa6e89e18"
+      "sourceHash": "7def601286ddcc11424a4c002e716172eeefdd32fa7af977f703c4cae126fc5c",
+      "visualHash": "d7afca82e5f5caadb540f2b14b212abe4fa919cde9da50c987e38d07a0a24f99"
     },
     "control-local": {
-      "currentVersion": "1.8",
+      "currentVersion": "1.9",
       "source": "apps/ranxin-control/AGENTS.md",
-      "sourceHash": "95c3db3a78bb93b82e93fc0849e00ea91584c713a2a4cb5d3bc933a6ab754991",
-      "visualHash": "e4e4378e8995311e11d9178af3d399375d700acfda8894d005cb4d55d1e101c6"
+      "sourceHash": "bf72fa6b03e2c9928f3b55b5fd3439ed7482481277e46c2368af8651a9d83af8",
+      "visualHash": "49fe045372849d3e6b7c94482a2a6dee2da8692ca84cc067c5b88a34d6f5defd"
     },
     "skill-local": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "apps/ranxin-skill/AGENTS.md",
-      "sourceHash": "3404dc6a99fc3920456c7c47e53c9e5471dd43251131795af1acff66771391a7",
-      "visualHash": "fd85c3440276786246898150079d69d0aa3173b578bc7d93a69bfe99f2d101b1"
+      "sourceHash": "b3a05f682cddc11e450650cf8b688f2e9b8f4e85db29e9d9fd9aac26bd519e31",
+      "visualHash": "694f2add31c65ba5fe08aa9892df2c3b973ba332dfa165628c8a77f7d3918cbc"
     },
     "workflows": {
-      "currentVersion": "1.27",
+      "currentVersion": "1.28",
       "source": "docs/guides/ai-workflows.md",
-      "sourceHash": "ca4e15f322d65e940a72b3f90d9af1cc10b0ccacb42f10d62810f9862054fc4a",
-      "visualHash": "e0a99337b7b1f548a3a9d064d28466aab71ccd0a8b9ec3221b3f2ed0329d807a"
+      "sourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08",
+      "visualHash": "c742ab3580c1785ba54ceae29ba857914505b2dab4615ece945e9eaa94ce11b3"
     },
     "build-release": {
       "currentVersion": "1.9",
@@ -116,52 +116,52 @@
       "visualHash": "d8b6114ac620bf04d69e5ccb6f61015c0bab5380b767694134b7b6697c063a7a"
     },
     "rule-writing": {
-      "currentVersion": "1.11",
+      "currentVersion": "1.12",
       "source": "docs/guides/how-to-write-ai-rules.md",
-      "sourceHash": "7e513c81c2e4455d627f99d8a075709bcbe45049a7fdc716723a25f66055a325",
-      "visualHash": "51c8944625bed50fd713cc16fec8d20d1a430528458b093a70c4e336e839598b"
+      "sourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752",
+      "visualHash": "dd3e4960e188597edd5251985846dc7073f3eb39c8528a8c5c6855a612322a22"
     },
     "rule-visualization": {
-      "currentVersion": "1.18",
+      "currentVersion": "1.19",
       "source": "docs/guides/rule-visualization.md",
-      "sourceHash": "138014a8e203846f4c8463bb10b7be00a19042501c99acd6f1fcf86abb587d9b",
-      "visualHash": "15c737acdf567bba1836a28d2dd02e70735781379de1ac4722b845da4bfa3086"
+      "sourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9",
+      "visualHash": "8c5974267e3102dfac3e386b31924d1648a23bd6fbf448eb1a646c1cb98774a7"
     },
     "vue-typescript": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/standards/vue-typescript.md",
-      "sourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e",
-      "visualHash": "efc6ac19e86da746c5e4cdb8743be22885844f58cd0ffe74cd0b89bf8d95a53a"
+      "sourceHash": "2e9a6e6a1da0c411255dc78888d0e0da600a440cc1c36c1e69b0d1def3f8a1ba",
+      "visualHash": "cf3e4c3d891ed1ed7d4a37d552afa5099dcf4ca142e7ffeda97ea65f708bb16a"
     },
     "frontend-styles": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "docs/standards/frontend-styles.md",
-      "sourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333",
-      "visualHash": "84287a69b6474827fe066775aae85f800a4e28b3b3c960bfd225cb8bbd054fce"
+      "sourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b",
+      "visualHash": "3aba93c06d135eec368d42cbfaf809071324344e1a1d20eac81300f500851d50"
     },
     "frontend-config": {
-      "currentVersion": "1.5",
+      "currentVersion": "1.6",
       "source": "docs/standards/frontend-config.md",
-      "sourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0",
-      "visualHash": "84b8ee6c9c26c8522f21f8eb32cb41a9ba7df5bcc5e217e9c17a0f7f2e57ddd4"
+      "sourceHash": "af53da71e5ee53fc933ffe8817886d6b56d177807037aec383f2697df4d140c8",
+      "visualHash": "221b6bee03bed102eb3e3a9ec3d10f3dbc006f9a7f5086d575c140fc5b492cfa"
     },
     "vueuse": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "docs/standards/vueuse.md",
-      "sourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812",
-      "visualHash": "8a02b2506cf9c77892ebd32bb149f00f0ab96a039f3638e41fdcbe21fa9f863e"
+      "sourceHash": "e5b430c9a03ee8e80f642350ffb037467aca85e284845ebd8a48722b829435a8",
+      "visualHash": "f7c638dc4743f95af1a1e5882b7e5335e93253ad142f71ec4fd96e8b081fc49e"
     },
     "fn-component-gen": {
-      "currentVersion": "1.4",
+      "currentVersion": "1.5",
       "source": "docs/standards/fn-component-gen.md",
-      "sourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22",
-      "visualHash": "221f7cc34c394f596225b67eb9c3a533c5c71607f1f9ebf925968b2d2cd2278e"
+      "sourceHash": "7a0500788c7b276e8b02cd7992d56cd5281defa69e92ec65cf69df4346ff60a4",
+      "visualHash": "791db87be7689b14e56af9fab0f6f3f54455b2ffbc3bbfe796fd01ff83ba0101"
     },
     "docker-standard": {
-      "currentVersion": "1.6",
+      "currentVersion": "1.7",
       "source": "docs/standards/docker架构标准.md",
-      "sourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4",
-      "visualHash": "8266787b78eafa76693ec21aa6632d8b61d1228fc2c36c281b719996638cfd0c"
+      "sourceHash": "0b0b6759d8eb356eff4449ff535d1acc858df3e0ab7f7dac6b360385e7663e8f",
+      "visualHash": "b39e6561aa5b4fb0e8c768a057c34c7744cf0897820b8bdf32ac9ce9cfd27b53"
     },
     "database-migrations": {
       "currentVersion": "1.2",
@@ -176,52 +176,52 @@
       "visualHash": "74f6eec5841731380d1face1cb67fb0bb711b84795f6aecdfdda6e15371960e5"
     },
     "visual-workbench": {
-      "currentVersion": "2.5",
+      "currentVersion": "2.6",
       "source": "docs/preferences/high-visualization-style.md",
-      "sourceHash": "5b410534932162d6a490f0e4ccecef54d318690a503b1d1fa6e0fc1145c78cc1",
-      "visualHash": "f855b3f5ece7afb40bd4dd106a5517eb115d615a6802771a4490b6f3c416e325"
+      "sourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4",
+      "visualHash": "e968a8e8c59c4e378fc8810340f923b2db57172ed88547a41ff00c84ac635ae7"
     },
     "galgame-design": {
-      "currentVersion": "3.2",
+      "currentVersion": "3.3",
       "source": "docs/preferences/galgame-style.md",
-      "sourceHash": "7426efed84e5696688a105bdae62fcf9b49bacbfaf77e3ed5829deb6d88f93ce",
-      "visualHash": "8823753195f1355049cca0c00c9632a0bcf93dfca688df0da8c120e2d56c8a2b"
+      "sourceHash": "16b0f5d5ca96d9a6caf605d0833e7e5ac147c5be59626dc72e0223ab14c41327",
+      "visualHash": "677167d802950b1b3dcf8a0f8bae65f63ffc6e9bf53cfd542566685a2dc0b18c"
     },
     "cyberpunk-design": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/preferences/cyberpunk-style.md",
-      "sourceHash": "6437c69510d8a7a4def33d7912cfdc68306ed161ed6711c9e415e115ebd04536",
-      "visualHash": "c7d6ee4fdc003f2d043433715d9918338f73d08a539b964326d65acb90d21a98"
+      "sourceHash": "23d6239a001c6d6e59355b474305313eae28e93bebeed2e2ce531efaad5cd4fa",
+      "visualHash": "e674aee11ef65f60536a27dbdbf152535fa9c4aa945ed44f4805694d11441255"
     },
     "hacker-design": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/preferences/hacker-style.md",
-      "sourceHash": "b3a8dbca4fcb86ea62363fec6381b75cf701a703c653094e42a59b89a19d63c8",
-      "visualHash": "12872d978721389816c329870863a8dccd26588faa3ec25d58500d171e6a42ee"
+      "sourceHash": "da447a55c0e60491b80883707bd2ea41818ec0aa79d241d8f037ecc93daeebd9",
+      "visualHash": "eeada15faf19a1a6564380c54bc0c007b04d87ab99602c2d544a15da01f0e61d"
     },
     "qzone-2008-design": {
-      "currentVersion": "2.3",
+      "currentVersion": "2.4",
       "source": "docs/preferences/qzone-2008-style.md",
-      "sourceHash": "259c30cbf952938c95d92b9964c8da614beb73a8d48e6aba87497d13f8e989d2",
-      "visualHash": "0e592c3e97a73be3a1c0c43e2389696ea7ffdde84e0efd6c4a6ab1f3fa885fcd"
+      "sourceHash": "a704b549e8afcb9c9085e832792be9a4a8911523885e15efe4754d3c09fcc585",
+      "visualHash": "357dd979182474534b87eeb2fe09114091b0d82651b91dd83a21364768e35a93"
     },
     "anime-jirai-comic-design": {
-      "currentVersion": "3.7",
+      "currentVersion": "3.8",
       "source": "docs/preferences/anime-jirai-comic-style.md",
-      "sourceHash": "2176def0f665fa36a6dd8c057df2e6446cec337b411ffb0ae42283afacfb13dd",
-      "visualHash": "9c54d124df358b216816961cb70f2045fe9d33bb749e83e6b887a705f6dabe40"
+      "sourceHash": "31fc484cde3dd4edae98482f4ff02d013b5daad3c9fa47c5601c231e2f8ac6a9",
+      "visualHash": "b32a98da4278f738def0b2270434f5a0707053e857439d6c1636040ea38e9147"
     },
     "anime-choten-y2k-design": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "docs/preferences/anime-choten-y2k-style.md",
-      "sourceHash": "68569f266399b14502f029b63aab1b98077d453949c7828bf9a7e74f849fd255",
-      "visualHash": "379588b54ad7c795c3ba61399bf8ab7c578124dd10a6874952522c096a58ee42"
+      "sourceHash": "c07fcdd5c7e3d1cb489f2280e9084e6c82274c4395700392d5498caa078d9b11",
+      "visualHash": "d03d3820e45b5c1df6e25e479afb80b3d5c43b4035e74adae79292584bbe4415"
     },
     "anime-qmo-game-ui-design": {
-      "currentVersion": "1.2",
+      "currentVersion": "1.3",
       "source": "docs/preferences/anime-qmo-game-ui-style.md",
-      "sourceHash": "23a07ce20d7ea4dba24db7a99501bbe1b989fd42cf89a06542219f49e7831dea",
-      "visualHash": "93bb8ea68c33f276efd54eca7bddd261ea651c74750f25c2de26519f526241ed"
+      "sourceHash": "ffdb724d4fa9f9719222c306275d1c0bd6fe75a940e2fbe43de3ec4add4530d8",
+      "visualHash": "a4eb6a4cd50ac8f50f7d71e1292359e0285a48dbec5f940cb949e3cb65803258"
     },
     "rule-exploration": {
       "currentVersion": "1.3",
@@ -284,7 +284,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "31cb8d63cc901651c543f86d3312c53861a0ed594240882281bef8ea64619bc8",
+  "catalogHash": "14a7d091eb0defe43492a2395691533b05bc8fb4054bf6083c29221ca4d36685",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

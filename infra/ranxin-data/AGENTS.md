@@ -1,6 +1,6 @@
 # ranxin-data 工作约定
 
-先遵循 [根规则](../../AGENTS.md)，本文件适用于 `infra/ranxin-data/`。
+继承仓库根 AGENTS.md；本文件适用于 `infra/ranxin-data/`。
 
 ## 数据基础设施边界
 

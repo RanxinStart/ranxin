@@ -1,6 +1,6 @@
 # 前端样式与 UI 组件规范
 
-适用于按 [前端技术规范](../preferences/frontend.md) 新建或迁移的每个前端项目。使用 Tailwind CSS v4 和 Reka UI，视觉风格按项目的设计约定选用。
+适用于按根任务入口的前端技术规范新建或迁移的项目，以及涉及其样式改动的存量维护。使用 Tailwind CSS v4 和 Reka UI，视觉风格按项目的设计约定选用。
 
 ## Tailwind CSS v4
 

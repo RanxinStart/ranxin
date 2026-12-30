@@ -7,7 +7,7 @@
 - **[ALWAYS]** 每项任务开始前按[本机 AI 任务登记](docs/guides/ai-workflows.md#本机-ai-任务登记)执行 `ai:task add → claim`，包括纯问答、只读检查、单步修改和创作。已有任务沿用原 ID。登记时写工作台短标题与简述，完成时用 `done --summary` 写实际处理结果。
 - 到目标路径按层查非空 `AGENTS.override.md` 或 `AGENTS.md`；从根启动不保证自动读到目标子树。`ai:context` 输出的是候选，不是全量阅读清单。
 - 系统、开发者和用户当前明确要求优先。子树规则可细化默认约定，不能放宽适用的架构或安全边界。业务服务规范不外推到仅本机使用的工作台、离线创作或未接入业务运行时的独立工程；接入部署、数据或网络边界时读对应标准。
-- 领域标准维护详细正文，只读本次命中的章节。计划、归档、验收记录和经验按问题查阅；旧的授权、发布或通过结论不代表本次授权、当前状态或待办。
+- 领域标准维护详细正文：根据本次任务先选下表入口，再只追读会改变当前判断或动作的相关章节；已继承的根规则不反向重读，页面普通引用不自动触发读取。计划、归档、验收记录和经验按问题查阅；旧的授权、发布或通过结论不代表本次授权、当前状态或待办。
 - 发现规则矛盾或代码偏离标准，先核实适用范围，完成不依赖该决策的工作；影响后续实现且无法消解时，说明具体冲突后再询问用户。不要自行选择较宽松规定，也不要借机重构无关模块。
 
 ## 2. 按任务读取
@@ -25,11 +25,14 @@
 | 新建或重构前后端、API 模块 | [结构规范](docs/standards/backend-frontend-structure.md) |
 | 改动前端行为、布局或工具链 | [前端规范及分项入口](docs/preferences/frontend.md) |
 | 新增直接依赖 | [依赖白名单](docs/standards/dependency-allowlist.md) |
-| 修改 MCP 或 HTTP Agent 接口 | 先核对 [MCP 规范](docs/standards/mcp-service.md) 与 [HTTP Agent 规范](docs/standards/http-agent.md) 的适用边界，再读命中部分 |
+| 根 Catalog 版本更新、跨项目依赖维护 | [统一依赖管理](docs/dependency-management.md) |
+| 新增 Agent 能力、修改 HTTP Agent 接口或签名鉴权 | [HTTP Agent 规范](docs/standards/http-agent.md) |
+| 已有本机 stdio MCP 维护，或用户明确重新启用旧远程链路 | [MCP 维护规范](docs/standards/mcp-service.md)；默认不新增、恢复或发布远程 MCP |
 | 新增子系统或需要完整工程流程 | [任务流程](docs/guides/ai-workflows.md)，以及涉及的领域标准 |
+| 新建界面或改变整体视觉方向 | [设计选择入口](docs/guides/rule-visualization.md#启用与本次选用)；局部修复沿用已有选择 |
 | 修改 AI 规则、登记经验或更新文档展示 | [规则编写指南](docs/guides/how-to-write-ai-rules.md)与 [版本及可视化约定](docs/guides/rule-visualization.md) |
 
-新建界面或改变整体视觉方向时先核对选型。未选且同组有多套适用参考，按[选用规则](docs/guides/rule-visualization.md#启用与本次选用)比较；局部修复沿用现有方向。参考稿中的「必须」「永远」、比例和场景数不能自动变成工程约束或新需求。
+新建界面使用上表选型入口；已有选择沿用。同组多套适用参考尚未选定时说明取舍并请用户决定。参考稿中的「必须」「永远」、比例和场景数不能自动变成工程约束或新需求。
 
 ## 3. 全局边界
 
@@ -45,7 +48,7 @@
 ### 前端技术与自检
 
 - **[ALWAYS]** 新建或迁移前端遵循固定技术栈及分层自检，通用组合式逻辑优先复用 VueUse。存量维护按前端规范执行。新增直接依赖前核对白名单，缺项须经用户确认。
-- **[ALWAYS]** 同构卡片与条目列表的 item 使用 `min-width` / `max-width`（如 `min(20rem, 100%)` 与 `27rem`）配合 `flex-wrap: wrap` 或 `auto-fill` 自动布局，每行显示几个由容器实际宽度自动决定；禁止用 `w-1/3` 等百分比宽度、`grid-cols-*` 或断点媒体查询写死每行数量（单列纵向流、表格、导航与固定仪表盘拼版除外）。详见 [前端样式规范](docs/standards/frontend-styles.md)。
+- **[ALWAYS]** 同构卡片与条目列表的 item 使用 `min-width` / `max-width`（如 `min(20rem, 100%)` 与 `27rem`）配合 `flex-wrap: wrap` 或 `auto-fill` 自动布局，每行显示几个由容器实际宽度自动决定；禁止用 `w-1/3` 等百分比宽度、`grid-cols-*` 或断点媒体查询写死每行数量（单列纵向流、表格、导航与固定仪表盘拼版除外）。具体实现和验收从上表的前端分项入口进入样式规范。
 
 ### 数据与凭证
 

@@ -1,8 +1,8 @@
 {
   "dependency-management": {
     "kind": "workflow",
-    "intro": "业务前端与本地工作台在根 package.json 的 workspaces.catalog 统一声明依赖版本，子项目用 catalog: 引用，根 bun.lock 记录实际安装版本。",
-    "reviewedSourceHash": "3d65fbff4f8073cc20b397b77452a73df21e35e784ff95c850cc25f944211583",
+    "intro": "业务前端与本地工作台通过根 package.json 的 workspaces.catalog 统一依赖版本；修改跨项目版本由本页进入，新增直接依赖先核对白名单。",
+    "reviewedSourceHash": "bd744698bbcf144edb27bc60df678e5730aa705a6399f37429604d5853f8873b",
     "sections": [
       {
         "id": "daily-usage",
@@ -30,7 +30,7 @@
         "items": [
           {
             "title": "改前核对",
-            "body": "核对官方稳定版本、对等依赖和项目工具链要求；新增直接依赖先核对依赖白名单。",
+            "body": "版本更新核对官方稳定版本、对等依赖和工具链；只有新增直接依赖时再进入依赖白名单。",
             "boundary": "工作区外独立工程不强制纳入根 catalog"
           },
           {
@@ -64,8 +64,8 @@
   },
   "architecture": {
     "kind": "rule",
-    "intro": "网关和数据设施在 infra，应用在 apps。域名分发留在上层，业务路径收敛到项目内部。",
-    "reviewedSourceHash": "89a503fff6c1660247757343d22b81b6d4db81e4aad236eff81b37c5be666b35",
+    "intro": "网关和数据设施在 infra，应用在 apps；域名分发与业务路由分层。真实关系由本规范定义，视觉呈现仅在需要时从设计选用入口选择。",
+    "reviewedSourceHash": "f80896f68235f3043667668fc05b6b76da885f4fde106f72f8a6c665a5099233",
     "sections": [
       {
         "id": "boundaries",
@@ -84,12 +84,12 @@
           },
           {
             "title": "Project Entry",
-            "body": "/、/api、/ws、/mcp → 内部服务",
+            "body": "/、/api、/ws、/api/agent 等适用路径 → 对应内部服务；旧远程 MCP 仅经明确授权恢复才有入口。",
             "boundary": "唯一了解项目内部服务结构的代理层"
           },
           {
             "title": "Internal Services",
-            "body": "业务 API、静态服务、MCP；内部访问所属数据库",
+            "body": "业务 API、静态服务、Agent 与所属数据库；旧 MCP 按实际维护授权，不默认对外开放。",
             "boundary": "不直接发布公网端口"
           }
         ]
@@ -143,16 +143,16 @@
       },
       {
         "id": "visual-design",
-        "title": "相关视觉设计：高可视化极简",
+        "title": "架构关系先于视觉选择",
         "type": "principles",
         "items": [
           {
-            "title": "可复用的视觉语言",
-            "body": "色彩、排版、空间与关系表达见 docs/preferences/high-visualization-style.md。"
+            "title": "系统契约",
+            "body": "按实际职责与流向保证业务关系准确；不从视觉参考推导系统架构。"
           },
           {
-            "title": "独立维护",
-            "body": "风格只约定呈现方式；业务内容、关系与功能由实际需求确定。"
+            "title": "需要呈现时",
+            "body": "仅有可视化任务且未选定方向时通过统一设计选用入口比较；已有方向沿用，不在架构文档指定单一视觉样式。"
           }
         ]
       }
@@ -235,8 +235,8 @@
   },
   "docker-standard": {
     "kind": "rule",
-    "intro": "独立构建复用官方层；下载、编译与原生产物分层缓存，运行镜像只保留必要产物与依赖。",
-    "reviewedSourceHash": "1317f5cc5bd6c7c5e53ca3a69944e8f91dd5320f1fdb3f21bc9d442441c0cbf4",
+    "intro": "涉及 Dockerfile、Compose、容器网络或健康检查时读本页；真实构建与部署沿用已继承授权，独立构建、缓存及运行镜像边界按实际任务验证。",
+    "reviewedSourceHash": "0b0b6759d8eb356eff4449ff535d1acc858df3e0ab7f7dac6b360385e7663e8f",
     "sections": [
       {
         "id": "build",
@@ -422,8 +422,8 @@
   },
   "secrets": {
     "kind": "rule",
-    "intro": "凭证留在子系统环境文件；可入库的是加密参照，密码轮换保持现有数据库数据。",
-    "reviewedSourceHash": "73c32557d06626d89149f6a6e083360f1ee59c6cde1d3692a6534db89db01377",
+    "intro": "凭证定义、消费、加密和维护以本页为详细依据；只有当前任务另有授权发布要求时才追加构建发布步骤，不从凭证页重复读整体任务流程。",
+    "reviewedSourceHash": "284a0d76701748f8f0878be9fd2ab1e1ba70c756317ed46930dbc728a219dc4f",
     "sections": [
       {
         "id": "vault-flow",
@@ -515,7 +515,7 @@
           },
           {
             "title": "范围与清理",
-            "body": "Bun 运行 env-vault：默认含根配置，--dir 仅扫子目录，rm 始终保留根明文"
+            "body": "Bun 运行 env-vault：默认含根配置，--dir 仅扫子目录，rm 始终保留根明文；工具范围在本页完整约定。"
           },
           {
             "title": "轮换验证",
@@ -527,8 +527,8 @@
   },
   "project-structure": {
     "kind": "rule",
-    "intro": "结构按适用框架落地；局部功能修复沿用已有栈，接口与视图各有清晰边界。",
-    "reviewedSourceHash": "136c647fe40ff6336fed25a3f448d8c95af07e4318d3c6d311ce2983c75dde40",
+    "intro": "本页决定模块、目录和数据边界；前端具体写法从根任务入口的前端分项选择，只有身份与数据契约命中时才进入鉴权标准。",
+    "reviewedSourceHash": "820da753f9e5159dc1ecfe5cae1ef0ff38547cc88356403899bcaa4ce70ed3fa",
     "sections": [
       {
         "id": "module",
@@ -586,7 +586,7 @@
           },
           {
             "title": "弹窗目录",
-            "body": "业务弹窗放 popup/{type}/，用 @stardev/fn-component-gen 命令式调用。"
+            "body": "业务弹窗放 popup/{type}/，通过前端分项的函数式弹窗规范调用 @stardev/fn-component-gen。"
           },
           {
             "title": "类型目录",
@@ -594,7 +594,7 @@
           },
           {
             "title": "组件与 API",
-            "body": "代码遵循 Vue／TS 与样式规范。API 调用通过项目封装，业务数据以服务端为准。"
+            "body": "目录和 API 封装在此约定；Vue／TS、样式与组合式逻辑从前端技术规范统一分项进入，不逐项重复加载。业务数据以服务端为准。"
           },
           {
             "title": "业务 API /api/",
@@ -753,8 +753,8 @@
   },
   "mcp": {
     "kind": "rule",
-    "intro": "远程 MCP 先确认入口已启用；当前 view、memory、skill 的 Entry 拒绝 /mcp，HTTP Agent 与本机 stdio 分开。",
-    "reviewedSourceHash": "9f1c798754f0a5cf6478181131b2fc48d0fd124486e3a9e332bfb223d9edf7a6",
+    "intro": "自 2026-12-18 起，仅已有本机 stdio 或明确要求的旧链路维护适用；新 Agent 能力走 HTTP API。view、memory、skill 的现行 Entry 拒绝远程 /mcp。",
+    "reviewedSourceHash": "c828f63393d9ca380aa9a7d962741fa8e5a814ef08062bc12f9c785bddd1b841",
     "sections": [
       {
         "id": "call",
@@ -763,7 +763,7 @@
         "items": [
           {
             "title": "AI 客户端",
-            "body": "远程客户端按目标入口提交已支持的调用者凭证；本机 stdio 不走该路径。"
+            "body": "本机 stdio 使用所属项目的已支持权限；远程链路仅在用户明确要求并授权恢复时适用。现行新能力走 HTTP Agent。"
           },
           {
             "title": "Project Entry",
@@ -846,7 +846,7 @@
         "items": [
           {
             "title": "项目 Entry 就绪",
-            "body": "先核实入口状态；只有已获授权启用远程 MCP 才在项目 Entry 配置，不把路径路由上移。"
+            "body": "旧远程链路只有明确授权恢复才核对 Entry、架构和容器边界；当前远程 MCP 已关闭，不默认登记或发布。"
           },
           {
             "title": "MCP 中心登记",
@@ -869,7 +869,7 @@
         "items": [
           {
             "title": "逐请求委托链",
-            "body": "已启用的 MCP 委托链才适用：control 校验资源和工具，后端优先验证委托；失败不回退 Root。独立 Runtime 构建目标不等于存在运行实例。"
+            "body": "仅获授权维护且已启用的旧 MCP 委托链适用：control 校验资源和工具，后端优先验证委托；失败不回退 Root。独立 Runtime 构建目标不是运行实例。"
           },
           {
             "title": "验证依据",
@@ -881,8 +881,8 @@
   },
   "root-agents": {
     "kind": "rule",
-    "intro": "用 projects.json 定位仓内工程；工作台创作和登记工程先看工作台项目规则，再进目标局部。规则改动同步正文、语义展示和版本。",
-    "reviewedSourceHash": "88774a4876c9db5e99e782eac170e2364ffdf70e19fa19eacb7c37955e7762a1",
+    "intro": "先按真实任务触发选择必要领域入口，再按路径继承局部规则并追读会改变判断的相关章节；不把文档互链当成递归必读。",
+    "reviewedSourceHash": "454ac70ead084e4efe139c6924e8ee48374b3257e0480160beeb86f4c71e41b7",
     "sections": [
       {
         "id": "read",
@@ -903,11 +903,58 @@
           },
           {
             "title": "读取正文",
-            "body": "只查命中的领域章节；计划和历史按问题取证，不当作当次指令。"
+            "body": "先按任务触发行选择领域入口，只追加影响当前判断的章节；继承的根规则不反向重读，计划和历史按问题取证。"
           },
           {
             "title": "完成并交付",
             "body": "验证行为与基线；只提交自己已验证且可入库的改动，再 done；不自动推送。"
+          }
+        ]
+      },
+      {
+        "id": "task-reading-paths",
+        "title": "要做什么，就查哪一项",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "系统边界、Gateway 或生命周期",
+            "action": "架构规范",
+            "evidence": "涉及容器就绪或部署时再读 Docker／构建发布；数据库改动再读迁移。"
+          },
+          {
+            "when": "Schema、数据库角色或权限",
+            "action": "数据库迁移规范",
+            "evidence": "凭证维护才读凭证规范；登录和令牌改动读统一鉴权。"
+          },
+          {
+            "when": "模块、接口或前端实现",
+            "action": "结构规范或前端分项入口",
+            "evidence": "按实际改动追加编码、配置、样式、组合式逻辑与弹窗规范。"
+          },
+          {
+            "when": "直接依赖 / 统一版本",
+            "action": "直接依赖白名单 / 统一依赖管理",
+            "evidence": "不通读无关依赖，不新增未批准包。"
+          },
+          {
+            "when": "新增 HTTP Agent 能力、签名或权限",
+            "action": "HTTP Agent 规范",
+            "evidence": "不默认新增 MCP；只有已有本机 stdio 或明确授权的旧链路维护才读 MCP 维护规范。"
+          },
+          {
+            "when": "新界面或改变整体审美",
+            "action": "统一设计候选入口",
+            "evidence": "明确选择后查看所需样张；普通修复沿用现有方向。"
+          },
+          {
+            "when": "规则维护、历史取证或完整工程流程",
+            "action": "规则编写指南 / 版本可视化 / 任务流程",
+            "evidence": "分别按触发条件读取，不将历史证据或整份流程当作常驻规则。"
+          },
+          {
+            "when": "构建、发布或回退",
+            "action": "构建与发布规则",
+            "evidence": "普通局部验证不触发部署流程。"
           }
         ]
       },
@@ -919,7 +966,7 @@
           {
             "when": "新建用户界面或调整整体视觉",
             "action": "写样式前核对项目或本次任务是否已有明确选择",
-            "evidence": "尚未选定时，先查设计目录和相关理念的适用说明"
+            "evidence": "已有方案沿用；未选定从统一设计候选入口按内容比较，局部维护不重新选择。"
           },
           {
             "when": "尚未选定，且同组有多套已启用且适用的理念",
@@ -1065,6 +1112,11 @@
             "evidence": "缺项向用户报告并在明确同意后登记。"
           },
           {
+            "when": "根 Catalog 版本更新或跨项目依赖维护",
+            "action": "读统一依赖管理",
+            "evidence": "仅新增直接依赖时再核对白名单，锁文件和项目清单一致。"
+          },
+          {
             "when": "同构卡片与条目列表（每行多个 item）",
             "action": "item 用 min/max 宽度配合 flex-wrap 或 auto-fill 自动布局，每行数量自动",
             "evidence": "禁止百分比宽度、grid-cols 或断点写死列数；详细正文见前端样式规范"
@@ -1082,8 +1134,8 @@
             "boundary": "实现概况不是生产部署状态证明"
           },
           {
-            "title": "独立 MCP",
-            "body": "记忆 MCP 保留独立 Rust 容器，通过所属后端 API 访问。",
+            "title": "独立 HTTP Agent",
+            "body": "记忆项目的 mcp-rust 进程装配 HTTP Agent Router；保留旧 MCP 代码，不代表远程入口开启，能力通过所属后端 API。",
             "boundary": "不绕过 Entry 或跨库边界"
           }
         ]
@@ -1171,7 +1223,8 @@
               "写清何时触发、做什么、怎样验；例外只在有真实分支时写",
               "以 Compose 为例，区分同项目健康检查和跨项目就绪重试",
               "区分当前事实、项目要求、待核实与历史；关键命令、接口、权限和发布门槛就近链接依据。",
-              "能力目录、真实注册和实际调用分开核验；证据冲突时标清范围，不猜。"
+              "能力目录、真实注册和实际调用分开核验；证据冲突时标清范围，不猜。",
+              "领域间引用写明下一步适用条件；仅当改变任务判断才追加正文。范例保留明确文件路径，不反向加载已继承的根规则。"
             ]
           },
           {
@@ -1181,6 +1234,29 @@
               "重复写严禁，但没有范围、例外或检查手段",
               "把构建目标当成 Compose 服务、把留存代码当成运行入口，或把本地证据当成生产已启用。"
             ]
+          }
+        ]
+      },
+      {
+        "id": "reading-chain",
+        "title": "引用应是可执行的下一步",
+        "type": "flow",
+        "items": [
+          {
+            "title": "入口按任务和路径",
+            "body": "根选择领域，局部约定按路径继承；不同领域可同时命中，不强行单线树。"
+          },
+          {
+            "title": "正文只追加必要决策",
+            "body": "有实际条件、实现、验收价值才链接对应章节；同行分项走统一入口，避免重复返回。"
+          },
+          {
+            "title": "区分参考资料",
+            "body": "例子的文件路径和历史证据可查，设计候选由统一选用入口比较；不把它们当成默认必读。"
+          },
+          {
+            "title": "保留关键边界",
+            "body": "不为减少连线删掉权限、兼容与状态约束，也不删除有实际追溯价值的历史入口。"
           }
         ]
       },
@@ -1227,12 +1303,12 @@
         ]
       }
     ],
-    "reviewedSourceHash": "7e513c81c2e4455d627f99d8a075709bcbe45049a7fdc716723a25f66055a325"
+    "reviewedSourceHash": "87d0c2506f06c748c73dd2532bddac2ee67f00e7db30075847b9268b7037f752"
   },
   "rule-visualization": {
     "kind": "workflow",
     "intro": "文档与样张要有各自的表达；AI 可以大胆延展主题、发明构图和扩展呈现，同时维护来源、定位与真实操作边界。",
-    "reviewedSourceHash": "138014a8e203846f4c8463bb10b7be00a19042501c99acd6f1fcf86abb587d9b",
+    "reviewedSourceHash": "b6dc6fd8ac98c88804f9e24499654c8da80e8445142bb8da7eae1a9fd7ef4eb9",
     "sections": [
       {
         "id": "creative-freedom",
@@ -1350,7 +1426,7 @@
           },
           {
             "title": "启用与选用分开",
-            "body": "同组多套适用设计未选定时先询问，确定后不重复问。"
+            "body": "以目录启用状态为准，从统一候选入口按内容选择；同组多套适用且未选择时先询问，确定后不重复问。"
           }
         ]
       },
@@ -1455,10 +1531,67 @@
         ]
       },
       {
+        "id": "design-candidates",
+        "title": "按任务内容选择视觉候选",
+        "type": "conditions",
+        "items": [
+          {
+            "when": "工具、关系图和数据总览",
+            "action": "高可视化极简",
+            "evidence": "表达真实关系与信息主次"
+          },
+          {
+            "when": "技术调研、证据与指标",
+            "action": "深色调研报告",
+            "evidence": "追查结论依据与技术过程"
+          },
+          {
+            "when": "剧情、人物和安静阅读",
+            "action": "Galgame",
+            "evidence": "情绪和叙事节奏"
+          },
+          {
+            "when": "科幻与霓虹 HUD",
+            "action": "赛博朋克",
+            "evidence": "高科技与低生活反差"
+          },
+          {
+            "when": "复古终端与 CRT",
+            "action": "幽灵线路 1984",
+            "evidence": "程序感与磷光"
+          },
+          {
+            "when": "私人空间与极繁拼贴",
+            "action": "2008 QQ 空间",
+            "evidence": "个人表达"
+          },
+          {
+            "when": "原创新漫画与纸张分镜",
+            "action": "地雷漫画",
+            "evidence": "纸物、墨与危险的甜"
+          },
+          {
+            "when": "像素桌面与直播",
+            "action": "超天酱 Y2K",
+            "evidence": "彩虹窗口与网络天使气质"
+          },
+          {
+            "when": "养成、卡面与计量条",
+            "action": "Q 萌游戏 UI",
+            "evidence": "糖果圆角与玩具感"
+          }
+        ],
+        "note": "均为可选参考，实际启用状态以 catalog.json 为准；新增候选同步维护入口。工程规范仍由当前项目任务决定。"
+      },
+      {
         "id": "design-adoption",
         "title": "设计参考怎样进入 AI 的工作",
         "type": "flow",
         "items": [
+          {
+            "title": "先选方向",
+            "body": "根任务入口命中视觉选择后，按内容比较适用且启用的候选；选定后不逐个加载其它设计。"
+          },
           {
             "title": "读取 Markdown",
             "body": "先确认参考性质、适用条件和 Vue 路由入口"
@@ -1513,8 +1646,8 @@
   },
   "workflows": {
     "kind": "workflow",
-    "intro": "按任务与变更风险读取标准，在局部完成可验证改动；发布复用有效证据、增量观察，耗时不决定免检。",
-    "reviewedSourceHash": "ca4e15f322d65e940a72b3f90d9af1cc10b0ccacb42f10d62810f9862054fc4a",
+    "intro": "按根入口选实际任务小节，按风险追加必要领域正文，完成验证与本地提交；新增 Agent 能力走 HTTP API，历史 MCP 只在明确维护时触发。",
+    "reviewedSourceHash": "03dbc18b33347a355cc7bfa93f89456a45a6aadc39640bce20aabdd143048a08",
     "sections": [
       {
         "id": "common",
@@ -1621,9 +1754,14 @@
             "evidence": "只在实际触及前端时触发，普通维护用现有局部检查；冷启动由 CI 验收。"
           },
           {
-            "when": "API / MCP",
-            "action": "结构与协议、权限和客户端语义",
-            "evidence": "不能只依赖编译成功"
+            "when": "新增 HTTP Agent 能力、修改签名或权限",
+            "action": "HTTP Agent 规范；核对真实路由和 OpenAPI、请求字节、权限拒绝",
+            "evidence": "不默认新增 MCP 工具。"
+          },
+          {
+            "when": "已有本机 stdio 或明确要求维护旧 MCP",
+            "action": "只读对应维护规范；远程恢复需额外明确授权",
+            "evidence": "旧链路按范围验证控制面、Runtime、gate 和所属后端。"
           },
           {
             "when": "文档 / AI 规则",
@@ -1869,7 +2007,7 @@
   "galgame-design": {
     "kind": "design",
     "intro": "文学叙事、安静的沉浸感与少量情绪色。按内容选用配色、排版、构图和动效，技术实现由项目约定决定。",
-    "reviewedSourceHash": "7426efed84e5696688a105bdae62fcf9b49bacbfaf77e3ed5829deb6d88f93ce",
+    "reviewedSourceHash": "16b0f5d5ca96d9a6caf605d0833e7e5ac147c5be59626dc72e0223ab14c41327",
     "sections": [
       {
         "id": "design-scope",
@@ -2096,7 +2234,7 @@
       },
       "usage": {
         "mode": "reference",
-        "summary": "参考配色、排版与构图，按内容选择组件外观和动效；实现技术由项目约定决定。"
+        "summary": "统一候选入口选定 Galgame 后，参考配色、叙事排版与构图，按内容选择组件外观与动效；工程由当前项目规则决定。"
       }
     }
   },
@@ -2199,8 +2337,8 @@
   },
   "view-local": {
     "kind": "local",
-    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "95ca1aecaf0973556fae671dd3990fefd6cb1c48764645bd678ef3db99ee6d9d",
+    "intro": "按目标路径继承根规则；view 沿用 Actix、React 和独立 HTTP Agent 进程，新增能力只走 HTTP Agent，旧 MCP 仅明确维护。",
+    "reviewedSourceHash": "9463392b0a9b370f984121fab1f1d047a900c3a70c51c23be3825ed78599ddf9",
     "sections": [
       {
         "id": "stack",
@@ -2216,8 +2354,8 @@
             "body": "web/ · React + Vite；不套用 Vue 专属写法。"
           },
           {
-            "title": "MCP",
-            "body": "mcp-doc/ · rmcp + Axum，通过后端 API 操作数据。"
+            "title": "HTTP Agent",
+            "body": "mcp-doc/ · Rust + Axum，当前装配 HTTP Agent，保留旧 rmcp 源码；通过后端 API 操作数据。"
           }
         ]
       },
@@ -2239,7 +2377,7 @@
           {
             "title": "mcp-doc/",
             "command": "cargo check; cargo test",
-            "note": "协议与权限行为也需验证"
+            "note": "Agent 协议、签名与权限；旧 MCP 测试仅涉及其维护时选测。"
           }
         ]
       },
@@ -2255,6 +2393,10 @@
           {
             "title": "媒体上传",
             "body": "预签名直传；对象 key 推导 URL，不经 LLM 传大文件。"
+          },
+          {
+            "title": "能力入口",
+            "body": "新增能力读 HTTP Agent 规范，只有明确维护旧 MCP 才读其维护规范；不擅自恢复远程入口。"
           }
         ]
       }
@@ -2262,8 +2404,8 @@
   },
   "memory-local": {
     "kind": "local",
-    "intro": "Rust 1.92/Axum 处理记忆与文档，Bun 管理 Vue 前端；保留独立 MCP、原接口和共享向量数据。",
-    "reviewedSourceHash": "87399be261327194b77542e840962bb6347153060aa86f1025998c105ea79bde",
+    "intro": "按项目路径继承根规则；Rust/Axum 和 Bun/Vue 保留原 HTTP 契约及共享向量数据，独立 Agent 进程当前装配 HTTP Agent。",
+    "reviewedSourceHash": "cbc55cdca1c76b5ac769c13c94e5c1a48759245b705272ddec02cc3428433e72",
     "sections": [
       {
         "id": "stack",
@@ -2280,7 +2422,7 @@
           },
           {
             "title": "工具层",
-            "body": "mcp-rust/ · rmcp + Axum，保持独立容器，仅调用后端 API。"
+            "body": "mcp-rust/ · Rust + Axum，当前 HTTP Agent 装配，保留旧 rmcp 源码；独立服务仅调用后端 API。"
           }
         ]
       },
@@ -2307,7 +2449,7 @@
           {
             "title": "mcp-rust/",
             "command": "cargo check --locked && cargo test --locked",
-            "note": "独立验证协议与权限"
+            "note": "Agent 签名、协议和权限；旧 MCP 测试仅涉及其维护时选测。"
           }
         ]
       },
@@ -2335,6 +2477,10 @@
           {
             "title": "精确代理信任",
             "body": "MEMORY_TRUSTED_PROXY_IPS 默认空，仅精确 IP；socket 对端受信任时从 XFF 右侧剥离已登记代理，否则使用对端 IP，可能共享限流桶。部署前授权配置，不自动改 .env。"
+          },
+          {
+            "title": "能力入口",
+            "body": "新增能力和权限按 HTTP Agent 规范；仅明确维护旧 MCP 时按其维护规范和实际版本核验，不恢复远程入口。"
           }
         ]
       },
@@ -2365,8 +2511,8 @@
   },
   "tools-local": {
     "kind": "local",
-    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "78235ff6d56412a2839a05824346ed1cba01e6e078ad59dfcbd0e0e89580070f",
+    "intro": "按目标路径继承根 AGENTS；本页限定 Tools 的业务分层、公开策略、拖图兼容及应用桌面行为，不反向重新加载根规则。",
+    "reviewedSourceHash": "25d89a59806726a237a7339c680c85faa369c668d02630b43ed7496fbf31da83",
     "sections": [
       {
         "id": "stack",
@@ -2458,8 +2604,8 @@
   },
   "data-local": {
     "kind": "local",
-    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "cc39522d786ddd7a40302af50ed7d34ddbb535c85cdd4c83706f2e802a623ee0",
+    "intro": "按目标路径继承根 AGENTS；本页只补充共享数据库的迁移重放、管理权限和轮换验证，涉及这些改动才进入相应领域规范。",
+    "reviewedSourceHash": "7def601286ddcc11424a4c002e716172eeefdd32fa7af977f703c4cae126fc5c",
     "sections": [
       {
         "id": "stack",
@@ -2520,8 +2666,8 @@
   },
   "control-local": {
     "kind": "local",
-    "intro": "沿用该子系统当前技术栈，按工作目录验证改动，并遵守全局边界。",
-    "reviewedSourceHash": "95c3db3a78bb93b82e93fc0849e00ea91584c713a2a4cb5d3bc933a6ab754991",
+    "intro": "按目标路径继承根 AGENTS；control 负责身份、配置应用和文件中心，新增 Agent 能力走 HTTP Agent；旧 MCP 只有明确维护或授权恢复才读取。",
+    "reviewedSourceHash": "bf72fa6b03e2c9928f3b55b5fd3439ed7482481277e46c2368af8651a9d83af8",
     "sections": [
       {
         "id": "stack",
@@ -2588,19 +2734,24 @@
           },
           {
             "title": "MCP 接入",
-            "body": "通过 MCP 中心登记服务，接入候选由管理 API 提供。"
+            "body": "新增 Agent 能力按 HTTP Agent 规则；仅明确维护既有 MCP 或授权恢复旧链路时核对中心登记与接入候选。"
           }
         ]
       },
       {
         "id": "mcp-registry",
-        "title": "MCP 注册与接入配置",
+        "title": "现行能力入口与旧 MCP 维护",
         "type": "conditions",
         "items": [
           {
-            "when": "新增 MCP 服务",
-            "action": "在中心登记项目归属与入口，通过管理 API 返回接入候选",
-            "evidence": "不再修改前端 URL 常量；登记不自动扩大 OAuth 授权"
+            "when": "新增 Agent 能力或签名认领",
+            "action": "读取 HTTP Agent 规范",
+            "evidence": "不自动新增、恢复远程 MCP。"
+          },
+          {
+            "when": "明确要求旧 MCP 维护或恢复",
+            "action": "按 MCP 维护规范核对项目归属、入口、工具 scope 与资源目录",
+            "evidence": "管理 API 提供接入候选；登记不扩大授权。"
           },
           {
             "when": "Schema 变化",
@@ -2616,7 +2767,7 @@
         "items": [
           {
             "title": "独立 Runtime",
-            "body": "Runtime 可独立构建，非当前 control Compose 服务；另行部署时只读临时 capability，不继承控制面权限。"
+            "body": "Runtime 可独立构建，非当前 control Compose 服务；仅在明确授权恢复且要求部署时使用临时 capability，不继承控制面权限。"
           },
           {
             "title": "验证依据",
@@ -4244,7 +4395,7 @@
   },
   "visual-workbench": {
     "kind": "design",
-    "reviewedSourceHash": "5b410534932162d6a490f0e4ccecef54d318690a503b1d1fa6e0fc1145c78cc1",
+    "reviewedSourceHash": "b194e0eed235ba0d72f82523a524a0f85cedea969cb44e6652b225d20fe5aed4",
     "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
     "design": {
       "layout": "workbench",
@@ -4459,7 +4610,7 @@
       },
       "usage": {
         "mode": "reference",
-        "summary": "选定高可视化极简后，按已有内容选择分组、关系图、比较或交互状态；图形不新增条件与业务流程。"
+        "summary": "从统一设计候选入口选定高可视化极简后，按真实内容选择分组、关系图、比较或交互状态；不从其它样张推导条件与业务流程。"
       }
     },
     "sections": [
@@ -4629,7 +4780,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "High Tech, Low Life：精密全息与破旧表面同处一个画面。暗色承托少量霓虹，读数和纹理只在内容需要时采用。",
-    "reviewedSourceHash": "6437c69510d8a7a4def33d7912cfdc68306ed161ed6711c9e415e115ebd04536",
+    "reviewedSourceHash": "23d6239a001c6d6e59355b474305313eae28e93bebeed2e2ce531efaad5cd4fa",
     "design": {
       "layout": "cyberpunk",
       "title": "霓虹之下",
@@ -4699,7 +4850,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定赛博朋克后，按已有内容采用深色、霓虹、纹理或 HUD。原稿信息过载与角色读数为氛围参考，不授权新增字段、采集、告警或业务功能。"
+        "summary": "赛博朋克作为统一候选中的独立方向；选定后按已有内容采用深色、霓虹、纹理或 HUD。原稿读数仅示意，不新增字段、采集、告警或业务功能。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -4778,7 +4929,7 @@
         "items": [
           {
             "when": "需要选择视觉理念",
-            "action": "与 Galgame、高可视化极简并列比较",
+            "action": "从统一候选入口与 Galgame、高可视化极简等按任务比较；选定本页才继续采用。",
             "evidence": "已有选择沿用；本次收录不自动改变任何业务页面。"
           },
           {
@@ -4823,7 +4974,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深夜里一台老 CRT，屏幕上跑着一段永远没人读懂的 BASIC。屏幕、程序感与单色磷光建立氛围，所有进度和授权状态均为虚构示意。",
-    "reviewedSourceHash": "b3a8dbca4fcb86ea62363fec6381b75cf701a703c653094e42a59b89a19d63c8",
+    "reviewedSourceHash": "da447a55c0e60491b80883707bd2ea41818ec0aa79d241d8f037ecc93daeebd9",
     "design": {
       "layout": "hacker",
       "title": "幽灵线路 1984",
@@ -4903,7 +5054,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定幽灵线路后按已有内容采用 CRT、BASIC、ASCII 或静态阅读。数字菜单、虚构解码与授权浮层只是形式示意，不自动成为业务功能。"
+        "summary": "统一候选入口选定幽灵线路后按内容采用 CRT、BASIC、ASCII 或静态阅读；数字菜单、虚构解码与授权浮层只是形式示意。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -5015,7 +5166,7 @@
           },
           {
             "title": "采用范围",
-            "body": "样张不是业务验收清单；同组设计已有选择时沿用，未选择时先比较并讨论。"
+            "body": "同组已有选择沿用；未选时在统一候选入口比较，不从本页回跳其他参考。样张不是业务验收清单。"
           }
         ]
       }
@@ -5025,7 +5176,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "黑底、爆粉、银链和羽翼：把整个空间装成一句不肯小声说的宣言。原创斜刘海剪影、错位银框、火星文贴纸和棋盘格，保留张扬、粗粝的个人装修感。",
-    "reviewedSourceHash": "259c30cbf952938c95d92b9964c8da614beb73a8d48e6aba87497d13f8e989d2",
+    "reviewedSourceHash": "a704b549e8afcb9c9085e832792be9a4a8911523885e15efe4754d3c09fcc585",
     "design": {
       "layout": "qzone",
       "title": "青春不打烊",
@@ -5100,7 +5251,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定后可采用近黑爆粉、羽翼碎心、银框、错位人物剪影、贴纸叠字与密集装饰。原始截图仅用于观察；样张图形原创，长文和实际操作保持清楚。"
+        "summary": "统一候选入口选定后可采用近黑爆粉、羽翼碎心、银框、错位人物剪影与贴纸叠字；不从其他样张引入额外功能，长文和实际操作清楚。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -5268,7 +5419,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "缎带系得很紧，想说的话却快要散开。以原创漫画角色、酒红套印与五种不同的纸物空间，表达甜美包装下的锋利边界；不再让全部场景服从同一 B5 比例与固定黑白配比。",
-    "reviewedSourceHash": "2176def0f665fa36a6dd8c057df2e6446cec337b411ffb0ae42283afacfb13dd",
+    "reviewedSourceHash": "31fc484cde3dd4edae98482f4ff02d013b5daad3c9fa47c5601c231e2f8ac6a9",
     "design": {
       "layout": "anime-jirai-comic",
       "title": "危险地可爱",
@@ -5335,7 +5486,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "按内容采用角色特写、漫画斜切、证物台、跨页独白或封缄纸物。五个场景有独立的空间关系；色彩面积与画面比例可变，示意人物与物件不形成业务功能清单。"
+        "summary": "从统一设计入口确认纸物漫画路线后，再选角色特写、漫画斜切、证物台、独白或封缄纸物；比例可变，示意不成为业务清单。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -5482,7 +5633,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "深空紫黑与彩虹独角兽色搭起 2000 年的桌面：Win95/98 窗口、像素天使、闪烁光标与直播弹幕。糖衣很甜，病娇只在文案和小面积红心里出现；正文留在浅色窗口面上，始终可读。",
-    "reviewedSourceHash": "68569f266399b14502f029b63aab1b98077d453949c7828bf9a7e74f849fd255",
+    "reviewedSourceHash": "c07fcdd5c7e3d1cb489f2280e9084e6c82274c4395700392d5498caa078d9b11",
     "design": {
       "layout": "anime-choten-y2k",
       "title": "糖衣桌面",
@@ -5559,7 +5710,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定后可按内容采用深空底与彩虹独角兽色、窗口三段、桌面图标、像素天使或直播弹幕。样张中的窗口、角色与控件不授权新增业务功能；长文优先保证可读。"
+        "summary": "统一候选入口选定第二组 Y2K 后，按已有内容使用深空底、彩虹窗口、像素天使或直播弹幕；其他方向独立比较，长文保持可读。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -5762,7 +5913,7 @@
           },
           {
             "title": "其余方向待办",
-            "body": "Q 萌游戏 UI 已作为第四组独立实现；漫画分镜主导仅记录调研要点，本页不实现。"
+            "body": "Q 萌为独立第四组，由统一候选入口比较；漫画分镜主导只记录调研要点，本页不实现。"
           },
           {
             "title": "原创边界",
@@ -5776,7 +5927,7 @@
     "kind": "design",
     "flavor": "current",
     "intro": "奶油白与浅蜜色打底，草莓粉、天空蓝、薄荷绿与柠檬黄各管一件事；超厚圆角描边、会下陷的胶囊按钮、星级卡面与成长计量条，把养成手游的操作语法搬进网页。正文回到白纸与稳定行距，糖果只停在页边。",
-    "reviewedSourceHash": "23a07ce20d7ea4dba24db7a99501bbe1b989fd42cf89a06542219f49e7831dea",
+    "reviewedSourceHash": "ffdb724d4fa9f9719222c306275d1c0bd6fe75a940e2fbe43de3ec4add4530d8",
     "design": {
       "layout": "anime-qmo-game-ui",
       "title": "软糖界面",
@@ -5853,7 +6004,7 @@
       ],
       "usage": {
         "mode": "reference",
-        "summary": "选定后可按内容采用奶油糖果色、厚描边圆角卡片、胶囊按钮、成长计量条与等距卡面。样张中的角色、卡池、数值与控件不授权新增业务功能；长文优先保证可读。"
+        "summary": "统一候选入口选定第四组 Q 萌后，再用奶油糖果色、厚描边、胶囊按钮、成长条和等距卡面；独立于另三组设计，数值与控件不形成业务需求。"
       },
       "gallery": {
         "schemaVersion": 1,
@@ -5939,7 +6090,7 @@
           },
           {
             "title": "Q 萌游戏 UI（本页）",
-            "body": "圆角与计量条讲陪伴感；不借用纸纹、扫描线、像素或彩虹渐变。"
+            "body": "第四组由统一候选入口选定；圆角与计量条讲陪伴感，不借用纸纹、扫描线、像素或彩虹渐变。"
           }
         ]
       },
@@ -6622,7 +6773,7 @@
   },
   "vueuse": {
     "kind": "rule",
-    "intro": "按场景查找 VueUse API，明确原生 Vue、通用 composable 与业务边界。",
+    "intro": "当实际需要 Vue 通用组合式逻辑时选择适用 API；本页只决定复用层级，交付与依赖按前端任务入口处理。",
     "sections": [
       {
         "id": "selection",
@@ -6703,11 +6854,11 @@
         ]
       }
     ],
-    "reviewedSourceHash": "3b810815acb468f91a02837bec5b26dadffa50b0b0e6236ed22dc55ec27d6812"
+    "reviewedSourceHash": "e5b430c9a03ee8e80f642350ffb037467aca85e284845ebd8a48722b829435a8"
   },
   "vue-typescript": {
     "kind": "rule",
-    "intro": "统一 Vue SFC、TypeScript 严格选项、路径别名和可实测的增量检查。",
+    "intro": "从前端任务入口命中 Vue 单文件组件与 TypeScript 实现时查本页；交付沿用分层自检，不反向重新读取入口。",
     "sections": [
       {
         "id": "sfc",
@@ -6770,11 +6921,11 @@
         ]
       }
     ],
-    "reviewedSourceHash": "e1b7de2f8d4518535d559c7b3c983d3b807262fd023d83d0f712cfebd2dfb75e"
+    "reviewedSourceHash": "2e9a6e6a1da0c411255dc78888d0e0da600a440cc1c36c1e69b0d1def3f8a1ba"
   },
   "frontend-styles": {
     "kind": "rule",
-    "intro": "Tailwind v4 样式分层复用，同构列表自动排布；工作区填满可用空间并保持交互区域稳定，Reka UI 提供交互原语，业务弹窗经统一入口调用。",
+    "intro": "新建、迁移及涉及样式的存量维护使用本页：Tailwind v4、自动排布、稳定工作区和 Reka UI；只在实际业务弹窗行为命中时追加函数式调用规范。",
     "sections": [
       {
         "id": "tailwind-v4",
@@ -6942,7 +7093,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "6b0a8bfc8f032e9c25e415c0cac5066539f310bd19d0018cb1d6941d32c9f333"
+    "reviewedSourceHash": "3ff03e35649c783fa1a24d7c6072de1a7bffafe1a1c14a01438fb9804892fb6b"
   },
   "dependency-allowlist": {
     "kind": "rule",
@@ -7080,7 +7231,7 @@
   },
   "fn-component-gen": {
     "kind": "rule",
-    "intro": "业务弹窗只允许 FunctionGenView 单宿主模式，并按复现记录判断 0.2.4 的接入风险。",
+    "intro": "命令式业务弹窗采用统一单宿主和 Reka UI 原语；仅改控件外观或样式时追加前端样式规范，接入及升级时核对配置和真实类型。",
     "sections": [
       {
         "id": "usage",
@@ -7197,11 +7348,11 @@
         ]
       }
     ],
-    "reviewedSourceHash": "a02454679a71085d7ea27839e84e7e5322bf93eb42a83a90daa5992c2fd60f22"
+    "reviewedSourceHash": "7a0500788c7b276e8b02cd7992d56cd5281defa69e92ec65cf69df4346ff60a4"
   },
   "frontend-config": {
     "kind": "rule",
-    "intro": "集中维护前端工具版本和配置参考，核对一致项、可调整项与例外。",
+    "intro": "仅在新建、明确迁移、工具链升级或已证实配置缺陷时核对集中配置基线；普通功能开发沿用生效配置及前端任务入口的分层自检。",
     "sections": [
       {
         "id": "configuration-scope",
@@ -7289,11 +7440,11 @@
         ]
       }
     ],
-    "reviewedSourceHash": "3a37e8f2c83e843ad7df6c6ed63f3220bd009fdb763840fa2fd810d2b36a2ae0"
+    "reviewedSourceHash": "af53da71e5ee53fc933ffe8817886d6b56d177807037aec383f2697df4d140c8"
   },
   "skill-local": {
     "kind": "local",
-    "intro": "独立管理技能版本，通过 Control 文件中心保存包，以本机 MCP 按需加载。",
+    "intro": "按目标路径继承根 AGENTS；技能版本与缓存由本页约定，新 Agent 能力走 HTTP Agent，既有本机 stdio 只维护当前已支持能力。",
     "sections": [
       {
         "id": "release-flow",
@@ -7363,11 +7514,11 @@
           },
           {
             "title": "远程 MCP 未开放",
-            "body": "当前 Entry 拒绝 /mcp、OAuth 元数据和 /api/skill-transfers/；新增能力不默认打开。"
+            "body": "当前 Entry 拒绝 /mcp、OAuth 元数据和 /api/skill-transfers/；新增能力走 HTTP Agent，不擅自恢复旧路径。"
           },
           {
             "title": "本机 stdio 与 HTTP Agent",
-            "body": "本机 stdio 经技能 API 验证版本、权限、摘要和缓存；HTTP Agent 按自身接口鉴权。"
+            "body": "新能力按 HTTP Agent 规范确认签名与权限；既有本机 stdio 维护按 MCP 规范核对版本、权限、摘要及缓存。"
           },
           {
             "title": "文件边界",
@@ -7376,12 +7527,12 @@
         ]
       }
     ],
-    "reviewedSourceHash": "3404dc6a99fc3920456c7c47e53c9e5471dd43251131795af1acff66771391a7"
+    "reviewedSourceHash": "b3a05f682cddc11e450650cf8b688f2e9b8f4e85db29e9d9fd9aac26bd519e31"
   },
   "http-agent": {
     "kind": "rule",
-    "intro": "业务接口保留资源语义，Agent 能力走 RPC 前缀；描述来自 OpenAPI，身份来自 SSH 签名。",
-    "reviewedSourceHash": "fa44244112b8eda485cbe4a97d11c15b5910c7a70bb1c67da8bd22db2c4e39db",
+    "intro": "新增 Agent 能力统一使用 HTTP API：能力走 RPC 前缀，OpenAPI 同源，SSH 签名识别调用者；不默认新增或恢复远程 MCP。",
+    "reviewedSourceHash": "c0f0c2c356a07b8a41b7a06965289251d2252f82384a7bdd2cf1c177e42cccd6",
     "sections": [
       {
         "id": "split",
@@ -7507,9 +7658,14 @@
             "evidence": "与 /api/ 上游不同时分开；同一上游且不抢占时可复用，核验真实处理器。"
           },
           {
-            "when": "同一能力 MCP 与 HTTP 并存",
-            "action": "共用一个 service 层",
-            "evidence": "禁止两套实现漂移"
+            "when": "新增 Agent 能力或调整签名与权限",
+            "action": "只实现实际 HTTP Agent 路径",
+            "evidence": "不要求新增 MCP 工具；Entry 当前拒绝对应远程 MCP 与 OAuth 元数据。"
+          },
+          {
+            "when": "已有本机 stdio 或明确授权的旧 MCP 维护",
+            "action": "从根入口另选维护规范；确有两套已启用入口时共用 service",
+            "evidence": "不恢复已关闭入口，不以仓内配置宣称生产状态。"
           }
         ]
       }

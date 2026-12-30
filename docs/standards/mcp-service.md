@@ -1,6 +1,6 @@
 # Ranxin MCP 服务开发规范
 
-适用于本仓 Rust MCP。先区分远程 Streamable HTTP 与本机 stdio，再读相应章节；依赖版本以当前 `Cargo.lock` 为准。历史客户端问题按版本复核。
+自 2026-12-18 起，本规范仅用于已有本机 stdio 或用户明确要求的旧 MCP 维护；新增 Agent 能力走 HTTP API。未经明确授权不得新增、恢复、改造或发布远程 MCP。先区分远程 Streamable HTTP 与本机 stdio，再读相应章节；依赖版本以当前 `Cargo.lock` 为准。历史客户端问题按版本复核。
 
 ## 1. 定位与边界
 
@@ -8,7 +8,7 @@
 
 **本仓当前配置：** view、memory、skill 的 Entry 都对 `/mcp`、`/mcp/` 及其 OAuth 保护资源元数据返回 404。[view 进程入口](../../apps/ranxin-view/mcp-doc/src/main.rs)与 [memory 进程入口](../../apps/ranxin-agent-memory/mcp-rust/src/main.rs)只装配 HTTP Agent Router；现行签名能力见 [HTTP Agent 规范](http-agent.md)，skill 的本机 stdio 入口不受此影响。这里核对的是仓内路由和启动代码，不是生产运行状态。
 
-- 遵循 [架构规范](architecture.md)：Host/Gateway 只做域名分发；项目内部路径由 Entry 管理。
+- 仅处理远程 HTTP 路由、跨系统边界时，读 [架构规范](architecture.md)：Host/Gateway 只做域名分发；项目内部路径由 Entry 管理。
 - 数据读写通过所属后端 API，MCP 不直连数据库、不维护独立用户表。
 - 身份统一由 control 管理，API Key 与入站请求的校验要求见 §4；Host/Origin 检查不能替代鉴权。
 
@@ -53,7 +53,7 @@ control 的 `mcp-runtime/` 保留独立构建的工具组与采集实现，不�
 ## 5. 开发流程
 
 1. 阅读本规范、子系统规则及涉及的领域标准，明确工具权限、后端边界与支持的客户端。
-2. 修改已有工具时沿用现有 crate 与模块；新增远程服务才按设计创建独立 crate。显式处理请求身份，工具类型使用当前 rmcp 版本。
+2. 既有工具维护沿用现有 crate 与模块；不自动创建远程服务。仅在用户明确恢复旧远程链路并授权新增运行单元时，才按设计创建独立 crate。显式处理请求身份，工具类型使用当前 rmcp 版本。
 3. 工具调用后端 API，遵循 §6 的返回格式、Host/Origin、上下文与传输限制。
 4. 仅远程 HTTP 接入才由 Entry 配置业务路径；需要进入统一发现时在 [control MCP 中心](../../apps/ranxin-control/web/src/views/McpCenter.vue)登记项目归属、endpoint、客户端标识、resource 和必要的 `target`。接入候选来自 `/api/mcp/connection-targets`；登记不代表部署、同步成功或 OAuth 自动授权，不扩大既有 scope。
 5. 新增子系统时更新根导航；新增工具时更新所属服务的接入说明，无需复制全部规则到根文件。
