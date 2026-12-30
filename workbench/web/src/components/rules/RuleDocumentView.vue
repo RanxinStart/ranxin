@@ -3,6 +3,7 @@ import { type Component, computed, defineAsyncComponent, ref, toRefs } from "vue
 import { RouterLink, useRoute } from "vue-router";
 import RuleDesign from "@/components/rules/RuleDesign.vue";
 import RuleExploration from "@/components/rules/RuleExploration.vue";
+import RuleRelations from "@/components/rules/RuleRelations.vue";
 import RuleSection from "@/components/rules/RuleSection.vue";
 import type { RuleCatalog, RuleDocumentDetail } from "@/types/rules";
 
@@ -65,6 +66,14 @@ function scrollToHash(): void {
       </h1>
       <p class="mt-2 text-sm leading-6 text-ink-soft">{{ detail.visual.intro }}</p>
       <p class="mt-3 break-all font-mono text-[10px] text-ink-soft">{{ detail.document.source }}</p>
+      <button
+        v-if="detail.visual.kind !== 'exploration'"
+        type="button"
+        class="mt-2 mr-3 text-xs text-accent hover:underline"
+        @click="article?.querySelector('#rule-links')?.scrollIntoView({ block: 'start' })"
+      >
+        查看规则关系图 ↓
+      </button>
       <RouterLink
         v-if="detail.document.source.endsWith('/AGENTS.md')"
         class="text-xs text-accent"
@@ -106,19 +115,21 @@ function scrollToHash(): void {
       <RuleSection v-for="section in detail.visual.sections" :key="section.id" :section="section" />
     </section>
 
-    <section v-if="detail.document.topics.length" class="border-t border-line pt-5">
-      <h2 class="text-sm font-semibold">相关探索方向</h2>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <RouterLink
-          v-for="topicId in detail.document.topics"
-          :key="topicId"
-          :to="`/rules/rule-exploration#explore-${topicId}`"
-          class="rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-accent hover:border-accent"
-        >
-          {{ topicId }}
-        </RouterLink>
-      </div>
-    </section>
+    <RuleRelations
+      v-if="detail.visual.kind !== 'exploration'"
+      id="rule-links"
+      class="border-t border-line pt-5"
+      :center="{ id: detail.document.id, title: detail.document.title }"
+      :related="
+        detail.document.topics.map((id) => ({
+          id,
+          title: id,
+          href: `/rules/rule-exploration#explore-${id}`,
+        }))
+      "
+      center-label="当前规则"
+      related-label="探索主题"
+    />
 
     <details id="source" class="scroll-mt-5 border-t border-line pt-4">
       <summary class="cursor-pointer text-sm font-medium">查看 Markdown 原文</summary>

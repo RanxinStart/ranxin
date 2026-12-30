@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { CSSProperties } from "vue";
 import { computed, ref } from "vue";
+import DashboardGrid from "@/components/desktop/DashboardGrid.vue";
+import type { DashboardCard } from "@/components/desktop/dashboardGrid";
 import RuleDesignMinimalSample from "@/components/rules/RuleDesignMinimalSample.vue";
 import type { RuleDesign } from "@/types/rules";
 import "./RuleDesignMinimal.css";
@@ -10,6 +12,20 @@ const samples = computed(() => props.design.gallery?.samples ?? []);
 const palette = computed(() => props.design.palette ?? []);
 const typography = computed(() => props.design.typography ?? []);
 const darkTheme = ref(false);
+const previewWidth = ref(960);
+const previewWidths = [
+  { label: "窄窗", width: 290 },
+  { label: "中窗", width: 640 },
+  { label: "宽窗", width: 960 },
+];
+const dashboardCards = [
+  { key: "GPU 利用率", size: "2x3", detail: "趋势 · 功耗 · 温度" },
+  { key: "显存", size: "2x1", detail: "占用 · 剩余" },
+  { key: "CPU", size: "1x2", detail: "负载趋势" },
+  { key: "系统内存", size: "1x2", detail: "占用趋势" },
+  { key: "模型任务", size: "2x2", detail: "当前任务与队列" },
+  { key: "性能模式", size: "2x2", detail: "后台 · 均衡 · 全速" },
+] as const satisfies readonly (DashboardCard & { detail: string })[];
 const themeStyle = computed(
   () =>
     ({
@@ -83,7 +99,45 @@ const themeStyle = computed(
               <span>{{ String(index + 1).padStart(2, "0") }} / {{ sample.title }}</span>
               <span>FORM STUDY</span>
             </div>
-            <RuleDesignMinimalSample :design="design" :sample="sample" />
+            <div v-if="sample.id === 'elastic-dashboard'" class="min-w-0 space-y-3 p-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs">样张宽度</span>
+                <button
+                  v-for="preset in previewWidths"
+                  :key="preset.width"
+                  type="button"
+                  class="rounded-md border px-2 py-1 text-xs"
+                  :style="{
+                    borderColor:
+                      previewWidth === preset.width ? 'var(--min-accent)' : 'var(--min-line)',
+                  }"
+                  :aria-pressed="previewWidth === preset.width"
+                  @click="previewWidth = preset.width"
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+              <DashboardGrid
+                :cards="dashboardCards"
+                :min-column-width="145"
+                :max-columns="6"
+                :gap="10"
+                :style="{ maxWidth: `${previewWidth}px` }"
+                fill
+              >
+                <template v-for="card in dashboardCards" :key="card.key" #[card.key]>
+                  <div
+                    class="flex min-h-16 flex-col justify-between gap-2 rounded-lg border p-3"
+                    style="border-color: var(--min-line, currentColor);"
+                  >
+                    <strong class="text-sm">{{ card.key }}</strong>
+                    <span class="text-xs">{{ card.detail }}</span>
+                    <code class="text-xs">{{ card.size.replace("x", "×") }}</code>
+                  </div>
+                </template>
+              </DashboardGrid>
+            </div>
+            <RuleDesignMinimalSample v-else :design="design" :sample="sample" />
           </div>
           <p class="minimal-description">
             <span>{{ sample.description }}</span><span>依据：{{ sample.basis }}</span>

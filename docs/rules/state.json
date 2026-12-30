@@ -176,10 +176,10 @@
       "visualHash": "74f6eec5841731380d1face1cb67fb0bb711b84795f6aecdfdda6e15371960e5"
     },
     "visual-workbench": {
-      "currentVersion": "2.4",
+      "currentVersion": "2.5",
       "source": "docs/preferences/high-visualization-style.md",
-      "sourceHash": "a982788f187f319eed1a23a1d711361ea79a65b89cb16bc770298c72f6dd4466",
-      "visualHash": "1a7ad83c764fc527603dfcc55c982e032453b1ce5fc9a18e86fae50ebe8389b0"
+      "sourceHash": "5b410534932162d6a490f0e4ccecef54d318690a503b1d1fa6e0fc1145c78cc1",
+      "visualHash": "f855b3f5ece7afb40bd4dd106a5517eb115d615a6802771a4490b6f3c416e325"
     },
     "galgame-design": {
       "currentVersion": "3.2",
@@ -284,7 +284,7 @@
       "visualHash": "1ed6def930ead56bcaacd62cc43edd12de01f25826adcfbb64675411d19f1fb3"
     }
   },
-  "catalogHash": "d77432934f3e4985a3f656f17e69ef836e27f722de2641414f41d168df3ef0de",
+  "catalogHash": "31cb8d63cc901651c543f86d3312c53861a0ed594240882281bef8ea64619bc8",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

@@ -4244,7 +4244,7 @@
   },
   "visual-workbench": {
     "kind": "design",
-    "reviewedSourceHash": "a982788f187f319eed1a23a1d711361ea79a65b89cb16bc770298c72f6dd4466",
+    "reviewedSourceHash": "5b410534932162d6a490f0e4ccecef54d318690a503b1d1fa6e0fc1145c78cc1",
     "intro": "理性、轻盈、清晰、有结构。通过色彩、排版、空间与图形呈现既有内容的层次和关系，业务含义由实际需求确定。",
     "design": {
       "layout": "workbench",
@@ -4421,11 +4421,11 @@
         },
         "samples": [
           {
-            "id": "overview",
+            "id": "elastic-dashboard",
             "kind": "overview",
-            "title": "总览与分组 · 先看见信息的层次",
-            "description": "用距离、对齐和轻量容器呈现并列与包含；点击元素只切换示意焦点。",
-            "basis": "§1–2 / §4–5"
+            "title": "弹性网格 · 总览与资源监控",
+            "description": "切换样张宽度，观察 2×3、2×1、1×2 和 2×2 卡片如何重排。窄窗保留读数与操作，较高窗口为趋势图留出空间。",
+            "basis": "§4.1 / §6"
           },
           {
             "id": "relations",

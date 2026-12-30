@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Copy } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { RouterLink } from "vue-router";
+import RuleRelations from "@/components/rules/RuleRelations.vue";
 import type { RuleDocumentSummary, RuleExploration } from "@/types/rules";
 
 const props = defineProps<{
@@ -11,6 +11,7 @@ const props = defineProps<{
 
 const filter = ref("");
 const copyStatus = ref("");
+const expandedTopic = ref<string>();
 const filteredTopics = computed(() => {
   const query = filter.value.trim().toLocaleLowerCase();
   return props.exploration.topics.filter((topic) => {
@@ -114,17 +115,33 @@ async function copyPrompt(topic: RuleExploration["topics"][number]): Promise<voi
             <Copy :size="14" aria-hidden="true" />
             复制调研提示词
           </button>
-          <div class="flex flex-wrap gap-2">
-            <RouterLink
-              v-for="document in relatedDocuments(topic.id)"
-              :key="document.id"
-              :to="`/rules/${document.id}`"
-              class="text-xs text-accent underline underline-offset-2"
-            >
-              {{ document.title }}
-            </RouterLink>
-          </div>
+          <button
+            type="button"
+            class="btn-quiet"
+            :aria-expanded="expandedTopic === topic.id"
+            @click="expandedTopic = expandedTopic === topic.id ? undefined : topic.id"
+          >
+            {{
+              expandedTopic === topic.id
+                ? "收起关系图"
+                : "查看关系图 · " + relatedDocuments(topic.id).length
+            }}
+          </button>
         </div>
+        <RuleRelations
+          v-if="expandedTopic === topic.id"
+          class="mt-3 border-t border-line pt-3"
+          :center="{ id: topic.id, title: topic.title }"
+          :related="
+            relatedDocuments(topic.id).map((document) => ({
+              id: document.id,
+              title: document.title,
+              href: `/rules/${document.id}`,
+            }))
+          "
+          center-label="探索主题"
+          related-label="关联规则"
+        />
       </article>
     </div>
     <p v-if="copyStatus" role="status" aria-live="polite" class="text-xs text-ink-soft">
