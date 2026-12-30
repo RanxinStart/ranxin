@@ -129,6 +129,12 @@
       "title": "半身与表情",
       "description": "独立候选，含多样服饰及姿态。",
       "parentId": "training-candidates"
+    },
+    {
+      "id": "training-fullbody",
+      "title": "全身与姿态",
+      "description": "独立候选，含走、坐、转身及背面。",
+      "parentId": "training-candidates"
     }
   ],
   "resources": [
@@ -390,6 +396,26 @@
     },
     {
       "artifactId": "a-3879e566-233f-4a59-a443-46dfd6721719",
+      "groupId": "training-index"
+    },
+    {
+      "artifactId": "a-6637ceaa-2416-44ab-b38f-3f0e9949f1aa",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-c9aee069-bc44-4543-ab83-9c3dad9df2f6",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-d3b6da57-05f2-43e7-a5a6-abc1c571acfa",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-53a1cd52-073a-4336-8932-7c8ed1acb481",
+      "groupId": "training-fullbody"
+    },
+    {
+      "artifactId": "a-5a32bc97-95a4-4a44-a848-a5b5067cb9c1",
       "groupId": "training-index"
     }
   ],

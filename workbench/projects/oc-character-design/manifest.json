@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-30T01:06:51.160Z",
+  "updatedAt": "2026-12-30T02:05:47.518Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -775,6 +775,61 @@
       "updatedAt": "2026-12-30T01:06:51.159Z",
       "sha256": "32dc2178720608d5b0fc7c14fbc002fa26c7a58c3919a719d84cf12ac75d0163",
       "bytes": 1219
+    },
+    {
+      "id": "a-6637ceaa-2416-44ab-b38f-3f0e9949f1aa",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-橄榄绿连帽外套-自然行走全身.png",
+      "title": "雾枝-橄榄绿连帽外套-自然行走全身",
+      "note": "轻步行走、牛仔裤便装，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T02:05:36.391Z",
+      "sha256": "e48b12340e8c74880e97b391553d5cc0203d8c0f993623125edd292980d45142",
+      "bytes": 1696987
+    },
+    {
+      "id": "a-c9aee069-bc44-4543-ab83-9c3dad9df2f6",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-浅蓝衬衫深灰长裙-长凳坐姿全身.png",
+      "title": "雾枝-浅蓝衬衫深灰长裙-长凳坐姿全身",
+      "note": "坐姿、长裙、椅凳场景，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T02:05:36.545Z",
+      "sha256": "c958a19da05933c58acc6db53dd6d6c1a5cade48fdf20d359688faaa1eb17166",
+      "bytes": 1868248
+    },
+    {
+      "id": "a-d3b6da57-05f2-43e7-a5a6-abc1c571acfa",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-棕红背带长裙-左肩回头全身.png",
+      "title": "雾枝-棕红背带长裙-左肩回头全身",
+      "note": "三分之二背面、回头、日常背带裙，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T02:05:36.699Z",
+      "sha256": "730881cdfd6bf389ac114ac36015b8e8b812875e6a5ad879080452b6a3ef7f84",
+      "bytes": 1753217
+    },
+    {
+      "id": "a-53a1cd52-073a-4336-8932-7c8ed1acb481",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-淡紫雨衣-背面全身.png",
+      "title": "雾枝-淡紫雨衣-背面全身",
+      "note": "背面长发轮廓、连帽雨衣，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T02:05:36.853Z",
+      "sha256": "997ae65b994383fd0962cc01f3f554b68eb0f54384252b6d0e971efc7761ff13",
+      "bytes": 1524207
+    },
+    {
+      "id": "a-5a32bc97-95a4-4a44-a848-a5b5067cb9c1",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第四批.md",
+      "title": "雾枝-LoRA训练候选-第四批",
+      "note": "四张全身与姿态的候选标签建议，未训练。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T02:05:47.518Z",
+      "sha256": "683f940f7262a1ff6bc0d14247dccc0bfcf19bb4971403a2d05e96e93a523046",
+      "bytes": 1149
     }
   ],
   "events": [
@@ -9286,6 +9341,51 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "32dc2178720608d5b0fc7c14fbc002fa26c7a58c3919a719d84cf12ac75d0163"
+    },
+    {
+      "at": "2026-12-30T02:05:36.393Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6637ceaa-2416-44ab-b38f-3f0e9949f1aa",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-橄榄绿连帽外套-自然行走全身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e48b12340e8c74880e97b391553d5cc0203d8c0f993623125edd292980d45142"
+    },
+    {
+      "at": "2026-12-30T02:05:36.547Z",
+      "action": "artifact-registered",
+      "artifactId": "a-c9aee069-bc44-4543-ab83-9c3dad9df2f6",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-浅蓝衬衫深灰长裙-长凳坐姿全身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c958a19da05933c58acc6db53dd6d6c1a5cade48fdf20d359688faaa1eb17166"
+    },
+    {
+      "at": "2026-12-30T02:05:36.701Z",
+      "action": "artifact-registered",
+      "artifactId": "a-d3b6da57-05f2-43e7-a5a6-abc1c571acfa",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-棕红背带长裙-左肩回头全身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "730881cdfd6bf389ac114ac36015b8e8b812875e6a5ad879080452b6a3ef7f84"
+    },
+    {
+      "at": "2026-12-30T02:05:36.855Z",
+      "action": "artifact-registered",
+      "artifactId": "a-53a1cd52-073a-4336-8932-7c8ed1acb481",
+      "path": "images/专项探索/LoRA训练候选/全身与姿态/雾枝-淡紫雨衣-背面全身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "997ae65b994383fd0962cc01f3f554b68eb0f54384252b6d0e971efc7761ff13"
+    },
+    {
+      "at": "2026-12-30T02:05:47.518Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5a32bc97-95a4-4a44-a848-a5b5067cb9c1",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第四批.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "683f940f7262a1ff6bc0d14247dccc0bfcf19bb4971403a2d05e96e93a523046"
     }
   ]
 }
