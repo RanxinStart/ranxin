@@ -315,7 +315,9 @@ function dropFile(event: DragEvent) {
   selectFile(event.dataTransfer?.files);
 }
 function runShortcut(event: KeyboardEvent) {
-  if (!event.isComposing && !event.repeat && (event.ctrlKey || event.metaKey)) {
+  if (event.isComposing || event.keyCode === 229 || event.repeat) return;
+  const send = chatting.value ? !event.shiftKey && !event.altKey : event.ctrlKey || event.metaKey;
+  if (send) {
     event.preventDefault();
     void run();
   }
@@ -700,7 +702,9 @@ watch([format, () => job.value?.id], () => {
                   : inputTooLarge
                     ? "输入超过限制"
                     : textInput
-                      ? "Ctrl / ⌘ + Enter"
+                      ? chatting
+                        ? "Enter 发送 · Shift + Enter 换行"
+                        : "Ctrl / ⌘ + Enter"
                       : hasInput
                         ? "文件已准备"
                         : "等待输入"
