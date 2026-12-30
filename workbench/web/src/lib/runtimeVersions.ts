@@ -20,12 +20,13 @@ export function versionStatus(loaded: BuildVersion | null, report: RuntimeVersio
         : report.mode === "standalone" || report.restartable
           ? "restart-service"
           : "reopen";
-  const rebuild = !!built && !!report.frontendSource && built.source !== report.frontendSource;
+  const rebuild = !!report.frontendSource && built?.source !== report.frontendSource;
   return {
     frontend,
     backend,
     rebuild,
-    alert: frontend === "refresh" || backend === "restart-service" || backend === "reopen",
+    alert:
+      rebuild || frontend === "refresh" || backend === "restart-service" || backend === "reopen",
   } as const;
 }
 
@@ -34,6 +35,7 @@ export type WorkspaceRefreshDependencies = {
   readVersion: () => Promise<RuntimeVersionReport | null>;
   readGateway: () => Promise<{ available: boolean; switching: boolean } | null>;
   restart: () => Promise<void>;
+  build?: () => Promise<void>;
   reload: () => void;
   desktop: boolean;
   progress: (message: string) => void;
@@ -41,7 +43,7 @@ export type WorkspaceRefreshDependencies = {
 
 export async function refreshWorkspaceRuntime(deps: WorkspaceRefreshDependencies) {
   deps.progress("正在检查运行版本…");
-  const report = await deps.readVersion();
+  let report = await deps.readVersion();
   const status = versionStatus(null, report).backend;
   let restart = status === "restart-service" && report?.restartable === true;
   if (!report && deps.desktop) {
@@ -65,6 +67,22 @@ export async function refreshWorkspaceRuntime(deps: WorkspaceRefreshDependencies
     const latest = await deps.readVersion();
     if (!latest || versionStatus(null, latest).backend !== "current") {
       throw Error("后端切换后无法确认已加载最新源码，未刷新界面。请检查后重试。");
+    }
+    report = latest;
+  }
+  if (deps.desktop && report?.mode === "desktop" && report.restartable) {
+    if (!report.frontendSource) throw Error("无法确认前端源码版本，未刷新界面。");
+    if (report.frontendBuilt?.source !== report.frontendSource) {
+      if (!deps.build) throw Error("前端尚未构建，请先构建后刷新。");
+      deps.progress("正在构建最新版前端，当前界面保持可用…");
+      await deps.build();
+      const latest = await deps.readVersion();
+      if (
+        !latest?.frontendSource ||
+        latest.frontendBuilt?.source !== latest.frontendSource ||
+        versionStatus(null, latest).backend !== "current"
+      )
+        throw Error("无法确认构建后前后端均为最新版本，请重试。");
     }
   }
   deps.progress("正在刷新界面…");

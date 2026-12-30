@@ -6,6 +6,7 @@ import { loadConfig, type WorkbenchConfig } from "./config.ts";
 import { requestPort, setPublicPort } from "./desktop/port.ts";
 import { AppError } from "./error.ts";
 import { fileResult, jsonResult, sendResult, textResult } from "./http/response.ts";
+import { frontendBuildRoutes } from "./lib/frontend-build.ts";
 import { contentTypeOf } from "./lib/mime.ts";
 import { runtimeVersionRoute } from "./lib/runtime-version.ts";
 import { automationRoutes } from "./modules/automation/mod.ts";
@@ -109,6 +110,7 @@ function routesOf(
       handler: () => jsonResult({ ok: true }),
     },
     runtimeVersionRoute(config, live, Date.now, !!worker),
+    ...(worker && !live ? frontendBuildRoutes(config, signal) : []),
     ...preferenceRoutes(config),
     ...promptTemplateRoutes(config),
     ...desktopModeRoutes(config),

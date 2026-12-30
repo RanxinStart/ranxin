@@ -37,7 +37,7 @@ onMounted(checkVersion);
       <div>
         <h3 class="text-sm font-medium">刷新界面</h3>
         <p class="mt-0.5 text-xs text-ink-soft">
-          按需更新后端，再刷新界面；不重新构建前端。请先保存当前编辑。
+          构建模式按需构建前端、更新后端后刷新；Live 模式保持热更新。请先保存当前编辑。
         </p>
       </div>
       <AppButton :busy="refreshing" @click="refresh"

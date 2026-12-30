@@ -28,15 +28,16 @@ test("版本一致时不提示更新，旧版缺少数据时也不猜测", () =>
   });
   expect(versionStatus(loaded, { ...report, frontendBuilt: null })).toMatchObject({
     frontend: "unknown",
-    alert: false,
+    alert: true,
+    rebuild: true,
   });
 });
 
-test("只在确实有新构建时建议刷新；另行标识尚未构建的源码", () => {
+test("新构建或源码变更时建议刷新", () => {
   expect(versionStatus(loaded, { ...report, frontendSource: "b".repeat(64) })).toMatchObject({
     frontend: "current",
     rebuild: true,
-    alert: false,
+    alert: true,
   });
   expect(
     versionStatus(loaded, {
@@ -140,4 +141,37 @@ test("统一刷新：已知工作台入口离线可重启，旧入口或未知�
   const result = controls([null], { desktop: false });
   await refreshWorkspaceRuntime(result.deps);
   expect(result.calls).toEqual(["read", "reload"]);
+});
+
+test("构建模式手动刷新仅在源码变化时构建，重新核验后才加载；Live 跳过", async () => {
+  const stale = { ...report, restartable: true, frontendSource: "b".repeat(64) };
+  const latest = { ...stale, frontendBuilt: { ...loaded, source: stale.frontendSource } };
+  const calls: string[] = [];
+  const flow = controls([stale, latest], {
+    build: async () => {
+      calls.push("build");
+    },
+  });
+  await refreshWorkspaceRuntime(flow.deps);
+  expect(calls).toEqual(["build"]);
+  expect(flow.calls).toEqual(["read", "read", "reload"]);
+  for (const failed of [stale, null]) {
+    const item = controls([stale, failed], { build: async () => {} });
+    await expect(refreshWorkspaceRuntime(item.deps)).rejects.toThrow("无法确认");
+    expect(item.calls).not.toContain("reload");
+  }
+  const buildFailed = controls([stale], {
+    build: async () => {
+      throw Error("构建失败");
+    },
+  });
+  await expect(refreshWorkspaceRuntime(buildFailed.deps)).rejects.toThrow("构建失败");
+  expect(buildFailed.calls).not.toContain("reload");
+  const live = controls([{ ...stale, mode: "live" }], {
+    build: async () => {
+      throw Error("unexpected");
+    },
+  });
+  await refreshWorkspaceRuntime(live.deps);
+  expect(live.calls).toEqual(["read", "reload"]);
 });

@@ -25,11 +25,11 @@ class RequestError extends Error {
     super(message);
   }
 }
-async function readJson(path: string, options?: RequestInit) {
+async function readJson(path: string, options?: RequestInit, timeout?: number) {
   const response = await fetch(path, {
     ...options,
     cache: "no-store",
-    signal: AbortSignal.timeout(options?.method === "POST" ? 30000 : 8000),
+    signal: AbortSignal.timeout(timeout ?? (options?.method === "POST" ? 30000 : 8000)),
   });
   const data = await response.json();
   if (!response.ok)
@@ -168,6 +168,14 @@ async function refresh() {
           sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
           now: Date.now,
         }),
+      build: async () => {
+        const data = await readJson(
+          "/api/desktop/build-frontend",
+          { method: "POST", headers: { "X-Ranxin-Action": "build-frontend" } },
+          150000,
+        );
+        if (data?.ok !== true) throw Error("前端没有构建成功，未刷新界面。");
+      },
       reload: () => window.location.reload(),
       progress: (text) => {
         message.value = text;

@@ -71,7 +71,7 @@ function describe(source?: string, time?: string) {
           </div>
         </div>
         <p v-if="state.rebuild" class="rounded-lg bg-ochre/10 p-2.5 text-xs leading-5 text-ochre">
-          存在未构建的前端源码变化，刷新不会加载这些修改。
+          前端源码有变化，桌面构建模式下点击刷新界面即可构建并更新。
         </p>
       </div>
       <button
