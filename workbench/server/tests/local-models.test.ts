@@ -17,7 +17,7 @@ import { startModelServer } from "../src/modules/local-models/serve.ts";
 test("MOSS accepts bounded prompts and serves a single PNG result", async () => {
   const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
   if (!model) throw new Error("Missing MOSS");
-  expect(model.files.reduce((n, f) => n + f.bytes, 0)).toBe(27219847700);
+  expect(model.files.reduce((n, f) => n + f.bytes, 0)).toBe(10972818224);
   expect(model.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256))).toBe(true);
   let unlock!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -54,6 +54,33 @@ test("MOSS accepts bounded prompts and serves a single PNG result", async () => 
   } finally {
     unlock();
     await server.stop(true);
+  }
+});
+
+test("MOSS rejects a range server that ignores the offset before writing weights", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ranxin-moss-range-"));
+  try {
+    const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
+    if (!model) throw new Error("Missing MOSS");
+    const first = model.files[0];
+    let seen = false;
+    await expect(
+      downloadModel(
+        root,
+        model,
+        { state: "downloading", bytes: 0, totalBytes: first.bytes },
+        new AbortController().signal,
+        async (url, init) => {
+          expect(String(url)).toBe(first.url);
+          if (new Headers(init?.headers).get("Range") === "bytes=0-33554431") seen = true;
+          return new Response("unexpected full file");
+        },
+      ),
+    ).rejects.toThrow("分段响应异常");
+    expect(seen).toBe(true);
+    expect(await readdir(root)).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 

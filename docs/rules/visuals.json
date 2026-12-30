@@ -7018,6 +7018,11 @@
         "type": "layers",
         "items": [
           {
+            "title": "stable-diffusion.cpp",
+            "body": "Bun FFI 加载 master-1352-400a530 的 Windows x64 CUDA 12 DLL，实现 MOSS-Image 文生图。",
+            "boundary": "仅限工作台本地模型。先校验固定发行包和库文件。"
+          },
+          {
             "title": "node-llama-cpp",
             "body": "在 Bun 中加载 GGUF 并执行 CPU 或 CUDA 翻译。",
             "boundary": "仅限工作台本地模型服务。"
@@ -7029,7 +7034,7 @@
           },
           {
             "title": "sharp",
-            "body": "解码输入图片并进行模型所需的尺寸及颜色预处理。",
+            "body": "解码输入图片、处理尺寸与颜色，并将生成像素编码为 PNG。",
             "boundary": "仅限工作台「本地模型」的独立推理进程。"
           }
         ]
@@ -7071,7 +7076,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "209d6309609545f4d7b21f26cfc96a9d93c38b4232d7c3b9b8584c0c4f410899"
+    "reviewedSourceHash": "4d86443d5873f9044ebfa2d726d3db0c782453ee9ce1e2b8b4a05f4131f46378"
   },
   "fn-component-gen": {
     "kind": "rule",

@@ -12,69 +12,70 @@ em{font-style:normal;color:var(--a)}.big{font:bold 25px/1.6 monospace;color:var(
 </style>
 <header><div class="ey">LOCAL MODELS　 /　 DEPLOYMENT PLAN　 ·　 MOSS-IMAGE SFT</div><h1>MOSS 本地部署 · 从提示词到桌面壁纸</h1><small>方案草稿　 /　 模型部署　　 Windows　 ·　 RTX 3080 12 GB　 ·　 64 GB RAM　 ·　 端口 23633</small></header>
 <div class="grid" style="--w:165px">
-<div class="stat" style="--c:var(--b)"><strong>27.22 GB</strong>固定版本 · 21 个文件</div>
-<div class="stat" style="--c:var(--p)"><strong>12 GiB</strong>显存总量 · 逐层卸载</div>
+<div class="stat" style="--c:var(--b)"><strong>10.97 GB</strong>四个模型文件 + 一个 DLL 包</div>
+<div class="stat" style="--c:var(--p)"><strong>12 GiB</strong>显存总量 · CPU 权重卸载</div>
 <div class="stat" style="--c:var(--g)"><strong>1024 × 576</strong>16∶9 PNG · 单张</div>
 <div class="stat" style="--c:var(--a)"><strong>50 步</strong>CFG 3.0 · 种子 42</div>
 <div class="stat" style="--c:var(--b)"><strong id="progress">0 / 8</strong>本机验收 · 手动记录</div></div>
 <nav></nav>
 <section id="map"><h2>01　进程与数据流向</h2>
-<p>首版采用官方 SFT 权重，优先解决 12 GiB 显存下能否完整出图。选择任一节点查看操作边界和交付条件。</p><div class="flow" id="flow"></div><article id="detail"></article>
-<div class="note">本地目标是 <b>OpenMOSS-Team / MOSS-Image-SFT</b>。网页体验用的是 MOVA 1.1，画风和能力需要独立评估。当前范围包括文生图、预览、下载 PNG。图生图、角色 LoRA 挂载、批量生图与放大另行验证。</div></section>
+<p>在 Windows x64 上，工作台把单次任务交给隔离的 Bun 进程，通过 FFI 调用 stable-diffusion.cpp。选择任一节点查看输入和交付条件。</p><div class="flow" id="flow"></div><article id="detail"></article>
+<div class="note">本地目标是 <b>MOSS-Image-SFT Q6_K</b>。网页体验用的是 MOVA 1.1，画风和能力需要独立评估。当前范围包括文生图、预览、下载 PNG。图生图、角色 LoRA 挂载、批量生图与放大另行验证。</div></section>
 <section id="data"><h2>02　资源预算 · 盘里放得下，显存怎么装？</h2>
-<div class="grid"><article><h3>权重组成　<small>按实际字节换算</small></h3><div id="weights"></div><p>文本编码器单独就超过显存总量。工作时把权重主要留在系统内存，按需将子模块搬到 GPU，用完再卸载。额外成本是 PCIe 传输和每次任务重新加载。</p><small>此处展示文件体积。激活、临时张量、驱动等另占显存，不能直接从文件大小推算峰值。</small></article>
-<article><h3>本机快照　<small>2026-12-29</small></h3>
-<div class="line">RTX 3080　驱动 610.88 <b>12,288 MiB</b></div>
-<div class="bar"><i style="width:50.04%;--c:var(--a)"></i><i style="width:49.96%;--c:var(--g)"></i></div><small>已占 6,149 MiB　 /　 空闲 6,139 MiB</small>
-<p>先停止闲置的翻译、识图和其他 GPU 工作，再复查空闲量。建议尽量释放到 10 GiB 左右，实际最低要求待测。</p>
-<div class="line">D 盘可用快照<strong>67 GiB</strong></div><div class="line">C 盘可用快照<strong>19 GiB</strong></div>
-<p>建议权重和隔离环境放在 D 盘。至少预留 40 GiB 作为规划起点，另检查缓存、临时文件与分页空间。不要将模型放入 Git。</p></article>
+<div class="grid"><article><h3>下载组成　<small>十进制 GB</small></h3><div id="weights"></div><p>扩散模型用 Q6_K，文本编码器用 Q4_K_M。权重放在系统内存，计算交给 CUDA0，降低模型驻留对显存的压力。代价是每步需要搬运数据。</p><small>文件大小和显存峰值分开看。推理时还需要激活、工作区和驱动内存。</small></article>
+<article><h3>工作流实测　<small>2026-12-30 · 一次采样</small></h3>
+<div class="line">RTX 3080　驱动 610.88 <b>12,288 MiB</b></div><div class="bar"><i style="width:31.23%;--c:var(--b)"></i><i style="width:42.77%;--c:var(--a)"></i><i style="width:26%;--c:var(--g)"></i></div>
+<small>起始 3,838 MiB　 /　 整卡采样最高 9,094 MiB　 /　 余量 3,194 MiB</small>
+<p>约每秒采样一次。包含桌面与其他进程，不能当作模型独占值。大量占用显存时先停止闲置 GPU 工作。</p>
+<div class="line">启动与预检<b>25.4 秒</b></div><div class="line">中文提示词提交到 PNG 返回<b>60.4 秒</b></div>
+<p>首次运行含启动约 86 秒，不含下载。每个任务都会重新载入权重。模型盘建议预留 15 GB，临时目录另留 1 GB。</p></article>
 <article><h3>下载与推理预算</h3><label class="line">有效下载 MB/s<input id="rate" type="number" min="0.1" step=".1" value="10"></label><div class="big" id="eta"></div>
-<small>21 个文件共 27,219,847,700 字节，不含 Python 环境、校验与重试。</small>
+<small>五个文件共 10,972,818,224 字节，不含校验、解包与重试。</small>
 <label class="line">实测加载及编解码秒数<input id="cold" type="number" min="0" placeholder="待测"></label>
 <label class="line">实测每步秒数<input id="step" type="number" min="0.01" step=".01" placeholder="待测"></label>
 <div id="cost" class="big"></div><small>理想单图时间为固定开销加 50 步耗时。30 分钟为单任务保护上限。若无阶段计时，以提交至 PNG 到达的实测总耗时为准。</small></article></div></section>
 <section id="build"><h2>03　部署顺序 · 环境、权重、启动</h2><div class="grid">
-<article><h3>01　准备独立 Python 环境</h3><p>首选仓库根目录下的 <code>.local/moss-python/Scripts/python.exe</code>，不存在才查找系统 python。检查时系统 Python 3.13.5 缺少推理依赖。建议使用已安装且受对应 CUDA 版 PyTorch 支持的 Python。</p>
-<div class="note"><code>python -m venv .local/moss-python</code></div>
-<p>按 <a href="https://pytorch.org/get-started/locally/">PyTorch 安装选择器</a>选择 Windows 与 CUDA 版 Torch ≥ 2.9，使用虚拟环境内的 python -m pip 安装。再补齐下列包。</p>
-<code>.local/moss-python/Scripts/python.exe -m pip install "diffusers&gt;=0.38" "transformers&gt;=5.3" "accelerate&gt;=1.10" "safetensors&gt;=0.6" "Pillow&gt;=10"</code>
-<p>从仓库根目录执行预检。退出码 0 通过，2 表示 CUDA 或 BF16 不可用。其他失败检查 Python 包和驱动。</p><code>.local/moss-python/Scripts/python.exe -I workbench/server/src/modules/local-models/moss.py --check</code></article>
-<article><h3>02　下载与校验</h3><p>工作台 → 本地模型 → MOSS-Image SFT → 选择模型根目录 → 一键下载。下载按钮只处理模型文件。默认子目录为 <code>.local/local-models/moss-image-sft</code>。</p>
-<div class="note">官方仓库固定修订<br><code>f972bd4b4b9e3852133cc5da954d87bc32cd8fb9</code></div>
+<article><h3>01　核对运行环境</h3><p>本机已安装 Bun 与 CUDA Toolkit 12.6。运行 <code>nvidia-smi</code> 检查 GPU 和驱动，再确认 CUDA 12 的 bin 目录在 CUDA_PATH 对应目录下或 PATH 中。</p>
+<div class="note">工作台 → Bun 任务进程 → stable-diffusion.dll → ggml-cuda.dll → RTX 3080</div>
+<p>工作台只在启动服务时调用系统 tar 解出 13 个已登记 DLL，逐个比对 SHA-256。通过 Bun FFI 枚举 CUDA0，缺少设备时停止启动。</p>
+<p>在 Windows 中检查 <code>cudart64_12.dll</code>、<code>cublas64_12.dll</code>、<code>cublasLt64_12.dll</code>。库包固定使用 <code>master-1352-400a530</code>，不启动 sd-cli 或 sd-server。</p>
+<p>计算任务只使用本地文件。进程退出释放显存，服务正常停止时清理临时库目录。</p></article>
+<article><h3>02　下载与校验</h3><p>工作台 → 本地模型 → MOSS-Image SFT Q6_K → 一键下载。默认目录为 <code>.local/local-models/moss-image-sft</code>，自定义根目录需指向实际模型位置。</p>
+<details open><summary>固定版本清单 · 点击核对上游</summary><p><a href="https://huggingface.co/leejet/MOSS-Image-SFT-GGUF/blob/2df0cb525ccf55467c6f8a9ee52fa8310db23b34/MOSS-Image-SFT-Q6_K.gguf">MOSS-Image-SFT-Q6_K.gguf</a>　4553.6 MB</p><p><a href="https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/blob/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf">Qwen3.5-9B-Q4_K_M.gguf</a>　5680.5 MB</p><p><a href="https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae_small.safetensors">flux2-vae_small.safetensors</a>　249.5 MB</p><p><a href="https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/blob/85975793d8b3d432f1b6e27f352abaa4c2a4c0d3/tokenizer/tokenizer.json">tokenizer.json</a>　20.0 MB</p><p><a href="https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1352-400a530">sd-master-400a530-bin-win-cuda12-x64.zip</a>　469.1 MB</p></details>
 <p>下载器逐文件核对字节数和 SHA-256，临时文件通过校验后才写入正式名称。取消后已完成文件保留，未完成文件下次重下。目录须支持硬链接。</p>
-<p>若某文件校验失败，核对磁盘、代理和现有同名文件。先移开冲突文件或换目录，保留原件。启动时再次核验全部文件，运行时只加载本地权重与固定哈希的管线代码。</p></article>
-<article><h3>03　启动与生命周期</h3><p>文件齐全 → 启动服务 → Python 预检 → 完整性复核 → 本机健康检查 → 打开工作流。</p>
+<p>校验失败时先移开冲突文件或更换目录。不同格式权重不能通过重命名混用。下载器支持对大型 GGUF 做分段重试，最终校验整个文件。</p></article>
+<article><h3>03　启动与生命周期</h3><p>五件齐全 → 启动服务 → 文件复核 → 解包与 DLL 核验 → 枚举 CUDA0 → 打开工作流。</p>
 <div class="line"><span>服务地址</span><code>127.0.0.1:23633</code></div>
-<div class="line">计算模式<b>CUDA · 顺序卸载</b></div><div class="line">服务启动上限<b>10 分钟</b></div>
+<div class="line">计算模式<b>CUDA · CPU 权重卸载</b></div><div class="line">服务启动上限<b>10 分钟</b></div>
 <div class="line">在途任务<b>1 个</b></div><div class="line">结果保留<b>最近 3 个完成项</b></div>
-<p>服务就绪只代表可以接单。每次推理新建 Python 进程，完成后退出并释放模型。停止服务会拒绝新任务，等待已有任务结束。关闭前先保存 PNG。</p></article></div></section><section id="train"><h2>04　工作流 · 第一张验证图</h2><div class="grid"><article><h3>提示词实验台</h3><textarea id="prompt" rows="5" style="width:100%;background:#10151c;color:#ddd;padding:14px;font:inherit;border:1px solid #313741">横向二次元插画。清晨的海边车站，银白长发的成年旅人穿蓝色风衣站在画面右侧，左侧留出海面与天空。金色晨光穿透薄雾，远处一列白色电车，清晰的衣料褶皱，柔和明亮的色彩。</textarea><div class="row"><button id="copy">复制提示词</button><small id="bytes"></small></div><p>先验证单人物、横向构图与光线。第二轮仅增加站牌短句“海风站”，检查错字。第三轮只替换服饰，观察人物细节。固定种子有助于对比，不保证跨设备逐像素一致。</p></article>
+<p>服务就绪只代表可以接单。每次推理启动隔离的 Bun 进程，FFI 读取 RGB 像素，Sharp 编码 PNG，完成后退出并释放模型。停止服务会拒绝新任务，等待已有任务结束。关闭前先保存 PNG。</p></article></div></section><section id="train"><h2>04　工作流 · 实测样图</h2><div class="grid"><article><img src="moss-assets/rail.png" alt="日出海岸站台的红色电车" style="width:100%;border-radius:7px"><h3>01　原生引擎直调</h3><small>英文提示词 · 1024 × 576 · 50 步</small><details><summary>查看提示词</summary>A quiet Japanese railway station by the sea at sunrise, a red tram standing at the platform, luminous watercolor anime illustration, rich details</details></article>
+<article><img src="moss-assets/traveler.png" alt="回眸的银发旅人与海边电车" style="width:100%;border-radius:7px"><h3>02　工作台服务实测</h3><small>中文提示词 · 1024 × 576 · 种子 42 · 约 60 秒</small><p>经本地任务队列返回 PNG。未使用角色 LoRA。站牌小字有误，不适合直接用于排版。</p></article></div><div class="grid"><article><h3>提示词实验台</h3><textarea id="prompt" rows="5" style="width:100%;background:#10151c;color:#ddd;padding:14px;font:inherit;border:1px solid #313741">横向二次元游戏插画。清晨海边的小车站，银白长发金色眼睛的成年女旅人穿深蓝色风衣，侧身回头微笑，右侧半身近景，微风吹动头发。左边远处一列红色电车，蓝色海面与阳光，细腻的赛璐璐上色，电影构图。</textarea><div class="row"><button id="copy">复制提示词</button><small id="bytes"></small></div><p>先验证单人物、横向构图与光线。第二轮仅增加站牌短句“海风站”，检查错字。第三轮只替换服饰，观察人物细节。固定种子有助于对比，不保证跨设备逐像素一致。</p></article>
 <article><h3>工作台接口</h3>
 <div class="line">GET <code>/health</code>读取就绪状态</div>
 <div class="line">POST <code>/workflow/jobs</code>UTF-8 文本</div>
 <div class="line">GET <code>/workflow/jobs/{id}</code>查询结果</div>
 <p>工作流提交 text/plain。请求体最多 4096 字节，空白文本返回 400，过长返回 413，忙时返回 429。完成后从 result.png 读取 Base64，页面显示预览并提供 PNG 保存。</p><small>固定种子 42，无自动入库。1024 × 576 是首轮验证尺寸，高清桌面交付还需要单独放大或提高推理分辨率。</small></article></div></section>
 <section id="verify"><h2>05　验收记录与故障定位</h2><div class="grid"><article><h3>逐项确认</h3><div id="checks"></div><small id="msg"></small></article><article><h3>从症状找原因</h3>
-<details open><summary>模型未登记或入口缺失</summary>确认工作台前后端都加载了同一版登记表。先保存工作，再刷新或重新打开工作台。目录内要保留子目录层次。</details>
-<details open><summary>启动失败或未找到 Python</summary>从根目录运行上面的预检。确认虚拟环境实际路径、包版本与 CUDA 可用性。端口冲突先查占用，不结束来源不明的服务。</details>
+<details open><summary>模型未登记或入口缺失</summary>确认工作台前后端都加载了同一版登记表。先保存工作，再刷新或重新打开工作台。五个文件须位于同一模型目录。</details>
+<details open><summary>无法加载原生库</summary>检查 CUDA 12 的运行库和显卡驱动、系统 tar、临时空间与端口占用。不要混用其他版本的 ggml.dll。</details>
 <details open><summary>显存不足、速度过慢或超时</summary>检查其他 GPU 进程，观察系统内存和磁盘分页。保持单任务。仍失败则记录报错，后续评估更小画幅或量化版本。当前版本无自动降档。</details>
 <details><summary>如何回退</summary>先保存图片，停止 MOSS，待队列退出后恢复原工作流。保留权重与核验记录。不同架构的 LoRA 不混用。</details></article>
 <article><h3>性能采样</h3><p>任务前后使用 <code>nvidia-smi -l 1</code> 记录整卡峰值，另记系统内存。连续生成 3 次记录总耗时。以下只存本地，不连接模型服务。</p><div id="samples"></div><div id="mean"></div><button id="log">复制验收记录</button></article></div></section>
-<footer>参考资料　<a href="https://github.com/OpenMOSS/MOSS-Image">OpenMOSS 推理说明</a>　·　<a href="https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/tree/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9">固定权重清单</a>　·　<a href="https://github.com/OpenMOSS/MOSS-Image/blob/main/pyproject.toml">环境要求</a>　·　模型许可 Apache-2.0<br>本页只用于执行规划。下载、启停和运行都在本地模型 App 中操作。</footer>
+<footer>参考资料　<a href="https://github.com/leejet/stable-diffusion.cpp/blob/400a530/docs/models/moss_image.md">MOSS 原生推理说明</a>　·　<a href="https://github.com/leejet/stable-diffusion.cpp/blob/400a530/include/stable-diffusion.h">C 接口</a>　·　<a href="https://bun.com/reference/bun/ffi">Bun FFI</a>　·　模型 Apache-2.0，原生引擎 MIT，随包组件遵循各自许可。<br>本页只用于执行规划。下载、启停和运行都在本地模型 App 中操作。</footer>
 <script>
 
-const el=id=>document.getElementById(id),colors=['var(--g)','var(--p)','var(--b)','var(--a)'],key='plans.moss.deploy.1'
+const el=id=>document.getElementById(id),colors=['var(--g)','var(--p)','var(--b)','var(--a)'],key='plans.moss.deploy.ffi.2'
 let state={},safe=true
 try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch{safe=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{safe=false}el('msg').textContent=safe?'已保存在本机浏览器':'当前环境只保留本页状态，请及时复制记录'}
 async function copyText(t,b){try{await navigator.clipboard.writeText(t);let old=b.textContent;b.textContent='已复制';setTimeout(()=>b.textContent=old,1300)}catch{let a=document.createElement('textarea');a.value=t;b.after(a);a.focus();a.select()}}
 
 const nodes=[
-["权重入库","21 个文件","工作台下载并核验各分片。","完整本地目录","build"],
-["服务预检","CUDA 和 Python","检查 BF16 和运行环境，启动回环服务。","就绪状态","build"],
+["权重入库","5 个文件","工作台下载并核验各分片。","完整本地目录","build"],
+["服务预检","CUDA 12 和 Bun","核验固定原生库，枚举 CUDA0 并启动回环服务。","就绪状态","build"],
 ["提示词","UTF-8 文本","Bun 接收并校验，繁忙时拒绝第二个任务。","任务编号","train"],
 ["文本编码","Qwen3.5","将提示词转换成引导生成的张量，按需搬运权重。","文本条件","data"],
-["迭代去噪","50 步采样","在潜空间逐步形成画面，顺序卸载降低显存压力。","图像潜变量","data"],
+["迭代去噪","50 步采样","在潜空间逐步形成画面，CPU 权重卸载降低显存压力。","图像潜变量","data"],
 ["解码保存","VAE","转为像素并编码成 PNG，返回预览后手动保存。","宽屏 PNG","verify"]]
 
 const id=i=>'MS-0'+(i+1)
@@ -87,15 +88,15 @@ function track(){let i=Math.max(0,sections.filter(s=>s.getBoundingClientRect().t
 onscroll=track;track()
 const line=(a,b)=>'<div class="line"><span>'+a+'</span>'+b+'</div>',bar=(n,c)=>'<div class="bar"><i style="width:'+Math.min(100,n)+'%;--c:'+c+'"></i></div>'
 
-el("weights").innerHTML=[["文本编码器",16.7855],["扩散模型",10.1646],["VAE",.2495],["词表与配置等",.0202]].map(([t,n],i)=>line(t,n.toFixed(3)+" GB")+bar(n/27.22*100,colors[i])).join("")
-const items=["Python 环境预检通过","21 个文件校验完成","服务健康检查通过","首张 PNG 可打开且尺寸正确","连续三次出图成功","忙时拒绝重复提交","停止后 GPU 占用回落","重新启动可再次出图"]
+el("weights").innerHTML=[["文本编码器 Q4_K_M",5.6805],["扩散模型 Q6_K",4.5536],["VAE Small",.2495],["分词器",.0200],["CUDA 原生库包",.4691]].map(([t,n],i)=>line(t,n.toFixed(3)+" GB")+bar(n/10.973*100,colors[i%4])).join("")
+const items=["Bun FFI 枚举 CUDA0 通过","5 个文件校验完成","服务健康检查通过","首张 PNG 可打开且尺寸正确","连续三次出图成功","忙时拒绝重复提交","停止后 GPU 占用回落","重新启动可再次出图"]
 el("checks").innerHTML=items.map((x,i)=>'<label class="line"><input type="checkbox" id="c'+i+'"><span>'+x+'</span></label>').join("")
 const labels=["第 1 张 / 秒","第 2 张 / 秒","第 3 张 / 秒","显存峰值 / MiB"]
 el("samples").innerHTML=labels.map((x,i)=>line(x,'<input type="number" min="0" step="any" aria-label="'+x+'" id="s'+i+'">')).join("")
 function calc(){
 let vals=[0,1,2].map(i=>+el("s"+i).value),n=items.filter((x,i)=>el("c"+i).checked).length
 el("progress").textContent=n+" / 8"
-el("eta").textContent=+el("rate").value>0?"约 "+Math.ceil(27219.8477/el("rate").value/60)+" 分钟":"请输入正数"
+el("eta").textContent=+el("rate").value>0?"约 "+Math.ceil(10972.818224/el("rate").value/60)+" 分钟":"请输入正数"
 el("cost").textContent=el("cold").value&&+el("cold").value>=0&&+el("step").value>0?Math.ceil(+el("cold").value+50*el("step").value)+" 秒 / 张":"等待本机测速"
 el("mean").textContent=vals.every(v=>v>0)?"平均 "+(vals.reduce((a,b)=>a+b)/3).toFixed(1)+" 秒":"待完成三次采样"
 let length=new TextEncoder().encode(el("prompt").value.trim()).length

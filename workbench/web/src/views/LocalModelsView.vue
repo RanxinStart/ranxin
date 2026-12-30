@@ -195,7 +195,7 @@ function copyDownload(model: LocalModel, status?: LocalModelStatus) {
   const target = status?.directory ?? `${root.value} / ${model.id}`;
   const files = model.files.map(
     (file) =>
-      `${file.name}（${file.size}） ${model.source}/resolve/${model.revision}/${file.name} SHA-256 ${file.sha256}`,
+      `${file.name}（${file.size}） ${file.url ?? `${model.source}/resolve/${model.revision}/${file.name}`} SHA-256 ${file.sha256}`,
   );
   return copy(
     [
@@ -709,7 +709,7 @@ const serviceLabel = computed(() =>
                 >
                 <div class="w-33 shrink-0">
                   <span v-if="detail?.model.runtime === 'moss'" class="text-xs text-ink-soft"
-                    >CUDA · 逐层卸载</span
+                    >CUDA · CPU 卸载</span
                   >
                   <AppSelect
                     v-else-if="detail && detail.model.runtime !== 'external' && !modelOnline"

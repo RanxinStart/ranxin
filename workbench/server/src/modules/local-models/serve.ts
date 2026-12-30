@@ -253,11 +253,11 @@ async function runService() {
     model,
   );
   if (!files.every((file) => file.present)) throw new Error(`模型文件缺失或大小不符：${directory}`);
+  await checkWeights(model, directory);
   const moss =
     model.runtime === "moss" && !external
       ? await (await import("./moss.ts")).createMoss(directory)
       : undefined;
-  await checkWeights(model, directory);
   const weight = model.files[0];
   if (!weight) throw new Error("模型未登记权重文件");
   const runtime = external

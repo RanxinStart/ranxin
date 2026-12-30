@@ -39,8 +39,9 @@
 | 包名 | 功能和适用场景 |
 | --- | --- |
 | `node-llama-cpp` | 工作台本地模型服务在 Bun 进程内加载 GGUF，使用 CPU 或 CUDA 翻译。 |
+| `stable-diffusion.cpp` | 工作台本地模型用 Bun FFI 调用 Windows x64 CUDA 12 发行版 `master-1352-400a530` 的 DLL 执行 MOSS-Image 文生图，加载前核验固定发行包与库文件。 |
 | `onnxruntime-node` | 工作台「本地模型」独立进程加载已登记的 ONNX 模型。 |
-| `sharp` | 工作台「本地模型」独立进程解码图片并做模型所需的尺寸及颜色预处理。 |
+| `sharp` | 工作台「本地模型」独立进程解码图片、处理尺寸与颜色、将生成的像素编码为 PNG。 |
 
 ## Rust（Cargo）条目
 
