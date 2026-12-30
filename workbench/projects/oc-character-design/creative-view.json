@@ -123,6 +123,12 @@
       "title": "筛选与训练资料",
       "description": "原图索引、候选筛选、后续验证。",
       "parentId": "training-candidates"
+    },
+    {
+      "id": "training-halfbody",
+      "title": "半身与表情",
+      "description": "独立候选，含多样服饰及姿态。",
+      "parentId": "training-candidates"
     }
   ],
   "resources": [
@@ -364,6 +370,26 @@
     },
     {
       "artifactId": "a-c4b1cab8-92af-4cc5-8f79-2a90d8aa1781",
+      "groupId": "training-index"
+    },
+    {
+      "artifactId": "a-fbfe1dac-8f87-4bf4-89f5-180ae2a82507",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-089c78c0-b623-47f1-9de6-2362c73b0e9c",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-85d729c0-0d45-4679-a57f-0e24abc7e3fa",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-4b0841de-f97b-4340-9ad9-3ccb9bed3cab",
+      "groupId": "training-halfbody"
+    },
+    {
+      "artifactId": "a-3879e566-233f-4a59-a443-46dfd6721719",
       "groupId": "training-index"
     }
   ],

@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-30T00:04:46.936Z",
+  "updatedAt": "2026-12-30T01:06:51.160Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -720,6 +720,61 @@
       "updatedAt": "2026-12-30T00:04:46.935Z",
       "sha256": "2bc0a99422152ea67d171fa03e44406e3940164d83e6ab05c124e549d5b92970",
       "bytes": 1156
+    },
+    {
+      "id": "a-fbfe1dac-8f87-4bf4-89f5-180ae2a82507",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-白蓝粉学院披风-坐姿读书半身.png",
+      "title": "雾枝-白蓝粉学院披风-坐姿读书半身",
+      "note": "阅读姿态、学院披风，暖白背景，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T01:06:40.688Z",
+      "sha256": "e7d3e3200ba90eba43eedf0470bae04664d36711e90f06867922213172d552e9",
+      "bytes": 2147709
+    },
+    {
+      "id": "a-089c78c0-b623-47f1-9de6-2362c73b0e9c",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-深青高领毛衣-正面微笑半身.png",
+      "title": "雾枝-深青高领毛衣-正面微笑半身",
+      "note": "正面微笑、日常便装、灰色背景，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T01:06:40.838Z",
+      "sha256": "6224d9b95ed45922aeaa3231d4db8f44f948eb1cc54c41249434c743bd7dc67e",
+      "bytes": 2190391
+    },
+    {
+      "id": "a-85d729c0-0d45-4679-a57f-0e24abc7e3fa",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-驼色牛角扣大衣-向上凝视半身.png",
+      "title": "雾枝-驼色牛角扣大衣-向上凝视半身",
+      "note": "冬季便装、轻仰视、淡蓝灰背景，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T01:06:40.989Z",
+      "sha256": "4c457c1f373b391ea056bb6dbf6dd7db6816410e85f3d92da9014e74e80bb7e6",
+      "bytes": 2027481
+    },
+    {
+      "id": "a-4b0841de-f97b-4340-9ad9-3ccb9bed3cab",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-酒红针织开衫-侧望半身.png",
+      "title": "雾枝-酒红针织开衫-侧望半身",
+      "note": "左向凝视、微张嘴、暖侧光，未确认，不进入主设。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T01:06:41.149Z",
+      "sha256": "1952b9a863e9977edd24564c5ac50300d5f726eb4e1ff0742de1494e189ff606",
+      "bytes": 2199611
+    },
+    {
+      "id": "a-3879e566-233f-4a59-a443-46dfd6721719",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第三批.md",
+      "title": "雾枝-LoRA训练候选-第三批",
+      "note": "四张半身候选的选择理由与标签建议，未训练。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-30T01:06:51.159Z",
+      "sha256": "32dc2178720608d5b0fc7c14fbc002fa26c7a58c3919a719d84cf12ac75d0163",
+      "bytes": 1219
     }
   ],
   "events": [
@@ -9186,6 +9241,51 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "2bc0a99422152ea67d171fa03e44406e3940164d83e6ab05c124e549d5b92970"
+    },
+    {
+      "at": "2026-12-30T01:06:40.690Z",
+      "action": "artifact-registered",
+      "artifactId": "a-fbfe1dac-8f87-4bf4-89f5-180ae2a82507",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-白蓝粉学院披风-坐姿读书半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "e7d3e3200ba90eba43eedf0470bae04664d36711e90f06867922213172d552e9"
+    },
+    {
+      "at": "2026-12-30T01:06:40.840Z",
+      "action": "artifact-registered",
+      "artifactId": "a-089c78c0-b623-47f1-9de6-2362c73b0e9c",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-深青高领毛衣-正面微笑半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "6224d9b95ed45922aeaa3231d4db8f44f948eb1cc54c41249434c743bd7dc67e"
+    },
+    {
+      "at": "2026-12-30T01:06:40.992Z",
+      "action": "artifact-registered",
+      "artifactId": "a-85d729c0-0d45-4679-a57f-0e24abc7e3fa",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-驼色牛角扣大衣-向上凝视半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4c457c1f373b391ea056bb6dbf6dd7db6816410e85f3d92da9014e74e80bb7e6"
+    },
+    {
+      "at": "2026-12-30T01:06:41.151Z",
+      "action": "artifact-registered",
+      "artifactId": "a-4b0841de-f97b-4340-9ad9-3ccb9bed3cab",
+      "path": "images/专项探索/LoRA训练候选/半身与表情/雾枝-酒红针织开衫-侧望半身.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1952b9a863e9977edd24564c5ac50300d5f726eb4e1ff0742de1494e189ff606"
+    },
+    {
+      "at": "2026-12-30T01:06:51.160Z",
+      "action": "artifact-registered",
+      "artifactId": "a-3879e566-233f-4a59-a443-46dfd6721719",
+      "path": "attachments/专项探索/LoRA训练候选/雾枝-LoRA训练候选-第三批.md",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "32dc2178720608d5b0fc7c14fbc002fa26c7a58c3919a719d84cf12ac75d0163"
     }
   ]
 }
