@@ -16,6 +16,7 @@ import { localModelFolderKey, modelModeKey } from "@shared/preferences";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppSelect from "@/components/base/AppSelect.vue";
+import ImageClipboardImport from "@/components/base/ImageClipboardImport.vue";
 import AppWorkspace from "@/components/desktop/AppWorkspace.vue";
 import LocalModelResultPreview from "@/components/local-models/LocalModelResultPreview.vue";
 import LocalModelWorkflow from "@/components/local-models/LocalModelWorkflow.vue";
@@ -233,11 +234,26 @@ const call = ref<{
   error?: string;
 }>();
 const submitting = ref(false);
-async function submit(event: Event, model: LocalModel) {
+function submit(event: Event, model: LocalModel) {
   const input = event.target as HTMLInputElement;
-  const image = input.files?.[0];
+  void submitFiles(input.files, model);
   input.value = "";
-  if (!image || submitting.value) return;
+}
+async function submitFiles(files: ArrayLike<File> | null, model: LocalModel) {
+  if (
+    !files?.length ||
+    submitting.value ||
+    !modelOnline.value ||
+    service.value?.state === "stopping"
+  )
+    return;
+  if (files.length !== 1) {
+    feedback.value = "每次仅接受一份文件。";
+    return;
+  }
+  const image = files[0];
+  if (!image) return;
+  feedback.value = "";
   submitting.value = true;
   try {
     const id = await submitModelFile(model, image, AbortSignal.timeout(30_000));
@@ -845,6 +861,13 @@ const serviceLabel = computed(() =>
                     @change="detail && submit($event, detail.model)"
                   >
                 </label>
+                <ImageClipboardImport
+                  v-if="detail?.model.inputTypes.some((type) => type.startsWith('image/'))"
+                  :key="detail.model.id"
+                  label="粘贴图片并提交"
+                  :disabled="!modelOnline || service?.state === 'stopping' || submitting"
+                  @files="submitFiles($event, detail.model)"
+                />
               </div>
               <div class="flex h-10 min-w-0 shrink-0 items-center gap-2 border-b border-line px-3">
                 <code

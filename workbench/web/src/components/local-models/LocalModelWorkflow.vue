@@ -15,6 +15,7 @@ import {
 } from "@lucide/vue";
 import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
+import ImageClipboardImport from "@/components/base/ImageClipboardImport.vue";
 import { useWindowCommands } from "@/composables/useWindowCommands";
 import { copyText } from "@/lib/copyText";
 import { downloadFile, downloadMessage } from "@/lib/fileDownload";
@@ -218,7 +219,7 @@ watch([job, jobModel, format], async ([task, target, selected], _, onCleanup) =>
   }
 });
 
-function selectFile(files?: FileList | null) {
+function selectFile(files?: ArrayLike<File> | null) {
   if (running.value || !files?.length) return;
   if (files.length !== 1) {
     fileError.value = "每次仅接受一份文件。";
@@ -521,10 +522,16 @@ watch(format, () => {
             <span class="text-[11px] text-ink-soft">{{
               file ? [fileSize, fileDimensions].filter(Boolean).join(" · ") : allowedInputFormats
             }}</span>
-            <div class="flex items-center justify-center gap-1.5">
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
               <AppButton size="sm" :disabled="running" @click="fileField?.click()">
                 {{ file ? "换一份" : "选择本地文件" }}
               </AppButton>
+              <ImageClipboardImport
+                v-if="definition.inputTypes.some((type) => type.startsWith('image/'))"
+                :key="modelId"
+                :disabled="running"
+                @files="selectFile"
+              />
               <AppButton
                 v-if="file"
                 size="sm"
