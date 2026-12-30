@@ -7,6 +7,8 @@ import {
   type WorkflowOutput,
 } from "../../../shared/local-models";
 
+import { type MossCanvasChoice, resolveMossCanvas } from "../../../shared/mossCanvas";
+
 export const endpoint = (model: LocalModel) => `http://127.0.0.1:${model.port}`;
 export const workflowFor = (model: LocalModel) =>
   describeModelWorkflow(model.id, model.inputTypes, model.runtime === "wd-tagger");
@@ -49,13 +51,25 @@ export async function readWorkflowDefinition(
   return data;
 }
 
-export async function submitModelFile(model: LocalModel, file: File, signal?: AbortSignal) {
+export async function submitModelFile(
+  model: LocalModel,
+  file: File,
+  signal?: AbortSignal,
+  canvas?: MossCanvasChoice,
+) {
   if (!file.size || file.size > MAX_MODEL_INPUT)
     throw new Error("请选择非空、且不超过 16 MiB 的文件。");
   const type = file.type || "application/octet-stream";
   if (!model.inputTypes.includes(type))
     throw new Error(`该模型接受 ${model.inputTypes.join("、")}。`);
-  const response = await fetch(`${endpoint(model)}${workflowFor(model).paths.submit}`, {
+  const url = new URL(workflowFor(model).paths.submit, endpoint(model));
+  if (canvas) {
+    if (model.runtime !== "moss") throw new Error("只有 MOSS 生图工作流支持设置画布");
+    resolveMossCanvas(canvas);
+    url.searchParams.set("resolution", canvas.resolution);
+    url.searchParams.set("ratio", canvas.ratio);
+  }
+  const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": type },
     body: file,

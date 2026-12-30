@@ -42,6 +42,12 @@ sd.sd_list_devices(devices, 4096n);
 if (!devices.toString().includes("CUDA0")) process.exit(12);
 if (!output) process.exit(0);
 const profile = JSON.parse(process.argv[5]);
+const canvas = JSON.parse(process.argv[6]);
+if (
+  ![canvas.width, canvas.height].every((n) => Number.isSafeInteger(n) && n > 0 && n % 16 === 0) ||
+  canvas.width * canvas.height > 1024 ** 2
+)
+  throw new RangeError("invalid MOSS canvas");
 setPriority(0, profile.priority);
 let started = 0;
 // Pinned x64 sd_generation_progress_t: three pointers, then int64 completed/total.
@@ -93,8 +99,8 @@ try {
   if (!prompt || prompt.includes("\0")) throw new Error("invalid prompt");
   check(sd.sd_opt_set_string(options, c("prompt"), c(prompt)), "prompt");
   for (const [key, value] of Object.entries({
-    width: 1024,
-    height: 576,
+    width: canvas.width,
+    height: canvas.height,
     seed: 42,
     "sample.steps": 50,
   }))
@@ -110,8 +116,8 @@ try {
   );
   const size = Number(sd.sd_tensor_byte_size(image));
   if (
-    width !== 1024 ||
-    height !== 576 ||
+    width !== canvas.width ||
+    height !== canvas.height ||
     ![3, 4].includes(channels) ||
     size !== width * height * channels
   )

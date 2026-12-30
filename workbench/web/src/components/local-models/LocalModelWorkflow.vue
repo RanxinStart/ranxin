@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "@lucide/vue";
+import { defaultMossCanvas, type MossCanvasChoice, mossCanvasProtocol } from "@shared/mossCanvas";
 import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import AppButton from "@/components/base/AppButton.vue";
 import ImageClipboardImport from "@/components/base/ImageClipboardImport.vue";
@@ -36,8 +37,8 @@ import {
   type WorkflowFormat,
   type WorkflowOutput,
 } from "../../../../shared/local-models";
-
 import LocalModelResultPreview from "./LocalModelResultPreview.vue";
+import MossCanvasNode from "./MossCanvasNode.vue";
 import { modelResultName, useModelImageUrl } from "./modelResult";
 
 const requestWindow = useWindowCommands();
@@ -56,6 +57,11 @@ const painting = computed(() => model.value?.runtime === "moss");
 const translating = computed(() => model.value?.runtime === "galtransl");
 const textInput = computed(() => painting.value || translating.value);
 const inputText = ref("");
+const canvas = ref<MossCanvasChoice>({ ...defaultMossCanvas });
+const configurableCanvas = computed(
+  () => painting.value && definition.value?.canvasProtocol === mossCanvasProtocol,
+);
+const chosenCanvasReady = computed(() => !painting.value || !!loaded.value);
 const inputBytes = computed(() => new TextEncoder().encode(inputText.value.trim()).byteLength);
 const inputLimit = computed(() => definition.value?.maxBytes ?? 0);
 const inputTooLarge = computed(() => inputBytes.value > inputLimit.value);
@@ -118,7 +124,10 @@ const fileSize = computed(() =>
       : `${Math.max(1, Math.round(file.value.size / 1024))} KiB`
     : "",
 );
-const canRun = computed(() => hasInput.value && online.value && !apiError.value && !running.value);
+const canRun = computed(
+  () =>
+    hasInput.value && online.value && chosenCanvasReady.value && !apiError.value && !running.value,
+);
 const job = ref<ModelJob>();
 const jobModel = ref<LocalModel>();
 const running = ref(false);
@@ -133,7 +142,7 @@ const activeStep = computed(() =>
   job.value?.status === "completed" ? "output" : hasInput.value ? "model" : "file",
 );
 function stepState(id: string) {
-  if (id === "file" && hasInput.value) return "done";
+  if ((id === "file" && hasInput.value) || id === "canvas") return "done";
   if (id === "model" && job.value?.status === "completed") return "done";
   if (id === "output" && (output.value || png.value)) return "done";
   return id === activeStep.value ? "current" : "pending";
@@ -150,6 +159,7 @@ watch(
     controller = undefined;
     running.value = false;
     file.value = undefined;
+    canvas.value = { ...defaultMossCanvas };
     job.value = undefined;
     jobModel.value = undefined;
     loaded.value = undefined;
@@ -170,6 +180,7 @@ watch(
   [model, online],
   async ([target, ready], _, onCleanup) => {
     apiError.value = "";
+    loaded.value = undefined;
     if (!ready || !target) return;
     const request = new AbortController();
     onCleanup(() => request.abort());
@@ -292,6 +303,7 @@ async function run(again = false) {
         target,
         input,
         AbortSignal.any([session.signal, AbortSignal.timeout(30_000)]),
+        configurableCanvas.value ? { ...canvas.value } : undefined,
       );
       if (session.signal.aborted) return;
       jobModel.value = target;
@@ -552,6 +564,12 @@ watch(format, () => {
             >
           </div>
           <p v-else class="text-xs text-ink-soft">先从清单选择一个模型。</p>
+          <p
+            v-if="painting && loaded && !configurableCanvas"
+            class="text-xs leading-5 text-ink-soft"
+          >
+            当前模型接口未提供画布设置，将使用服务默认尺寸。内置服务可停止后重新启动以加载新版。
+          </p>
           <p v-if="fileError" role="alert" class="text-xs leading-5 text-danger">{{ fileError }}</p>
         </div>
         <footer
@@ -599,7 +617,11 @@ watch(format, () => {
           <span class="text-[11px] text-ink-soft">{{ definition?.stages.length ?? 0 }} 步</span>
         </header>
         <div class="flow-scroll min-h-0 flex-1 px-3 py-3">
-          <ol v-if="definition" class="flow-stage-list">
+          <ol
+            v-if="definition"
+            class="flow-stage-list"
+            :style="{ '--stage-count': definition.stages.length }"
+          >
             <li
               v-for="(step, index) in definition.stages"
               :key="step.id"
@@ -625,7 +647,12 @@ watch(format, () => {
                   {{ step.name
                   }}<span v-if="stepState(step.id) === 'done'" class="sr-only">（已完成）</span>
                 </h4>
-                <p class="text-[11px] leading-4 text-ink-soft">{{ step.detail }}</p>
+                <MossCanvasNode
+                  v-if="step.id === 'canvas' && configurableCanvas"
+                  v-model="canvas"
+                  :disabled="running"
+                />
+                <p v-else class="text-[11px] leading-4 text-ink-soft">{{ step.detail }}</p>
               </div>
             </li>
           </ol>
@@ -814,6 +841,13 @@ watch(format, () => {
 .flow-output {
   grid-area: output;
 }
+.flow-content:has([data-moss-canvas]) {
+  grid-template-rows: clamp(16rem, 43vh, 24rem) 18rem clamp(16rem, 47vh, 26rem);
+}
+.flow-steps .flow-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .flow-stage-list {
   display: grid;
   gap: 0.5rem;
@@ -827,6 +861,9 @@ watch(format, () => {
     grid-template-areas: "steps steps" "input output";
     overflow: hidden;
   }
+  .flow-content:has([data-moss-canvas]) {
+    grid-template-rows: 11rem minmax(0, 1fr);
+  }
   .flow-input {
     border-right-width: 1px;
     border-bottom-width: 0;
@@ -836,7 +873,7 @@ watch(format, () => {
     overscroll-behavior: contain;
   }
   .flow-stage-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--stage-count, 3), minmax(0, 1fr));
   }
   .stage-link {
     display: none;
@@ -848,6 +885,9 @@ watch(format, () => {
     grid-template-columns: minmax(17rem, 4fr) clamp(11rem, 13cqi, 15rem) minmax(22rem, 6fr);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: "input steps output";
+  }
+  .flow-content:has([data-moss-canvas]) {
+    grid-template-rows: minmax(0, 1fr);
   }
   .flow-steps {
     border-right-width: 1px;

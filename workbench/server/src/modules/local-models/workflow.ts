@@ -66,9 +66,10 @@ export function createModelWorkflow(
   id: string,
   inputTypes: readonly string[],
   chineseTags: boolean,
+  canvasEnabled = id === "moss-image-sft",
 ) {
   return {
-    definition: describeModelWorkflow(id, inputTypes, chineseTags),
+    definition: describeModelWorkflow(id, inputTypes, chineseTags, canvasEnabled),
     complete: chineseTags ? localize : (value: unknown) => value,
     represent,
   };

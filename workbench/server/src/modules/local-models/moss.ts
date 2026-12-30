@@ -6,6 +6,11 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { LOCAL_MODELS } from "../../../../shared/local-models.ts";
+import {
+  defaultMossCanvas,
+  type MossCanvasSize,
+  resolveMossCanvas,
+} from "../../../../shared/mossCanvas.ts";
 import { verifyModelFile } from "./download.ts";
 import hashes from "./moss-runtime.json" with { type: "json" };
 
@@ -24,11 +29,16 @@ export async function createMoss(
   const lib = await mkdtemp(join(tmpdir(), "ranxin-moss-"));
   const close = () => rm(lib, { recursive: true, force: true, maxRetries: 3 });
   const output = join(lib, "image.png");
-  function execute(input?: Uint8Array) {
+  function execute(input?: Uint8Array, canvas?: MossCanvasSize) {
     return new Promise<void>((resolve, reject) => {
       const child = spawn(
         process.execPath,
-        [worker, lib, directory, ...(input ? [output, JSON.stringify(profile)] : [])],
+        [
+          worker,
+          lib,
+          directory,
+          ...(input ? [output, JSON.stringify(profile), JSON.stringify(canvas)] : []),
+        ],
         {
           windowsHide: true,
           stdio: ["pipe", "pipe", "ignore"],
@@ -81,18 +91,23 @@ export async function createMoss(
     throw error;
   }
   return {
-    async infer(input: Uint8Array) {
+    async infer(
+      input: Uint8Array,
+      _contentType: string,
+      canvas = resolveMossCanvas(defaultMossCanvas),
+    ) {
       try {
-        await execute(input);
+        await execute(input, canvas);
         const png = await readFile(output);
         if (
-          png.length > 4 * 1024 * 1024 ||
+          png.length < 33 ||
+          png.length > 5 * 1024 * 1024 ||
           png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" ||
-          png.readUInt32BE(16) !== 1024 ||
-          png.readUInt32BE(20) !== 576
+          png.readUInt32BE(16) !== canvas.width ||
+          png.readUInt32BE(20) !== canvas.height
         )
           throw new Error("MOSS 输出 PNG 无效");
-        return { png: png.toString("base64"), width: 1024, height: 576, seed: 42 };
+        return { png: png.toString("base64"), ...canvas, seed: 42 };
       } finally {
         await rm(output, { force: true });
       }

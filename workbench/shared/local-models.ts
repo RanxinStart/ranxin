@@ -1,3 +1,4 @@
+import { mossCanvasProtocol } from "./mossCanvas.ts";
 import { LOCAL_MODEL_PORTS } from "./ports.js";
 
 export type LocalModel = {
@@ -120,7 +121,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "moss-image-sft",
     name: "MOSS-Image SFT Q6_K",
-    purpose: "输入提示词生成 1024 × 576 PNG。单张串行，固定种子 42，权重卸载至 CPU。",
+    purpose: "可选择画幅与分辨率生成 PNG，默认 1024 × 576。单张串行，固定种子 42，权重卸载至 CPU。",
     source: "https://huggingface.co/leejet/MOSS-Image-SFT-GGUF",
     revision: "2df0cb525ccf55467c6f8a9ee52fa8310db23b34",
     runtime: "moss",
@@ -182,22 +183,24 @@ export type WorkflowFormat = "json" | "tags" | "csv" | "text";
 export type WorkflowOutput = { text: string; extension: WorkflowFormat | "txt"; mime: string };
 export type ModelWorkflowDefinition = ReturnType<typeof describeModelWorkflow>;
 
-export function describeModelWorkflow(id: string, inputTypes: readonly string[], chineseTags: boolean) {
+export function describeModelWorkflow(id: string, inputTypes: readonly string[], chineseTags: boolean, canvasEnabled = id === "moss-image-sft") {
   const painting = id === "moss-image-sft";
   const translation = LOCAL_MODELS.some(model=>model.id===id && model.runtime==="galtransl");
   return {
     id,
     version: 1,
+    ...(painting && canvasEnabled ? { canvasProtocol: mossCanvasProtocol } : {}),
     inputTypes,
     maxBytes: painting ? 4096 : translation ? 32 * 1024 : MAX_MODEL_INPUT,
     paths: { view: "/workflow", submit: "/workflow/jobs", result: "/workflow/jobs/{id}" },
     stages: [
       { id: "file", name: painting ? "画面提示词" : translation ? "日文原文" : "文件输入", detail: painting ? "描述人物、场景与光线，最多 4096 字节" : translation ? "同段共享上下文，不保留上次对话" : "接收本地文件的原始内容" },
+      ...(painting && canvasEnabled ? [{ id: "canvas", name: "生成画布", detail: "选择清晰度与比例，按实际像素生成" }] : []),
       { id: "model", name: "模型推理", detail: "进入本地模型的任务队列" },
       {
         id: "output",
         name: painting ? "PNG 插画" : translation ? "简体中文" : chineseTags ? "中文标签转换" : "结果输出",
-        detail: painting ? "预览并保存 16:9 图片" : translation ? "可复制或保存译文" : chineseTags ? "离线转换分级、普通标签和角色标签" : "返回模型的 JSON 结果",
+        detail: painting ? "预览并保存原尺寸图片" : translation ? "可复制或保存译文" : chineseTags ? "离线转换分级、普通标签和角色标签" : "返回模型的 JSON 结果",
       },
     ],
     formats: (translation ? ["text","json"] : chineseTags ? ["json", "tags", "csv"] : ["json"]) as WorkflowFormat[],

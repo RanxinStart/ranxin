@@ -11,6 +11,7 @@ import {
   performanceModes,
   type WorkflowFormat,
 } from "../../../../shared/local-models.ts";
+import { type MossCanvasSize, readMossCanvas } from "../../../../shared/mossCanvas.ts";
 import { DESKTOP_ORIGIN, DEV_API_ORIGIN, DEV_UI_ORIGIN } from "../../../../shared/ports.ts";
 import { loadConfig } from "../../config.ts";
 import { loadRuntimeProfile } from "./deploy.ts";
@@ -23,7 +24,7 @@ type Job =
   | { id: string; status: "completed"; result: unknown }
   | { id: string; status: "failed"; error: string };
 
-type Infer = (image: Uint8Array, contentType: string) => Promise<unknown>;
+type Infer = (image: Uint8Array, contentType: string, canvas?: MossCanvasSize) => Promise<unknown>;
 const mediaTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const browserOrigins = new Set([DESKTOP_ORIGIN, DEV_UI_ORIGIN, DEV_API_ORIGIN]);
 const queueLimit = 8;
@@ -72,7 +73,8 @@ export function startModelServer(
   chineseTags = false,
   gate?: { enter: () => Promise<boolean>; leave: () => void },
 ) {
-  const workflow = createModelWorkflow(modelId, inputTypes, chineseTags);
+  const canSetCanvas = modelId === "moss-image-sft" && provider !== "external";
+  const workflow = createModelWorkflow(modelId, inputTypes, chineseTags, canSetCanvas);
   const jobs = new Map<string, Job>();
   const finished: string[] = [];
   let pending = 0;
@@ -131,6 +133,17 @@ export function startModelServer(
       if (!inputTypes.includes(contentType) || !req.body) {
         return reply({ error: `支持的类型：${inputTypes.join("、")}` }, 415);
       }
+      let canvas: MossCanvasSize | undefined;
+      const requestedCanvas = url.searchParams.has("resolution") || url.searchParams.has("ratio");
+      if (!canSetCanvas && requestedCanvas)
+        return reply({ error: "该服务不支持设置生成画布" }, 400);
+      if (canSetCanvas) {
+        try {
+          canvas = readMossCanvas(url.searchParams);
+        } catch {
+          return reply({ error: "不支持的清晰度或画幅比例" }, 400);
+        }
+      }
       if (pending >= (modelId === "moss-image-sft" ? 1 : queueLimit))
         return reply({ error: "队列已满，请稍后重试" }, 429);
       pending++;
@@ -182,7 +195,7 @@ export function startModelServer(
             return;
           }
           jobs.set(id, { id, status: "running" });
-          const result = workflow.complete(await infer(image, contentType));
+          const result = workflow.complete(await infer(image, contentType, canvas));
           jobs.set(id, { id, status: "completed", result });
         } catch (cause) {
           jobs.set(id, {

@@ -22,6 +22,7 @@ test("MOSS describes an image prompt instead of a translation", () => {
   if (!model) throw new Error("Missing MOSS");
   expect(workflowFor(model).stages.map((s) => s.name)).toEqual([
     "画面提示词",
+    "生成画布",
     "模型推理",
     "PNG 插画",
   ]);
