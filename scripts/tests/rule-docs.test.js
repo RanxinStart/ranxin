@@ -308,7 +308,7 @@ test('the staged snapshot catches partial staging even when the working tree pas
     const target=path.join(f.root,'scripts',file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(scripts,file),target);
   }
   fs.mkdirSync(path.join(f.root,'workbench/shared'),{recursive:true});
-  fs.copyFileSync(path.resolve(scripts,'../workbench/shared/ports.ts'),path.join(f.root,'workbench/shared/ports.ts'));
+  for(const name of ['ports.ts','desktop-entry-ports.ts'])fs.copyFileSync(path.resolve(scripts,'../workbench/shared',name),path.join(f.root,'workbench/shared',name));
   const commit=message=>f.git(['-c','user.name=Rule checker test','-c','user.email=rules-test@example.invalid','-c','commit.gpgsign=false','commit','-m',message]);
   syncVue(f.root);f.git(['add','--all']);installHook(f.root);commit('Valid baseline');
   f.write('AGENTS.md',f.source+'\nNew content.\n');f.visuals.fixture.reviewedSourceHash=hash(fs.readFileSync(path.join(f.root,'AGENTS.md')));f.write('docs/rules/visuals.json',f.visuals);syncVue(f.root);checkVue(f.root);
