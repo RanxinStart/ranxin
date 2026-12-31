@@ -7,11 +7,13 @@ import {
   Layers,
   MemoryStick,
   Monitor,
+  Network,
   Pause,
   Play,
 } from "@lucide/vue";
 import { type PerformanceMode, performanceModes, type ResourceReport } from "@shared/local-models";
 import { modelModeKey } from "@shared/preferences";
+import { type HostActivity, hostActivityRefreshMs } from "@shared/resource-monitor";
 import { type StorageUsage, storageRefreshMs, type VolumeCapacity } from "@shared/storage-usage";
 import { useFunctionComponent } from "@stardev/fn-component-gen";
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
@@ -35,7 +37,8 @@ const mode = usePreference<PerformanceMode>(modelModeKey, "balanced");
 const requestWindow = useWindowCommands();
 const windowView = useWindowView();
 const visibility = useDocumentVisibility();
-const history = ref<ResourceReport[]>([]);
+type MonitorSample = ResourceReport & { hostActivity?: HostActivity | null };
+const history = ref<MonitorSample[]>([]);
 const storage = ref<StorageUsage>();
 const memoryCleanup = ref<{ supported: boolean; blocked: boolean }>();
 const openingConfirmation = ref(false);
@@ -72,7 +75,19 @@ const storageNote = computed(() => {
   return "";
 });
 const data = computed(() => history.value.at(-1));
-const gpu = computed(() => data.value?.gpu);
+const selectedGpu = ref(0);
+const gpuIndex = computed(() => {
+  const gpus = data.value?.gpus ?? [];
+  return (
+    gpus.find(({ index }) => index === selectedGpu.value)?.index ??
+    gpus[0]?.index ??
+    selectedGpu.value
+  );
+});
+const gpuDetails = computed(() => data.value?.gpus?.find(({ index }) => index === gpuIndex.value));
+const gpu = computed(() => gpuForSample(data.value));
+const host = computed(() => data.value?.hostActivity);
+const cpuDetails = computed(() => data.value?.cpuDetails);
 const active = computed(() => data.value?.active);
 const modes = Object.keys(performanceModes) as PerformanceMode[];
 const policy = computed(() => performanceModes[mode.value]);
@@ -101,7 +116,7 @@ async function sample() {
       storage: diskUsage,
       memoryCleanup: cleanup,
       ...value
-    }: ResourceReport & {
+    }: MonitorSample & {
       storage?: StorageUsage;
       memoryCleanup?: { supported: boolean; blocked: boolean };
     } = await res.json();
@@ -191,19 +206,97 @@ const diskSize = (bytes: number) => {
   return `${value.toFixed(unit ? 1 : 0)} ${diskUnits[unit]}`;
 };
 const pct = (v: number | null | undefined) => (v == null ? "—" : v + "%");
-const ramLoad = (v: ResourceReport) => Math.round((1 - v.free / v.ram) * 100);
-function curve(get: (s: ResourceReport) => number | null | undefined) {
+const availableRam = (s: MonitorSample) => s.hostActivity?.availableMemoryBytes ?? s.free * 2 ** 20;
+const ramLoad = (s: MonitorSample) =>
+  s.ram > 0 ? Math.max(0, Math.round((1 - availableRam(s) / (s.ram * 2 ** 20)) * 100)) : null;
+const pagingLoad = (s: MonitorSample) => {
+  const paging = s.hostActivity?.paging;
+  return paging?.totalBytes ? Math.min(100, (100 * paging.usedBytes) / paging.totalBytes) : null;
+};
+const rate = (value: number | null | undefined) => (value == null ? "—" : `${diskSize(value)}/s`);
+const uptime = computed(() => {
+  if (!cpuDetails.value) return "—";
+  const minutes = Math.floor(cpuDetails.value.uptime / 60);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  return `${days ? `${days} 天 ` : ""}${hours} 小时 ${minutes % 60} 分`;
+});
+function gpuForSample(sample: MonitorSample | undefined) {
+  if (sample?.gpus) return sample.gpus.find(({ index }) => index === gpuIndex.value);
+  return gpuIndex.value === 0 ? sample?.gpu : null;
+}
+function videoMemoryLoad(sample?: MonitorSample) {
+  const device = gpuForSample(sample);
+  return device ? (1 - device.free / device.memory) * 100 : null;
+}
+function curve(get: (s: MonitorSample) => number | null | undefined, scale = 100) {
   return history.value
     .map((s, i) => {
       const v = get(s),
         previous = history.value[i - 1];
       if (v == null) return "";
       const x = history.value.length === 1 ? 293 : 2 + (i * 291) / (history.value.length - 1);
-      const y = 102 - v;
+      const y = 102 - Math.min(100, (100 * v) / scale);
       return !previous || get(previous) == null ? `M${x - 2} ${y}h2` : `L${x} ${y}`;
     })
     .join(" ");
 }
+const ioCards = [
+  {
+    key: "diskActivity",
+    title: "磁盘读写",
+    icon: HardDrive,
+    first: "读取",
+    second: "写入",
+    detail: "块设备",
+  },
+  {
+    key: "network",
+    title: "网络流量",
+    icon: Network,
+    first: "接收",
+    second: "发送",
+    detail: "非回环接口",
+  },
+] as const;
+type ActivityKey = (typeof ioCards)[number]["key"];
+function ioRows(key: ActivityKey, sample?: HostActivity | null) {
+  if (key === "diskActivity") {
+    return sample?.disks?.map((disk) => ({
+      name: disk.name,
+      first: disk.readBytesPerSecond,
+      second: disk.writeBytesPerSecond,
+      operations: disk.readOperationsPerSecond + disk.writeOperationsPerSecond,
+    }));
+  }
+  return sample?.network?.map((adapter) => ({
+    name: adapter.name,
+    first: adapter.receiveBytesPerSecond,
+    second: adapter.sendBytesPerSecond,
+    operations: null,
+  }));
+}
+function ioTotal(key: ActivityKey, direction: "first" | "second", sample?: HostActivity | null) {
+  return ioRows(key, sample)?.reduce((sum, row) => sum + row[direction], 0);
+}
+const ioCharts = computed(() =>
+  ioCards.map((card) => {
+    const rows = ioRows(card.key, host.value);
+    const first = (sample: MonitorSample) => ioTotal(card.key, "first", sample.hostActivity);
+    const second = (sample: MonitorSample) => ioTotal(card.key, "second", sample.hostActivity);
+    const scale = Math.max(
+      1,
+      ...history.value.map((sample) => Math.max(first(sample) ?? 0, second(sample) ?? 0)),
+    );
+    return {
+      ...card,
+      rows,
+      scale,
+      firstCurve: curve(first, scale),
+      secondCurve: curve(second, scale),
+    };
+  }),
+);
 const staticCards = [
   { key: "gpu", size: "2x2" },
   { key: "video", size: "2x1" },
@@ -215,6 +308,10 @@ const staticCards = [
 const cards = (columns: number, columnWidth: number): readonly DashboardCard[] => [
   ...staticCards,
   { key: "storage", size: storageDashboardCardSize(volumeCount.value, columns, columnWidth) },
+  { key: "cpuDetails", size: "2x2" },
+  { key: "paging", size: "2x1" },
+  { key: "diskActivity", size: "2x2" },
+  { key: "network", size: "2x2" },
 ];
 const memoryStatus = computed(
   () =>
@@ -259,9 +356,19 @@ const memoryStatus = computed(
         <template #gpu>
           <article class="hero">
             <header>
-              <Monitor :size="16" />GPU 利用率<span class="ml-auto truncate">{{
-                gpu?.name ?? "等待 NVIDIA 数据"
-              }}</span>
+              <Monitor :size="16" />GPU 利用率
+              <select
+                v-if="(data?.gpus?.length ?? 0) > 1"
+                :value="gpuIndex"
+                class="ml-auto max-w-full rounded-md border border-line bg-paper px-2 py-1 text-xs"
+                aria-label="选择显卡"
+                @change="selectedGpu = Number(($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="device in data?.gpus" :key="device.index" :value="device.index">
+                  GPU {{ device.index }} · {{ device.name }}
+                </option>
+              </select>
+              <span v-else class="ml-auto truncate">{{ gpu?.name ?? "等待 NVIDIA 数据" }}</span>
             </header>
             <div class="flex flex-wrap items-end justify-between gap-1">
               <strong>{{ pct(gpu?.load) }}</strong><small>最近 {{ history.length }} 次采样</small>
@@ -274,7 +381,7 @@ const memoryStatus = computed(
               role="img"
               aria-label="GPU 利用率历史"
             >
-              <path :d="curve((s) => s.gpu?.load)" stroke="#21b997" />
+              <path :d="curve((s) => gpuForSample(s)?.load)" stroke="#21b997" />
             </svg>
             <p v-else class="my-auto text-xs text-ink-soft">
               暂无显卡数据。请检查 NVIDIA 驱动与 nvidia-smi。
@@ -284,6 +391,11 @@ const memoryStatus = computed(
               ><span>{{ gpu?.temperature == null ? "—" : gpu.temperature + " °C" }}</span
               ><small>整卡读数</small>
             </footer>
+            <small v-if="gpuDetails" class="flex flex-wrap gap-x-3">
+              <span>风扇 {{ pct(gpuDetails.fan) }}</span>
+              <span>核心频率 {{ gpuDetails.clock == null ? "—" : `${gpuDetails.clock} MHz` }}</span>
+              <span>显存活动 {{ pct(gpuDetails.memoryActivity) }}</span>
+            </small>
           </article>
         </template>
         <template #video>
@@ -302,18 +414,17 @@ const memoryStatus = computed(
               aria-label="显存占用趋势"
               role="img"
             >
-              <path
-                :d="curve((s) => (s.gpu ? (1 - s.gpu.free / s.gpu.memory) * 100 : null))"
-                stroke="#21b997"
-              />
+              <path :d="curve(videoMemoryLoad)" stroke="#21b997" />
             </svg>
             <div class="meter">
-              <i :style="{ width: gpu ? (1 - gpu.free / gpu.memory) * 100 + '%' : '0%' }"></i>
+              <i :style="{ width: `${videoMemoryLoad(data) ?? 0}%` }"></i>
             </div>
-            <small
-              >{{ gpu ? "剩余 " + gb(gpu.free) + " GiB" : "暂无读数" }} · 预留目标
-              {{ gb(active ? performanceModes[active.mode].vram : policy.vram) }} GiB</small
-            >
+            <small>
+              {{ gpu ? "剩余 " + gb(gpu.free) + " GiB" : "暂无读数" }}
+              <span v-if="gpuIndex === 0">
+                · 预留目标 {{ gb(active ? performanceModes[active.mode].vram : policy.vram) }} GiB
+              </span>
+            </small>
           </article>
         </template>
         <template #cpu>
@@ -349,7 +460,9 @@ const memoryStatus = computed(
               <div>
                 <strong>{{ pct(data ? ramLoad(data) : null) }}</strong>
                 <small class="block whitespace-nowrap">{{
-                  data ? "可用 " + gb(data.free) + " / " + gb(data.ram) + " GiB" : "暂无读数"
+                  data
+                    ? "可用 " + gb(availableRam(data) / 2 ** 20) + " / " + gb(data.ram) + " GiB"
+                    : "暂无读数"
                 }}</small>
               </div>
               <svg
@@ -365,6 +478,112 @@ const memoryStatus = computed(
             <small class="memory-status" :class="{ 'text-ochre': cleanError }" role="status">{{
               memoryStatus
             }}</small>
+          </article>
+        </template>
+
+        <template #cpuDetails>
+          <article class="detail-card">
+            <header><Cpu :size="16" />逻辑处理器</header>
+            <small v-if="cpuDetails?.model" :title="cpuDetails.model" class="truncate">{{
+              cpuDetails.model
+            }}</small>
+            <ul
+              v-if="cpuDetails?.loads.length"
+              class="core-list min-h-0 flex-1 overflow-auto"
+              aria-label="逐逻辑处理器利用率"
+            >
+              <li v-for="(load, index) in cpuDetails.loads" :key="index" class="min-w-0 space-y-1">
+                <div class="flex justify-between gap-1 text-xs">
+                  <span>CPU {{ index }}</span><span>{{ pct(load) }}</span>
+                </div>
+                <div class="meter" aria-hidden="true">
+                  <i :style="{ width: `${load ?? 0}%` }"></i>
+                </div>
+              </li>
+            </ul>
+            <small v-else class="flex-1">暂无逐核读数</small>
+            <div class="flex flex-wrap gap-x-3">
+              <small>运行时长 {{ uptime }}</small>
+              <small>进程 {{ host?.processes ?? "—" }}</small>
+            </div>
+            <small v-if="cpuDetails?.loadAverage" class="whitespace-normal">
+              1 / 5 / 15 分钟负载
+              {{ cpuDetails.loadAverage.map((value) => value.toFixed(2)).join(" / ") }}
+            </small>
+          </article>
+        </template>
+        <template #paging>
+          <article>
+            <header><MemoryStick :size="16" />交换空间 / 分页文件</header>
+            <template v-if="host?.paging?.totalBytes">
+              <small
+                >已用 {{ diskSize(host.paging.usedBytes) }} /
+                {{ diskSize(host.paging.totalBytes) }}</small
+              >
+              <svg
+                viewBox="0 0 295 104"
+                preserveAspectRatio="none"
+                class="plot flex-1"
+                role="img"
+                aria-label="交换空间或分页文件占用趋势"
+              >
+                <path :d="curve(pagingLoad)" stroke="#a78bfa" />
+              </svg>
+            </template>
+            <small v-else>{{ host?.paging ? "系统未配置" : "暂无读数" }}</small>
+          </article>
+        </template>
+        <template v-for="card in ioCharts" :key="card.key" #[card.key]>
+          <article class="detail-card">
+            <header><component :is="card.icon" :size="16" />{{ card.title }}</header>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <span
+                >{{ card.first }}
+                <b class="io-first">{{ rate(ioTotal(card.key, "first", host)) }}</b></span
+              >
+              <span
+                >{{ card.second }}
+                <b class="io-second">{{ rate(ioTotal(card.key, "second", host)) }}</b></span
+              >
+            </div>
+            <svg
+              viewBox="0 0 295 104"
+              preserveAspectRatio="none"
+              class="plot io-plot"
+              role="img"
+              aria-label="双向速率趋势"
+            >
+              <path :d="card.firstCurve" class="io-first" stroke="currentColor" />
+              <path :d="card.secondCurve" class="io-second" stroke="currentColor" />
+            </svg>
+            <ul
+              v-if="card.rows?.length"
+              class="min-h-0 flex-1 space-y-1 overflow-auto"
+              :aria-label="card.detail"
+            >
+              <li
+                v-for="row in card.rows"
+                :key="row.name"
+                class="border-t border-line py-1 text-xs"
+              >
+                <b class="block truncate" :title="row.name">{{ row.name }}</b>
+                <div class="flex flex-wrap gap-x-3 text-ink-soft">
+                  <span>{{ card.first }} {{ rate(row.first) }}</span>
+                  <span>{{ card.second }} {{ rate(row.second) }}</span>
+                  <span v-if="row.operations != null">{{ Math.round(row.operations) }} IOPS</span>
+                </div>
+              </li>
+            </ul>
+            <small v-else class="flex-1">{{
+              card.rows ? `未检测到${card.detail}` : "正在等待采样或系统暂未提供读数"
+            }}</small>
+            <small>
+              {{ card.key === "network" ? "接口合计（含虚拟网卡）" : card.detail }} · 约
+              {{ hostActivityRefreshMs / 1000 }} 秒更新
+              <span v-if="card.firstCurve || card.secondCurve">
+                · 曲线上限 {{ rate(card.scale) }}</span
+              >
+            </small>
           </article>
         </template>
         <template #jobs>
@@ -521,6 +740,25 @@ article {
 }
 :deep([data-dashboard-columns="1"]) .jobs {
   block-size: 12rem;
+}
+:deep([data-dashboard-columns="1"]) .detail-card {
+  block-size: 17rem;
+}
+.core-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(5rem, 100%), 1fr));
+  align-content: start;
+  gap: 8px 12px;
+}
+.io-plot {
+  height: clamp(32px, 17cqi, 72px);
+  flex-shrink: 0;
+}
+.io-first {
+  color: var(--color-accent);
+}
+.io-second {
+  color: #a78bfa;
 }
 .storage {
   justify-content: flex-start;

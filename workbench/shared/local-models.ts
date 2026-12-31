@@ -182,6 +182,13 @@ export function isPerformanceMode(value:unknown):value is PerformanceMode {
 export type MachineSample = {
   at:number; cpu:number|null; cores:number; ram:number; free:number;
   gpu:{name:string; load:number; memory:number; free:number; power:number|null; temperature:number|null}|null;
+  cpuDetails?: {
+    model: string;
+    loads: (number | null)[];
+    uptime: number;
+    loadAverage: number[] | null;
+  };
+  gpus?: ({ index: number; fan: number | null; clock: number | null; memoryActivity: number | null } & NonNullable<MachineSample["gpu"]>)[];
 };
 export type ResourceTask = {
   model:string; mode:PerformanceMode; phase:"load"|"infer"; since:number; reason?:string;

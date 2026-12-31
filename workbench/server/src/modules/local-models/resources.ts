@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cpus, freemem, totalmem } from "node:os";
+import { cpus, freemem, loadavg, totalmem, uptime } from "node:os";
 import { promisify } from "node:util";
 import {
   type LocalModel,
@@ -9,14 +9,29 @@ import {
 } from "../../../../shared/local-models.ts";
 
 function cpuTicks() {
-  const list = cpus();
-  return {
-    cores: list.length,
-    idle: list.reduce((n, c) => n + c.times.idle, 0),
-    total: list.reduce((n, c) => n + Object.values(c.times).reduce((a, b) => a + b, 0), 0),
-  };
+  return cpus().map(({ model, times }) => ({
+    model,
+    idle: times.idle,
+    total: Object.values(times).reduce((sum, ticks) => sum + ticks, 0),
+  }));
 }
 let previous = cpuTicks();
+type CpuTicks = ReturnType<typeof cpuTicks>[number];
+
+function cpuLoad(now: Pick<CpuTicks, "idle" | "total">, before?: Pick<CpuTicks, "idle" | "total">) {
+  if (!before) return null;
+  const total = now.total - before.total;
+  const idle = now.idle - before.idle;
+  return total > 0 && idle >= 0 && idle <= total ? Math.round(100 * (1 - idle / total)) : null;
+}
+
+function sumCpuTicks(list: CpuTicks[]) {
+  return list.reduce(
+    (sum, core) => ({ idle: sum.idle + core.idle, total: sum.total + core.total }),
+    { idle: 0, total: 0 },
+  );
+}
+
 export function parseGpu(raw: string): MachineSample["gpu"] {
   const [name, load = "", memory = "", free = "", power = "N/A", temp = "N/A"] = raw
     .trim()
@@ -32,36 +47,63 @@ export function parseGpu(raw: string): MachineSample["gpu"] {
     temperature: Number.isFinite(+temp) ? +temp : null,
   };
 }
+export function parseGpus(raw: string): NonNullable<MachineSample["gpus"]> {
+  const readNumber = (value?: string) => (value && Number.isFinite(+value) ? +value : null);
+  return raw
+    .trim()
+    .split(/\r?\n/)
+    .flatMap((line) => {
+      const [id, name, load, memory, free, power, temp, fan, clock, memoryActivity] =
+        line.split(/,\s*/);
+      const index = readNumber(id);
+      const gpu = parseGpu([name, load, memory, free, power, temp].join(", "));
+      if (index === null || !Number.isInteger(index) || index < 0 || !gpu) return [];
+      return [
+        {
+          ...gpu,
+          index,
+          fan: readNumber(fan),
+          clock: readNumber(clock),
+          memoryActivity: readNumber(memoryActivity),
+        },
+      ];
+    });
+}
+
 async function sample(): Promise<MachineSample> {
-  let gpu: MachineSample["gpu"] = null;
+  let gpus: NonNullable<MachineSample["gpus"]> = [];
   try {
     const { stdout } = await promisify(execFile)(
       "nvidia-smi",
       [
-        "--id=0",
-        "--query-gpu=name,utilization.gpu,memory.total,memory.free,power.draw,temperature.gpu",
+        "--query-gpu=index,name,utilization.gpu,memory.total,memory.free,power.draw,temperature.gpu,fan.speed,clocks.gr,utilization.memory",
         "--format=csv,noheader,nounits",
       ],
       { windowsHide: true, timeout: 2500 },
     );
-    gpu = parseGpu(stdout);
+    gpus = parseGpus(stdout);
   } catch {
     /* CPU-only machines may not have NVIDIA drivers. */
   }
-  const now = cpuTicks(),
-    elapsed = now.total - previous.total;
+  const now = cpuTicks();
   const cpu =
-    elapsed > 0
-      ? Math.min(100, Math.max(0, Math.round(100 * (1 - (now.idle - previous.idle) / elapsed))))
-      : null;
+    now.length === previous.length ? cpuLoad(sumCpuTicks(now), sumCpuTicks(previous)) : null;
+  const loads = now.map((core, index) => cpuLoad(core, previous[index]));
   previous = now;
   return {
     at: Date.now(),
     cpu,
-    cores: now.cores,
+    cores: now.length,
+    cpuDetails: {
+      model: now[0]?.model ?? "",
+      loads,
+      uptime: uptime(),
+      loadAverage: process.platform === "win32" ? null : loadavg(),
+    },
     ram: Math.floor(totalmem() / 2 ** 20),
     free: Math.floor(freemem() / 2 ** 20),
-    gpu,
+    gpu: gpus.find(({ index }) => index === 0) ?? null,
+    gpus,
   };
 }
 let last: MachineSample | undefined;

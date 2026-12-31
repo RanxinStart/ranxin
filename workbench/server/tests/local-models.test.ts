@@ -13,8 +13,29 @@ import { downloadModel } from "../src/modules/local-models/download.ts";
 import { translationPrefix } from "../src/modules/local-models/galtransl.ts";
 import { createModelLifecycle } from "../src/modules/local-models/lifecycle.ts";
 import { inspectModel, localModelRoutes } from "../src/modules/local-models/mod.ts";
-import { blocked, createScheduler, parseGpu } from "../src/modules/local-models/resources.ts";
+import {
+  blocked,
+  createScheduler,
+  parseGpu,
+  parseGpus,
+} from "../src/modules/local-models/resources.ts";
 import { startModelServer } from "../src/modules/local-models/serve.ts";
+
+test("retains multiple GPU readings and tolerates unsupported vendor counters", () => {
+  const devices = parseGpus(
+    [
+      "0, RTX 3080, 15, 12288, 6500, 110.2, 54, 38, 1755, 3",
+      "1, RTX A2000, 0, 6144, 6000, [N/A], 40, [N/A], 200, 0",
+      "2, GPU unavailable",
+    ].join("\r\n"),
+  );
+  expect(
+    devices.map(({ index, fan, clock, memoryActivity }) => [index, fan, clock, memoryActivity]),
+  ).toEqual([
+    [0, 38, 1755, 3],
+    [1, null, 200, 0],
+  ]);
+});
 
 test("performance profiles validate preferences and separate GPU and RAM pressure", () => {
   const gpu = parseGpu("RTX 3080, 15, 12288, 6500, 110.2, 54");

@@ -142,6 +142,9 @@ describe("local volume usage", () => {
     const report = JSON.parse(String(res.body));
     expect(report.at).toBeGreaterThan(0);
     expect(typeof report.ram).toBe("number");
+    expect(report.cpuDetails.loads).toHaveLength(report.cores);
+    expect(Array.isArray(report.gpus)).toBe(true);
+    expect(report).toHaveProperty("hostActivity");
     expect(report.waiting).toEqual([]);
     expect(["loading", "ready", "unavailable", "unsupported"]).toContain(report.storage.state);
   });

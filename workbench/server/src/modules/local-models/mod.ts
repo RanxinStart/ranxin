@@ -11,6 +11,7 @@ import { jsonResult } from "../../http/response.ts";
 import { assertLocalOrigin, type Route, readJsonBody } from "../../router.ts";
 import { loadRuntimeProfile } from "./deploy.ts";
 import { downloadModel, fileInfo } from "./download.ts";
+import { hostActivity } from "./host-activity.ts";
 import { createModelLifecycle } from "./lifecycle.ts";
 import { createMemoryCleanup, memoryCleanupRoute } from "./memory-cleanup.ts";
 import { resources } from "./resources.ts";
@@ -101,10 +102,12 @@ export function localModelRoutes(
       async handler({ req }) {
         assertLocalOrigin(req);
         const storage = storageUsage();
+        const activity = hostActivity();
         return jsonResult({
           ...(await resources()),
           ...lifecycle.snapshot(),
           storage,
+          hostActivity: activity,
           memoryCleanup: { supported: cleanup.supported, blocked: modelBusy() || cleanup.busy() },
         });
       },
