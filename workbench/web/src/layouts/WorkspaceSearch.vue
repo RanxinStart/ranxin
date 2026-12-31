@@ -185,7 +185,7 @@ defineExpose({ show });
   <dialog
     ref="menu"
     aria-label="全局搜索"
-    class="mx-auto mt-[min(12dvh,6rem)] h-[min(34rem,79dvh)] w-[min(92vw,40rem)] max-h-none max-w-none select-none flex-col overflow-hidden rounded-[26px] border border-white/60 bg-surface/95 text-ink shadow-2xl ring-1 ring-ink/8 backdrop-blur-3xl backdrop:bg-slate-950/34 backdrop:backdrop-blur-sm open:flex dark:border-white/20 dark:bg-surface/95"
+    class="m-auto h-[min(34rem,79dvh)] w-[min(92vw,40rem)] max-h-none max-w-none select-none flex-col overflow-hidden rounded-[26px] border border-white/60 bg-surface/95 text-ink shadow-2xl ring-1 ring-ink/8 backdrop-blur-3xl backdrop:bg-slate-950/34 backdrop:backdrop-blur-sm open:flex dark:border-white/20 dark:bg-surface/95"
     @pointerdown="pressBackdrop"
     @pointercancel="backdropPressed = false"
     @click="dismissBackdrop"
