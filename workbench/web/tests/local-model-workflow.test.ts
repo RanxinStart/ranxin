@@ -59,6 +59,17 @@ test("the UI reads the same fixed endpoint contract as the model service", () =>
   expect(workflow.formats).toEqual(["json", "tags", "csv"]);
 });
 
+test("Qwen 和 LFM3 使用独立端口及文本对话工作流", () => {
+  const qwen = LOCAL_MODELS.find((item) => item.runtime === "qwen-chat");
+  const lfm = LOCAL_MODELS.find((item) => item.runtime === "lfm-chat");
+  if (!qwen || !lfm) throw new Error("缺少对话模型");
+  expect(qwen.id).not.toBe(lfm.id);
+  expect(qwen.port).not.toBe(lfm.port);
+  expect(workflowFor(lfm).stages[0]?.name).toBe("对话内容");
+  expect(workflowFor(lfm).formats).toEqual(["text", "json"]);
+  expect(workflowFor(lfm).qwenStreamProtocol).toBe(1);
+});
+
 test("MOSS describes an image prompt instead of a translation", () => {
   const model = LOCAL_MODELS.find((m) => m.runtime === "moss");
   if (!model) throw new Error("Missing MOSS");

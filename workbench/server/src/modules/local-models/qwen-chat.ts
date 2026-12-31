@@ -27,7 +27,12 @@ export function readChatMessages(bytes: Uint8Array, contentType: string) {
   });
 }
 
-export async function createQwenChat(modelPath: string, cuda: boolean, threads: number) {
+export async function createQwenChat(
+  modelPath: string,
+  cuda: boolean,
+  threads: number,
+  family: "qwen" | "lfm" = "qwen",
+) {
   const llama = await getLlama({
     gpu: cuda ? "cuda" : false,
     build: "never",
@@ -57,25 +62,32 @@ export async function createQwenChat(modelPath: string, cuda: boolean, threads: 
           throw new Error("思考模式参数无效");
         const thinking = options.thinking === true;
         const suffix = model.tokenize(
-          thinking
-            ? "<|im_start|>assistant\n<think>\n"
-            : "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+          family === "lfm"
+            ? thinking
+              ? "<|im_start|>assistant\n<think>"
+              : "<|im_start|>assistant\n<think></think>"
+            : thinking
+              ? "<|im_start|>assistant\n<think>\n"
+              : "<|im_start|>assistant\n<think>\n\n</think>\n\n",
           true,
         );
-        const prompt = messages
-          .flatMap(({ role, content }) => [
-            ...model.tokenize(`<|im_start|>${role}\n`, true),
-            ...model.tokenize(content, false),
-            ...end,
-          ])
+        const prompt = (family === "lfm" ? model.tokenize("<|startoftext|>", true) : [])
+          .concat(
+            messages.flatMap(({ role, content }) => [
+              ...model.tokenize(`<|im_start|>${role}\n`, true),
+              ...model.tokenize(content, false),
+              ...end,
+            ]),
+          )
           .concat(suffix);
         if (prompt.length > 3072) throw new RangeError("输入过长，请缩短后重试");
         await sequence.clearHistory();
         if (thinking) onChunk?.("<think>\n");
         const { response } = await completion.generateCompletionWithMeta(prompt, {
-          temperature: thinking ? 0.6 : 0.7,
-          topP: thinking ? 0.95 : 0.8,
-          topK: 20,
+          temperature: family === "lfm" ? 0.1 : thinking ? 0.6 : 0.7,
+          topP: family === "lfm" ? 1 : thinking ? 0.95 : 0.8,
+          topK: family === "lfm" ? 50 : 20,
+          ...(family === "lfm" ? { repeatPenalty: { penalty: 1.1 } } : {}),
           maxTokens: 1023,
           onTextChunk: (text) => onChunk?.(text),
           customStopTriggers: stops,

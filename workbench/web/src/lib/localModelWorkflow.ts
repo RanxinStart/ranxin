@@ -91,8 +91,11 @@ export async function readWorkflowDefinition(
   ) {
     throw new Error("当前模型服务未提供兼容的工作流接口。");
   }
-  if (model.runtime === "qwen-chat" && data.qwenStreamProtocol !== 1)
-    throw new Error("模型服务版本较旧，请停止后重新启动 Qwen 模型服务。");
+  if (
+    (model.runtime === "qwen-chat" || model.runtime === "lfm-chat") &&
+    data.qwenStreamProtocol !== 1
+  )
+    throw new Error("模型服务版本较旧，请停止后重新启动模型服务。");
   return data;
 }
 

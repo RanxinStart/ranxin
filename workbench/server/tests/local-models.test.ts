@@ -410,51 +410,54 @@ test("keeps model jobs in order, reports results and rejects unsupported request
   }
 });
 
-test("Qwen 工作流实时推送文本并在完成后关闭流", async () => {
-  let emit!: (chunk: string) => void;
-  let finish!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  const server = startModelServer(
-    "qwen3-1-7b-q4-k-m",
-    0,
-    async (_body, _type, _canvas, onChunk) => {
-      emit = onChunk!;
-      await pending;
-      return { response: "你好" };
-    },
-    ["text/plain"],
-  );
-  try {
-    const submitted = await fetch(new URL("/workflow/jobs", server.url), {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: "问好",
+test.each(["qwen3-1-7b-q4-k-m", "lfm3-1-7b-q4-k-m"])(
+  "%s 工作流实时推送文本并在完成后关闭流",
+  async (modelId) => {
+    let emit!: (chunk: string) => void;
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
     });
-    const { id } = await submitted.json();
-    const eventResponse = await fetch(new URL(`/workflow/jobs/${id}/events`, server.url));
-    expect(eventResponse.headers.get("content-type")).toContain("text/event-stream");
-    const reader = eventResponse.body!.getReader();
-    await reader.read();
-    for (let i = 0; !emit && i < 100; i++) await Bun.sleep(5);
-    emit("你");
-    const first = new TextDecoder().decode((await reader.read()).value);
-    expect(first).toContain('"partial":"你"');
-    emit("好");
-    const second = new TextDecoder().decode((await reader.read()).value);
-    expect(second).toContain('"partial":"你好"');
-    finish();
-    const final = new TextDecoder().decode((await reader.read()).value);
-    expect(final).toContain('"status":"completed"');
-    expect((await reader.read()).done).toBe(true);
-    const replay = await fetch(new URL(`/workflow/jobs/${id}/events`, server.url));
-    expect(await replay.text()).toContain('"status":"completed"');
-  } finally {
-    finish();
-    await server.stop(true);
-  }
-});
+    const server = startModelServer(
+      modelId,
+      0,
+      async (_body, _type, _canvas, onChunk) => {
+        emit = onChunk!;
+        await pending;
+        return { response: "你好" };
+      },
+      ["text/plain"],
+    );
+    try {
+      const submitted = await fetch(new URL("/workflow/jobs", server.url), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: "问好",
+      });
+      const { id } = await submitted.json();
+      const eventResponse = await fetch(new URL(`/workflow/jobs/${id}/events`, server.url));
+      expect(eventResponse.headers.get("content-type")).toContain("text/event-stream");
+      const reader = eventResponse.body!.getReader();
+      await reader.read();
+      for (let i = 0; !emit && i < 100; i++) await Bun.sleep(5);
+      emit("你");
+      const first = new TextDecoder().decode((await reader.read()).value);
+      expect(first).toContain('"partial":"你"');
+      emit("好");
+      const second = new TextDecoder().decode((await reader.read()).value);
+      expect(second).toContain('"partial":"你好"');
+      finish();
+      const final = new TextDecoder().decode((await reader.read()).value);
+      expect(final).toContain('"status":"completed"');
+      expect((await reader.read()).done).toBe(true);
+      const replay = await fetch(new URL(`/workflow/jobs/${id}/events`, server.url));
+      expect(await replay.text()).toContain('"status":"completed"');
+    } finally {
+      finish();
+      await server.stop(true);
+    }
+  },
+);
 
 test("调研模型没有适配器时不能启动", () => {
   const model = { ...LOCAL_MODELS[0], runtime: "research" as const };

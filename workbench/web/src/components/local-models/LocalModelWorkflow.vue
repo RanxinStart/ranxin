@@ -39,6 +39,7 @@ import {
 import { modelPngBlob, requestModelImageViewer } from "@/lib/mediaViewer";
 import { requestModelTextViewer } from "@/lib/textViewer";
 import {
+  isTextChat,
   LOCAL_MODELS,
   type LocalModel,
   type ModelWorkflowDefinition,
@@ -63,7 +64,7 @@ const definition = computed(() =>
 );
 const painting = computed(() => model.value?.runtime === "moss");
 const translating = computed(() => model.value?.runtime === "galtransl");
-const chatting = computed(() => model.value?.runtime === "qwen-chat");
+const chatting = computed(() => !!model.value && isTextChat(model.value.runtime));
 const thinkingMode = ref(false);
 const textInput = computed(() => painting.value || translating.value || chatting.value);
 const inputText = ref("");
@@ -367,7 +368,7 @@ async function run(again = false) {
     }
     if (!id) return;
     let streamed: ModelJob | undefined;
-    if (target.runtime === "qwen-chat") {
+    if (isTextChat(target.runtime)) {
       try {
         streamed = await streamModelJob(target, id, session.signal, (status) => {
           job.value = status;

@@ -845,7 +845,9 @@ const serviceLabel = computed(() =>
                     label="计算设备"
                     :options="[
                       { value: 'cpu', label: 'CPU' },
-                      detail.model.runtime === 'galtransl' || detail.model.runtime === 'qwen-chat'
+                      detail.model.runtime === 'galtransl' ||
+                      detail.model.runtime === 'qwen-chat' ||
+                      detail.model.runtime === 'lfm-chat'
                         ? { value: 'cuda', label: 'CUDA（NVIDIA）' }
                         : { value: 'dml', label: 'DirectML（Windows GPU）' },
                     ]"
@@ -864,7 +866,7 @@ const serviceLabel = computed(() =>
                   >{{
                     detail.model.runtime === "moss"
                       ? "输入提示词"
-                      : detail.model.runtime === "qwen-chat"
+                      : detail.model.runtime === "qwen-chat" || detail.model.runtime === "lfm-chat"
                         ? "输入对话"
                         : "输入日文"
                   }}</AppButton

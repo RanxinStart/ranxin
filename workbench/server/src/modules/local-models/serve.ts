@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import {
   isPerformanceMode,
+  isTextChat,
   LOCAL_MODELS,
   MAX_MODEL_INPUT,
   MODEL_API_PROTOCOL,
@@ -121,7 +122,11 @@ export function startModelServer(
         return reply([...jobs.values()].reverse().map(({ id, status }) => ({ id, status })));
       }
       const streamId = /^\/workflow\/jobs\/([\da-f-]+)\/events$/.exec(url.pathname)?.[1];
-      if (req.method === "GET" && streamId && modelId === "qwen3-1-7b-q4-k-m") {
+      if (
+        req.method === "GET" &&
+        streamId &&
+        LOCAL_MODELS.some((entry) => entry.id === modelId && isTextChat(entry.runtime))
+      ) {
         const initial = jobs.get(streamId);
         if (!initial) return reply({ error: "任务不存在或结果已过期" }, 404);
         const listeners = subscribers.get(streamId) ?? new Set<(job: Job) => void>();
@@ -334,7 +339,7 @@ async function runService() {
     });
   }
   const cuda =
-    (model.runtime === "moss" || model.runtime === "galtransl" || model.runtime === "qwen-chat") &&
+    (model.runtime === "moss" || model.runtime === "galtransl" || isTextChat(model.runtime)) &&
     (managed ? providerOrFirstArg === "cuda" : mode === "--cuda");
   const provider = mode === "--dml" || (managed && providerOrFirstArg === "dml") ? "dml" : "cpu";
   const external =
@@ -388,11 +393,12 @@ async function runService() {
   const runtime = external
     ? undefined
     : (moss ??
-      (model.runtime === "qwen-chat"
+      (isTextChat(model.runtime)
         ? await (await import("./qwen-chat.ts")).createQwenChat(
             join(directory, weight.name),
             cuda,
             profile.threads,
+            model.runtime === "lfm-chat" ? "lfm" : "qwen",
           )
         : model.runtime === "galtransl"
           ? await (await import("./galtransl.ts")).createTranslator(

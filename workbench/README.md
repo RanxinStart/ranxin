@@ -129,6 +129,8 @@ Windows 桌面版的主窗口有焦点且切换器有可选目标时，按 Alt+T
 
 Qwen3 1.7B 使用 Bun 和已有本机 llama.cpp 绑定运行，支持 CPU 和 CUDA，不需要另外启动推理服务。工作流支持流式显示和思考模式开关；思考模式会消耗输出 token，思考内容和最终回答分开显示。对话上下文仅保留在当前窗口，可通过「新对话」清空；关闭或切换模型会清空，历史只保留最终回答。输入与历史合计限 3072 token，思考和回复共用最多 1023 个输出 token。接口除 `text/plain` 单次输入外，也接受 `application/json`，格式为 `{"thinking":true,"messages":[{"role":"user","content":"你好"}]}`；`thinking` 缺省为 false，多轮消息必须从 user 开始并在 user 与 assistant 间交替，以 user 结尾。提交任务后可通过 `GET /workflow/jobs/{id}/events` 订阅 SSE 实时快照，断线后可重新订阅或查询任务；完成结果的 `response` 是回复文本，思考模式另外提供 `thinking`。
 
+LFM3 1.7B 是独立登记的文本对话模型，使用自己的权重和 23635 端口，沿用上述 Bun 本机推理、流式、思考开关及窗口上下文方式。官方模型卡提示关闭思考后仍可能偶尔生成思考内容。其 [LFM Open License 1.0](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/blob/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LICENSE) 对超过年收入门槛的商业使用有限制；权重版本和 SHA-256 固定在模型清单中。
+
 在桌面「更多 App」打开「本地模型」。右上角齿轮直达模型目录设置。默认目录为仓库根目录下的 `.local/local-models`，一键下载默认按 `<模型 ID>` 存放。目录结构可直接识别，权重旁无需标记文件。
 
 - 在仓库根目录运行 `bun install --frozen-lockfile` 安装运行依赖。内置 WD Tagger 通过 Bun 加载 ONNX Runtime 和 Sharp，无需 Python。运行时保持模型会话供队列复用。默认使用 CPU，Windows 可选择 DirectML。

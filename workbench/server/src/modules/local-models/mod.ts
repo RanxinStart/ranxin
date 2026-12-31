@@ -211,7 +211,8 @@ export function localModelRoutes(
               body.provider !==
                 (model.runtime === "galtransl" ||
                 model.runtime === "moss" ||
-                model.runtime === "qwen-chat"
+                model.runtime === "qwen-chat" ||
+                model.runtime === "lfm-chat"
                   ? "cuda"
                   : "dml")
             ) {

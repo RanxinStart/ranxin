@@ -7,7 +7,7 @@ export type LocalModel = {
   purpose: string;
   source: string;
   revision: string;
-  runtime: "wd-tagger" | "galtransl" | "moss" | "external" | "research" | "qwen-chat";
+  runtime: "wd-tagger" | "galtransl" | "moss" | "external" | "research" | "qwen-chat" | "lfm-chat";
   translationProfile?: "galtransl-v4" | "sakura-v2-beta1";
   inputTypes: readonly string[];
   license: string;
@@ -53,6 +53,10 @@ const mossFiles = [
     "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-win-cuda12-x64.zip"
   }
 ] as const;
+
+export function isTextChat(runtime: LocalModel["runtime"]) {
+  return runtime === "qwen-chat" || runtime === "lfm-chat";
+}
 
 export const LOCAL_MODELS: readonly LocalModel[] = [
   {
@@ -144,6 +148,19 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
     port: LOCAL_MODEL_PORTS.qwen3_17b,
     files: [{ name: "Qwen3-1.7B-Q4_K_M.gguf", size: "1.28 GB", bytes: 1_282_439_264, sha256: "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5" }],
   },
+  {
+    id: "lfm3-1-7b-q4-k-m",
+    name: "LFM3 1.7B Q4_K_M",
+    purpose: "中文及多语言文本对话、摘要和改写，支持流式输出和思考模式。",
+    source: "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF",
+    revision: "cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
+    runtime: "lfm-chat",
+    inputTypes: ["text/plain", "application/json"],
+    license: "LFM Open License 1.0（商业使用受年收入门槛限制）",
+    resourceEstimate: "Q4 权重 1.10 GB；估算短上下文需约 3–4 GB 空闲内存，具体占用和耗电待本机实测。支持 CPU 和 CUDA。",
+    port: LOCAL_MODEL_PORTS.lfm3_17b,
+    files: [{ name: "LFM3-1.7B-Q4_K_M.gguf", size: "1.10 GB", bytes: 1_099_627_808, sha256: "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4" }],
+  },
 ];
 
 export type ModelDownload = {
@@ -199,7 +216,7 @@ export type ModelWorkflowDefinition = ReturnType<typeof describeModelWorkflow>;
 export function describeModelWorkflow(id: string, inputTypes: readonly string[], chineseTags: boolean, canvasEnabled = id === "moss-image-sft") {
   const painting = id === "moss-image-sft";
   const translation = LOCAL_MODELS.some(model=>model.id===id && model.runtime==="galtransl");
-  const chat = LOCAL_MODELS.some(model=>model.id===id && model.runtime==="qwen-chat");
+  const chat = LOCAL_MODELS.some(model=>model.id===id && isTextChat(model.runtime));
   return {
     id,
     version: 1,
