@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { folderDragPage, folderPagination } from "../src/components/desktop/folderPagination";
+import {
+  folderDragPage,
+  folderPagination,
+  folderWheelStep,
+} from "../src/components/desktop/folderPagination";
 
 test("更多 App 整整一页不为分页栏预留空间", () => {
   expect(folderPagination(19, 630, 458)).toEqual({
@@ -43,4 +47,24 @@ test("拖动左右切页、小距离回弹、首尾不越界", () => {
   expect(folderDragPage(1, -20, 630, 3)).toBe(1);
   expect(folderDragPage(0, 100, 630, 3)).toBe(0);
   expect(folderDragPage(2, -100, 630, 3)).toBe(2);
+});
+
+test("滚轮翻页按方向响应并过滤同一连续手势的惯性", () => {
+  const first = folderWheelStep(undefined, 120, 0, 0);
+  expect(first.step).toBe(1);
+  const tail = folderWheelStep(first.gesture, 90, 0, 100);
+  expect(tail.step).toBe(0);
+  const later = folderWheelStep(tail.gesture, -120, 0, 330);
+  expect(later.step).toBe(-1);
+});
+
+test("精准滚轮小位移累加并支持行和页单位", () => {
+  const first = folderWheelStep(undefined, 12, 0, 0);
+  expect(first.step).toBe(0);
+  const second = folderWheelStep(first.gesture, 15, 0, 50);
+  expect(second.step).toBe(0);
+  expect(folderWheelStep(second.gesture, 12, 0, 100).step).toBe(1);
+  expect(folderWheelStep(undefined, -1, 1, 0).step).toBe(-1);
+  expect(folderWheelStep(undefined, 1, 2, 0).step).toBe(1);
+  expect(folderWheelStep(first.gesture, 27, 0, 300).step).toBe(0);
 });

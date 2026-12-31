@@ -33,3 +33,21 @@ export function folderDragPage(
   const step = Math.abs(displacement) >= threshold ? -Math.sign(displacement) : 0;
   return Math.max(0, Math.min(pageCount - 1, start + step));
 }
+
+// 滚轮的一次连续输入最多翻一页；触控板惯性尾部不重复触发。
+export type FolderWheelGesture = { lastAt: number; distance: number; handled: boolean };
+
+export function folderWheelStep(
+  previous: FolderWheelGesture | undefined,
+  delta: number,
+  mode: number,
+  now: number,
+) {
+  const gesture =
+    previous && now - previous.lastAt < 220
+      ? previous
+      : { lastAt: now, distance: 0, handled: false };
+  const distance = gesture.distance + delta * (mode === 1 ? 40 : mode === 2 ? 120 : 1);
+  const step = !gesture.handled && Math.abs(distance) >= 36 ? Math.sign(distance) : 0;
+  return { gesture: { lastAt: now, distance, handled: gesture.handled || step !== 0 }, step };
+}

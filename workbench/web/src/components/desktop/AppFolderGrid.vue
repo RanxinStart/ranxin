@@ -6,7 +6,12 @@ import { RouterLink } from "vue-router";
 import AppFolderItemMenu from "./AppFolderItemMenu.vue";
 import AppIcon from "./AppIcon.vue";
 import type { DesktopApp } from "./desktopApps";
-import { folderDragPage, folderPagination } from "./folderPagination";
+import {
+  type FolderWheelGesture,
+  folderDragPage,
+  folderPagination,
+  folderWheelStep,
+} from "./folderPagination";
 
 // 只按调用方给出的顺序分页，条目身份和启动目标均使用 App 路径。
 type FolderItem = DesktopApp & {
@@ -36,6 +41,30 @@ const pages = computed(() =>
 );
 const page = ref(0);
 const motion = usePreferredReducedMotion();
+let wheelGesture: FolderWheelGesture | undefined;
+function wheelPage(event: WheelEvent) {
+  if (
+    pages.value.length < 2 ||
+    dragging.value ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !event.deltaY ||
+    Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+  )
+    return;
+  event.preventDefault();
+  const { gesture, step } = folderWheelStep(
+    wheelGesture,
+    event.deltaY,
+    event.deltaMode,
+    event.timeStamp,
+  );
+  wheelGesture = gesture;
+  if (step) move(Math.max(0, Math.min(pages.value.length - 1, page.value + step)));
+}
+useEventListener(strip, "wheel", wheelPage, { passive: false });
 function move(index: number) {
   const el = strip.value;
   if (!el || index < 0 || index >= pages.value.length) return;
@@ -54,6 +83,7 @@ function syncPage() {
 }
 watch([() => props.items, capacity], () => {
   finishDrag(undefined, true);
+  wheelGesture = undefined;
   page.value = 0;
   if (strip.value) strip.value.scrollLeft = 0;
 });
