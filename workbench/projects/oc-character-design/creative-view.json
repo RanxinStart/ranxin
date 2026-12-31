@@ -55,6 +55,12 @@
       "parentId": "works"
     },
     {
+      "id": "game-wallpaper",
+      "title": "游戏题材壁纸",
+      "description": "原创游戏风格服装与场景壁纸，不改变人物主设。",
+      "parentId": "works"
+    },
+    {
       "id": "sources",
       "title": "用户原图与来源记录",
       "description": "原图只在已注明的用途内取证。"
@@ -489,6 +495,82 @@
     {
       "artifactId": "a-05170697-5db8-4ec1-ab49-b3ba272b1932",
       "groupId": "training-index"
+    },
+    {
+      "artifactId": "a-03c9a6d8-69bc-451d-9ecb-dcfbcd828bc7",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-4792c1df-121f-4232-ae18-5aa8d2fbf5bc",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-8370c1ac-5c24-442d-88e3-55c7a0bee00c",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-c1407670-76db-4743-b66c-60c63fc8680f",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-8a1c68e0-6b2d-4847-845b-8657a1d35017",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-b70dbb5a-6db5-4d45-b5f1-cfd77923c8ae",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-a8956cc9-3b21-41cc-9bdd-843b52f8e20b",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-bb8814ea-e64b-49ee-adf5-c583ef20497b",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-e0757026-a51e-4ff0-a9e0-5175d4d43a3b",
+      "groupId": "wallpaper"
+    },
+    {
+      "artifactId": "a-64189fef-4687-42fc-891f-25093faf2883",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-e8238eb2-edb7-4a40-ae12-6ca319697ad0",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-b35e9114-a8f6-4730-8375-6756324be56a",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-5d119a20-ce64-46b0-b037-f2ea44350573",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-241d3e37-5d15-41d6-a6c7-d41e54a60117",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-39ac6456-b77b-47b1-a009-5115805e7e91",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-6c51dc9f-0676-43e8-b170-116e1a1504c8",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-31ae4dc5-94d7-443b-8d09-8caac847b682",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-964a4fe0-8d0d-40d0-bab4-eafd7b4483dd",
+      "groupId": "game-wallpaper"
+    },
+    {
+      "artifactId": "a-e0d44c4f-e2ce-4a6d-be89-bb39d0bfb2bb",
+      "groupId": "game-wallpaper"
     }
   ],
   "highlights": [

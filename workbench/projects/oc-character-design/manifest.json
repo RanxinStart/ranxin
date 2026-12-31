@@ -4,7 +4,7 @@
   "title": "OC 角色设定",
   "status": "draft",
   "createdAt": "2026-11-06T15:43:29.449Z",
-  "updatedAt": "2026-12-30T04:14:59.292Z",
+  "updatedAt": "2026-12-31T06:59:10.244Z",
   "artifacts": [
     {
       "id": "a-48043248-4f6a-4c6a-8f33-9db02e28556b",
@@ -1028,6 +1028,116 @@
       "updatedAt": "2026-12-30T04:14:59.291Z",
       "sha256": "5fadf050305e3011077f2996f000ac61079f96b43d8ffef2ef09073145c274c5",
       "bytes": 7819
+    },
+    {
+      "id": "a-64189fef-4687-42fc-891f-25093faf2883",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-星海领航员-游戏场景壁纸.png",
+      "title": "雾枝-星海领航员-游戏场景壁纸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:53:21.532Z",
+      "sha256": "a651c4d4c9041744f4814af5a1013fe115f27aaad0de4754d0b378da18c9256f",
+      "bytes": 2447413
+    },
+    {
+      "id": "a-e8238eb2-edb7-4a40-ae12-6ca319697ad0",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-星霜守卫-游戏场景壁纸.png",
+      "title": "雾枝-星霜守卫-游戏场景壁纸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:53:22.105Z",
+      "sha256": "4421662101fc34fc74b5fc0cbcbb0a762598005182ecd8a6bab8fd5ce2b9e30d",
+      "bytes": 2516660
+    },
+    {
+      "id": "a-b35e9114-a8f6-4730-8375-6756324be56a",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-森境游侠-游戏场景壁纸.png",
+      "title": "雾枝-森境游侠-游戏场景壁纸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:53:26.347Z",
+      "sha256": "0ec606f74b0a32c945923cff4bf33a249d00a8aa16e2f04f89ae76a715145c40",
+      "bytes": 3062856
+    },
+    {
+      "id": "a-5d119a20-ce64-46b0-b037-f2ea44350573",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-天穹侦察-游戏场景壁纸.png",
+      "title": "雾枝-天穹侦察-游戏场景壁纸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:53:26.954Z",
+      "sha256": "7572f84860091508d39ab1ade9326f7b7b2de562b202159605a576e25fe4d97c",
+      "bytes": 2474488
+    },
+    {
+      "id": "a-241d3e37-5d15-41d6-a6c7-d41e54a60117",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-遗迹术师-游戏场景壁纸.png",
+      "title": "雾枝-遗迹术师-游戏场景壁纸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:53:27.551Z",
+      "sha256": "07f8364d176d2c9cd1f89b0d5612afb9812d1f1532fb051557f34db6badd63d8",
+      "bytes": 3051965
+    },
+    {
+      "id": "a-39ac6456-b77b-47b1-a009-5115805e7e91",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-夜雨特工-设施潜入.png",
+      "title": "雾枝-夜雨特工-设施潜入.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:57:53.846Z",
+      "sha256": "851b15905fed5dcdf5a01835b1c404274b64d58a417e86c01cc5550b9444ee8b",
+      "bytes": 2695219
+    },
+    {
+      "id": "a-6c51dc9f-0676-43e8-b170-116e1a1504c8",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-枪火交战-断桥掩体.png",
+      "title": "雾枝-枪火交战-断桥掩体.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:58:08.875Z",
+      "sha256": "3012cf0280fdc1d94e2b916ff9cea35a26159471a050e74d1e55ecb69f0bb620",
+      "bytes": 2597894
+    },
+    {
+      "id": "a-31ae4dc5-94d7-443b-8d09-8caac847b682",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-管道追逐-工业深渊.png",
+      "title": "雾枝-管道追逐-工业深渊.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:58:26.571Z",
+      "sha256": "fe726510b864cc1acddbe31853094328cb081c533db52bee5d61e1f170ae65c9",
+      "bytes": 2650070
+    },
+    {
+      "id": "a-964a4fe0-8d0d-40d0-bab4-eafd7b4483dd",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-恶魔之城-赤月决战.png",
+      "title": "雾枝-恶魔之城-赤月决战.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:58:39.229Z",
+      "sha256": "b4b3b81d9b4c034f1801a7f893caa22033043976c7e64c06b542464dc282bb67",
+      "bytes": 2908828
+    },
+    {
+      "id": "a-e0d44c4f-e2ce-4a6d-be89-bb39d0bfb2bb",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-失联之后-雨夜残骸.png",
+      "title": "雾枝-失联之后-雨夜残骸.png",
+      "note": "",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T06:59:10.241Z",
+      "sha256": "d3ada51106138dcea0fb659bd8b9434006a231c80a20918fa9372f1bc9824c02",
+      "bytes": 2764708
     }
   ],
   "events": [
@@ -9746,6 +9856,96 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "5fadf050305e3011077f2996f000ac61079f96b43d8ffef2ef09073145c274c5"
+    },
+    {
+      "at": "2026-12-31T06:53:21.535Z",
+      "action": "artifact-registered",
+      "artifactId": "a-64189fef-4687-42fc-891f-25093faf2883",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-星海领航员-游戏场景壁纸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "a651c4d4c9041744f4814af5a1013fe115f27aaad0de4754d0b378da18c9256f"
+    },
+    {
+      "at": "2026-12-31T06:53:22.108Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e8238eb2-edb7-4a40-ae12-6ca319697ad0",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-星霜守卫-游戏场景壁纸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "4421662101fc34fc74b5fc0cbcbb0a762598005182ecd8a6bab8fd5ce2b9e30d"
+    },
+    {
+      "at": "2026-12-31T06:53:26.351Z",
+      "action": "artifact-registered",
+      "artifactId": "a-b35e9114-a8f6-4730-8375-6756324be56a",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-森境游侠-游戏场景壁纸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "0ec606f74b0a32c945923cff4bf33a249d00a8aa16e2f04f89ae76a715145c40"
+    },
+    {
+      "at": "2026-12-31T06:53:26.956Z",
+      "action": "artifact-registered",
+      "artifactId": "a-5d119a20-ce64-46b0-b037-f2ea44350573",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-天穹侦察-游戏场景壁纸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "7572f84860091508d39ab1ade9326f7b7b2de562b202159605a576e25fe4d97c"
+    },
+    {
+      "at": "2026-12-31T06:53:27.554Z",
+      "action": "artifact-registered",
+      "artifactId": "a-241d3e37-5d15-41d6-a6c7-d41e54a60117",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-遗迹术师-游戏场景壁纸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "07f8364d176d2c9cd1f89b0d5612afb9812d1f1532fb051557f34db6badd63d8"
+    },
+    {
+      "at": "2026-12-31T06:57:53.848Z",
+      "action": "artifact-registered",
+      "artifactId": "a-39ac6456-b77b-47b1-a009-5115805e7e91",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-夜雨特工-设施潜入.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "851b15905fed5dcdf5a01835b1c404274b64d58a417e86c01cc5550b9444ee8b"
+    },
+    {
+      "at": "2026-12-31T06:58:08.879Z",
+      "action": "artifact-registered",
+      "artifactId": "a-6c51dc9f-0676-43e8-b170-116e1a1504c8",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-枪火交战-断桥掩体.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "3012cf0280fdc1d94e2b916ff9cea35a26159471a050e74d1e55ecb69f0bb620"
+    },
+    {
+      "at": "2026-12-31T06:58:26.574Z",
+      "action": "artifact-registered",
+      "artifactId": "a-31ae4dc5-94d7-443b-8d09-8caac847b682",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-管道追逐-工业深渊.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "fe726510b864cc1acddbe31853094328cb081c533db52bee5d61e1f170ae65c9"
+    },
+    {
+      "at": "2026-12-31T06:58:39.232Z",
+      "action": "artifact-registered",
+      "artifactId": "a-964a4fe0-8d0d-40d0-bab4-eafd7b4483dd",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-恶魔之城-赤月决战.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "b4b3b81d9b4c034f1801a7f893caa22033043976c7e64c06b542464dc282bb67"
+    },
+    {
+      "at": "2026-12-31T06:59:10.243Z",
+      "action": "artifact-registered",
+      "artifactId": "a-e0d44c4f-e2ce-4a6d-be89-bb39d0bfb2bb",
+      "path": "images/独立作品/游戏题材壁纸/雾枝-失联之后-雨夜残骸.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "d3ada51106138dcea0fb659bd8b9434006a231c80a20918fa9372f1bc9824c02"
     }
   ]
 }
