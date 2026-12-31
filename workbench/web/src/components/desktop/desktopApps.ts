@@ -4,6 +4,7 @@ import {
   Blend,
   Blocks,
   BookImage,
+  Bookmark,
   BookOpen,
   Bot,
   Brush,
@@ -113,6 +114,13 @@ export const desktopApps = [
     colors: "from-[#c65ca8] to-[#833776]",
     compactSize: { w: 760, h: 520 },
   },
+  {
+    path: "/reference-cases",
+    label: "我想要这个",
+    icon: Bookmark,
+    colors: "from-[#eeaa45] to-[#c05e27]",
+    compactSize: { w: 720, h: 500 },
+  },
   { path: "/studio", label: "创作空间", icon: FolderOpen, colors: "from-[#de93be] to-[#a45282]" },
   {
     path: "/rules",
@@ -203,6 +211,7 @@ export const groups = [
       "/automation",
       "/skill-library",
       "/component-lab",
+      "/reference-cases",
     ],
   },
   {

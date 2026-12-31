@@ -21,6 +21,7 @@ const appPaths = new Set([
   "/skill-library",
   "/automation",
   "/component-lab",
+  "/reference-cases",
 ]);
 
 function pins(value: string): boolean {

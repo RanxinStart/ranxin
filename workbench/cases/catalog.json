@@ -1,0 +1,141 @@
+[
+  {
+    "id": "stable-tool-layout",
+    "title": "工具工作区 · 稳定布局",
+    "category": "布局",
+    "summary": "Tools 图片混淆器：把预览和操作区明确分开，复杂搜索、候选和精修过程中不让整个界面跳动。",
+    "sources": [
+      "apps/ranxin-tools/web/src/tools/GilbertObfuscator/GilbertObfuscatorTool.vue",
+      "apps/ranxin-tools/web/src/tools/GilbertObfuscator/components/ScreenshotResultsWorkspace.vue"
+    ],
+    "qualities": [
+      "主预览区占满剩余空间，参数、候选和精修固定于侧面区域。",
+      "加载、无数据、搜索和结果切换保留区域结构，局部滚动而非全局变形。",
+      "不同窗口宽度按容器调整，不改变功能的主次关系。"
+    ],
+    "render": {
+      "kind": "demo",
+      "demo": "layout"
+    },
+    "tags": [
+      "稳定布局",
+      "双栏",
+      "固定操作区"
+    ]
+  },
+  {
+    "id": "automation-run-workspace",
+    "title": "自动化脚本 · 执行与结果",
+    "category": "交互",
+    "summary": "自动化操作台：执行过程与最终结果各自明确，步骤展开、实时反馈与结果切换保持易读。",
+    "sources": [
+      "workbench/web/src/views/AutomationView.vue",
+      "workbench/web/src/components/automation/AutomationTerminal.vue",
+      "workbench/web/src/components/automation/AutomationRunPanel.vue"
+    ],
+    "qualities": [
+      "执行进度按阶段分组，当前阶段自动展开，允许手动收起查看。",
+      "执行和结果采用分段切换，完成后切换到结果，支持复制单条和全部结果。",
+      "不同状态只改变对应区域，保留明确的运行、停止和查看入口。"
+    ],
+    "preview": "/automation",
+    "render": {
+      "kind": "demo",
+      "demo": "automation"
+    },
+    "tags": [
+      "手风琴",
+      "日志",
+      "分段切换"
+    ]
+  },
+  {
+    "id": "button-drag-adjust",
+    "title": "点拖按钮 · 原位展开调整",
+    "category": "交互",
+    "summary": "将短按钮和连续或离散调整合为紧凑控件，平时不占据滑轨空间。",
+    "sources": [
+      "workbench/web/src/components/ui/ButtonDragAdjust.vue",
+      "workbench/web/src/components/lab/ButtonDragAdjustExample.vue"
+    ],
+    "qualities": [
+      "静止时维持与其它按钮一致的体态，按住拖动时原位展开。",
+      "松手确认档位并收起，选中标记清晰；尊重取消和键盘操作。",
+      "优先复用现有共享组件，按目标业务配置档位而不是重写交互。"
+    ],
+    "preview": "/component-lab",
+    "render": {
+      "kind": "demo",
+      "demo": "button-drag"
+    },
+    "tags": [
+      "拖动",
+      "按钮",
+      "离散选项"
+    ]
+  },
+  {
+    "id": "node-link-canvas",
+    "title": "节点图 · 可探索的关系",
+    "category": "组件",
+    "summary": "组件实验室的统一 NodeLink，以可拖拽、缩放的画布展示真实关系及末级分组。",
+    "sources": [
+      "workbench/web/src/components/ui/NodeLinkCanvas.vue",
+      "workbench/web/src/components/ui/NodeLinkGroup.vue",
+      "workbench/web/src/components/ui/NodeLinkCard.vue",
+      "workbench/web/src/components/lab/NodeLinkTreeExample.vue"
+    ],
+    "qualities": [
+      "节点与关系按实际数据生成，聚焦详情不改变当前视口。",
+      "末级同属节点自动分组，2–3 个纵排、4 个起近方网格。",
+      "复用既有画布和节点组件，保留拖拽缩放及外部定位入口。"
+    ],
+    "preview": "/component-lab",
+    "render": {
+      "kind": "demo",
+      "demo": "node-link"
+    },
+    "tags": [
+      "节点图",
+      "拓扑",
+      "展开",
+      "缩放"
+    ]
+  },
+  {
+    "id": "hand-drawn-chibi",
+    "title": "手绘 Q 版 · 圆润粗线条",
+    "category": "画风参考",
+    "summary": "原有手绘风透明表情包的真实画风参考与生成结果。",
+    "sources": [
+      "workbench/projects/elysia-chibi-stickers-20261101/brief.md"
+    ],
+    "qualities": [
+      "粗线条、圆润眼型与矮身比例，轮廓简洁。",
+      "低饱和平涂与淡腮红，减少细碎光影。",
+      "保留手绘感，但不限制表情、角色或服装。"
+    ],
+    "tags": [
+      "Q版",
+      "手绘",
+      "粗描边",
+      "平涂",
+      "低饱和"
+    ],
+    "render": {
+      "kind": "images",
+      "images": [
+        {
+          "projectId": "elysia-chibi-stickers-20261101",
+          "path": "attachments/雾枝-手绘风透明/画风参考.png",
+          "alt": "用户保存的原始画风参考"
+        },
+        {
+          "projectId": "elysia-chibi-stickers-20261101",
+          "path": "images/雾枝-手绘风透明/雾枝-16张裁后总览.png",
+          "alt": "按参考生成的表情包总览"
+        }
+      ]
+    }
+  }
+]

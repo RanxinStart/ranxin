@@ -12,6 +12,11 @@ import WorkbenchView from "@/views/WorkbenchView.vue";
 
 const routes: RouteRecordRaw[] = [
   {
+    path: "/reference-cases",
+    name: "referenceCases",
+    component: () => import("@/views/ReferenceCasesView.vue"),
+  },
+  {
     path: "/skill-library",
     name: "skillLibrary",
     component: () => import("@/views/SkillLibraryView.vue"),

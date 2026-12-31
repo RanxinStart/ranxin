@@ -28,6 +28,7 @@ import { preferenceRoutes } from "./modules/preferences/mod.ts";
 import { promptTemplateRoutes } from "./modules/preferences/prompt-templates.ts";
 import { projectRoutes } from "./modules/projects/mod.ts";
 import type { RecycleFile } from "./modules/projects/recycle.ts";
+import { referenceCaseRoutes } from "./modules/reference-cases/mod.ts";
 import { registryRoutes } from "./modules/registry/mod.ts";
 import { ruleRoutes } from "./modules/rules/mod.ts";
 import { snapshotRoutes } from "./modules/snapshots/mod.ts";
@@ -124,6 +125,7 @@ function routesOf(
     },
     ...mapRoutes(config),
     ...localSkillRoutes(config.root),
+    ...referenceCaseRoutes(config.root),
     ...localSkillSyncRoutes(config.root, signal, undefined, undefined, worker?.trackBusy),
     ...gitRoutes(config),
     ...jobsRoutes(config, signal, worker?.trackBusy),
