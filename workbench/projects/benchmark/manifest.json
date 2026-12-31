@@ -4,7 +4,7 @@
   "title": "基准测试",
   "status": "draft",
   "createdAt": "2026-11-13T12:29:59.252Z",
-  "updatedAt": "2026-12-29T12:56:45.531Z",
+  "updatedAt": "2026-12-31T10:22:23.729Z",
   "artifacts": [
     {
       "id": "a-4ea349fb-4116-4134-a4e2-b062976c1a15",
@@ -368,6 +368,50 @@
       "updatedAt": "2026-12-29T12:56:45.530Z",
       "sha256": "733772ed8513e7119fbc25d08966ab2e3137747a0f5f2e7a32148cb322836613",
       "bytes": 1036489
+    },
+    {
+      "id": "a-9851b696-48d6-4846-b543-1cd4e4daf9c7",
+      "path": "images/九块入框/九块入框-高难-Codex-GPT-6.png",
+      "title": "九块入框 · 高难",
+      "note": "来源：Codex GPT-6，用户提供实物图与规则。基准难题题面，高难。仅提供同尺度拼片和空框图片，无操作工具。同题分档，非独立作答样本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T10:22:22.010Z",
+      "sha256": "ea5c152af76a0d95a05920fb7c409b74c594cdee643dde3358a53c0ef5332d71",
+      "bytes": 306513
+    },
+    {
+      "id": "a-1e358a84-05b5-411a-b4d8-310274984215",
+      "path": "images/九块入框/九块入框-中难-Codex-GPT-6.svg",
+      "title": "九块入框 · 中难",
+      "note": "来源：Codex GPT-6，用户提供实物图与规则。基准难题题面，中难。提供可操作的 SVG，无解题提示。同题分档，非独立作答样本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T10:22:22.549Z",
+      "sha256": "1bc6d708fe97ce439dd19b82032d33ded49b77f89304e10d142440380f1f1666",
+      "bytes": 11292
+    },
+    {
+      "id": "a-36885eb3-4478-4784-bb4b-cb16d15cc452",
+      "path": "images/九块入框/九块入框-低难-Codex-GPT-6.svg",
+      "title": "九块入框 · 低难",
+      "note": "来源：Codex GPT-6，用户提供实物图与规则。基准难题题面，低难。提示 9 号斜放，其余八块横平竖直。同题分档，非独立作答样本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T10:22:23.145Z",
+      "sha256": "c5188e49f0fc1f4ab1a704829dccb5bc70dc575364b9b6a507b0763d7062b20f",
+      "bytes": 11436
+    },
+    {
+      "id": "a-1e0abdfa-27b3-4822-a2aa-f511aff7df3c",
+      "path": "images/九块入框/九块入框-容易-Codex-GPT-6.svg",
+      "title": "九块入框 · 容易",
+      "note": "来源：Codex GPT-6，用户提供实物图与规则。基准难题题面，容易。预放并固定 4、7、9 号，六块待拼。同题分档，非独立作答样本。",
+      "status": "draft",
+      "storage": "saved",
+      "updatedAt": "2026-12-31T10:22:23.728Z",
+      "sha256": "f6858aa2b3ac749b6a514d658a05dce1e390d483c78d975f1632de7fcdbf544e",
+      "bytes": 11016
     }
   ],
   "events": [
@@ -1162,6 +1206,42 @@
       "storage": "saved",
       "status": "draft",
       "sha256": "733772ed8513e7119fbc25d08966ab2e3137747a0f5f2e7a32148cb322836613"
+    },
+    {
+      "at": "2026-12-31T10:22:22.011Z",
+      "action": "artifact-registered",
+      "artifactId": "a-9851b696-48d6-4846-b543-1cd4e4daf9c7",
+      "path": "images/九块入框/九块入框-高难-Codex-GPT-6.png",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "ea5c152af76a0d95a05920fb7c409b74c594cdee643dde3358a53c0ef5332d71"
+    },
+    {
+      "at": "2026-12-31T10:22:22.549Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1e358a84-05b5-411a-b4d8-310274984215",
+      "path": "images/九块入框/九块入框-中难-Codex-GPT-6.svg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "1bc6d708fe97ce439dd19b82032d33ded49b77f89304e10d142440380f1f1666"
+    },
+    {
+      "at": "2026-12-31T10:22:23.146Z",
+      "action": "artifact-registered",
+      "artifactId": "a-36885eb3-4478-4784-bb4b-cb16d15cc452",
+      "path": "images/九块入框/九块入框-低难-Codex-GPT-6.svg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "c5188e49f0fc1f4ab1a704829dccb5bc70dc575364b9b6a507b0763d7062b20f"
+    },
+    {
+      "at": "2026-12-31T10:22:23.729Z",
+      "action": "artifact-registered",
+      "artifactId": "a-1e0abdfa-27b3-4822-a2aa-f511aff7df3c",
+      "path": "images/九块入框/九块入框-容易-Codex-GPT-6.svg",
+      "storage": "saved",
+      "status": "draft",
+      "sha256": "f6858aa2b3ac749b6a514d658a05dce1e390d483c78d975f1632de7fcdbf544e"
     }
   ]
 }

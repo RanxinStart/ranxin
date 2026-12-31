@@ -3,6 +3,17 @@
   "summary": "先选提示词题目，再打开同题的各份结果。题目说明为摘要，原文缺失时沿用登记题名。可按来源、作品名搜索，或按 HTML 和 SVG 筛选。",
   "groups": [
     {
+      "id": "benchmark-puzzles",
+      "title": "基准难题",
+      "description": "按题目选择挑战难度。"
+    },
+    {
+      "id": "nine-tiles",
+      "parentId": "benchmark-puzzles",
+      "title": "九块入框",
+      "description": "将九块拼片放进宽 9.2 格、高 6.2 格的内框。可自由移动、旋转和翻面，拼片不能重叠。"
+    },
+    {
       "id": "free-diorama",
       "title": "自由3D底座",
       "description": "在正方形底座上自由构思一座可环绕观察的三维微缩世界。各结果的视角规则和灵感来源见作品说明。"
@@ -59,6 +70,30 @@
     }
   ],
   "resources": [
+    {
+      "artifactId": "a-9851b696-48d6-4846-b543-1cd4e4daf9c7",
+      "groupId": "nine-tiles",
+      "title": "九块入框 · 高难",
+      "description": "仅提供同尺度拼片和空框图片，无操作工具。"
+    },
+    {
+      "artifactId": "a-1e358a84-05b5-411a-b4d8-310274984215",
+      "groupId": "nine-tiles",
+      "title": "九块入框 · 中难",
+      "description": "提供可操作的 SVG，无解题提示。 在浏览器中单独打开 SVG 可操作。"
+    },
+    {
+      "artifactId": "a-36885eb3-4478-4784-bb4b-cb16d15cc452",
+      "groupId": "nine-tiles",
+      "title": "九块入框 · 低难",
+      "description": "提示 9 号斜放，其余八块横平竖直。 在浏览器中单独打开 SVG 可操作。"
+    },
+    {
+      "artifactId": "a-1e0abdfa-27b3-4822-a2aa-f511aff7df3c",
+      "groupId": "nine-tiles",
+      "title": "九块入框 · 容易",
+      "description": "预放并固定 4、7、9 号，六块待拼。 在浏览器中单独打开 SVG 可操作。"
+    },
     {
       "artifactId": "a-467803b2-7f6a-4ea8-ae39-dd49387557cb",
       "groupId": "free-diorama",
