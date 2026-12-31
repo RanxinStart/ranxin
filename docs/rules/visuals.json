@@ -6115,7 +6115,7 @@
   "workbench-local": {
     "kind": "local",
     "intro": "工程从登记入口进入。创作项目独立组织资料与版本，工作台提供大屏概览、检索、预览和确认式删除。",
-    "reviewedSourceHash": "2a84e373299a80d106357c9914f46dbe5d792021a32e2337b2ab1637b4d02e7e",
+    "reviewedSourceHash": "bf231d96babecb78902cb842153b47882108642efe18e65635c0ef64ca15f0b6",
     "sections": [
       {
         "id": "workspace",
@@ -6124,7 +6124,7 @@
         "items": [
           {
             "title": "首页",
-            "body": "从 /registry 找登记项目，从 /studio 进入创作空间；一般管理操作复制给 AI，创作资源确认式删除例外。"
+            "body": "从 /registry 找登记项目，从 /studio 进入创作空间；一般管理操作复制给 AI，创作资源确认式删除、用户确认 Git 推送等登记例外。"
           },
           {
             "title": "查看关系",
@@ -7942,7 +7942,7 @@
           },
           {
             "title": "实际操作",
-            "body": "严格按用户授权范围；脚本由用户点击运行或停止。"
+            "body": "严格按用户授权范围；脚本由用户点击运行或停止，Git 推送由用户确认实际分支、提交与远端。"
           },
           {
             "title": "复核",
@@ -7979,6 +7979,11 @@
             "when": "本机缓存",
             "action": "使用登记缓存入口",
             "evidence": "只查改目标数据，保留权限边界"
+          },
+          {
+            "when": "Git 变更推送",
+            "action": "单独或全部已配置 remote",
+            "evidence": "只推送当前仓库已提交的同名分支；逐项反馈，不强制、不自动重试"
           }
         ]
       },
@@ -8002,7 +8007,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "e481756a18a064ae4f54fae1f621f84b275d4f79cf17d8ac71ea7971bd15f5cf"
+    "reviewedSourceHash": "87ae736984ec616ed42b5e3723b92618f6af261601f1e80421becb64d899a003"
   },
   "workbench-development": {
     "kind": "reference",
@@ -8021,7 +8026,7 @@
           {
             "when": "开发与构建",
             "action": "Vite 23601 / Bun 23602，按真实改动选择构建或热更新",
-            "evidence": "原生宿主变更才重编"
+            "evidence": "构建模式刷新按指纹构建并保留旧资源，失败保留原界面；原生宿主变更才重编"
           },
           {
             "when": "用户设置与本地数据",
@@ -8057,7 +8062,7 @@
           {
             "when": "本地模型",
             "action": "读取模型登记、下载校验、运行与工作流",
-            "evidence": "只证明实际运行与输出状态"
+            "evidence": "按登记核验实际模型；Qwen3 与 LFM3 文本对话支持流式、思考开关及窗口内上下文，LFM3 另有开放许可证限制"
           },
           {
             "when": "资源监控",
@@ -8087,7 +8092,7 @@
         ]
       }
     ],
-    "reviewedSourceHash": "25e638b2803164574c510b7a3c34fd214c4fc860674e09e20cb828b87515e567"
+    "reviewedSourceHash": "87dc411c93c00e4b2441372410b9cbc3aa6dc73a5d026a78a10db837a25e6a84"
   },
   "elastic-grid-design": {
     "kind": "design",

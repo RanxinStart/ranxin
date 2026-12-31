@@ -1,4 +1,5 @@
 import type { FileHistory } from "@shared/git-file-history";
+import type { GitPushResult, GitPushState } from "@shared/git-push";
 import { client } from "@/api";
 export interface Delta {
   added: string[];
@@ -64,6 +65,19 @@ export const fileCommitPatch = async (path: string, ref: string, commit: string)
     await client.get<{ lines: string[]; truncated: boolean }>("/git/file-history", {
       params: { path, ref, commit },
     })
+  ).data;
+
+export const gitPushState = async () => (await client.get<GitPushState>("/git/push")).data;
+export const pushGit = async (revision: string, remote: string | null) =>
+  (
+    await client.post<{ results: GitPushResult[] }>(
+      "/git/push",
+      { revision, remote },
+      {
+        headers: { "x-ranxin-action": "git-push" },
+        timeout: 0,
+      },
+    )
   ).data;
 
 export const jobs = async () => (await client.get<Queue>("/jobs")).data;

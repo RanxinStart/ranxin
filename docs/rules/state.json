@@ -62,10 +62,10 @@
       "visualHash": "558dee16f2e3c8f16f302cf1f4908e36d84b45951fd46171d885e23e6342a648"
     },
     "workbench-local": {
-      "currentVersion": "1.54",
+      "currentVersion": "1.56",
       "source": "workbench/AGENTS.md",
-      "sourceHash": "2a84e373299a80d106357c9914f46dbe5d792021a32e2337b2ab1637b4d02e7e",
-      "visualHash": "3ee8a1ca08bc85ebf2ddfeeb9d15fc464ff77e6606ebb04a41d84ec0cc727b2a"
+      "sourceHash": "bf231d96babecb78902cb842153b47882108642efe18e65635c0ef64ca15f0b6",
+      "visualHash": "bbaf3a56dda4b9d4a7f569f43422966ad8ee7351278a602697ee5ab6dda7a618"
     },
     "view-local": {
       "currentVersion": "1.3",
@@ -302,19 +302,19 @@
       "visualHash": "4fff950bdbd92ba842f375e3c4aef4bab70e15097d798cdc967c2f5ade45be15"
     },
     "workbench-ai-management": {
-      "currentVersion": "1.0",
+      "currentVersion": "1.1",
       "source": "workbench/AI-MANAGEMENT.md",
-      "sourceHash": "e481756a18a064ae4f54fae1f621f84b275d4f79cf17d8ac71ea7971bd15f5cf",
-      "visualHash": "a6db19f0f6949d631077e723e15d18def613c41678b95a47a9d8483a509de2c7"
+      "sourceHash": "87ae736984ec616ed42b5e3723b92618f6af261601f1e80421becb64d899a003",
+      "visualHash": "2641566b76c172ef922ea866b02186d19a46df15b7ff88df29c94082ce5369e2"
     },
     "workbench-development": {
-      "currentVersion": "1.3",
+      "currentVersion": "1.4",
       "source": "workbench/README.md",
-      "sourceHash": "25e638b2803164574c510b7a3c34fd214c4fc860674e09e20cb828b87515e567",
-      "visualHash": "2140e904b824540f6a88c82693930b94d79b8c141aa176c673ced7cc1c0e7375"
+      "sourceHash": "87dc411c93c00e4b2441372410b9cbc3aa6dc73a5d026a78a10db837a25e6a84",
+      "visualHash": "5c17faba61985a28e87f5cd2af0198568880e95db164541b8af192d2b3d57463"
     }
   },
-  "catalogHash": "e3f443b1eb375a6f57f4acb90fe99550cb336c68b48ec8b40a66844c71a950e0",
+  "catalogHash": "6b55ec4ca36a8cba8bb0ab6c5d71a531b98259476b8d0fea7e449da9a1135efe",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }

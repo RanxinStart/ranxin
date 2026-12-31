@@ -8,6 +8,7 @@ import { AppError } from "../../error.ts";
 import { jsonResult } from "../../http/response.ts";
 import type { Route } from "../../router.ts";
 import { readFileHistory } from "./file-history.ts";
+import { gitPushRoutes } from "./push.ts";
 
 const exec = promisify(execFile);
 const blocked =
@@ -219,6 +220,7 @@ export async function history(root: string, query: URLSearchParams) {
 }
 export function gitRoutes(config: WorkbenchConfig): Route[] {
   return [
+    ...gitPushRoutes(config.repositoryRoot),
     {
       method: "GET",
       segments: ["api", "git", "file-history"],

@@ -7,6 +7,7 @@ import GitChangedFiles from "@/components/git/GitChangedFiles.vue";
 import GitCurrentDiff from "@/components/git/GitCurrentDiff.vue";
 import GitFileHistory from "@/components/git/GitFileHistory.vue";
 import GitHistory from "@/components/git/GitHistory.vue";
+import GitPushControls from "@/components/git/GitPushControls.vue";
 import { useGitChanges } from "@/components/git/useGitChanges";
 import SearchSelect from "@/components/ui/SearchSelect.vue";
 import { canonicalPath } from "../../../../scripts/layout.mjs";
@@ -96,6 +97,9 @@ const {
       </AppButton>
     </template>
     <div class="flex h-full min-h-0 min-w-0 flex-col">
+      <div class="shrink-0 border-b border-line px-3 py-1.5">
+        <GitPushControls :refreshed="loadedAt" />
+      </div>
       <div
         v-if="compareOpen"
         class="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5 text-xs"
@@ -221,7 +225,7 @@ const {
       </div>
     </div>
     <template #status>
-      <span class="truncate">只读 · {{ loading ? "同步中" : loadedAt || "未同步" }}</span>
+      <span class="truncate">Git · {{ loading ? "同步中" : loadedAt || "未同步" }}</span>
       <RouterLink
         class="ml-auto text-accent"
         :to="{ path: '/jobs', query: { project: selection.project || undefined } }"
