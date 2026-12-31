@@ -39,6 +39,7 @@ import {
   ports,
   probeSummary,
   type Service,
+  serviceEditRequest,
   status,
   useServices,
   withDesktopEndpoint,
@@ -319,21 +320,25 @@ function toggle(id: string) {
   if (closed.value.has(id)) closed.value.delete(id);
   else closed.value.add(id);
 }
-async function requestAI(mode: "add" | "remove", id = "", s?: Service) {
-  const scope = external.value
-    ? "指定的外部目录"
-    : id
-      ? `项目 ${JSON.stringify(id)}`
+function requestRegistration(id = "") {
+  const scope = id
+    ? `项目 ${JSON.stringify(id)}`
+    : external.value
+      ? "指定的外部目录"
       : "指定的仓内项目";
-  const task =
-    mode === "remove" && s
-      ? renderPrompt("service-remove", { 服务目录: s.dir, 端口: String(s.port) })
-      : renderPrompt("service-add", { 项目范围: scope });
+  return copyRequest(renderPrompt("service-add", { 项目范围: scope }));
+}
+function requestRemoval(service: Service) {
+  return copyRequest(
+    renderPrompt("service-remove", { 服务目录: service.dir, 端口: String(service.port) }),
+  );
+}
+async function copyRequest(task: string) {
   draft.value = withDesktopEndpoint(managementRequest(task, data.value.repositoryRoot));
   note.value = "未发送，请复制给 AI。";
   try {
     if (!(await copy(draft.value))) throw new Error("复制失败");
-    note.value = "已复制 AI 请求，尚未发送。请粘贴到 AI 对话。";
+    note.value = "已复制，请粘贴到 AI 对话。";
   } catch {
     note.value = "复制失败，请手动复制下方请求。尚未发送。";
   }
@@ -464,7 +469,7 @@ function serviceAddress(port: number | undefined) {
             variant="primary"
             title="复制 AI 登记请求"
             :disabled="sending || !!offline || asking"
-            @click="requestAI('add', external ? '' : project)"
+            @click="requestRegistration(external ? '' : project)"
           >
             <Copy :size="14" /><span class="hidden @min-[420px]/app:inline">复制 AI 登记请求</span
             ><span class="@min-[420px]/app:hidden">复制登记</span>
@@ -741,7 +746,7 @@ function serviceAddress(port: number | undefined) {
                   v-else-if="last"
                   type="button"
                   class="text-accent"
-                  @click="requestAI('add', external ? '' : project)"
+                  @click="requestRegistration(external ? '' : project)"
                 >
                   复制 AI 登记请求
                 </button>
@@ -768,7 +773,7 @@ function serviceAddress(port: number | undefined) {
                     type="button"
                     class="flex items-center justify-between gap-2 rounded-md bg-paper p-2.5 text-left text-xs"
                     :title="p.dir"
-                    @click="requestAI('add', p.dir)"
+                    @click="requestRegistration(p.dir)"
                     :aria-label="'复制 AI 登记请求 ' + p.name"
                   >
                     <span class="truncate">{{ p.name }}</span>
@@ -867,15 +872,16 @@ function serviceAddress(port: number | undefined) {
                     current.kind !== 'lifecycle' &&
                     (!current.project || projectNames.has(current.project))
                   "
-                  @click="requestAI('add', current.project, current)"
+                  @click="copyRequest(serviceEditRequest(current))"
                 >
-                  <Copy :size="14" />复制同项目登记请求
+                  <Copy :size="14" />
+                  {{ current.project ? "复制仓内服务修改请求" : "复制外部服务修改请求" }}
                 </AppButton>
                 <AppButton
                   variant="danger"
                   v-if="current.kind !== 'lifecycle' && current.manual && !active(current)"
                   :disabled="sending || !!offline || asking"
-                  @click="requestAI('remove', current.project, current)"
+                  @click="requestRemoval(current)"
                 >
                   复制 AI 移除请求
                 </AppButton>

@@ -72,6 +72,32 @@ export interface Service extends Project {
   externalId?: string;
   externalName?: string;
 }
+
+export function serviceEditRequest(service: Service): string {
+  const scope = service.project
+    ? `仓内项目：${service.project}。请核对项目规则和服务入口。`
+    : `外部项目：${service.externalName ?? service.name}。请仅核对指定目录内的项目规则和服务入口，保留现有外部分组和归属。`;
+  const source = service.manual
+    ? "请核对并修改这条按需登记，避免重复登记。"
+    : "请核对自动发现的项目配置和服务入口，在原有配置上修改，避免重复登记。";
+
+  return [
+    "请帮我修改这项服务的启动配置，让我能在工作台点击「启动」来运行它。",
+    scope,
+    `服务：${service.name}（ID：${service.dir}）`,
+    `目录：${service.path}`,
+    `当前运行类型：${service.kind}，当前端口：${service.port}`,
+    source,
+    service.state === "occupied"
+      ? "当前端口已被其他进程占用。请核对冲突并给出可用方案，保留占用端口的进程。"
+      : "",
+    "完成后请核对工作台里的启动入口，告诉我如何启动；如果当前只能监测，请说明要让工作台启动还缺什么。",
+    "修改内容：",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export type Snapshot = {
   repositoryRoot: string;
   projects: Project[];
