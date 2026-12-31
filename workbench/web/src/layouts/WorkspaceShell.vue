@@ -144,7 +144,7 @@ onKeyStroke("Escape", (e) => {
       v-if="!focus"
       data-workspace-status
       :style="{ height: WORKSPACE_STATUS_HEIGHT + 'px' }"
-      class="relative z-50 flex shrink-0 items-center gap-1 border-b border-line/80 bg-surface/90 px-2 text-[12px] backdrop-blur-xl md:gap-2 md:px-3"
+      class="relative z-50 flex shrink-0 select-none items-center gap-1 border-b border-line/80 bg-surface/90 px-2 text-[12px] backdrop-blur-xl md:gap-2 md:px-3"
     >
       <button
         type="button"

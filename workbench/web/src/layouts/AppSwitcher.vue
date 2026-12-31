@@ -43,7 +43,7 @@ function previewAt(event: PointerEvent) {
 }
 </script>
 <template>
-  <div class="fixed inset-0 z-[1200] grid place-items-center overflow-hidden px-2 py-4">
+  <div class="fixed inset-0 z-[1200] grid select-none place-items-center overflow-hidden px-2 py-4">
     <button
       type="button"
       tabindex="-1"

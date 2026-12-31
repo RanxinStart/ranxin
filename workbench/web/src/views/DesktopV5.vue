@@ -141,7 +141,7 @@ const primaryAction =
 </script>
 <template>
   <div
-    class="desk @container relative isolate flex h-full min-h-0 w-full flex-col overflow-hidden bg-paper text-ink"
+    class="desk @container relative isolate flex h-full min-h-0 w-full flex-col select-none overflow-hidden bg-paper text-ink"
     :class="{ 'with-art': art && !failed }"
     :style="{ '--portrait-ratio': portraits[portrait].ratio }"
   >

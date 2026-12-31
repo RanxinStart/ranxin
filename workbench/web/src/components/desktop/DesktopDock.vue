@@ -83,7 +83,7 @@ function updatePin(item: DockItem) {
     <nav
       data-app-dock
       aria-label="工作台任务栏"
-      class="rx-glass-tray rx-dock-glass pointer-events-auto flex h-fit w-fit max-w-full items-center"
+      class="rx-glass-tray rx-dock-glass pointer-events-auto flex h-fit w-fit max-w-full select-none items-center"
     >
       <button
         type="button"

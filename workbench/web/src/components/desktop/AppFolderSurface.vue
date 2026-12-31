@@ -56,7 +56,7 @@ function select(path: string) {
         v-bind="$attrs"
         data-app-folder-surface
         :data-motion="closing ? 'closing' : 'opening'"
-        class="app-folder-surface fixed top-1/2 left-1/2 z-[801] flex h-[min(39.5rem,calc(100dvh-24px))] w-[min(42rem,calc(100vw-24px))] -translate-1/2 flex-col gap-3 text-ink outline-none sm:gap-4"
+        class="app-folder-surface select-none fixed top-1/2 left-1/2 z-[801] flex h-[min(39.5rem,calc(100dvh-24px))] w-[min(42rem,calc(100vw-24px))] -translate-1/2 flex-col gap-3 text-ink outline-none sm:gap-4 [&_input]:select-text [&_textarea]:select-text"
         @animationend.self="onAnimationEnd"
         @click.capture="launchEntry"
         @open-auto-focus.prevent="focusOnOpen"
