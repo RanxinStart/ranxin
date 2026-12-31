@@ -56,6 +56,9 @@ const status = computed(() => labels[state.value]);
 .demo-layout {
   padding: 10px;
   display: grid;
+  grid-template-rows: auto minmax(200px, 1fr);
+  height: 100%;
+  min-height: 0;
   gap: 9px;
   min-width: 0;
 }
@@ -65,7 +68,7 @@ const status = computed(() => labels[state.value]);
   gap: 4px;
 }
 .demo-body {
-  height: 260px;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(110px, 32%);
   gap: 7px;

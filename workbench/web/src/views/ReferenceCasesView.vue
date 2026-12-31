@@ -1,14 +1,5 @@
 <script setup lang="ts">
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Bookmark,
-  Copy,
-  FolderPlus,
-  RefreshCw,
-  Search,
-  X,
-} from "@lucide/vue";
+import { ArrowLeft, ArrowUpRight, Bookmark, Copy, Info, RefreshCw, Search, X } from "@lucide/vue";
 import {
   caseImageUrl,
   caseInstruction,
@@ -16,6 +7,7 @@ import {
   filterCases,
   type ReferenceCase,
 } from "@shared/reference-cases";
+import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { client } from "@/api";
 import AppButton from "@/components/base/AppButton.vue";
@@ -31,19 +23,33 @@ import { requestPreview } from "@/lib/webTargets";
 const items = ref<ReferenceCase[]>([]);
 const search = ref("");
 const category = ref("");
+const levels = ["项目级", "页面级", "组件级", "布局类"];
+const selectedTags = ref<string[]>([]);
+const levelTags = (item: ReferenceCase) => levels.filter((tag) => item.tags?.includes(tag));
+function toggleTag(tag: string) {
+  selectedTags.value = selectedTags.value.includes(tag)
+    ? selectedTags.value.filter((value) => value !== tag)
+    : [...selectedTags.value, tag];
+}
+function selectCategory(value: string) {
+  category.value = value;
+  if (value === "画风参考") selectedTags.value = [];
+}
 const selected = ref("");
 const loading = ref(false);
 const error = ref("");
 const requestWindow = useWindowCommands();
 const categories = computed(() => [...new Set(items.value.map((item) => item.category))]);
-const filtered = computed(() => filterCases(items.value, search.value, category.value));
-const galleryGroups = computed(() =>
-  [
-    { title: "开发参考", items: filtered.value.filter((item) => item.category !== "画风参考") },
-    { title: "画风参考", items: filtered.value.filter((item) => item.category === "画风参考") },
-  ].filter((group) => group.items.length),
+const filtered = computed(() =>
+  filterCases(items.value, search.value, category.value).filter((item) =>
+    selectedTags.value.every((tag) => item.tags?.includes(tag)),
+  ),
 );
-const current = computed(() => filtered.value.find((item) => item.id === selected.value));
+const galleryItems = computed(() => [
+  ...filtered.value.filter((item) => item.category !== "画风参考"),
+  ...filtered.value.filter((item) => item.category === "画风参考"),
+]);
+const current = computed(() => items.value.find((item) => item.id === selected.value));
 const preview = computed(() => {
   const path = current.value?.preview;
   return path && findWindowApp(path) ? path : undefined;
@@ -137,9 +143,24 @@ onMounted(load);
               :key="tag"
               type="button"
               :aria-pressed="category === tag"
-              @click="category = tag"
+              @click="selectCategory(tag)"
             >
               {{ tag || "全部" }}
+            </button>
+          </section>
+          <section
+            v-if="category !== '画风参考'"
+            class="case-filters case-levels"
+            aria-label="案例层级标签"
+          >
+            <button
+              v-for="tag in levels"
+              :key="tag"
+              type="button"
+              :aria-pressed="selectedTags.includes(tag)"
+              @click="toggleTag(tag)"
+            >
+              {{ tag }}
             </button>
           </section>
           <p v-if="error" role="alert" class="text-xs text-ochre">{{ error }}</p>
@@ -180,80 +201,103 @@ onMounted(load);
         <p v-else-if="!filtered.length" class="p-4 text-sm text-ink-soft">
           {{ items.length ? "没有符合条件的案例" : "尚无案例，使用「收录案例」添加。" }}
         </p>
-        <template v-else>
-          <section v-for="group in galleryGroups" :key="group.title" class="case-gallery-group">
-            <h3>
-              {{ group.title }}
-              <span>{{ group.items.length }}</span>
-            </h3>
-            <div class="case-gallery-grid">
-              <AppContextMenu
-                v-for="item in group.items"
-                :key="item.id"
-                :label="item.title"
-                :items="menu(item)"
-              >
-                <button type="button" class="case-gallery-card" @click="selected = item.id">
-                  <CaseThumbnail :item="item" />
-                  <div class="case-gallery-caption">
-                    <strong>{{ item.title }}</strong>
-                    <span class="case-card-category">{{ item.category }}</span>
-                    <p>{{ item.summary }}</p>
-                    <div class="case-tags">
-                      <span v-for="tag in item.tags ?? []" :key="tag">{{ tag }}</span>
-                    </div>
-                  </div>
-                </button>
-              </AppContextMenu>
-            </div>
-          </section>
-        </template>
+        <div v-else class="case-gallery-grid">
+          <AppContextMenu
+            v-for="item in galleryItems"
+            :key="item.id"
+            :label="item.title"
+            :items="menu(item)"
+          >
+            <button type="button" class="case-gallery-card" @click="selected = item.id">
+              <CaseThumbnail :item="item" />
+              <div class="case-gallery-caption">
+                <strong>{{ item.title }}</strong>
+                <span class="case-card-category">{{ item.category }}</span>
+                <p>{{ item.summary }}</p>
+                <div v-if="levelTags(item).length" class="case-tags">
+                  <span v-for="tag in levelTags(item)" :key="tag">{{ tag }}</span>
+                </div>
+              </div>
+            </button>
+          </AppContextMenu>
+        </div>
       </section>
       <section v-else class="case-detail" aria-label="案例详情">
-        <div v-if="current" class="case-detail-inner">
-          <div class="case-detail-heading">
-            <span class="case-tag">{{ current.category }}</span>
-            <h3>{{ current.title }}</h3>
-            <p>{{ current.summary }}</p>
-          </div>
-          <div class="case-actions">
-            <CopyInstruction
-              ref="copyControl"
-              label="我想要这个"
-              :instruction="caseInstruction(current)"
-              :include-desktop-endpoint="false"
-              button-class="btn"
-            />
-            <AppButton v-if="current.htmlPreview" @click="openHtml"
-              ><ArrowUpRight :size="15" /> 渲染 HTML 案例</AppButton
-            >
-            <AppButton v-if="preview" @click="openPreview"
-              ><ArrowUpRight :size="15" /> 打开参考应用</AppButton
-            >
-          </div>
-          <CasePreview :key="current.id" :item="current" />
-          <div v-if="current.tags?.length" class="case-tags">
-            <span v-for="tag in current.tags" :key="tag">{{ tag }}</span>
-          </div>
-          <div class="case-section">
-            <h4>{{ current.category === "画风参考" ? "画风特征" : "值得复用的细节" }}</h4>
-            <ul>
-              <li v-for="quality in current.qualities" :key="quality">{{ quality }}</li>
-            </ul>
-          </div>
-          <div class="case-section">
-            <h4>{{ current.category === "画风参考" ? "参考资料来源" : "真实实现来源" }}</h4>
-            <div v-for="source in current.sources" :key="source" class="case-source">
-              {{ source }}
+        <div class="case-detail-inner">
+          <header class="case-detail-header">
+            <div class="case-detail-heading">
+              <span class="case-tag">{{ current.category }}</span>
+              <h3>{{ current.title }}</h3>
+              <p>{{ current.summary }}</p>
             </div>
+            <div class="case-actions">
+              <CopyInstruction
+                ref="copyControl"
+                label="我想要这个"
+                :instruction="caseInstruction(current)"
+                :include-desktop-endpoint="false"
+                button-class="btn"
+              />
+              <AppButton v-if="current.htmlPreview" @click="openHtml"
+                ><ArrowUpRight :size="15" /> 渲染 HTML 案例</AppButton
+              >
+              <AppButton v-if="preview" @click="openPreview"
+                ><ArrowUpRight :size="15" /> 打开参考应用</AppButton
+              >
+              <PopoverRoot :key="current.id">
+                <PopoverTrigger as-child>
+                  <AppButton variant="ghost"><Info :size="15" /> 查看详情</AppButton>
+                </PopoverTrigger>
+                <PopoverPortal>
+                  <PopoverContent
+                    aria-label="案例说明与来源"
+                    align="end"
+                    :side-offset="8"
+                    :collision-padding="10"
+                    class="z-[900] flex max-h-[var(--reka-popover-content-available-height)] w-[min(25rem,calc(100vw-20px))] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl"
+                  >
+                    <header
+                      class="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2"
+                    >
+                      <strong class="text-sm">案例详情</strong>
+                      <PopoverClose as-child
+                        ><AppButton size="sm" variant="ghost" icon-label="关闭详情"
+                          ><X :size="15" /></AppButton
+                        ></PopoverClose
+                      >
+                    </header>
+                    <div class="case-inspector">
+                      <div v-if="current.tags?.length" class="case-tags">
+                        <span v-for="tag in current.tags" :key="tag">{{ tag }}</span>
+                      </div>
+                      <div class="case-section">
+                        <h4>
+                          {{ current.category === "画风参考" ? "画风特征" : "值得复用的细节" }}
+                        </h4>
+                        <ul>
+                          <li v-for="quality in current.qualities" :key="quality">{{ quality }}</li>
+                        </ul>
+                      </div>
+                      <div class="case-section">
+                        <h4>
+                          {{ current.category === "画风参考" ? "参考资料来源" : "真实实现来源" }}
+                        </h4>
+                        <div v-for="source in current.sources" :key="source" class="case-source">
+                          {{ source }}
+                        </div>
+                      </div>
+                      <p class="text-xs leading-relaxed text-ink-soft">
+                        只复制参考指令。粘贴后补充你准备修改的页面或功能即可，不会自动执行或照搬整页。
+                      </p>
+                    </div>
+                  </PopoverContent>
+                </PopoverPortal>
+              </PopoverRoot>
+            </div>
+          </header>
+          <div class="case-stage">
+            <CasePreview :key="current.id" :item="current" />
           </div>
-          <p class="text-xs leading-relaxed text-ink-soft">
-            只复制参考指令。粘贴后补充你准备修改的页面或功能即可，不会自动执行或照搬整页。
-          </p>
-        </div>
-        <div v-else class="case-empty">
-          <FolderPlus :size="32" />
-          <p>选择一个案例，开始复用你的想法。</p>
         </div>
       </section>
     </div>
@@ -274,7 +318,7 @@ onMounted(load);
 .case-list {
   display: flex;
   flex-direction: column;
-  width: min(43%, 410px);
+  width: clamp(220px, 23cqw, 280px);
   min-width: 220px;
   flex-shrink: 0;
   border-right: 1px solid var(--color-line);
@@ -306,37 +350,20 @@ onMounted(load);
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 18px clamp(12px, 3cqw, 30px);
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.case-gallery-group {
-  display: grid;
-  gap: 10px;
-}
-.case-gallery-group h3 {
-  font-size: 14px;
-  font-weight: 650;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.case-gallery-group h3 span {
-  font-weight: 400;
-  color: var(--color-ink-soft);
-  font-size: 11px;
+  padding: 14px clamp(12px, 2cqw, 24px);
 }
 .case-gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  display: flex;
+  align-content: flex-start;
+  flex-wrap: wrap;
   gap: 12px;
 }
 .case-gallery-card {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 235px;
+  min-width: min(210px, 100%);
+  max-width: 310px;
   text-align: left;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
@@ -347,10 +374,14 @@ onMounted(load);
 .case-gallery-card:focus-visible {
   border-color: var(--color-accent);
 }
+.case-gallery-card :deep(.case-thumbnail) {
+  width: 100%;
+}
 .case-gallery-caption {
   display: grid;
-  gap: 6px;
-  padding: 11px;
+  gap: 5px;
+  padding: 10px;
+  width: 100%;
 }
 .case-card-category {
   font-size: 10px;
@@ -424,6 +455,16 @@ onMounted(load);
   color: var(--color-ink);
   box-shadow: inset 0 0 0 1px var(--color-line);
 }
+.case-levels button {
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  font-size: 11px;
+}
+.case-levels button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
 .case-items {
   overflow: auto;
   flex: 1;
@@ -474,18 +515,45 @@ onMounted(load);
   overflow: auto;
 }
 .case-detail-inner {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 24px clamp(14px, 4cqw, 40px);
+  height: 100%;
+  min-height: 340px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.case-detail-header {
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.case-detail-heading {
+  min-width: 0;
+  flex: 1 1 240px;
 }
 .case-detail-heading h3 {
-  font-size: clamp(20px, 3cqw, 27px);
+  font-size: 19px;
   font-weight: 650;
-  margin: 10px 0 7px;
+  margin: 5px 0 4px;
   line-height: 1.25;
+}
+.case-stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.case-inspector {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-y: auto;
+  min-height: 0;
 }
 .case-detail-heading p {
   color: var(--color-ink-soft);
@@ -527,18 +595,7 @@ onMounted(load);
   border-radius: 7px;
   background: var(--color-paper);
 }
-.case-empty {
-  height: 100%;
-  min-height: 94px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--color-ink-soft);
-  font-size: 13px;
-  text-align: center;
-}
+
 @container app (max-width: 640px) {
   .case-workspace {
     flex-direction: column;
@@ -556,17 +613,20 @@ onMounted(load);
   }
   .case-workspace:not(.browsing) .case-list {
     height: auto;
-    max-height: 160px;
   }
-  .case-workspace:not(.browsing) .case-items {
+  .case-workspace:not(.browsing) .case-items,
+  .case-workspace:not(.browsing) .case-list-tools {
     display: none;
+  }
+  .case-workspace:not(.browsing) .case-back {
+    padding: 5px 8px;
   }
   .case-row {
     padding: 6px;
   }
   .case-detail-inner {
-    padding: 14px;
-    gap: 12px;
+    padding: 10px;
+    gap: 10px;
   }
 }
 </style>

@@ -43,7 +43,7 @@ const recordError = (path: string) => {
           <p v-else>本地素材不可读，请检查原始登记资源。</p>
         </template>
       </div>
-      <div class="image-options">
+      <div v-if="item.render.images.length > 1" class="image-options">
         <button
           type="button"
           v-for="(img, i) in item.render.images"
@@ -66,10 +66,15 @@ const recordError = (path: string) => {
   border: 1px solid var(--color-line);
   border-radius: 13px;
   min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: var(--color-surface);
 }
 .render-shell > header {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -84,27 +89,34 @@ const recordError = (path: string) => {
 }
 .demo-preview {
   min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
   background: var(--color-paper);
 }
 .demo-preview.node-link {
-  height: 360px;
   display: flex;
   padding: 8px;
 }
-.demo-preview.automation {
-  height: 360px;
+.demo-preview.button-drag {
+  display: grid;
+  align-content: center;
+  justify-content: center;
 }
 .image-preview {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   background: var(--color-paper);
-  min-height: 170px;
-  max-height: 420px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
   padding: 8px;
 }
 .image-preview > img {
-  max-width: 100%;
-  max-height: 400px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   object-fit: contain;
 }
 .image-preview > p {
@@ -113,6 +125,7 @@ const recordError = (path: string) => {
 }
 .image-options {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
   padding: 8px;
   overflow: auto;
