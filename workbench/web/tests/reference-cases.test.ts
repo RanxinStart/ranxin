@@ -23,12 +23,20 @@ test("案例登记、真实源码、搜索和复制意图一致", () => {
     const prompt = caseInstruction(item);
     expect(prompt).toContain(item.title);
     for (const source of item.sources) expect(prompt).toContain(source);
+    for (const quality of item.qualities) expect(prompt).toContain(quality);
     expect(prompt.endsWith("任务需求：")).toBe(true);
     expect(prompt).not.toContain("【用户");
     if (item.category === "画风参考") expect(prompt).toContain("不默认照搬人物");
   }
-  expect(filterCases(entries, "点拖", "交互").map((x) => x.id)).toEqual(["button-drag-adjust"]);
+  expect(filterCases(entries, "点拖", "开发参考").map((x) => x.id)).toEqual(["button-drag-adjust"]);
   expect(filterCases(entries, "不存在", "")).toEqual([]);
+  expect(filterCases(entries, "布局类 页面级", "开发参考").map((x) => x.id)).toContain(
+    "stable-tool-layout",
+  );
+  expect(filterCases(entries, "组件级", "开发参考").map((x) => x.id)).toEqual([
+    "button-drag-adjust",
+    "node-link-canvas",
+  ]);
   expect(collectCaseInstruction).toContain("workbench/cases/catalog.json");
 });
 

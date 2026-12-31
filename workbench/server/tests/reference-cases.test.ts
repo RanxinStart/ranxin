@@ -26,7 +26,8 @@ test("案例 API 仅读取固定清单，允许实时更新并拒绝畸形数据
     const sample = {
       id: "demo",
       title: "标题",
-      category: "布局",
+      category: "开发参考",
+      tags: ["页面级", "布局类"],
       summary: "简介",
       sources: ["workbench/a.vue"],
       qualities: ["保持稳定"],
