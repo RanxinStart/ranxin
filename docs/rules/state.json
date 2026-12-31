@@ -56,10 +56,10 @@
       "visualHash": "76bbc9d0bbb3dc4f7afb3d7ed7b0356bc2da708508e5f0fee160e0811872ceb2"
     },
     "root-agents": {
-      "currentVersion": "1.32",
+      "currentVersion": "1.33",
       "source": "AGENTS.md",
-      "sourceHash": "5e151116cb3db882223a01e0b146e2dc8e1a3af9bdf5f50dbf4a979988c95254",
-      "visualHash": "558dee16f2e3c8f16f302cf1f4908e36d84b45951fd46171d885e23e6342a648"
+      "sourceHash": "c7999bedccf9f6d5793f82357ae944bd73bd662632890addd02fe1d34013ee5a",
+      "visualHash": "18caebbffa2e8c088a2e52c5d0e9e05959243f959cb391e13f33d20193ca52ca"
     },
     "workbench-local": {
       "currentVersion": "1.56",
@@ -104,10 +104,10 @@
       "visualHash": "694f2add31c65ba5fe08aa9892df2c3b973ba332dfa165628c8a77f7d3918cbc"
     },
     "workflows": {
-      "currentVersion": "1.30",
+      "currentVersion": "1.31",
       "source": "docs/guides/ai-workflows.md",
-      "sourceHash": "4d018d0553f6eb030041ac089627e24594fe72e61cbdbf17f26bfb3d3a05fb7d",
-      "visualHash": "d8656ba004e5e5d00fc04ddb7bbb5843feecbf38266c37d52385f226196c7e1a"
+      "sourceHash": "95599efe70946292ca34e8b14e046faa6ff3b148917c8e935228bf2f4bb9e514",
+      "visualHash": "28495639ba535e7087d88e1099f81cb32615ad1796a0e821e3ed055cffe48da2"
     },
     "build-release": {
       "currentVersion": "1.9",
@@ -314,7 +314,7 @@
       "visualHash": "5c17faba61985a28e87f5cd2af0198568880e95db164541b8af192d2b3d57463"
     }
   },
-  "catalogHash": "6b55ec4ca36a8cba8bb0ab6c5d71a531b98259476b8d0fea7e449da9a1135efe",
+  "catalogHash": "4ecca80c5a5a19d065aa51c9dc62fd8cf2b3681df62776567579919e8df88c45",
   "associationPolicy": 1,
   "designPresentationPolicy": 1
 }
